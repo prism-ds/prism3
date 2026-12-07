@@ -12,7 +12,7 @@ It is the first item of the **Updates** drawer's Queue, **Set up file**, listed 
 3. Choose **Set up and update**. <!-- src: apps/studio/src/state/update-file.ts@"goFresh: 'Set up and" -->
 
 Once the file is set up, the drawer lists the setup item again only while the file lacks something setup builds, such as a deleted template. The item then starts left out, with its Add, and names what is missing. <!-- src: apps/studio/src/shell/update-file.ts@"if (setupOfferedOf(f"#7f2d07f3 -->
-Setting up again is safe: it adds only what is missing, matched by name. <!-- src: apps/plugin/src/file-setup.ts@"/** Find-or-create a".."page.name = name;"#4882125b --> If a setup failed, the run stops there, and the Activity drawer offers **Update again**, which opens the Updates drawer again. <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
+Setting up again is safe: it adds only what is missing, matched by name. <!-- src: apps/plugin/src/file-setup.ts@"/** Find-or-create a".."page.name = name;"#4882125b --> If a setup failed, the run stops there, and History offers **Update again**, which opens the Updates drawer again. <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
 ## The pages it creates
 
@@ -48,7 +48,7 @@ The names start with an underscore because Figma treats such components as priva
 
 ## The result
 
-The Activity drawer reports `✓ file set up` and lists the pages it created, or `(all present)` when there was nothing to add. <!-- src: apps/plugin/src/main.ts@"catch (e) { cover = ".."const summary = `pages" -->
+History reports `✓ file set up` and lists the pages it created, or `(all present)` when there was nothing to add. <!-- src: apps/plugin/src/main.ts@"catch (e) { cover = ".."const summary = `pages" -->
 
 | Result | Meaning |
 |---|---|

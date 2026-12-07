@@ -61,7 +61,7 @@ import { mountUpdateFile, type UpdateFileLend } from './update-file';
 import { mountReport, type ReportLend } from './report';
 import { REPORT_COPY } from '../state/report';
 import { mountCollisions, type CollisionsLend } from './collisions';
-import { mountStatusStrip, type StatusLend } from './status-strip';
+import type { StatusLend } from '../state/status-strip';
 import { inspectMenu, modeControl, modeLabel, paintInspectView, stepKey, verdictButton, type InspectLegacy } from './preview';
 import { mountActivity, type ActivityLend } from './activity';
 import { mountBar, type BarLend } from './bar';
@@ -159,8 +159,6 @@ export type Frame = {
   /** The shell's own bar nodes, which the bar places (S1.3, S1.4): the verdict (Contrast), the Activity button and the
    *  Figma menu (plugin only). Kept on the frame beside `barMain`, as main has them. */
   readonly verdict: HTMLElement;
-  /** Plugin only (#3011): the studio mounts no Activity drawer. */
-  readonly activity: HTMLElement | null;
   /** Slot: the notices row, under the top bar: the error strip (`notices.ts`). */
   readonly notices: HTMLElement;
   /** The Agent tile's stable, empty slot (IA-3, plugin only), placed by the bar between Theme and Activity (T7). The
@@ -223,7 +221,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly collisions: CollisionsLend | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
-  /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. */
+  /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. #4992 S4: read by the
+   *  Updates drawer; nothing draws the strip itself any more. */
   readonly status: StatusLend | null;
   /** The rail's Help (#2637 Q384): the main thread opens the docs in the browser. Null on the web, a link there. */
   readonly openDocs: (() => void) | null;
@@ -469,27 +468,19 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeInspect(); }
   });
 
-  // ── Activity (F2), the Figma menu and the Agent tile's slot (S1.4) ───────────────────────────────
-  // The drawer sits last in the frame, pinned to the bottom edge, under whichever region shows the page.
-  // S11.2 (P1, variant 1): while the Build style guides page shows its run, the drawer does not open by itself for it.
-  // Since #2909 no page shows a style guide's run (Documentation holds settings only), so the drawer is never quiet.
-  // #2069: Report a problem opens from the drawer's foot, in its own layer over everything.
-  // #3011 (Q121 A): plugin only. The studio runs no write and has no door to the drawer since Q2909.9 A, so it mounts none.
-  // #3524: the web opens Report a problem from its rail instead (below, beside Help).
+  // ── History (#4992 S4), the Figma menu and the Agent tile's slot (S1.4) ───────────────────────────
+  // #4992 S4: Activity is the Updates drawer's History tab, and the full-width bar at the frame's foot, with the status
+  // strip under it, is gone (the owner, 2026-12-05). The rows are mounted here and the Updates drawer shows them.
+  // #3011 (Q121 A): plugin only. The studio runs no write, so it mounts none.
+  // #2069, #3524: Report a problem opens from the rail's foot, beside Help, on both hosts since S4, in its own layer.
   const report = opts.report ? mountReport(opts.report, cleanups) : null;
-  const activity = opts.activity ? mountActivity({ lend: report ? { ...opts.activity, report: (from) => report.open(from) } : opts.activity, narrow: () => root.dataset.w === 'narrow', quiet: () => false,
-    // #2176: the open drawer grows up to just under the preview header (or Inspect's, in its place; or, on a page of
-    // the shell's own, the head). A region not drawn measures 0, so the lowest bottom is the one shown.
-    room: { frame: root, ceiling: () => Math.max(...[head, previewHead, inspectHead].map((n) => n.getBoundingClientRect().bottom)) } }, cleanups) : null;
+  const activity = opts.activity ? mountActivity({ lend: opts.activity }, cleanups) : null;
   // Q731 (the owner, 2026-10-26): the Agent tile's slot sits on the plugin's top bar, where Minimize was; Minimize's is at
   // the rail's foot, where Agent was.
   const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'bar-agent') : null;
 
   // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
   if (activity) bar.append(activity.live);
-  // #3170 part 2: the status strip, at the panel's foot (plugin only). #4859 (E): under the drawer's bar row, so the bar row,
-  // the drawer's one toggle, is always its top line and never moves down under it.
-  if (opts.status && activity) activity.drawer.querySelector('[data-p3="activity-toggle"]')!.after(mountStatusStrip(opts.status, cleanups));
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';
@@ -500,7 +491,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   let homeView: HomeView | null = null;
   // S12: the window layer, last, so a window is drawn over the drawer too.
   const layer = hook(h('div', 'p3-layer'), 'layer');
-  root.append(head, panes, menuPage, home.node, inspect, ...(activity ? [activity.drawer] : []), layer);
+  root.append(head, panes, menuPage, home.node, inspect, layer);
   app.append(root);
 
   // The verdict, in the Theme area's preview header (round 4: Contrast moved off the global bar into Theme). Then the
@@ -509,14 +500,11 @@ export const mountFrame = (app: HTMLElement, opts: {
   // #2909: the rail and what it and the reduced bar hold, on both hosts since Q2909.9 A. Minimize's slot sits at the
   // plugin's rail foot (Q731), and the plugin's entry fills it; Update file is the plugin's too. The web has neither (Q2909.9 A).
   const minimize = host === 'figma' ? hook(h('div', 'p3-agent-slot p3-min-slot'), 'rail-minimize') : null;
-  const update = opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups) : null;
+  const update = opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups, activity, opts.status?.read ?? null) : null;
   const collisions = opts.collisions ? mountCollisions(opts.collisions, cleanups) : null;
   const exportPage = hook(h('div', 'p3-export-host'), 'export-host');
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
-    // #4888 (the owner, 2026-12-03): changing sections closes the Activity drawer. A rail area only: a tab or a sub-page
-    // inside a section leaves it as it is.
-    if (a !== areaOfPage(page)) activity?.sectionChanged();
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
     else setPage(a);
@@ -530,11 +518,11 @@ export const mountFrame = (app: HTMLElement, opts: {
   help.btn.setAttribute('aria-label', 'Help');
   if (opts.openDocs) help.btn.onclick = () => opts.openDocs!();
   help.btn.classList.add('p3-rail-tile');
-  // #3524 (Q151 A follow-up): on the web, which draws no Activity drawer (#3011), Report a problem sits beside Help at the
-  // rail's foot and opens the same dialog. Icon alone, like Help (#3083); its name and tooltip are the dialog's own
-  // words. The plugin keeps it at the drawer's foot. DRAFT placement: the owner's call.
+  // #3524 (Q151 A follow-up): Report a problem sits beside Help at the rail's foot and opens the same dialog. Icon alone,
+  // like Help (#3083); its name and tooltip are the dialog's own words. #4992 S4: the plugin's too, since the Activity
+  // drawer's foot it sat in is gone. DRAFT placement: the owner's call.
   let reportTile: HTMLButtonElement | null = null;
-  if (report && !activity) {
+  if (report) {
     const rep = tile('report-open', null);
     rep.mark.append(glyph('report'));
     rep.tip.textContent = REPORT_COPY.open;
@@ -549,7 +537,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) root.append(update.layer);
+  if (update) { root.append(update.layer); bar.append(update.status); }
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);
@@ -962,7 +950,7 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   return {
     head, bar: barSlot, barMain, notices, verdict, syncSticky, layer,
-    activity: activity?.button ?? null, agent, setHome,
+    agent, setHome,
   };
 };
 

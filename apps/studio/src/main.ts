@@ -36,7 +36,7 @@ import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migratedLine, migrateStoredInput } from './state/legacy-input';
-import type { StatusLend } from './shell/status-strip';
+import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
@@ -2532,6 +2532,12 @@ const updateFileLend: UpdateFileLend = {
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
+    // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
+    // queue added (`lastRun`, this run's queue once its sets step has run).
+    ended: activityRun?.done ? { reading: runReading()!, built: (id) => {
+      const x = lastRun?.run.results.find((y) => y.id === id)?.result;
+      return !x ? null : x === 'failed' ? 'bad' : x === 'issues' ? 'warn' : 'ok';
+    } } : null,
   }),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),

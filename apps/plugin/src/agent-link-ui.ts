@@ -65,7 +65,7 @@ import type { AgentBusy } from './agent-run-notice';
 import type { BridgePairing, WsLike } from './agent-bridge-relay';
 import { codeShaped } from './bridge-auth';
 import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
-import { OP_TITLE, setAgentLinkOn, setAgentLinkStatus } from '../../studio/src/shell/activity';
+import { OP_TITLE, setAgentLinkStatus } from '../../studio/src/shell/activity';
 import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
 /** The frame's stable slot for the tile, by its hook: on the top bar since Q731 (the rail's foot under #2909). */
@@ -349,8 +349,6 @@ export const mountAgentLink = (): void => {
     homeSwitch.set(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
-    // Activity's name and tooltip say "agent link on" while it is (the owner's top-bar decision, 2026-10-05).
-    setAgentLinkOn(on);
     // The Activity drawer's agent status (#2213): the short status in its bar row, and the full line while the link is
     // on or holds an inbox error.
     const short = agentLinkShortStatus(state);

@@ -361,14 +361,14 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   const B = (reasons?: string[]) => UPDATE_COPY.checked(C(reasons), false, nameOf);
   const BT = (reasons: string[]) => UPDATE_COPY.checked(C(reasons), true, nameOf);
   const cases: [string, string][] = [
-    ['Not in this file: icon/close, icon/check. Build icon first, then run Update file again', 'Can’t update yet — it needs Icon, which this file doesn’t have. Tick Icon on Components first.'],
-    ['3 variables Prism3 binds are not in this file (a, b, c)', 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them.'],
-    ['1 variable Prism3 binds is not in this file (a)', 'Can’t update yet — it needs 1 variable this file doesn’t have. Tick Theme to write them.'],
-    ['text styles not in this file: body/md, label/sm', 'Can’t update yet — it needs text styles this file doesn’t have: body/md, label/sm. Tick Theme to write them.'],
-    ['text style not in this file: body/md', 'Can’t update yet — it needs a text style this file doesn’t have: body/md. Tick Theme to write them.'],
-    ['effect styles not in this file: a, b, c, and 2 more', 'Can’t update yet — it needs effect styles this file doesn’t have: a, b, c, and 2 more. Tick Theme to write them.'],
-    ['components Prism3 swaps to are not in this file: sign-in-button/default, icon/a, icon/b, and 1 more', 'Can’t update yet — it swaps to Sign-in button, Icon, and 1 more, which this file doesn’t have. Tick Sign-in button, Icon, and 1 more on Components first.'],
-    ['component Prism3 swaps to is not in this file: provider-logo/default', 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Tick Provider logo on Components first.'],
+    ['Not in this file: icon/close, icon/check. Build icon first, then run Update file again', 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first.'],
+    ['3 variables Prism3 binds are not in this file (a, b, c)', 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them.'],
+    ['1 variable Prism3 binds is not in this file (a)', 'Can’t update yet — it needs 1 variable this file doesn’t have. Add Theme to this update to write them.'],
+    ['text styles not in this file: body/md, label/sm', 'Can’t update yet — it needs text styles this file doesn’t have: body/md, label/sm. Add Theme to this update to write them.'],
+    ['text style not in this file: body/md', 'Can’t update yet — it needs a text style this file doesn’t have: body/md. Add Theme to this update to write them.'],
+    ['effect styles not in this file: a, b, c, and 2 more', 'Can’t update yet — it needs effect styles this file doesn’t have: a, b, c, and 2 more. Add Theme to this update to write them.'],
+    ['components Prism3 swaps to are not in this file: sign-in-button/default, icon/a, icon/b, and 1 more', 'Can’t update yet — it swaps to Sign-in button, Icon, and 1 more, which this file doesn’t have. Add Sign-in button, Icon, and 1 more on Components first.'],
+    ['component Prism3 swaps to is not in this file: provider-logo/default', 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.'],
     ['fonts: Inter Bold will not load, so text could not be written', 'Can’t update yet — these fonts won’t load: Inter Bold. Install or turn them on in Figma, then open this again.'],
     ['an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', 'Can’t update yet — a property it drops would merge variants into one.'],
     ['the axes change, and 12 members not built by Prism3 would be left on the old ones (a; b; c)', 'Can’t update yet — its properties change, and 12 variants not built by Prism3 would be left behind. Remove the extra variants in Figma, or send it with Report a problem.'],
@@ -380,15 +380,26 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
     ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
   ];
   for (const [line, want] of cases) ok(B([line]) === want, `#3713 reason: "${line.slice(0, 40)}…" reads "${want}" (got "${B([line])}")`);
-  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them. 2 more reasons.',
+  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 2 more reasons.',
     `#3713 first reason: the line names the first reason and counts the rest (got "${B(['3 variables Prism3 binds are not in this file (a, b, c)', 'x', 'y'])}")`);
   ok(B() === 'Can’t update yet — the check gave no reason.' && blockedLine([]) === B(), '#3713 no reason: a blocked set with no reason says so, never points elsewhere');
+  // #5008: the steps that clear a blocker use the Updates drawer's verb, Add, never the checklist's Tick (DRAFT words).
+  // MUTATION: either `next` back to "Tick …" → these arms, by name.
+  ok(B(['1 variable Prism3 binds is not in this file (a)']) === 'Can’t update yet — it needs 1 variable this file doesn’t have. Add Theme to this update to write them.',
+    `#5008 Theme: a blocker Theme clears says "Add Theme to this update to write them." (got "${B(['1 variable Prism3 binds is not in this file (a)'])}")`);
+  ok(B(['component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.',
+    `#5008 a set: a blocker a missing set causes says "Add Provider logo on Components first." (got "${B(['component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
+  // #5011: the check refuses a def with two sets of its name (`update-plan.ts`: "2 sets are named Popover"); the drawer
+  // names it under Can't update yet, in words, never the unknown shape's line. DRAFT words.
+  // MUTATION: the shape dropped from `blockedWhy` → this arm, by name.
+  ok(blockedReason(['2 sets are named Popover']) === '2 sets in this file are named Popover. Rename or remove the extra one in Figma.',
+    `#5011 refused: "2 sets are named Popover" reads "2 sets in this file are named Popover. Rename or remove the extra one in Figma." (got "${blockedReason(['2 sets are named Popover'])}")`);
   ok(!cases.some(([, w]) => /agent’s update check/.test(w)) && !/agent’s update check/.test(B()), '#3713: no line points at the agent\'s update check');
   // Theme ticked: the reasons Theme's run clears no longer lead or count, so the row never asks for Theme again and
   // names what still blocks (the verdict on #3721, should-fix 2). MUTATION: `blockedLine` ignoring `theme` → this arm.
-  ok(BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Tick Provider logo on Components first.',
+  ok(BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.',
     `#3713 theme ticked: the row skips what Theme clears and leads with what still blocks (got "${BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
-  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them. 1 more reason.',
+  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 1 more reason.',
     '#3713 theme ticked (control): with Theme not ticked, the variables still lead and the swap target is counted');
   ok(UPDATE_COPY.checked({ def: 'tag', hash: 'h', members: 4, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, themeBlocked: true, reasons: ['1 variable Prism3 binds is not in this file (a)'] }, true) === 'Updated after Theme — Theme writes the variables and styles it binds first',
     '#3713 (#3421 kept): a set only Theme blocks, with Theme ticked, still reads Updated after Theme');

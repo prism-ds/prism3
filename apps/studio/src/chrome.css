@@ -655,56 +655,6 @@
 .p3-status-dot[data-state="run"] { border: var(--p3-bw-thick) solid var(--p3-icon); }
 /* The bar's lead dot: the newest operation's state. */
 .p3-status-dot[data-state="ok"] { background: var(--p3-ok-icon); }
-/* The drawer: at the bottom of the frame, pinned to the bottom edge, on the page ground. Its bar row is one
-   button: the newest operation, its time, the counts. Its body, one row per operation that has run (S11,
-   concept v6). Hidden until something has run, unless it is opened. */
-.p3-drawer {
-  position: sticky; bottom: 0; z-index: 20; display: flex; flex-direction: column; min-height: 0;
-  background: var(--p3-bg-page); border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
-  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal);
-}
-.p3-drawer[data-open="false"][data-ever="false"]:not(:has(> .p3-status:not([hidden]))) { display: none; }
-/* #3170: a drawer with nothing to show yet still carries the status strip (the read after open, at 380), without its empty
-   bar row. */
-.p3-drawer[data-open="false"][data-ever="false"] > .p3-drawer-bar { display: none; }
-/* A sanctioned shadow (T5, the owner, #3113): the drawer's top edge casts a subtle shadow up over what it covers, while it
-   overlays the preview: open, and at 380 as the strip and the sheet. Not the closed bar row wider. */
-.p3-drawer[data-open="true"], .p3-frame[data-w="narrow"] .p3-drawer { box-shadow: 0 calc(-1 * var(--p3-space-025)) var(--p3-space-150) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
-.p3-drawer-bar {
-  display: flex; align-items: center; gap: var(--p3-space-100); flex: none; width: 100%;
-  min-height: var(--p3-bar-h); padding: var(--p3-space-050) var(--p3-space-300);
-  border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
-}
-.p3-drawer-bar > .p3-ico { color: var(--p3-icon-2); }
-/* The bar row spans the drawer's width at the window's bottom edge, so its ring sits inside it, as the scrolling panes'
-   does (#2144); drawn from launch since #3113, the keyboard reaches it before anything has run. A row header and an
-   earlier result's line ring outside, as every other control does. */
-.p3-drawer-bar:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
-:is(.p3-op-head, .p3-op-history summary):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
-/* #4859 (E): the caret points up while the drawer is closed (it opens upward) and down while it is open (it collapses
-   down), the bottom-sheet convention. The glyph is `chevron-down`, turned while closed. */
-.p3-drawer[data-open="false"] .p3-drawer-caret > .p3-ico { transform: rotate(180deg); }
-/* #4879 (the owner's Q1, 2026-12-03): the caret is drawn as a ghost icon button, the hit-min square Close Activity is,
-   with its own hover (the ghost's edge, B1) and press (one step stronger, the field's hover edge); the row it sits in
-   draws no hover (#4889 B). Its glyph turns inside it, so the button's box never moves. */
-.p3-drawer-caret {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
-  width: var(--p3-hit-min); height: var(--p3-hit-min); border: var(--p3-bw-hairline) solid transparent;
-  border-radius: var(--p3-radius-lg); color: var(--p3-icon-2);
-}
-.p3-drawer-caret:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-edge-bar); }
-.p3-drawer-caret:active { border-color: var(--p3-field-edge-hover); }
-.p3-drawer-last { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Q3113.3 A: the split counts. "1 failed" in the error ink after the error glyph, "1 warning" in the text ink after the
-   warning glyph, "n running" quiet. Inline, so each keeps the row's text baseline. */
-.p3-drawer-count { color: var(--p3-text-2); white-space: nowrap; }
-.p3-drawer-count[data-kind="bad"] { color: var(--p3-bad-text); }
-.p3-drawer-count[data-kind="warn"] { color: var(--p3-text); }
-.p3-drawer-count > .p3-ico { display: inline-block; vertical-align: text-bottom; margin-inline-end: var(--p3-space-050); }
-.p3-drawer-link > .p3-ico, .p3-drawer-linkline > .p3-ico { margin-inline-end: var(--p3-space-050); }
-.p3-drawer-count[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
-.p3-drawer-count[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
-.p3-drawer-counts { display: flex; align-items: baseline; gap: var(--p3-space-100); min-width: 0; }
 /* Q3113.2 A: a state's mark, a glyph in its status ink (or the running ring), and the verdict's words: a failure's in
    the error ink, any other in the text ink. */
 .p3-op-mark { display: inline-flex; flex: none; }
@@ -713,46 +663,24 @@
 .p3-op-mark[data-state="bad"] { color: var(--p3-bad-icon); }
 .p3-op-markslot { display: inline-flex; flex: none; }
 .p3-op-markslot:empty { display: none; }
-:is(.p3-op-verdict, .p3-drawer-verdict)[data-state="bad"] { color: var(--p3-bad-text); }
+.p3-op-verdict[data-state="bad"] { color: var(--p3-bad-text); }
 .p3-op-verdict { min-width: 0; overflow-wrap: anywhere; }
 .p3-op-verdict[hidden] { display: none; }
-/* The bar row's text runs: the summary, its time, the counts and the agent status, on one baseline (#2213, the
-   owner's review). Centered in the row like the dot and the caret, but aligned on their baseline among themselves. */
-.p3-drawer-text { display: flex; align-items: baseline; gap: inherit; flex: 1 1 auto; min-width: 0; }
-.p3-drawer-text > .p3-op-prog { align-self: center; }
-/* The agent link's short status (#2213, the owner's N1 A and AS1 A; plugin only): quiet text at the bar row's far
-   right, beside the caret, and the error ink when the link is in trouble. One line. It takes only the room the row has
-   left (from no width, up to its words' own), so the summary never gives way to it; its tooltip and its accessible
-   name carry the link's full status line. */
-.p3-drawer-link { flex: 1000 1 0%; min-width: 0; max-width: max-content; overflow: hidden; color: var(--p3-text-2);
-  padding-inline-start: var(--p3-space-100); border-inline-start: var(--p3-bw-hairline) solid var(--p3-line-1); }
 /* #4859: the glyph, the dot and the words share one center line: a flex row centered on its cross axis, so no
    `vertical-align` (each anchored to a different font metric) sets them apart. The ellipsis is the words' own. In the bar
    row the status is centered in the row like the mark and the caret, which keeps its words on the row's baseline. */
-.p3-drawer-link, .p3-drawer-linkline { display: inline-flex; align-items: center; }
-.p3-drawer-text > .p3-drawer-link { align-self: center; }
-.p3-drawer-link-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p3-drawer-linkline { display: inline-flex; align-items: center; }
 .p3-drawer-link-line { min-width: 0; }
-.p3-drawer-link[data-error="true"] { color: var(--p3-bad-text); }
 /* Q3113.7 A: the link as a glyph, a dot and one word; the full line, heading the open drawer, the same way. */
-.p3-drawer-link > .p3-ico, .p3-drawer-linkline > .p3-ico { color: var(--p3-icon-2); }
+.p3-drawer-linkline > .p3-ico { color: var(--p3-icon-2); margin-inline-end: var(--p3-space-050); }
 .p3-drawer-link-dot { flex: none; background: var(--p3-ok-icon); margin-inline-end: var(--p3-space-050); }
-:is(.p3-drawer-link, .p3-drawer-linkline)[data-error="true"] .p3-drawer-link-dot { background: var(--p3-bad-icon); }
+.p3-drawer-linkline[data-error="true"] .p3-drawer-link-dot { background: var(--p3-bad-icon); }
 .p3-drawer-linkline[data-error="true"] { color: var(--p3-bad-text); }
-.p3-drawer-body {
-  display: grid; gap: var(--p3-space-100); align-content: start; min-height: 0;
-  max-height: calc(6 * var(--p3-bar-h)); overflow: auto; padding: 0 var(--p3-space-300) var(--p3-space-200);
-}
-.p3-drawer-body[hidden] { display: none; }
+/* #4992 S4: History, Activity's rows in the Updates drawer's third tab: one node, hidden while the tab is not shown. */
+.p3-upd-history { display: grid; gap: var(--p3-space-100); align-content: start; min-width: 0; }
+.p3-upd-history[hidden] { display: none; }
 .p3-drawer-note { margin: 0; }
-/* The owner (2026-11-17): Report a problem, a ghost icon button at the end of the open drawer's last line. */
-.p3-btn.p3-drawer-report { justify-self: end; }
 .p3-drawer-note[hidden] { display: none; }
-/* Q3113.8 A: the sheet's header row at 380 (a 24 × 24 close icon, "Activity", the counts, the agent dot), which takes the
-   bar row's place there. Wider, the bar row closes the drawer and no header is drawn. */
-.p3-drawer-head { display: none; }
-.p3-frame .p3-drawer-head > .p3-btn.p3-drawer-close { width: var(--p3-hit-min); min-width: var(--p3-hit-min); height: var(--p3-hit-min); min-height: var(--p3-hit-min); padding: 0; }
-.p3-drawer-title { font-weight: var(--p3-fw-strong); }
 /* One operation: a header that expands its body. */
 .p3-ops { display: grid; gap: var(--p3-space-050); }
 .p3-op { border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); }
@@ -766,8 +694,6 @@
 .p3-op-agent { display: inline-flex; align-items: center; gap: var(--p3-space-050); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 .p3-op-agent[hidden] { display: none; }
 .p3-op-when { margin-left: auto; color: var(--p3-text-2); white-space: nowrap; }
-/* #4859 (option C): Update file's elapsed time on the bar row, after its time, quiet like it; its digits keep their width. */
-.p3-op-took { color: var(--p3-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-op-body { display: grid; gap: var(--p3-space-100); padding: 0 var(--p3-space-150) var(--p3-space-150); }
 .p3-op-body[hidden] { display: none; }
 /* A run's details, one line per item, console-style (#2177): the chrome's mono font, each line its own block, a long
@@ -819,7 +745,9 @@
 .p3-op-step-gap { flex: none; width: var(--p3-icon-xs); }
 .p3-op-step :is(summary, .p3-op-step-flat) > .p3-op-mark, .p3-op-step-flat > .p3-op-mark { align-self: center; }
 .p3-op-step-name { flex: none; font-weight: var(--p3-fw-emphasis); white-space: nowrap; }
-.p3-op-step-words { min-width: 0; color: var(--p3-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* #4987 (#4992 S4): a step's words wrap rather than clip, so a headline past the old 24-character pill budget ("⚠ Updated
+   1 set · 1 to check") reads whole in History's 320 px. */
+.p3-op-step-words { min-width: 0; color: var(--p3-text-2); overflow-wrap: anywhere; }
 .p3-op-step > .p3-op-summary { margin-top: var(--p3-space-050); padding-left: var(--p3-space-500); }
 /* Q3113.4 A: a bad result's next steps. */
 .p3-op-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
@@ -833,20 +761,6 @@
 .p3-op-prog::-webkit-progress-bar { background: var(--p3-line-1); }
 .p3-op-prog::-webkit-progress-value { background: var(--p3-icon); }
 .p3-op-prog::-moz-progress-bar { background: var(--p3-icon); }
-/* #3170 part 2 (Q3170.1–5 A): the status strip, in the drawer under its bar row since #4859, which also took its result
-   line away (`shell/status-strip.ts`). On the drawer's ground, a hairline above it. The bar is the drawer's own progress;
-   with no value it is indeterminate, and it draws no motion: what moves is what the run said. */
-.p3-status { display: grid; gap: var(--p3-space-075); padding: var(--p3-space-100) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
-.p3-status[hidden] { display: none; }
-.p3-status-top { display: flex; align-items: baseline; gap: var(--p3-space-100); min-width: 0; }
-.p3-status-top > [hidden], .p3-status-sub > [hidden], .p3-status-prog[hidden] { display: none; }
-.p3-status-what { flex: 1 1 auto; min-width: 0; font-weight: var(--p3-fw-strong); overflow-wrap: anywhere; }
-.p3-status-n { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.p3-status-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); color: var(--p3-text-2); }
-.p3-status-sub:not(:has(> :not([hidden]))) { display: none; }
-.p3-status-line { flex: 1 1 auto; min-width: 0; }
-.p3-status-stop { flex: none; margin-inline-start: auto; }
-.p3-frame[data-w="narrow"] .p3-status { padding: var(--p3-space-075) var(--p3-space-150); }
 .p3-op-history > summary { cursor: pointer; color: var(--p3-text-2); }
 /* Q3113.6 A: one line per earlier result (its mark, time, words and Agent), each opening its own lines (#2281). */
 .p3-op-history > ul { display: grid; gap: var(--p3-space-025); margin: var(--p3-space-050) 0 0; padding: 0; list-style: none; }
@@ -859,61 +773,13 @@
 .p3-op-entry-head { display: inline-flex; align-items: center; gap: var(--p3-space-075); }
 .p3-op-entry-head > .p3-op-when { margin-left: 0; }
 .p3-op-entry > :is(.p3-op-summary, .p3-op-causes, .p3-op-sec, .p3-op-notes, .p3-op-steps) { margin-top: var(--p3-space-050); padding-left: var(--p3-space-300); }
-/* Under the two panes, the drawer is the preview pane's bottom row (plan §3.9). */
-.p3-frame[data-layout="panes"] .p3-drawer { grid-area: drawer; position: static; border-left: 0; }
-/* At 380: the closed drawer is the strip, pinned to the bottom edge; the open drawer is a full-pane sheet
-   under the top row (F2). */
-.p3-frame[data-w="narrow"] .p3-drawer-bar { min-height: var(--p3-ctl-h-sm); gap: var(--p3-space-075); padding: var(--p3-space-050) var(--p3-space-150); }
-/* #4879: in the plugin the window's resize grip (16 px, `.p3-resize-grip`) sits in the bottom-right corner, over the
-   narrow bar row's end, so the row ends the grip's width plus space-050 short of it and the caret clears the grip. */
-.p3-frame[data-w="narrow"] .p3-drawer-bar { padding-inline-end: calc(var(--p3-icon-xs) + var(--p3-space-050)); }
-.p3-frame[data-w="narrow"] .p3-drawer-body { padding: 0 var(--p3-space-150) var(--p3-space-200); }
-.p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) { position: fixed; inset: 0; display: flex; flex-direction: column; }
-.p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) :is(.p3-nav, .p3-subnav, .p3-notices, .p3-panes, .p3-inspect) { display: none; }
-.p3-frame[data-w="narrow"] .p3-drawer[data-open="true"] { flex: 1 1 auto; border-top: 0; }
-.p3-frame[data-w="narrow"] .p3-drawer[data-open="true"] .p3-drawer-body { flex: 1 1 auto; max-height: none; }
-.p3-frame[data-w="narrow"] .p3-drawer[data-open="true"] > .p3-drawer-bar { display: none; }
-.p3-frame[data-w="narrow"] .p3-drawer[data-open="true"] .p3-drawer-head {
-  display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-sm); padding-top: var(--p3-space-050);
-}
-/* Q3113.8 A: row headers wrap in the sheet, so a verdict and its time are never cut; the Settings/Preview toggle hides
-   while the sheet is open, as the panes do. */
-.p3-frame[data-w="narrow"] .p3-op-head { flex-wrap: wrap; }
-.p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) .p3-pane-toggle { display: none; }
-/* At 380 the bar row's agent status is its glyph and dot (Q3113.7 A); the word stays in its name, drawn as `.p3-sr` draws. */
-.p3-frame[data-w="narrow"] .p3-drawer-link-word { position: absolute; width: var(--p3-bw-hairline); height: var(--p3-bw-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* #2176 (the owner's AD1–AD3): the drawer's handle, at the wide tier; drawn closed too since #4859 (F). A window splitter: its box is the hit target
-   (hit-min tall, the pill's width plus space-200 a side), centered on the drawer's top edge over the bar row. Its one
-   mark is the pill, which sits space-075 inside the drawer's top border, the way a sheet's grabber does, and is
-   space-500 wide (the owner's change from the mock's 32px). The pill takes the secondary glyph ink, a declared 3:1 pair
-   on the page. The drawer is the handle's containing block; it makes no stacking context, so nothing that hangs over
-   it from the preview header moves under it. */
-.p3-frame:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]) .p3-drawer { position: relative; z-index: auto; }
-.p3-drawer-grip {
-  position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; box-sizing: border-box; display: flex; justify-content: center;
-  align-items: flex-start; width: calc(var(--p3-space-500) + 2 * var(--p3-space-200)); height: var(--p3-hit-min);
-  padding-top: var(--p3-space-075); cursor: ns-resize; touch-action: none; user-select: none;
-}
-.p3-drawer-grip[hidden] { display: none; }
-.p3-drawer-grip:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
-.p3-drawer-pill { display: block; flex: none; width: var(--p3-space-500); height: var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-icon-2); }
-/* AD2: no handle at the narrow tier, where the open drawer is the full-pane sheet. */
-.p3-frame[data-w="narrow"] .p3-drawer-grip { display: none; }
+/* Q3113.8 A: row headers wrap, so a verdict and its time are never cut (History's 320 px, #4992 S4). */
+.p3-upd-history .p3-op-head { flex-wrap: wrap; }
 /* The plugin window's resize grip (#144; plugin only, a Figma iframe has no window chrome of its own), fixed in the window's
    bottom-right corner over everything. #4859: its mark is a chrome glyph in the chrome's glyph ink, where the legacy
    stylesheet drew two borders of a square that read as a cropped icon. The box is the glyph's own size, the target #144
    drew. `touch-action: none` so pointer capture owns the gesture instead of the page scrolling. */
 .p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2); }
-/* A kept height (`--p3-activity-h`, which the shell sets on the frame while the drawer is open and wide; a runtime
-   variable, RUNTIME_VARS in `chrome/esbuild-plugin.mjs`): the drawer draws at it, its body taking the rest. Under the
-   two panes the preview body and the drawer share the preview column from the sub-row's line down, so the drawer can
-   reach the preview header whatever the levers column holds: the body keeps the drawer's height free under it. */
-.p3-frame[data-w="wide"] .p3-drawer[data-sized="true"] { box-sizing: border-box; height: var(--p3-activity-h); }
-.p3-frame[data-w="wide"] .p3-drawer[data-sized="true"] .p3-drawer-body { flex: 1 1 auto; max-height: none; }
-.p3-frame[data-layout="panes"][data-w="wide"]:has(> .p3-drawer[data-sized="true"]) :is(.p3-preview-body, .p3-inspect-body) {
-  grid-row: 4 / -1; margin-bottom: var(--p3-activity-h);
-}
-.p3-frame[data-layout="panes"][data-w="wide"] .p3-drawer[data-sized="true"] { grid-row: 4 / -1; align-self: end; }
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 
@@ -1836,8 +1702,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-frame[data-layout="page"] .p3-sgpage { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--p3-levers-bg); }
 .p3-frame[data-layout="page"]:not([data-inspect=""]) .p3-sgpage { display: none; }
 .p3-frame[data-layout="page"]:not([data-inspect=""]) .p3-inspect { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-/* #4859: relative, not static, so the drawer stays the handle's containing block (the handle is drawn closed too). */
-.p3-frame[data-layout="page"] .p3-drawer { position: relative; flex: none; }
 /* At 380 the head's rows are the frame's own flex items (the head is `display: contents` there): none of them shrinks. */
 .p3-frame[data-layout="page"] :is(.p3-head, .p3-bar, .p3-nav, .p3-subnav, .p3-notices) { flex: none; }
 
@@ -1849,7 +1713,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-frame[data-layout="home"] { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .p3-frame[data-layout="home"] :is(.p3-panes, .p3-nav, .p3-subnav, .p3-sgpage, .p3-inspect) { display: none; }
 .p3-frame[data-layout="home"] .p3-home { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
-.p3-frame[data-layout="home"] .p3-drawer { position: relative; flex: none; }
 .p3-frame[data-layout="home"] :is(.p3-head, .p3-bar, .p3-notices) { flex: none; }
 .p3-home:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 .p3-home-col { display: grid; gap: var(--p3-space-200); align-content: start; max-width: calc(var(--p3-dlg-unit) * 5); padding: var(--p3-space-300); }
@@ -1884,7 +1747,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); white-space: nowrap;
 }
 .p3-homename-badge[hidden] { display: none; }
-.p3-frame[data-w="narrow"]:has(> .p3-drawer[data-open="true"]) .p3-sgpage { display: none; }
 .p3-sg {
   display: grid; gap: var(--p3-space-300); align-content: start; max-width: calc(29 * var(--p3-ctl-h)); margin: 0 auto;
   padding: var(--p3-space-400) var(--p3-space-500); color: var(--p3-text); font-family: var(--p3-font-ui);
@@ -2052,8 +1914,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   position: sticky; bottom: var(--p3-space-300); z-index: 5; padding: var(--p3-space-150) var(--p3-space-200);
   border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page);
 }
-/* The closed strip at 380 carries the running style guide's progress (S11.2). */
-.p3-strip-prog { flex: none; width: calc(2 * var(--p3-ctl-h)); }
 
 /* ── a disabled button: Prism3's own disabled button (owner decision X4 A, 2026-10-05) ─────── */
 /* A disabled button takes the disabled skin Prism3's button and icon button definitions bind for its appearance, and
@@ -2129,7 +1989,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-025); padding: var(--p3-space-100) 0;
   background: var(--p3-bg-page); border-right: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
-.p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"], [data-w="narrow"]:has(> .p3-drawer[data-open="true"])) { left: var(--p3-rail-w); }
+.p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]) { left: var(--p3-rail-w); }
 .p3-rail-mark { display: flex; align-items: center; justify-content: center; min-height: var(--p3-ctl-h-sm); margin-bottom: var(--p3-space-075); }
 .p3-rail-areas, .p3-rail-foot { display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-025); }
 .p3-rail-foot { margin-top: auto; }
@@ -2251,9 +2111,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
 .p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
 .p3-upd-badge { white-space: pre; }
+/* #4992 S4 (B12): a result not yet seen, its mark and " · Done", in the count's place; and History's dot on the glyph, the
+   Activity tile's (running, a failure, a result nobody has opened). */
+.p3-upd-result { white-space: pre; }
+.p3-upd-result[hidden] { display: none; }
+.p3-upd-result > .p3-ico { display: inline-block; vertical-align: text-bottom; color: var(--p3-ok-icon); }
+.p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
+.p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+.p3-upd-glyph { position: relative; display: inline-flex; }
+.p3-upd-glyph > .p3-dot { position: absolute; top: calc(-1 * var(--p3-space-025)); right: calc(-1 * var(--p3-space-050)); }
 /* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
    and keeps its words and count, the width Update file took before it. */
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-ico { display: none; }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }
 .p3-upd-badge[hidden] { display: none; }
 /* #4992 S1: the Updates drawer, fixed to the window's right edge, beside the page: while it is open the frame gives up
    its width, so the page reflows under it rather than behind it. Below a window wide enough for that (`COVER_BELOW`) it
@@ -2307,6 +2176,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-runrow[data-state="running"] .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
 .p3-upd-runrow[data-state="waiting"] .p3-upd-setname { color: var(--p3-text-2); }
 .p3-upd-runrow .p3-upd-rowbar { margin-top: var(--p3-space-050); }
+/* #4992 S4 (B4): the Done receipt: the run's verdict with its mark in its status ink, then the rows each with how it went;
+   a row never reached keeps the dash in the glyph ink. */
+.p3-upd-receipt { display: grid; gap: var(--p3-space-025); padding-bottom: var(--p3-space-050); }
+.p3-upd-receipt-title { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); overflow-wrap: anywhere; }
+.p3-upd-receipt-title > .p3-ico { flex: none; color: var(--p3-ok-icon); }
+.p3-upd-receipt[data-kind="warn"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-warn-icon); }
+.p3-upd-receipt[data-kind="bad"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-bad-icon); }
+.p3-upd-runrow[data-tone="skip"] > .p3-ico { color: var(--p3-icon-2); }
+.p3-upd-runrow[data-tone="skip"] .p3-upd-setname { color: var(--p3-text-2); }
+/* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue and History while it goes. */
+.p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
+.p3-upd-reading > p { margin: 0; }
 /* #4992 S3 (boards B3, B11): Collapse sits beside Stop in the foot, at its own width. The run's right rail, the left
    rail's width and ground, mirrored on the right edge: Expand at the top, the ring with its count, the row running now and
    the clock written down the rail, Stop at the foot. The frame gives up only the rail's width, at every window width:
@@ -2440,8 +2321,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 
 /* The Contrast tile in the rail's preview header hangs its tooltip from its right edge, so it stays in the window. */
 .p3-frame[data-shell="rail"] .p3-preview-head > .p3-tile-start > .p3-tile-tip { left: auto; right: 0; }
-/* Q2995.1 A (#2909): at the narrow tier the agent link's short status keeps its words whole, and the summary gives way. */
-.p3-frame[data-w="narrow"] .p3-drawer-link { flex: none; max-width: none; }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
 .p3-rail[data-tight="true"] > .p3-rail-mark { display: none; }
 @media (forced-colors: active) {
@@ -2527,34 +2406,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    `data-leaving` and removed once its exit ends (#3207, `leave` in `shell/dom.ts`). `test:chrome` measures every end
    state after the motion settles, and its motion section holds this list, the timings and the reduced path. */
 
-/* Slide up. The drawer rises from the bottom edge with its bar row leading, and sinks back on close. Its body stays
-   drawn through the exit (`allow-discrete`), so the drawer keeps its height while it leaves. At rest the offset is
-   none: a closed drawer is its bar row, so the exit's end is where it already sits. The exit plays only on a real
-   close (`data-closing`, set by the drawer when it goes from open to closed and cleared when the exit ends), never at
-   boot or when the width changes under a drawer that was already closed (#3217). */
-.p3-drawer[data-open="true"] { animation: p3-drawer-up var(--p3-motion-panel) var(--p3-ease-enter); }
-.p3-frame:not([data-w="narrow"]) .p3-drawer[data-closing="true"] { animation: p3-drawer-down var(--p3-motion-fast) var(--p3-ease-exit); }
-.p3-frame[data-w="narrow"] .p3-drawer[data-closing="true"] { animation: p3-strip-down var(--p3-motion-fast) var(--p3-ease-exit); }
-@keyframes p3-drawer-up { from { transform: translateY(calc(100% - var(--p3-bar-h) - var(--p3-bw-hairline))); } }
-@keyframes p3-drawer-down { to { transform: translateY(calc(100% - var(--p3-bar-h) - var(--p3-bw-hairline))); } }
-@keyframes p3-strip-down { to { transform: translateY(calc(100% - var(--p3-ctl-h-sm) - var(--p3-bw-hairline))); } }
-.p3-drawer-body { transition-property: display; transition-duration: var(--p3-motion-fast); transition-behavior: allow-discrete; }
-.p3-drawer-caret > .p3-ico { transition: transform var(--p3-motion-fast) var(--p3-ease-exit); }
-.p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico { transition-duration: var(--p3-motion-panel); transition-timing-function: var(--p3-ease-enter); }
-/* Shift, at 380: the strip rises into the bottom edge the first time an operation starts. */
-.p3-frame[data-w="narrow"] .p3-drawer {
-  transition-property: opacity, translate; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-enter);
-}
-@starting-style { .p3-frame[data-w="narrow"] .p3-drawer { opacity: 0; translate: 0 var(--p3-space-050); } }
-
-/* Pop. The status dot on the drawer's bar row (a result nobody has opened; Q3113.9 A moved it there from the Activity
-   tile) grows from nothing in the frame it first appears (`data-enter`). Opening the drawer reads it and removes it. */
-.p3-drawer-bar .p3-status-dot[data-state="unread"] {
-  transition-property: scale, opacity; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-enter);
-}
-@starting-style { .p3-drawer-bar .p3-status-dot[data-enter="true"] { scale: 0; opacity: 0; } }
-/* Its exit (#3207): opening the drawer reads it, and it shrinks back to nothing where it stood. */
-.p3-drawer-bar .p3-status-dot[data-leaving="true"] { scale: 0; opacity: 0; transition-timing-function: var(--p3-ease-exit); }
 
 /* Shift. A menu fades in a short step down from its button, and leaves as a fade (#3207: marked `data-leaving` on close,
    removed once the fade ends). */
@@ -2613,19 +2464,15 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 
 /* Reduced motion (Q3150.3 A): every transform drops, and every moving surface crossfades on the reduced duration. */
 @media (prefers-reduced-motion: reduce) {
-  .p3-frame[data-w] .p3-drawer[data-open] { animation: none; }
-  .p3-drawer-caret > .p3-ico, .p3-drawer[data-open="true"] .p3-drawer-caret > .p3-ico,
   :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog) { transition: none; }
-  .p3-drawer-body[hidden] { opacity: 0; }
-  @starting-style { .p3-drawer-body { opacity: 0; } }
   /* A surface with an exit keeps it, as a fade. */
-  :is(.p3-drawer-body, .p3-errstrip, .p3-errstrip[hidden]) {
+  :is(.p3-errstrip, .p3-errstrip[hidden]) {
     transition-property: opacity, display; transition-duration: var(--p3-motion-reduced); transition-behavior: allow-discrete;
   }
   /* A removed surface's exit drops its scale (#3207): the dialog and the dot leave as the fade below. */
-  :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog), .p3-drawer-bar .p3-status-dot[data-leaving="true"] { scale: none; }
+  :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog) { scale: none; }
   /* A surface that enters fades in; a tooltip and fold-out content still go at once, a removed surface fades out (#3207). */
-  :is(.p3-frame[data-w="narrow"] .p3-drawer, .p3-drawer-bar .p3-status-dot[data-state="unread"], .p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim),
+  :is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim),
     :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)) {
     transition-property: opacity; transition-duration: var(--p3-motion-reduced);
   }

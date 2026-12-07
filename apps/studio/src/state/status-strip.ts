@@ -21,7 +21,9 @@
  *     the panel holds no run of its own to stop or time. Cleared when the agent's command ends (`agent-finished`).
  * No time remaining and no percent inside a set: set costs vary by 10× and more, and a set's member writes are not counted.
  *
- * Pure: `main.ts` holds the run and the readings and calls `stripView` with the clock; `shell/status-strip.ts` draws it.
+ * Pure: `main.ts` holds the run and the readings and calls `stripView` with the clock. #4992 S4: the strip at the panel's
+ * foot is gone with the bar it sat under; the Updates drawer draws a run (`shell/update-file.ts`), and the read after open
+ * and an agent's Capture baseline or Adopt (`reading`) head its Queue and History tabs.
  * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
 import type { StepKey } from './update-file';
@@ -160,12 +162,14 @@ export const STRIP_COPY = {
   stoppedAt: (what: string): string => `Stopped at ${what}`,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
   kept: (n: number, rest: number): string => `${n === 1 ? 'The 1 set updated keeps its changes' : `The ${n} sets updated keep their changes`}; the other ${rest} ${rest === 1 ? 'is' : 'are'} unchanged.`,
-  details: 'Details in Activity.',
+  /** #4992 S4: Activity is the Updates drawer's History tab, so the line names it (DRAFT for the owner). */
+  details: 'Details in History.',
   /** #3189: an agent's Capture baseline and Adopt, in the words Activity already gives them (Q114 A). These two and
-   *  `agentSub` are the owner's, approved as worded (Q3210.2 A), not DRAFT. */
+   *  `agentSub` are the owner's, approved as worded (Q3210.2 A), not DRAFT, except `agentSub`'s "History" (was
+   *  "Activity"), which #4992 S4 changed and is DRAFT. */
   agentRun: { capture: 'Saving what was built…', adopt: 'Updating variants…' } as Record<'capture' | 'adopt', string>,
   /** #3189: the line under an agent's run. */
-  agentSub: 'An agent runs this. Details in Activity.',
+  agentSub: 'An agent runs this. Details in History.',
   /** The writing controls' reason while a run is out (Q3170.3 A), on hover. */
   busy: 'Update is running',
 } as const;
@@ -292,4 +296,11 @@ export const stripVerdict = (x: {
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
   const warned = x.results.filter((r) => r.warn).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
   return { tone: warned ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+};
+
+/** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock
+ *  (`stripView`), and the run's Stop, "Stop after <set>" (Q3170.4 A). */
+export type StatusLend = {
+  readonly read: () => StripView;
+  readonly stop: () => void;
 };
