@@ -1,0 +1,1533 @@
+{
+  "$schema": "prism3-icon-slots/1",
+  "generated": true,
+  "engineVersion": "0.240.0",
+  "note": "icons: each Prism3 icon by name. brief is the job it does, never its drawing, so a brand can draw the job its own way. keywords are search terms. A required icon has no fallback: a brand that does not draw it shows Prism3's art. An optional icon names its fallback, whose art it takes when the brand draws the fallback and not it. mirror: it flips in right-to-left text. usedBy: the components that draw it, hold it by default or set it on a nested button. slots: each component part that takes an icon, keyed component.part. kind drawn: the part draws glyph. kind slot: the part holds any icon, starting at default. kind nested: the part nests a component and sets its icon to glyph. when: the variants the part is present in. Every icon artboard is 24 by 24, one filled path, drawn as in left-to-right text.",
+  "icons": {
+    "arrow-down": {
+      "brief": "Moves or points down: scroll down, move down, or descending order.",
+      "keywords": [
+        "descending",
+        "lower",
+        "scroll",
+        "south"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "arrow-down-left": {
+      "brief": "Points down and back, on the diagonal.",
+      "keywords": [
+        "diagonal",
+        "southwest",
+        "corner"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "arrow-down-right": {
+      "brief": "Points down and forward, on the diagonal: a fall or a trend going down.",
+      "keywords": [
+        "diagonal",
+        "southeast",
+        "decrease",
+        "trend",
+        "decline"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "arrow-left": {
+      "brief": "Moves back, or goes back to where the user came from.",
+      "keywords": [
+        "back",
+        "previous",
+        "return",
+        "west"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "arrow-right": {
+      "brief": "Moves forward: continue, go to, or submit and go on.",
+      "keywords": [
+        "next",
+        "forward",
+        "continue",
+        "proceed",
+        "go"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "arrow-up": {
+      "brief": "Moves or points up: scroll up, move up, or ascending order.",
+      "keywords": [
+        "ascending",
+        "raise",
+        "scroll",
+        "north",
+        "top"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "arrow-up-left": {
+      "brief": "Points up and back, on the diagonal.",
+      "keywords": [
+        "diagonal",
+        "northwest",
+        "corner"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "arrow-up-right": {
+      "brief": "Points up and forward, on the diagonal: a rise or a trend going up.",
+      "keywords": [
+        "diagonal",
+        "northeast",
+        "increase",
+        "trend",
+        "growth"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "bag": {
+      "brief": "The shopping bag.",
+      "keywords": [
+        "purchase",
+        "shop",
+        "tote",
+        "checkout"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "calendar": {
+      "brief": "A date or a schedule, or opens a date picker.",
+      "keywords": [
+        "date",
+        "schedule",
+        "event",
+        "day",
+        "month"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "cart": {
+      "brief": "The shopping cart.",
+      "keywords": [
+        "basket",
+        "checkout",
+        "buy",
+        "shop"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "check": {
+      "brief": "Done, selected or confirmed; also the checkbox mark when checked.",
+      "keywords": [
+        "tick",
+        "done",
+        "selected",
+        "confirm",
+        "complete"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "checkbox-control",
+        "list-item",
+        "menu-item",
+        "step-item",
+        "switch-control",
+        "tag"
+      ]
+    },
+    "chevron-double-left": {
+      "brief": "Goes to the start: the first page, or collapses a side panel.",
+      "keywords": [
+        "first",
+        "beginning",
+        "collapse",
+        "rewind"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "chevron-double-right": {
+      "brief": "Goes to the end: the last page, or expands a side panel.",
+      "keywords": [
+        "last",
+        "end",
+        "expand",
+        "fast forward"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "chevron-down": {
+      "brief": "Opens a menu, list or section below, or marks one that is closed.",
+      "keywords": [
+        "expand",
+        "open",
+        "dropdown",
+        "disclosure",
+        "caret"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "_accordion-indicator",
+        "nav-item",
+        "select"
+      ]
+    },
+    "chevron-left": {
+      "brief": "Goes back one step: the previous page, item or level.",
+      "keywords": [
+        "back",
+        "previous",
+        "prior",
+        "caret"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": [
+        "breadcrumbs",
+        "pagination-item"
+      ]
+    },
+    "chevron-right": {
+      "brief": "Goes forward one step: the next page or item, or a submenu.",
+      "keywords": [
+        "next",
+        "forward",
+        "submenu",
+        "caret"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": [
+        "_breadcrumb-separator",
+        "menu-item",
+        "pagination-item"
+      ]
+    },
+    "chevron-up": {
+      "brief": "Closes a section that is open, or marks one that is.",
+      "keywords": [
+        "collapse",
+        "close",
+        "caret",
+        "disclosure"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "_accordion-indicator",
+        "nav-item"
+      ]
+    },
+    "clear": {
+      "brief": "Clears the value a field holds, such as a search term.",
+      "keywords": [
+        "erase",
+        "reset",
+        "empty",
+        "x"
+      ],
+      "required": false,
+      "fallback": "close",
+      "mirror": false,
+      "usedBy": [
+        "search-field"
+      ]
+    },
+    "close": {
+      "brief": "Closes or dismisses what it sits on: a dialog, banner, tag or panel.",
+      "keywords": [
+        "dismiss",
+        "x",
+        "cancel",
+        "exit",
+        "remove"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "banner",
+        "dialog",
+        "popover",
+        "switch-control",
+        "tag",
+        "toast"
+      ]
+    },
+    "copy": {
+      "brief": "Copies to the clipboard, or duplicates an item.",
+      "keywords": [
+        "duplicate",
+        "clipboard",
+        "clone"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "delete": {
+      "brief": "Deletes the item it sits beside.",
+      "keywords": [
+        "remove",
+        "trash",
+        "bin",
+        "discard",
+        "erase"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "download": {
+      "brief": "Downloads a file to the device.",
+      "keywords": [
+        "save",
+        "export",
+        "file",
+        "get"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "drag-handle": {
+      "brief": "The grip an item is dragged by, to move or reorder it.",
+      "keywords": [
+        "drag",
+        "reorder",
+        "grip",
+        "move",
+        "grabber"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "edit": {
+      "brief": "Edits the item it sits beside.",
+      "keywords": [
+        "pencil",
+        "modify",
+        "change",
+        "write",
+        "rename"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "external-link": {
+      "brief": "Opens in a new tab, or on another site.",
+      "keywords": [
+        "new tab",
+        "new window",
+        "outbound",
+        "launch",
+        "open"
+      ],
+      "required": true,
+      "mirror": true,
+      "usedBy": []
+    },
+    "favorite": {
+      "brief": "Saves an item as a favorite, or marks one that is.",
+      "keywords": [
+        "heart",
+        "like",
+        "love",
+        "save",
+        "wishlist"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "filter": {
+      "brief": "Filters a list or a table down to what matches.",
+      "keywords": [
+        "funnel",
+        "refine",
+        "narrow",
+        "criteria"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "help": {
+      "brief": "Help, or an explanation of what it sits beside.",
+      "keywords": [
+        "question",
+        "support",
+        "faq",
+        "guide"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "hide": {
+      "brief": "Hides a value that is shown, such as a password.",
+      "keywords": [
+        "conceal",
+        "invisible",
+        "mask",
+        "eye"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "home": {
+      "brief": "The home page, or the start of the site or app.",
+      "keywords": [
+        "start",
+        "main",
+        "dashboard",
+        "house"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "image": {
+      "brief": "An image: a picture, a photo or an upload of one.",
+      "keywords": [
+        "picture",
+        "photo",
+        "media",
+        "gallery"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "link": {
+      "brief": "A link, or copies the link to an item.",
+      "keywords": [
+        "url",
+        "hyperlink",
+        "chain",
+        "permalink"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "location": {
+      "brief": "A place, an address or a point on a map.",
+      "keywords": [
+        "map",
+        "pin",
+        "address",
+        "place",
+        "marker"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "mail": {
+      "brief": "Email, or a message.",
+      "keywords": [
+        "email",
+        "envelope",
+        "message",
+        "inbox",
+        "letter"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "menu": {
+      "brief": "Opens the main navigation.",
+      "keywords": [
+        "hamburger",
+        "navigation",
+        "nav",
+        "drawer",
+        "sidebar"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "minus": {
+      "brief": "Removes one, decreases or collapses; also the checkbox mark when partly checked.",
+      "keywords": [
+        "subtract",
+        "decrease",
+        "remove",
+        "collapse",
+        "dash",
+        "indeterminate"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "_accordion-indicator",
+        "checkbox-control",
+        "counter"
+      ]
+    },
+    "more-horizontal": {
+      "brief": "More actions or items than fit, in a row; also the skipped pages in a pager.",
+      "keywords": [
+        "overflow",
+        "ellipsis",
+        "options",
+        "actions"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "breadcrumb-item",
+        "pagination-item"
+      ]
+    },
+    "more-vertical": {
+      "brief": "More actions than fit, in a column: an overflow menu.",
+      "keywords": [
+        "overflow",
+        "ellipsis",
+        "options",
+        "actions",
+        "kebab"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "notification": {
+      "brief": "Notifications: the updates and alerts sent to the user.",
+      "keywords": [
+        "bell",
+        "alerts",
+        "reminder",
+        "updates"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "organization": {
+      "brief": "An organization with no logo: a company, a team or a workspace.",
+      "keywords": [
+        "company",
+        "business",
+        "team",
+        "workspace",
+        "building"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "avatar"
+      ]
+    },
+    "pause": {
+      "brief": "Pauses media that is playing.",
+      "keywords": [
+        "hold",
+        "stop",
+        "video",
+        "audio"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "person": {
+      "brief": "A person with no picture: a user, a profile or an account.",
+      "keywords": [
+        "user",
+        "profile",
+        "account",
+        "avatar",
+        "member"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "avatar"
+      ]
+    },
+    "placeholder": {
+      "brief": "Holds the place until an icon is chosen; swap it before the design ships.",
+      "keywords": [
+        "default",
+        "unset",
+        "empty",
+        "fpo",
+        "swap"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "card-number-field",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "link",
+        "menu-item",
+        "nav-item",
+        "password-field",
+        "segmented-control-segment",
+        "select",
+        "tab-item",
+        "tag",
+        "text-field",
+        "toggle-button",
+        "toggle-icon-button"
+      ]
+    },
+    "play": {
+      "brief": "Plays media, or resumes it.",
+      "keywords": [
+        "start",
+        "resume",
+        "video",
+        "audio"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "plus": {
+      "brief": "Adds one, increases, creates or expands.",
+      "keywords": [
+        "add",
+        "new",
+        "create",
+        "increase",
+        "expand"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "_accordion-indicator",
+        "counter"
+      ]
+    },
+    "rating": {
+      "brief": "A rating, or rates an item.",
+      "keywords": [
+        "star",
+        "review",
+        "score",
+        "rank"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "resize-grip": {
+      "brief": "The grip in a text area's bottom corner that resizes it.",
+      "keywords": [
+        "resize",
+        "drag",
+        "corner",
+        "handle",
+        "textarea"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "textarea"
+      ]
+    },
+    "search": {
+      "brief": "Search, or a field that searches.",
+      "keywords": [
+        "find",
+        "magnifier",
+        "lookup",
+        "query"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "search-field"
+      ]
+    },
+    "settings": {
+      "brief": "Opens settings or preferences.",
+      "keywords": [
+        "preferences",
+        "options",
+        "configure",
+        "gear",
+        "cog"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "share": {
+      "brief": "Shares an item with other people or apps.",
+      "keywords": [
+        "send",
+        "social",
+        "network",
+        "distribute"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "show": {
+      "brief": "Shows a value that is hidden, such as a password.",
+      "keywords": [
+        "reveal",
+        "visible",
+        "view",
+        "unhide",
+        "eye"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "slash": {
+      "brief": "Separates the steps of a breadcrumb trail, in its slash form.",
+      "keywords": [
+        "separator",
+        "divider",
+        "breadcrumb",
+        "path"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "_breadcrumb-separator"
+      ]
+    },
+    "sort": {
+      "brief": "Sorts a list or a column, in either direction.",
+      "keywords": [
+        "order",
+        "arrange",
+        "reorder",
+        "ascending",
+        "descending"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    },
+    "status-danger": {
+      "brief": "Danger: an error, a failure, or an action that cannot be undone.",
+      "keywords": [
+        "error",
+        "invalid",
+        "failure",
+        "critical",
+        "alert"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "banner",
+        "field-message",
+        "step-item"
+      ]
+    },
+    "status-danger-solid": {
+      "brief": "Danger, in the solid form that carries more weight.",
+      "keywords": [
+        "error",
+        "invalid",
+        "failure",
+        "critical",
+        "alert"
+      ],
+      "required": false,
+      "fallback": "status-danger",
+      "mirror": false,
+      "usedBy": []
+    },
+    "status-info": {
+      "brief": "Information: neutral news, with nothing wrong.",
+      "keywords": [
+        "info",
+        "information",
+        "about",
+        "details",
+        "notice"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "banner"
+      ]
+    },
+    "status-info-solid": {
+      "brief": "Information, in the solid form that carries more weight.",
+      "keywords": [
+        "info",
+        "information",
+        "about",
+        "details",
+        "notice"
+      ],
+      "required": false,
+      "fallback": "status-info",
+      "mirror": false,
+      "usedBy": []
+    },
+    "status-success": {
+      "brief": "Success: done, saved or valid.",
+      "keywords": [
+        "done",
+        "complete",
+        "valid",
+        "ok",
+        "confirmed"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "banner",
+        "field-message",
+        "toast"
+      ]
+    },
+    "status-success-solid": {
+      "brief": "Success, in the solid form that carries more weight.",
+      "keywords": [
+        "done",
+        "complete",
+        "valid",
+        "ok",
+        "confirmed"
+      ],
+      "required": false,
+      "fallback": "status-success",
+      "mirror": false,
+      "usedBy": []
+    },
+    "status-warning": {
+      "brief": "Warning: something needs attention before it becomes a problem.",
+      "keywords": [
+        "caution",
+        "attention",
+        "alert",
+        "risk"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": [
+        "banner",
+        "field-message"
+      ]
+    },
+    "status-warning-solid": {
+      "brief": "Warning, in the solid form that carries more weight.",
+      "keywords": [
+        "caution",
+        "attention",
+        "alert",
+        "risk"
+      ],
+      "required": false,
+      "fallback": "status-warning",
+      "mirror": false,
+      "usedBy": []
+    },
+    "upload": {
+      "brief": "Uploads a file from the device.",
+      "keywords": [
+        "import",
+        "attach",
+        "file",
+        "send"
+      ],
+      "required": true,
+      "mirror": false,
+      "usedBy": []
+    }
+  },
+  "slots": {
+    "_accordion-indicator.chevronDownGlyph": {
+      "component": "_accordion-indicator",
+      "part": "chevronDownGlyph",
+      "mirror": "never",
+      "when": {
+        "indicator": [
+          "chevron"
+        ],
+        "expansion": [
+          "collapsed"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-down"
+    },
+    "_accordion-indicator.chevronUpGlyph": {
+      "component": "_accordion-indicator",
+      "part": "chevronUpGlyph",
+      "mirror": "never",
+      "when": {
+        "indicator": [
+          "chevron"
+        ],
+        "expansion": [
+          "expanded"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-up"
+    },
+    "_accordion-indicator.minusGlyph": {
+      "component": "_accordion-indicator",
+      "part": "minusGlyph",
+      "mirror": "never",
+      "when": {
+        "indicator": [
+          "plus-minus"
+        ],
+        "expansion": [
+          "expanded"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "minus"
+    },
+    "_accordion-indicator.plusGlyph": {
+      "component": "_accordion-indicator",
+      "part": "plusGlyph",
+      "mirror": "never",
+      "when": {
+        "indicator": [
+          "plus-minus"
+        ],
+        "expansion": [
+          "collapsed"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "plus"
+    },
+    "_breadcrumb-separator.chevronGlyph": {
+      "component": "_breadcrumb-separator",
+      "part": "chevronGlyph",
+      "mirror": "mirrors",
+      "when": {
+        "type": [
+          "chevron"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-right"
+    },
+    "_breadcrumb-separator.slashGlyph": {
+      "component": "_breadcrumb-separator",
+      "part": "slashGlyph",
+      "mirror": "never",
+      "when": {
+        "type": [
+          "slash"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "slash"
+    },
+    "avatar.organizationGlyph": {
+      "component": "avatar",
+      "part": "organizationGlyph",
+      "mirror": "never",
+      "when": {
+        "type": [
+          "icon"
+        ],
+        "shape": [
+          "square"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "organization"
+    },
+    "avatar.personGlyph": {
+      "component": "avatar",
+      "part": "personGlyph",
+      "mirror": "never",
+      "when": {
+        "type": [
+          "icon"
+        ],
+        "shape": [
+          "circular"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "person"
+    },
+    "banner.close": {
+      "component": "banner",
+      "part": "close",
+      "kind": "nested",
+      "glyph": "close",
+      "nests": "flush-icon-button-neutral"
+    },
+    "banner.dangerGlyph": {
+      "component": "banner",
+      "part": "dangerGlyph",
+      "mirror": "never",
+      "when": {
+        "tone": [
+          "danger"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-danger"
+    },
+    "banner.infoGlyph": {
+      "component": "banner",
+      "part": "infoGlyph",
+      "mirror": "never",
+      "when": {
+        "tone": [
+          "info"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-info"
+    },
+    "banner.successGlyph": {
+      "component": "banner",
+      "part": "successGlyph",
+      "mirror": "never",
+      "when": {
+        "tone": [
+          "success"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-success"
+    },
+    "banner.warningGlyph": {
+      "component": "banner",
+      "part": "warningGlyph",
+      "mirror": "never",
+      "when": {
+        "tone": [
+          "warning"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-warning"
+    },
+    "breadcrumb-item.overflow": {
+      "component": "breadcrumb-item",
+      "part": "overflow",
+      "when": {
+        "kind": [
+          "overflow"
+        ]
+      },
+      "kind": "nested",
+      "glyph": "more-horizontal",
+      "nests": "flush-icon-button-neutral"
+    },
+    "breadcrumbs.backGlyph": {
+      "component": "breadcrumbs",
+      "part": "backGlyph",
+      "mirror": "mirrors",
+      "when": {
+        "path": [
+          "parent"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-left"
+    },
+    "button.leadingVisual": {
+      "component": "button",
+      "part": "leadingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "button.trailingVisual": {
+      "component": "button",
+      "part": "trailingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "button-destructive.leadingVisual": {
+      "component": "button-destructive",
+      "part": "leadingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "button-destructive.trailingVisual": {
+      "component": "button-destructive",
+      "part": "trailingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "button-neutral.leadingVisual": {
+      "component": "button-neutral",
+      "part": "leadingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "button-neutral.trailingVisual": {
+      "component": "button-neutral",
+      "part": "trailingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "card-number-field.leadingVisual": {
+      "component": "card-number-field",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "checkbox-control.checkGlyph": {
+      "component": "checkbox-control",
+      "part": "checkGlyph",
+      "mirror": "never",
+      "when": {
+        "selection": [
+          "checked"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "check"
+    },
+    "checkbox-control.dashGlyph": {
+      "component": "checkbox-control",
+      "part": "dashGlyph",
+      "mirror": "never",
+      "when": {
+        "selection": [
+          "indeterminate"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "minus"
+    },
+    "counter.decrement": {
+      "component": "counter",
+      "part": "decrement",
+      "kind": "nested",
+      "glyph": "minus",
+      "nests": "flush-icon-button-neutral"
+    },
+    "counter.increment": {
+      "component": "counter",
+      "part": "increment",
+      "kind": "nested",
+      "glyph": "plus",
+      "nests": "flush-icon-button-neutral"
+    },
+    "dialog.close": {
+      "component": "dialog",
+      "part": "close",
+      "kind": "nested",
+      "glyph": "close",
+      "nests": "flush-icon-button-neutral"
+    },
+    "field-message.errorGlyph": {
+      "component": "field-message",
+      "part": "errorGlyph",
+      "when": {
+        "status": [
+          "error"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-danger"
+    },
+    "field-message.successGlyph": {
+      "component": "field-message",
+      "part": "successGlyph",
+      "when": {
+        "status": [
+          "success"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-success"
+    },
+    "field-message.warningGlyph": {
+      "component": "field-message",
+      "part": "warningGlyph",
+      "when": {
+        "status": [
+          "warning"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-warning"
+    },
+    "flush-icon-button.icon": {
+      "component": "flush-icon-button",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "flush-icon-button-destructive.icon": {
+      "component": "flush-icon-button-destructive",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "flush-icon-button-neutral.icon": {
+      "component": "flush-icon-button-neutral",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "icon-button.icon": {
+      "component": "icon-button",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "icon-button-destructive.icon": {
+      "component": "icon-button-destructive",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "icon-button-neutral.icon": {
+      "component": "icon-button-neutral",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "link.trailingVisual": {
+      "component": "link",
+      "part": "trailingVisual",
+      "mirror": "mirrors",
+      "when": {
+        "style": [
+          "standalone"
+        ]
+      },
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "list-item.icon": {
+      "component": "list-item",
+      "part": "icon",
+      "mirror": "never",
+      "when": {
+        "type": [
+          "icon"
+        ]
+      },
+      "kind": "slot",
+      "default": "check"
+    },
+    "menu-item.checkGlyph": {
+      "component": "menu-item",
+      "part": "checkGlyph",
+      "kind": "drawn",
+      "glyph": "check"
+    },
+    "menu-item.chevronGlyph": {
+      "component": "menu-item",
+      "part": "chevronGlyph",
+      "mirror": "mirrors",
+      "when": {
+        "type": [
+          "submenu"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-right"
+    },
+    "menu-item.leadingVisual": {
+      "component": "menu-item",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "nav-item.collapsedGlyph": {
+      "component": "nav-item",
+      "part": "collapsedGlyph",
+      "when": {
+        "expansion": [
+          "collapsed"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-down"
+    },
+    "nav-item.expandedGlyph": {
+      "component": "nav-item",
+      "part": "expandedGlyph",
+      "when": {
+        "expansion": [
+          "expanded"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-up"
+    },
+    "nav-item.leadingVisual": {
+      "component": "nav-item",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "pagination-item.gapGlyph": {
+      "component": "pagination-item",
+      "part": "gapGlyph",
+      "mirror": "never",
+      "when": {
+        "type": [
+          "ellipsis"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "more-horizontal"
+    },
+    "pagination-item.nextGlyph": {
+      "component": "pagination-item",
+      "part": "nextGlyph",
+      "mirror": "mirrors",
+      "when": {
+        "type": [
+          "next"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-right"
+    },
+    "pagination-item.previousGlyph": {
+      "component": "pagination-item",
+      "part": "previousGlyph",
+      "mirror": "mirrors",
+      "when": {
+        "type": [
+          "previous"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "chevron-left"
+    },
+    "password-field.leadingVisual": {
+      "component": "password-field",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "popover.close": {
+      "component": "popover",
+      "part": "close",
+      "kind": "nested",
+      "glyph": "close",
+      "nests": "flush-icon-button-neutral"
+    },
+    "search-field.leadingVisual": {
+      "component": "search-field",
+      "part": "leadingVisual",
+      "mirror": "never",
+      "kind": "slot",
+      "default": "search"
+    },
+    "search-field.trailingVisual": {
+      "component": "search-field",
+      "part": "trailingVisual",
+      "kind": "slot",
+      "default": "clear"
+    },
+    "segmented-control-segment.leadingVisual": {
+      "component": "segmented-control-segment",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "select.chevronGlyph": {
+      "component": "select",
+      "part": "chevronGlyph",
+      "kind": "drawn",
+      "glyph": "chevron-down"
+    },
+    "select.leadingVisual": {
+      "component": "select",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "step-item.checkGlyph": {
+      "component": "step-item",
+      "part": "checkGlyph",
+      "mirror": "never",
+      "when": {
+        "status": [
+          "complete"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "check"
+    },
+    "step-item.errorGlyph": {
+      "component": "step-item",
+      "part": "errorGlyph",
+      "mirror": "never",
+      "when": {
+        "status": [
+          "error"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-danger"
+    },
+    "switch-control.offGlyph": {
+      "component": "switch-control",
+      "part": "offGlyph",
+      "when": {
+        "selection": [
+          "off"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "close"
+    },
+    "switch-control.onGlyph": {
+      "component": "switch-control",
+      "part": "onGlyph",
+      "when": {
+        "selection": [
+          "on"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "check"
+    },
+    "tab-item.leadingVisual": {
+      "component": "tab-item",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "tag.checkGlyph": {
+      "component": "tag",
+      "part": "checkGlyph",
+      "when": {
+        "selection": [
+          "selected"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "check"
+    },
+    "tag.closeGlyph": {
+      "component": "tag",
+      "part": "closeGlyph",
+      "when": {
+        "type": [
+          "dismissible"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "close"
+    },
+    "tag.leadingVisual": {
+      "component": "tag",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "text-field.leadingVisual": {
+      "component": "text-field",
+      "part": "leadingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "text-field.trailingVisual": {
+      "component": "text-field",
+      "part": "trailingVisual",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "textarea.gripGlyph": {
+      "component": "textarea",
+      "part": "gripGlyph",
+      "kind": "drawn",
+      "glyph": "resize-grip"
+    },
+    "toast.close": {
+      "component": "toast",
+      "part": "close",
+      "kind": "nested",
+      "glyph": "close",
+      "nests": "flush-icon-button-neutral"
+    },
+    "toast.successGlyph": {
+      "component": "toast",
+      "part": "successGlyph",
+      "when": {
+        "intent": [
+          "success"
+        ]
+      },
+      "kind": "drawn",
+      "glyph": "status-success"
+    },
+    "toggle-button.leadingVisual": {
+      "component": "toggle-button",
+      "part": "leadingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "toggle-icon-button.icon": {
+      "component": "toggle-icon-button",
+      "part": "icon",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    }
+  }
+}

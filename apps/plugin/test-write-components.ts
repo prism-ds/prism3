@@ -3999,6 +3999,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   ok(/description:\s*componentDescription\(target\)/.test(mainSrc), "#1623 main.ts passes the def's composed description (summary + guidance lines) as the build's description");
 
+  // #5123 step 4: with `descriptionFor`, each component takes its own description, and a name it has none for keeps the
+  // def's. The texts are typed here, not composed by the engine. Mutation: the emit path ignoring `descriptionFor` →
+  // `#5123 own descriptions`.
+  const pgOwn: Page = { children: [] };
+  const OWN: Record<string, string> = { 'icon/delete': 'Deletes: typed.', 'icon/edit': 'Edits: typed.' };
+  await run(icPlans, { ...fullFor(icPlans), page: pgOwn }, { emitAsComponents: true, description: ic.summary, descriptionFor: (n: string) => OWN[n] });
+  const byName = (n: string) => pgOwn.children.find((c) => (c as Record<string, unknown>).name === n) as Record<string, unknown> | undefined;
+  const others = pgOwn.children.filter((c) => !((c as Record<string, unknown>).name as string in OWN) && (c as Record<string, unknown>).description !== ic.summary);
+  ok(byName('icon/delete')?.description === 'Deletes: typed.' && byName('icon/edit')?.description === 'Edits: typed.' && others.length === 0,
+    `#5123 own descriptions: icon/delete and icon/edit carry their own descriptions and the other ${pgOwn.children.length - 2} the def's (${JSON.stringify(byName('icon/delete')?.description)}, ${others.length} others differ)`);
+  ok(/descriptionFor:\s*\(name\)\s*=>\s*standaloneComponentDescription\(target, name\)/.test(mainSrc), "#5123 main.ts gives each standalone component its own description (standaloneComponentDescription)");
+
   // #2865 (owner decision A): every write records itself, in shared plugin data `prism3`/`description` (typed here), and
   // a description that still equals its record is Prism3's, so a later build replaces it. Mutations: the record not
   // written → `#2865 recorded`; an existing set's description written only while empty, as before → `#2865 stale replaced`.

@@ -7872,10 +7872,15 @@ section('description — a def summary that moved reaches a set whose members ar
     const p = pre.sets[0];
     const v = previewVerdict(pre);
     const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
-    ok(JSON.stringify(p.description) === JSON.stringify({ to: icSummary, from: [OLD], nodes: 1 }) && p.descriptionKept === 1
+    // #5123 step 4: each icon's own description is its brief and keywords, typed here for the first icon (not composed by
+    // `standaloneComponentDescription`), so the dry run plans it by name and the confirm writes it. Mutations: the plan's
+    // `toOf` put back to the def's description → `description/single`; `describe` writing `to` for every node → the same.
+    const OWN = 'Moves or points down: scroll down, move down, or descending order.\nKeywords: descending, lower, scroll, south';
+    ok(String(ours.name) === 'icon/arrow-down' && JSON.stringify(p.description) === JSON.stringify({ to: icSummary, from: [OLD], nodes: 1, each: { 'icon/arrow-down': OWN } }) && p.descriptionKept === 1
       && v.lines.some((l) => l.endsWith(' description to update.')) && v.lines.includes(`${p.set} · description: edited by hand, so it's kept.`)
-      && ours.description === icSummary && rec(ours) === icSummary && theirs.description === 'Our team draws these by hand.' && rec(theirs) === OLD && res.outcomes[0]?.described === 1,
-      `description/single: of two icons, the one still Prism3's takes the summary and the one a designer changed is kept (${JSON.stringify(p.description)}, kept ${p.descriptionKept}; ${JSON.stringify(ours.description)} / ${JSON.stringify(theirs.description)})`);
+      && v.lines.includes(`${p.set} · description: Prism3 gives each component its own description and keywords, the file has "${OLD}" (1 component).`)
+      && ours.description === OWN && rec(ours) === OWN && theirs.description === 'Our team draws these by hand.' && rec(theirs) === OLD && res.outcomes[0]?.described === 1,
+      `description/single: of two icons, the one still Prism3's takes its own brief and keywords and the one a designer changed is kept (${String(ours.name)}: ${JSON.stringify(p.description)}, kept ${p.descriptionKept}; ${JSON.stringify(ours.description)} / ${JSON.stringify(theirs.description)}; ${JSON.stringify(v.lines.filter((l) => l.includes('description')))})`);
     // #2865 delta review should-fix 3: a set whose only write was its description is named in the publish description's
     // set list, beside #4091's merge-only arm. Mutation: `|| o.described` dropped from `changedSets` → `description/publish`.
     const descOnly = { ...res.outcomes[0]!, updated: [], added: 0, renamed: 0, deprecated: [], merged: [], described: 1 };

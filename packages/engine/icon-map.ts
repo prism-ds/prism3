@@ -30,6 +30,7 @@
 import { ICON_NAMES } from './icon-glyphs';
 import { ICON_NAME_SHAPE, isDeprecatedIconName, resolveIconName } from './icon-set';
 import { componentGlyph } from './component-glyphs';
+import { ICON_FALLBACKS } from './icon-slots';
 import type { ComponentDef, PartDef } from './component-schema';
 
 /** One brand glyph: a single SVG path on Prism3's `0 0 24 24` artboard, filled. `fillRule` only when it cuts counters. */
@@ -253,15 +254,46 @@ export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {
   return out;
 };
 
+/**
+ * THE BLOCK WITH EACH OPTIONAL NAME FILLED FROM ITS FALLBACK (#5123 step 4, Q-N5 A; `ICON_FALLBACKS` in `icon-slots.ts`).
+ * An optional name the brand neither maps nor draws takes what its fallback takes: the fallback's map target where the
+ * brand maps the fallback, or the fallback's art where the brand draws it. A brand that draws `close` and not `clear`
+ * gets its own X in the search field too, instead of a half-swapped set; one that draws `status-warning` gets it in the
+ * `-solid` slot. Where the brand names the optional name itself, or names neither, nothing moves, so a brand with no
+ * fallback to fill builds as before.
+ *
+ * Reads current names: pass it what `currentIconNames` returns. The identity, the same object, when nothing is filled.
+ */
+export const withIconFallbacks = (icons: BrandIcons | undefined): BrandIcons | undefined => {
+  if (!icons) return icons;
+  const map = icons.map ?? {};
+  const glyphs = icons.glyphs ?? {};
+  let m: Record<string, string> | undefined;
+  let g: Record<string, BrandGlyph> | undefined;
+  for (const [optional, fallback] of Object.entries(ICON_FALLBACKS)) {
+    if (own(map, optional) || own(glyphs, optional)) continue;
+    const to = own(map, fallback) ? map[fallback] : undefined;
+    const art = own(glyphs, fallback) ? glyphs[fallback] : undefined;
+    if (to !== undefined && to !== optional) (m ??= { ...map })[optional] = to;
+    else if (to === undefined && art !== undefined) (g ??= { ...glyphs })[optional] = art;
+  }
+  return m || g ? { ...icons, ...(m ? { map: m } : {}), ...(g ? { glyphs: g } : {}) } : icons;
+};
+
+/** The block as a build reads it: every deprecated name resolved (`currentIconNames`), then every optional name filled
+ *  from its fallback (`withIconFallbacks`). */
+export const effectiveIcons = (raw: BrandIcons | undefined, warn?: (message: string) => void): BrandIcons | undefined =>
+  withIconFallbacks(currentIconNames(raw, warn));
+
 /** The icon `name` stands for in this brand: its map target, or itself. */
 export const mappedIcon = (icons: BrandIcons | undefined, name: string): string => {
   const now = resolveIconName(name);
-  return currentIconNames(icons)?.map?.[now] ?? now;
+  return effectiveIcons(icons)?.map?.[now] ?? now;
 };
 
 /** The icon set this brand's file holds: Prism3's names less the mapped ones, then each brand glyph not already there. */
 export const brandIconNames = (raw: BrandIcons | undefined): string[] => {
-  const icons = currentIconNames(raw);
+  const icons = effectiveIcons(raw);
   const map = icons?.map ?? {};
   const kept = ICON_NAMES.filter((n) => !(n in map));
   return [...kept, ...Object.keys(icons?.glyphs ?? {}).filter((n) => !CORE.has(n))];
@@ -276,7 +308,7 @@ const hasIcons = (icons: BrandIcons | undefined): icons is BrandIcons =>
  * `icon` def's `name` axis is what the map reaches there.
  */
 export const applyIconMap = (def: ComponentDef, raw: BrandIcons | undefined): ComponentDef => {
-  const icons = currentIconNames(raw);
+  const icons = effectiveIcons(raw);
   if (!hasIcons(icons)) return def;
   const m = (n: string): string => mappedIcon(icons, n);
   const glyphs = icons.glyphs ?? {};
@@ -311,4 +343,47 @@ export const applyIconMap = (def: ComponentDef, raw: BrandIcons | undefined): Co
     out.props = def.props.map((p) => (p.name === 'name' && p.values ? { ...p, values: names } : p));
   }
   return out;
+};
+
+// ── coverage (#5123 step 4, owner decision 5) ─────────────────────────────────────────────────────────────────────────
+
+/** Where one Prism3 icon's art comes from in a brand. `art`: the brand's own drawing, or Prism3's default. `via`: the
+ *  name drew it itself (`own`), through the brand's `map`, or through its fallback (`ICON_FALLBACKS`). `to`: the name
+ *  whose art is drawn, when that is another name. */
+export type IconCoverageEntry = { art: 'brand' | 'default'; via: 'own' | 'map' | 'fallback'; to?: string };
+/** A brand's icon coverage: each Prism3 icon's entry, and the names still on Prism3's art, required and optional apart.
+ *  `placeholder` is in `icons` and in neither list: it marks "no icon chosen yet", a job no brand art takes. */
+export type IconCoverage = { icons: Record<string, IconCoverageEntry>; covered: number; of: number; empty: string[]; optionalEmpty: string[] };
+
+/** The name that only marks "no icon chosen yet", left out of the coverage lists (see `IconCoverage`). */
+const PLACEHOLDER = 'placeholder';
+
+/**
+ * THE COVERAGE REPORT (owner decision 5): for each Prism3 icon, whether this brand draws it with its own art, maps it,
+ * reaches it through a fallback, or leaves it on Prism3's default, so a half-swapped set is visible. Read the way a build
+ * reads the block (`effectiveIcons`), so the report says what the file draws. `covered` counts the names on the brand's
+ * art, of every name but the placeholder; `empty` lists the required names left on Prism3's art, `optionalEmpty` the
+ * optional ones. A brand with no `icons` block covers nothing.
+ */
+export const iconCoverage = (raw: BrandIcons | undefined): IconCoverage => {
+  const current = currentIconNames(raw, () => {});
+  const map = current?.map ?? {};
+  const glyphs = current?.glyphs ?? {};
+  const icons: Record<string, IconCoverageEntry> = {};
+  const empty: string[] = [], optionalEmpty: string[] = [];
+  let covered = 0;
+  for (const name of ICON_NAMES) {
+    const fallback = own(ICON_FALLBACKS, name) ? ICON_FALLBACKS[name] : undefined;
+    // As `withIconFallbacks` fills it: a fallback mapped back to this very name fills nothing, so the name keeps its own art.
+    const fromFallback = fallback !== undefined && !own(map, name) && !own(glyphs, name) && (own(map, fallback) ? map[fallback] !== name : own(glyphs, fallback));
+    const src = fromFallback && fallback !== undefined ? fallback : name;
+    const target = own(map, src) ? (map[src] as string) : src;
+    const art: IconCoverageEntry['art'] = own(glyphs, target) ? 'brand' : 'default';
+    const via: IconCoverageEntry['via'] = fromFallback ? 'fallback' : own(map, name) ? 'map' : 'own';
+    icons[name] = { art, via, ...(target !== name ? { to: target } : {}) };
+    if (name === PLACEHOLDER) continue;
+    if (art === 'brand') covered++;
+    else (fallback === undefined ? empty : optionalEmpty).push(name);
+  }
+  return { icons, covered, of: ICON_NAMES.length - 1, empty, optionalEmpty };
 };

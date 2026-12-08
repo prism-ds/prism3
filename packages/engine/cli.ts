@@ -49,6 +49,7 @@ import { contrast, hexToRgb } from './color';
 import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import type { ModeResult } from './modes';
+import { iconCoverage } from './icon-map';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
 // regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
@@ -150,6 +151,12 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   for (const n of theme.notes) console.log(`   · ${n}`);
   console.log(`  palettes: ${theme.palettes.map((p) => p.palette).join(', ')} (danger ← ${theme.roleToPalette.danger})`);
   console.log(`  aliases: ${stats.resolved}/${stats.aliases} resolve | mode contracts: ${stats.modePass}/${stats.modeChecks} pass`);
+  // #5123 step 4: the icon coverage report, for a brand that swaps in icons. Copy approved by the owner, 2026-12-08.
+  if (theme.icons) {
+    const c = iconCoverage(theme.icons);
+    const list = (xs: string[]): string => `${xs.slice(0, LISTED_FAILURES).join(', ')}${xs.length > LISTED_FAILURES ? ` and ${xs.length - LISTED_FAILURES} more` : ''}`;
+    console.log(`  icons: ${c.covered} of ${c.of} drawn with the brand's art${c.empty.length ? ` | still Prism3's art: ${list(c.empty)}` : ''}${c.optionalEmpty.length ? ` | optional, still Prism3's art: ${list(c.optionalEmpty)}` : ''}`);
+  }
   // #4153: every file `emitTheme` writes, not two of them: the full tree, the sidecar, and the base + per-mode overlay
   // set that a multi-mode build reads (skills/prism3-build-ui rule 3), the web base beside it (#4155), and the CSS-only
   // source the ship build reads (#3510), and the reduced-motion media overlay (#4146).
