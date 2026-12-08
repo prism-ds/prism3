@@ -1,6 +1,6 @@
 ## (2026-12-08) — Updates drawer S5: agent runs in the drawer, and a person's Stop on one (#4992)
 
-Boards B7–B10 of the owner's direction B (#4932). The approved behavior: an agent's run never opens the drawer by itself, and the top bar's button carries its status (B8). A person can stop it from the drawer, and the agent gets a "stopped by a person" result (B9). A queue that waited behind it stays queued, and nothing runs until a person presses Update file (B10, decision A). Every new string is DRAFT for the owner, in `UPDATE_COPY`.
+Boards B7–B10 of the owner's direction B (#4932). The approved behavior: an agent's run never opens the drawer by itself, and the top bar's button carries its status (B8). A person can stop it from the drawer, and the agent gets a "stopped by a person" result (B9). A queue that waited behind it stays queued, and nothing runs until a person presses Update file (B10, decision A). Every new string is in `UPDATE_COPY`, approved by the owner, 2026-12-07.
 
 ### What was built
 

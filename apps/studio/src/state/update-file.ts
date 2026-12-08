@@ -482,7 +482,7 @@ export const UPDATE_COPY = {
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
   unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
-  /** #4992 S5 (boards B8–B10). DRAFT for the owner: the group an agent's run is listed in at the head of the Queue, its
+  /** #4992 S5 (boards B8–B10). Approved by the owner, 2026-12-07: the group an agent's run is listed in at the head of the Queue, its
    *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
    *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button while an agent's
    *  run goes and its name, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word

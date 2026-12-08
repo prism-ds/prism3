@@ -268,7 +268,8 @@ export type AgentTransport = 'mailbox' | 'bridge';
 export type AgentPayload = { verdict: MainToUi | null; data: Record<string, unknown>; logs: string[] };
 
 /** The result envelope. Exactly one of `result` / `error` is present. `ok` is the action's own verdict
- *  (`result.verdict.ok`), and always false when `error` is set. */
+ *  (`result.verdict.ok`), and always false when `error` or `stopped` is set: a style guide a person stopped keeps
+ *  `result.verdict.ok: true` while the envelope's `ok` is false. */
 export type AgentResult = {
   v: number;
   id: string;
