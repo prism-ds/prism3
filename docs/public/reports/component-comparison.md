@@ -742,7 +742,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | checkbox-group | — | — |
 |  | code-input | — | — |
 |  | counter | — | — |
-|  | icon | — | 42 values |
+|  | icon | — | 63 values |
 |  | password-field | — | — |
 |  | provider-logo | — | 86 values |
 |  | radio-group | — | — |

@@ -156,11 +156,19 @@ shadcn/ui theme and a Tailwind v4 theme: from Studio's export, from the CLI with
 `export_theme` with `shadcn` and `tailwind` in `include`. The install steps, the stock class edits
 shadcn/ui needs, dark mode beside the token CSS, and the stock sizes that differ from the spec are in
 `apps/studio/README.md`, under "The shadcn/ui theme". The theme maps Prism3's colors, radius and font onto the stack's own names. A
-component spec still binds `space.*`, `size.*` and the other roles, so build the token CSS beside it,
-as above, and bind those by name.
+component spec still binds `space.*`, `size.*` and the other roles, so write the token CSS beside it
+with `--css` (below), and bind those by name.
 
-Full CSS custom properties for your own brand need a Style Dictionary build of the base and
-overlay files, with your own config, until a stock build for any brand ships (#5117).
+**For plain CSS, write the brand's token CSS.** The CLI with
+`npx tsx packages/engine/cli.ts <brief> --out <dir> --css`, or the MCP's `export_theme` with `css`
+in `include`, writes `css/<id>.css`: every token as a CSS custom property, named by its path under
+the brand's root with each dot as a hyphen (`color.text.primary` is `--<root>-color-text-primary`).
+The light values sit on `:root` and on `[data-theme="light"]`, each other mode on
+`[data-theme="<mode>"]`, and dark also applies under `prefers-color-scheme: dark` when the page sets
+no `data-theme`. Under `prefers-reduced-motion`, each duration except `spin` and `sweep` takes its
+reduced value. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
+run for yours, so there is no config to write. It needs the repo's dependencies, installed with
+`npm ci`.
 
 **4. Honor `avoid_when` — it is the highest-value field.**
 The sidecar's `avoid_when` encodes the traps the role's *name* can't. The portable ones
@@ -373,7 +381,7 @@ Get those two right and you match the engine's own compliance contract.
 
 Web is whole: a Style Dictionary 4 or later build with stock transforms reads the base and overlay
 set and writes CSS, SCSS and JavaScript that carry every type usably, apart from gradients on CSS and
-SCSS. For your own brand, that build's config is yours to write for now (rule 3). Native is not
+SCSS. For your own brand's CSS, `--css` runs that build for you (rule 3). Native is not
 covered yet. A stock build for Swift, Android resource XML or Compose reaches every token, but several
 types come out wrong or uncompilable. `packages/tokens/` pins each as a `[GAP]`. Each is stock Style
 Dictionary's gap, not a defect in the DTCG, and each is a documented consumer gap: the options for

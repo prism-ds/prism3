@@ -227,6 +227,43 @@ export const ICON_SOURCES: Record<string, string> = {
   // drawing is the owner's call, held on the PR. `person`, not `user`: it names who is shown, not an account.
   person: 'person-line',
   organization: 'organization-line',
+
+  // ── additions (#5123 slice 2, owner decision 7 of 2026-12-07) ──────────────────────────────────────────────────
+  // `edit` (closing #2342) and the research's Tier 2 baseline of 20: concepts present in at least five of the six
+  // surveyed sets, all drawn from Remix Icon 4.9.1 at the set's line weight. Named by role (rules 1 and 7): a brand can
+  // draw `favorite` as a star or `rating` as a thumb, and the name still fits. The Remix file is noted where its name
+  // says something else.
+  edit: 'pencil-line',
+  delete: 'delete-bin-line',
+  copy: 'file-copy-line',
+  share: 'share-line',
+  download: 'download-line',
+  upload: 'upload-line',
+  filter: 'filter-line',
+  // Two arrows, up and down: sort without a direction. Remix's `sort-asc`/`sort-desc` bake a direction in.
+  sort: 'arrow-up-down-line',
+  // The gear. Remix's bare `settings-line` is a hexagonal nut.
+  settings: 'settings-3-line',
+  // A question mark in a circle.
+  help: 'question-line',
+  // The bell.
+  notification: 'notification-3-line',
+  calendar: 'calendar-line',
+  // The heart.
+  favorite: 'heart-line',
+  // The star.
+  rating: 'star-line',
+  cart: 'shopping-cart-line',
+  bag: 'shopping-bag-line',
+  // The map pin.
+  location: 'map-pin-line',
+  mail: 'mail-line',
+  // Two chevrons side by side: first and last page, collapse and expand a side panel. Directions are physical
+  // (rule 4), so both mirror in right-to-left text (`RTL_MIRRORED_GLYPHS`).
+  'chevron-double-left': 'arrow-left-double-line',
+  'chevron-double-right': 'arrow-right-double-line',
+  // Six dots in two columns: the grip a row is dragged by. Remix's `draggable`.
+  'drag-handle': 'draggable',
 };
 
 /**
@@ -327,7 +364,7 @@ export const resolveIconName = (name: string, warn?: (message: string) => void):
  * is in this set. `test.ts` holds every name to `ICON_SOURCES`.
  */
 export const RTL_MIRRORED_GLYPHS: ReadonlySet<string> = new Set([
-  'chevron-left', 'chevron-right',
+  'chevron-left', 'chevron-right', 'chevron-double-left', 'chevron-double-right',
   'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'arrow-down-left', 'arrow-down-right',
   'external-link',
 ]);
