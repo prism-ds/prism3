@@ -16,7 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
-import { brandIconNames, currentIconNames } from './icon-map';
+import { brandIconNames, effectiveIcons, iconCoverage } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
 import { resolveAllModes, ResolvedRole } from './modes';
@@ -614,7 +614,7 @@ export type AiMetadataOptions = { tokensFile?: string };
  *  and a test holds the two equal — bump both together when a field is added, renamed or removed, then record the
  *  version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"` (#4458).
  *  0.6 — `motion_presets` (#2857). 0.7 — `icons`, the brand icon map (#3076). Later rows: `schema/format-history.json`. */
-export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.9';
+export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.10';
 
 /** The one normative sentence (AI/C-1) — a check a reader can run with `tokens.json` alone: resolve both
  *  roles in each mode, composite a translucent one over its ground, compare with the floor. `lint-voice.ts`
@@ -1132,11 +1132,14 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     }])),
     // THE BRAND ICON MAP (#3076), when the brand sets one: component docs name Prism3's icons, and an agent resolves each
     // through `map`, keyed by current names only (#5123: an old name in the brand input resolves first). `names` is the
-    // icon set this brand's file holds. DRAFT note copy.
+    // icon set this brand's file holds. Note copy approved by the owner, 2026-12-08. `map` is the map a build reads, an optional name filled from its
+    // fallback included (#5123 step 4), and `coverage` says which icons the brand's art draws and which it leaves on
+    // Prism3's default (`iconCoverage`, owner decision 5). Read `out/components/icon-slots.json` for what each icon is for.
     ...(theme.icons ? { icons: {
-      note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships.',
-      map: { ...(currentIconNames(theme.icons)?.map ?? {}) },
+      note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships. `coverage` lists the icons still drawn with Prism3\'s default art; what each icon is for is in components/icon-slots.json.',
+      map: { ...(effectiveIcons(theme.icons)?.map ?? {}) },
       names: brandIconNames(theme.icons),
+      coverage: (({ icons, ...rest }) => ({ ...rest, icons }))(iconCoverage(theme.icons)),
     } } : {}),
     ...(Object.keys(gradient).length ? { gradient_fields: fieldsOf(gradient, ['$description', 'meaning', 'when_to_use', 'avoid_when', 'resolves_to', 'a11y']), gradient } : {}),
     primitives,

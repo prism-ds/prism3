@@ -648,6 +648,11 @@ export type ComponentApplyOptions = {
    *  Each write records itself. A write-time option like `emitAsComponents`, so it
    *  stays off the plan and out of `planStamp`. */
   description?: string;
+  /** EACH COMPONENT'S OWN DESCRIPTION (#5123 step 4), on the `emitAsComponents` path only: given a component's name
+   *  (`icon/delete`), the description it carries in place of `description` (`standaloneComponentDescription`: an icon's
+   *  brief and keywords). `undefined` for a name it has none for, which keeps `description`. A write-time option like
+   *  `description`, so it stays off the plan and out of `planStamp`. */
+  descriptionFor?: (componentName: string) => string | undefined;
   /** WHERE THE SET IS PLACED (#1554) — the `↳ <family>` section page the page-aware build resolved,
    *  passed in by `main.ts`. Absent means `api.currentPage`, which is #483's original behaviour and what
    *  every shim-driven test still exercises (none of them pass this), so this option moves no existing
@@ -3508,7 +3513,8 @@ const writeComponentSet = async (
     fresh.forEach((c, i) => {
       const newName = `${component}/${emitCoordValue(String(c.name))}`;
       wr(c).name = newName;
-      if (opts.description) writeDescription(c as unknown as Described, opts.description);
+      const text = opts.descriptionFor?.(newName) ?? opts.description;
+      if (text) writeDescription(c as unknown as Described, text);
       emitted.push(newName);
       // Placed, not litter: drop it from the partial-write trail so a later throw does not try to park a
       // component that is exactly where it belongs.

@@ -355,10 +355,13 @@ const liveFor = async (host: ApplyHost, t: UpdateTarget, name: string, ledger?: 
  *  reads here as done. A node a designer changed since the check is left, and a write the host refuses is a miss. */
 const describe = (live: LiveSet, t: UpdateTarget, p: SetPreview, o: SetOutcome): void => {
   if (!p.description) return;
-  const to = p.description.to;
+  const { each } = p.description;
   const nodes = (t.single ? kidsOf(live).filter((k) => !!(k as { getSharedPluginData?(a: string, b: string): string }).getSharedPluginData?.(NS, STAMP_KEY)) : [live]) as unknown as Described[];
   let k = 0;
   for (const d of nodes) {
+    // #5123 step 4: a component with a description of its own (an icon's brief and keywords) takes that one.
+    const name = String((d as { name?: unknown }).name ?? '');
+    const to = each && Object.prototype.hasOwnProperty.call(each, name) ? (each[name] as string) : p.description.to;
     if (String(d.description ?? '') === to) { k++; continue; }
     if (!descriptionIsOurs(d)) continue;
     try { writeDescription(d, to); k++; } catch (e) { o.misses.push(`description -> REFUSED (${failureDetail(e)})`); }
@@ -643,7 +646,7 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[] }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[] }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -821,6 +824,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   try {
     r = await applyComponentPlan(t.plans, api, {
       ...(opts.description ? { description: opts.description } : {}),
+      ...(opts.descriptionFor ? { descriptionFor: opts.descriptionFor } : {}),
       ...(opts.yieldTo ? { yieldTo: opts.yieldTo } : {}),
       // #3170 Q3170.5 A: the plugin passes 1, so `yieldTo` is asked after every member and hands the thread back once
       // about 50 ms of work has run (the run's `handBack` in `main.ts`, #4476). The executor's own chunking is unchanged.
@@ -1120,7 +1124,7 @@ export const applyUpdate = async (
   targets: readonly UpdateTarget[],
   previewHash: string,
   /** `ledger` is the engine's `COMPONENT_RENAMES` unless a test passes its own. */
-  options: { descriptionOf?: (def: string) => string | undefined; nameOf?: (def: string) => string | undefined; breathe?: () => Promise<void>; yieldTo?: (ms?: number) => Promise<void>; ledger?: readonly ComponentRename[]; choices?: UpdateChoices; furnish?: Furnish;
+  options: { descriptionOf?: (def: string) => string | undefined; descriptionForOf?: (def: string) => ((componentName: string) => string | undefined) | undefined; nameOf?: (def: string) => string | undefined; breathe?: () => Promise<void>; yieldTo?: (ms?: number) => Promise<void>; ledger?: readonly ComponentRename[]; choices?: UpdateChoices; furnish?: Furnish;
     /** The run's date for the About frame, `YYYY-MM-DD`; today, UTC, unless a test passes its own. */
     today?: string;
     /** #3170: members per executor chunk, passed through to the build's pass (`ComponentApplyOptions.chunk`). */
@@ -1329,7 +1333,7 @@ export const applyUpdate = async (
     if (nmig) note(keepCarry(fresh, 'nest', nmig.carry, new Set(nmig.carry.instances.filter((c) => !c.owned && Object.keys(c.values).length).map((c) => c.id))));
     // #3796 review B2: an entry this version can't read, with nothing of its kind to carry, is cleared by this write.
     for (const k of ['rows', 'text', 'nest'] as CarryKind[]) if (!(k === 'rows' ? mig : k === 'text' ? tmig : nmig) && readCarry(fresh, k).unreadable) keepCarry(fresh, k, null);
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger });
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger });
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);

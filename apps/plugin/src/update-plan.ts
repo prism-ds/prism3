@@ -43,7 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { componentDefs, componentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
@@ -273,8 +273,10 @@ export type SetPreview = {
   handEdits: { member: string; path: string; conflict: boolean; structural: boolean; lost?: true }[];
   /** #2865 (owner decision A) — the def's summary, to write as the description of the set (or, for a single-component
    *  def, of each component) whose description is still Prism3's (`descriptionIsOurs`) and differs from it. `from` is
-   *  each different description it replaces, once. In the set's `previewHash`. Absent when none is due. */
-  description?: { to: string; from: string[]; nodes: number };
+   *  each different description it replaces, once. In the set's `previewHash`. Absent when none is due. `each` (#5123
+   *  step 4): a single-component def's components that carry a description of their own (`standaloneComponentDescription`:
+   *  an icon's brief and keywords), each component's name to its text, for the components due; `to` is the def's. */
+  description?: { to: string; from: string[]; nodes: number; each?: Record<string, string> };
   /** #2865 — how many nodes keep a description a designer changed after Prism3's record, though the summary differs:
    *  the update leaves them, and the check says so. Absent when none. */
   descriptionKept?: number;
@@ -2020,20 +2022,29 @@ const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: Se
   const def = componentDefs.find((d) => d.id === t.def);
   // #4886: the composed description (summary, then the Use when / Avoid when lines), the text the build writes.
   const to = def && componentDescription(def);
-  if (!to) return { due: null, kept: 0 };
-  type DNode = { description?: unknown; getSharedPluginData?(ns: string, key: string): string };
+  if (!def || !to) return { due: null, kept: 0 };
+  type DNode = { name?: unknown; description?: unknown; getSharedPluginData?(ns: string, key: string): string };
   const nodes = (t.single ? ((set as { children?: readonly unknown[] }).children ?? []) as DNode[] : p.counts.members > p.counts.unstamped ? [set as unknown as DNode] : [])
     .filter((n) => !t.single || !!n.getSharedPluginData?.(NS, STAMP_KEY));
+  // #5123 step 4: a single-component def's component carries its own description where it has one (an icon's brief and
+  // keywords), and the def's otherwise.
+  const toOf = (n: DNode): string => (t.single ? standaloneComponentDescription(def, String(n.name ?? '')) : to);
   // An empty description is not a row of its own: nothing in it is stale, and the build's pass fills it whenever it
   // writes the set (`descriptionIsOurs`), as it did before #2865.
-  const differ = nodes.filter((n) => { const now = String(n.description ?? ''); return !!now && now !== to; });
+  const differ = nodes.filter((n) => { const now = String(n.description ?? ''); return !!now && now !== toOf(n); });
   const ours = differ.filter((n) => descriptionIsOurs(n));
-  return { due: ours.length ? { to, from: [...new Set(ours.map((n) => String(n.description ?? '')))], nodes: ours.length } : null, kept: differ.length - ours.length };
+  const own = ours.filter((n) => toOf(n) !== to);
+  const each = own.length ? Object.fromEntries(own.map((n) => [String(n.name ?? ''), toOf(n)])) : undefined;
+  return { due: ours.length ? { to, from: [...new Set(ours.map((n) => String(n.description ?? '')))], nodes: ours.length, ...(each ? { each } : {}) } : null, kept: differ.length - ours.length };
 };
 /** The wording the owner approved (#2865, 2026-11-20; "Prism3's description says", #4886, 2026-12-03): the description's
  *  change as a named difference, and a kept one. */
 export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'descriptionKept' | 'blockers'>): string[] => p.blockers.length ? [] : [
-  ...(p.description ? [`${p.set} · description: Prism3's description says "${p.description.to}", the file has ${p.description.from.map((f) => `"${f}"`).join(' or ')}${p.description.nodes > 1 ? ` (${p.description.nodes} components)` : ''}.`] : []),
+  // #5123 step 4: where every due component has its own description (Icon's glyphs), the line says so rather than quote
+  // the def's, which none of them takes. Wording approved by the owner, 2026-12-08.
+  ...(p.description ? [p.description.each && Object.keys(p.description.each).length === p.description.nodes
+    ? `${p.set} · description: Prism3 gives each component its own description and keywords, the file has ${p.description.from.length > 3 ? `${p.description.from.length} other descriptions` : p.description.from.map((f) => `"${f}"`).join(' or ')} (${p.description.nodes} component${p.description.nodes > 1 ? 's' : ''}).`
+    : `${p.set} · description: Prism3's description says "${p.description.to}", the file has ${p.description.from.map((f) => `"${f}"`).join(' or ')}${p.description.nodes > 1 ? ` (${p.description.nodes} components)` : ''}.`] : []),
   ...(p.descriptionKept ? [`${p.set} · description: edited by hand, so it's kept${p.descriptionKept > 1 ? ` (${p.descriptionKept} components)` : ''}.`] : []),
 ];
 /** #3762: placed instances whose slot carry is still to fill, from a capture an earlier run kept on the set. A set with

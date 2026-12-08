@@ -74,7 +74,7 @@ import { COVER_OFF, readDocSettings, readStoredPanels, saveDocSettings, writeDoc
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
-import { type AnatomyPlan, checkAnatomySet, componentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
@@ -1071,6 +1071,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // #1623 sign-off, #4886 — the def's one-line `summary`, then its `Use when:` / `Avoid when:` lines, become the Figma
         // description of what it builds.
         description: componentDescription(target),
+        // #5123 step 4: each of Icon's glyph components carries its own brief and keywords instead.
+        descriptionFor: (name) => standaloneComponentDescription(target, name),
         // #4476, #724: the run's hand-back, in place of a `setTimeout(0)` at every chunk.
         yieldTo: hand,
         // Posted straight through, unaggregated: the executor owns the phase/fraction and this is the
@@ -2111,6 +2113,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // THE APPLY (#2265 PR 2): the same plans the check laid against the file, applied over it only while it still
     // hashes as the check did. `figma` is both the file the check reads and the executor's port.
     const descriptionOf = (def: string): string | undefined => { const d = componentDefs.find((x) => x.id === def); return d && componentDescription(d); };
+    // #5123 step 4: a single-component def's own description per component (Icon's glyphs), for the components the update adds.
+    const descriptionForOf = (def: string): ((name: string) => string | undefined) | undefined => { const d = componentDefs.find((x) => x.id === def); return d && ((name: string) => standaloneComponentDescription(d, name)); };
     const nameOf = (def: string): string | undefined => componentDefs.find((d) => d.id === def)?.name;
     // THE CANVAS FURNITURE (#2406, #2188), redrawn for every piloted set the apply acted on — from the members as they
     // now sit, so the labels follow the update — and the page re-spaced from it in the same apply (Q358 A). A set whose
@@ -2144,7 +2148,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     hand = handBack(undefined, () => { if (last) say(last, true); });
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
