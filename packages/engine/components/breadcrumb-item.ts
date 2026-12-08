@@ -23,7 +23,7 @@
  * separator twice, the chevron look at `separator=chevron` and the slash at `separator=slash`: `follow` passes an axis
  * by its own name, and the separator's axis is `type`. The current page has no separator, so no slash member.
  *   - Call 7 A — sizes small and medium (14 / 16px body).
- *   - Call 8 A, 14 A — the overflow item nests FlushIconButton.Neutral, flush, small, showing `more-horizontal-filled`.
+ *   - Call 8 A, 14 A — the overflow item nests FlushIconButton.Neutral, flush, small, showing `more-horizontal`.
  *
  * NO `_` PREFIX, BY OWNER DECISION Q394 A (on #2783). Owner rule Q349 (2026-10-15) gives a part used only inside its
  * parent the `_` prefix, which makes Figma leave the set out of a published library. But a designer adds steps by
@@ -120,7 +120,7 @@ export const breadcrumbItem: ComponentDef = {
         nests: 'flush-icon-button-neutral',
         presentWhen: { kind: ['overflow'] },
         nesting: { kind: 'nest-exposed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' }, expose: ['state'] },
-        overrides: { swaps: { icon: 'more-horizontal-filled' } },
+        overrides: { swaps: { icon: 'more-horizontal' } },
         note: 'The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.',
       },
       separator: {

@@ -13,7 +13,7 @@
  *
  *   · `nestTarget` — a def id (`focus-ring`, `checkbox-row`). The set a def builds is named by its id
  *     (`plan.component`), which is why the id IS the name the executor looks up.
- *   · `swapTarget` — a component NAME (`icon/FPO-default-icon`). An `emitAsComponents` def (#1012) builds
+ *   · `swapTarget` — a component NAME (`icon/placeholder`). An `emitAsComponents` def (#1012) builds
  *     one `<id>/<glyph>` component per glyph, so the prefix names the def.
  *   · `nestOverrides` (#2645) — an `INSTANCE_SWAP` override's value is a component NAME (`icon/close`), set on
  *     a nested instance after it is made, so the component must exist by then like any swap target.
@@ -175,7 +175,7 @@ export const alsoBuiltNote = (built: readonly BuiltDependency[]): string => {
  *
  * IT NAMES A COMPONENT THIS PLUGIN CAN BUILD (#1280 / #1206). The name carries `icon/` because that is
  * what #1012's `emitAsComponents` writes: each glyph lands as its own top-level component called
- * `icon/<glyph>`, so the 40th one is literally `icon/FPO-default-icon`. Both swap consumers key on the
+ * `icon/<glyph>`, so the 40th one is literally `icon/placeholder`. Both swap consumers key on the
  * LITERAL node name (`compByName` in `write-components.ts`), so the prefix is not decoration — dropping
  * it nominates a component no run produces, and every slot degrades to an empty placeholder frame that
  * has no VECTOR for `descendantFills` to ink. Naming the emitted one instead means a designer who has
@@ -184,4 +184,4 @@ export const alsoBuiltNote = (built: readonly BuiltDependency[]): string => {
  * build first. `test-write-components.ts` checks this name against the names the icon def actually
  * emits, rather than trusting the two to agree.
  */
-export const SWAP_TARGET = 'icon/FPO-default-icon';
+export const SWAP_TARGET = 'icon/placeholder';

@@ -273,7 +273,7 @@ export const componentDefs: readonly ComponentDef[] = [
   // `progress` (#2670) — the progress bar and ring. Nests `field-message` (its end-state message), above.
   progress,
   // `search-field` (#2888) — TextField's second specialization, from the shared field factory. Nests `field-label`,
-  // `field-message` and `focus-ring`, all above, and starts its glyph slots at `search` and `close-filled`.
+  // `field-message` and `focus-ring`, all above, and starts its glyph slots at `search` and `clear`.
   searchField,
   // `card-number-field` (#2343 PR 4, #2429) — TextField's third specialization, from the shared field factory. Nests
   // `field-label`, `field-message` and `focus-ring`, all above, and starts its tile slot at the generic payment tile,

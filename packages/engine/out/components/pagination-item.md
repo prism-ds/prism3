@@ -431,7 +431,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 ### Nesting and properties
 
 - `container/focusRing` nests `focus-ring` at `surface=default`
-- `container/gapGlyph` nests `icon/more-horizontal-filled`
+- `container/gapGlyph` nests `icon/more-horizontal`
 - `container/previousGlyph` nests `icon/chevron-left`
 - `container/nextGlyph` nests `icon/chevron-right`
 

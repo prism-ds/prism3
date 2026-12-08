@@ -608,7 +608,7 @@ for (const [id, input] of ALL_BRANDS) { await section(`pack/${id}`, async () => 
 /* ── components ─────────────────────────────────────────────────────────────────────────────────────── */
 await section('components', async () => {
   const input = PARITY[1][1];
-  // Button swaps to `icon/FPO-default-icon`, swaps its pending spinner to `spinner/<size>` (#1670) and nests
+  // Button swaps to `icon/placeholder`, swaps its pending spinner to `spinner/<size>` (#1670) and nests
   // `focus-ring` — named here from the def's own anatomy rather than from `missingDependencies`, which is the
   // function under test.
   const order = buildOrder(input, ['button']).map((d) => d.id);

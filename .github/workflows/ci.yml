@@ -770,6 +770,12 @@ jobs:
       - name: The icon def's metadata states no stale glyph count
         run: npx tsx packages/engine/lint-icon-count.ts
 
+      # #5123 (owner decision 6, 2026-12-07): no icon-set glyph is bound or drawn above 56px, in every example brand at
+      # every density. EXPECTED is the owner's number, typed in the gate; ACTUAL is the projection and each brand's px.
+      # The `icon.size` ladder is not capped: Avatar binds `2xl` for its box, never for a glyph.
+      - name: No icon glyph is bound or drawn above the 56px cap
+        run: npx tsx packages/engine/lint-icon-cap.ts
+
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
       # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-B1 B).

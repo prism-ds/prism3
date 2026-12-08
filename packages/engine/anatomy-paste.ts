@@ -50,7 +50,7 @@ import {
  *    independent dimension bindings — the second `setBoundVariable` EVICTS the first, last-write-
  *    wins, with no throw and nothing in `misses`. It bites FRAME, COMPONENT and INSTANCE alike;
  *    `createFrame()` happens to default to unlocked, but an instance inherits the lock from its main
- *    component, and `FPO-default-icon` ships locked. Every slot binds `width` AND `height`, so this
+ *    component, and `placeholder` ships locked. Every slot binds `width` AND `height`, so this
  *    is not a corner case — it is every slot in every plan. (Was `constrainProportions=false`, which
  *    Figma's typings mark `@deprecated` in favour of this — #682. The payload calls it unconditionally:
  *    the old form needed an `in` guard because `constrainProportions` is on `LayoutMixin`, absent from

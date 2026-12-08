@@ -175,7 +175,7 @@ Keyed by `intent`.
 
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/controls/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=inverse, state=rest`
-- `container/content/glyphCell/successGlyph` nests `icon/check-circle`
+- `container/content/glyphCell/successGlyph` nests `icon/status-success`
 
 | Property | Type | Default |
 | --- | --- | --- |
