@@ -2166,7 +2166,7 @@ const pageX = (n: SgNode): number => {
  */
 export const placeAt = (n: SgNode, x: number, y: number, unplaced: string[]): boolean => {
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    const name = String(n.name ?? '') || 'A layer';
+    const name = String(n.name ?? '') || 'a layer';
     if (!unplaced.includes(name)) unplaced.push(name);
     return false;
   }
@@ -2174,7 +2174,7 @@ export const placeAt = (n: SgNode, x: number, y: number, unplaced: string[]): bo
   n.y = y;
   return true;
 };
-/** The run's miss for the layers `placeAt` left where they were, by name (#5136). DRAFT copy, for the owner. */
+/** The run's miss for the layers `placeAt` left where they were, by name (#5136): approved by the owner, 2026-12-07; an unnamed layer is "a layer". */
 export const unplacedMiss = (names: readonly string[]): string | null =>
   names.length ? `Could not place ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}, so ${names.length === 1 ? 'it stays where it was' : 'they stay where they were'}` : null;
 /** A grid's track sizes written whole, or, on a host that refuses the array, one track at a time. */

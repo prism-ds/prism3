@@ -5416,6 +5416,11 @@ const main = async (): Promise<void> => {
       && unplacedMiss(['Style guides — Borders', 'Style guides — Fonts']) === 'Could not place Style guides — Borders and Style guides — Fonts, so they stay where they were'
       && unplacedMiss([]) === null,
       `46 #5136 guard: the miss names each layer, one and two, and says nothing for none (${String(unplacedMiss(['Card']))})`);
+    // AN UNNAMED LAYER (approved by the owner, 2026-12-07): the fallback reads mid-sentence, so it is lowercase.
+    const nameless: string[] = [];
+    placeAt(new N('FRAME') as unknown as SgNode, NaN, 0, nameless);
+    ok(unplacedMiss(nameless) === 'Could not place a layer, so it stays where it was',
+      `46 #5136 guard: an unnamed layer is "a layer" mid-sentence (${String(unplacedMiss(nameless))})`);
 
     // THE GUARD IN A RUN: a group whose height reads NaN would move every group stacked under it by NaN. The run finishes,
     // each group below it stays where it was, and the run's misses name them.
