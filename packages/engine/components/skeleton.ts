@@ -28,8 +28,10 @@
  * ── PAINT: ONE SURFACE IN PIECES ─────────────────────────────────────────────────────────────────
  *
  * The three bars and the block are one painted surface split by layout, so they share `fill` through a
- * `paintGroup` (#3051, Divider's precedent). `fill` binds `color.background.tertiary` (OD-S4 A), the recessed
- * neutral, so a skeleton reads on the page and on a `background.secondary` card. The container and the line rows
+ * `paintGroup` (#3051, Divider's precedent). `fill` binds `color.foreground.tertiary`, the deepest surface step (OD-S4 A
+ * chose the recessed neutral; #5185 moved it off the page ladder, 2026-12-08), so a skeleton reads on the page and on a
+ * card. They share `border` too: a `color.border.primary` hairline, the one paint that shows in the high-contrast
+ * modes, where every surface step is the page color (#5185, "it reads 1.00:1 in high contrast"). The container and the line rows
  * paint nothing.
  *
  * ── TWO GEOMETRY CALLS THE PROPOSAL LEFT TO THE BUILD (flagged in the PR) ────────────────────────────
@@ -79,7 +81,7 @@ export const skeleton: ComponentDef = {
   paintKeys: ['{slot}'],
 
   tokens: {
-    // OD-S4 A: the recessed neutral, so the shape reads on the page and on a `background.secondary` card.
+    // OD-S4 A, moved by #5185: the deepest surface step, so the shape reads on the page and on a card.
     fill: 'color.foreground.tertiary',
     // #5185: a hairline edge in the first border step, so the shape shows in the high-contrast modes, where every surface
     // step is the page color. In light and dark it sits close to the fill (1.00–1.19:1); in high contrast it clears
@@ -327,7 +329,7 @@ export const skeleton: ComponentDef = {
   notes: {
     contested: [
       'THE PULSE IS NOT CAPPED at a number of cycles (the skill\'s R8, and SC 2.2.2\'s five seconds). It runs while the content loads and ends when the content arrives, the functional-loop rule; a load past about five seconds should move to a spinner or a progress bar in the region. Stated as intent in `accessibility.wcag`.',
-      'THE FILL IS `background.tertiary` (OD-S4 A), one step darker than the Image placeholder\'s `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11.',
+      'THE FILL IS `foreground.tertiary` (OD-S4 A, moved off the page ladder by #5185), two steps darker than the Image placeholder\'s `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11.',
     ],
     unverified: [
       'The brief was read through the proposal\'s quotation and paraphrase (#4109), not from a knowledge-base checkout. Sections the proposal did not quote (field evolution, §13; the external version numbers, §14) are not carried here.',
@@ -337,6 +339,7 @@ export const skeleton: ComponentDef = {
       'BUILT 2026-11-19 from the #4109 proposal, all seven owner decisions at A: no `ghost` alias, one primitive with a shape axis, pulse by default on `motion.duration.sweep`, the `background.tertiary` fill, a two-thirds bar, a four-member set, and a Skeleton that never speaks.',
       'REDUCED MOTION STOPS THE PULSE (OD-S3 A), where the motion skill slows Spinner and the Progress sweep: the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. It was contested while the skill named only the spinner and the sweep; since #4328 the skill\'s R7 names the skeleton as the exception, and R8 counts its pulse among the functional loops.',
       'ACCEPTED 2026-11-20 (Q-R1 A): in both high-contrast modes the shapes draw nothing. `background.tertiary` resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.',
+      '2026-12-08 (#5185, owner): the fill binds color.foreground.tertiary, a surface step, and every shape takes a color.border.primary hairline edge. In both high-contrast modes the edge clears 4.54–4.63:1 against the page in every example brand, so the shapes show there (they drew nothing, 1.00:1, under Q-R1 A, which this supersedes). In light and dark the edge sits within 1.00–1.19:1 of the fill. The fill shows 1.39–1.58:1 against the page in light and dark.',
     ],
   },
 };

@@ -90,18 +90,18 @@
  * The off track used to borrow the neutral BUTTON fill (`interactive.neutral.fill.*`), which the
  * `neutralEmphasis: 'strong'` lever darkens into a near-black button (Ref Legacy master theme: #2D2C2C). On a
  * brand-neutral action palette the on track is near-black too (#34383D), so off and on read the same —
- * the owner's finding. The off track now reads `background.tertiary`, a surface step no interactive
- * lever moves; it keeps its hairline in `interactive.neutral.border.rest` (the 1.4.11 boundary, 15.98–
+ * the owner's finding. The off track now reads `foreground.secondary` (`background.tertiary` until the owner moved
+ * component fills off the page ladder, 2026-12-08, #5185), a surface step no interactive lever moves; it keeps its hairline in `interactive.neutral.border.rest` (the 1.4.11 boundary, 15.98–
  * 21:1 against the page); and the off THUMB is DARK, in the matching selection mark (`interactive.neutral.indicator.rest`,
  * #3346) — Material 3's unselected
  * shape (its handle and track outline share one `outline` role) and Prism 2's (#C6C6C6 track, #6A6A6A
  * handle). Measured over the token-contract corpus, prism3 and the Ref Legacy master theme, every mode:
  *
- *   off thumb on off track   12.36–21:1   (Ref Legacy master light 14.05:1, prism3 light 14.04:1)
- *   off track vs on track     3.22–14.01:1 (Ref Legacy master light 14.01:1, prism3 light 5.65:1)
+ *   off thumb on off track   12.36–21:1   (Ref Legacy master light 15.99:1, prism3 light 14.04:1)
+ *   off track vs on track     3.22–15.95:1 (Ref Legacy master light 15.95:1, prism3 light 5.65:1)
  *   off border vs the page   15.98–21:1
  *
- * High-contrast modes flatten every background step to the page, so the off track is page-colored
+ * High-contrast modes flatten every surface step to the page, so the off track is page-colored
  * there and the border and thumb carry it. OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox
  * and radio at unchecked (owner-decided, 2026-09-28, on #1765). The fill holds its rest value: the tier
  * has no surface step darker than `tertiary`, and the overlay wash REPLACES a box's fill rather than
@@ -118,7 +118,7 @@
  * promised to be legible. `disabled.text` was measured and rejected: 1.21–1.79:1 against the thumb.
  *
  * The two glyph inks. Each glyph sits ON the thumb, so its ink is the INVERSE of the thumb's: the off
- * thumb is the dark `neutral.border.rest`, so `off.icon` is the light `background.tertiary` (the
+ * thumb is the dark `neutral.border.rest`, so `off.icon` is the light `foreground.secondary` (the
  * off-track color — the off-thumb pairing read the other way, 12.36–21:1); the on thumb is
  * `primary.on-fill`, so `on.icon` is `primary.fill.selected` (the on-track color — the on-thumb pairing
  * read the other way, 4.56–19.36:1 in every mode; prism3 light 7.82:1, dark 4.58:1). Before #1763 the dark
@@ -185,7 +185,7 @@ export const switchControl: ComponentDef = {
 
   tokens: {
     // ── THE OFF TRACK — a LIGHT SURFACE STEP, not the neutral button fill (owner, 2026-09-28; the
-    // header). `background.tertiary` is a step the `neutralEmphasis` lever does not move, so the off
+    // header). `foreground.secondary` (#5185) is a step the `neutralEmphasis` lever does not move, so the off
     // track stays light in every brand. No `.hover`/`.pressed` fill: they fall through to this rest fill,
     // so off hover and pressed show no visible change (checkbox/radio's unchecked pattern, owner-decided
     // 2026-09-28 — see the header for why the overlay wash cannot serve). The
@@ -202,7 +202,7 @@ export const switchControl: ComponentDef = {
     // fill. Keyed by selection because no single ink bounds both tracks.
     'off.indicator': 'color.interactive.neutral.indicator.rest',
     // The OFF glyph (the X) — the INVERSE of the off thumb's dark ink, so a light X on the dark thumb.
-    // `background.tertiary` is the off-track color; the off thumb clears it at 12.36–21:1, so the X clears
+    // `foreground.secondary` is the off-track color; the off thumb clears it at 12.36–21:1, so the X clears
     // the thumb at the same ratio (the off-thumb pairing read the other way round).
     'off.icon': 'color.foreground.secondary',
 
@@ -267,14 +267,14 @@ export const switchControl: ComponentDef = {
     'size.medium.control': 'control.size.md.track',
     'size.small.track': 'control.size.sm.width',
     'size.medium.track': 'control.size.md.width',
-    // The THUMB's diameter — 0.75× the track (`control.size.*.thumb`, Prism 2's 24-in-32), a SEPARATE,
-    // larger ratio than radio's `dot` (#1425). At full size the thumb reads as the moving element and the
-    // 2px border stops reading heavy.
+    // The THUMB's diameter — the track less the owner's inset on each side (`control.size.*.thumb`, #5185: 22px small and
+    // 28px medium at comfortable), separate from radio's `dot` (#1425). At full size the thumb reads as the moving element
+    // and the 2px border stops reading heavy.
     'size.small.dot': 'control.size.sm.thumb',
     'size.medium.dot': 'control.size.md.thumb',
-    // THE THUMB'S CLEARANCE FROM THE TRACK'S ENDS (#997), read as the track's UNIFORM padding =
-    // `(track − thumb) / 2`, so the padded inner box is one thumb tall and one thumb short of the track's
-    // length (the travel). Prism 2 sites its thumb the same way (`padding: 4` in a 32px track).
+    // THE THUMB'S CLEARANCE FROM THE TRACK'S ENDS (#997), read as the track's UNIFORM padding, so the padded inner box
+    // is one thumb tall and one thumb short of the track's length (the travel). The owner's values (2026-12-08, #5185):
+    // 1px at small and 2px at medium, set in the tier (`SWITCH_INSET_RUNGS`, `scale.ts`), not as an override here.
     'size.small.inset': 'control.size.sm.inset',
     'size.medium.inset': 'control.size.md.inset',
   },
@@ -500,12 +500,12 @@ export const switchControl: ComponentDef = {
       'THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.',
       'THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910\'s #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).',
       'THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331\'s refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.',
-      'THE OFF TRACK IS A LIGHT SURFACE STEP (`background.tertiary`) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border\'s ink is Material 3\'s unselected shape and Prism 2\'s. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).',
-      'OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than `background.tertiary`, and the interactive overlay wash REPLACES a box\'s fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.',
+      'THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border\'s ink is Material 3\'s unselected shape and Prism 2\'s. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).',
+      'OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box\'s fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.',
       'THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb\'s `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb\'s color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1.',
     ],
     unverified: [
-      'THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb` = 0.75 × the track (Prism 2\'s 24-in-32, #1425), its own tier field rather than radio\'s `dot`. In every corpus brand the thumb is 18px at `small` and 24px at `medium`, so its ~71%-inset glyph is ~12.7px and ~17px. The smallest case is compact density `small`, a 16px track with a 12px thumb and a ~8.5px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.',
+      'THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio\'s `dot`. In every corpus brand the thumb is 22px at `small` and 28px at `medium`, so its ~71%-inset glyph is ~15.6px and ~20px. The smallest case is compact density `small`, a 16px track with a 14px thumb and a ~10px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.',
       'THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2\'s TREATMENT — light filled off track, bordered off state, darker handle, glyph in thumb — through semantic tokens rather than its literal values.',
       'READ-ONLY AND PENDING BIND NOTHING here and are not even states of the atom — they are the Row\'s (a lock affordance; a spinner swap). Recorded so nobody reads their absence as an oversight.',
       'THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track.',
@@ -515,6 +515,7 @@ export const switchControl: ComponentDef = {
       '2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.',
       'THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom keeps the glyph ON by default (the `state icon` boolean; `showStateLabel` in code), matching Prism 2, and treats it as a legibility aid — never the state signal.',
       '`role="switch"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.',
+      '2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner\'s 1px small and 2px medium, so the thumb grows to 22 and 28px.',
     ],
   },
 };

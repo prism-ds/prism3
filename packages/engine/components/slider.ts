@@ -22,7 +22,8 @@
  *   b  No gap: the thumb sits on the track, with no page-colored ring.
  *   c  A 0px gap under the header; the 44px control row stays.
  *   d  Milestones off by default; one opt-in, labeled milestones, which replace the end labels. No tick marks.
- *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`), track 2 / 4 /
+ *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`; 22 / 28 / 36 since
+ *      #5185 moved the switch's thumb, which the slider shares), track 2 / 4 /
  *      6px (`border-width.thick`, `heavy`, `x-heavy`, the last new for this). Medium first.
  *   f  A halo around the thumb in `color.border.primary`, 4px at hover and 8px pressed; focus-visible is the shared
  *      2px ring at a 2px offset; disabled dims the thumb and the selected part together.
@@ -76,7 +77,7 @@ export const sliderThumb: ComponentDef = {
 
   props: [
     { name: 'aria-label', type: 'string', required: false, description: 'The thumb\'s accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled look. Set by the Slider when the whole control is disabled.' },
   ],
 
@@ -88,7 +89,7 @@ export const sliderThumb: ComponentDef = {
   paintKeys: ['{slot}.{state}', '{slot}'],
 
   tokens: {
-    // The disc: `control.size.{sm,md,lg}.thumb` (18 / 24 / 30px at the default density), round.
+    // The disc: `control.size.{sm,md,lg}.thumb` (22 / 28 / 36px at the default density since #5185, the switch's thumb), round.
     'size.small.thumb': 'control.size.sm.thumb',
     'size.medium.thumb': 'control.size.md.thumb',
     'size.large.thumb': 'control.size.lg.thumb',
@@ -177,7 +178,7 @@ export const sliderThumb: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'touch-target-expansion — the visible disc is 18, 24 or 30px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 18px disc relies on it most.',
+          'touch-target-expansion — the visible disc is 22, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 22px disc relies on it most.',
       },
       {
         class: 'visual-treatment',
@@ -271,6 +272,7 @@ export const sliderThumb: ComponentDef = {
       '2026-10-16 (#2669): built with the Slider to the approved proposal (all calls A). A nested component, not a part of the Slider, so the minimum thumb of a range can stay at rest while the maximum thumb shows the state (Q349 `_` prefix).',
       '2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.',
       '2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.',
+      '2026-12-08 (#5185, owner): the pressed halo is one fill with no stroke ("tinted, not stroked"); the hover halo keeps its 4px stroke, held for the owner. The disc follows the switch\'s thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px).',
     ],
   },
 };
@@ -335,7 +337,7 @@ export const slider: ComponentDef = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', required: false, description: 'How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb\'s aria-valuetext from one formatter, so what is seen and what is heard match.' },
     { name: 'thumbLabels', type: '[string, string]', required: false, description: 'For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required.' },
     { name: 'type', type: "enum: 'single' | 'range'", values: ['single', 'range'], default: 'single', required: false, description: 'Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: an 18px thumb on a 2px track, 24 on 4, or 30 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Shows the value text above the track. Turn it off only when the paired inputs show the value instead.' },
     { name: 'showMilestones', type: 'boolean', default: false, required: false, description: 'Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position.' },
     { name: 'milestones', type: 'Array<number | { value: number; label: string }>', required: false, description: 'The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled.' },
@@ -557,7 +559,7 @@ export const slider: ComponentDef = {
         class: 'live-geometry',
         disposition: 'lowered',
         description:
-          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 18, 24, 30px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 18px thumb keeps a target well over 24×24px.',
+          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 22, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px.',
       },
       {
         class: 'runtime-behavior',
@@ -756,6 +758,7 @@ export const slider: ComponentDef = {
       '2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.',
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',
       '2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb\'s selection mark, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.',
+      '2026-12-08 (#5185, owner: one end treatment for range and single handles): a single bar rounds its start, where it begins the track, so its start matches the track\'s round end and a range\'s; every bar end that meets a thumb stays square. The rounded treatment was the owner\'s default; the def gave no reason for the square one. Built with `radiusEdges` start and end.',
     ],
   },
 };

@@ -36,7 +36,8 @@
  *
  * ── THE PAINT ───────────────────────────────────────────────────────────────────────────────────
  *
- * One neutral backdrop for everyone (OD-A5 A): `color.background.tertiary`. The initials are `color.text.primary` on
+ * One neutral backdrop for everyone (OD-A5 A): `color.foreground.tertiary`, a surface step (it was the page step
+ * `background.tertiary` until the owner moved component fills off the page ladder, 2026-12-08, #5185). The initials are `color.text.primary` on
  * it and held to 4.5:1 in every mode (`test.ts`, `#4110 avatar`); the glyph is `color.icon.secondary`, decorative.
  */
 import { ComponentDef } from '../component-schema';
@@ -276,7 +277,7 @@ export const avatar: ComponentDef = {
     wcag: [
       '1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)',
       '1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)',
-      '1.4.3 Contrast (the initials, `color.text.primary` on `color.background.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)',
+      '1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)',
       '1.4.11 Non-text Contrast, as intent (the presence dot is Badge\'s, separated from the picture by a ring in the page color)',
       '4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)',
     ],
@@ -344,6 +345,7 @@ export const avatar: ComponentDef = {
       'Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button\'s words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.xs`, `xs`, `sm`, `md`, `xl`).',
       'Owner decision (2026-11-20): the Figma text is one default, "JD", at every size, since a set-level text property holds one default; the one-letter rule at x-small and small is applied in code. Avatar has its own page under Components, beside Badge. The person and organization glyphs are approved as drawn, on the 24px grid. The presence-dot, badge-dot and shape descriptions are approved as written.',
       'The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type.',
+      '2026-12-08 (#5185, owner): the backdrop binds color.foreground.tertiary, a surface step, off the page ladder (it was color.background.tertiary). One step deeper, so it shows against the page and a card (1.39–1.58:1 against the page in light and dark); the initials on it clear 10.79:1 or more in every brand and mode (harbor light the lowest). In both high-contrast modes the backdrop is the page color, as before.',
     ],
   },
 };

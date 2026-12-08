@@ -42,7 +42,8 @@
  * `richBody` so its SLOT property no longer takes the name `body`, which the boolean needs (a set holds one property per
  * name; held as DRAFT in the PR). Update carries placed instances across (`slot-text` in `component-renames.ts`).
  *
- * NEUTRAL. A fifth tone, last on the axis so info stays the default: `background.secondary` fill, `border.tertiary`
+ * NEUTRAL. A fifth tone, last on the axis so info stays the default: `foreground.primary` fill (the first surface step;
+ * `background.secondary` until the owner moved component fills off the page ladder, 2026-12-08, #5185), `border.tertiary`
  * edge, `text.primary` ink, and no glyph (a neutral message carries no status). 5 × 2 = 10 members.
  *
  * INLINE LINK. One Link (inline, default weight, medium) after the body's last word, in a body row that wraps
@@ -120,7 +121,8 @@ export const banner: ComponentDef = {
     'danger.fill': 'color.foreground.danger-subtle',
     'danger.border': 'color.border.danger',
     'danger.icon': 'color.icon.danger',
-    // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The page's secondary ground and the neutral edge contracted at the
+    // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The first surface step (#5185; it was the page's secondary ground,
+    // the same value in every example brand) and the neutral edge contracted at the
     // non-text bar on every ground (#2569, #1745); no glyph, so no `neutral.icon`.
     'neutral.fill': 'color.foreground.primary',
     'neutral.border': 'color.border.tertiary',
@@ -503,6 +505,7 @@ export const banner: ComponentDef = {
       '#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root\'s `minWidth`; in code clamped to the host.',
       'Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6\'s two actions; the full width made visibly different (Q533.4).',
       'Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.',
+      '2026-12-08 (#5185, owner): the neutral tone fills with color.foreground.primary, the first surface step, off the page ladder (it was color.background.secondary). The status tones keep their foreground.<tone>-subtle tints; no neutral tint exists, so the neutral tone takes the surface step at the same depth. The next step, foreground.secondary, was measured and refused: the inline link and the primary action fell to 4.06:1 on it (ref-standard dark). On foreground.primary they clear 4.56:1 or more in every brand and mode, as before, and the contract that holds them moved to that ground.',
     ],
   },
 };

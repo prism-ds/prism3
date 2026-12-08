@@ -29,7 +29,7 @@ Shown on the default member: size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | The disc's diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider. |
+| `size` | `medium`, `small`, `large` | once, when authored | The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider. |
 
 ### States
 
@@ -87,7 +87,7 @@ No copy of its own.
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `aria-label` | string | — | no | The thumb's accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The disc's diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider. |
 | `disabled` | boolean | `false` | no | The disabled look. Set by the Slider when the whole control is disabled. |
 
 ## Specs

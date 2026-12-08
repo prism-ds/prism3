@@ -9,7 +9,7 @@
 
 ## Overview
 
-One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the page surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.
+One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.
 
 - **Purpose:** Offer one option inside a segmented control.
 - **Use when:** Only as a child of a SegmentedControl. Generate the SegmentedControl, which places its options and sets which one is selected.
@@ -20,7 +20,7 @@ One option in a segmented control: a cell as tall as a button, holding the optio
 Shown on the default member: selection `unselected`, size `medium`.
 
 1. **Container** — The option cell, as tall as a button and the whole of the pointer target. It paints nothing: the indicator inside it carries the selection. Inside a segmented control it takes an equal share of the track.
-2. **Indicator** — The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill in the page surface color, with no border or shadow, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.
+2. **Indicator** — The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill in the first surface color, with no border or shadow, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.
 3. **Content** — The optional leading icon and the label, centered in the indicator.
 4. **Leading visual** (optional) — An optional icon before the label. Every option in one control shows an icon, or none does.
 5. **Label box** — Holds the label at the width of its selected weight: as wide as the wider of the bold reserve and the label, with the label centered.

@@ -8377,7 +8377,7 @@
         "wcag": [
           "1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)",
           "1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)",
-          "1.4.3 Contrast (the initials, `color.text.primary` on `color.background.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)",
+          "1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)",
           "1.4.11 Non-text Contrast, as intent (the presence dot is Badge's, separated from the picture by a ring in the page color)",
           "4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)"
         ],
@@ -10406,7 +10406,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One option of a segmented control. Selected, it shows a flat pill and an emphasis-weight label.",
-      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the page surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
+      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
       "props": [
         {
           "name": "label",
@@ -14845,7 +14845,7 @@
             "medium",
             "large"
           ],
-          "description": "The disc's diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider."
+          "description": "The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider."
         },
         {
           "name": "disabled",
@@ -15075,7 +15075,7 @@
             "medium",
             "large"
           ],
-          "description": "The thumb and the track: an 18px thumb on a 2px track, 24 on 4, or 30 on 6. The label, the value text and the 44px hit area stay the same at every size."
+          "description": "The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size."
         },
         {
           "name": "showValue",
