@@ -33,7 +33,7 @@ The variables the plugin writes match the ones the engine emits for the same bra
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
 2. Choose **Updates** in the top bar. The drawer opens with **Theme** in its Queue, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
 3. Remove anything else that should wait with its ✕, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
-4. When the theme is written, the Activity row at the foot of the panel says "Theme applied". The full result is in the Activity drawer. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
+4. When the theme is written, the drawer shows the run's receipt, "Theme applied". The full result is in the drawer's **History** tab. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ The variables the plugin writes match the ones the engine emits for the same bra
 | `✗ N conflicts` | Nothing was written. See below. <!-- src: apps/plugin/src/apply-summary.ts@"export const conflictHeadline".."`✗ ${conflicts} conflict" --> |
 | `✗ write failed` | Figma refused a write partway through. The detail holds Figma's message. <!-- src: apps/plugin/src/apply-summary.ts@"export const APPLY_FAILED_HEADLINE" --> |
 
-*[Screenshot placeholder: the Activity drawer after a clean theme write.]*
+*[Screenshot placeholder: History after a clean theme write.]*
 
 ## What makes it refuse
 
@@ -66,7 +66,7 @@ One exception: a grid style whose name is taken is skipped for that breakpoint, 
 Three more cases stop the theme before it starts:
 
 - The file's Figma plan allows fewer modes per collection than the theme writes. The line names both numbers and the next step: "Move the file to a team on a plan with more modes." Nothing is written, and no version is saved. <!-- src: apps/plugin/src/preflight.ts@"`This file's Figma plan" -->
-- Another write is running, from the panel or an agent: "*Name* is already running. Try again when it finishes." *Name* is that write, as its Activity row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
+- Another write is running, from the panel or an agent: "*Name* is already running. Try again when it finishes." *Name* is that write, as its History row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 - The file's saved brand didn't open. Update file's write stays off, with the reason: "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it." <!-- src: apps/studio/src/main.ts@"const RESTORE_OFF_HINT" -->
 
 ## Writing it again

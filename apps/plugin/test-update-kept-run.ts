@@ -155,8 +155,8 @@ ok(defs.length === 2 && steps.join(',') === 'theme,update',
 // #3713: the row names the check's own first reason, in plain words, never "the agent's update check says why".
 // With Theme ticked the indicator variables no longer count (Theme writes them), so nothing follows the nest; with
 // Theme not ticked they are counted. Sets are named as Components names them (`displayNameOf`, as the shell passes).
-const ROW_NEST = 'Can’t update yet — it needs Icon, which this file doesn’t have. Tick Icon on Components first.';
-const ROW_NEST_NO_THEME = 'Can’t update yet — it needs Icon, which this file doesn’t have. Tick Icon on Components first. 1 more reason.';
+const ROW_NEST = 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first.';
+const ROW_NEST_NO_THEME = 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first. 1 more reason.';
 const nameOf = (id: string): string => displayNameOf(catalog, id);
 // Its other reasons are all variables Theme writes, so with Theme ticked none is counted. Its first is a shape Studio's
 // copy does not know, so it reads the one fixed line (#3721, D3721.1 b).

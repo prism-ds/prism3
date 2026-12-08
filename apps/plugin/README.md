@@ -391,7 +391,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes
   nothing and returns a `previewHash`; the confirm echoes it and runs the Theme write through `ACTIONS.applyTheme`. A
   change that puts a contracted pair below its minimum refuses the whole list, by pair and ratio. Its verdict is
-  `override-result`, the Activity drawer's "Color override" row. `test-agent-link.ts`'s `set-override/*` arms hold it.
+  `override-result`, History's "Color override" row (the Activity drawer's until #4992 S4). `test-agent-link.ts`'s `set-override/*` arms hold it.
 - ✅ **Read-only node commands** (#3147 Phase 2a, Q3147.10 and .14 A) — `inspect`, `component-keys`, `audit-frames`
   and `snapshot` (`src/agent-reads.ts`) read any layer, so a file where Prism3 is open needs no second plugin for the
   reads an agent makes there: keys and properties in the master, the done check on a rebuild, a local picture. They
@@ -399,7 +399,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
   `unreadable` while its siblings are still read. The write commands (Phase 2b) are not here yet.
-- ✅ **`activity`** (#3309) — the Activity drawer's runs this session, newest first, so an agent can read the result of a
+- ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to
   the panel plus the panel's own summaries of a multi-set build and of Update file's run (`activity-note`). It posts no

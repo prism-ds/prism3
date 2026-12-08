@@ -2,8 +2,8 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Agent switch, Update file and the desktop bridge for #3264). -->
 
-The agent link lets an AI agent drive the Prism3 plugin you have open in Figma. The agent asks for an action, such as writing the theme or building a component set, and the plugin runs the same write Update file runs, then hands back the same result you would see in Activity. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#9e7b3e13 --> <!-- src: tools/figma-mcp/README.md@"Sections 1–4 run the".."the result carries the"#26342fd0 -->
-Two things differ: an agent's theme write uses the brand settings the agent supplies, and an agent's clean-up preview appears in Activity only.
+The agent link lets an AI agent drive the Prism3 plugin you have open in Figma. The agent asks for an action, such as writing the theme or building a component set, and the plugin runs the same write Update file runs, then hands back the same result you would see in History. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#9e7b3e13 --> <!-- src: tools/figma-mcp/README.md@"Sections 1–4 run the".."the result carries the"#26342fd0 -->
+Two things differ: an agent's theme write uses the brand settings the agent supplies, and an agent's clean-up preview appears in History only.
 
 It is off every time the plugin opens, and only you can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
 
@@ -26,9 +26,9 @@ MCP (Model Context Protocol) is the standard way an AI agent connects to a tool 
 
 To turn it off, turn the **Agent link** switch off, or choose **Turn off** on the minimized strip. <!-- src: apps/plugin/src/agent-link-ui.ts@"const turnOff = hook".."turnOff.type = 'button" --> <!-- src: apps/plugin/src/agent-link-ui.ts@"const { el: chip, set" --> Closing the plugin also turns it off. <!-- src: apps/plugin/src/main.ts@"figma.on('close', ()"#13449644 -->
 
-The Activity drawer's bar shows the link's state in a word: "Listening · bridge" or "Listening · mailbox" while it waits, "Listening · mailbox only" in Prism3 Studio Offline, "Standby" while another Prism3 window has the link on in this file and takes its requests, and "Error" or "Not listening" when something is wrong. Point at the word to read the full status. <!-- src: apps/plugin/src/agent-link-ui.ts@"export const agentLinkWord".."if (!s.transports.mailbox" -->
+The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"tabHistory: 'History'," -->
 
-*[Screenshot placeholder: the top bar with the Agent switch on, and the Activity drawer's agent word.]*
+*[Screenshot placeholder: the top bar with the Agent switch on, and the link's status at the top of History.]*
 
 ## What an agent can do
 
@@ -56,7 +56,7 @@ The Activity drawer's bar shows the link's state in a word: "Listening · bridge
 | `snapshot` | Renders one layer as an image, as this session shows it. Writes nothing. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3147 Phase 2a. Writes nothing. One".."snapshot: { id: string" --> |
 | `activity` | Lists what Activity shows for this session, newest first: each run's result, its details, every set built with problems and why, and the plugin build that ran it. Writes nothing. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3309. Writes nothing".."activity: { since?: " --> |
 | `panels-clean` | The usage panels Clean up offers while Docs has no usage panels added: a count, or with a confirm, the delete. A panel edited by hand is never removed. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3137 Q3137.7 A:".."'panels-clean': { confirm" --> |
-| `set-override` | Points color roles at palette steps, or clears their overrides, in Light, Dark or a custom mode: a preview first, then a confirm that carries the preview's fingerprint and writes the theme. It refuses the whole list if any pair would drop below its minimum, and each change shows in Activity under Color override. Nothing else in Theme can be changed this way. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3394 Q3394.1 A:".."'set-override': { changes" --> |
+| `set-override` | Points color roles at palette steps, or clears their overrides, in Light, Dark or a custom mode: a preview first, then a confirm that carries the preview's fingerprint and writes the theme. It refuses the whole list if any pair would drop below its minimum, and each change shows in History under Color override. Nothing else in Theme can be changed this way. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3394 Q3394.1 A:".."'set-override': { changes" --> |
 | `context` | Says what the open file is: its brand and modes, its variable collections, the sets Prism3 built and which are due, and what is read-only: pages whose name contains FINAL, locked layers and `Original · …` copies. Writes nothing. <!-- src: apps/plugin/src/agent-protocol.ts@"/** #3300 B. Writes ".."context: Record<string" --> |
 
 Every write an agent asks for passes the same checks as Update file, and is refused for the same reasons. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#802b70d3 -->
@@ -77,7 +77,7 @@ A color override's confirm is refused as `changes-moved` when its changes aren't
 - **Deletes and updates need a confirm.** A clean-up or a component update runs as a preview first, and the agent has to send a separate confirm. Ask it to show you the preview before it confirms. <!-- src: apps/plugin/src/agent-protocol.ts@"'file-setup': Record".."*  `previewHash`; `confirm"#eb54486c -->
 - **It writes to the open file.** Whatever the agent asks for lands in the file the plugin is open in. Try a new workflow on a copy first. <!-- src: tools/figma-mcp/README.md@"launch. While it is ".."commands write to that"#6f9a7cff -->
 
-The panel shows each result an agent's request produced, in Activity, as if you had run it. <!-- src: apps/plugin/src/agent-dispatch.ts@"* WHAT A HANDLER REPORTS".."* `status` is the one"#8b93af69 -->
+The panel shows each result an agent's request produced, in History, as if you had run it. <!-- src: apps/plugin/src/agent-dispatch.ts@"* WHAT A HANDLER REPORTS".."* `status` is the one"#8b93af69 -->
 
 ## Other ways an agent works with Prism3
 

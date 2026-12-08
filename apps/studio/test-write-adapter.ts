@@ -295,6 +295,12 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...blk, reasons: ['the axes change'] }], error: null });
   accepts('update-check with reasons on a set not blocked leaves them off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, reasons: ['x'] }] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null });
+  // #5011: a set the check refused (two sets share its name) reaches the drawer with its reason; a malformed entry is left
+  // off, and a check that refused nothing carries no `refused` at all (the cases above).
+  accepts('update-check with a refused set (#5011)', { type: 'update-check', previewHash: 'H', missing: [], refused: [{ def: 'popover', reason: '2 sets are named Popover' }, { def: 'tag' }, { def: 7, reason: 'x' }], sets: [base] },
+    { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null, refused: [{ def: 'popover', reason: '2 sets are named Popover' }] });
+  accepts('update-check whose refused entries are all malformed carries none (#5011)', { type: 'update-check', previewHash: 'H', missing: [], refused: [{ def: 'tag', reason: '' }, null], sets: [base] },
+    { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null });
   accepts('update-check-progress with the set just checked', { type: 'update-check-progress', done: 1, total: 2, next: 'select', set: base },
     { kind: 'update-check-progress', done: 1, total: 2, next: 'select', set: base });
   accepts('update-check-progress before any set, with a malformed set left off', { type: 'update-check-progress', done: 0, total: 2, next: 'button', set: { def: 'x' } },
