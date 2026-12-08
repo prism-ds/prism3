@@ -438,13 +438,16 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'name',
     values: [
-      // The role names (#5123, owner decision of 2026-12-07), typed from the research comment's table.
+      // The role names (#5123, owner decision of 2026-12-07), typed from the research comment's table, with the 21
+      // additions of slice 2 (decision 7: `edit` and the Tier 2 baseline) in their sorted places.
       'arrow-down', 'arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up',
-      'arrow-up-left', 'arrow-up-right', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up',
-      'clear', 'close', 'external-link', 'hide', 'home', 'image', 'link', 'menu', 'minus', 'more-horizontal',
-      'more-vertical', 'organization', 'pause', 'person', 'placeholder', 'play', 'plus', 'resize-grip', 'search',
-      'show', 'slash', 'status-danger', 'status-danger-solid', 'status-info', 'status-info-solid', 'status-success',
-      'status-success-solid', 'status-warning', 'status-warning-solid',
+      'arrow-up-left', 'arrow-up-right', 'bag', 'calendar', 'cart', 'check', 'chevron-double-left',
+      'chevron-double-right', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'clear', 'close', 'copy',
+      'delete', 'download', 'drag-handle', 'edit', 'external-link', 'favorite', 'filter', 'help', 'hide', 'home',
+      'image', 'link', 'location', 'mail', 'menu', 'minus', 'more-horizontal', 'more-vertical', 'notification',
+      'organization', 'pause', 'person', 'placeholder', 'play', 'plus', 'rating', 'resize-grip', 'search', 'settings',
+      'share', 'show', 'slash', 'sort', 'status-danger', 'status-danger-solid', 'status-info', 'status-info-solid',
+      'status-success', 'status-success-solid', 'status-warning', 'status-warning-solid', 'upload',
     ],
     defs: ['icon'],
     relation: 'canonical',

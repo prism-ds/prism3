@@ -8,7 +8,7 @@
     "packages/engine/component-glyphs.ts"
   ],
   "note": "components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) or starts its icon slot at one (how: swap default); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.",
-  "iconSetSize": 42,
+  "iconSetSize": 63,
   "components": {
     "_accordion-indicator": {
       "glyphs": [
@@ -797,6 +797,9 @@
     "arrow-up": [],
     "arrow-up-left": [],
     "arrow-up-right": [],
+    "bag": [],
+    "calendar": [],
+    "cart": [],
     "check": [
       "checkbox-control",
       "list-item",
@@ -805,6 +808,8 @@
       "switch-control",
       "tag"
     ],
+    "chevron-double-left": [],
+    "chevron-double-right": [],
     "chevron-down": [
       "_accordion-indicator",
       "nav-item",
@@ -830,7 +835,15 @@
       "switch-control",
       "tag"
     ],
+    "copy": [],
+    "delete": [],
+    "download": [],
+    "drag-handle": [],
+    "edit": [],
     "external-link": [],
+    "favorite": [],
+    "filter": [],
+    "help": [],
     "hide": [],
     "home": [],
     "image": [],
@@ -841,6 +854,8 @@
       "image"
     ],
     "link": [],
+    "location": [],
+    "mail": [],
     "menu": [],
     "minus": [
       "_accordion-indicator",
@@ -850,6 +865,7 @@
       "pagination-item"
     ],
     "more-vertical": [],
+    "notification": [],
     "organization": [
       "avatar"
     ],
@@ -871,16 +887,20 @@
     "progress-stop": [
       "progress"
     ],
+    "rating": [],
     "resize-grip": [
       "textarea"
     ],
     "search": [
       "search-field"
     ],
+    "settings": [],
+    "share": [],
     "show": [],
     "slash": [
       "_breadcrumb-separator"
     ],
+    "sort": [],
     "spinner": [
       "spinner"
     ],
@@ -916,7 +936,8 @@
     ],
     "tooltip-arrow-up": [
       "tooltip"
-    ]
+    ],
+    "upload": []
   },
   "notDrawnByAnyComponent": [
     "arrow-down",
@@ -927,20 +948,41 @@
     "arrow-up",
     "arrow-up-left",
     "arrow-up-right",
+    "bag",
+    "calendar",
+    "cart",
+    "chevron-double-left",
+    "chevron-double-right",
+    "copy",
+    "delete",
+    "download",
+    "drag-handle",
+    "edit",
     "external-link",
+    "favorite",
+    "filter",
+    "help",
     "hide",
     "home",
     "image",
     "link",
+    "location",
+    "mail",
     "menu",
     "more-vertical",
+    "notification",
     "pause",
     "placeholder",
     "play",
+    "rating",
+    "settings",
+    "share",
     "show",
+    "sort",
     "status-danger-solid",
     "status-info-solid",
     "status-success-solid",
-    "status-warning-solid"
+    "status-warning-solid",
+    "upload"
   ]
 }

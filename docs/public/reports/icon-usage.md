@@ -1,6 +1,6 @@
 # Icon usage
 
-Which glyphs each component draws. The icon set holds 42 glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.
+Which glyphs each component draws. The icon set holds 63 glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [icon-usage.json](icon-usage.json). All reports: [index](index.md).
 
@@ -121,8 +121,8 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `tooltip-arrow-start` | tooltip |
 | `tooltip-arrow-up` | tooltip |
 
-## Glyphs no component names (23)
+## Glyphs no component names (44)
 
 Each is still reachable through Icon and through every icon slot.
 
-`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `external-link`, `hide`, `home`, `image`, `link`, `menu`, `more-vertical`, `pause`, `placeholder`, `play`, `show`, `status-danger-solid`, `status-info-solid`, `status-success-solid`, `status-warning-solid`
+`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `chevron-double-left`, `chevron-double-right`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `more-vertical`, `notification`, `pause`, `placeholder`, `play`, `rating`, `settings`, `share`, `show`, `sort`, `status-danger-solid`, `status-info-solid`, `status-success-solid`, `status-warning-solid`, `upload`

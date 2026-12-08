@@ -35697,8 +35697,9 @@ arm: {
     // 41 since #5123 retired six names (owner decision of 2026-12-07): `plus-filled` and `minus-filled` were two of the
     // duplicates, and `plus-circle`, `plus-circle-filled`, `eye-filled` and `eye-off-filled` four shapes no def drew. The
     // 42 names now hold 41 distinct path STRINGS too: the one string pair left is byte-identical.
-    ok(byShape.size === 41,
-      `glyph-shape: the vocabulary's ${ICON_NAMES.length} names draw 41 distinct RENDERED shapes (got ${byShape.size})`);
+    // 62 since #5123 slice 2 added 21 icons (owner decision 7: `edit` and the Tier 2 baseline), each a new shape.
+    ok(byShape.size === 62,
+      `glyph-shape: the vocabulary's ${ICON_NAMES.length} names draw 62 distinct RENDERED shapes (got ${byShape.size})`);
     const groups = [...byShape.values()].filter((g) => g.length > 1).map((g) => g.join('|')).sort();
     ok(groups.join(' , ') === 'clear|close',
       `glyph-shape: and the one collision is \`clear\`, which draws \`close\` in this set (got [${groups.join('] [')}]) — a count of one would also pass on one collision somewhere else`);
@@ -48256,13 +48257,14 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(JSON.stringify(memberOf('add') ?? null).includes(ADD), '#3076 the icon set builds icon/add from the brand\'s art');
   const closeDoc = JSON.stringify(memberOf('close') ?? null);
   ok(closeDoc.includes(GLYPHS.close.path) && closeDoc.includes('evenodd'), '#3076 a brand glyph named close redraws icon/close with the brand\'s art and its fill rule (Q5 A)');
-  // 48 since Avatar (#4110) added `person` and `organization` to Prism3's set; 42 since #5123 named the set by role.
-  ok(iconPlans.length === 42 - 4 + 3, `#3076 the icon set is Prism3's 42 less the 4 mapped plus the 3 new brand names (got ${iconPlans.length})`);
+  // 48 since Avatar (#4110) added `person` and `organization` to Prism3's set; 42 since #5123 named the set by role; 63
+  // since #5123 slice 2 added 21.
+  ok(iconPlans.length === 63 - 4 + 3, `#3076 the icon set is Prism3's 63 less the 4 mapped plus the 3 new brand names (got ${iconPlans.length})`);
   // The icon def's own `name` property lists the same set its axis builds, so a reader of the materialized def (the
   // export's spec, an agent) sees no mapped name offered and every brand name.
   const nameProp = mapped.find((d) => d.id === 'icon')!.props.find((p) => p.name === 'name')?.values ?? [];
-  ok(nameProp.length === 41 && !nameProp.includes('plus') && !nameProp.includes('check') && ['add', 'subtract', 'checkmark', 'close'].every((n) => nameProp.includes(n)),
-    `#3076 the mapped icon def's name property offers the brand's 41 names, no mapped one (got ${nameProp.length}: ${nameProp.slice(-4).join(', ')})`);
+  ok(nameProp.length === 62 && !nameProp.includes('plus') && !nameProp.includes('check') && ['add', 'subtract', 'checkmark', 'close'].every((n) => nameProp.includes(n)),
+    `#3076 the mapped icon def's name property offers the brand's 62 names, no mapped one (got ${nameProp.length}: ${nameProp.slice(-4).join(', ')})`);
   // No map, no change: every def comes back as the same object, so every plan is the one component-surface.json pins.
   const same = componentDefs.filter((d) => applyIconMap(d, undefined) !== d || applyIconMap(d, {}) !== d || applyIconMap(d, { map: {}, glyphs: {} }) !== d).map((d) => d.id);
   ok(same.length === 0, `#3076 a brand with no icon map leaves every def as authored (rewrote ${same.join(', ')})`);
@@ -48407,10 +48409,20 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'play-circle': 'play', 'pause-circle': 'pause', 'FPO-default-icon': 'placeholder',
   };
   const RETIRED: Record<string, string> = { 'minus-filled': 'minus', 'plus-filled': 'plus', 'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide' };
-  ok(KEPT.length === 25 && Object.keys(RENAMED).length === 17 && Object.keys(RETIRED).length === 6, '#5123 premise: the typed table is 25 kept, 17 renamed, 6 retired');
-  const live = [...KEPT, ...Object.values(RENAMED)].sort();
+  // SLICE 2 (owner decision 7): `edit`, which closes #2342, and the research's Tier 2 baseline of 20, each to the Remix
+  // Icon 4.9.1 file it is drawn from. Typed here; the vocabulary below is held to it.
+  const ADDED: Record<string, string> = {
+    edit: 'pencil-line', delete: 'delete-bin-line', copy: 'file-copy-line', share: 'share-line', download: 'download-line',
+    upload: 'upload-line', filter: 'filter-line', sort: 'arrow-up-down-line', settings: 'settings-3-line', help: 'question-line',
+    notification: 'notification-3-line', calendar: 'calendar-line', favorite: 'heart-line', rating: 'star-line',
+    cart: 'shopping-cart-line', bag: 'shopping-bag-line', location: 'map-pin-line', mail: 'mail-line',
+    'chevron-double-left': 'arrow-left-double-line', 'chevron-double-right': 'arrow-right-double-line', 'drag-handle': 'draggable',
+  };
+  ok(KEPT.length === 25 && Object.keys(RENAMED).length === 17 && Object.keys(RETIRED).length === 6 && Object.keys(ADDED).length === 21,
+    '#5123 premise: the typed table is 25 kept, 17 renamed, 6 retired, and 21 added');
+  const live = [...KEPT, ...Object.values(RENAMED), ...Object.keys(ADDED)].sort();
   ok(JSON.stringify([...ICON_NAMES].sort()) === JSON.stringify(live),
-    `#5123 the vocabulary is the 25 kept names and the 17 new ones, 42 in all (extra: ${ICON_NAMES.filter((n) => !live.includes(n)).join(', ') || 'none'}; missing: ${live.filter((n) => !(ICON_NAMES as readonly string[]).includes(n)).join(', ') || 'none'})`);
+    `#5123 the vocabulary is the 25 kept names, the 17 new ones and the 21 added, 63 in all (extra: ${ICON_NAMES.filter((n) => !live.includes(n)).join(', ') || 'none'}; missing: ${live.filter((n) => !(ICON_NAMES as readonly string[]).includes(n)).join(', ') || 'none'})`);
   ok(JSON.stringify(Object.entries(ICON_ALIASES).sort()) === JSON.stringify(Object.entries({ ...RENAMED, ...RETIRED }).sort()),
     `#5123 every replaced name is a deprecated alias of its successor, and nothing else is (got ${JSON.stringify(ICON_ALIASES)})`);
   // AN OLD NAME RESOLVES ONLY THROUGH ITS ALIAS, AND WARNS. It is no glyph of its own (no path, no member), and the
@@ -48480,6 +48492,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // RTL: the mirror flag carries over to the new name (#4052): `external-link` mirrors, and no old name is in the list.
   ok(RTL_MIRRORED_GLYPHS.has('external-link') && ![...RTL_MIRRORED_GLYPHS].some((n) => n in RENAMED || n in RETIRED),
     `#5123 the RTL list names external-link, not external-link-filled (got ${[...RTL_MIRRORED_GLYPHS].join(', ')})`);
+  // SLICE 2: each addition draws the Remix file the decision took it from, so a swapped drawing fails by name.
+  for (const [name, file] of Object.entries(ADDED))
+    ok(ICON_SOURCES[name] === file, `#5123 slice 2: icon '${name}' draws Remix's ${file} (got ${ICON_SOURCES[name] ?? 'no entry'})`);
+  // Of the additions, only the two double chevrons point left or right, so only they mirror in RTL text (rule 4).
+  const addedMirrors = Object.keys(ADDED).filter((n) => RTL_MIRRORED_GLYPHS.has(n)).sort();
+  ok(JSON.stringify(addedMirrors) === JSON.stringify(['chevron-double-left', 'chevron-double-right']),
+    `#5123 slice 2: of the additions, exactly the two double chevrons mirror in RTL (got ${addedMirrors.join(', ') || 'none'})`);
+  // The component contract records each addition as a value of the name prop and as its own component, icon/<glyph>: a
+  // later rename or removal of any of them classifies MAJOR against the baseline only --accept writes.
+  const recorded = JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-contract.json'), 'utf8'));
+  const iconRec = recorded.components?.icon ?? recorded.icon;
+  const unrecorded = Object.keys(ADDED).filter((n) => !JSON.stringify(iconRec?.components ?? []).includes(`"icon/${n}"`));
+  ok(unrecorded.length === 0, `#5123 slice 2: the component contract records icon/<glyph> for every addition (missing: ${unrecorded.join(', ') || 'none'})`);
 }
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,
