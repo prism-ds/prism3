@@ -920,13 +920,25 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
  *  and Update file, and the levers header its search. Q731 (the owner, 2026-10-26) swapped Agent and Minimize: Agent
  *  was at the rail's foot and Minimize (link on or off, the owner's direction of 2026-10-24) on the bar. The Figma menu, Apply Theme, the bar's
  *  Activity, Export and Docs tiles and the bar's product mark are gone from the plugin. Authored from the wireframe. */
-const FIGMA_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
+// #5095 S2 (the owner's rail order, 2026-12-07): Tokens after Components, on both hosts; Docs before Export in the plugin.
+const FIGMA_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
+/** #5095 S2 (the owner's O1 A, 2026-12-08): at 420 tall and below the plugin's rail is short of the 470px its unfolded
+ *  foot needs, so Help, Report a problem and Appearance fold into More. The tables below are keyed by width; `check`
+ *  swaps the foot by the window's height (`folded`), and section 1 picks its own lists. */
+const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="agent-minimize"]', '[data-p3="rail-more"]'];
+const FOLDS = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
+/** The expected hooks at a plugin window `vh` tall: at 420 and below, the folded foot's tiles give way to More. */
+const folded = (list, host, vh) => {
+  if (host !== 'figma' || vh === null || vh > 420) return list;
+  const out = list.filter((x) => !FOLDS.includes(x));
+  return out.length < list.length && !out.includes('[data-p3="rail-more"]') ? [...out, '[data-p3="rail-more"]'] : out;
+};
 /** #2909 IA v2 phase 2 (Q2909.9 A): the web studio gets the same rail, with Theme, Components and Export only, and Help
  *  and Appearance at its foot (no Agent: the web has no link). Its bar holds the brand switcher alone (no Update file,
  *  no Minimize: no file to write, no window to shrink), and the levers header its search. Authored from the decision. */
-const WEB_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-export"]'];
+const WEB_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]'];
 // #3524 (DRAFT, the owner's call): Report a problem beside Help, since the web has no Activity drawer to hold it.
 const WEB_RAIL_FOOT = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 const WEB_RAIL = [...WEB_RAIL_AREAS, ...WEB_RAIL_FOOT];
@@ -992,10 +1004,10 @@ const COMPONENTS_LEVERS_CONTROLS = ['[data-p3="cp-name"]', '[data-p3="cp-fold"]'
 const LEVERS_CONTROLS = { 'color-palettes': PALETTES_LEVERS_CONTROLS, brand: BRAND_LEVERS_CONTROLS, 'color-fills': FILLS_LEVERS_CONTROLS,
   'color-interactive': INTERACTIVE_LEVERS_CONTROLS, 'color-contrast': CONTRAST_LEVERS_CONTROLS, type: TYPE_LEVERS_CONTROLS, shape: SHAPE_LEVERS_CONTROLS, motion: MOTION_LEVERS_CONTROLS,
   components: COMPONENTS_LEVERS_CONTROLS };
-/** The preview header: the mode choice and Inspect. The mode choice is the radios, or, where they do not all fit
+/** The preview header: the mode choice (#5095 S2: Inspect left it). The mode choice is the radios, or, where they do not all fit
  *  (640, or a brand with more modes, S3 review), the select of the same modes: either one represents it (an
  *  inner list is any-of). Section 17 holds which one shows and that no option is ever clipped. */
-const PREVIEW_HEAD_ALL = [['[data-p3="mode-option"]', '[data-p3="mode-select"]'], '[data-p3="inspect-open"]'];
+const PREVIEW_HEAD_ALL = [['[data-p3="mode-option"]', '[data-p3="mode-select"]']];
 const PANE_TOGGLE = ['[data-p3="pane-toggle-settings"]', '[data-p3="pane-toggle-preview"]'];
 const expectFor = (column, place, state = 'page') => {
   const narrow = column.endsWith('narrow');
@@ -1010,7 +1022,7 @@ const expectFor = (column, place, state = 'page') => {
   // A moved place. Narrow, on the Preview pane (Inspect opens there), the tab row and the levers are hidden.
   if (narrow && state !== 'page') return [...base.filter((x) => !['[data-p3="tab-select"]', '[data-p3="search-open"]', ...COLOR_SUBS].includes(x)), ...PANE_TOGGLE, ...(state === 'preview' ? PREVIEW_HEAD : [])];
   if (narrow) return [...base, ...levers, ...PANE_TOGGLE];
-  return [...base, ...levers, ...(state === 'inspect' ? [] : PREVIEW_HEAD)];
+  return [...base, ...levers, ...PREVIEW_HEAD];
 };
 /** Per column, the least each measurement must have seen on the opening page, so an empty read fails
  *  naming itself. Set below the measured values (printed per state), above what a chrome that rendered
@@ -1028,7 +1040,7 @@ const FOCUS_STOPS = {
   'web narrow': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   // #2909: the rail's tiles, then the bar's brand switcher, Agent (Q731) and Update file; Contrast in the preview header.
   'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  'figma narrow': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
@@ -1055,9 +1067,10 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   ['p3-drawer-grip', 'resize handle'],
   // #2183: the chrome's one switch, track and knob (it was a page button, `p3-btn`, while it was the dot-and-word kind).
   ['p3-switch', 'switch']];
-/** Legacy views Inspect lends a host to until their slices replace them (S1.3): pinned light and drawn in
- *  `styles.css`, so outside the chrome, like the legacy page. Named literally, by hook. */
-const INSPECT_LEGACY = ['[data-p3="inspect-contrast-table"]', '[data-p3="inspect-token-list"]',
+/** Legacy views lent a host (S1.3): pinned light and drawn in `styles.css`, so outside the chrome, like the legacy page.
+ *  Named literally, by hook. The name is Inspect's, which lent the first two; since #5095 S2 the token list is the
+ *  Tokens area's (`token-list`) and the contract table is gone. */
+const INSPECT_LEGACY = ['[data-p3="token-list"]',
   // S3: the Style guide, lent to Brand's preview the same way (pinned light, `styles.css`). Its specimens are
   // section 11's; its legibility is `test:smoke`'s Brand section.
   '[data-p3="brand-style-guide"]',
@@ -1558,7 +1571,7 @@ const PROBE = (opt) => {
   const L = (c) => (c ? lum(c) : NaN);
   return {
     place, layout: frame?.dataset.layout, w: frame?.dataset.w, theme: document.documentElement.dataset.theme,
-    inspectShown: [...document.querySelectorAll('[data-p3="inspect-body"]')].some(shown), panesShown: [...document.querySelectorAll('[data-p3="levers-pane"], [data-p3="preview-body"]')].some(shown),
+    inspectShown: [...document.querySelectorAll('.p3-inspect-body')].some(shown), panesShown: [...document.querySelectorAll('[data-p3="levers-pane"], [data-p3="preview-body"]')].some(shown),
     leversShown: [...document.querySelectorAll('[data-p3="levers-pane"]')].some(shown), previewShown: [...document.querySelectorAll('[data-p3="preview-body"]')].some(shown),
     text, fields, controls, unclassified, edges, glyphs, shadows, drawerShadow, inline, unparsed, boxes, switches,
     offs: offs.map(({ node, ...o }) => o),
@@ -1939,7 +1952,10 @@ const measure = async (page, where, host, w) => {
   for (const i of exemptOf(m)) exempt.push({ i, ...m.offs[i], ...(await holdsOff(page, i)) });
   await page.evaluate(() => { for (const n of document.querySelectorAll('[data-coff]')) n.removeAttribute('data-coff'); });
   await holdSpin(page, false);
-  return { ...m, fonts, exempt };
+  // #5095 S2: the window's height, an input of the run, never read from the rail: `check` picks the plugin's folded
+  // rail at 420 and below (FIGMA_RAIL_FOLDED).
+  const vh = page.viewportSize()?.height ?? null;
+  return { ...m, fonts, exempt, vh };
 };
 
 /**
@@ -2020,10 +2036,6 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   if (state === 'sheet') {
     ok(!m.panesShown && !m.inspectShown, `${where}: the Activity sheet covers the page (${shows})`);
   }
-  if (state === 'inspect') {
-    ok(m.layout === 'panes' && m.inspectShown && !m.previewShown && (m.w === 'narrow' || m.leversShown),
-    `${where}: Inspect covers the preview (${shows})`);
-  }
   // text (an exempted node, below, is held to the exemption's conditions instead of the floor)
   ok(m.text.length >= floor.text, `${where}: measured ${m.text.length} chrome text nodes (floor ${floor.text})`);
   const dim = m.text.filter((t) => t.r < (t.large ? LARGE_TEXT_MIN : TEXT_MIN) && t.off < 0);
@@ -2034,7 +2046,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   ok(m.unclassified.length === 0, `${where}: every chrome control is classified${m.unclassified.length ? ` — unclassified control ${m.unclassified.slice(0, 4).join(', ')}` : ''}`);
   ok(m.controls.length >= floor.controls, `${where}: measured ${m.controls.length} chrome controls (floor ${floor.controls})`);
   const have = new Set(m.controls.map((c) => c.hook));
-  for (const want of [...(only ?? expectFor(column, m.place, state)), ...extra]) {
+  for (const want of folded([...(only ?? expectFor(column, m.place, state)), ...extra], String(column).split(' ')[0], m.vh ?? null)) {
     const alts = Array.isArray(want) ? want : [want];
     ok(alts.some((a) => have.has(hooks.role(a))), `${where}: the chrome renders ${alts.join(' or ')} and it was measured`);
   }
@@ -2151,15 +2163,23 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         const web = host === 'web';
         // #3524 (DRAFT): the web's foot holds Report a problem after Help. MUTATION: `reportTile` left out of the rail's
         // `foot` in `frame.ts` → this arm, by name, at every web width and theme.
-        const ORDER = web ? ['rail-theme', 'rail-components', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
-          : ['rail-theme', 'rail-components', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        // #5095 S2 (the owner, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin". MUTATION:
+        // Tokens dropped from `RAIL_AREAS` → this arm, by name, on both hosts.
+        // #5095 S2 (the owner's O1 A, 2026-12-08): the plugin's rail needs 470px with its foot unfolded (measured in this
+        // lane), so at 380×420 its Help, Report a problem and Appearance fold into one More tile; the web's never folds at
+        // these sizes (it needs 381, so it folds only below that). `folded` names those windows; section 5095 holds the fold itself.
+        const folded = !web && h <= 420;
+        const ORDER = web ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
+          : folded ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'rail-more']
+          : ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? ['Theme', 'Components', 'Export', 'Help', 'Report a problem'] : ['Theme', 'Components', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? ['Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem'] : folded ? ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'More'] : ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
-        ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `rail ${where}: Theme, Components, Export, then Help, Report a problem (#3524) and Appearance, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : `rail ${where}: Theme, Components, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
-        ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && /^Appearance: /.test(rl.names[NAMES.length] ?? ''),
+        ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Export, then Help, Report a problem (#3524) and Appearance, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
+          : folded ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize and More, the foot folded (O1 A) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+        ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
         // words, not read from `pages.ts`, `dom.ts` or `theme.ts`: three swatches, four diamonds, a ruled page, an arrow up out
@@ -2169,7 +2189,10 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // MUTATION: the fixed half-filled circle back (`glyph(cur.glyph)` → `glyph('halfmoon')` in
         // `frame.ts` `themeToggle`) → this arm and the sweep's, by name, at every width and theme.
         // #3524 (DRAFT): Report a problem draws Tabler's message-report (`report`), a speech bubble with an exclamation mark.
-        const Q2909_19_A = web ? ['swatches', 'diamonds', 'send', 'help', 'report', 'system'] : ['swatches', 'diamonds', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        // #5095 S2: Tokens (the word approved by the owner, 2026-12-08) draws the stack Inspect's button drew (`layers`,
+        // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
+        // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
+        const Q2909_19_A = web ? ['swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system'] : folded ? ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'more'] : ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2194,9 +2217,10 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         const Q2995_3_B = [['[data-p3="theme-option-light"]', 'Light', 'sun'], ['[data-p3="theme-option-dark"]', 'Dark', 'moon'], web ? ['[data-p3="theme-option-system"]', 'System', 'system'] : ['[data-p3="theme-option-figma"]', 'Match Figma', 'system']];
         const looks = [];
         for (const [option, name] of Q2995_3_B) {
-          await hooks.click(page.locator('[data-p3="rail"] [data-p3="theme-toggle"]'));
-          await hooks.need(page, '[data-p3="theme-menu"]');
-          await hooks.click(page.locator(option));
+          // Folded (O1 A), the choices are More's; the Appearance tile, hidden, still takes the choice's name and glyph.
+          await hooks.click(page.locator(folded ? '[data-p3="rail"] [data-p3="rail-more"]' : '[data-p3="rail"] [data-p3="theme-toggle"]'));
+          await hooks.need(page, folded ? '[data-p3="more-menu"]' : '[data-p3="theme-menu"]');
+          await hooks.click(page.locator(folded ? option.replace('theme-option', 'more-theme-option') : option));
           await page.waitForFunction((n) => document.querySelector('[data-p3="rail"] [data-p3="theme-toggle"]')?.getAttribute('aria-label') === `Appearance: ${n}`, name, { timeout: 4000 }).catch(() => {});
           looks.push(await page.evaluate(() => {
             const t = document.querySelector('[data-p3="rail"] [data-p3="theme-toggle"]');
@@ -2210,7 +2234,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
         // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
-        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : folded ? ['agent-minimize', 'rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -2224,7 +2248,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // written here from the decision. Read as drawn: the tile's own visible text, its box and its icon's box, then the
         // tooltip under a real hover. MUTATION: `tile('theme-toggle', null)` back to `tile('theme-toggle', label)` in
         // `frame.ts` → this arm, by name, at every width and theme on both hosts.
-        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: / }, HIT_FLOOR = 24;
+        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
         const bare = [];
         for (const hk of BARE) {
           const sel = `[data-p3="rail-foot"] [data-p3="${hk}"]`;
@@ -2359,8 +2383,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
           `product mark ${where}: the rail's mark is the logo, named "Prism3", not a control, ${logoWanted ? 'drawn' : 'hidden at this height (Q2995.2 A)'}, and the top bar draws none (${JSON.stringify(rl.mark)}, ${rl.barMark} in the bar)`);
         // aria-current follows the area across clicks, and back.
         const seen = [];
-        const RAIL_SEL = { theme: '[data-p3="rail-theme"]', components: '[data-p3="rail-components"]', documentation: '[data-p3="rail-documentation"]', export: '[data-p3="rail-export"]' };
-        const AREAS_CLICKED = web ? ['components', 'export', 'theme'] : ['components', 'documentation', 'export', 'theme'];
+        const RAIL_SEL = { theme: '[data-p3="rail-theme"]', components: '[data-p3="rail-components"]', tokens: '[data-p3="rail-tokens"]', documentation: '[data-p3="rail-documentation"]', export: '[data-p3="rail-export"]' };
+        const AREAS_CLICKED = web ? ['components', 'tokens', 'export', 'theme'] : ['components', 'tokens', 'documentation', 'export', 'theme'];
         for (const a of AREAS_CLICKED) {
           await hooks.click(page.locator(RAIL_SEL[a]));
           await page.waitForFunction((x) => document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') === `rail-${x}`, a, { timeout: 4000 }).catch(() => {});
@@ -2436,7 +2460,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
  *  Inspect's. Keyed on hooks, never on a name: the old selector matched an `aria-label` ending " pages", so a switch
  *  that lost its name went unseen, the very regression M4 makes. Brand content (`[data-content]`) is not chrome. */
 const LOCAL_SWITCHES = () => [...document.querySelectorAll('.p3-switchseg, [role="tablist"]')].filter((n) => n.matches('.p3-switchseg')
-  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-p3="inspect"], [data-content]')).length;
+  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-content]')).length;
 
 // =============================================================================================
 // 2. Every place: the legacy map, the layout, and the chrome on each (1280, light and dark)
@@ -2965,53 +2989,70 @@ if (runs('7')) for (const host of ['web', 'figma']) {
   await ctx.close();
 }
 
+/** #5155: `stopped()` and its two patterns stand before §8, the first section whose case catch calls it. Defined below
+ *  that catch, a `const` is still in its temporal dead zone when §8 runs, so the catch would throw a ReferenceError in
+ *  place of its report. */
+/** Why a case stopped: the error's first line, the locator it was waiting for, and the reason Playwright's call log
+ *  gives for not acting on it (covered, moving, hidden, disabled, detached, #2460): the log's last such line, else
+ *  the last step it reached. A timeout's first line alone ("locator.click: Timeout 10000ms exceeded.") says none of
+ *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
+ *  intercepting element's line carries its markup. */
+const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
+const KERNEL = '; the kernel, over ';
+const stopped = (e) => {
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const at = lines.findIndex((l) => /^Call log:?$/.test(l));
+  const log = at < 0 ? [] : lines.slice(at + 1).map((l) => l.replace(/^[-\s]+/, ''));
+  const waiting = lines.slice(1).find((l) => /waiting for/.test(l))?.replace(/^[-\s]+/, '');
+  // #4679: the hook guard's reading of the page and the element on a timed-out action, kept whole and last.
+  const why = lines.find((l) => l.startsWith(WHY));
+  const steps = log.filter((l) => !l.startsWith(WHY));
+  const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
+    ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
+  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
+  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last. Its own cap, 12000,
+  // is over the most the reading prints: the summary, the CDP probe, then `THREAD_CHARS` (8000) of threads.
+  const ki = lines.findIndex((l) => l.includes(KERNEL));
+  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
+  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
+  const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 12000)].filter(Boolean).join(' · ');
+};
+
 // =============================================================================================
-// 8. Inspect (F1): over the legacy frame, from the verdict; its three views; back to where it was
+// 8. The verdict and the Tokens area (#5095 S2; Inspect, F1, until then)
 // =============================================================================================
-if (runs('8')) console.log(`\nInspect — the verdict opens Contrast, with Health first\n${'='.repeat(78)}`);
+if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
 const VERDICT_LINE = 'All 1115 pairs at or above floor';   // 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
-// #3366 (Q3366.3 A) once had Health say "minimum"; #4190 V3 A supersedes it: Health and the bar both say "floor".
-const HEALTH_LINE = 'All 1115 pairs at or above their floor.';
-const HEALTH_FLOOR_LINE = 'Most text, icon and fill colors are checked against the contrast floor: neutral 050 in Light, neutral 900 in Dark.';
-const HEALTH_MODES = ['Light: 223 of 223 at or above', 'Dark: 223 of 223 at or above', 'High contrast light: 223 of 223 at or above', 'High contrast dark: 223 of 223 at or above', 'Brand B: 223 of 223 at or above'];
-/** #2909 Q2909.7 A: the Decisions log, Inspect's third view, is cut; its two notes no lever said are on their levers
- *  (section "IA v2 phase 2" holds them). The notes still ship: the committed default theme still records them. */
-const INSPECT_TABS = ['Contrast', 'Tokens'];
+/** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
+const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
 const DECISIONS = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8')).$extensions?.prism3?.decisions ?? [];
 ok(DECISIONS.length >= 10, `Q2909.7 A: the committed default theme still records its ${DECISIONS.length} decisions, though no view lists them (floor 10, so an empty read fails)`);
 } // 8
-/** Inspect › Tokens' oracle (orchestrator review of #1923: the check read only "a table is there"). One
- *  primitive and one semantic, by literal path, with the value each must show read from the committed
- *  `out/prism3.tokens.json`, never from the page or the renderer. The list opens on Primitives; its own
- *  Semantics control must redraw it, inside Inspect, to the semantic. */
+/** The token list's oracle (orchestrator review of #1923: the check read only "a table is there"). One primitive and one
+ *  semantic, by literal path, with the value each must show read from the committed `out/prism3.tokens.json`, never from
+ *  the page or the renderer. The list opens on Primitives; its own Semantics control must redraw it, in place, to the
+ *  semantic. #5095 S2: the list is the Tokens area's, no longer Inspect's. */
 const OUT = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
 const OUT_ROOT = OUT.$extensions?.prism3?.root;
 const TOK_PRIMITIVE = { cat: 'core', path: 'palette.neutral.950' };
 const TOK_SEMANTIC = { cat: 'color', path: 'text.primary' };
 const at = (cat, path) => path.split('.').reduce((n, k) => n?.[k], OUT[OUT_ROOT]?.[cat]);
+/** #5095 S2: the least the Tokens area's chrome measures (the rail, the bar, the heading and its line), set under what
+ *  1280 and 380 read on both hosts, above an area that drew nothing. */
+const TOKENS_FLOOR = { text: 5, edges: 3, glyphs: 3, controls: 7, fonts: 5 };
+/** #5095 S2: the Tokens area's words, approved by the owner, 2026-12-08, typed here. */
+const TOKENS_TITLE = 'Tokens';
+const TOKENS_INTRO = 'Every token this brand exports, by category, with its value in each mode.';
+/** Every hook Inspect drew. #5095 S2: none is in the document anywhere. */
+const INSPECT_HOOKS = ['inspect', 'inspect-open', 'inspect-menu', 'inspect-head', 'inspect-body', 'inspect-close', 'inspect-tab-contrast', 'inspect-tab-tokens', 'inspect-option-contrast', 'inspect-option-tokens', 'health', 'health-floor-link', 'inspect-contrast-table', 'inspect-token-list'];
 if (runs('8')) {
 const TOK_PRIMITIVE_HEX = at(TOK_PRIMITIVE.cat, TOK_PRIMITIVE.path)?.$extensions?.prism3?.hex;
 const TOK_SEMANTIC_ALIAS = at(TOK_SEMANTIC.cat, TOK_SEMANTIC.path)?.$extensions?.prism3?.aliasOf?.replace(`${OUT_ROOT}.`, '');
 ok(/^#[0-9a-f]{6}$/i.test(TOK_PRIMITIVE_HEX ?? '') && /^core\.palette\./.test(TOK_SEMANTIC_ALIAS ?? ''),
   `the committed default theme carries ${TOK_PRIMITIVE.path} (${TOK_PRIMITIVE_HEX}) and ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}`);
-/** Inspect › Contrast's oracle. Every row: the committed `schema/preview-spec.json`'s contracts, in order,
- *  in the table's literal "component · variant — label" wording. One pair's ratios: the primary button's
- *  label on its fill, each mode's ratio read from the emitted `contrast` of
- *  `color.interactive.primary.on-fill` (measured against `interactive.primary.fill.rest`, asserted below)
- *  in the committed `out/prism3.tokens.json`. */
-const SPEC = JSON.parse(readFileSync(join(REPO, 'packages/engine/schema/preview-spec.json'), 'utf8'));
-const CONTRACT_ROWS = SPEC.components.flatMap((c) => c.variants.flatMap((v) => (v.contracts ?? []).map((ct) => `${c.id} · ${v.name} — ${ct.label ?? `${ct.min}:1`}`)));
-const KNOWN_PAIR = 'button · rest — label on fill';
-const ONFILL = OUT[OUT_ROOT]?.color?.interactive?.primary?.['on-fill']?.$extensions?.prism3 ?? {};
-const MODE_COLS = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark' };
-const KNOWN_RATIOS = Object.fromEntries(Object.entries(MODE_COLS).map(([m, col]) => {
-  const x = m === 'light' ? ONFILL : ONFILL.modes?.[m];
-  return [col, x?.against === 'interactive.primary.fill.rest' && typeof x.contrast === 'number' ? x.contrast.toFixed(2) : null];
-}));
-ok(CONTRACT_ROWS.length >= 10 && CONTRACT_ROWS.includes(KNOWN_PAIR) && Object.values(KNOWN_RATIOS).every(Boolean),
-  `the committed preview spec declares ${CONTRACT_ROWS.length} contracts, including "${KNOWN_PAIR}", whose emitted ratios are ${JSON.stringify(KNOWN_RATIOS)}`);
 /** A legacy table inside `host`, as text: header cells, then each row's cells. */
 const tableText = (page, host) => page.evaluate((host) => {
   const all = [...document.querySelectorAll(`[data-p3="${host}"] table tr`)];
@@ -3019,135 +3060,101 @@ const tableText = (page, host) => page.evaluate((host) => {
   const head = all.find((r) => r.querySelector('th'));
   return { head: head ? cells(head) : [], rows: all.filter((r) => !r.querySelector('th')).map(cells) };
 }, host);
-const inspectState = (page) => page.evaluate(() => {
+const where8 = (page) => page.evaluate((hooks) => {
   const vis = (sel) => { const n = document.querySelector(sel); if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none'; };
+  const f = document.querySelector('[data-p3="frame"]');
   return {
-    open: vis('[data-p3="inspect-body"]'), previewHead: vis('[data-p3="preview-head"]'),
-    // The page Inspect covers: the page's preview (S2; the legacy page went in H12, #2289).
-    page: vis('[data-p3="preview-body"]'),
-    tab: document.querySelector('[data-p3="inspect-head"] [role="tab"][aria-selected="true"]')?.textContent ?? null,
-    tabs: [...document.querySelectorAll('[data-p3="inspect-head"] [role="tab"]')].map((t) => t.textContent),
-    first: document.querySelector('[data-p3="inspect-body"] > * > :first-child')?.getAttribute('data-p3') ?? null,
-    focus: document.activeElement?.getAttribute('data-p3') ?? null,
-    y: Math.round(window.scrollY),
-    py: Math.round(document.querySelector('[data-p3="preview-body"]')?.scrollTop ?? 0),
-    view: document.querySelector('[data-p3="preview-body"]')?.dataset.view,
-    place: document.querySelector('[data-p3="frame"]')?.dataset.place,
+    place: f?.dataset.place ?? null, layout: f?.dataset.layout ?? null, pane: f?.dataset.pane ?? null,
+    area: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null,
+    view: document.querySelector('[data-p3="contrast-view-body"]')?.dataset.view ?? null,
+    tab: document.querySelector('[data-p3="contrast-pair-tabs"] [role="tab"][aria-selected="true"]')?.getAttribute('data-p3') ?? null,
+    open: document.querySelectorAll('[data-p3="contrast-row"][aria-expanded="true"]').length,
+    first: document.querySelector('[data-p3="contrast-row"]')?.dataset.key ?? null,
+    focus: document.activeElement?.getAttribute('data-p3') ?? null, focusKey: document.activeElement?.dataset?.key ?? null,
+    previewShown: vis('[data-p3="preview-body"]'),
+    inspect: hooks.filter((x) => document.querySelector(`[data-p3="${x}"]`)),
   };
-});
+}, INSPECT_HOOKS);
 for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
     for (const { w, h } of WIDTHS) {
       const where = `${host} ${theme} ${w}`;
+      const narrow = w <= 560;
       const { ctx, page, errors } = await open({ host, theme, w, h });
-      // Since the owner's "A · Menu bar" (2026-10-05) the bar shows "Contrast" and the line is the tooltip's.
-      const name = await page.evaluate(() => ({ text: document.querySelector('[data-p3="verdict-tip"]')?.textContent, label: document.querySelector('[data-p3="verdict"]')?.getAttribute('aria-label') }));
-      ok(name.label === `Verdict: ${VERDICT_LINE}. Open Inspect, Contrast`, `${where}: the verdict is named "Verdict: ${VERDICT_LINE}. Open Inspect, Contrast" — named "${name.label}"`);
-      ok(name.text === VERDICT_LINE, `${where}: the verdict's tooltip reads "${VERDICT_LINE}" — reads "${name.text}"`);
-      // Scroll the page first, so "closes back to it" includes where it was: the window for a legacy page, the
-      // preview body for a moved one (its frame is fixed; at 380 the preview pane is shown first).
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-      await page.evaluate(() => {
-        window.scrollTo(0, Math.min(400, document.documentElement.scrollHeight - window.innerHeight));
-        const b = document.querySelector('[data-p3="preview-body"]');
-        if (b) b.scrollTop = Math.min(400, b.scrollHeight - b.clientHeight);
-      });
-      const before = await inspectState(page);
-      await hooks.click(page.locator('[data-p3="verdict"]'));
-      // Wait for Inspect, not for Health: a verdict that opened another view must fail by name below.
-      await hooks.need(page, '[data-p3="inspect-body"] > *');
-      const s1 = await inspectState(page);
-      ok(s1.open && !s1.page, `the verdict opens Inspect over the page (${where}: Inspect ${s1.open ? 'shown' : 'hidden'}, page ${s1.page ? 'shown' : 'hidden'})`);
-      ok(s1.tab === 'Contrast', `the verdict opens Inspect › Contrast (${where}: selected "${s1.tab}")`);
-      ok(JSON.stringify(s1.tabs) === JSON.stringify(INSPECT_TABS), `${where}: Inspect's views are ${INSPECT_TABS.join(', ')} — read ${s1.tabs.join(', ')}`);
-      ok(s1.first === 'health', `${where}: Health is at the top of Inspect › Contrast (first is "${s1.first}")`);
-      ok(s1.focus === 'inspect-tab-contrast', `${where}: focus moves to the Contrast tab (on "${s1.focus}")`);
-      const health = await page.evaluate(() => ({ line: document.querySelector('[data-p3="health-summary"]')?.textContent, modes: [...document.querySelectorAll('[data-p3="health-modes"] li')].map((l) => l.textContent) }));
-      ok(health.line === HEALTH_LINE, `${where}: Health reads "${HEALTH_LINE}" — reads "${health.line}"`);
-      ok(JSON.stringify(health.modes) === JSON.stringify(HEALTH_MODES), `${where}: Health lists each mode — ${JSON.stringify(health.modes)}`);
-      // #3366 (Q3366.2 A): under the modes, the pointer to the contrast floor: the floor in Light and Dark, then the way to it.
-      // Literal: prism3's floors, neutral 050 in Light and neutral 900 in Dark (the issue's measure, and the emission's).
-      const ptr = await page.evaluate(() => ({ line: document.querySelector('[data-p3="health-floor"] .p3-note')?.textContent ?? null, link: document.querySelector('[data-p3="health-floor-link"]')?.textContent ?? null }));
-      ok(ptr.line === HEALTH_FLOOR_LINE && ptr.link === 'Change the contrast floor', `${where}: #3366: Health points to the contrast floor, "${HEALTH_FLOOR_LINE}" and "Change the contrast floor" — read ${JSON.stringify(ptr)}`);
-      const table = await page.locator('[data-p3="inspect-contrast-table"] table').count();
-      ok(table === 1, `${where}: Inspect › Contrast carries the contrast contract table (${table} table(s))`);
-      const ct = await tableText(page, 'inspect-contrast-table');
-      const labels = ct.rows.map((r) => r[0]);
-      ok(JSON.stringify(labels) === JSON.stringify(CONTRACT_ROWS), `${where}: Inspect › Contrast lists the preview spec's ${CONTRACT_ROWS.length} contracts, in order — listed ${labels.length}${labels.length ? `, first "${labels[0]}"` : ''}`);
-      const known = ct.rows.find((r) => r[0] === KNOWN_PAIR);
-      const shown = known ? Object.fromEntries(Object.keys(KNOWN_RATIOS).map((col) => [col, known[ct.head.indexOf(col)] ?? null])) : null;
-      ok(JSON.stringify(shown) === JSON.stringify(KNOWN_RATIOS), `${where}: Inspect › Contrast shows "${KNOWN_PAIR}" at the emitted ratios ${JSON.stringify(KNOWN_RATIOS)} — shows ${JSON.stringify(shown)}`);
-      const m = await measure(page, `${where} / Inspect › Contrast`, host, w);
-      check(m, `${where} / Inspect › Contrast`, columnOf(host, w), w <= 560 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'inspect', extra: ['[data-p3="inspect-tab-contrast"]', '[data-p3="inspect-close"]'] });
-      if (SHOTS) await page.screenshot({ path: join(SHOTS, `s13-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-inspect-contrast.png`) });
-      // Tokens: the legacy token list, whose own controls redraw it in place, inside Inspect.
-      await hooks.click(page.locator('[data-p3="inspect-tab-tokens"]'));
-      await hooks.need(page, '[data-p3="inspect-token-list"] table');
-      /** The row whose name cell reads `path`: its cells' text, or null when no row does. */
-      const tokRow = async (path) => (await tableText(page, 'inspect-token-list')).rows.find((r) => r[0] === path) ?? null;
-      const prim = await tokRow(TOK_PRIMITIVE.path);
-      ok(!!prim && prim.slice(1).some((c) => c.includes(TOK_PRIMITIVE_HEX)), `${where}: Inspect › Tokens opens on Primitives, with ${TOK_PRIMITIVE.path} at ${TOK_PRIMITIVE_HEX} — row ${JSON.stringify(prim)}`);
-      ok(!(await tokRow(TOK_SEMANTIC.path)), `${where}: Inspect › Tokens does not list the semantic ${TOK_SEMANTIC.path} before its Semantics control is chosen`);
-      const tiers = page.locator('[data-p3="inspect-token-list"] button').filter({ hasText: 'Semantics' });
-      await hooks.click(tiers.first());
-      const sem = await tokRow(TOK_SEMANTIC.path);
-      const stillOpen = await page.evaluate(() => !!document.querySelector('[data-p3="inspect-body"] [data-p3="inspect-token-list"]'));
-      ok(stillOpen && !!sem && (sem[1] ?? '').includes(TOK_SEMANTIC_ALIAS) && !(await tokRow(TOK_PRIMITIVE.path)),
-        `${where}: a control inside Inspect › Tokens redraws the list inside Inspect (Semantics: ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}; row ${JSON.stringify(sem)}, Inspect ${stillOpen ? 'open' : 'closed'})`);
-      const mt = await measure(page, `${where} / Inspect › Tokens`, host, w);
-      check(mt, `${where} / Inspect › Tokens`, columnOf(host, w), w <= 560 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'inspect', extra: ['[data-p3="inspect-tab-tokens"]'] });
-      if (SHOTS) await page.screenshot({ path: join(SHOTS, `s13-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-inspect-tokens.png`) });
-      // #2909 Q2909.7 A: no Decisions log. MUTATION: the log back in `INSPECT` (`pages.ts`) → `… Inspect's views are Contrast,
-      // Tokens` above and this arm, by name.
-      // Read by the view's element id and the log's class, as the log's own hooks are gone from the app.
-      const logGone = await page.evaluate(() => !document.querySelector('#p3-inspect-tab-log, .p3-log'));
-      ok(logGone, `${where}: Inspect draws no Decisions log, tab or list (Q2909.7 A)`);
-      // Back: the legacy page, where it was, with focus on the verdict that opened Inspect.
-      await hooks.click(page.locator('[data-p3="inspect-close"]'));
-      const s2 = await inspectState(page);
-      ok(!s2.open && s2.page && s2.view === before.view, `Inspect closes back to the page (${where}: Inspect ${s2.open ? 'shown' : 'hidden'}, page ${s2.page ? 'shown' : 'hidden'})`);
-      ok(Math.abs(s2.y - before.y) <= 1 && Math.abs(s2.py - before.py) <= 1, `${where}: Inspect closes back to where the page was scrolled (y ${s2.y}, was ${before.y}; preview ${s2.py}, was ${before.py})`);
-      if (NEW_PAGES.includes(before.place)) ok(before.py > 0, `${where}: the preview was scrolled before Inspect opened (${before.py}px), so the check above is not vacuous`);
-      ok(s2.focus === 'verdict', `${where}: closing Inspect returns focus to the verdict that opened it (on "${s2.focus}")`);
-      ok(s2.view === before.view, `${where}: Inspect never moves the preview's home (${s2.view}, was ${before.view})`);
-      // Escape closes it too.
-      await hooks.click(page.locator('[data-p3="verdict"]'));
-      await hooks.need(page, '[data-p3="health"]');
-      await page.keyboard.press('Escape');
-      const s3 = await inspectState(page);
-      ok(!s3.open && s3.page && s3.focus === 'verdict', `${where}: Escape closes Inspect back to the page (${JSON.stringify({ open: s3.open, focus: s3.focus })})`);
-      ok(errors.length === 0, `${where} Inspect: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-      await ctx.close();
+      let step = 'open';
+      try {
+        // Since the owner's "A · Menu bar" (2026-10-05) the bar shows "Contrast" and the line is the tooltip's.
+        const name = await page.evaluate(() => ({ text: document.querySelector('[data-p3="verdict-tip"]')?.textContent, label: document.querySelector('[data-p3="verdict"]')?.getAttribute('aria-label') }));
+        ok(name.label === VERDICT_NAME, `#5095 S2 ${where}: the verdict is named "${VERDICT_NAME}" — named "${name.label}"`);
+        ok(name.text === VERDICT_LINE, `${where}: the verdict's tooltip reads "${VERDICT_LINE}" — reads "${name.text}"`);
+        // NO INSPECT, anywhere: on a Theme page, in the header and the document. MUTATION: `inspectMenu` back in the
+        // preview header → this arm, by name.
+        const s0 = await where8(page);
+        ok(s0.inspect.length === 0, `#5095 S2 ${where}: Inspect is gone: no Inspect button, menu, panel, tab or Back in the document (${s0.inspect.join(', ') || 'none'})`);
+        // THE VERDICT: from Palettes (another page), Color › Contrast opens on All pairs › Roles, no row open, the preview
+        // shown (at 380 its pane), and focus on the first row: the pair with the lowest margin. MUTATION: `showAllPairs`
+        // not called → the view stays By ground and this arm fails, by name.
+        step = 'the verdict';
+        if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+        await hooks.click(page.locator('[data-p3="verdict"]'));
+        await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'contrast-row', null, { timeout: 8000 }).catch(() => {});
+        const s1 = await where8(page);
+        ok(s1.place === 'color-contrast' && s1.view === 'pairs' && s1.tab === 'contrast-tab-roles' && s1.open === 0 && s1.previewShown,
+          `#5095 S2 ${where}: the verdict opens Color › Contrast on All pairs, Roles, no row open, the preview shown (${JSON.stringify({ place: s1.place, view: s1.view, tab: s1.tab, open: s1.open, preview: s1.previewShown })})`);
+        ok(s1.focus === 'contrast-row' && s1.focusKey === s1.first && !!s1.first,
+          `#5095 S2 ${where}: focus moves to the first row, the lowest-margin pair (on ${s1.focus} ${s1.focusKey}; first ${s1.first})`);
+        // From By ground, on the page itself, the verdict switches the view too.
+        step = 'the verdict on the page';
+        await hooks.click(page.locator('[data-p3="contrast-view-grounds"]'));
+        await hooks.need(page, '[data-p3="contrast-grounds"]');
+        await hooks.click(page.locator('[data-p3="verdict"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="contrast-view-body"]')?.dataset.view === 'pairs', null, { timeout: 5000 }).catch(() => {});
+        const s1b = await where8(page);
+        ok(s1b.view === 'pairs' && s1b.focus === 'contrast-row', `#5095 S2 ${where}: on Color › Contrast itself, the verdict switches By ground to All pairs (${JSON.stringify({ view: s1b.view, focus: s1b.focus })})`);
+
+        // THE TOKENS AREA: a rail tile, after Components; a full-width page with its heading and the token list.
+        step = 'the Tokens area';
+        await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+        await hooks.need(page, '[data-p3="token-list"] table');
+        const s2 = await where8(page);
+        const head = await page.evaluate(() => ({ h1: document.querySelector('[data-p3="tokens-title"]')?.textContent ?? null, h1Tag: document.querySelector('[data-p3="tokens-title"]')?.tagName ?? null,
+          intro: document.querySelector('[data-p3="tokens-page"] .p3-tokens-intro')?.textContent ?? null, light: document.querySelector('[data-p3="token-list"]')?.dataset.theme ?? null,
+          h1s: [...document.querySelectorAll('h1')].filter((n) => n.getClientRects().length > 0).length, inMenu: !!document.querySelector('[data-p3="menu-page"] [data-p3="tokens-page"]') }));
+        ok(s2.area === 'rail-tokens' && s2.layout === 'page' && s2.place === '' && head.inMenu,
+          `#5095 S2 ${where}: Tokens on the rail opens a full-width page of its own, its tile current (${JSON.stringify({ area: s2.area, layout: s2.layout, place: s2.place, inMenu: head.inMenu })})`);
+        ok(head.h1 === TOKENS_TITLE && head.h1Tag === 'H1' && head.h1s === 1 && head.intro === TOKENS_INTRO && head.light === 'light',
+          `#5095 S2 ${where}: the Tokens page is headed "${TOKENS_TITLE}", the one h1, with its line, over the list pinned light (${JSON.stringify(head)})`);
+        /** The row whose name cell reads `path`: its cells' text, or null when no row does. */
+        const tokRow = async (path) => (await tableText(page, 'token-list')).rows.find((r) => r[0] === path) ?? null;
+        // The rail left the list's own choices as they were; Primitives first in a fresh session.
+        const prim = await tokRow(TOK_PRIMITIVE.path);
+        ok(!!prim && prim.slice(1).some((c) => c.includes(TOK_PRIMITIVE_HEX)), `${where}: the Tokens area opens on Primitives, with ${TOK_PRIMITIVE.path} at ${TOK_PRIMITIVE_HEX} — row ${JSON.stringify(prim)}`);
+        ok(!(await tokRow(TOK_SEMANTIC.path)), `${where}: the Tokens area does not list the semantic ${TOK_SEMANTIC.path} before its Semantics control is chosen`);
+        const tiers = page.locator('[data-p3="token-list"] button').filter({ hasText: 'Semantics' });
+        await hooks.click(tiers.first());
+        const sem = await tokRow(TOK_SEMANTIC.path);
+        const stillOn = await page.evaluate(() => !!document.querySelector('[data-p3="menu-page"] [data-p3="token-list"]'));
+        ok(stillOn && !!sem && (sem[1] ?? '').includes(TOK_SEMANTIC_ALIAS) && !(await tokRow(TOK_PRIMITIVE.path)),
+          `${where}: a control inside the token list redraws it in place, on the Tokens page (Semantics: ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}; row ${JSON.stringify(sem)}, page ${stillOn ? 'kept' : 'left'})`);
+        const mt = await measure(page, `${where} / Tokens`, host, w);
+        // A full-width area, as Export is: the rail and the bar, no tab row; the list itself is a lent legacy view
+        // (`INSPECT_LEGACY`), measured by its own arms above, so the chrome here is the rail, the bar and the heading.
+        check(mt, `${where} / Tokens`, columnOf(host, w), TOKENS_FLOOR, { state: 'area',
+          only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
+        const ox = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        ok(ox <= 1, `#5095 S2 ${where}: the Tokens page scrolls no wider than the window (${ox}px past it)`);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-tokens.png`) });
+        // Leaving by the rail: Theme goes back to the last Theme page, Color › Contrast.
+        await hooks.click(page.locator('[data-p3="rail-theme"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-contrast', null, { timeout: 5000 }).catch(() => {});
+        const s3 = await where8(page);
+        ok(s3.place === 'color-contrast' && s3.layout === 'panes' && s3.area === 'rail-theme', `#5095 S2 ${where}: Theme on the rail leaves Tokens for the last Theme page, Color › Contrast (${JSON.stringify({ place: s3.place, layout: s3.layout, area: s3.area })})`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      } catch (e) {
+        ok(false, `#5095 S2 ${where}: the case stopped at "${step}" — ${stopped(e)}`);
+      } finally { await ctx.close(); }
     }
   }
-}
-{
-  // A page change closes Inspect (V1: a new page shows its home).
-  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
-  await hooks.click(page.locator('[data-p3="verdict"]'));
-  await hooks.need(page, '[data-p3="health"]');
-  await goPlace(page, 'type');
-  const s = await inspectState(page);
-  ok(!s.open && s.page && s.view === 'type', `a tab change closes Inspect and shows the new page, Type in the two panes (${JSON.stringify({ open: s.open, page: s.page, view: s.view })})`);
-  await ctx.close();
-}
-// #3366 (Q3366.2 A): Health's pointer opens the setting. From another page (Type), on both hosts, wide and narrow: Inspect
-// closes, Color › Contrast opens (the floor's page since #4804), and focus is on the contrast floor's step button, which is shown (at 380 the
-// Settings pane, not the Preview pane Inspect covered). MUTATION: `toFloor` without `pane = 'settings'` → `… at 380 …
-// the contrast floor's step button has focus and is shown`.
-for (const host of ['web', 'figma']) for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 800 }]) {
-  const { ctx, page } = await open({ host, theme: 'light', w, h });
-  await goPlace(page, 'type');
-  if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));   // the verdict is on the Preview pane there
-  await hooks.click(page.locator('[data-p3="verdict"]'));
-  await hooks.need(page, '[data-p3="health-floor-link"]');
-  await hooks.click(page.locator('[data-p3="health-floor-link"]'));
-  await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'surface-floor-pick', null, { timeout: 10000 }).catch(() => {});
-  const s = await inspectState(page);
-  const shown = await page.evaluate(() => { const n = document.activeElement; const r = n?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0; });
-  ok(!s.open && s.place === 'color-contrast' && s.focus === 'surface-floor-pick' && shown,
-    `#3366 ${host} at ${w}: Health's "Change the contrast floor" closes Inspect, opens Color › Contrast, and the contrast floor's step button has focus and is shown — read ${JSON.stringify({ open: s.open, place: s.place, focus: s.focus, shown })}`);
-  await ctx.close();
 }
 } // 8
 
@@ -3217,22 +3224,9 @@ for (const theme of ['light', 'dark']) {
   const c = await modeState(page);
   const focusMode = await page.evaluate(() => document.activeElement?.dataset.mode);
   ok(c.radios.find((r) => r.mode === 'hc-dark')?.checked === 'true' && focusMode === 'hc-dark', `${where}: ArrowRight on HC light checks and focuses HC dark (checked ${c.radios.filter((r) => r.checked === 'true').map((r) => r.mode)}, focus ${focusMode})`);
-  // Inspect from the preview header: it covers the preview, not the levers, and closes back to it.
-  const homeBefore = (await previewView(page)).view;
-  await hooks.click(page.locator('[data-p3="inspect-open"]'));
-  await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'));
-  await hooks.need(page, '[data-p3="inspect-token-list"]');
-  const pin = await page.evaluate(() => {
-    const vis = (sel) => { const n = document.querySelector(sel); if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-    const line = (sel) => document.querySelector(sel)?.getBoundingClientRect().bottom;
-    return { inspect: vis('[data-p3="inspect-body"]'), head: vis('[data-p3="preview-head"]'), levers: vis('[data-p3="levers-pane"]'), tab: document.querySelector('[data-p3="inspect-head"] [aria-selected="true"]')?.textContent, gap: Math.abs(line('[data-p3="tab-row"]') - line('[data-p3="inspect-head"]')) };
-  });
-  ok(pin.inspect && !pin.head && pin.levers && pin.tab === 'Tokens', `${where}: Inspect opens over the preview, beside the levers (${JSON.stringify(pin)})`);
-  ok(pin.gap <= ALIGN_TOLERANCE, `Q2 ${where}: Inspect's header divider meets the tab row's (${pin.gap.toFixed(2)}px apart)`);
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, `s13-studio-${theme}-1280-panes-inspect.png`) });
-  await hooks.click(page.locator('[data-p3="inspect-close"]'));
-  const back = await page.evaluate(() => ({ head: !!document.querySelector('[data-p3="preview-head"]')?.getClientRects().length, focus: document.activeElement?.getAttribute('data-p3'), view: document.querySelector('[data-p3="preview-body"]')?.dataset.view }));
-  ok(back.head && back.focus === 'inspect-open' && back.view === homeBefore, `${where}: Inspect closes back to the preview, focus on Inspect (${JSON.stringify(back)})`);
+  // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
+  const noInspect = await page.evaluate(() => !document.querySelector('#p3-inspect-menu, .p3-inspect, [data-p3="preview-head"] .p3-popwrap'));
+  ok(noInspect, `#5095 S2 ${where}: the preview header draws no Inspect button or menu`);
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
@@ -3283,11 +3277,6 @@ for (const theme of ['light', 'dark']) {
       ok(JSON.stringify(posts) === JSON.stringify([{ type: 'open-docs' }]) && opened.length === 0 && page.url() === before,
         `figma: Docs posts {"type":"open-docs"} to the main thread and opens nothing in the panel (posted ${JSON.stringify(posts)}; opened ${JSON.stringify(opened)})`);
     }
-    // Inspect no longer lists Docs, on either host.
-    await hooks.click(page.locator('[data-p3="inspect-open"]'));
-    await hooks.need(page, '[data-p3="inspect-menu"] [role="menuitem"]');
-    const inspectDocs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="inspect-menu"] [role="menuitem"]')].map((n) => n.textContent.trim()).filter((t) => /docs/i.test(t)));
-    ok(inspectDocs.length === 0, `${host}: Inspect lists no Docs item (Docs is on the bar) — read ${JSON.stringify(inspectDocs)}`);
     ok(errors.length === 0, `${host}: the bar's Docs, 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     await ctx.close();
   }
@@ -3493,32 +3482,6 @@ const rowOf = (page, op) => page.evaluate((k) => {
   const ico = n?.querySelector('.p3-ico');
   return n ? { expanded: n.getAttribute('aria-expanded'), chev: ico ? getComputedStyle(ico).transform : null } : null;
 }, op);
-/** Why a case stopped: the error's first line, the locator it was waiting for, and the reason Playwright's call log
- *  gives for not acting on it (covered, moving, hidden, disabled, detached, #2460): the log's last such line, else
- *  the last step it reached. A timeout's first line alone ("locator.click: Timeout 10000ms exceeded.") says none of
- *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
- *  intercepting element's line carries its markup. */
-const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
-const KERNEL = '; the kernel, over ';
-const stopped = (e) => {
-  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const at = lines.findIndex((l) => /^Call log:?$/.test(l));
-  const log = at < 0 ? [] : lines.slice(at + 1).map((l) => l.replace(/^[-\s]+/, ''));
-  const waiting = lines.slice(1).find((l) => /waiting for/.test(l))?.replace(/^[-\s]+/, '');
-  // #4679: the hook guard's reading of the page and the element on a timed-out action, kept whole and last.
-  const why = lines.find((l) => l.startsWith(WHY));
-  const steps = log.filter((l) => !l.startsWith(WHY));
-  const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
-    ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
-  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
-  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last. Its own cap, 12000,
-  // is over the most the reading prints: the summary, the CDP probe, then `THREAD_CHARS` (8000) of threads.
-  const ki = lines.findIndex((l) => l.includes(KERNEL));
-  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
-  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
-  const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 12000)].filter(Boolean).join(' · ');
-};
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712's fold went with the dialog (#4992 S1): the Queue's groups are always open. A case that opened Components with
  *  its chevron before reading To add now waits for the Queue to be drawn, its Update file in the foot. */
@@ -13571,24 +13534,27 @@ for (const host of ['web', 'figma']) {
 // Theme page, Brand. Oracle: the engine version read from `packages/engine/version.ts` here, as
 // text, never the bundle's import; the stamp's words are #474's, unchanged.
 //
-// Mutations this fails by name: the stamp block removed from `inspectMenu` → `C3: <host>: the Inspect menu ends with
-// the build stamp …`; the stamp left in the plugin's Pages menu as well → `C3: figma: the Pages menu no longer draws the
-// build stamp …`.
+// #5095 S2: Inspect is gone, so the stamp (and the privacy note above it) ends the Appearance menu at the rail's foot,
+// on every page; read here from Components, which never showed Inspect.
+//
+// Mutations this fails by name: `aboutFoot()` dropped from `themeToggle` → `C3 #5095 S2: <host>: the Appearance menu ends
+// with the privacy note and the build stamp …`.
 const ENGINE_V = /export const ENGINE_VERSION = '([^']+)'/.exec(readFileSync(join(REPO, 'packages/engine/version.ts'), 'utf8'))?.[1] ?? null;
 ok(ENGINE_V !== null, `C3: the oracle reads the engine version from packages/engine/version.ts (${ENGINE_V})`);
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
-    await goPlace(page, 'brand');
-    await hooks.click(page.locator('[data-p3="inspect-open"]'));
-    await hooks.need(page, '[data-p3="inspect-menu"]');
+    await goPlace(page, 'components');
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"] [data-p3="build-stamp"]');
     const s = await page.evaluate(() => {
-      const menu = document.querySelector('[data-p3="inspect-menu"]');
+      const menu = document.querySelector('[data-p3="theme-menu"]');
       const st = menu?.querySelector('[data-p3="build-stamp"]');
-      const item = menu?.querySelector('[data-p3^="inspect-option-"]');
+      const item = menu?.querySelector('[data-p3^="theme-option-"]');
       return {
         all: document.querySelectorAll('[data-p3="build-stamp"]').length,
         last: !!st && menu.lastElementChild === st,
+        privacyBefore: st?.previousElementSibling?.getAttribute('data-p3') ?? null,
         parts: st ? [...st.children].map((n) => n.textContent) : [],
         title: st?.title ?? '',
         // #3083 (Q3083.1 A): body and secondary text are both 12 now, so the stamp is set apart by its secondary ink, at
@@ -13597,8 +13563,8 @@ for (const host of ['web', 'figma']) {
         shown: !!st && st.getClientRects().length > 0,
       };
     });
-    ok(s.all === 1 && s.last && s.shown && s.parts.length === 2 && s.parts[0] === `engine ${ENGINE_V}` && s.parts[1].trim().length > 0 && s.title.length > 0,
-      `C3: ${host}: the Inspect menu ends with the build stamp, "engine ${ENGINE_V}" and the build chip, its title the full reading — ${JSON.stringify(s)}`);
+    ok(s.all === 1 && s.last && s.privacyBefore === 'privacy-note' && s.shown && s.parts.length === 2 && s.parts[0] === `engine ${ENGINE_V}` && s.parts[1].trim().length > 0 && s.title.length > 0,
+      `C3 #5095 S2: ${host}: the Appearance menu ends with the privacy note and the build stamp, "engine ${ENGINE_V}" and the build chip, its title the full reading — ${JSON.stringify(s)}`);
     ok(s.small === true, `C3 #3083: ${host}: the stamp is no larger than the menu's items, and set apart in another ink (${s.small})`);
     await page.keyboard.press('Escape');
     ok(errors.length === 0, `C3 ${host}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -13854,7 +13820,7 @@ for (const { w, h } of WIDTHS) {
         for (const t of bp.tiles) {
           const want = TILE_LABEL[t.k];
           const nameOk = t.k === 'export-open' ? t.name === 'Export' : t.k === 'activity-open' ? /^Activity(, |$)/.test(t.name ?? '') : t.k === 'theme-toggle' ? /^Theme: /.test(t.name ?? '') : t.k === 'agent-minimize' ? t.name === 'Minimize' : /^Verdict: .+\. Open Inspect, Contrast$/.test(t.name ?? '');
-          const tipOk = t.k === 'verdict' ? t.name === `Verdict: ${t.tip}. Open Inspect, Contrast` : t.tip === t.name;
+          const tipOk = t.k === 'verdict' ? t.name === `Verdict: ${t.tip}. Open Contrast` : t.tip === t.name;
           ok(t.borderless && t.clear && t.glyph && (either ? t.label === null || t.label === want : dropped ? t.label === null : t.label === want) && t.labelHidden && nameOk && tipOk && t.tipHidden,
             `${where}: bar tiles: ${t.k} is borderless (${t.borderless && t.clear}) with its glyph (${t.glyph}), ${narrow ? 'its label dropped' : dropped ? 'its label dropped, as the full bar would not fit on one row (#2214)' : `labelled "${want}"`} ("${t.label}"), named "${t.name}", its tooltip "${t.tip}"${fit29 ? ` (fit ${fit29.step}: need ${fit29.full} in ${fit29.room})` : ''}`);
         }
@@ -14216,7 +14182,7 @@ for (const host of ['web', 'figma']) {
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
         ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1115 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
-        ok(c1.name === `Verdict: ${c1.tip}. Open Inspect, Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
+        ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
         if (host === 'figma' && w === WIDTHS[0].w) {
           const menuState = () => page.evaluate(() => ({
@@ -14416,7 +14382,7 @@ const FOCUS_PLACE_FLOOR = 15;
  *  (its surface select), Depth & motion's preview (the replay and its speed) and Interactive's (its specimens are
  *  display-only since Q196, so it has none). Anything else that turns focusable in those views is read too, and must
  *  hold the same contract. */
-const SWEPT_LEGACY = ['[data-p3="components-style-guide"]', '[data-p3="inspect-token-list"]', '[data-p3="brand-style-guide"]',
+const SWEPT_LEGACY = ['[data-p3="components-style-guide"]', '[data-p3="token-list"]', '[data-p3="brand-style-guide"]',
   '[data-p3="motion-style-guide"]', '[data-p3="interactive-style-guide"]',   // #4571: Motion's, split from Depth's; #4812: Depth's went with its page
   '[data-p3="contrast-style-guide"]'];   // #4804: Contrast's draws Interactive's display-only specimens
 const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h));
@@ -14433,11 +14399,11 @@ const FOCUS_SWEEP_NEEDS = {
   web: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     // Q2909.9 A: the web's own controls are its rail's tiles (its bar's Export tile went to the rail).
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="inspect-open"]', '[data-p3="rail-components"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
+    '[data-p3="mode-option"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
   // #2909: the plugin's own controls are the rail's tiles and the bar's Update file (the Components set box went, Q2909.5 A).
   figma: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="inspect-open"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-export"]',
+    '[data-p3="mode-option"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
     '[data-p3="agent-toggle"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
@@ -14478,12 +14444,9 @@ for (const host of ['web', 'figma']) {
         hostTotal += rings.length;
         focusSwept += rings.length;
       }
-      // B2 (#2487): Inspect › Token list, on Semantics, over a Theme page (Brand: the last place, Components, shows no
-      // Inspect since #3149): the lent token list's segments and selects.
+      // B2 (#2487): the token list, on Semantics: its segments and selects. #5095 S2: on the Tokens area (Inspect's until then).
       {
-        await goPlace(page, 'brand');
-        await hooks.click(page.locator('[data-p3="inspect-open"]'), WAIT);
-        await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
         await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
         await hooks.need(page, '[data-p3="token-path-short"]');
         const rings = await focusRings(page, { all: true, max: 600, skipIn: FOCUS_SWEEP_SKIP });
@@ -14496,7 +14459,7 @@ for (const host of ['web', 'figma']) {
         }
         hostTotal += rings.length;
         focusSwept += rings.length;
-        await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
       }
       // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch, its title box's
       // fold and every other control on it, with a catalog posted so the tree and every option group are drawn.
@@ -17463,8 +17426,12 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
         labels: tiles.map((t) => { const l = t.querySelector('.p3-tile-label'); return l && l.getClientRects().length ? l.textContent : null; }),
         logo: !!mark && mark.getClientRects().length > 0 };
     });
-    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Docs', 'Export', null, null, null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's four draw none (#3083; Report a problem joined the foot in #4992 S4) (${JSON.stringify(r.labels)})`);
+    // #5095 S2: Tokens joined the areas, one tile more. The fit at 420 below is the owner's (Q2995.2 A) and is not moved
+    // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (470px unfolded), the foot's Help,
+    // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
+    // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
+    ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
     ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
@@ -18320,10 +18287,9 @@ const pmShiftTab = async (page) => {
     const late = setTimeout(() => { ro.disconnect(); reject(new Error('the preview header never reported its size (#3005)')); }, 5000);
     ro.observe(head);
   }));
-  // #2909: on the plugin's Components area the preview header draws no Inspect (Contrast is off Components), so there
-  // the walk starts from the control after the mode control: the mode control's own Tab stop, then Tab out of it.
-  if (await page.locator('[data-p3="inspect-open"]').isVisible()) await page.locator('[data-p3="inspect-open"]').focus();
-  else {
+  // The walk starts from the control after the mode control: the mode control's own Tab stop, then Tab out of it. (It
+  // started on Inspect, the next control, until #5095 S2 removed it; Components drew no Inspect already, #2909.)
+  {
     await page.evaluate(() => { const w = document.querySelector('.p3-modes-wrap');
       const stop = [...(w?.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"]') ?? [])].find((n) => n.tabIndex >= 0 && n.checkVisibility() && !n.disabled);
       stop?.focus(); });
@@ -18973,12 +18939,12 @@ const MS_READ = () => {
   const title = document.querySelector('[data-p3="preview-title"]');
   const group = document.querySelector('[data-p3="mode-control"]');
   const sel = document.querySelector('[data-p3="mode-select"]');
-  const insp = document.querySelector('[data-p3="inspect-open"]');
   const shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+  const verdict = document.querySelector('[data-p3="preview-head"] [data-p3="verdict"]');
   const hb = head.getBoundingClientRect();
   const inside = (n) => { const b = n.getBoundingClientRect(); return b.left >= hb.left - 0.5 && b.right <= hb.right + 0.5 && b.top >= hb.top - 0.5 && b.bottom <= hb.bottom + 0.5; };
   const out = { showing: shown(group) ? 'radios' : shown(sel) ? 'select' : 'none', headOver: head.scrollWidth - head.clientWidth,
-    title: title.textContent, titleCut: title.scrollWidth - title.clientWidth, titleIn: inside(title), inspIn: shown(insp) && inside(insp) };
+    title: title.textContent, titleCut: title.scrollWidth - title.clientWidth, titleIn: inside(title), verdictIn: shown(verdict) && inside(verdict) };
   if (out.showing === 'select') {
     const cs = getComputedStyle(sel);
     const text = sel.selectedOptions[0]?.textContent ?? '';
@@ -19037,7 +19003,7 @@ for (const host of ['web', 'figma']) {
               ok(r.showing === 'radios' && r.value === mode && r.text === MS_RADIO[mode], `${at}: the checked mode radio reads "${MS_RADIO[mode]}" (shows the ${r.showing}, reading ${JSON.stringify(r.text)}, mode ${r.value})`);
               ok(r.nameCut !== null && r.nameCut <= 0 && r.radioIn, `${at}: the checked mode radio shows its whole name (cut by ${r.nameCut}px; inside the group ${r.radioIn})`);
             }
-            ok(r.headOver <= 0 && r.ctlIn && r.titleIn && r.inspIn, `${at}: the preview header has no horizontal overflow and holds the title, the mode control and Inspect (overflow ${r.headOver}px; inside: title ${r.titleIn}, mode control ${r.ctlIn}, Inspect ${r.inspIn})`);
+            ok(r.headOver <= 0 && r.ctlIn && r.titleIn && r.verdictIn, `${at}: the preview header has no horizontal overflow and holds the title, the verdict and the mode control (#5095 S2: no Inspect) (overflow ${r.headOver}px; inside: title ${r.titleIn}, mode control ${r.ctlIn}, verdict ${r.verdictIn})`);
             ok(r.titleCut <= 0, `${at}: the preview title "${r.title}" is not cut (by ${r.titleCut}px)`);
             if (SHOTS && (w === 640 || w === 800) && (place === 'color-palettes' || (place === 'color-interactive' && (mode === 'light' || mode === 'hc-light')))) {
               await page.evaluate(() => document.activeElement?.blur?.());
@@ -20290,17 +20256,15 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           }
         }
         if (w === 1280) {
-          step = 'Inspect › Token list';
-          // Over a Theme page: Components, the last place, shows no Inspect since #3149. (Q195's measure of the Alias path
-          // segment stood here until #3911; section 3911 holds that control now.)
-          await goPlace(page, 'brand');
-          await hooks.click(page.locator('[data-p3="inspect-open"]'), WAIT);
-          await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
+          step = 'the Tokens area';
+          // #5095 S2: the token list is the Tokens area's, a full-width page (Inspect's until then). (Q195's measure of the
+          // Alias path segment stood here until #3911; section 3911 holds that control now.)
+          await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
           await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
           await hooks.need(page, '[data-p3="token-path-full"]');
           step = 'History';
           // #4992 S4: Activity is the Updates drawer's History tab; the drawer is a complementary landmark ("Updates"), not a
-          // named region, so with it open the named regions are Inspect's alone. The studio runs nothing, so it mounts no
+          // named region, so with it open there is no named region (#5095 S2: Inspect's went). The studio runs nothing, so it mounts no
           // Updates drawer (Q2909.9 A): this step is the plugin's.
           const openActivity = async () => {
             if (host === 'web') return false;
@@ -20311,12 +20275,11 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           if (drew) await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"]');
           await settle(page);
           const both = await axRead(page);
-          ok(both.mains === 1 && JSON.stringify(both.regions) === JSON.stringify(['Inspect']),
-            `${where} with Inspect${drew ? ' and History' : ''} open: D5 Q197 exactly one main landmark, and the one named region is Inspect (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
+          ok(both.mains === 1 && JSON.stringify(both.regions) === '[]',
+            `#5095 S2 ${where} on Tokens${drew ? ' with History open' : ''}: D5 Q197 exactly one main landmark, the Tokens page, and no named region (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
           if (host === 'figma') {
             step = 'Documentation › Style guides';
             await updatesClosed(page);
-            await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT);
             await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
             await hooks.need(page, '[data-p3="style-guides"]');
             await settle(page);
@@ -20364,17 +20327,16 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
     const where = `#2492 ${host} light 1280`;
     const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
     try {
-      await goPlace(page, 'brand');
-      await hooks.click(page.locator('[data-p3="inspect-open"]'), WAIT);
-      await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
+      // #5095 S2: the token list is the Tokens area's.
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
       await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
       await hooks.need(page, '[data-p3="token-path-full"]');
       const s = [await pressedOf(page, '[data-p3="token-tier-semantic"]'), await pressedOf(page, '[data-p3="token-tier-primitive"]')];
-      ok(s[0] === 'true' && s[1] === 'false', `${where}: Inspect › Token list, the selected tier is pressed and the other is not, Semantics chosen (semantic ${s[0]}, primitive ${s[1]})`);
+      ok(s[0] === 'true' && s[1] === 'false', `${where}: the token list (Tokens area), the selected tier is pressed and the other is not, Semantics chosen (semantic ${s[0]}, primitive ${s[1]})`);
       await hooks.click(page.locator('[data-p3="token-tier-primitive"]'), WAIT);
       await page.waitForFunction(() => !document.querySelector('[data-p3="token-path-full"]'), null, { timeout: 5000 }).catch(() => {});
       const p = [await pressedOf(page, '[data-p3="token-tier-semantic"]'), await pressedOf(page, '[data-p3="token-tier-primitive"]')];
-      ok(p[0] === 'false' && p[1] === 'true', `${where}: Inspect › Token list, the selected tier is pressed and the other is not, Primitives chosen (semantic ${p[0]}, primitive ${p[1]})`);
+      ok(p[0] === 'false' && p[1] === 'true', `${where}: the token list (Tokens area), the selected tier is pressed and the other is not, Primitives chosen (semantic ${p[0]}, primitive ${p[1]})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -20722,7 +20684,7 @@ const pr5Panes = async (page) => {
 const PR5_MENUS = [
   ['[data-p3="brand-switcher"]', '[data-p3="brand-menu"]', ['web', 'figma']],
   ['[data-p3="theme-toggle"]', '[data-p3="theme-menu"]', ['web', 'figma']],
-  ['[data-p3="inspect-open"]', '[data-p3="inspect-menu"]', ['web', 'figma']],
+  // #5095 S2: the Inspect menu went with Inspect.
   // #2909: the Figma menu went with IA v2's rail (its items are Update file's and the rail's now).
 ];
 /** The fewest items a menu must be walked through, and the fewest controls the export dialog, per host (shape 9). */
@@ -20804,17 +20766,14 @@ for (const host of ['web', 'figma']) {
           await hooks.click(page.locator(PR5_TOGGLES.settings));
         }
       }
-      step = 'names with Inspect open';
-      await goPlace(page, 'color-palettes');
-      if (narrow) await hooks.click(page.locator(PR5_TOGGLES.preview));
-      await hooks.click(page.locator('[data-p3="inspect-open"]'));
-      await hooks.click(page.locator('[data-p3="inspect-option-contrast"]'));
-      await hooks.need(page, '[data-p3="inspect-close"]');
-      await sweep('Inspect');
-      await hooks.click(page.locator('[data-p3="inspect-close"]'));
-      if (narrow) await hooks.click(page.locator(PR5_TOGGLES.settings));
-      console.log(`  ${where}: names read on ${NEW_PAGES.length} places${narrow ? ' (both panes)' : ''} and Inspect, fewest ${fewest} named nodes in one sweep`);
-      ok(bad.length === 0, `${where}: every control and composite under the frame has a computed name, on every place${narrow ? ', both panes,' : ''} and with Inspect open${bad.length ? ` — ${bad.length} nameless: ${bad.slice(0, 6).join('; ')}` : ''}`);
+      // #5095 S2: the Tokens area in place of Inspect (whose Back button's name M5 held).
+      step = 'names on the Tokens area';
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+      await hooks.need(page, '[data-p3="token-list"] table');
+      await sweep('Tokens');
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
+      console.log(`  ${where}: names read on ${NEW_PAGES.length} places${narrow ? ' (both panes)' : ''} and the Tokens area, fewest ${fewest} named nodes in one sweep`);
+      ok(bad.length === 0, `${where}: every control and composite under the frame has a computed name, on every place${narrow ? ', both panes,' : ''} and on the Tokens area${bad.length ? ` — ${bad.length} nameless: ${bad.slice(0, 6).join('; ')}` : ''}`);
       ok(fewest >= PR5_NAME_FLOOR, `${where}: each name sweep read at least ${PR5_NAME_FLOOR} named nodes (fewest ${fewest})`);
 
       // PRESSED (M2), at 380: each switch, the toggle the tree reports pressed is the pane drawn.
@@ -20973,7 +20932,9 @@ for (const host of ['web', 'figma']) {
 // =============================================================================================
 if (runs('47-menu')) {
 console.log(`\nOne menu button (#2487 PR 6)\n${'='.repeat(78)}`);
-for (const [host, menus] of [['web', [['Theme', 'theme-toggle', 'theme-menu'], ['Inspect', 'inspect-open', 'inspect-menu']]], ['figma', [['Theme', 'theme-toggle', 'theme-menu'], ['Inspect', 'inspect-open', 'inspect-menu']]]]) {
+// #5095 S2: Inspect's menu went with Inspect; its privacy note and build stamp end the Appearance menu (`theme-menu`),
+// whose arms below took over the note's measures.
+for (const [host, menus] of [['web', [['Theme', 'theme-toggle', 'theme-menu']]], ['figma', [['Theme', 'theme-toggle', 'theme-menu']]]]) {
   const where = `§47 ${host} light 1280`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   let step = 'open';
@@ -20990,22 +20951,22 @@ for (const [host, menus] of [['web', [['Theme', 'theme-toggle', 'theme-menu'], [
         return { expanded: btn?.getAttribute('aria-expanded') ?? null, menu: !!menu, inside: !!menu && menu.contains(document.activeElement) };
       }, [btnHook, menuHook]);
       ok(opened.expanded === 'true' && opened.menu && opened.inside, `${where} ${name}: ArrowDown on the closed button opens the menu, focus inside it (${JSON.stringify(opened)})`);
-      if (name === 'Inspect') {
+      if (name === 'Theme') {
         // #3147 (Q3147.17): the approved privacy note is long, and the menu sizes to `max-content`, so the note must wrap
         // within the width the menu's items give it rather than set that width. ORACLE: the browser's own rects against
         // the viewport, typed bounds here.
-        step = 'Inspect: the open menu, measured';
+        step = 'Appearance: the open menu, measured';
         const box = await page.evaluate((m) => {
           const r = (el) => { const b = el?.getBoundingClientRect(); return b ? { left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width) } : null; };
           const menu = document.querySelector(`[data-p3="${m}"]`);
           return { vw: window.innerWidth, menu: r(menu), note: r(menu?.querySelector('[data-p3="privacy-note"]')) };
         }, menuHook);
         ok(!!box.menu && !!box.note && box.menu.left >= 0 && box.menu.right <= box.vw && box.note.width <= box.menu.width,
-          `${where} Inspect: the open menu, privacy note and all, stays inside the ${box.vw} px viewport (${JSON.stringify(box)})`);
+          `#5095 S2 ${where} Appearance: the open menu, privacy note and all, stays inside the ${box.vw} px viewport (${JSON.stringify(box)})`);
         // #3147 (O2 B, owner, 2026-11-02): at 1280 the menu is at least 320px wide, so the note wraps to about five lines,
         // not to the stamp's width (it was 17 on web). ORACLE: typed literals here, never the chrome's token; the note's
         // lines are its content height over its computed line height, both read from the browser.
-        step = 'Inspect: the privacy note, measured';
+        step = 'Appearance: the privacy note, measured';
         const lines = await page.evaluate((m) => {
           const n = document.querySelector(`[data-p3="${m}"] [data-p3="privacy-note"]`);
           if (!n) return null;
@@ -21015,7 +20976,7 @@ for (const [host, menus] of [['web', [['Theme', 'theme-toggle', 'theme-menu'], [
           return { height: Math.round(h * 10) / 10, lineHeight: lh, lines: Math.round(h / lh) };
         }, menuHook);
         ok(!!box.menu && box.menu.width >= 320 && !!lines && lines.lines <= 6,
-          `${where} Inspect: the open menu is at least 320 px wide and its privacy note at most 6 lines (${JSON.stringify({ menu: box.menu, note: lines })})`);
+          `#5095 S2 ${where} Appearance: the open menu is at least 320 px wide and its privacy note at most 6 lines (${JSON.stringify({ menu: box.menu, note: lines })})`);
       }
       step = `${name}: Escape in the menu`;
       // Open by a click when ArrowDown did not, so this arm reads Escape alone, never the ArrowDown arm's failure.
@@ -21036,29 +20997,25 @@ for (const [host, menus] of [['web', [['Theme', 'theme-toggle', 'theme-menu'], [
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// Q3298/3294 compose A (owner, 2026-11-02): O2 B's minimum is the wide tier's alone. At 380 the Inspect menu is #3298's
-// cap (the preview header less 12px a side), and the note sets the width up to it, so it wraps to the lines that width
-// allows, not to the items' width. ORACLE: the browser's rects and the note's computed line height, typed bounds
-// here: 12 is the decision's number; 8 lines is a test bound, not a design one (7 measured at the 296px cap on both
-// hosts, 14 on web with `width: 0` at every tier). Mutation: `.p3-menu-privacy`'s `width: 0; min-width: 100%`
-// back at every tier (the `:not([data-w="narrow"])` scope dropped) → `§47 web light 380 Inspect: … reaches the narrow
-// cap …` (the figma host lays out the same either way: its build stamp already sets the menu to the cap).
+// Q3298/3294 compose A (owner, 2026-11-02): O2 B's minimum is the wide tier's alone. #5095 S2: the note is the Appearance
+// menu's, which opens beside the rail, so at 380 the menu is held between the rail and the window's right edge less 12px,
+// and the note wraps inside it. ORACLE: the browser's rects and the note's computed line height; typed bounds here: the
+// rail's 60px, 12 from the window's edge (Q3298.1 A's margin), 8 lines a test bound. Mutation: the narrow theme-menu rule
+// removed from `chrome.css` → `#5095 S2 §47 <host> light 380 Appearance: the open menu … stays inside …`, by name.
 for (const host of ['web', 'figma']) {
   const where = `§47 ${host} light 380`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 380, h: 800 });
   let step = 'open';
   try {
-    step = 'Brand'; await goPlace(page, 'brand');
-    step = 'the Preview pane'; await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-    step = 'open Inspect';
-    await hooks.need(page, '[data-p3="inspect-open"]', { timeout: 10000 });
-    await hooks.click(page.locator('[data-p3="inspect-open"]'));
-    await hooks.need(page, '[data-p3="inspect-menu"]', { timeout: 10000 });
+    step = 'open Appearance';
+    await hooks.need(page, '[data-p3="theme-toggle"]', { timeout: 10000 });
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"]', { timeout: 10000 });
     await page.waitForTimeout(300);
-    step = 'Inspect: the open menu, measured';
+    step = 'Appearance: the open menu, measured';
     const box = await page.evaluate(() => {
-      const r = (el) => { const b = el?.getBoundingClientRect(); return b ? { left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width) } : null; };
-      const menu = document.querySelector('[data-p3="inspect-menu"]');
+      const r = (el) => { const b = el?.getBoundingClientRect(); return b ? { left: Math.round(b.left), right: Math.round(b.right), width: Math.round(b.width), top: Math.round(b.top), bottom: Math.round(b.bottom) } : null; };
+      const menu = document.querySelector('[data-p3="theme-menu"]');
       const n = menu?.querySelector('[data-p3="privacy-note"]');
       let lines = null;
       if (n) {
@@ -21067,12 +21024,11 @@ for (const host of ['web', 'figma']) {
         const h = n.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
         lines = { height: Math.round(h * 10) / 10, lineHeight: lh, lines: Math.round(h / lh) };
       }
-      return { vw: window.innerWidth, menu: r(menu), note: r(n), head: r(document.querySelector('[data-p3="preview-head"]')), lines };
+      return { vw: window.innerWidth, vh: window.innerHeight, menu: r(menu), note: r(n), lines, stamp: !!menu?.querySelector('[data-p3="build-stamp"]') };
     });
-    ok(!!box.menu && !!box.note && box.menu.left >= 0 && box.menu.right <= box.vw && box.note.width <= box.menu.width,
-      `${where} Inspect: the open menu, privacy note and all, stays inside the ${box.vw} px viewport (${JSON.stringify(box)})`);
-    ok(!!box.menu && !!box.head && Math.abs(box.menu.left - (box.head.left + 12)) <= 1 && Math.abs(box.menu.right - (box.head.right - 12)) <= 1 && !!box.lines && box.lines.lines <= 8,
-      `${where} Inspect: the open menu reaches the narrow cap (the preview header less 12px a side) and its privacy note is at most 8 lines (${JSON.stringify({ menu: box.menu, head: box.head, note: box.lines })})`);
+    ok(!!box.menu && !!box.note && box.menu.left >= 60 && box.menu.right <= box.vw - 12 + 1 && box.menu.top >= 0 && box.menu.bottom <= box.vh && box.note.width <= box.menu.width && box.stamp,
+      `#5095 S2 ${where} Appearance: the open menu, privacy note and build stamp and all, stays inside the window, right of the rail and 12px clear of the right edge (${JSON.stringify(box)})`);
+    ok(!!box.lines && box.lines.lines <= 8, `#5095 S2 ${where} Appearance: the privacy note wraps to at most 8 lines (${JSON.stringify(box.lines)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -23746,37 +23702,37 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       await settleAll(page, cdp);
       ok((await restOf(page, '[data-p3="error-bar"]'))?.display === 'none', `${where}: settled, the error strip is undrawn`);
 
-      // A menu: Shift.
-      step = 'the Inspect menu';
+      // A menu: Shift. #5095 S2: the Appearance menu at the rail's foot, now that the Inspect menu is gone.
+      step = 'the Appearance menu';
       await slow();
-      await hooks.click(page.locator('[data-p3="inspect-open"]'));
-      const mIn = await movesOf(page, '[data-p3="inspect-menu"]');
+      await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+      const mIn = await movesOf(page, '[data-p3="theme-menu"]');
       if (!reduced) {
         const o = one(mIn, 'opacity'), t = one(mIn, 'translate');
-        ok(!!o && !!t && o.dur === SMALL && t.dur === SMALL && o.ease === ENTER && t.ease === ENTER, `${where}: the Inspect menu shifts in, opacity and a short offset on ${SMALL}ms, the enter curve (read ${fmt(mIn)})`);
-      } else reducedOk(mIn, 'the Inspect menu opening');
+        ok(!!o && !!t && o.dur === SMALL && t.dur === SMALL && o.ease === ENTER && t.ease === ENTER, `${where}: the Appearance menu shifts in, opacity and a short offset on ${SMALL}ms, the enter curve (read ${fmt(mIn)})`);
+      } else reducedOk(mIn, 'the Appearance menu opening');
       await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '[data-p3="inspect-menu"]')), `${where}: settled, the Inspect menu sits at rest (${fmt(await restOf(page, '[data-p3="inspect-menu"]'))})`);
+      ok(atRest(await restOf(page, '[data-p3="theme-menu"]')), `${where}: settled, the Appearance menu sits at rest (${fmt(await restOf(page, '[data-p3="theme-menu"]'))})`);
       // #3207: it leaves as a fade, and reads as closed from the moment it closes.
-      step = 'the Inspect menu closes';
+      step = 'the Appearance menu closes';
       await slow();
       await page.keyboard.press('Escape');
-      const mGo = await leavingOf(page, '[data-p3="inspect-menu"]', '[data-p3="inspect-open"]');
-      const mOut = await movesOf(page, '[data-p3="inspect-menu"]');
-      ok(closedWhileLeaving(mGo, 'inspect-open', 'false'), `${where}: the Inspect menu, closed by Escape, stays drawn through its exit and reads as closed: marked leaving, inert, focus back on its button, the button not expanded (read ${fmt(mGo)})`);
+      const mGo = await leavingOf(page, '[data-p3="theme-menu"]', '[data-p3="theme-toggle"]');
+      const mOut = await movesOf(page, '[data-p3="theme-menu"]');
+      ok(closedWhileLeaving(mGo, 'theme-toggle', 'false'), `${where}: the Appearance menu, closed by Escape, stays drawn through its exit and reads as closed: marked leaving, inert, focus back on its button, the button not expanded (read ${fmt(mGo)})`);
       if (!reduced) ok(!!mOut && one(mOut, 'opacity')?.dur === OUT && one(mOut, 'opacity')?.ease === EXIT && mOut.every((a) => a.moves.length === 0),
-        `${where}: the Inspect menu leaves as a fade, opacity on ${OUT}ms, the exit curve, moving nothing (read ${fmt(mOut)})`);
-      else reducedOk(mOut, 'the Inspect menu closing');
+        `${where}: the Appearance menu leaves as a fade, opacity on ${OUT}ms, the exit curve, moving nothing (read ${fmt(mOut)})`);
+      else reducedOk(mOut, 'the Appearance menu closing');
       // Opened again mid-exit: its button reads it as closed, so the click opens it, and the menu that comes back is not leaving.
-      await hooks.click(page.locator('[data-p3="inspect-open"]'));
-      const mBack = await page.evaluate(() => { const m = document.querySelector('[data-p3="inspect-menu"]'); return { n: document.querySelectorAll('[data-p3="inspect-menu"]').length, leaving: m?.dataset.leaving ?? null, inert: m?.inert ?? null, expanded: document.querySelector('[data-p3="inspect-open"]')?.getAttribute('aria-expanded') }; });
+      await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+      const mBack = await page.evaluate(() => { const m = document.querySelector('[data-p3="theme-menu"]'); return { n: document.querySelectorAll('[data-p3="theme-menu"]').length, leaving: m?.dataset.leaving ?? null, inert: m?.inert ?? null, expanded: document.querySelector('[data-p3="theme-toggle"]')?.getAttribute('aria-expanded') }; });
       ok(mBack.n === 1 && mBack.leaving === null && mBack.inert === false && mBack.expanded === 'true',
-        `${where}: a click on Inspect during the menu's exit opens it again, one menu, not leaving (read ${fmt(mBack)})`);
+        `${where}: a click on Appearance during the menu's exit opens it again, one menu, not leaving (read ${fmt(mBack)})`);
       await settleAll(page, cdp);
-      ok(atRest(await restOf(page, '[data-p3="inspect-menu"]')), `${where}: settled, the reopened Inspect menu sits at rest and was not removed by the earlier exit (${fmt(await restOf(page, '[data-p3="inspect-menu"]'))})`);
+      ok(atRest(await restOf(page, '[data-p3="theme-menu"]')), `${where}: settled, the reopened Inspect menu sits at rest and was not removed by the earlier exit (${fmt(await restOf(page, '[data-p3="theme-menu"]'))})`);
       await page.keyboard.press('Escape');
       await settleAll(page, cdp);
-      ok(await goneNow(page, '[data-p3="inspect-menu"]'), `${where}: settled, the Inspect menu is removed once its exit ends`);
+      ok(await goneNow(page, '[data-p3="theme-menu"]'), `${where}: settled, the Appearance menu is removed once its exit ends`);
 
       // #3245 (owner decision 2026-11-18, A): the agent link's pairing prompt. Drawn as a menu, it shifts in as one, and it is
       // hidden (`hidden`), not removed, so it has its own exit: the menu's fade, drawn through it. Driven directly, as the
@@ -24112,10 +24068,9 @@ console.log(`\n#3149 — Components' preview header: no Inspect, no empty row; E
 const headNow = (page) => page.evaluate(() => {
   const head = document.querySelector('[data-p3="preview-head"]');
   const nav = document.querySelector('[data-p3="tab-row"]');
-  const inspect = document.querySelector('[data-p3="inspect-open"]');
   const r = head?.getBoundingClientRect();
   return { headShown: !!head?.checkVisibility(), headH: Math.round(r?.height ?? 0), headBottom: Math.round(r?.bottom ?? -1),
-    navBottom: Math.round(nav?.getBoundingClientRect().bottom ?? -2), inspect: !!inspect?.checkVisibility(),
+    navBottom: Math.round(nav?.getBoundingClientRect().bottom ?? -2),
     body: !!document.querySelector('[data-p3="preview-body"]')?.checkVisibility(),
     // #4192: where the preview body and the levers header start, so the body taking the header's row is measured.
     bodyTop: Math.round(document.querySelector('[data-p3="preview-body"]')?.getBoundingClientRect().top ?? -1),
@@ -24127,12 +24082,13 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w, h: narrow ? 760 : 900 });
   let step = 'a Theme page';
   try {
-    // The oracle: a Theme page (Brand) keeps Inspect in its preview header. At 380 that header is on the Preview pane.
+    // The oracle: a Theme page (Brand) draws its preview header. At 380 that header is on the Preview pane. (Q3149.2 A's
+    // Inspect on Theme pages and not on Components retired with Inspect, #5095 S2; section 8 holds its absence.)
     await goPlace(page, 'brand');
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const theme = await headNow(page);
-    ok(theme.headShown && theme.inspect, `${where}: Q3149.2 A: a Theme page (Brand) keeps Inspect in its preview header (${JSON.stringify(theme)})`);
+    ok(theme.headShown, `${where}: a Theme page (Brand) draws its preview header (${JSON.stringify(theme)})`);
     // #4192 F2's oracle, read on this Theme page: the levers ground and the preview's page ground as drawn.
     const grounds = await page.evaluate(() => ({ levers: getComputedStyle(document.querySelector('[data-p3="levers-pane"]')).backgroundColor,
       preview: getComputedStyle(document.querySelector('[data-p3="preview-body"]')).backgroundColor }));
@@ -24143,8 +24099,6 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const comp = await headNow(page);
-    hooks.absent(ok, { seen: theme.inspect && comp.body, state: 'a Theme page\'s Inspect, shown, and Components\' preview' }, !comp.inspect,
-      `${where}: Q3149.2 A: Components shows no Inspect (${JSON.stringify(comp)})`);
     if (!narrow) {
       // #4192 F1 (owner decision 2026-11-19, A) reverses Q3149.1's wide row: the header that holds nothing is gone, and
       // the preview body starts where the levers header does, so the family's own title is the pane's first line.
@@ -24194,20 +24148,17 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
       // .mo-replay{margin-top:0}`): a chrome button pushed down by a margin fails here.
       ok(!!play && !!slow && Math.abs(play.mid - slow.mid) <= 1,
         `${where}: #4188 Play sits on the Slow motion select's middle, within 1px (${JSON.stringify({ play: play?.mid, slow: slow?.mid })})`);
-      // #4188 A is "preview tables": Inspect opens over the page as a lent host, not the preview, so its Contrast and Tokens
-      // tables (`.ctable` too) keep their own header. Oracle: the preview table's band read above.
-      step = 'Inspect';
-      await hooks.click(page.locator('[data-p3="inspect-open"]'));
-      await hooks.click(page.locator('[data-p3="inspect-option-contrast"]'));
-      await hooks.need(page, '[data-p3="inspect-contrast-table"] table');
-      const inContrast = await box('[data-p3="inspect-contrast-table"] table tr:first-child > th');
-      await hooks.click(page.locator('[data-p3="inspect-tab-tokens"]'));
-      await hooks.need(page, '[data-p3="inspect-token-list"] table');
-      const inTokens = await box('[data-p3="inspect-token-list"] table tr:first-child > th');
-      await hooks.click(page.locator('[data-p3="inspect-close"]'));
+      // #4188 A is "preview tables": the token list is a lent host, not the preview (Inspect's until #5095 S2, the Tokens
+      // area's since; the contract table went), so its table (`.ctable` too) keeps its own header. Oracle: the preview
+      // table's band read above.
+      step = 'Tokens';
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+      await hooks.need(page, '[data-p3="token-list"] table');
+      const inTokens = await box('[data-p3="token-list"] table tr:first-child > th');
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
       const band = (b) => !!b && b.tt === mtblHead?.tt && b.fs === mtblHead?.fs;
-      ok(!!mtblHead && !!inContrast && !!inTokens && !band(inContrast) && !band(inTokens),
-        `${where}: #4188 Inspect's Contrast and Tokens tables keep their own header, not the preview tables' uppercase 10px band (${JSON.stringify({ inContrast, inTokens, mtblHead })})`);
+      ok(!!mtblHead && !!inTokens && !band(inTokens),
+        `${where}: #4188 the Tokens area's table keeps its own header, not the preview tables' uppercase 10px band (${JSON.stringify({ inTokens, mtblHead })})`);
     }
     ok(errors.length === 0, `${where}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   } catch (e) {
@@ -24226,7 +24177,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
 //     frames, as #3013 reproduced it.
 //     Mutations this fails by name: `fit`'s focus move dropped (preview.ts) → `3013 <host>: narrowing to … focus moves
 //     from the checked radio to the select …` and `… widening … to the checked radio …`; the move made whatever held
-//     focus (its `had` test dropped) → `3013 <host>: … focus on Inspect stays there …`.
+//     focus (its `had` test dropped) → `3013 <host>: … focus on the verdict stays there …` (Inspect until #5095 S2).
 if (runs('3013')) {
 console.log(`\nMode control focus (#3013)\n${'='.repeat(78)}`);
 const frames3 = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
@@ -24268,15 +24219,16 @@ for (const host of ['figma', 'web']) {
     const widened = await focusNow(page);
     ok(widened.fit === 'radios' && widened.active === 'mode-option' && widened.checked === 'true',
       `${where}: widening back to 1600 px switches the select to the radios, and focus moves to the checked radio, not the body (${JSON.stringify(widened)})`);
-    step = 'Inspect focused (control)';
-    await page.locator('[data-p3="inspect-open"]').focus();
+    // #5095 S2: the control is the verdict, the header's other control, now that Inspect is gone.
+    step = 'the verdict focused (control)';
+    await page.locator('[data-p3="verdict"]').focus();
     const at2 = await narrowToSelect();
     const ctlNarrow = await focusNow(page);
     await page.setViewportSize({ width: 1600, height: 900 });
     await frames3(page);
     const ctlWide = await focusNow(page);
-    ok(at2 > 0 && ctlNarrow.active === 'inspect-open' && ctlWide.fit === 'radios' && ctlWide.active === 'inspect-open',
-      `${where}: through the same switch both ways, focus on Inspect stays there: the fit moves only the focus the control held (${JSON.stringify({ ctlNarrow, ctlWide })})`);
+    ok(at2 > 0 && ctlNarrow.active === 'verdict' && ctlWide.fit === 'radios' && ctlWide.active === 'verdict',
+      `${where}: through the same switch both ways, focus on the verdict stays there: the fit moves only the focus the control held (${JSON.stringify({ ctlNarrow, ctlWide })})`);
     ok(errors.length === 0, `${where}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   } catch (e) {
     ok(false, `${where}: ${step}: ${stopped(e)}`);
@@ -24311,48 +24263,38 @@ if (runs('3044')) {
   ok(/the last check it reached: "stall self-check: the section began"; the kernel, over 1s: (?:[\w-]+ \d+: main [^;]+; )+(?:\d+ more using less CPU, not listed; )?host load [\d.]+, pressure \(some, 10s\) cpu [\d.?]+% io [\d.?]+% memory [\d.?]+%, \d+ MB free; main threads \(build [^)]+\): [\w-]+ \d+ [^;]*; (?:[^;]*; )?threads of [\w-]+ \d+: main .*$/.test(line),
     `#5066: the watchdog's line ends with the kernel reading, taken before the run stops (${JSON.stringify(line.slice(-400))})`);
 } // 3044
-// 3298. THE INSPECT MENU STAYS INSIDE THE WINDOW (#3298, owner decision Q3298.1 A). Sized to its longest unwrapped line
-//     and hung from Inspect's right edge, the open menu ran off the window's left edge at 380 on both hosts (the privacy
-//     note on one line set a 529px menu; left edge −161), where the page cannot scroll to it. At the narrow tier the
-//     preview header now holds the menu: Inspect's right edge, capped at the header less 12px a side, the note and the
-//     stamp wrapping inside it. 1280 is unchanged. EXPECTED is the window (`innerWidth`) and the button's own rect;
-//     ACTUAL is the open menu's `getBoundingClientRect()`, and the note's and the stamp's, as the browser lays them out.
-//     Mutation this fails by name: the narrow rules under `#3298` in `chrome.css` removed → `3298 figma 380: …` and
-//     `3298 web 380: …` (the menu's left edge below 0). A cap on the right only (`max-width: calc(100% - 12px)`) →
-//     `3298 <host> 380: the menu is capped at the preview header less 12px a side` (the menu at the header's left edge).
+// 3298. THE MENU THAT HOLDS THE PRIVACY NOTE STAYS INSIDE THE WINDOW (#3298, owner decision Q3298.1 A). Sized to its
+//     longest unwrapped line, the open Inspect menu ran off the window's left edge at 380 on both hosts (the privacy note on
+//     one line set a 529px menu). #5095 S2 removed Inspect; the note and the stamp end the Appearance menu, which opens
+//     beside the rail. EXPECTED is the window (`innerWidth`), the rail's 60px and Q3298.1 A's 12px, typed here; ACTUAL is
+//     the open menu's `getBoundingClientRect()`, and the note's and the stamp's, as the browser lays them out.
+//     Mutation this fails by name: the narrow theme-menu rule in `chrome.css` removed → `3298 <host> 380: the open
+//     Appearance menu stays inside the window …` (the note on one line runs it past the right edge).
 if (runs('3298')) {
-  console.log(`\nThe Inspect menu inside the window (#3298)\n${'='.repeat(78)}`);
+  console.log(`\nThe Appearance menu inside the window (#3298; the Inspect menu's until #5095 S2)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const { w, h } of [{ w: 380, h: 800 }, { w: 1280, h: 900 }]) {
     const where = `3298 ${host} ${w}`;
     const { ctx, page, errors } = await open({ host, theme: 'light', w, h });
     let step = 'open';
     try {
-      step = 'Brand';
-      await goPlace(page, 'brand');
-      if (w <= 560) { step = 'the Preview pane'; await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); }
-      step = 'open Inspect';
-      await hooks.need(page, '[data-p3="inspect-open"]', { timeout: 10000 });
-      await hooks.click(page.locator('[data-p3="inspect-open"]'));
-      await hooks.need(page, '[data-p3="inspect-menu"]', { timeout: 10000 });
+      step = 'open Appearance';
+      await hooks.need(page, '[data-p3="theme-toggle"]', { timeout: 10000 });
+      await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+      await hooks.need(page, '[data-p3="theme-menu"]', { timeout: 10000 });
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
         const r = (sel) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? { l: +b.left.toFixed(1), r: +b.right.toFixed(1), t: +b.top.toFixed(1), b: +b.bottom.toFixed(1), w: +b.width.toFixed(1) } : null; };
-        return { iw: innerWidth, sw: document.documentElement.scrollWidth, menu: r('[data-p3="inspect-menu"]'), btn: r('[data-p3="inspect-open"]'),
-          note: r('[data-p3="privacy-note"]'), stamp: r('[data-p3="build-stamp"]'), head: r('[data-p3="preview-head"]') };
+        return { iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth, menu: r('[data-p3="theme-menu"]'),
+          note: r('[data-p3="theme-menu"] [data-p3="privacy-note"]'), stamp: r('[data-p3="theme-menu"] [data-p3="build-stamp"]') };
       });
       const inside = (a, b) => !!a && !!b && a.l >= b.l - 0.5 && a.r <= b.r + 0.5 && a.t >= b.t - 0.5 && a.b <= b.b + 0.5;
-      ok(!!m.menu && m.menu.l >= 0 && m.menu.r <= m.iw, `${where}: the open Inspect menu stays inside the window, [0, ${m.iw}] (${JSON.stringify(m.menu)}, scrollWidth ${m.sw})`);
+      // At 380 the menu is held right of the 60px rail and 12px clear of the window's edge; at 1280 it opens beside its
+      // tile, as every rail menu does, overlapping the rail's own edge, and only the window bounds it.
+      const narrowBound = w > 560 || (m.menu && m.menu.l >= 60 && m.menu.r <= m.iw - 12 + 0.5);
+      ok(!!m.menu && m.menu.l >= 0 && m.menu.r <= m.iw && m.menu.t >= 0 && m.menu.b <= m.ih && narrowBound,
+        `${where}: the open Appearance menu stays inside the window${w <= 560 ? ', right of the 60px rail and 12px clear of the right edge' : ''} (${JSON.stringify(m.menu)}, window ${m.iw}×${m.ih}, scrollWidth ${m.sw})`);
       ok(inside(m.note, m.menu) && inside(m.stamp, m.menu), `${where}: the privacy note and the build stamp sit inside the menu (note ${JSON.stringify(m.note)}, stamp ${JSON.stringify(m.stamp)}, menu ${JSON.stringify(m.menu)})`);
-      ok(!!m.menu && !!m.btn && Math.abs(m.menu.r - m.btn.r) <= 0.5 && m.menu.t >= m.btn.b, `${where}: the menu keeps Inspect's right edge and hangs below it (menu ${JSON.stringify(m.menu)}, Inspect ${JSON.stringify(m.btn)})`);
-      // Q3298.1 A's cap, from both sides: at narrow the menu sits inside the preview header less 12px a side. The window
-      // alone would pass a menu reaching the header's edge, or the rail. 12 is the decision's number, typed here.
-      if (w <= 560) ok(!!m.menu && !!m.head && m.menu.l >= m.head.l + 12 - 0.5 && m.menu.r <= m.head.r - 12 + 0.5,
-        `${where}: the menu is capped at the preview header less 12px a side (menu ${JSON.stringify(m.menu)}, header ${JSON.stringify(m.head)})`);
-      // Q3298/3294 compose A (owner, 2026-11-02): at narrow the cap decides, not #3294's `width: 0` on the note, so the
-      // note sets the menu's width up to the cap and the menu reaches the header's left edge less 12. Mutation: that
-      // rule's wide-tier scope dropped → `3298 web 380: the privacy note sets the menu's width up to the cap` (~164px).
-      if (w <= 560) ok(!!m.menu && !!m.head && Math.abs(m.menu.l - (m.head.l + 12)) <= 0.5,
-        `${where}: the privacy note sets the menu's width up to the cap, the preview header less 12px a side (menu ${JSON.stringify(m.menu)}, header ${JSON.stringify(m.head)})`);
+      ok(m.sw <= m.iw, `${where}: the open menu adds no horizontal scroll (scrollWidth ${m.sw}, window ${m.iw})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -25767,18 +25709,14 @@ if (runs('3553-q1')) {
           const wrap = document.querySelector('[data-p3="mode-control"]')?.parentElement;
           const v = document.querySelector('.p3-preview-head [data-p3="verdict"]');
           const mark = v?.querySelector('.p3-tile-mark')?.getBoundingClientRect(), lab = v?.querySelector('.p3-tile-label')?.getBoundingClientRect();
-          const ins = document.querySelector('.p3-preview-head [data-p3="inspect-open"]');
-          const word = ins?.querySelector('.p3-btn-label');
-          const icons = [...(ins?.querySelectorAll('svg.p3-ico') ?? [])].filter((g) => g.getClientRects().length > 0).map((g) => g.dataset.glyph ?? '?');
           return { fit: wrap?.dataset.fit ?? null, row: wrap?.dataset.row ?? null,
             beside: !!mark && !!lab && lab.width > 0 && mark.right <= lab.left + 0.5 && Math.abs((mark.top + mark.height / 2) - (lab.top + lab.height / 2)) <= 2,
-            inspectWord: !!word && word.getClientRects().length > 0, icons, inspectName: ins?.getAttribute('aria-label') ?? null,
             title: document.querySelector('[data-p3="preview-title"]')?.textContent ?? null };
         });
         const at = `${where} ${place} ("${m.title}")`;
         ok(m.fit === 'radios' && !m.row, `#3553 Q-UI1 ${at}: the mode control is its radios, on the title's row (fit ${m.fit}, row ${m.row})`);
         ok(m.beside, `#3553 Q-UI1 ${at}: the Contrast tile's icon sits beside its word, on one line`);
-        ok(!m.inspectWord && JSON.stringify(m.icons) === '["layers"]' && m.inspectName === 'Inspect', `#3553 Q-UI1 ${at}: Inspect is its icon alone, no word and no caret, still named "Inspect" (word drawn ${m.inspectWord}, icons ${JSON.stringify(m.icons)}, name ${JSON.stringify(m.inspectName)})`);
+        // Inspect, its icon alone (the third arm here), went with Inspect in #5095 S2.
         if (SHOTS && theme === 'light' && host === 'web' && place === 'brand') await page.screenshot({ path: join(SHOTS, `s3553-q1-${host}-${place}.png`) });
       }
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -25978,10 +25916,9 @@ if (runs('3911')) {
         await settle(page);
         hold(place, await readSegs(page));
       }
-      step = 'Inspect › Token list › Semantics';
-      await goPlace(page, 'brand');
-      await hooks.click(page.locator('[data-p3="inspect-open"]'), WAIT);
-      await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
+      // #5095 S2: the token list is the Tokens area's.
+      step = 'Tokens › Semantics';
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
       await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
       await hooks.need(page, '[data-p3="token-path-full"]');
       await settle(page);
@@ -26235,10 +26172,9 @@ if (runs('3938')) {
     const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
     let step = 'boot';
     try {
-      step = 'Inspect › Token list';
-      await goPlace(page, 'brand');
-      await hooks.click(page.locator('[data-p3="inspect-open"]'), WAIT);
-      await hooks.click(page.locator('[data-p3="inspect-option-tokens"]'), WAIT);
+      // #5095 S2: the token list is the Tokens area's.
+      step = 'the Tokens area';
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
       for (const [tier, tab] of [['semantic', '[data-p3="token-tier-semantic"]'], ['primitive', '[data-p3="token-tier-primitive"]']]) {
         step = `tier ${tier}`;
         await hooks.click(page.locator(tab), WAIT);
@@ -26754,9 +26690,7 @@ const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(
 const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
-const TAB_ROW_INSPECT = { name: 'Inspect', selected: '[data-p3^="inspect-tab-"][aria-selected="true"]',
-  open: async (page) => { await hooks.click(page.locator('[data-p3="verdict"]'), WAIT); await hooks.need(page, '[data-p3="inspect-body"] > *', WAIT); },
-  close: async (page) => { await hooks.click(page.locator('[data-p3="inspect-close"]'), WAIT); } };
+// #5095 S2: Inspect's tab row went with Inspect.
 const TAB_ROW_DOCS = { name: 'Documentation', selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
@@ -26766,7 +26700,7 @@ const TAB_ROW_EXPORT = { name: 'Export', selected: '[data-p3="export-page"] [dat
 const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"] [data-p3^="update-tab-"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); } };
-const OTHER_TAB_ROWS = { web: [TAB_ROW_INSPECT, TAB_ROW_EXPORT], figma: [TAB_ROW_INSPECT, TAB_ROW_DOCS, TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
+const OTHER_TAB_ROWS = { web: [TAB_ROW_EXPORT], figma: [TAB_ROW_DOCS, TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
 if (runs('4810')) {
   console.log(`\nThe tool accent on the selected tab's underline, light ${TOOL_ACCENT.light}, dark ${TOOL_ACCENT.dark} (#4810)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const brand of ['prism3', 'aurora']) {
@@ -28105,11 +28039,40 @@ for (const w of [1280, 380]) {
     ok(after === before, `#5095 ${where}: no control in the views writes the brand (persisted ${after === before ? 'unchanged' : 'changed'})`);
     await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
     await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
-    await page.waitForFunction(() => document.querySelector('[data-p3="inspect-tab-tokens"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 5000 }).catch(() => {});
-    const tok = await page.evaluate(() => document.querySelector('[data-p3="inspect-tab-tokens"]')?.getAttribute('aria-selected'));
-    ok(tok === 'true', `#5095 ${where}: a token link opens the token list (Inspect › Tokens until S2) (${tok})`);
-    await page.keyboard.press('Escape');
+    // #5095 S2: the token link opens the Tokens area on the token's row, the row focused. Literal: `text.secondary`, a
+    // semantic, so the list shows Semantics and the color category. MUTATION: the target ignored in `renderPreviewTokens`
+    // → this arm, by name.
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'token-row-target', null, { timeout: 5000 }).catch(() => {});
+    const tok = await page.evaluate(() => {
+      const r = document.querySelector('[data-p3="token-list"] [data-p3="token-row-target"]');
+      return { area: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null, row: r?.querySelector('td')?.textContent ?? null,
+        focus: document.activeElement === r, tier: document.querySelector('[data-p3="token-tier-semantic"]')?.getAttribute('aria-pressed') ?? null,
+        cat: document.querySelector('[data-p3="token-category"]')?.value ?? null };
+    });
+    ok(JSON.stringify(tok) === JSON.stringify({ area: 'rail-tokens', row: 'text.secondary', focus: true, tier: 'true', cat: 'color' }),
+      `#5095 S2 ${where}: a token link opens the Tokens area on that token's row, focused, Semantics, color (${JSON.stringify(tok)})`);
+    // #5095 S2 (the owner's S3, 2026-12-08): the row a Contrast link opened takes the selected fill the other lists use,
+    // `fill-1`, in the card's pinned light theme: #e9e9e9, typed here from the light chrome's map, never read from
+    // `chrome.css`. It is a mark, not a focus ring, so it stays after a mouse click on the row and another on the page's
+    // heading, and a row the link did not name draws no fill. MUTATION: the `.tok-target` fill rule dropped from
+    // `chrome.css` → this arm, by name.
+    const TOK_MARK = 'rgb(233, 233, 233)';
+    const fillOf = () => page.evaluate(() => {
+      const r = document.querySelector('[data-p3="token-list"] [data-p3="token-row-target"]');
+      const other = r?.parentElement?.querySelector('tr:not([data-p3="token-row-target"]) td') ?? null;
+      return { row: r ? getComputedStyle(r.querySelector('td')).backgroundColor : null, other: other ? getComputedStyle(other).backgroundColor : null };
+    });
+    const markKeyed = await fillOf();
+    await hooks.click(page.locator('[data-p3="token-list"] [data-p3="token-row-target"] td').first());
+    await hooks.click(page.locator('[data-p3="tokens-title"]'));
+    const markClicked = await fillOf();
+    ok(markKeyed.row === TOK_MARK && markClicked.row === TOK_MARK && markClicked.other === 'rgba(0, 0, 0, 0)',
+      `#5095 S2 ${where}: the linked token row draws the selected fill ${TOK_MARK}, and keeps it after a click on the row and one on the page; another row draws none (${JSON.stringify({ markKeyed, markClicked })})`);
+    // Back by the rail: Theme opens Color › Contrast again, on All pairs, as it was left.
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await settle(page);
+    const back = await page.evaluate(() => ({ place: document.querySelector('[data-p3="frame"]')?.dataset.place, view: document.querySelector('[data-p3="contrast-view-body"]')?.dataset.view }));
+    ok(back.place === 'color-contrast' && back.view === 'pairs', `#5095 S2 ${where}: Theme on the rail goes back to Color › Contrast, on All pairs (${JSON.stringify(back)})`);
     await hooks.need(page, '[data-p3="contrast-pairs"]');
     if (!(await page.locator('[data-p3="contrast-link-page"][data-page="fills"]').count())) await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
     await hooks.click(page.locator('[data-p3="contrast-link-page"][data-page="fills"]'));
@@ -28128,6 +28091,115 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 5095
+// #5095 S2 — THE RAIL'S FOLD (the owner's O1 A, 2026-12-08)
+// Below the height the rail needs, the foot's Help, Report a problem and Appearance fold into one More tile with a menu
+// ("More" approved by the owner, 2026-12-08);
+// every area keeps its labeled tile, and nothing changes where the rail fits. Measured in this lane: the plugin's rail
+// needs 470px unfolded with its logo, so at 420 it folds (section 2232 holds that it then fits with the logo), and at
+// 900 it does not. What is typed here, not read from the code: the hooks, the menu's items in the foot's order (Help,
+// Report a problem, then the plugin's three theme choices, Match Figma, Light, Dark, then the privacy note and the build
+// stamp: the owner's O5), the keys a menu takes (WAI-ARIA's menu button: Enter opens on the first item; Arrow Down and
+// Up move and wrap; Home and End; Escape closes and returns focus to the button), and each item's action as the foot's
+// own tile does it (Help posts {"type":"open-docs"}; Report a problem opens its dialog, whose close returns focus to
+// More; Dark sets the chrome dark).
+// MUTATIONS (each a `wip:` commit, then reset): the fold step dropped from `rail.ts` `fit` → `… folds at 420` and
+// section 2232 by name; the fold rule's `.p3-rail-folds` dropped from `chrome.css` → `… folds at 420`; `menuButton`'s
+// refocus on Escape dropped (`close(false)`) → `… Escape closes it, focus back on More`.
+if (runs('5095-fold')) {
+console.log(`\n#5095 S2 — the rail's fold: Help, Report a problem and Appearance into More, below the height the rail needs\n${'='.repeat(78)}`);
+const FOLD_ITEMS = [['more-help', 'menuitem', 'Help'], ['more-report', 'menuitem', 'Report a problem'],
+  ['more-theme-option-figma', 'menuitemradio', 'Match Figma'], ['more-theme-option-light', 'menuitemradio', 'Light'], ['more-theme-option-dark', 'menuitemradio', 'Dark']];
+const readFold = (page) => page.evaluate(() => {
+  const shown = (k) => { const n = document.querySelector(`[data-p3="rail"] [data-p3="${k}"]`); return !!n && n.getClientRects().length > 0; };
+  return { more: shown('rail-more'), help: shown('docs-open'), report: shown('report-open'), appearance: shown('theme-toggle'), minimize: shown('agent-minimize'),
+    areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.querySelector('.p3-tile-label')?.getClientRects().length ? t.querySelector('.p3-tile-label').textContent : null) };
+});
+const listenFromBoot = (pg) => pg.addInitScript(() => { window.__foldPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type !== 'ui-ready') window.__foldPosts.push(m); }); });
+const AREA_LABELS = ['Theme', 'Components', 'Tokens', 'Docs', 'Export'];
+for (const vh of [900, 420]) {
+  const where = `5095 fold figma light 1280×${vh}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: vh, prep: listenFromBoot });
+  let step = 'the fold';
+  try {
+    await hooks.need(page, '[data-p3="rail"]', WAIT);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const f = await readFold(page);
+    if (vh === 900) {
+      ok(!f.more && f.help && f.report && f.appearance && f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
+        `#5095 S2 ${where}: where the rail fits, nothing folds: Help, Report a problem and Appearance drawn, no More (${JSON.stringify(f)})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      continue;
+    }
+    ok(f.more && !f.help && !f.report && !f.appearance && f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
+      `#5095 S2 ${where}: the rail folds at 420: More drawn in place of Help, Report a problem and Appearance; Minimize stays; every area keeps its labeled tile (${JSON.stringify(f)})`);
+    step = 'the menu button';
+    const btn = await page.evaluate(() => { const b = document.querySelector('[data-p3="rail-more"]'); return { tag: b?.tagName, name: b?.getAttribute('aria-label'), pop: b?.getAttribute('aria-haspopup'), exp: b?.getAttribute('aria-expanded') }; });
+    ok(JSON.stringify(btn) === JSON.stringify({ tag: 'BUTTON', name: 'More', pop: 'menu', exp: 'false' }), `#5095 S2 ${where}: More is a button named "More", aria-haspopup menu, aria-expanded false (${JSON.stringify(btn)})`);
+    await page.locator('[data-p3="rail-more"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="more-menu"]');
+    const m = await page.evaluate(() => {
+      const menu = document.querySelector('[data-p3="more-menu"]');
+      const b = document.querySelector('[data-p3="rail-more"]');
+      return { role: menu?.getAttribute('role'), controls: b?.getAttribute('aria-controls') === menu?.id && !!menu?.id, exp: b?.getAttribute('aria-expanded'),
+        items: [...(menu?.querySelectorAll('[role^="menuitem"]') ?? [])].map((i) => [i.getAttribute('data-p3'), i.getAttribute('role'), i.querySelector('.p3-menu-label')?.textContent ?? null]),
+        foot: [...(menu?.children ?? [])].slice(-2).map((n) => n.getAttribute('data-p3')), focus: document.activeElement?.getAttribute('data-p3') ?? null,
+        inWindow: (() => { const r = menu?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5; })() };
+    });
+    ok(m.role === 'menu' && m.controls && m.exp === 'true' && m.focus === 'more-help' && m.inWindow,
+      `#5095 S2 ${where}: Enter opens More's menu, aria-expanded true, focus on its first item, the menu inside the window (${JSON.stringify({ role: m.role, controls: m.controls, exp: m.exp, focus: m.focus, inWindow: m.inWindow })})`);
+    ok(JSON.stringify(m.items) === JSON.stringify(FOLD_ITEMS) && JSON.stringify(m.foot) === JSON.stringify(['privacy-note', 'build-stamp']),
+      `#5095 S2 ${where}: the menu holds Help, Report a problem, then Appearance's choices, and ends with the privacy note and the build stamp (O5) (${JSON.stringify(m)})`);
+    step = 'the keys';
+    const seq = [];
+    for (const k of ['ArrowDown', 'ArrowDown', 'End', 'ArrowDown', 'ArrowUp', 'Home']) {
+      await page.keyboard.press(k);
+      seq.push(await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null));
+    }
+    ok(JSON.stringify(seq) === JSON.stringify(['more-report', 'more-theme-option-figma', 'more-theme-option-dark', 'more-help', 'more-theme-option-dark', 'more-help']),
+      `#5095 S2 ${where}: Arrow Down and Up move through the items and wrap, Home and End go to the first and the last (${JSON.stringify(seq)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded') === 'false', null, { timeout: 4000 }).catch(() => {});
+    const esc = await page.evaluate(() => ({ exp: document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+    ok(esc.exp === 'false' && esc.focus === 'rail-more', `#5095 S2 ${where}: Escape closes it, focus back on More (${JSON.stringify(esc)})`);
+    step = 'Help';
+    await page.waitForFunction(() => window.__foldPosts.some((x) => x.type === 'due-request'), null, { timeout: 10000 }).catch(() => {});
+    const k0 = await page.evaluate(() => window.__foldPosts.length);
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-help"]'));
+    const posts = await page.evaluate((k) => new Promise((r) => setTimeout(() => r(window.__foldPosts.slice(k)), 50)), k0);
+    ok(JSON.stringify(posts) === JSON.stringify([{ type: 'open-docs' }]), `#5095 S2 ${where}: More › Help does what Help does: posts {"type":"open-docs"} (${JSON.stringify(posts)})`);
+    step = 'Report a problem';
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-report"]'));
+    const dlg = await hooks.need(page, '[data-p3="report-dialog"]').then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-p3="report-dialog"]'), null, { timeout: 4000 }).catch(() => {});
+    const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+    ok(dlg && back === 'rail-more', `#5095 S2 ${where}: More › Report a problem opens its dialog, and its close returns focus to More (dialog ${dlg}; focus ${back})`);
+    step = 'a theme choice';
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-theme-option-dark"]'));
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 4000 }).catch(() => {});
+    const th = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, name: document.querySelector('[data-p3="theme-toggle"]')?.getAttribute('aria-label'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    const checked = await page.evaluate(() => [...document.querySelectorAll('[data-p3="more-menu"] [role="menuitemradio"]')].map((i) => i.getAttribute('aria-checked')));
+    ok(JSON.stringify(th) === JSON.stringify({ theme: 'dark', name: 'Appearance: Dark', focus: 'rail-more' }) && JSON.stringify(checked) === '["false","false","true"]',
+      `#5095 S2 ${where}: More › Dark sets the chrome dark as Appearance does, names the Appearance tile for it, checks Dark, and returns focus to More (${JSON.stringify({ th, checked })})`);
+    await page.keyboard.press('Escape');
+    step = 'unfold';
+    // Taller again, the foot unfolds and More's menu, if open, closes with its tile.
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="rail"]')?.dataset.folded !== 'true', null, { timeout: 4000 }).catch(() => {});
+    const un = { ...(await readFold(page)), menu: await page.evaluate(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded')) };
+    ok(!un.more && un.help && un.report && un.appearance && un.menu === 'false', `#5095 S2 ${where}: made taller, the foot unfolds and More's open menu closes (${JSON.stringify(un)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5095-fold
 // #4992 S3 — THE RUN IN THE RIGHT RAIL, AND THE MINIMIZED STRIP (boards B3 and B11)
 // =============================================================================================
 // The plugin, light and dark at 1280 and light at 380, on S2's file: Button, Tag, Icon and Focus ring; Button and Tag due

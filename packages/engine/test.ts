@@ -1221,8 +1221,9 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
   ok(rolled.length === 0, `#3697 L3 no hand-rolled contrast-ratio toFixed or two-place round under apps/*/src — print through formatRatio, store floorRatio (found: ${rolled.join(', ') || 'none'})`);
   for (const [n, res] of Object.entries(APPS_EXEMPT)) for (const re of res)
     ok(readFileSync(resolve(APPS, '..', n), 'utf8').split('\n').some((t) => re.test(t) && handRolled(t)), `#3759 the ratio-scan exemption ${re} in ${n} still names a scanned line`);
-  // Represented, not counted: each known call site is in the scan and still names the formatter.
-  for (const site of ['apps/plugin/src/set-override.ts', 'apps/plugin/src/style-guide.ts', 'apps/studio/src/preview/sections/kit.ts', 'apps/studio/src/ui/step-picker.ts', 'apps/studio/src/main.ts']) {
+  // Represented, not counted: each known call site is in the scan and still names the formatter. #5095 S2: the contract
+  // table `main.ts` printed went with Inspect; Color › Contrast's views print those ratios now (`contrast-views.ts`).
+  for (const site of ['apps/plugin/src/set-override.ts', 'apps/plugin/src/style-guide.ts', 'apps/studio/src/preview/sections/kit.ts', 'apps/studio/src/ui/step-picker.ts', 'apps/studio/src/preview/contrast-views.ts']) {
     const f = srcFiles.find((x) => rel(x) === site);
     ok(!!f && /\b(formatRatio|fmtRatio)\b/.test(readFileSync(f, 'utf8')), `#3697 L3 ${site} is in the ratio scan and prints through formatRatio`);
   }

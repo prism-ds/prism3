@@ -4,7 +4,7 @@
  *   npx tsx apps/studio/test-verdict-count.ts
  *
  * The owner decided what the verdict counts (v4 review Q2): every role with a floor, in every mode, which
- * is 1115 for prism3 (1205 before #4604), and Health says "223 per mode". This holds `state/verdict.ts` to those numbers. (It was 884 and 221
+ * is 1115 for prism3 (1205 before #4604), 223 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
  * until #3346 added 18 gated selection-mark roles per mode: the rule is the owner's, the count follows it.)
  *
  * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The oracle is the decision's literal numbers, typed
@@ -34,7 +34,7 @@
  */
 import { brandTheme, resolveAllModes, resolvePreview, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as examples } from '@prism3/engine';
-import { FLOOR_POINTER, breadthLine, healthLine, isDerived, modeLine, verdictLine, verdictOf } from './src/state/verdict';
+import { isDerived, verdictLine, verdictOf } from './src/state/verdict';
 
 let failed = 0;
 let executed = 0;
@@ -63,12 +63,6 @@ ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve 
 
 // The copy, verbatim from concept v6.
 ok(verdictLine(v) === 'All 1115 pairs at or above floor', `the bar reads "All 1115 pairs at or above floor" — read "${verdictLine(v)}"`);
-// #3366 (owner decision Q3366.3 A): Health says "minimum" for a pair's own ratio; the bar keeps v6's "floor". Literal.
-ok(healthLine(v) === 'All 1115 pairs at or above their floor.', `Health reads "All 1115 pairs at or above their floor." (#4190 V3 A) — read "${healthLine(v)}"`);
-ok(FLOOR_POINTER.line([['Light', 'neutral.050'], ['Dark', 'neutral.900']]) === 'Most text, icon and fill colors are checked against the contrast floor: neutral 050 in Light, neutral 900 in Dark.'
-  && FLOOR_POINTER.link === 'Change the contrast floor', `Health's pointer to the contrast floor reads as rendered (Q3366.2 A) — read ${JSON.stringify([FLOOR_POINTER.line([['Light', 'neutral.050'], ['Dark', 'neutral.900']]), FLOOR_POINTER.link])}`);
-ok(breadthLine(v, (m) => m) === '223 per mode × 5 modes', `Health's breadth reads "223 per mode × 5 modes" — read "${breadthLine(v, (m) => m)}"`);
-ok(modeLine(v.per[0], 'Light') === 'Light: 223 of 223 at or above', `a passing mode reads "Light: 223 of 223 at or above" — read "${modeLine(v.per[0], 'Light')}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -80,7 +74,6 @@ if (badTheme) {
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
   ok(/^\d+ of 1115 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1115 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
-  ok(modeLine(light, 'Light') === `Light: ${light.f} of ${light.n} below`, `a failing mode reads "Light: <f> of <n> below" — read "${modeLine(light, 'Light')}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -95,9 +88,8 @@ if (badTheme) {
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
 // and 1 in Dark, 2 modes failing, out of the same 1115.
 const TWO_MODES_LINE = '2 of 1115 below floor, 2 modes';
-const TWO_MODES_HEALTH = '2 of 1115 pairs below their floor in 2 modes.';
-const TWO_MODES_PER = ['Light: 1 of 223 below', 'Dark: 1 of 223 below', 'High contrast light: 223 of 223 at or above', 'High contrast dark: 223 of 223 at or above', 'Brand B: 223 of 223 at or above'];
-const LABELS: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-light': 'High contrast light', 'hc-dark': 'High contrast dark', 'brand-b': 'Brand B' };
+// Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
+const TWO_MODES_PER = [['light', 1, 223], ['dark', 1, 223], ['hc-light', 0, 223], ['hc-dark', 0, 223], ['brand-b', 0, 223]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -108,9 +100,8 @@ try { twoTheme = brandTheme(two); } catch (e) { twoTheme = null; ok(false, `a tw
 if (twoTheme) {
   const tv = verdictOf(twoTheme, resolvePreview(twoTheme).modes);
   ok(verdictLine(tv) === TWO_MODES_LINE, `two-mode fixture: the bar reads "${TWO_MODES_LINE}" — read "${verdictLine(tv)}"`);
-  ok(healthLine(tv) === TWO_MODES_HEALTH, `two-mode fixture: Health reads "${TWO_MODES_HEALTH}" — read "${healthLine(tv)}"`);
-  const per = tv.per.map((m) => modeLine(m, LABELS[m.mode] ?? m.mode));
-  ok(JSON.stringify(per) === JSON.stringify(TWO_MODES_PER), `two-mode fixture: each mode's line — read ${JSON.stringify(per)}`);
+  const per = tv.per.map((m) => [m.mode, m.f, m.n]);
+  ok(JSON.stringify(per) === JSON.stringify(TWO_MODES_PER), `two-mode fixture: each mode's count — read ${JSON.stringify(per)}`);
 }
 
 // A failure just under its floor (#1930). `text.tertiary` re-pointed at neutral.400 in Light: its floor is

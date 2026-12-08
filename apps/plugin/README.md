@@ -498,7 +498,7 @@ build's domains and adds the dev-only code (`PRISM3_DEV`), such as the agent lin
 
 **Privacy.** The network build sends a brand face's family name to Google Fonts when the preview can't paint that face,
 and Google receives the user's IP address with it. Nothing from the file is sent. The offline build makes no network
-calls. The panel says which at the foot of the Inspect menu, and each manifest's `reasoning` says it to Figma. The
+calls. The panel says which at the foot of the Appearance menu (and of More's, when a short window folds the rail's foot), and each manifest's `reasoning` says it to Figma. The
 network build's note is the owner's approved wording (#3147, Q3147.7 A and Q3147.17 A), and `lint-network-reach.ts`
 holds each build's bundle to its own note.
 
@@ -535,7 +535,7 @@ Only the owner publishes. Nothing in this repository publishes, tags or pushes a
   `releaseCheck`; tested in `test-git-stamp.ts` with stand-in git). It writes nothing when it refuses. A dev build keeps
   #3239's warning. Under `CI` (GitHub Actions, and every gate `verify.ts` runs) the release build is a gate, never
   published, so it warns with the same reasons and builds.
-- **The privacy note** (Q3147.17) is in the plugin at the foot of the Inspect menu. Paste the same text into the publish
+- **The privacy note** (Q3147.17) is in the plugin at the foot of the Appearance menu, and of More's when the rail is folded. Paste the same text into the publish
   page's description: it is printed in the release note below.
 
 **Each publish:**

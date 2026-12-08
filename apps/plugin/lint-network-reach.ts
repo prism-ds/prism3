@@ -170,7 +170,7 @@ for (const [f, text] of Object.entries(net)) {
 }
 
 // ── What each build tells the user it sends (#3147, Q3147.17 A) ───────────────────────────────────────
-// The Inspect menu's privacy note says what the build reaches, so it is held beside the reach itself. EXPECTED is the
+// The privacy note (the Appearance menu's foot since #5095 S2; the Inspect menu's before) says what the build reaches, so it is held beside the reach itself. EXPECTED is the
 // owner's approved wording (Q3147.7 A), typed here from #3147, never read from the source.
 const PRIVACY_APPROVED = 'Prism3 loads Google Fonts families for previews: the family name and your IP address go to Google. When you turn on the agent link and pair a local agent, Prism3 connects to it on this computer only (localhost). Theming itself runs in the plugin; nothing else is sent.';
 const PRIVACY_OFFLINE = 'Offline: makes no network calls.';

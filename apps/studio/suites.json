@@ -31,7 +31,7 @@
     { "file": "test-button-input.ts", "floor": 39 },
     { "file": "test-component-catalog.ts", "floor": 591 },
     { "file": "test-component-groups.ts", "floor": 97 },
-    { "file": "test-verdict-count.ts", "floor": 27 },
+    { "file": "test-verdict-count.ts", "floor": 22 },
     { "file": "test-contrast-pairs.ts", "floor": 50 },
     { "file": "test-lever-tips.ts", "floor": 4 },
     { "file": "test-prod-bundle.ts", "floor": 10 },
@@ -45,7 +45,7 @@
     { "file": "test-run-ended.ts", "floor": 7 },
     { "file": "test-collisions.ts", "floor": 22 },
     { "file": "test-name-refs.ts", "floor": 460 },
-    { "file": "test-voice-copy.ts", "floor": 33 },
+    { "file": "test-voice-copy.ts", "floor": 32 },
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 },
     { "file": "test-error-lines.ts", "floor": 60 }

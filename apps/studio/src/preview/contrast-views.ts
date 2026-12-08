@@ -4,7 +4,7 @@
  * word are `state/contrast-pairs.ts`'s; this file draws them.
  *
  * ROWS LINK ONLY (owner decision 2). A tile or a row opens its detail; the detail's buttons go to the page that sets the
- * pair (`setPage`) and to Inspect › Tokens (`openTokens`, until S2 gives the tokens a page). Nothing here writes the
+ * pair (`setPage`) and to the Tokens area, on the token's row (`openTokens`; #5095 S2 gave the tokens a page). Nothing here writes the
  * brand: no store setter but `setPage` and `setCurrentMode` (a mode chip shows a mode, as the preview's mode control
  * does), and `test-chrome.mjs` section 5095 holds that every control here leaves the saved brand as it was.
  *
@@ -32,8 +32,8 @@ import type { Verdict } from '../state/verdict';
 export type ContrastNav = {
   /** Go to the page that sets a pair. */
   readonly goPage: (p: HomePage) => void;
-  /** Open the token list (Inspect › Tokens until S2). */
-  readonly openTokens: (from: HTMLElement) => void;
+  /** Open the Tokens area on a token's row (#5095 S2). */
+  readonly openTokens: (token: string) => void;
   /** Show a mode (the preview's mode control's setter). */
   readonly showMode: (mode: string) => void;
   /** A page's name, as its tab shows it. */
@@ -52,12 +52,14 @@ export type ViewData = {
   readonly floors: readonly (readonly [string, string])[];
 };
 
-// ── session state (a view's own choices, kept while the session lasts, as Inspect's token list keeps its) ─────────────
+// ── session state (a view's own choices, kept while the session lasts, as the token list keeps its) ─────────────
 type Filter = keyof typeof C.filters;
 let filter: Filter = 'all';
 let picked: string | null = null;
 let tab: 'roles' | 'components' = 'roles';
 let openRow: string | null = null;
+/** #5095 S2: All pairs on its Roles tab with no row open (the verdict's way in). */
+export const showRoles = (): void => { tab = 'roles'; openRow = null; };
 
 const fmt = (n: number): string => fmtRatio(n, { bare: true });
 const ltr = (n: HTMLElement): HTMLElement => { n.dir = 'ltr'; return n; };
@@ -171,7 +173,7 @@ const links = (ink: string, grounds: readonly string[], d: ViewData, nav: Contra
     b.type = 'button';
     b.dataset.token = t;
     b.append(ltr(el('span', 'mono', C.token(t))));
-    b.onclick = () => nav.openTokens(b);
+    b.onclick = () => nav.openTokens(t);
     row.append(b);
   }
   return row;

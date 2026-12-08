@@ -28,7 +28,6 @@ import { fileURLToPath } from 'node:url';
 import type { Lever } from '@prism3/engine';
 import { advancedLabel, sliderReadout } from './src/ui/lever-kit';
 import { SET_CARD_TITLE, PRIMARY_ACTION_PALETTE } from './src/domains/color-interactive';
-import { healthLine } from './src/state/verdict';
 import { PAIR_ICONS_CONFIRM } from './src/state/fills-input';
 import { S63 } from './src/domains/type';
 import { listNameOf } from './src/state/component-groups';
@@ -85,9 +84,6 @@ ok(advancedLabel(false, 4) === 'Show 4 advanced settings' && advancedLabel(true,
   `#4190 V4 the advanced fold names its settings (${advancedLabel(false, 4)} / ${advancedLabel(true, 1)})`);
 ok(SET_CARD_TITLE('Primary') === 'Primary interactive colors' && PRIMARY_ACTION_PALETTE === 'Primary action palette',
   `#4190 V1 the set card title is sentence case (${SET_CARD_TITLE('Primary')}, ${PRIMARY_ACTION_PALETTE})`);
-const v = (fail: number) => ({ total: 956, fail, modesFailing: fail ? 2 : 0 }) as unknown as Parameters<typeof healthLine>[0];
-ok(healthLine(v(0)) === 'All 956 pairs at or above their floor.' && healthLine(v(3)) === '3 of 956 pairs below their floor in 2 modes.',
-  `#4190 V3 Health says "floor", the setting's word (${healthLine(v(0))} / ${healthLine(v(3))})`);
 const L = (unit: string, stops?: Record<string, number>): Lever => ({ key: 'x', label: 'x', unit, step: 1, stops } as unknown as Lever);
 ok(sliderReadout(L('px', { standard: 1440 }), 1440) === '1440px · standard', `#4189 a px readout has no space (${sliderReadout(L('px', { standard: 1440 }), 1440)})`);
 ok(sliderReadout(L('ms'), 200) === '200 ms' && sliderReadout(L('°'), 40) === '40°', `#4189 other units keep their own form (${sliderReadout(L('ms'), 200)}, ${sliderReadout(L('°'), 40)})`);

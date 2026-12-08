@@ -37,7 +37,7 @@ import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
 import { choice } from '../ui/lever-kit';
 import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
-import { paintGrounds, paintPairs, type ContrastNav } from './contrast-views';
+import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
@@ -47,6 +47,15 @@ import { FLOOR_GROUND_LABEL } from './surfaces';
 /** Mount the Contrast preview into `host`. Subscriptions are released through `cleanups`. */
 export type ContrastView = 'sections' | 'grounds' | 'pairs';
 let view: ContrastView = 'grounds';
+/** The mounted preview's repaint, while one is mounted. */
+let repaintMounted: (() => void) | null = null;
+/** #5095 S2: the verdict's way in. All pairs, on Roles (what the verdict counts), every row closed, so the pair with the
+ *  lowest margin is the first row. Repaints a mounted preview; otherwise the next mount opens on it. Writes nothing. */
+export const showAllPairs = (): void => {
+  view = 'pairs';
+  showRoles();
+  repaintMounted?.();
+};
 
 export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend?: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'contrast-preview');
@@ -62,7 +71,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   host.replaceChildren(stack);
   const nav: ContrastNav = {
     goPage: (p) => setPage(p),
-    openTokens: (from) => lend?.inspect?.('tokens', from),
+    openTokens: (token) => lend?.tokens?.(token),
     showMode: (m) => { if (currentMode !== m) setCurrentMode(m as typeof currentMode); },
     pageName: (p) => pageOf(placeOfPage(p)!)!.label,
   };
@@ -108,5 +117,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
+  repaintMounted = paint;
+  cleanups.push(() => { if (repaintMounted === paint) repaintMounted = null; });
   paint();
 };
