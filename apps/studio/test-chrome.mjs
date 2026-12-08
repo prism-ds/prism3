@@ -15925,7 +15925,7 @@ const EXPECT_HEADINGS = {
     L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Success color', 'Warning color', 'Danger color', 'Info color'],
   },
   'color-fills': {
-    L1: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
+    L1: ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // Heading pass 2 (BG1 A, #2181; HP5, #2218): the Background fills and Gradients levers say their names once, in their
     // section titles, and Background fills' subgroups are "Default" and "Inverse".
     L2: ['Icon contrast', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
@@ -16314,7 +16314,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         }
         // BG1 A: Background fills' subgroups read exactly "Default" and "Inverse".
         if (place === 'color-fills') {
-          const bg = m.sections.find((x) => x.title === 'Background fills');
+          const bg = m.sections.find((x) => x.title === 'Page background fills');
           ok(JSON.stringify(bg?.subs) === JSON.stringify(BG1_SUBS), `BG1 A ${at}: Background fills' subgroups read exactly ${JSON.stringify(BG1_SUBS)} — read ${JSON.stringify(bg?.subs)}`);
           // HP5: Gradients' On switch is in the section's title row, at its far end, centered on the title's line.
           const gr = m.sections.find((x) => x.title === 'Gradients');
