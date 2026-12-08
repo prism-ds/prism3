@@ -203,7 +203,9 @@ const parseArgs = (argv) => {
     i++;
   }
   if (given.has('--brand') && !given.has('--in')) throw new Error('--brand needs --in, the folder that holds that brand\'s emitted files');
-  if (given.has('--brand') && !/^[\w.-]+$/.test(given.get('--brand'))) throw new Error(`--brand is ${JSON.stringify(given.get('--brand'))}; it takes a brand id, such as harbor`);
+  // Not all dots: `.` or `..` would make `buildShip`'s `rmSync(resolve(dist, brand), { recursive: true })` clear
+  // `--out` itself or its parent.
+  if (given.has('--brand') && !/^(?!\.+$)[\w.-]+$/.test(given.get('--brand'))) throw new Error(`--brand is ${JSON.stringify(given.get('--brand'))}; it takes a brand id, such as harbor`);
   if (given.has('--brand')) brand = given.get('--brand');
   if (given.has('--in')) inDir = resolve(given.get('--in'));
   if (given.has('--out')) dist = resolve(given.get('--out'));

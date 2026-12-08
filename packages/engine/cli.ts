@@ -98,7 +98,7 @@ const writeBrandCss = (theme: Theme, resolvedOut: string) => {
   try { target = fileInDir(dir, rel.slice(rel.lastIndexOf('/') + 1)); }
   catch (e) { return fail(`could not write the token CSS for '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
   let css: string;
-  try { css = buildBrandCss(buildTree(theme).tree, theme.id); }
+  try { css = buildBrandCss(buildTree(theme).tree); }
   catch (e) { return fail(`could not build the token CSS for '${theme.id}': ${(e as Error).message}`); }
   mkdirSync(dir, { recursive: true });
   writeFileSync(target, css);

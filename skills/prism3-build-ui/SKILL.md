@@ -156,8 +156,8 @@ shadcn/ui theme and a Tailwind v4 theme: from Studio's export, from the CLI with
 `export_theme` with `shadcn` and `tailwind` in `include`. The install steps, the stock class edits
 shadcn/ui needs, dark mode beside the token CSS, and the stock sizes that differ from the spec are in
 `apps/studio/README.md`, under "The shadcn/ui theme". The theme maps Prism3's colors, radius and font onto the stack's own names. A
-component spec still binds `space.*`, `size.*` and the other roles, so build the token CSS beside it,
-as above, and bind those by name.
+component spec still binds `space.*`, `size.*` and the other roles, so write the token CSS beside it
+with `--css` (below), and bind those by name.
 
 **For plain CSS, write the brand's token CSS.** The CLI with
 `npx tsx packages/engine/cli.ts <brief> --out <dir> --css`, or the MCP's `export_theme` with `css`

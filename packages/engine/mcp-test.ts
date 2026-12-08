@@ -474,6 +474,27 @@ await new Promise((r) => setTimeout(r, 3000));
     const absent = rules.filter((x) => !cliCss.includes(x));
     ok(cliCss.length > 0 && absent.length === 0 && cliCss.includes('--hds-color-text-primary:'),
       `#5117 css/harbor.css carries the light defaults, each mode, the system-dark and the reduced-motion rules, under the brand's own root (missing: ${absent.join(' · ') || 'none'})`);
+    // A brand id the schema accepts but no file-safe build would: brand-css.ts stages the inputs under a fixed id, so
+    // the CSS is the same bytes as the slug build, at css/<the real id>.css. EXPECTED: css/acme co.css and css/café.css,
+    // each one file, each byte-identical to `want` (harbor under its slug id).
+    // BY-NAME MUTATION: in brand-css.ts, stage and build under the brand's own id again → both arms fail.
+    for (const id of ['acme co', 'café']) {
+      rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+      const r2 = await server.callJson('export_theme', { brand: { ...harbor, id }, outDir: rel, include: ['css'] });
+      const f = resolve(HERE, '.mcp-test-5117-out', 'css', `${id}.css`);
+      const got = existsSync(f) ? readFileSync(f, 'utf8') : '';
+      ok(r2.isError !== true && r2.payload?.total === 1 && got === want && want.length > 0,
+        `#5117 export_theme include:["css"] builds css/${id}.css for the brand id ${JSON.stringify(id)}, byte-identical to the same brand under the slug id harbor (total ${r2.payload?.total}; ${got ? `${got.length} vs ${want.length} bytes` : `no file: ${JSON.stringify(r2.payload).slice(0, 200)}`})`);
+    }
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    // An all-dot brand id would make sd.ship.mjs clear --out itself or its parent. EXPECTED: exit 2, the id named.
+    // BY-NAME MUTATION: drop the `(?!\.+$)` lookahead from sd.ship.mjs → both arms fail.
+    for (const id of ['.', '..']) {
+      const outDir = join(scratch, 'dots', 'out');
+      const s = spawnSync(process.execPath, [resolve(HERE, '../tokens/sd.ship.mjs'), '--brand', id, '--in', resolve(HERE, 'out'), '--out', outDir], { encoding: 'utf8' });
+      ok(s.status === 2 && (s.stderr || '').includes(`sd.ship.mjs: --brand is ${JSON.stringify(id)}; it takes a brand id`),
+        `#5117 sd.ship.mjs --brand ${id} is refused by name (exit ${s.status}: ${(s.stderr || '').trim().slice(-200)})`);
+    }
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 

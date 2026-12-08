@@ -18,6 +18,11 @@
  * The inputs are the files `emitTheme` writes for the web build (the web base, each overlay, the CSS-only source and the
  * reduced-motion overlay), built here from the tree by the same projections and staged in a temporary folder, so the
  * caller's folder only ever receives `css/<id>.css`.
+ *
+ * STAGED UNDER A FIXED ID. The brand schema accepts nearly any id (`acme co`, `café`, `acme+1`), but the ship build
+ * takes only a file-safe one, so the inputs are staged as `STAGE_ID` and the build runs under that, whatever the
+ * brand's own id. The CSS never contains the id: its names come from the token tree's root (`--hds-…`), so the output is
+ * byte-identical to a build under the real id. Only the caller's path, `css/<id>.css`, carries the real id.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSync, existsSync } from 'node:fs';
@@ -29,6 +34,9 @@ import { buildCssOnly, buildOverlaySet, buildReducedMotionMedia, buildWebBase } 
 const SHIP = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens/sd.ship.mjs');
 
 /** Where the CSS lands, relative to the output folder: the path `--css` and `include: ["css"]` both write. */
+/** The id the inputs are staged and built under. Never written anywhere the caller sees. */
+const STAGE_ID = 'brand';
+
 export const brandCssPath = (id: string): string => `css/${id}.css`;
 
 /** The files the ship build reads for one brand, by the names `emitTheme` gives them. */
@@ -48,14 +56,14 @@ export const brandCssInputs = (tree: unknown, id: string): Array<{ name: string;
  * including when the repo's dependencies are not installed (Style Dictionary lives in `packages/tokens`).
  * Wording is DRAFT, for the owner's voice pass.
  */
-export const buildBrandCss = (tree: unknown, id: string): string => {
+export const buildBrandCss = (tree: unknown): string => {
   if (!existsSync(SHIP)) throw new Error(`the CSS build is not in this checkout (${SHIP})`);
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-brand-css-'));
   try {
     const inDir = join(root, 'in'), outDir = join(root, 'out');
     mkdirSync(inDir, { recursive: true });
-    for (const f of brandCssInputs(tree, id)) writeFileSync(join(inDir, f.name), f.text);
-    const r = spawnSync(process.execPath, [SHIP, '--brand', id, '--in', inDir, '--out', outDir], { encoding: 'utf8' });
+    for (const f of brandCssInputs(tree, STAGE_ID)) writeFileSync(join(inDir, f.name), f.text);
+    const r = spawnSync(process.execPath, [SHIP, '--brand', STAGE_ID, '--in', inDir, '--out', outDir], { encoding: 'utf8' });
     if (r.status !== 0) {
       const why = (r.stderr || r.error?.message || '').trim();
       const missing = /Cannot find (package|module) 'style-dictionary'/.test(why);
@@ -63,7 +71,7 @@ export const buildBrandCss = (tree: unknown, id: string): string => {
         ? 'the CSS build needs the repo\'s dependencies; run npm ci at the repo root, then try again'
         : `the CSS build failed: ${why.split('\n').slice(-3).join(' ')}`);
     }
-    return readFileSync(join(outDir, `${id}.css`), 'utf8');
+    return readFileSync(join(outDir, `${STAGE_ID}.css`), 'utf8');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
