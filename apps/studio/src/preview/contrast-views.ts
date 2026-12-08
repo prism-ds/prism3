@@ -206,7 +206,9 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
     const shown = band.pairs.filter((p) => passes(p, d.cur));
     if (!shown.length) continue;
     any = true;
-    const sec = hook(el('section', 'cv-band'), 'contrast-band');
+    // A group, not a section: a named section is a region landmark, and the page holds none but main (D5 Q197).
+    const sec = hook(el('div', 'cv-band'), 'contrast-band');
+    sec.setAttribute('role', 'group');
     sec.dataset.ground = band.ground;
     sec.dataset.kind = band.kind;
     const bh = el('div', 'cv-band-head');
