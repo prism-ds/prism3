@@ -2328,9 +2328,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     }
   }
   // 33 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 30 vary.
-  // NavItem's container joins with #4981 (its vertical current item's 2px start edge).
-  ok(allParts.size === 30 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 30 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // NavItem's container joins with #4981 (its vertical current item's 2px start edge). Skeleton's four painted boxes join
+  // with #5185 (a hairline edge on every shape; the stroke varies by shape because each box is present on some only).
+  ok(allParts.size === 34 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 34 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
   // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
   {
@@ -2404,7 +2405,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const parts = Object.values(d.anatomy?.parts ?? {}) as { paintSlots?: string[] }[];
     return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
   }).map((d) => d.id).sort();
-  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '61,-2' };
+  // #5185 (owner, 2026-12-08): the field factory's large padding-x went 24 → 16, so the large caret sits 8px further
+  // left than on main at 6ecfd7af (61 → 53). Textarea keeps its own 24 and does not move.
+  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '53,-2' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     textarea: { small: '25,7', medium: '25,9', large: '33,9' },
