@@ -32,6 +32,7 @@
     { "file": "test-component-catalog.ts", "floor": 591 },
     { "file": "test-component-groups.ts", "floor": 97 },
     { "file": "test-verdict-count.ts", "floor": 27 },
+    { "file": "test-contrast-pairs.ts", "floor": 50 },
     { "file": "test-lever-tips.ts", "floor": 4 },
     { "file": "test-prod-bundle.ts", "floor": 10 },
     { "file": "test-chrome-motion.ts", "floor": 10 },

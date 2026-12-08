@@ -60,6 +60,9 @@ export type PageLends = {
     /** #3129: queue `ids` in the file (`on`), or take them out. `add`: an add the host confirms with its notice (#4940). */
     readonly queueSets: (ids: readonly string[], on: boolean, add?: boolean) => void;
   };
+  /** #5095 S1: open Inspect on a view, `from` the control that asked (Color › Contrast's token links, until S2 gives the
+   *  token list a page). The frame adds it to what `main.ts` lends; absent, nothing opens. */
+  readonly inspect?: (view: 'contrast' | 'tokens', from: HTMLElement) => void;
 };
 
 /** Mount the Brand preview into `host`. */

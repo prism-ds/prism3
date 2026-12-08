@@ -6254,7 +6254,7 @@
           ],
           "parts": {
             "glyph": {
-              "members": 42,
+              "members": 63,
               "where": {}
             }
           }
@@ -34756,7 +34756,7 @@
       ]
     },
     "icon": {
-      "members": 42,
+      "members": 63,
       "axes": {
         "name": [
           "arrow-down",
@@ -34767,32 +34767,52 @@
           "arrow-up",
           "arrow-up-left",
           "arrow-up-right",
+          "bag",
+          "calendar",
+          "cart",
           "check",
+          "chevron-double-left",
+          "chevron-double-right",
           "chevron-down",
           "chevron-left",
           "chevron-right",
           "chevron-up",
           "clear",
           "close",
+          "copy",
+          "delete",
+          "download",
+          "drag-handle",
+          "edit",
           "external-link",
+          "favorite",
+          "filter",
+          "help",
           "hide",
           "home",
           "image",
           "link",
+          "location",
+          "mail",
           "menu",
           "minus",
           "more-horizontal",
           "more-vertical",
+          "notification",
           "organization",
           "pause",
           "person",
           "placeholder",
           "play",
           "plus",
+          "rating",
           "resize-grip",
           "search",
+          "settings",
+          "share",
           "show",
           "slash",
+          "sort",
           "status-danger",
           "status-danger-solid",
           "status-info",
@@ -34800,7 +34820,8 @@
           "status-success",
           "status-success-solid",
           "status-warning",
-          "status-warning-solid"
+          "status-warning-solid",
+          "upload"
         ]
       },
       "tokens": [

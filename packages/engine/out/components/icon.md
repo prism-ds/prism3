@@ -25,7 +25,7 @@ Shown on the default member: name `arrow-down`, tone `inherit`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `name` | `arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `external-link`, `hide`, `home`, `image`, `link`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `resize-grip`, `search`, `show`, `slash`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid` | at runtime | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery. |
+| `name` | `arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `check`, `chevron-double-left`, `chevron-double-right`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `notification`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `rating`, `resize-grip`, `search`, `settings`, `share`, `show`, `slash`, `sort`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid`, `upload` | at runtime | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery. |
 | `tone` | `inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info` | at runtime | Ink. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
 
 ## Usage guidelines
@@ -90,14 +90,14 @@ Name a meaningful icon for the concept or the action it fires, in a word or two,
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `name` | enum: IconName (`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `external-link`, `hide`, `home`, `image`, `link`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `resize-grip`, `search`, `show`, `slash`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid`) | — | yes | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery. |
+| `name` | enum: IconName (`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `check`, `chevron-double-left`, `chevron-double-right`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `notification`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `rating`, `resize-grip`, `search`, `settings`, `share`, `show`, `slash`, `sort`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid`, `upload`) | — | yes | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | Snaps to the pixel grid: 16, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens. |
 | `tone` | enum: 'inherit' \| a semantic ink token (`inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info`) | `inherit` | no | Ink. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
 | `label` | string | — | no | The only route to an accessible name. With a label the glyph is meaningful: role="img" and aria-label. Without one it is decorative: aria-hidden="true". That is the default and usually the correct answer, because a named icon beside its own text announces twice ("Email, Email"). Inside an icon-only control the control carries the name and this stays empty; never name both. |
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 42 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 63 members. Values are token names; a px value appears only where the build writes a number.
 
 ### Anatomy
 
@@ -163,7 +163,37 @@ Keyed by `name`.
 | --- | --- | --- | --- | --- |
 | `glyph` | — | — | — | `color.icon.primary` |
 
+**name=bag**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=calendar**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=cart**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
 **name=check**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=chevron-double-left**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=chevron-double-right**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -205,7 +235,55 @@ Keyed by `name`.
 | --- | --- | --- | --- | --- |
 | `glyph` | — | — | — | `color.icon.primary` |
 
+**name=copy**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=delete**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=download**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=drag-handle**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=edit**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
 **name=external-link**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=favorite**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=filter**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=help**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -235,6 +313,18 @@ Keyed by `name`.
 | --- | --- | --- | --- | --- |
 | `glyph` | — | — | — | `color.icon.primary` |
 
+**name=location**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=mail**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
 **name=menu**
 
 | Part | Fill | Stroke | Ink | Icon |
@@ -254,6 +344,12 @@ Keyed by `name`.
 | `glyph` | — | — | — | `color.icon.primary` |
 
 **name=more-vertical**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=notification**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -295,6 +391,12 @@ Keyed by `name`.
 | --- | --- | --- | --- | --- |
 | `glyph` | — | — | — | `color.icon.primary` |
 
+**name=rating**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
 **name=resize-grip**
 
 | Part | Fill | Stroke | Ink | Icon |
@@ -307,6 +409,18 @@ Keyed by `name`.
 | --- | --- | --- | --- | --- |
 | `glyph` | — | — | — | `color.icon.primary` |
 
+**name=settings**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=share**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
 **name=show**
 
 | Part | Fill | Stroke | Ink | Icon |
@@ -314,6 +428,12 @@ Keyed by `name`.
 | `glyph` | — | — | — | `color.icon.primary` |
 
 **name=slash**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=sort**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -362,6 +482,12 @@ Keyed by `name`.
 | `glyph` | — | — | — | `color.icon.primary` |
 
 **name=status-warning-solid**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `glyph` | — | — | — | `color.icon.primary` |
+
+**name=upload**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
