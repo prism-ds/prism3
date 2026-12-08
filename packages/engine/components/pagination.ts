@@ -42,7 +42,7 @@
  * Breadcrumbs shape. Q395 A: the current page keeps `border.tertiary` at 1px, as built.
  *
  * Owner decision Q404 A (2026-10-17, superseding Q396): the gap marker is the existing `more-horizontal` icon
- * (`more-horizontal-filled`, the one form the set has), the glyph Breadcrumbs' overflow uses. It is decorative,
+ * (`more-horizontal`, the one form the set has), the glyph Breadcrumbs' overflow uses. It is decorative,
  * aria-hidden and not interactive: pages are reached through the numbers and Previous and Next. So the ellipsis has
  * no text and no TEXT property, and the item has no `mark` prop. That also ends the build-time caption collapse: the
  * one `label` property is bound on page members only, behind the one caption "1" (#1567).
@@ -324,7 +324,7 @@ export const paginationItem: ComponentDef = {
       },
       gapGlyph: {
         kind: 'vector', mirror: 'never',
-        glyph: 'more-horizontal-filled',
+        glyph: 'more-horizontal',
         size: 'size.{size}.icon',
         presentWhen: { type: ['ellipsis'] },
         // Maintainer detail, out of the reader caption (#3610): The gap marker: the more-horizontal icon, three dots,

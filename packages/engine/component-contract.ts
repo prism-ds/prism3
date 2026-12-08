@@ -16,7 +16,9 @@
  *
  * Per registered def: `name` and `status`; each prop's `type`, `required`, `default`, `values`, `deprecated`, and a
  * slot prop's `anyOf`/`minItems`/`maxItems`; `states`; each variant axis and its values; and the def's slot parts
- * (anatomy parts of kind `slot`). These are the names a designer's file and a developer's code hold: a component
+ * (anatomy parts of kind `slot`). Since #5123, for a def built as standalone components (the icons, the provider
+ * logos, the spinner), each component's name (`components`, `icon/status-warning`); and for the icon set, each
+ * deprecated name that still resolves and its successor (`aliases`). These are the names a designer's file and a developer's code hold: a component
  * that stops existing, a prop that is renamed, a value that leaves an axis, each makes a reference resolve to nothing.
  *
  * Deliberately NOT recorded, and not by oversight:
@@ -32,7 +34,8 @@
  * ── THE BUMP CLASSES (docs/30's reasoning: a reference that stops resolving is MAJOR) ───────────────────────────
  *
  *   MAJOR — a def removed or renamed (`name`); a prop removed, retyped, or newly required (a new required prop
- *           included); a prop value, state, variant axis, axis value, slot, or slot `anyOf` id removed; a slot's
+ *           included); a prop value, state, variant axis, axis value, slot, standalone component, deprecated alias
+ *           or slot `anyOf` id removed, or an alias pointed elsewhere; a slot's
  *           `minItems` raised or `maxItems` lowered or added; a status moved BACK to `draft`.
  *   MINOR — any of those added; a prop made optional; `deprecated` set or cleared; a status moved forward
  *           (`draft` → `stable`, anything → `deprecated`); a slot's bounds loosened.
@@ -70,6 +73,8 @@ import { isEntry } from './entry-point';
 import type { ComponentDef } from './component-schema';
 import { componentDefs } from './components';
 import { COMPONENT_DEFS_FORMAT } from './component-defs-export';
+import { ICON_DEF_ID, standaloneComponentNames } from './anatomy-figma';
+import { ICON_ALIASES } from './icon-set';
 import { COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, contractVersionDrift, LEVELS, satisfiesBump } from './version';
 import type { Level } from './version';
 
@@ -97,6 +102,14 @@ export type ContractEntry = {
   states: string[];
   variants: Record<string, string[]>;
   slots: string[];
+  /** #5123 (owner decision 2 of 2026-12-07, the build plan's Q2 B): the name of each component a def built as standalone
+   *  components (`emitAsComponents`) leaves in a file, `icon/status-warning` — the per-glyph names a designer's
+   *  instance and a code import hold. Absent for a def built as one set. */
+  components?: string[];
+  /** #5123: each deprecated name that still resolves, to the name it resolves to (the icon set's `ICON_ALIASES`).
+   *  Removing one, or pointing it elsewhere, is MAJOR: a reference that resolved stops resolving, or resolves to
+   *  something else. Absent where a def has none. */
+  aliases?: Record<string, string>;
 };
 
 const sorted = (xs: readonly string[]): string[] => [...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -122,7 +135,13 @@ export const contractEntry = (def: ComponentDef): ContractEntry => {
   const variants: Record<string, string[]> = {};
   for (const [axis, values] of Object.entries(def.variants ?? {})) if (values) variants[axis] = sorted(values);
   const slots = Object.entries(def.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot').map(([k]) => k);
-  return { name: def.name, status: def.status, props: byKey(props), states: sorted(def.states ?? []), variants: byKey(variants), slots: sorted(slots) };
+  const components = standaloneComponentNames(def);
+  const aliases = def.id === ICON_DEF_ID ? ICON_ALIASES : {};
+  return {
+    name: def.name, status: def.status, props: byKey(props), states: sorted(def.states ?? []), variants: byKey(variants), slots: sorted(slots),
+    ...(components.length ? { components: sorted(components) } : {}),
+    ...(Object.keys(aliases).length ? { aliases: byKey({ ...aliases }) } : {}),
+  };
 };
 
 export const contractSurface = (defs: readonly ComponentDef[] = componentDefs): Record<string, ContractEntry> =>
@@ -192,7 +211,8 @@ export const buildComponentContract = (
   note:
     'Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. ' +
     '`components` is the component-contract surface: per component, its name and status, its props (type, required, ' +
-    'default, values), states, variant axes and values, and slots. `schema.shape` is the component schema: the shape ' +
+    'default, values), states, variant axes and values, and slots; for a component built as standalone components, ' +
+    'each one\'s name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape ' +
     'of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or ' +
     'renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.',
   schema: { source: 'packages/engine/schema/component-defs.schema.json', shape: schemaShape(schema) },
@@ -270,6 +290,16 @@ export const classifyContract = (
     const slots = setDiff(a.slots, b.slots);
     for (const s of slots.removed) push('major', `${id}: slot ${s} removed`);
     for (const s of slots.added) push('minor', `${id}: slot ${s} added`);
+    // #5123: a standalone component's name is what a placed instance and an import hold, so one gone is MAJOR.
+    const comps = setDiff(a.components, b.components);
+    for (const c of comps.removed) push('major', `${id}: component ${c} removed`);
+    for (const c of comps.added) push('minor', `${id}: component ${c} added`);
+    const wasA = a.aliases ?? {}, nowA = b.aliases ?? {};
+    for (const k of Object.keys(wasA)) {
+      if (!(k in nowA)) push('major', `${id}: deprecated alias ${k} removed`);
+      else if (wasA[k] !== nowA[k]) push('major', `${id}: deprecated alias ${k} now resolves to ${nowA[k]}, not ${wasA[k]}`);
+    }
+    for (const k of Object.keys(nowA)) if (!(k in wasA)) push('minor', `${id}: deprecated alias ${k} → ${nowA[k]} added`);
   }
   return { changes, level: maxLevel(changes) };
 };

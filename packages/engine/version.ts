@@ -781,8 +781,9 @@ export const CONTRACT_VERSION = '17.0.0';
  *                                   edit to the schema moves no shape and needs no bump.
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
- *                                   required, default, values), its states, its variant axes and values, and its
- *                                   slots.
+ *                                   required, default, values), its states, its variant axes and values, its
+ *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
  * both would cry wolf at each of them for the other's changes (#1325 Option 2, rejected).
@@ -818,9 +819,14 @@ export const CONTRACT_VERSION = '17.0.0';
  * 1.9.0 (the schema, MINOR): #822's `prism3-component-defs/1.9`, the optional `contentModel` added (owner decision
  *   2026-12-06, shape C). The contract is unchanged: its keys are prop names, already guaranteed, and kind, budget and
  *   overflow are values.
+ * 5.0.0 (the contract, MAJOR): the icons are named by role (#5123, owner decisions of 2026-12-07). The icon's `name`
+ *   values go from 48 to 42: 17 renamed and 6 retired, each old name kept as a deprecated alias that resolves with a
+ *   warning until the next major. The contract now also records each standalone component's name (`icon/<glyph>`,
+ *   `provider-logo/<mark>`, `spinner/<size>`) and the icon set's deprecated aliases, so a rename of either fails this
+ *   gate on its own (decision 2, the build plan's Q2 B). The token contract does not move: it holds no glyph names.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '4.0.0';
+export const COMPONENT_CONTRACT_VERSION = '5.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

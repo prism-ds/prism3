@@ -380,7 +380,7 @@ const main = async (): Promise<void> => {
 
   for (const def of componentDefs) {
     let plans: AnatomyPlan[];
-    try { plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }); }
+    try { plans = figmaAnatomySet(def, { swapTarget: 'placeholder' }); }
     catch { continue; }  // a def that projects no Figma set has no nodes to check
     defsSwept++;
     nodes = [];

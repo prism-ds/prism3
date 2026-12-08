@@ -6254,7 +6254,7 @@
           ],
           "parts": {
             "glyph": {
-              "members": 48,
+              "members": 42,
               "where": {}
             }
           }
@@ -34756,10 +34756,9 @@
       ]
     },
     "icon": {
-      "members": 48,
+      "members": 42,
       "axes": {
         "name": [
-          "FPO-default-icon",
           "arrow-down",
           "arrow-down-left",
           "arrow-down-right",
@@ -34769,44 +34768,39 @@
           "arrow-up-left",
           "arrow-up-right",
           "check",
-          "check-circle",
-          "check-circle-filled",
           "chevron-down",
           "chevron-left",
           "chevron-right",
           "chevron-up",
+          "clear",
           "close",
-          "close-filled",
-          "error-circle",
-          "error-circle-filled",
-          "external-link-filled",
-          "eye",
-          "eye-filled",
-          "eye-off",
-          "eye-off-filled",
+          "external-link",
+          "hide",
           "home",
           "image",
-          "info-circle",
-          "info-circle-filled",
           "link",
           "menu",
           "minus",
-          "minus-filled",
-          "more-horizontal-filled",
-          "more-vertical-filled",
+          "more-horizontal",
+          "more-vertical",
           "organization",
-          "pause-circle",
+          "pause",
           "person",
-          "play-circle",
+          "placeholder",
+          "play",
           "plus",
-          "plus-circle",
-          "plus-circle-filled",
-          "plus-filled",
           "resize-grip",
           "search",
+          "show",
           "slash",
-          "warning-triangle",
-          "warning-triangle-filled"
+          "status-danger",
+          "status-danger-solid",
+          "status-info",
+          "status-info-solid",
+          "status-success",
+          "status-success-solid",
+          "status-warning",
+          "status-warning-solid"
         ]
       },
       "tokens": [

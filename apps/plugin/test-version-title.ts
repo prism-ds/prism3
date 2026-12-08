@@ -100,7 +100,7 @@ console.log('\n2. apply theme: one version, before the first write');
 console.log('\n3. build: one version, the def and the sets it adds');
 {
   const def = (id: string) => componentDefs.find((d) => d.id === id)!;
-  const project = (d: (typeof componentDefs)[number]) => figmaAnatomySet(d, { swapTarget: 'icon/FPO-default-icon' });
+  const project = (d: (typeof componentDefs)[number]) => figmaAnatomySet(d, { swapTarget: 'icon/placeholder' });
   const run = async (id: string, comps: string[] = []) => {
     const api = makeShim({ page: { children: [] }, liveRoot: true, comps }) as any;
     const r = await saveBeforeBuild(api, def(id), { defs: componentDefs, project });

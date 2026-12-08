@@ -80,6 +80,7 @@ Only the flags found are listed. Every gate runs as `npx tsx packages/engine/<na
 | lint-glyph-geometry | a vector part draws something on a square artboard | |
 | lint-hit-target | interactive controls have hit targets ≥44px (or a named exception) | |
 | lint-icon-count | the icon def's metadata states no stale glyph count | |
+| lint-icon-cap | no icon-set glyph is bound or drawn above the 56px cap (#5123) | |
 | lint-layout-claims | docs do not describe repo layout incorrectly | |
 | lint-lever-sweep | no lever setting silently deletes a guaranteed path or a bound token | |
 | lint-lineheight-bake | text-style line height is an unbound percent bake | |

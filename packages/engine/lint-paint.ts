@@ -771,7 +771,7 @@ const tally = (rows: string[], members: number): Tally => {
 /** What the plugin will actually build. `null` for a def with no `figmaProperties` — it projects no set. */
 const setCensus = (def: ComponentDef): Tally | null => {
   if (!def.figmaProperties) return null;
-  const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+  const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   const rows: string[] = [];
   for (const plan of set) paintRows(plan.root, '', planComponentName(plan), rows);
   return tally(rows, set.length);
@@ -816,7 +816,7 @@ const gridCensus = (def: ComponentDef): Tally => {
   let members = 0;
   for (const size of sizes) for (const c of combos) for (const st of states) {
     if (excludedFromSet(def, size, c, st)) continue;
-    const plan = figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading: true, trailing: true, swapTarget: 'FPO-default-icon' } as never);
+    const plan = figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading: true, trailing: true, swapTarget: 'placeholder' } as never);
     members++;
     const coord = `${size === undefined ? '' : `size=${size}`}${Object.entries(c).map(([k, v]) => `,${k}=${v}`).join('')},state=${st ?? 'rest'}`;
     paintRows(plan.root, '', coord, rows);
@@ -977,7 +977,7 @@ const gradientStopFailures = (): { failures: string[]; stops: number; defs: stri
     const states: (string | undefined)[] = [undefined, ...(def.states ?? []).filter((s) => s !== 'rest')];
     for (const size of sizes) for (const c of combos) for (const st of states) {
       if (excludedFromSet(def, size, c, st)) continue;
-      const plan = figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading: true, trailing: true, swapTarget: 'FPO-default-icon' } as never);
+      const plan = figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading: true, trailing: true, swapTarget: 'placeholder' } as never);
       const walk = (n: FigmaNodePlan): void => {
         for (const stop of n.gradientFill?.stops ?? []) {
           stops++;
@@ -1100,7 +1100,7 @@ const reachability = (): { covered: { id: string; reached: number; total: number
     };
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true])
-        walk(figmaAnatomyPlan(probed, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'FPO-default-icon' } as never).root);
+        walk(figmaAnatomyPlan(probed, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root);
 
     // A sentinel that came back but maps to no key would mean the substitution missed something — a
     // silently smaller subject, which is the failure mode this whole file is about.
@@ -1194,7 +1194,7 @@ const redundantEdges = (): { fails: string[]; notes: string[]; checked: number; 
     const states: (string | undefined)[] = [undefined, ...(def.states ?? [])];
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true])
-        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'FPO-default-icon' } as never).root, '', false);
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '', false);
   }
 
   const fails: string[] = [];
@@ -1278,7 +1278,7 @@ const strokeScopes = (): { fails: string[]; checked: number; sources: number } =
     const states: (string | undefined)[] = [undefined, ...(def.states ?? [])];
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true])
-        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'FPO-default-icon' } as never).root, '');
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, '');
   }
 
   const fails: string[] = [];
@@ -1333,7 +1333,7 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
     const states: (string | undefined)[] = [undefined, ...(def.states ?? [])];
     for (const size of sizes) for (const c of combos) for (const st of states)
       if (!excludedFromSet(def, size, c, st))
-        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), swapTarget: 'FPO-default-icon' } as never).root, '', undefined);
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), swapTarget: 'placeholder' } as never).root, '', undefined);
   }
   for (const e of pushes.values()) {
     if (!e.ground) { fails.push(`host ink: ${e.node} pushes '${e.ink}' at ${e.coords} coordinate(s) where no ancestor paints a fill — the nested component's own ink is already right on the page`); continue; }
