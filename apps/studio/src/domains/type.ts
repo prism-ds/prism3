@@ -69,8 +69,9 @@ import { emToPercentLabel } from '../em-percent';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { chipChoice, choice, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
+import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
 import type { PageLends } from '../preview/brand';
+import { scrollToStart } from '../preview/follow-edit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'type') as PageData;
 /** The page the Continue button opens: the next tab, Shape & depth (#4812), by the store's page key (moved in S7). */
@@ -206,7 +207,7 @@ export const S63 = {
   lsLabel: 'Letter spacing',
   lhTip: 'The value each line height name uses. Text styles with that name follow it.',
   lsTip: 'The value each letter spacing name uses. Text styles with that name follow it.',
-  swapLine: (m: string): string => `Editing ${m}, the mode the preview shows. A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
+  swapLine: (m: string): string => `A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
   spaceHint: 'The names stay in order, so a step past a neighbor is unavailable.',
   crossBelow: (k: string, v: string): string => `Below ${k} (${v}). The names stay in order.`,
   crossAbove: (k: string, v: string): string => `Above ${k} (${v}). The names stay in order.`,
@@ -448,7 +449,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const derived = isDerived(mode);
     const b = leverBlock('typography.families', { label: TYPE_COPY.familiesLabel, desc: TYPE_COPY.familiesTip, group: true });
     const out: Item[] = [];
-    if (!derived) b.ctl.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows.`));
     const rows = hook(h('div', 'p3-fillrows'), 'family-rows');
     const baseFace = (g: string): string => ty.families.find((f) => f.group === g)?.stack[0] ?? '';
     for (const g of TYPE_GROUP_ORDER) {
@@ -1256,7 +1256,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const ty = theme.typography;
     const { mode, light } = modeNow();
     const b = leverBlock('typography.weightRoles', { label: S63.weightsLabel, desc: S63.weightsTip, group: true });
-    if (!light) b.ctl.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows.`));
     const roles = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
     const body = ty.families.find((f) => f.group === 'body') ? stackOf('body') : 'inherit';
     const rows = hook(h('div', 'p3-fillrows'), 'weight-rows');
@@ -1426,8 +1425,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
   const typesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
     const el = sectionShell(s.title, s.desc, 3);
-    const { mode, light } = modeNow();
-    if (!light) el.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows. ${S63.mobileBrandWide}`));
+    const { light } = modeNow();
+    if (!light) el.append(subLine(S63.mobileBrandWide));
     const out: Item[] = [];
     for (const g of TYPE_GROUP_ORDER) {
       const c = card(g);
@@ -1448,6 +1447,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const sectionShell = (title: string, desc: string | undefined, i: number): HTMLElement => {
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
     el.id = `p3-lsec-type-${i}`;
+    el.tabIndex = -1;   // a jump link's target takes focus
     const head = h('div', 'p3-lsec-head');
     const t = h('h2', 'p3-lsec-title', title);
     t.id = `${el.id}-t`;
@@ -1496,6 +1496,27 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return row;
   };
 
+  /** Jump links to each section drawn (#5185), at the top of the levers, as Color › Surfaces & fills has (Q49). Each
+   *  link is its section's own title; Every text type is linked only while it is drawn (Show advanced, or a search). */
+  const jumps = (): HTMLElement => {
+    const nav = hook(h('nav', 'p3-jump'), 'type-jump');
+    nav.setAttribute('aria-label', 'Sections on this page');
+    nav.append(jumpLabel());
+    PAGE.sections.forEach((s, i) => {
+      if (i === 4 && !advShown()) return;
+      const a = hook(h('a', 'p3-jump-link', s.title), 'type-jump-link');
+      a.href = `#p3-lsec-type-${i}`;
+      a.onclick = (e) => {
+        e.preventDefault();
+        const to = root.querySelector<HTMLElement>(`#p3-lsec-type-${i}`);
+        if (to) scrollToStart(to);   // eased, and at once under reduced motion (QA-B17)
+        to?.focus({ preventScroll: true });
+      };
+      nav.append(a);
+    });
+    return nav;
+  };
+
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
@@ -1504,7 +1525,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     items = [];
     pickFocus = null;
     const intro = h('div', 'p3-tintro');
-    intro.append(h('p', 'p3-intro', PAGE.intro), advSwitch());
+    intro.append(h('p', 'p3-intro', PAGE.intro), jumps(), advSwitch());
     const parts: HTMLElement[] = [intro];
     const [libS, famS, scaleS, typesS, everyS] = PAGE.sections;
     const lx = librarySection(libS);

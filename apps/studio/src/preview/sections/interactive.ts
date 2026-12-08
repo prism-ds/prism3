@@ -16,6 +16,7 @@
 import { isInverseRole, type Theme } from '@prism3/engine';
 import { outlineStateRoles } from '../../outline-roles';
 import { el, hook, legibleInkOn, palSection, specimen, specimenPair, type SgCtx } from './kit';
+import { applyUnderline } from './weights-by-face';
 import { must } from '../../must';
 
 export type InteractiveSectionOptions = {
@@ -25,6 +26,9 @@ export type InteractiveSectionOptions = {
   readonly surface: string;
   /** The columns to draw, as [name shown, column], in order. Default: Primary, Neutral, Destructive. */
   readonly columns?: ReadonlyArray<readonly [string, string]>;
+  /** The brand's link underline (`theme.typography.underline`). A text button's label is underlined at rest and in
+   *  every state (#2324, owner Q110), with the label link style's thickness and offset, so the Text rows draw it (#5185). */
+  readonly underline: Theme['typography']['underline'];
 };
 
 /** The Style guide's three columns, in order. */
@@ -55,6 +59,9 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
   type Binds = { fill?: string | null; ink?: string | null; edge?: string | null };
   const btn = (bg: string, fg: string, bd: string | null, pair?: [string, string], binds: Binds = {}): HTMLElement => { const b = hook(el('button', 'sg-btn', 'Button'), 'style-guide-button'); b.inert = true; b.style.background = bg; (pair ? specimenPair(b, ...pair) : specimen(b)).style.color = fg; if (bd) b.style.borderColor = bd; const bound = Object.entries(binds).filter(([, r]) => !!r).map(([k, r]) => `${k}=${r}`); if (bound.length) b.dataset.sgBinds = bound.join(' '); return b; };
   const bcol = (bg: string, fg: string, bd: string | null, st: string, fullkey: string, subpath: string, pair?: [string, string], binds?: Binds): HTMLElement => { const c = hook(el('div', 'sg-bcol'), 'style-guide-state'); c.append(btn(bg, fg, bd, pair, binds), hook(el('span', 'sg-st', st), 'style-guide-state-name'), ...pill(fullkey, subpath)); return c; };
+  /** A text button's column: its label underlined as the engine's text button draws it (#2324: `type.label.*.emphasis-link`,
+   *  at rest and in every state), with the brand's thickness and offset (#5185). */
+  const underlined = (col: HTMLElement): HTMLElement => { const b = col.querySelector<HTMLElement>('[data-p3="style-guide-button"]'); if (b) applyUnderline(b, o.underline); return col; };
   const footLine = (lbl: string, ...p: HTMLElement[]): HTMLElement => { const s = el('span', 'sg-foothint'); s.append(document.createTextNode(lbl + ' '), ...p); return s; };
   const trow = (label: string, foot: HTMLElement[], cols: HTMLElement[], inv: boolean): HTMLElement => {
     const row = el('div', 'sg-trow');
@@ -136,7 +143,7 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     const obd = obdFor('rest');
     const outline = STATES.map((s) => bcol(must(bgFor[s], `the ${s} ground`), paint(cur, otxt(s)), paint(cur, obdFor(s)), s, otxt(s), `text.${s}`, undefined, { fill: rolesFor(s).fill, ink: otxt(s), edge: obdFor(s) }));
     // The text button: the Outline row's wash and ink, no edge (`bd` null leaves `.sg-btn`'s transparent one).
-    const text = STATES.map((s) => bcol(must(bgFor[s], `the ${s} ground`), paint(cur, otxt(s)), null, s, otxt(s), `text.${s}`, undefined, { fill: rolesFor(s).fill, ink: otxt(s) }));
+    const text = STATES.map((s) => underlined(bcol(must(bgFor[s], `the ${s} ground`), paint(cur, otxt(s)), null, s, otxt(s), `text.${s}`, undefined, { fill: rolesFor(s).fill, ink: otxt(s) })));
     const inv = STATES.map((s) => bcol(paint(cur, `inverse.interactive.${c}.fill.${s}`), paint(cur, `inverse.interactive.${c}.on-fill`), null, s, `inverse.interactive.${c}.fill.${s}`, `fill.${s}`,
       [`inverse.interactive.${c}.on-fill`, `inverse.interactive.${c}.fill.${s}`], { fill: `inverse.interactive.${c}.fill.${s}`, ink: `inverse.interactive.${c}.on-fill` }));
     // #2907 (owner decisions Q2907.1 A, Q2907.2 A): the outline and text buttons on the inverse band, each on its own band
@@ -147,7 +154,7 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     const onBand = (s: string) => outlineStateRoles(o.method, c, s, true);
     const bandBg = (s: string): string => { const k = onBand(s).fill; return k ? paint(cur, k) : 'transparent'; };
     const invOutline = STATES.map((s) => bcol(bandBg(s), paint(cur, onBand(s).text), paint(cur, onBand(s).border), s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text, edge: onBand(s).border }));
-    const invText = STATES.map((s) => bcol(bandBg(s), paint(cur, onBand(s).text), null, s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text }));
+    const invText = STATES.map((s) => underlined(bcol(bandBg(s), paint(cur, onBand(s).text), null, s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text })));
     block.append(trow('Filled', [footLine('text', ...pill(`interactive.${c}.on-fill`, 'on-fill'))], filled, false));
     block.append(hook(trow('Outline', [footLine('border', ...pill(obd, 'border'))], outline, false), 'style-guide-outline'));
     block.append(hook(trow('Text', [footLine('text', ...pill(otxt('rest'), 'text'))], text, false), 'style-guide-text'));

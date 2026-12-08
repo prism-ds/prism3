@@ -45,7 +45,6 @@ const section = (title: string) => PAGE.sections.find((s) => s.title === title)!
 export const MOTION_COPY = {
   autoLight: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
-  editing: (m: string): string => `Editing ${m}, the mode the preview shows.`,
   easingRow: (role: string): string => `Easing for ${role}`,
   easingHint: 'The six curves are fixed. Each role picks one.',
   next: 'Continue to Layout',
@@ -542,7 +541,6 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     head.append(t);
     if (desc) head.append(h('p', 'p3-lsec-desc', desc));
     el.append(head);
-    if (!light() && !derived() && i === 0) el.append(hook(subLine(MOTION_COPY.editing(modeLabel(currentMode))), 'motion-editing'));
     return el;
   };
 

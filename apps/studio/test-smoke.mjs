@@ -1717,7 +1717,7 @@ const MUST_PAINT = ['background.primary', 'inverse.background.primary', 'foregro
 const MUST_PAINT_FIELDS = ['field.border.rest', 'field.border.hover', 'field.placeholder', 'inverse.field.border.rest', 'inverse.field.border.hover', 'inverse.field.placeholder'];
 /** Q23 on Surfaces & fills: each levers section and the preview section it is described as, by title. Background fills
  *  and Foreground fills are the owner's renames (Q26, Q44); Scrim and Fields are S4f's. Literal. */
-const FILLS_Q23 = [['Background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
+const FILLS_Q23 = [['Page background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
 /** A palette step's emitted hex (`neutral.050` → `core.palette.neutral.050`), for an `against` that names one. */
 const emittedPalette = async (brand) => {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));

@@ -50,8 +50,6 @@ const PAGE = DOMAINS.find((d) => d.id === 'shape') as PageData;
 
 /** The page's own copy (S7). APPROVED by the owner on 2026-10-04 unless marked DRAFT. */
 export const SHAPE_COPY = {
-  /** Q22, Type's approved line. */
-  editing: (m: string): string => `Editing ${m}, the mode the preview shows.`,
   auto: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
   /** The decided per-mode density sentence (owner, 2026-09-29, docs/28 §5.4.3), kept. */
@@ -128,7 +126,6 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     const now = densityIn(mode);
     const opts = (L?.options ?? []).map((o) => ({ v: String(o.value) as Density, l: o.label }));
     const labelOf = (v: string): string => opts.find((o) => o.v === v)?.l ?? v;
-    if (!light && !isDerived(mode)) b.ctl.append(subLine(SHAPE_COPY.editing(modeLabel(mode))));
     const c = choice(L?.label ?? 'Density', 'density-choice', opts, (v) => edit('density', () => setDensity(mode, v)));
     c.set(now.value);
     b.ctl.append(c.el);
@@ -153,7 +150,6 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     const light = mode === 'light';
     const L = leverOf('radiusScale')!;
     const b = leverBlock('radiusScale', { label: SHAPE_COPY.softnessLabel, desc: SHAPE_COPY.softnessTip, forId: 'p3-radius-scale' });
-    if (!light && !isDerived(mode)) b.ctl.append(subLine(SHAPE_COPY.editing(modeLabel(mode))));
     const s = slider('radiusScale', 'radius-scale-slider', `${SHAPE_COPY.softnessLabel}, ${modeLabel(mode)}`, (v) => slide('radiusScale', () => setRadiusScale(mode, v)));
     const sync = (): void => {
       const x = radiusScaleIn(mode);
