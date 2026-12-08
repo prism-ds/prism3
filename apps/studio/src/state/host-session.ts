@@ -55,6 +55,8 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   // #2265: the update's dry run and the baseline capture read every set and hold the build's guard, so they
   // are the components operation. Only the agent link sends them today.
   'update-components': 'components', 'capture-baseline': 'components', 'adopt-members': 'components',
+  // #4992 S5 (B8): the agent's Update file (#4994) is the same in-place update, so History tags its run Agent too.
+  'update-file': 'components',
   // #2830 Q713 A: Draw specs is its own row. It holds the build's guard (`run-guard.ts`), so a refusal names the build.
   'draw-specs': 'specs',
   // #3394 Q3394.7 A: the agent link's color overrides, a row of their own. Only the agent link sends them.
@@ -236,6 +238,10 @@ export interface HostSession {
    *  own reading, which the panel's `componentProgress` does not take: that one is accepted only while
    *  the panel's own build is pending. An agent's style guide reads phase `table`, its `done` of `total`
    *  tables (#1778, owner decision Q19 b), which the page row and the drawer show as a panel run's. */
+  /** #4992 S5 (board B8): the agent's run that writes the file, from `agent-started` (when it says the command writes)
+   *  to `agent-finished`, whatever operation it is: the Updates drawer shows it as a tagged row, offers Stop where it can
+   *  stop (B9), and holds the person's queue behind it (B10). `null` when none is out. */
+  readonly agentWrite: { readonly id: string; readonly cmd: string } | null;
   readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number } | null;
     /** The set a `build-components` run builds, when its start named one (#2087). */
     readonly def?: string } | null;
@@ -334,6 +340,7 @@ export const initialHostSession = (): HostSession => ({
   hostFontStyles: new Map(),
   hostFontStyleNames: new Map(),
   agentRun: null,
+  agentWrite: null,
   refused: null,
   docSettings: null,
   fileSets: null,
@@ -400,7 +407,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const op = AGENT_OP[m.cmd];
       // A confirmed update (#2265 PR 2) keeps its own name, so the drawer can say it is updating, not checking.
       const def = m.cmd === 'build-components' && m.def ? { def: m.def } : {};
-      return op ? { ...s, agentRun: { id: m.id, op, cmd: m.confirmed ? `${m.cmd}:confirmed` : m.cmd, settled: false, progress: null, ...def } } : s;
+      // #4992 S5 (B8): a write, whatever its operation, is the drawer's tagged row until it finishes.
+      const w = m.writes ? { ...s, agentWrite: { id: m.id, cmd: m.cmd } } : s;
+      return op ? { ...w, agentRun: { id: m.id, op, cmd: m.confirmed ? `${m.cmd}:confirmed` : m.cmd, settled: false, progress: null, ...def } } : w;
     }
     case 'agent-progress': {
       const r = s.agentRun;
@@ -410,8 +419,10 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       if (!own) return s;
       return { ...s, agentRun: { ...r, progress: { phase: m.phase, done: m.done, total: m.total } } };
     }
-    case 'agent-finished':
-      return s.agentRun && s.agentRun.id === m.id ? { ...s, agentRun: null } : s;
+    case 'agent-finished': {
+      const w = s.agentWrite && s.agentWrite.id === m.id ? { ...s, agentWrite: null } : s;
+      return w.agentRun && w.agentRun.id === m.id ? { ...w, agentRun: null } : w;
+    }
     case 'refused': {
       const op = AGENT_OP[m.cmd];
       if (!op || op === 'readback') return s;

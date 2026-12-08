@@ -2141,6 +2141,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]):has(> .p3-upd-layer > .p3-upd-drawer[data-cover="false"]) { right: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-upd-drawer:focus { outline: none; }
 .p3-upd-head { flex: none; padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-100) var(--p3-space-200); }
+/* #5134 (the owner, 2026-12-07): the head is the top bar's height, so their bottom edges are one line; the tab row under
+   it, its tabs `bar-h` tall as the preview's title row is (Q2), then meets the modes bar's edges too. Vertical only, so
+   it holds under dir="rtl". At the narrow tier the drawer covers the whole page, top bar and all, so the head keeps its
+   own height there. */
+.p3-frame:not([data-w="narrow"]) .p3-upd-drawer > .p3-upd-head { min-height: var(--p3-bar-h); }
 .p3-upd-drawer .p3-upd-tabs { padding: 0 var(--p3-space-200); }
 .p3-upd-drawer .p3-upd-body { padding: var(--p3-space-150) var(--p3-space-200); }
 .p3-upd-drawer .p3-upd-foot { flex: none; padding: var(--p3-space-150) var(--p3-space-200); }
@@ -2189,6 +2194,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-receipt[data-kind="bad"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-bad-icon); }
 .p3-upd-runrow[data-tone="skip"] > .p3-ico { color: var(--p3-icon-2); }
 .p3-upd-runrow[data-tone="skip"] .p3-upd-setname { color: var(--p3-text-2); }
+/* #4992 S5 (boards B7–B9): the agent link's status, History's first line, heading an empty Queue on a line of its own; an
+   agent's run, its Agent tag and Stop at the row's end, centered on the row as the Remove (✕) is. Logical properties
+   only, so both would mirror under dir="rtl" (#4823). */
+.p3-upd-linkline { display: flex; align-items: flex-start; }
+.p3-upd-linkline > .p3-ico, .p3-upd-linkline > .p3-drawer-link-dot { flex: none; margin-top: var(--p3-space-025); }
+.p3-upd-agentrow .p3-op-agent { flex: none; }
+.p3-upd-agentrow > .p3-upd-agentstop { flex: none; align-self: center; }
+/* #4992 S5 (B8): at the narrow tier the button's "· Agent" is not drawn: it took the brand switcher's room, and the Agent
+   switch's busy mark beside it already marks the run there. The button's name still says it. */
+.p3-frame[data-w="narrow"] .p3-upd-runcount[data-agent="true"] { display: none; }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue and History while it goes. */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }

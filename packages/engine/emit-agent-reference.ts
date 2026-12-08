@@ -284,7 +284,7 @@ const agentLink = () => {
     source: at(PROTOCOL, /^export const AGENT_COMMANDS/, 'AGENT_COMMANDS'),
     precondition: 'The owner has switched the agent link on in the plugin, in the file the agent is working in.',
     command: { shape: '{ v, id, cmd, args, issuedAt }', id: '1 to 64 characters of A-Z, a-z, 0-9, dot, underscore or hyphen', source: at(PROTOCOL, /^export type AgentCommand = /, 'AgentCommand') },
-    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress? }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
+    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
     transports: {
       mailbox: {
         about: 'The file\'s root shared plugin data, for an agent whose only Figma access is a use_figma call. The agent writes the inbox; the plugin writes everything else.',

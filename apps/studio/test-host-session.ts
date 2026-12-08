@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 
@@ -140,6 +140,16 @@ for (const c of verdictCases) {
   ok(step(sg, { kind: 'agent-progress', id: 's1', phase: 'build', done: 1, total: 2 }).next === sg, 'agent-progress: a build reading on a style-guide run is dropped');
   const bc = step(init, { kind: 'agent-started', id: 'b9', cmd: 'build-components' }).next;
   ok(step(bc, { kind: 'agent-progress', id: 'b9', phase: 'table', done: 1, total: 2 }).next === bc, 'agent-progress: a table reading on a build run is dropped');
+}
+// #4992 S5 (B8): an agent's write, whatever its operation, fills `agentWrite` (the drawer's tagged row) until its own
+// `agent-finished`; a read leaves it empty. (mutations: the `m.writes` test dropped → `agentWrite: a read …`; the id test
+// on `agent-finished` dropped → `agentWrite: another run's …`)
+{
+  const wr = step(init, { kind: 'agent-started', id: 'w1', cmd: 'prune', writes: true }).next;
+  ok(same(wr.agentWrite, { id: 'w1', cmd: 'prune' }) && wr.agentRun?.op === 'prune', 'agentWrite: a write is the row, beside its agentRun');
+  ok(step(init, { kind: 'agent-started', id: 'r1', cmd: 'style-guide' }).next.agentWrite === null, 'agentWrite: a read (no `writes`) sets no row');
+  ok(same(step(wr, { kind: 'agent-finished', id: 'w9' }).next.agentWrite, { id: 'w1', cmd: 'prune' }), 'agentWrite: another run\'s agent-finished keeps the row');
+  ok(step(wr, { kind: 'agent-finished', id: 'w1' }).next.agentWrite === null, 'agentWrite: its own agent-finished clears the row');
 }
 
 // ---- the per-set build ledger (UI redesign S8.2, owner decisions G9 A and C1 A) ------------------------------

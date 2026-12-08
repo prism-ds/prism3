@@ -3,9 +3,13 @@
 #
 #   bash .github/scripts/test-install-chromium.sh
 #
-# THE STAND-IN. On its first run it records whether the apt config is already written, starts a child that
-# leaves its process group (as the root `apt-get` did, which is why `timeout` never reached it) and writes its
-# PID into a stand-in dpkg lock, then stalls past the bound. On a later run, while that child lives, it fails
+# THE STAND-IN. On its first run it records whether the apt config is already written, then stalls past the
+# bound, leaving the lock held by a child outside its process group (as the root `apt-get` was, which is why
+# `timeout` never reached it). That child is started by `run`, before the subject, and has written its PID into
+# the stand-in dpkg lock before the bound's clock starts (#4429: started by the stand-in itself, inside the 2 s
+# bound, a slow interpreter start let `timeout` kill it before it left the group or wrote the lock, and
+# `old/premise` then saw no lock held). Attempt 1 never asks whether the lock is held, so a holder that is
+# already there when it starts is the world a stalled attempt 1 leaves. On a later run, while that child lives, it fails
 # the way apt does: "E: Could not get lock … It is held by process N (apt-get)", exit 100. When the config
 # carries DPkg::Lock::Timeout it first waits for the lock, briefly, as apt would.
 #
@@ -85,8 +89,6 @@ case "$MODE" in
   stall-once)
     if [ "$n" -eq 1 ]; then
       [ -f "$D/apt.conf" ] && echo yes > "$D/config-at-first" || echo no > "$D/config-at-first"
-      python3 -c 'import os, sys, time; os.setsid(); open(sys.argv[1], "w").write(str(os.getpid())); time.sleep(600)' "$D/lock" &
-      for _ in $(seq 1 50); do [ -s "$D/lock" ] && break; sleep 0.1; done
       sleep 30
     fi
     echo "stand-in: Chromium installed"; exit 0 ;;
@@ -100,6 +102,13 @@ chmod +x "$WORK/bin/stand-in-install"
 run() {
   local D="$WORK/$1"; mkdir -p "$D"
   local clear=${3:-"kill \$(cat '$D/lock' 2> /dev/null) 2> /dev/null; echo cleared >> '$D/clears'"}
+  # The lock holder a stalled attempt 1 leaves (see THE STAND-IN), in place before the subject starts. The wait is
+  # for the lock to be written, with no bound racing it; 60 s caps a holder that never starts, and the stall and
+  # old cases then fail by name.
+  if [ "$2" = stall-once ]; then
+    python3 -c 'import os, sys, time; os.setsid(); open(sys.argv[1], "w").write(str(os.getpid())); time.sleep(600)' "$D/lock" &
+    for _ in $(seq 1 600); do [ -s "$D/lock" ] && break; sleep 0.1; done
+  fi
   PATH="$WORK/bin:$PATH" \
   PRISM3_INSTALL="stand-in-install $D $2" PRISM3_INSTALL_BOUND=2 PRISM3_SUDO="" \
   PRISM3_APT_CONF="${APT_CONF_OVERRIDE:-$D/apt.conf}" PRISM3_APT_ARCHIVES="${ARCHIVES_OVERRIDE:-$D/archives}" \

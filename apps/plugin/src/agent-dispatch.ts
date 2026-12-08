@@ -188,6 +188,9 @@ type Deps = {
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
   refuse?(c: ValidCommand): { message: string; post: MainToUi } | null;
+  /** #4992 S5 (board B9): whether a person stopped run `id` short from the Updates drawer (`agent-stop.ts`), read once,
+   *  after the run and its `onFinish`. Its answer is the result's `stopped`, and the result is then not `ok`. */
+  stopped?(id: string): { by: 'person'; at: string } | null;
 };
 
 const factsHost = (d: Deps): FactsHost => {
@@ -408,12 +411,16 @@ export const createDispatcher = (deps: Deps) => {
     // value is its data (#2530).
     const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && (c.cmd === RUN_CODE || c.cmd === SCAN_FACTS));
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
-    const ok = (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
+    // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
+    let stopped: { by: 'person'; at: string } | null = null;
+    try { stopped = deps.stopped?.(c.id) ?? null; } catch { /* a reader; see `forward` */ }
+    const ok = !stopped && (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
     return {
       v: AGENT_PROTOCOL_VERSION, id: c.id, cmd: c.cmd, ok,
       startedAt, finishedAt: now().toISOString(), engineVersion: ENGINE_VERSION, transport,
       result: { verdict, data, logs },
       ...(progress.length ? { progress } : {}),
+      ...(stopped ? { stopped: { by: stopped.by, at: stopped.at } } : {}),
     };
   };
   return dispatch;

@@ -937,7 +937,7 @@
       "source": "apps/plugin/src/agent-protocol.ts#AgentCommand"
     },
     "result": {
-      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress? }",
+      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
       "source": "apps/plugin/src/agent-protocol.ts#AgentResult"
     },
     "transports": {
