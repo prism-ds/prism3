@@ -3,14 +3,14 @@
   "defs": {
     "icon": {
       "set": {
-        "members": 42,
-        "assignments": 42,
-        "sha256": "ade0295fa3439f820bf6fcc3ae5a0a358d30d6e50bd30798452e1ef10cae042c"
+        "members": 63,
+        "assignments": 63,
+        "sha256": "2eab44bfe3fc1f336b05950e459138b664ba4ccb8ed1d0a8b013c350b7ca01d6"
       },
       "grid": {
-        "members": 378,
-        "assignments": 378,
-        "sha256": "228bfc4be25920b40318ec538145e00788a54bae1a2c5d75333777a2c03c59cf"
+        "members": 567,
+        "assignments": 567,
+        "sha256": "c2e2d2a4ff1b6cf95039022c21ec7e08ebeea627c474e082d951e158b68ff9d2"
       }
     },
     "provider-logo": {

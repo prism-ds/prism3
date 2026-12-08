@@ -824,9 +824,12 @@ export const CONTRACT_VERSION = '17.0.0';
  *   warning until the next major. The contract now also records each standalone component's name (`icon/<glyph>`,
  *   `provider-logo/<mark>`, `spinner/<size>`) and the icon set's deprecated aliases, so a rename of either fails this
  *   gate on its own (decision 2, the build plan's Q2 B). The token contract does not move: it holds no glyph names.
+ * 5.1.0 (the contract, MINOR): 21 icons added (#5123 slice 2, owner decision 7 of 2026-12-07): `edit`, which closes
+ *   #2342, and the research's Tier 2 baseline of 20. Each is a new `name` value and a new `icon/<glyph>` component;
+ *   nothing is renamed or removed.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.0.0';
+export const COMPONENT_CONTRACT_VERSION = '5.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
