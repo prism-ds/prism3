@@ -129,7 +129,7 @@ Generated from the plan that builds the design-file component: 28 members. Value
 | Part | Kind | In |
 | --- | --- | --- |
 | `frame` | frame | every member |
-| `frame/markerGlyph` | instance | status=empty |
+| `frame/markerGlyph` | glyph | status=empty |
 | `frame/loadingLayer` | instance | status=loading |
 | `frame/errorGlyph` | glyph | status=error |
 
@@ -333,7 +333,6 @@ Keyed by `ratio`, `status`.
 
 ### Nesting and properties
 
-- `frame/markerGlyph` nests `icon/image`
 - `frame/loadingLayer` nests `skeleton` at `shape=rect, size=medium`
 
 ---

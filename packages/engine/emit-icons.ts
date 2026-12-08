@@ -45,7 +45,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICON_SOURCES } from './icon-set';
+import { ICON_ALIASES, ICON_NAME_SHAPE, ICON_SOURCES } from './icon-set';
 import { localeFreeCompare } from './locale-free-order';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +86,16 @@ for (const [name, source] of Object.entries(ICON_SOURCES)) {
   const prior = seen.get(source);
   if (prior) errors.push(`'${name}' and '${prior}' both map to '${source}.svg' — two names for one glyph, which is an alias and needs to be a decision rather than a duplicate line`);
   seen.set(source, name);
+}
+// THE NAMES THEMSELVES (#5123, rule 8): lowercase words joined by hyphens, the shape a brand's own names are held
+// to (`ICON_NAME_SHAPE`), so no core name needs an exception in the brand map's rules. And the deprecated names stay
+// out of the vocabulary: an alias that is also a live name would resolve to two things.
+for (const name of Object.keys(ICON_SOURCES)) {
+  if (!ICON_NAME_SHAPE.test(name)) errors.push(`'${name}' is not an icon name: lowercase words joined by hyphens (icon-set.ts, rule 8)`);
+}
+for (const [from, to] of Object.entries(ICON_ALIASES)) {
+  if (from in ICON_SOURCES) errors.push(`'${from}' is both a deprecated alias and a live name in icon-set.ts — it would resolve to two glyphs`);
+  if (!(to in ICON_SOURCES)) errors.push(`the deprecated alias '${from}' resolves to '${to}', which is no name in icon-set.ts`);
 }
 if (errors.length) fail(errors);
 

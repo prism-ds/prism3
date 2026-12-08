@@ -147,7 +147,7 @@ export const toast: ComponentDef = {
       },
       successGlyph: {
         kind: 'vector',
-        glyph: 'check-circle',
+        glyph: 'status-success',
         size: 'glyph-size',
         presentWhen: { intent: ['success'] },
         note: 'The success glyph, a circled check, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.',

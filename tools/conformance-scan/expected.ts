@@ -676,7 +676,7 @@ export const expected = (source: ExpectedSource): ExpectedResult => {
   for (const def of componentDefs) {
     if (!def.figmaProperties) continue;
     const asComponents = def.figmaProperties.emitAsComponents === true;
-    const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
     const members: string[] = [];
     for (const plan of plans) {
       const coord = planComponentName(plan);

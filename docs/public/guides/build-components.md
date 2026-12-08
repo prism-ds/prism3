@@ -2,8 +2,8 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Components area and Update file for #3264). -->
 
-Prism3 defines its components once, and the plugin builds each one as a Figma component set bound to the brand's variables. <!-- src: packages/engine/components/index.ts@"/** Every component ".."];"#381bcee8 -->
-The engine currently defines 74 component sets, from Button and Checkbox to Tabs, Accordion and List. <!-- src: packages/engine/components/index.ts@"/** Every component ".."];"#381bcee8 -->
+Prism3 defines its components once, and the plugin builds each one as a Figma component set bound to the brand's variables. <!-- src: packages/engine/components/index.ts@"/** Every component ".."];"#edee379b -->
+The engine currently defines 74 component sets, from Button and Checkbox to Tabs, Accordion and List. <!-- src: packages/engine/components/index.ts@"/** Every component ".."];"#edee379b -->
 
 You choose sets in the **Components** area of the rail, and **Update file** builds them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 Building needs the Figma plugin. On the web, the Components area lists the same sets and says "Building sets needs the Figma plugin." <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets " -->
@@ -41,7 +41,7 @@ When that text changes, Update file rewrites a description Prism3 wrote, and kee
 
 ## Read the result
 
-The Activity row at the foot of the panel says how the run went, such as "Sets added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the Activity drawer: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->
+The drawer's receipt says how the run went, such as "Sets added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the drawer's History tab: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->
 
 | Result | Meaning |
 |---|---|

@@ -288,7 +288,9 @@ export interface HostSession {
   readonly handPass: 'idle' | 'running' | 'done';
   /** #2909 Q2909.8 A: the full check scoped to the flagged sets, as the host last answered it; `pending` while one is
    *  out (set by the panel as it asks); `null` before the first. */
-  readonly updateCheck: { readonly previewHash: string; readonly sets: readonly CheckedSetView[]; readonly missing: readonly string[]; readonly error: string | null } | 'pending' | null;
+  readonly updateCheck: { readonly previewHash: string; readonly sets: readonly CheckedSetView[]; readonly missing: readonly string[]; readonly error: string | null;
+    /** #5011: the defs the check refused (two or more sets of a name), and why. */
+    readonly refused?: readonly { readonly def: string; readonly reason: string }[] } | 'pending' | null;
   /** #3302 Q3302.1–.3 A: while `updateCheck` is pending, how far it has got (null until every set is found): `done` of
    *  `total`, the set being checked now, and each set checked so far, as its own check read it. */
   readonly updateProgress: UpdateProgress | null;
@@ -543,7 +545,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error }, updateProgress: null };
+      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;

@@ -1512,10 +1512,10 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
     };
     const drawCause = [{ kind: 'warn', subject: 'button', what: 'updated with problems', reasons: ['1 backdrop to draw.'] }];
     const toneBoth = toneOf(both);
-    ok(toneBoth === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: 'Updated 3 sets · 1 to draw. Details in Activity.', causes: drawCause }),
+    ok(toneBoth === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: 'Updated 3 sets · 1 to draw. Details in History.', causes: drawCause }),
       `#4954 tone written: "⚠ Updated 3 sets · 1 to draw" is a warning in Activity and the run goes on, never a check (${toneBoth})`);
     const toneAlone = toneOf(alone);
-    ok(toneAlone === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: '1 to draw. Details in Activity.', causes: drawCause }),
+    ok(toneAlone === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: '1 to draw. Details in History.', causes: drawCause }),
       `#4954 tone alone: "⚠ 1 to draw" is a warning in Activity and the run goes on, never a check (${toneAlone})`);
   }
   const versions = (api as { _versions?: string[] })._versions;

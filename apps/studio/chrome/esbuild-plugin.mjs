@@ -88,9 +88,8 @@ const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
  *  with where it is set. They are custom properties, so `test:chrome`'s inline-value check lets them through, as it
  *  does every custom property; the [variables] check still fails one `chrome.css` never reads, and one the map
  *  defines too.
- *   - `activity-h`: the open Activity drawer's height, as the person dragged it (`src/shell/activity.ts`, set on the
- *     frame while the drawer is open at the wide tier). */
-export const RUNTIME_VARS = ['activity-h'];
+ *   None since #4992 S4: `activity-h`, the Activity drawer's dragged height, went with the drawer. */
+export const RUNTIME_VARS = [];
 
 /** The only roles an INACTIVE variable may read (F1 A): the engine's cross-cutting disabled family. Typed here, not
  *  read from `spec.mjs`, so the list that grants the exemption cannot also set what qualifies for it. */

@@ -2,8 +2,8 @@
   "note": "AUTHORED BASELINE, never a regen artifact (see lint-component-surface.ts). Rewritten only by an explicit `npx tsx packages/engine/lint-component-surface.ts --accept`, which refuses unless an engine bump is already declared (a change note in packages/engine/changes/, #1807) — a gate allowed to rewrite what it reads has no memory. Per def: the member count of the DEFAULT Figma projection, a sha256 over its sorted `planComponentName|planStamp` rows, and its non-variant component properties as sorted `name:TYPE` (#2649). `null` means the def declares no figmaProperties and projects no set. Mostly brand-independent: figmaAnatomySet takes a def and no theme. The exception is a def with weightIntent (#1602), whose weight axis resolves per brand — for those, extra `<id>@<scenario>` rows record the surface under canonical availability scenarios (body-emphasis = Ref Legacy's bold→emphasis, body-single = the axis collapse), so a change to the resolution or collapse rule moves a row. Likewise a def binding the interactive overlay wash (#1608) carries `<id>@outline-solid-tint` and `<id>@outline-none` rows — its outline/text hover fill under the other two outlineInteraction methods. The button family (#1667) carries `<id>@button-default`, `<id>@button-edges` and `<id>@button-smaller` rows — its derived minimum width, the Locked to edges layout and the One step smaller medium content, against the default-density heights. It records no engine version of its own on purpose — a pure value change bumps the engine and moves no component surface. A failure here is a CHANGED projection: read the diff, decide whether the change was intended, add a change note declaring the bump, then accept.",
   "defs": {
     "icon": {
-      "members": 48,
-      "sha256": "0a4682cdb6dcfc41a429bda42c067d1201c43043a2b242e1be97fbfe4d8de2e4",
+      "members": 42,
+      "sha256": "0573232725c9727f26bf2fdabe7daae7c256769019bb00c68122d544b2e6d761",
       "properties": []
     },
     "provider-logo": {
@@ -440,7 +440,7 @@
     },
     "field-message": {
       "members": 4,
-      "sha256": "4a04dc24adf03e113bafaf52d205403d43363c9a9a3438a12833a4b30fa6d384",
+      "sha256": "56070259232e4489c60885b72ec06d416b9d23b61d4add588728d848dc6b0d52",
       "properties": [
         "message:TEXT"
       ]
@@ -541,7 +541,7 @@
     },
     "image": {
       "members": 28,
-      "sha256": "8b0877aaa5c547c725568a808fd2a52eb37756bb83e069f40bb59ed347d21e16",
+      "sha256": "8c2ed9fccc250dd2585991fd65e9058741d830a0de961022f1ed32189c73ed65",
       "properties": []
     },
     "spinner": {
@@ -777,7 +777,7 @@
     },
     "toast": {
       "members": 2,
-      "sha256": "432e9d126f2f8cbff27b88dae41da10ebbf097800cd9cec3d727d9c1359e77bf",
+      "sha256": "3b8fed38c88a82607acf2ef212869d3549b0f9309eb5dd4e69565cfdcb408cf9",
       "properties": [
         "action:BOOLEAN",
         "close:BOOLEAN",
@@ -791,7 +791,7 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "c8853351f0d8e035fae499f1d80c95736d03c4c572a627cd237cb5e2c983ef4b",
+      "sha256": "3601663b1ef77d9dcccf0398203e3d747b09b2053ed11ad32f41976ffe31922d",
       "properties": [
         "label:TEXT"
       ]
@@ -814,7 +814,7 @@
     },
     "pagination-item": {
       "members": 87,
-      "sha256": "ae684cda0c98c571d3e551d4f398ca5e2937f5b9844f5acd2f098566ea442622",
+      "sha256": "491ad47165ab66f032834069470d1415f54b9cb95982c33da90e8737a5783a5b",
       "properties": [
         "label:TEXT",
         "next label:TEXT",
@@ -823,7 +823,7 @@
     },
     "pagination-item@outline-solid-tint": {
       "members": 87,
-      "sha256": "3a7375b5d4222f31526bb531ddf7b9acf3ebc7806f0c26478e3f4e4923fe6b62",
+      "sha256": "9f92e09e220c83e2afaa9d6b6d044ffa4723b72e5585874fc226d801b608fb85",
       "properties": [
         "label:TEXT",
         "next label:TEXT",
@@ -832,7 +832,7 @@
     },
     "pagination-item@outline-none": {
       "members": 87,
-      "sha256": "0bd17c7772e6ba669ec6007effa7417d781304a3b5ac6f113d43730c8fc47c90",
+      "sha256": "cd579356e73c61336cce6e232229a2bc3a1c941767636bb6058b6dce95deb27e",
       "properties": [
         "label:TEXT",
         "next label:TEXT",
@@ -861,7 +861,7 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "bd4b39ffbd4668086acb844ba4123dccf9da7a1726617139fa0e8e3256838ac2",
+      "sha256": "9d61334691936f31599c1e9a03bd5488d22d10ef71d046c4116e9cf7ce0b7a1c",
       "properties": [
         "label:BOOLEAN",
         "leading icon:BOOLEAN",
@@ -887,7 +887,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "f930578fc830e39a8a11f7bf7ed55c1185f8f02a3a616bfc0e5d44e0169f0870",
+      "sha256": "5d2e15f96d288a460412fa84a5aa7e4346eda5608d3782e85ac6182640c03bf6",
       "properties": [
         "actions:BOOLEAN",
         "body text:TEXT",
@@ -981,7 +981,7 @@
     },
     "step-item": {
       "members": 16,
-      "sha256": "ab40cc61e6b21a306f0aacde6a6c2852f224dd522ddfdac32ee8f38ce0627c50",
+      "sha256": "5d3d6ce6e9dc2ee79ddc2a1aa565844ece90880575d55132863c3dfb9b41501f",
       "properties": [
         "connector:BOOLEAN",
         "label:TEXT",

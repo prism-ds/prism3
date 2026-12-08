@@ -1117,6 +1117,12 @@ npx tsx packages/engine/lint-icon-count.ts          # the icon def's METADATA PR
                                                     # The provider-logo def (#2343) is held one notch
                                                     # stricter: its prose states NO count of marks at all,
                                                     # because the provider list is data (Q-B7 amended).
+npx tsx packages/engine/lint-icon-cap.ts            # no icon-set glyph is bound or drawn above 56px (#5123,
+                                                    # owner decision 6), in every example brand at every
+                                                    # density. EXPECTED is the owner's number typed in the
+                                                    # gate, never the icon.size ladder it caps (2xl stays
+                                                    # for Avatar's box). A glyph a component owns is not
+                                                    # an icon: Image's 180px marker became one in #5123.
 npx tsx packages/engine/lint-mark-provenance.ts     # every provider logo under marks/ has one record in
                                                     # marks/provenance.json and every record a file
                                                     # (#2343): EXPECTED is the folder walked from disk,

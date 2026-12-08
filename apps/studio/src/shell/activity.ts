@@ -1,84 +1,64 @@
 /**
- * The Activity drawer and the Activity button (UI redesign S1.4 and S11, `docs/superpowers/ui-redesign/implementation-plan.md`
- * §3.9; the owner's F2, and v5 Q9 for the 4 s collapse).
+ * History (#4992 S4; the owner's direction B of #4932, 2026-12-05): what Activity held, as the Updates drawer's History
+ * tab. Until S4 this was the Activity drawer at the frame's foot (UI redesign S1.4 and S11, `docs/superpowers/ui-redesign/
+ * implementation-plan.md` §3.9; the owner's F2): a bar row from launch, a drawer that opened by itself, a handle that sized
+ * it, a full-pane sheet at 380, and the status strip under its bar row. The owner removed that full-width bar (#4992, so
+ * #4933 is superseded): this module now draws only the rows, and the Updates drawer (`update-file.ts`) shows them.
  *
- * WHAT IT HOLDS SINCE S11: concept v6's activity model. One row per operation that has run in this session
- * (Apply Theme, Build set, Set up file, Style guides, Prune stale, Read-back, Specs), each with its verdict, the
- * time it started, a body that says what it is doing or what it found, and its earlier results. An
- * operation an agent ran is tagged Agent, running and after (#1788). The drawer's bar row is v6's: the
- * newest operation's title and phase or verdict, its time, and how many are running or need attention.
+ * WHAT IT HOLDS (concept v6's activity model, S11). One row per operation that has run in this session (Apply Theme, Build
+ * set, Set up file, Style guides, Clean up, Read-back, Specs, Color override) and one for Update file's run (#3326 PR 2),
+ * each with its verdict, the time it started, a body that says what it is doing or what it found, and its earlier results.
+ * An operation an agent ran is tagged Agent, running and after (#1788). The verdicts are the host's own headlines, the
+ * bodies its summaries, causes and notes (#3326); a bad result offers its next steps (Q3113.4 A, #3119). Rows rank
+ * attention first (Q3113.2 A).
  *
- * The verdicts are the host's own headlines, unchanged, and the bodies its summaries: this slice moves
- * where they are shown and invents none of them. Errors grouped by cause, the counts toggles and the modes
- * table v6 draws need structured results from the writers, which today send prose; they are a follow-up.
+ * WHAT IT NO LONGER DOES (S4). It opens nothing by itself: a run starting, a result landing, a failure. What nobody has
+ * seen is a state the Updates button carries instead (`state`, B12): a write running outside Update file's run, or a
+ * result that landed while History was not showing. Showing the tab (`shown`) marks every result seen. Update file's own
+ * result is the drawer's Done receipt (B4), so it never marks History unseen.
  *
- * F2, AS BUILT HERE. The Activity button in the top bar shows and hides the drawer at any time, and its
- * status dot says what concept v6's says: an operation running, a result that needs attention, or a new
- * result nobody has opened. The drawer opens by itself when an operation starts, collapses by itself
- * `COLLAPSE_MS` after a success (unless it was opened by hand, another operation is still running, or
- * focus or the pointer is inside it), and stays open on a failure or a warning until it is closed. A
- * write's verdict is `ok: false` for both a failure and a warning, so both keep it open, and both count
- * as needing attention. At 380 an operation shows in the strip (the drawer's bar row, pinned to the
- * bottom edge) instead of opening the drawer, and a failure or a warning opens the full-pane sheet.
+ * HOW IT LEARNS WHAT HAPPENED: store topics, never a legacy repaint tier (plan §3.10). `main.ts` lends a pure reading of
+ * its host session (`ActivitySource`). The rows subscribe to `host` and `host:detail`, compare the reading with the last
+ * one, and react to the change; the history and the times are the rows' own. `host:progress` rewrites a running build's
+ * progress in place. The rows are one node for the session (`history`), kept in the document and moved into the History
+ * tab while it shows, so a repaint of the drawer never rebuilds them.
  *
- * HOW IT LEARNS WHAT HAPPENED: store topics, never a legacy repaint tier (plan §3.10). `main.ts` lends a
- * pure reading of its host session (`ActivitySource`): each operation's state, its verdict and summary,
- * its phase and progress while it runs, and whether an agent ran it; and which result a page asked to be
- * shown. The drawer subscribes to `host` and `host:detail`, compares the reading with the last one, and
- * reacts to the change: an operation that started, one that finished well, one that finished badly. The
- * history and the times are the drawer's own: they are what it saw happen, not host state. `host:progress`
- * rewrites the running build's progress in place, as the page's pill does.
- *
- * The drawer sits at the bottom of the frame, pinned to the bottom edge, so it works on every page while
- * every page is legacy: under the legacy frame, or under the preview pane once a page moves (S2).
- *
- * DIRECTION A OF #3113 (the owner, 2026-10-28: Q3113.1–10 all A). The bar row leads with one state glyph in its status
- * ink, the newest result and its time, then split counts ("1 failed", "1 warning"; "n running" only while more than one
- * runs), and the agent link as a glyph, a dot and one word. The rows put attention first; each marks its verdict with a
- * glyph in its status ink and the verdict's words, never a pill. A bad result leads with its reason in the UI face, then
- * offers generic next steps (`AGAIN`, Copy details). Earlier results are one line each. At 380 the open sheet has a header
- * row of its own (a close icon, "Activity", the counts, the agent dot). In the plugin the bar row is drawn from launch, and
- * a dot on it marks a result nobody has opened. Fixes for a specific cause wait for structured results from the writers.
+ * The status line (`live`) rides in the top bar and says a write's start and finish (#1956, Q194, #4219), as before.
  */
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
 import type { Cause } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
-import { armEnter, enterMark, glyph, h, hook, leave, tile } from './dom';
-import { REPORT_COPY } from '../state/report';
+import { armEnter, enterMark, glyph, h, hook } from './dom';
 import { runTime } from './run-time';
 import { worstEnd } from './run-ended';
 
-/** Whether the plugin's agent link is on (the owner's top-bar decision, 2026-10-05: Activity's name and tooltip say
- *  "agent link on" while it is). The plugin's Agent tile (`apps/plugin/src/agent-link-ui.ts`) reports each state the
- *  main thread publishes; the studio never sets it, so on the web it stays off. */
+/** Whether the plugin's agent link is on (the owner's top-bar decision, 2026-10-05: Activity's name says "agent link on"
+ *  while it is; kept by the owner for S4, 2026-12-07, on the Updates button that now opens History). The plugin's Agent
+ *  switch (`apps/plugin/src/agent-link-ui.ts`) reports each state the main thread publishes; the studio never sets it, so
+ *  on the web it stays off. */
 let agentLinkOn = false;
-const linkWatchers = new Set<() => void>();
+const linkOnWatchers = new Set<() => void>();
 export const setAgentLinkOn = (on: boolean): void => {
   if (on === agentLinkOn) return;
   agentLinkOn = on;
-  for (const f of linkWatchers) f();
+  for (const f of linkOnWatchers) f();
 };
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
- *  (`apps/plugin/src/agent-link-ui.ts`). `short` is the bar row's one word ("Listening", Q3113.7 A), drawn at the far
- *  right of the drawer's bar row beside the caret after the link's glyph and a dot (the glyph and the dot alone at 380),
- *  `error` drawing the dot and the word in the chrome's error inks and otherwise quiet; `null` draws none. `full` is the link's whole status line (`agentLinkStatusText`), the open drawer's first line
- *  and the short status's tooltip and accessible name; `null` draws none. The plugin's Agent tile reports it with each
- *  published state; the studio never sets it, so on the web there is none. */
+ *  (`apps/plugin/src/agent-link-ui.ts`). `full` is the link's whole status line (`agentLinkStatusText`), History's first
+ *  line while the plugin reports one; `null` draws none. `short` and `error` are the link's one word and whether it is an
+ *  error, which the bar row drew until S4. The plugin's Agent switch reports it with each published state; the studio
+ *  never sets it, so on the web there is none. */
 export type AgentLinkStatus = { readonly short: string | null; readonly error: boolean; readonly full: string | null };
 let agentLinkStatus: AgentLinkStatus = { short: null, error: false, full: null };
+const linkWatchers = new Set<() => void>();
 export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
   if (st.short === agentLinkStatus.short && st.error === agentLinkStatus.error && st.full === agentLinkStatus.full) return;
   agentLinkStatus = { short: st.short, error: st.error, full: st.full };
   for (const f of linkWatchers) f();
 };
 
-/** F2, v5 Q9: how long the drawer stays open after a success before it collapses by itself. */
-export const COLLAPSE_MS = 4000;
-/** A collapse that comes due while focus or the pointer is inside the drawer waits this long, then looks
- *  again (concept v6). */
-export const COLLAPSE_RECHECK_MS = 1500;
 /** Earlier results kept per operation (concept v6). */
 export const HISTORY_MAX = 5;
 
@@ -93,64 +73,6 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
-
-// ── the open drawer's height (#2176, the owner's AD1–AD3, 2026-10-05; #4859, E + F, 2026-12-03) ───────────────
-// At the wide tier a handle on the drawer's top edge drags it. Since #4859 it is drawn open or closed, and a drag follows
-// the pointer from the closed drawer (its bar row) up to just under the preview header, the range measured once as the
-// drag starts. Let go, it snaps to the nearest of three heights: closed, today's open height (the drawer as it draws with
-// no height set) and the tallest; a flick goes on to the next one its way (`SNAP_FLICK`). Snapped closed, it closes. A tap
-// on it toggles the drawer, as the bar row it sits on does. Open, it is a window splitter (`role="separator"`): Arrow Up
-// and Arrow Down move it by `HEIGHT_STEP`, Home and End go to the least and the most.
-// The height is kept per person under `prism3:activity-height`. The drawer is the plugin's alone (#3011, Q121 A), and its
-// iframe has no storage, so its UI entry posts each kept height to the main thread,
-// which keeps it in `figma.clientStorage` and sends it back on `ui-ready`, like the Theme choice
-// (`apps/plugin/src/ui/entry.ts`, `apps/plugin/src/main.ts`). At 380 the drawer stays a sheet and draws no handle (AD2).
-
-/** How far one Arrow Up or Arrow Down moves the handle, in CSS pixels. */
-export const HEIGHT_STEP = 24;
-/** #4859: how far the pointer moves before a press on the handle is a drag rather than a tap, in CSS pixels. */
-export const DRAG_SLOP = 4;
-/** #4859: a release this fast (CSS pixels per millisecond, over the last `FLICK_WINDOW_MS`) is a flick: the drawer goes on
- *  to the next height its way rather than back to the nearest. */
-export const SNAP_FLICK = 0.5;
-const FLICK_WINDOW_MS = 100;
-/**
- * #4859 (F): the height a drag lands on, of the three it snaps to (closed, today's open height, the tallest). `px` is the
- * height at release and `v` its speed (positive grows it, in px/ms). A flick goes to the next height in its direction from
- * where it was let go; otherwise the nearest wins, the lower on a tie. Pure.
- */
-export const snapOf = (px: number, v: number, snaps: { readonly closed: number; readonly open: number; readonly tall: number }): 'closed' | 'open' | 'tall' => {
-  // In rising order; a height no taller than the one below it (the tallest no taller than the open height) is dropped.
-  const order: (readonly ['closed' | 'open' | 'tall', number])[] = [['closed', snaps.closed]];
-  let top = snaps.closed;
-  for (const [k, h] of [['open', snaps.open], ['tall', snaps.tall]] as const) if (h > top) { order.push([k, h]); top = h; }
-  if (Math.abs(v) >= SNAP_FLICK) {
-    const next = v > 0 ? order.find(([, h]) => h > px) : [...order].reverse().find(([, h]) => h < px);
-    if (next) return next[0];
-  }
-  let best: readonly ['closed' | 'open' | 'tall', number] = ['closed', snaps.closed];
-  for (const o of order) if (Math.abs(o[1] - px) < Math.abs(best[1] - px)) best = o;
-  return best[0];
-};
-/** A kept height is a positive, finite number of pixels; anything else is no height (today's). */
-export const heightOf = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : null);
-let keptHeight: number | null = null;
-let keepHeight: ((px: number) => void) | null = null;
-const heightWatchers = new Set<() => void>();
-/** The plugin's UI entry hands over how to keep the next height, right after the first render (its kept height arrives
- *  later, through `restoreActivityHeight`). */
-export const initActivityHeight = (kept: unknown, keep: (px: number) => void): void => {
-  keptHeight = heightOf(kept);
-  keepHeight = keep;
-  for (const f of heightWatchers) f();
-};
-/** The height the main thread kept, arriving after launch. Anything that is not a height is ignored. */
-export const restoreActivityHeight = (v: unknown): void => {
-  const px = heightOf(v);
-  if (px === null || px === keptHeight) return;
-  keptHeight = px;
-  for (const f of heightWatchers) f();
-};
 
 /**
  * THE LIBRARY PUBLISH DESCRIPTION (#2858, owner decision Q479): after an Update, the text for Figma's Publish library
@@ -317,8 +239,6 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
    *  to offer, or null to offer none: no set named, or the file does not hold it. `can` says whether it may run now
    *  (nothing else running), `show` asks the host. Absent (the web), never offered. */
   readonly showSet?: { readonly def: () => string | null; readonly can: () => boolean; readonly show: (def: string) => void };
-  /** #2069 (Q116 A): open Report a problem, from the button at the foot of the open drawer. Absent, no button. */
-  readonly report?: (opener: HTMLElement) => void;
   /** #533 (Q110 A): a run the panel started has ended and nothing else runs; `line` is its short line (`noticeLine`). Read
    *  once per run, as the drawer reads one result per run. Absent (the web), nothing is told. */
   readonly ended?: (line: string) => void };
@@ -349,22 +269,30 @@ export const failedWords = (n: number): string => `${n} failed`;
 export const warningWords = (n: number): string => `${n} ${n === 1 ? 'warning' : 'warnings'}`;
 const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
+
+/** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
+ *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
+ *  History was not showing, or null. */
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly linkOn: boolean };
 export type Activity = {
-  /** The Activity button, for the top bar. */
-  readonly button: HTMLButtonElement;
-  /** The drawer, at the bottom of the frame. */
-  readonly drawer: HTMLElement;
-  /** The status line a write's start and finish are announced on, for the top bar: outside the drawer, which is not
-   *  drawn until something has run, so it is in the document before its first announcement. */
+  /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
+   *  into its History tab while that shows. */
+  readonly history: HTMLElement;
+  /** The status line a write's start and finish are announced on, for the top bar. */
   readonly live: HTMLElement;
-  /** #4888 (the owner, 2026-12-03): the user changed sections on the rail, so an open drawer closes, with its close
-   *  motion. It reopens only by hand or when a new run starts. Not when a run opened it in this same moment. */
-  readonly sectionChanged: () => void;
+  /** What the Updates button carries for History (B12). */
+  readonly state: () => HistoryState;
+  /** Call `fn` whenever `state` may have moved. */
+  readonly watch: (fn: () => void) => void;
+  /** The History tab shows (true) or not. While it shows, every result is seen. */
+  readonly shown: (on: boolean) => void;
+  /** Open row `k`'s body (the receipt's "Show in History"). */
+  readonly expand: (k: RowKey) => void;
 };
 
-/** The words the Activity button's name adds: concept v6's, with the attention count split (Q3113.3 A). */
-const statusWords = (running: number, failures: number, warnings: number, unread: boolean): string =>
-  [running && `${running} running`, failures && failedWords(failures), warnings && warningWords(warnings), !running && !failures && !warnings && unread && 'new result']
+/** The words the Updates button's name adds for History (concept v6's, Q3113.3 A's split). */
+export const historyWords = (s: HistoryState): string =>
+  [s.linkOn && 'agent link on', s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');
 
 /** The status line's words when a run finishes (Q194, #2487; DRAFT wording). A clean run is "finished"; a bad one names
@@ -436,127 +364,42 @@ type Rec = { t: Date | null; at: number; result: Result | null; history: Result[
 
 const EMPTY: OpReading = { state: 'idle', ref: null, verdict: null, summary: null, phase: null, progress: null, agent: false };
 
-/** Mount the drawer and its button. `narrow` reads the frame's width tier; `cleanups` takes the
- *  subscriptions and the pending collapse. `now` is the clock the times are read from. */
-export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narrow: () => boolean; readonly now?: () => Date;
-  /** An operation the page in view shows itself (S11.2, owner decision P1 variant 1: the Build style guides page and
-   *  the style guide): the drawer does not open by itself when it starts or fails. Its row, the bar row and the dot
-   *  still record it. */
-  readonly quiet?: (k: OpKey) => boolean;
-  /** #2176: the frame the drawer sits in, which carries the drawn height (`--p3-activity-h`) for the preview pane's
-   *  layout too, and the y, in the viewport, the drawer may grow up to: the preview header's bottom. */
-  readonly room?: { readonly frame: HTMLElement; readonly ceiling: () => number } }, cleanups: (() => void)[]): Activity => {
-  const { narrow } = opts;
+/** Mount History's rows. `cleanups` takes the subscriptions. `now` is the clock the times are read from. */
+export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?: () => Date }, cleanups: (() => void)[]): Activity => {
   const now = opts.now ?? (() => new Date());
   /** A run's time as drawn (#3471): `runTime`, read against the clock now, so a run from an earlier day shows its date. */
   const when = (t: Date | null): string => (t ? runTime(t, now()) : '');
   const { read, closeDetail } = opts.lend;
   const nameOf = opts.lend.nameOf ?? ((id: string) => id);
 
-  // ── the button, in the top bar ─────────────────────────────────────────────────────────────────
-  // A bar tile (the owner's top-bar decision, 2026-10-05): the glyph and its status dot over "Activity", the glyph
-  // alone when narrow. The name, and the tooltip, are "Activity" plus the agent link and the status words.
-  const { btn: button, mark, tip } = tile('activity-open', 'Activity');
-  button.classList.add('p3-activity-btn');
-  button.setAttribute('aria-controls', 'p3-activity');
-  const dot = h('span', 'p3-dot p3-status-dot');
-  dot.setAttribute('aria-hidden', 'true');
-  mark.append(glyph('pulse'), dot);
-
-  // ── the drawer ─────────────────────────────────────────────────────────────────────────────────
-  // A named region only while open (#2487 Q197: one main landmark; the named regions are Inspect and Activity, open). The
-  // closed bar row is a control, not a region: since #3113 the plugin draws it from launch, on every page.
-  const drawer = hook(h('div', 'p3-drawer'), 'activity-drawer');
-  drawer.id = 'p3-activity';
-  // #3217: the close's exit has ended (or was cut short by a width change or an open), so the mark goes with it.
-  const exitDone = (e: AnimationEvent): void => {
-    if (e.target === drawer && (e.animationName === 'p3-drawer-down' || e.animationName === 'p3-strip-down')) delete drawer.dataset.closing;
-  };
-  drawer.addEventListener('animationend', exitDone);
-  drawer.addEventListener('animationcancel', exitDone);
-  // The bar row is one button, as v6's is: the newest operation, its time, the counts, and the chevron.
-  const toggle = hook(h('button', 'p3-drawer-bar'), 'activity-toggle');
-  toggle.type = 'button';
-  toggle.setAttribute('aria-controls', 'p3-activity-body');
-  // #4879 (the owner's Q1, 2026-12-03): the caret is drawn as a ghost icon button, with its own hover and press, while the
-  // whole row stays the one toggle and draws no hover of its own (as #4889 B). It is the row's mark, not a second control:
-  // a button inside a button is not allowed, and a second focusable would be a second tab stop that does what the row
-  // does, so the keyboard reaches the toggle once, at the row, which carries the name, `aria-expanded` and the ring.
-  const chevron = hook(h('span', 'p3-drawer-caret'), 'activity-caret');
-  chevron.setAttribute('aria-hidden', 'true');
-  chevron.append(glyph('chev'));
-  const body = hook(h('div', 'p3-drawer-body'), 'activity-body');
+  // ── History's rows ─────────────────────────────────────────────────────────────────────────────
+  // One node for the session, kept in the document (hidden while the tab is not shown), so the rows' open bodies, their
+  // focus and their entrance marks outlive a repaint of the drawer.
+  const body = hook(h('div', 'p3-drawer-body p3-upd-history'), 'activity-drawer');
   body.id = 'p3-activity-body';
-  // v6's "Close Activity", which only the full-pane sheet at 380 shows: since Q3113.8 A a 24 × 24 icon in its header row,
-  // named by its words.
-  const close = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-drawer-close'), 'activity-close');
-  close.type = 'button';
-  close.setAttribute('aria-label', 'Close Activity');
-  close.title = 'Close Activity';
-  close.append(glyph('x'));
   const rows = h('div', 'p3-ops');
-  // Q3113.8 A: the 380 sheet's header row: a close icon, "Activity", the counts and the agent dot. Only the full-pane
-  // sheet draws it (the stylesheet hides it wider), and there the bar row gives way to it.
-  const sheetHead = hook(h('div', 'p3-drawer-head'), 'activity-sheet-head');
-  const sheetCounts = h('span', 'p3-drawer-counts');
-  // Shown while nothing has run: concept v6's line. Plugin only: the studio mounts no drawer (#3011, Q121 A).
+  // Shown while nothing has run: concept v6's line.
   const note = hook(h('p', 'p3-note p3-drawer-note', 'Each Update file run, and the steps it takes, appear here.'), 'activity-note');
-  // The agent link's full status line (#2213, AS1 A): the open drawer's first line, above the runs, while the plugin
-  // reports one.
+  // The agent link's full status line (#2213, AS1 A): History's first line, above the runs, while the plugin reports one.
   const linkDetail = hook(h('p', 'p3-note p3-drawer-note p3-drawer-linkline'), 'activity-agent-detail');
   const linkDot = h('span', 'p3-dot p3-drawer-link-dot');
   linkDot.setAttribute('aria-hidden', 'true');
   const linkText = h('span', 'p3-drawer-link-line');
   linkDetail.append(glyph('agent'), linkDot, linkText);
-  sheetHead.append(close, h('b', 'p3-drawer-title', 'Activity'), h('span', 'p3-spacer'), sheetCounts);
-  body.append(sheetHead, linkDetail, rows, note);
-  // #2069 (Q116 A): Report a problem, the drawer's last line, where the session's results are. DRAFT placement and words.
-  // The owner (2026-11-17): less prominent. A ghost icon button at the line's end (the drawer's bottom corner), not a
-  // full-width button: the glyph the web rail draws for it (#3524), named and titled by its words, as Close Activity is.
-  if (opts.lend.report) {
-    const report = opts.lend.report;
-    const rep = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-drawer-report'), 'activity-report');
-    rep.type = 'button';
-    rep.setAttribute('aria-label', REPORT_COPY.open);
-    rep.title = REPORT_COPY.open;
-    rep.append(glyph('report'));
-    rep.onclick = () => report(rep);
-    body.append(rep);
-  }
-  drawer.append(toggle, body);
-  // A write's control says it is busy while the write runs, panel or agent, and a polite status line says
-  // so once, when it starts (owner decision #4 on #1956, the engine Button's `isPending` aria note), and again when it
-  // finishes (Q194, #2487: `finishLine`). One
-  // line for every write, here, because the drawer is what hears an agent's run start. The words are the
-  // row's: its title and its phase line.
+  body.append(linkDetail, rows, note);
+  // A write's start and finish, once each, politely (owner decision #4 on #1956; Q194, #2487: `finishLine`). One line for
+  // every write, because History is what hears an agent's run start. The words are the row's: its title and its phase.
   const live = hook(h('p', 'p3-sr p3-live'), 'activity-status');
   live.setAttribute('role', 'status');
 
-  // ── the handle (#2176, AD1–AD3; #4859 F): drag the drawer, at the wide tier ──────────────────────────
-  // A window splitter (the WAI-ARIA pattern): named "Resize Activity" (AD3), its value the drawer's height in pixels, from
-  // today's open height to the room under the preview header. #4859: drawn open or closed, so a drag can open the drawer
-  // too; focusable, and in the accessibility tree, only while open (closed, the bar row is the toggle). The stylesheet
-  // drops it at the narrow tier (AD2). Its one mark is the pill inside it.
-  const grip = hook(h('div', 'p3-drawer-grip'), 'activity-grip');
-  grip.setAttribute('role', 'separator');
-  grip.setAttribute('aria-orientation', 'horizontal');
-  grip.setAttribute('aria-label', 'Resize Activity');
-  grip.setAttribute('aria-controls', 'p3-activity');
-  grip.tabIndex = 0;
-  const pill = h('span', 'p3-drawer-pill');
-  pill.setAttribute('aria-hidden', 'true');
-  grip.append(pill);
-  drawer.prepend(grip);
-
   // ── state ──────────────────────────────────────────────────────────────────────────────────────
-  let open = false;     // the body shows
-  let auto = false;     // it opened by itself, so it may collapse by itself
-  let unread = false;   // a result landed while it was closed
-  let dotShown = false; // #3150: the last bar row drew the unread dot
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  /** #4888: a run opened the drawer by itself in the task now running (a start, or a failure or a warning landing), so a
-   *  section change in that same moment leaves it open. Cleared once the task is done. */
-  let ranOpen = false;
+  /** #4992 S4: the History tab shows; a result landing while it does is seen. */
+  let showing = false;
+  /** #4992 S4 (B12): each row's newest result that landed while History was not showing; a newer result on the row
+   *  replaces its older one, which is history by then. */
+  const unseenBy = new Map<RowKey, Kind>();
+  const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
+  const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
   let liveRunning = false;
@@ -576,90 +419,17 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   };
   /** The run's step that is out now, if any. */
   const runningStep = runningStepOf;
-  /** A row as the bar row and the ranking read it: running, or its phase while it runs. */
+  /** A row as the ranking reads it: running or not. */
   const runningOf = (k: RowKey): boolean => (k === 'update' ? !!last.update && !last.update.done : last.ops[k].state === 'running');
-  const phaseOf = (k: RowKey): string | null => phaseReading(last, k);
   /** The rendered rows, keyed, so a repaint keeps the header that holds focus. */
   const rowEls = new Map<RowKey, { root: HTMLElement; head: HTMLButtonElement; mark: HTMLElement; tag: HTMLElement; words: HTMLElement; when: HTMLElement; body: HTMLElement; progress: HTMLElement | null }>();
   /** The earlier result each drawn history entry shows, so an open one is found again by its result (#3113 review). */
   const entryOf = new WeakMap<HTMLDetailsElement, Result>();
+  /** #4992 S4: the writes out now that are not Update file's run (that run's own step is counted by its button). */
+  const runningNow = (r: ActivityReading): number => (Object.keys(r.ops) as OpKey[]).filter((k) => r.ops[k].state === 'running' && !owned(r, k)).length;
+  const worse = (a: Kind | null, b: Kind): Kind => (a === 'bad' || b === 'bad' ? 'bad' : a === 'warn' || b === 'warn' ? 'warn' : 'ok');
+  const tell = (): void => { for (const f of watchers) f(); };
 
-  /** How many run, and how many results are bad (`failed`), split into failures and warnings (Q3113.3 A). */
-  /** #3326 PR 2: an operation's state that is Update file's run counts once, as the run's (Q3326.4 A). A note counts
-   *  nothing (Q3326.7 A): only the run's kind does. */
-  const counts = (r: ActivityReading): { running: number; failed: number; failures: number; warnings: number } => {
-    const ops = (Object.keys(r.ops) as OpKey[]).filter((k) => !owned(r, k)).map((k) => r.ops[k]);
-    const bad = ops.filter((o) => o.state === 'bad');
-    let failures = bad.filter((o) => kindOf(false, o.verdict, o.failed) === 'bad').length;
-    let warnings = bad.length - failures;
-    let running = ops.filter((o) => o.state === 'running').length;
-    const u = r.update;
-    if (u && !u.done) running += 1;
-    else if (u?.kind === 'bad') failures += 1;
-    else if (u?.kind === 'warn') warnings += 1;
-    return { running, failed: failures + warnings, failures, warnings };
-  };
-  /** The split counts as drawn (Q3113.3 A): "1 failed" in the error ink after the error glyph, "1 warning" in the text ink
-   *  after the warning glyph, and "n running" only while more than one runs (the lead row says a lone run). */
-  const countEls = (): HTMLElement[] => {
-    const { running, failures, warnings } = counts(last);
-    const one = (kind: 'bad' | 'warn' | 'run', words: string): HTMLElement => {
-      const c = hook(h('span', 'p3-drawer-count'), 'activity-count');
-      c.dataset.kind = kind;
-      if (kind !== 'run') c.append(glyph(KIND_GLYPH[kind]));
-      c.append(words);
-      return c;
-    };
-    return [failures && one('bad', failedWords(failures)), warnings && one('warn', warningWords(warnings)), running > 1 && one('run', `${running} running`)]
-      .filter((x): x is HTMLElement => !!x);
-  };
-  const clear = (): void => { if (timer !== null) clearTimeout(timer); timer = null; };
-  const collapse = (): void => { open = false; auto = false; };
-
-  // ── the height (#2176) ─────────────────────────────────────────────────────────────────────────
-  /** Whether the handle can size the drawer now: open, wide, and in the document. */
-  const sizable = (): boolean => open && !narrow() && drawer.isConnected;
-  /** #4859: a press on the handle, from its pointerdown. `moved` once it went past `DRAG_SLOP` and became a drag; then the
-   *  range it was measured with as it started (once per drag, never per move), the closed height, the height it started
-   *  from, the height drawn now, and the recent heights for a flick. */
-  type Drag = { readonly id: number; readonly y: number; moved: boolean; closed: number; from: number; px: number; r: { min: number; max: number };
-    trail: { t: number; px: number }[] };
-  let drag: Drag | null = null;
-  /** The drawer's range now: today's open height (the drawer as it draws with no height set), up to the room under the
-   *  ceiling the frame lends. Never less than the first. */
-  const range = (): { min: number; max: number } => {
-    const was = drawer.dataset.sized;
-    drawer.dataset.sized = 'false';
-    const box = drawer.getBoundingClientRect();
-    if (was !== undefined) drawer.dataset.sized = was;
-    const min = Math.ceil(box.height);
-    const max = opts.room ? Math.floor(box.bottom - opts.room.ceiling()) : min;
-    return { min, max: Math.max(min, max) };
-  };
-  const within = (px: number, r: { min: number; max: number }): number => Math.min(r.max, Math.max(r.min, Math.round(px)));
-  /** Draw the kept height, clamped to the range, and say it on the handle. With no kept height the drawer draws as it
-   *  always has. Closed or narrow, no height is drawn. */
-  const sizeDrawer = (): void => {
-    // A drag draws its own height until it lets go (#4859).
-    if (drag?.moved) return;
-    if (!sizable()) {
-      drawer.dataset.sized = 'false';
-      opts.room?.frame.style.removeProperty('--p3-activity-h');
-      return;
-    }
-    const r = range();
-    const px = keptHeight === null ? r.min : within(keptHeight, r);
-    if (keptHeight !== null) opts.room?.frame.style.setProperty('--p3-activity-h', `${px}px`);
-    drawer.dataset.sized = String(keptHeight !== null && !!opts.room);
-    grip.setAttribute('aria-valuemin', String(r.min));
-    grip.setAttribute('aria-valuemax', String(r.max));
-    grip.setAttribute('aria-valuenow', String(px));
-  };
-  /** The height drawn now, as the handle reads it. */
-  const drawnHeight = (r: { min: number; max: number }): number => (keptHeight === null ? r.min : within(keptHeight, r));
-  /** Keep the height the person chose, through the host's store. */
-  const keepNow = (): void => { if (keptHeight !== null) keepHeight?.(keptHeight); };
-  const resize = (px: number, r: { min: number; max: number }): void => { keptHeight = within(px, r); sizeDrawer(); };
 
   // ── painting ───────────────────────────────────────────────────────────────────────────────────
   /** The running operation's phase line and progress bar (v6 `progressHtml`). */
@@ -928,105 +698,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     el.body.replaceChildren(...parts);
   };
 
-  /** The operation the bar row leads with: one running, else the newest result (v6). */
-  const leadOf = (): RowKey | null => {
-    const keys = [...recs.keys()];
-    const run = keys.find((k) => runningOf(k));
-    if (run) return run;
-    return keys.reduce<RowKey | null>((a, k) => (a === null || recs.get(k)!.at >= recs.get(a)!.at ? k : a), null);
-  };
-
-  /** The agent link's status as drawn (Q3113.7 A): the link's glyph, a dot and its one word, the word hidden at 380 by the
-   *  stylesheet. Its tooltip, and the rest of its accessible name, are the link's full line. */
-  const linkEl = (): HTMLElement | null => {
-    if (!agentLinkStatus.short) return null;
-    const ln = hook(h('span', 'p3-drawer-link'), 'activity-agent-link');
-    ln.dataset.error = String(agentLinkStatus.error);
-    const dot = h('span', 'p3-dot p3-drawer-link-dot');
-    dot.setAttribute('aria-hidden', 'true');
-    ln.append(glyph('agent'), dot, hook(h('span', 'p3-drawer-link-word', agentLinkStatus.short), 'activity-agent-word'));
-    if (agentLinkStatus.full) { ln.title = agentLinkStatus.full; ln.append(h('span', 'p3-sr', agentLinkStatus.full)); }
-    return ln;
-  };
-
-  const paintBar = (): void => {
-    const lead = leadOf();
-    // The row's text runs (the summary, its time, the counts and the agent status) share one baseline: they sit in a
-    // baseline-aligned run of their own (#2213, the owner's review), centered in the row with the mark and the caret,
-    // because centering texts of two sizes one by one sets their baselines apart.
-    const lead0: Node[] = [];
-    const parts: Node[] = [];
-    if (lead) {
-      const o = liveOf(lead);
-      const rec = recs.get(lead)!;
-      const run = runningOf(lead);
-      const kind: Kind | 'run' = run ? 'run' : rec.result ? kindOfResult(rec.result) : 'ok';
-      lead0.push(markOf(kind));
-      const text = h('span', 'p3-drawer-last');
-      const words = hook(h('span', 'p3-drawer-verdict', run ? phaseOf(lead) ?? 'Running' : verdictWords(rec.result?.verdict ?? null)), 'activity-verdict');
-      words.dataset.state = kind;
-      text.append(h('b', undefined, ROW_TITLE[lead]), ' ', words);
-      parts.push(text, h('span', 'p3-op-when', when(rec.t)));
-      // #4859 (option C): how long Update file's run took, after its time, now that the strip draws no result line. Read
-      // as "took 0:42"; the word is for assistive technology only (DRAFT).
-      const took = !run ? rec.result?.took ?? null : null;
-      if (took) {
-        const el = hook(h('span', 'p3-op-took'), 'activity-took');
-        el.append(h('span', 'p3-sr', 'took '), took);
-        parts.push(el);
-      }
-      // At 380, the closed strip carries the running style guide's progress (the S11.2 mockup, variant 1).
-      if (run && lead === 'styleguide' && o.strip && narrow() && !open) {
-        const bar = hook(h('progress', 'p3-op-prog p3-strip-prog'), 'activity-strip-progress') as HTMLProgressElement;
-        bar.max = o.strip.total;
-        bar.value = o.strip.done;
-        bar.setAttribute('aria-hidden', 'true');
-        parts.push(bar);
-      }
-    } else {
-      lead0.push(glyph('pulse'));
-      parts.push(h('span', 'p3-drawer-last', 'Activity'));
-    }
-    // Q3113.9 A: a dot on the bar row marks a result nobody has opened, now that no Activity tile carries it.
-    if (unread) {
-      // #3150: the dot pops in the frame it first appears (Pop); a repaint while it stays draws it still.
-      if (!dotShown) armEnter('activity-unread');
-      const u = enterMark(hook(h('span', 'p3-dot p3-status-dot'), 'activity-unread'), 'activity-unread');
-      u.dataset.state = 'unread';
-      u.setAttribute('aria-hidden', 'true');
-      lead0.push(u);
-      parts.push(h('span', 'p3-sr', 'New result'));
-    }
-    // #3207: the paint that drops the dot (opening the drawer reads it) keeps the drawn one in its place through its exit;
-    // a repaint during that exit keeps it there too. Unhooked and inert once it leaves, it is no longer the unread mark.
-    const prevDot = toggle.querySelector<HTMLElement>(':scope > .p3-status-dot[data-state="unread"]:not(.p3-op-mark)');
-    const goingDot = !unread && prevDot && (dotShown || prevDot.dataset.leaving === 'true') ? prevDot : null;
-    dotShown = unread;
-    parts.push(h('span', 'p3-spacer'));
-    parts.push(...countEls());
-    // The agent link's status (#2213, AS1 A; Q3113.7 A), last before the caret.
-    const ln = linkEl();
-    if (ln) parts.push(ln);
-    const runs = h('span', 'p3-drawer-text');
-    runs.append(...parts);
-    // #3150: the chevron is one node for the drawer's life, never redrawn, so it turns as the drawer opens and closes (the
-    // chrome's motion); what is around it is drawn afresh.
-    for (const n of [...toggle.childNodes]) if (n !== chevron && n !== goingDot) n.remove();
-    if (!chevron.isConnected) toggle.append(chevron);
-    if (goingDot) {
-      // Kept in place (a moved node would restart its style, and its exit with it): the mark before it, the rest after.
-      goingDot.before(...lead0);
-      chevron.before(runs);
-      delete goingDot.dataset.p3;
-      leave(goingDot);
-    } else chevron.before(...lead0, runs);
-    // No hidden "Expand / Collapse Activity" after the chevron (#4226): the button's name is its visible "Activity", and
-    // `aria-expanded` says whether it is open.
-    // The sheet's header row carries the same counts and the agent dot (Q3113.8 A).
-    const sheetLink = linkEl();
-    sheetCounts.replaceChildren(...countEls(), ...(sheetLink ? [sheetLink] : []));
-  };
-
   /** Q3113.2 A: attention first (failures, then warnings), then what runs, then the rest, each in the order it first ran. */
   const rank = (k: RowKey): number => {
     if (runningOf(k)) return 2;
@@ -1036,39 +707,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   };
 
   const paint = (): void => {
-    const { running, failed, failures, warnings } = counts(last);
-    // #3217: the exit plays on a real close only. Marked here, in the paint that turns an open drawer closed, and
-    // cleared when the exit ends (`exitDone`), so a drawer drawn closed at boot, or one the width changes under, never sinks.
-    if (open) delete drawer.dataset.closing;
-    else if (drawer.dataset.open === 'true' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) drawer.dataset.closing = 'true';
-    drawer.dataset.open = String(open);
-    if (open) { drawer.setAttribute('role', 'region'); drawer.setAttribute('aria-label', 'Activity'); }
-    else { drawer.removeAttribute('role'); drawer.removeAttribute('aria-label'); }
-    // Q3113.9 A: the plugin draws the bar row from launch (the studio mounts no drawer, #3011). At 380 the strip waits for
-    // the first run, so a short window keeps #2105's room for the levers under an error line (Q3113.15).
-    drawer.dataset.ever = String(!narrow() || recs.size > 0);
-    // #4859 (F): the handle is drawn closed too, for a drag that opens the drawer; only the open one takes focus.
-    grip.hidden = false;
-    grip.tabIndex = open ? 0 : -1;
-    if (open) grip.removeAttribute('aria-hidden'); else grip.setAttribute('aria-hidden', 'true');
-    // #2176: sized once this paint is done, so today's open height is measured with its rows in place.
-    queueMicrotask(sizeDrawer);
-    body.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    button.setAttribute('aria-expanded', String(open));
-    const kind = running ? 'run' : failed ? 'bad' : unread ? 'unread' : 'none';
-    // The tile's dot (the owner's D-RED A, 2026-10-05): red only for a failure; a warning draws green like the rest.
-    dot.dataset.state = kind === 'bad' && !failures ? 'warn' : kind;
-    drawer.dataset.state = kind;
-    const name = ['Activity', agentLinkOn && 'agent link on', statusWords(running, failures, warnings, unread)].filter(Boolean).join(', ');
-    button.setAttribute('aria-label', name);
-    // Only when it differs (#2487 A9): a same-value write replaces the text node, and the bar re-measures.
-    if (tip.textContent !== name) tip.textContent = name;
     const had = document.activeElement;
     /** The row that holds focus, if one does, so a repaint that rebuilds its body (a next step that started a run) puts
      *  focus back on the row's header rather than on BODY. */
     const focusRow = [...rowEls.values()].find((r) => had instanceof Node && r.root.contains(had)) ?? null;
-    paintBar();
     for (const [k, rec] of recs) paintRow(k, rec, liveOf(k));
     const keys = [...recs.keys()];
     const order = keys.map((k, i) => [k, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([k]) => rowEls.get(k)!.root);
@@ -1080,28 +722,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     // A next step that started its run is gone with the body it sat in: focus goes to its row's header.
     if (focusRow && had instanceof HTMLElement && !had.isConnected && focusRow.root.isConnected) focusRow.head.focus({ preventScroll: true });
     note.hidden = recs.size > 0;
-    // The agent link's full line heads the open drawer (Q3113.7 A), after the link's glyph and dot.
+    // The agent link's full line heads History (Q3113.7 A), after the link's glyph and dot.
     if (linkText.textContent !== (agentLinkStatus.full ?? '')) linkText.textContent = agentLinkStatus.full ?? '';
     linkDetail.dataset.error = String(agentLinkStatus.error);
     linkDetail.hidden = !agentLinkStatus.full;
   };
 
-  /** The collapse that comes due `COLLAPSE_MS` after a success. */
-  const tick = (): void => {
-    timer = null;
-    if (!open || !auto) return;
-    if (drawer.matches(':hover') || drawer.contains(document.activeElement)) { timer = setTimeout(tick, COLLAPSE_RECHECK_MS); return; }
-    if (counts(last).running) return;   // another write started; its own result decides
-    collapse();
-    paint();
-  };
-
-  const show = (yes: boolean, byHand: boolean): void => {
-    clear();
-    if (yes) { open = true; unread = false; if (byHand) auto = false; }
-    else collapse();
-    paint();
-  };
 
   /** What happened last, in order (`Rec.at`). */
   let stamp = 0;
@@ -1124,13 +750,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
   /** Compare the host's reading with the last one, and act on what moved (F2). */
   const onHost = (): void => {
     const cur = read();
-    let started = false, settledOk = false, settledBad = false, landedOk = false, ended = false;
+    /** #4992 S4: each row's result that landed in this reading, Update file's run aside (its receipt is the drawer's). */
+    const landed = new Map<RowKey, Kind>();
     /** What this reading says on the status line when a run finishes (Q194), in the order the runs are read. */
     const said: string[] = [];
-    // A quiet operation (S11.2) is recorded like any other, but opens nothing by itself.
-    const loud = (k: OpKey): boolean => !opts.quiet?.(k);
-    /** Quiet operations whose result landed in this reading: the verdict's own request to show it is not by hand. */
-    const quietlySettled = new Set<OpKey>();
     // #3326 PR 2: the verdicts Update file's steps ended on are the run's, from now on.
     for (const st of cur.update?.steps ?? []) if (st.ref !== null && st.ref !== undefined) runRefs.add(st.ref);
     for (const k of Object.keys(cur.ops) as OpKey[]) {
@@ -1147,7 +770,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
           rec.t = now();
       rec.at = ++stamp;
           expanded.add(k);
-          if (loud(k)) started = true;
           live.textContent = `${OP_TITLE[k]}, ${n.phase ?? 'Running'}`;
           liveRunning = true;
         }
@@ -1163,13 +785,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
           rec.result = back && n.state !== 'idle' ? back : null;
           if (rec.result) rec.history = rec.history.filter((_, i) => i !== at);
           if (!rec.result && !rec.history.length) { recs.delete(k); rowEls.delete(k); expanded.delete(k); }
-          ended = true;
           continue;
         }
         rec.result = resultOf(n, rec.t ?? now());
-        // A clean result collapses its row (#483, owner decision #1 on #1956); a bad one opens it. A quiet one's
-        // result marks the drawer unread, never opens it (S11.2).
-        if (n.state === 'bad') { expanded.add(k); if (loud(k)) settledBad = true; else { quietlySettled.add(k); if (!open) unread = true; } } else { settledOk = true; expanded.delete(k); }
+        // A clean result collapses its row (#483, owner decision #1 on #1956); a bad one opens it.
+        if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
+        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         said.push(finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, kind: n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
@@ -1181,7 +802,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       rec.t = now();
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
-      if (n.state === 'bad') { settledBad = true; expanded.add(k); } else { landedOk = true; expanded.delete(k); }
+      if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
+      landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
     // the row opens on the run) and settles when the run is done, as an operation's run does: a clean run collapses its row,
@@ -1196,7 +818,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       rec.at = ++stamp;
         expanded.add('update');
         if (!u.done) {
-          started = true;
           live.textContent = `${ROW_TITLE.update}, ${runningStep(cur)?.title ?? 'Running'}`;
           liveRunning = true;
         }
@@ -1205,7 +826,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
         rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null };
-        if (kind !== 'ok') { expanded.add('update'); settledBad = true; } else { settledOk = true; expanded.delete('update'); }
+        if (kind !== 'ok') expanded.add('update'); else expanded.delete('update');
         const firstBad = u.steps.find((st) => st.state === 'bad' || st.state === 'warn');
         // #4219: the step's own lines first, so a failure is announced with the host's reason, not the step's headline.
         said.push(finishLine('update', { state: kind === 'ok' ? 'ok' : 'bad', verdict: u.verdict, summary: null, lines: firstBad ? [...firstBad.lines, firstBad.words] : null, causes }, kind));
@@ -1226,10 +847,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       live.textContent = refusedLine(r);
       liveRunning = true;
     }
-    // A result a page asked to show (its verdict pill clicked, or a bad verdict) opens the drawer on it.
-    const reveal = cur.detail !== null && cur.detail !== last.detail && !quietlySettled.has(cur.detail) ? cur.detail : null;
+    // A result a page asked to show (a bad verdict landing) opens its row; History opens nothing by itself (#4992 S4).
+    const reveal = cur.detail !== null && cur.detail !== last.detail ? cur.detail : null;
+    if (reveal && recs.has(reveal)) expanded.add(reveal);
+    const ran = runningNow(last);
     last = cur;
-    const stillRunning = counts(cur).running > 0;
+    const stillRunning = runningNow(cur) > 0 || (!!cur.update && !cur.update.done);
     // #533 (Q110 A): one notice once nothing runs, the worst of what ended since the last one (`worstEnd`).
     const worst = stillRunning ? null : worstEnd(pendingEnds);
     if (worst) { pendingEnds.length = 0; opts.lend.ended?.(noticeLine(worst.k, worst.kind)); }
@@ -1240,33 +863,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
     // even when its words are the same.
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
-    const wasOpen = open;
-    if (settledBad) {
-      // A failure or a warning stays open until it is closed, and at 380 it opens the sheet.
-      open = true; auto = false; unread = false; clear();
-    } else if (started) {
-      clear();
-      // At 380 the strip shows the run instead (F2); the sheet opens only for a failure or a warning.
-      if (!open && !narrow()) { open = true; auto = true; unread = false; }
-    }
-    if (!wasOpen && open && !ranOpen) { ranOpen = true; queueMicrotask(() => { ranOpen = false; }); }
-    if (!settledBad && (settledOk || landedOk)) {
-      if (!open) unread = true;
-      else if (auto && !stillRunning && settledOk) { clear(); timer = setTimeout(tick, COLLAPSE_MS); }
-    }
-    if (!settledBad && !started && ended && open && auto && !stillRunning) { clear(); timer = setTimeout(tick, COLLAPSE_MS); }
-    if (reveal && recs.has(reveal)) {
-      // Opened for reading, by hand: it does not collapse.
-      expanded.add(reveal);
-      if (!open) { open = true; auto = false; unread = false; clear(); }
-    }
-    const had = document.activeElement;
+    // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
+    const was = unseenNow();
+    if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
     paint();
-    // At 380 the open sheet hides the panes, and with them a focused lever, which would leave focus on BODY
-    // (#2487 A8). Focus moves to the sheet's Close, the first thing in its header row (Q3113.8 A).
-    if (open && narrow() && had instanceof HTMLElement && had !== document.body && !drawer.contains(had) && !had.getClientRects().length) {
-      close.focus({ preventScroll: true });
-    }
+    if (unseenNow() !== was || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -1284,110 +885,22 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly narr
       el.progress.replaceWith(next);
       el.progress = next;
     }
-    paintBar();
   };
 
-  // The handle (#2176; #4859 F): a drag follows the pointer from the closed drawer up to the tallest, and snaps when it lets
-  // go (`snapOf`); a tap toggles the drawer. Arrow Up and Arrow Down step it, Home and End go to the least and the most
-  // (the window splitter pattern), each kept as it lands.
-  /** The height a drag draws now, written straight to the frame's variable: no `range()`, so no layout forced per move. */
-  const dragTo = (d: Drag, px: number): void => {
-    d.px = Math.round(Math.min(d.r.max, Math.max(d.closed, px)));
-    opts.room?.frame.style.setProperty('--p3-activity-h', `${d.px}px`);
-    grip.setAttribute('aria-valuenow', String(d.px));
-  };
-  /** The press became a drag: measure once (the closed height, the range), opening a closed drawer at its closed height. */
-  const startDrag = (d: Drag): void => {
-    const box = drawer.getBoundingClientRect();
-    d.closed = Math.ceil(box.height - (open ? body.getBoundingClientRect().height : 0));
-    d.from = open ? Math.round(box.height) : d.closed;
-    // Opened by the drag: its open animation is finished at once (no new motion rule, #3150), so the drawer follows the
-    // pointer from its closed height and the range is measured untranslated.
-    if (!open) { show(true, true); for (const a of drawer.getAnimations()) a.finish(); }
-    d.r = range();
-    d.moved = true;
-    drawer.dataset.sized = 'true';
-    dragTo(d, d.from);
-  };
-  grip.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || narrow() || !drawer.isConnected || !opts.room) return;
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, y: e.clientY, moved: false, closed: 0, from: 0, px: 0, r: { min: 0, max: 0 }, trail: [] };
-  });
-  grip.addEventListener('pointermove', (e) => {
-    const d = drag;
-    if (d?.id !== e.pointerId) return;
-    const dy = d.y - e.clientY;
-    if (!d.moved) { if (Math.abs(dy) < DRAG_SLOP) return; startDrag(d); }
-    dragTo(d, d.from + dy);
-    const t = e.timeStamp;
-    d.trail = [...d.trail.filter((x) => t - x.t <= FLICK_WINDOW_MS), { t, px: d.px }];
-  });
-  const letGo = (e: PointerEvent): void => {
-    const d = drag;
-    if (d?.id !== e.pointerId) return;
-    drag = null;
-    if (!d.moved) { if (e.type === 'pointerup') show(!open, true); return; }
-    const first = d.trail[0], last = d.trail[d.trail.length - 1];
-    const v = first && last && last.t > first.t && e.timeStamp - last.t <= FLICK_WINDOW_MS ? (last.px - first.px) / (last.t - first.t) : 0;
-    const to = e.type === 'pointerup' ? snapOf(d.px, v, { closed: d.closed, open: d.r.min, tall: d.r.max }) : d.px <= d.closed ? 'closed' : 'open';
-    if (to === 'closed') { show(false, true); return; }
-    keptHeight = to === 'tall' ? d.r.max : d.r.min;
-    sizeDrawer();
-    keepNow();
-  };
-  grip.addEventListener('pointerup', letGo);
-  grip.addEventListener('pointercancel', letGo);
-  grip.addEventListener('keydown', (e) => {
-    if (!sizable() || e.altKey || e.ctrlKey || e.metaKey) return;
-    const r = range();
-    const now = drawnHeight(r);
-    const to = e.key === 'ArrowUp' ? now + HEIGHT_STEP : e.key === 'ArrowDown' ? now - HEIGHT_STEP : e.key === 'Home' ? r.min : e.key === 'End' ? r.max : null;
-    if (to === null) return;
-    e.preventDefault();
-    resize(to, r);
-    keepNow();
-  });
-  // The room changes with the window, and a kept height can arrive from the plugin's main thread after launch.
-  const onWindow = (): void => sizeDrawer();
-  window.addEventListener('resize', onWindow);
-  heightWatchers.add(sizeDrawer);
-  // A page change can move the frame between its layouts, and so the ceiling: sized again once the frame has drawn it.
-  cleanups.push(subscribe('page', () => queueMicrotask(sizeDrawer)));
-  cleanups.push(() => { window.removeEventListener('resize', onWindow); heightWatchers.delete(sizeDrawer); });
-
-  button.onclick = () => show(!open, true);
-  toggle.onclick = () => show(!open, true);
-  // Focus back on the bar's Activity button; on the plugin's rail shell (#2909), which draws no Activity tile (the drawer is
-  // Activity, Q2909.15 A), on the drawer's own row, so a closed sheet never leaves focus on BODY.
-  const focusBack = (): void => (button.isConnected ? button : toggle).focus();
-  close.onclick = () => { show(false, true); focusBack(); };
-  // The full-pane sheet at 380 closes on Escape, as its Close does, focus back on the bar's Activity button (#2487 A8).
-  drawer.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !open || !narrow()) return;
-    e.preventDefault();
-    e.stopPropagation();
-    show(false, true);
-    focusBack();
-  });
-  // #4888: a section change on the rail closes an open drawer, as its toggle does (the close motion, none under reduced
-  // motion). Focus inside the drawer would be left on a hidden node, so it moves to the drawer's own row, which stays drawn.
-  const sectionChanged = (): void => {
-    if (!open || ranOpen) return;
-    const had = document.activeElement;
-    show(false, true);
-    if (had instanceof HTMLElement && had !== toggle && drawer.contains(had)) toggle.focus({ preventScroll: true });
-  };
-  cleanups.push(subscribe('host', onHost), subscribe('host:detail', onHost), subscribe('host:progress', onProgress), clear);
+  cleanups.push(subscribe('host', onHost), subscribe('host:detail', onHost), subscribe('host:progress', onProgress));
   linkWatchers.add(paint);
-  // #2909: the agent status's words follow the width tier, which the frame sets on itself.
-  if (opts.room) {
-    const tierWatch = new MutationObserver(() => paint());
-    tierWatch.observe(opts.room.frame, { attributes: true, attributeFilter: ['data-w'] });
-    cleanups.push(() => tierWatch.disconnect());
-  }
   cleanups.push(() => linkWatchers.delete(paint));
+  // The Updates button's name says "agent link on" (2026-10-05, kept 2026-12-07): it reads `state()` when told.
+  linkOnWatchers.add(tell);
+  cleanups.push(() => linkOnWatchers.delete(tell));
   paint();
-  return { button, drawer, live, sectionChanged };
+  return {
+    history: body, live,
+    state: () => ({ running: runningNow(last), unseen: unseenNow(), linkOn: agentLinkOn }),
+    watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
+    // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
+    // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
+    shown: (on) => { if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter; showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); } },
+    expand: (k) => { if (!recs.has(k) || expanded.has(k)) return; expanded.add(k); paint(); },
+  };
 };

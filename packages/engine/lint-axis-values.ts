@@ -438,13 +438,13 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'name',
     values: [
+      // The role names (#5123, owner decision of 2026-12-07), typed from the research comment's table.
       'arrow-down', 'arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up',
-      'arrow-up-left', 'arrow-up-right', 'check', 'check-circle', 'check-circle-filled',
-      'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'close', 'close-filled',
-      'error-circle', 'error-circle-filled', 'external-link-filled', 'eye', 'eye-filled', 'eye-off',
-      'eye-off-filled', 'FPO-default-icon', 'home', 'image', 'info-circle', 'info-circle-filled', 'link', 'menu', 'minus', 'minus-filled',
-      'more-horizontal-filled', 'more-vertical-filled', 'organization', 'pause-circle', 'person', 'play-circle', 'plus', 'plus-circle', 'plus-circle-filled',
-      'plus-filled', 'resize-grip', 'search', 'slash', 'warning-triangle', 'warning-triangle-filled',
+      'arrow-up-left', 'arrow-up-right', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up',
+      'clear', 'close', 'external-link', 'hide', 'home', 'image', 'link', 'menu', 'minus', 'more-horizontal',
+      'more-vertical', 'organization', 'pause', 'person', 'placeholder', 'play', 'plus', 'resize-grip', 'search',
+      'show', 'slash', 'status-danger', 'status-danger-solid', 'status-info', 'status-info-solid', 'status-success',
+      'status-success-solid', 'status-warning', 'status-warning-solid',
     ],
     defs: ['icon'],
     relation: 'canonical',

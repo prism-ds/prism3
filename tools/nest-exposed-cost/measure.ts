@@ -269,7 +269,7 @@ for (const id of targets) {
   const def = DEFS[id];
   if (!def) { say(`(skipped '${id}' — no def by that name; have ${Object.keys(DEFS).join(', ')})`); continue; }
 
-  const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   const cur = parentSurface(plans);
   const chunks = planSetChunks(plans);
   const worst = Math.max(...chunks.map((c) => c.bytes));
