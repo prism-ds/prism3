@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+In the plugin, Update file's style-guide step no longer fails with "in set_y: Property "y" failed validation: Expected number, received NaN" (#5136). Update file draws only the tables that are due or queued. When one of them sat in a group and another was drawn loose on the same page, such as the Animation styles table on its first draw, the step measured the grouped table's row as if it had one. That came out as NaN, and every loose table below it was moved by NaN, which Figma refuses. Now only loose tables are measured that way, and every position the style guide writes is checked first. A position that isn't a number is not written: that layer stays where it was, the run's summary names it ("Could not place …"), and the rest of the style guide is drawn. No emitted artifact changes.
