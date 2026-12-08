@@ -165,9 +165,10 @@ in `include`, writes `css/<id>.css`: every token as a CSS custom property, named
 the brand's root with each dot as a hyphen (`color.text.primary` is `--<root>-color-text-primary`).
 The light values sit on `:root` and on `[data-theme="light"]`, each other mode on
 `[data-theme="<mode>"]`, and dark also applies under `prefers-color-scheme: dark` when the page sets
-no `data-theme`. Under `prefers-reduced-motion`, each duration takes its reduced value. It is the
-stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand, run for yours, so there
-is no config to write. It needs the repo's dependencies, installed with `npm ci`.
+no `data-theme`. Under `prefers-reduced-motion`, each duration except `spin` and `sweep` takes its
+reduced value. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
+run for yours, so there is no config to write. It needs the repo's dependencies, installed with
+`npm ci`.
 
 **4. Honor `avoid_when` — it is the highest-value field.**
 The sidecar's `avoid_when` encodes the traps the role's *name* can't. The portable ones

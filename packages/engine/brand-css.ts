@@ -54,7 +54,7 @@ export const brandCssInputs = (tree: unknown, id: string): Array<{ name: string;
 /**
  * Runs the stock ship build for one brand and returns its CSS. Throws with the build's own message when it fails,
  * including when the repo's dependencies are not installed (Style Dictionary lives in `packages/tokens`).
- * Wording is DRAFT, for the owner's voice pass.
+ * Wording approved by the owner, 2026-12-08.
  */
 export const buildBrandCss = (tree: unknown): string => {
   if (!existsSync(SHIP)) throw new Error(`the CSS build is not in this checkout (${SHIP})`);
