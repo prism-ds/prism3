@@ -17671,7 +17671,7 @@ const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
-  'fills-jump-link', 'interactive-jump-link',
+  'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
