@@ -201,7 +201,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
  *  glyph and the count below floor otherwise, over the label "Contrast". The verdict's line is the tooltip; the
  *  name carries the line in every tier (`VERDICT_NAME`). #5095 S2: a click opens Color › Contrast on its All pairs view,
  *  failures first (it opened Inspect › Contrast). */
-/** The verdict's name (#5095 S2). DRAFT: it read "Verdict: <line>. Open Inspect, Contrast". */
+/** The verdict's name (#5095 S2). Approved by the owner, 2026-12-08 (O6); it read "Verdict: <line>. Open Inspect, Contrast". */
 export const VERDICT_NAME = (line: string): string => `Verdict: ${line}. Open Contrast`;
 export const verdictButton = (open: (opener: HTMLElement) => void, cleanups: (() => void)[]): HTMLButtonElement => {
   const { btn: b, mark, tip } = tile('verdict', 'Contrast', true);

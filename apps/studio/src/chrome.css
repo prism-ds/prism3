@@ -220,6 +220,14 @@
   width: auto; min-width: 0; max-width: calc(var(--p3-dlg-unit) * 2.5);
 }
 .p3-frame[data-w="narrow"] .p3-menu[data-p3="theme-menu"] .p3-menu-privacy { width: 0; min-width: 100%; }
+/* #5095 S2 (O1 A): the More menu holds what the Appearance menu holds, the privacy note too, so it takes the same width
+   and, at the narrow tier, the same place between the rail and the window's right edge. */
+.p3-frame:not([data-w="narrow"]) .p3-menu[data-p3="more-menu"] { width: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame[data-shell="rail"][data-w="narrow"] .p3-rail .p3-menu[data-p3="more-menu"] {
+  position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
+  width: auto; min-width: 0; max-width: calc(var(--p3-dlg-unit) * 2.5);
+}
+.p3-frame[data-w="narrow"] .p3-menu[data-p3="more-menu"] .p3-menu-privacy { width: 0; min-width: 100%; }
 .p3-menu-item > .p3-ico:last-child { visibility: hidden; color: var(--p3-icon); }
 .p3-menu-item[aria-checked="true"] { font-weight: var(--p3-fw-emphasis); }
 .p3-menu-item[aria-checked="true"] > .p3-ico:last-child { visibility: visible; }
@@ -519,6 +527,10 @@
 /* A legacy view (the token list, the Style guide): pinned light (D2), on its own page-colored container, inset like the
    chrome's own cards so its toolbar does not sit on the container's edge. */
 .p3-legacy-card { min-width: 0; padding: var(--p3-space-300); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+/* #5095 S2 (the owner's S3, 2026-12-08): the token row a Color › Contrast link opened takes the selected fill the other
+   lists use (`fill-1`: a palette's current name, a combo's selected option), so it reads as marked, not only focused, and
+   stays marked after a click elsewhere. The card is pinned light, so the fill is the light theme's. */
+.p3-legacy-card .ctable tr.tok-target > td { background: var(--p3-fill-1); }
 /* #1993: the Type preview's availability marks (● ○), in the table and its key, are drawn in the chrome's embedded
    face, which carries them. The legacy card's text stack (`styles.css`'s --sans) would hand them to a device font. */
 .p3-legacy-card .tpw-mark.yes, .p3-legacy-card .tpw-mark.no, .p3-legacy-card .tpw-key { font-family: var(--p3-font-ui); }
@@ -2298,6 +2310,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 
 /* The Contrast tile in the rail's preview header hangs its tooltip from its right edge, so it stays in the window. */
 .p3-frame[data-shell="rail"] .p3-preview-head > .p3-tile-start > .p3-tile-tip { left: auto; right: 0; }
+/* #5095 S2 (the owner's O1 A, 2026-12-08): the More tile is drawn only while the rail is folded, and then Help, Report a
+   problem and Appearance are not (`rail.ts` `fit` folds the foot before it hides the logo). */
+.p3-menu-group { display: grid; }
+.p3-rail:not([data-folded="true"]) .p3-rail-more,
+.p3-rail[data-folded="true"] .p3-rail-folds { display: none; }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
 .p3-rail[data-tight="true"] > .p3-rail-mark { display: none; }
 @media (forced-colors: active) {

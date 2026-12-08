@@ -930,6 +930,9 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
 const FIGMA_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
+/** #5095 S2 (the owner's O1 A, 2026-12-08): at 380×420, the only narrow plugin window these tables measure, the rail is
+ *  short of the 467px its unfolded foot needs, so Help, Report a problem and Appearance fold into More. */
+const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="agent-minimize"]', '[data-p3="rail-more"]'];
 /** #2909 IA v2 phase 2 (Q2909.9 A): the web studio gets the same rail, with Theme, Components and Export only, and Help
  *  and Appearance at its foot (no Agent: the web has no link). Its bar holds the brand switcher alone (no Update file,
  *  no Minimize: no file to write, no window to shrink), and the levers header its search. Authored from the decision. */
@@ -946,7 +949,7 @@ const EXPECT_CONTROLS = {
   'web wide': [...WEB_BAR, ...WEB_RAIL, ...FIGMA_TABS, ...COLOR_SUBS],
   'web narrow': [...WEB_BAR, ...WEB_RAIL, '[data-p3="tab-select"]', ...COLOR_SUBS],
   'figma wide': [...FIGMA_BAR, ...FIGMA_RAIL, ...FIGMA_TABS, ...COLOR_SUBS],
-  'figma narrow': [...FIGMA_BAR, ...FIGMA_RAIL, '[data-p3="tab-select"]', ...COLOR_SUBS],
+  'figma narrow': [...FIGMA_BAR, ...FIGMA_RAIL_FOLDED, '[data-p3="tab-select"]', ...COLOR_SUBS],
 };
 /** Color › Palettes in the two panes (S2): the levers it must render on the Settings side, by hook, and the
  *  preview header's controls. Narrow shows one pane (the Settings one at boot) and the pane toggle. */
@@ -1035,7 +1038,7 @@ const FOCUS_STOPS = {
   'web narrow': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   // #2909: the rail's tiles, then the bar's brand switcher, Agent (Q731) and Update file; Contrast in the preview header.
   'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  'figma narrow': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
@@ -2157,15 +2160,21 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // `foot` in `frame.ts` → this arm, by name, at every web width and theme.
         // #5095 S2 (the owner, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin". MUTATION:
         // Tokens dropped from `RAIL_AREAS` → this arm, by name, on both hosts.
+        // #5095 S2 (the owner's O1 A, 2026-12-08): the plugin's rail needs 467px with its foot unfolded (measured in this
+        // lane), so at 380×420 its Help, Report a problem and Appearance fold into one More tile; the web's never folds at
+        // these sizes (it needs 378). `folded` names those windows; section 5095 holds the fold itself.
+        const folded = !web && h <= 420;
         const ORDER = web ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
+          : folded ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'rail-more']
           : ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? ['Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem'] : ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? ['Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem'] : folded ? ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'More'] : ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Export, then Help, Report a problem (#3524) and Appearance, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
+          : folded ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize and More, the foot folded (O1 A) (${rl.order.join(', ')})`
           : `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
-        ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && /^Appearance: /.test(rl.names[NAMES.length] ?? ''),
+        ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
         // words, not read from `pages.ts`, `dom.ts` or `theme.ts`: three swatches, four diamonds, a ruled page, an arrow up out
@@ -2175,8 +2184,10 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // MUTATION: the fixed half-filled circle back (`glyph(cur.glyph)` → `glyph('halfmoon')` in
         // `frame.ts` `themeToggle`) → this arm and the sweep's, by name, at every width and theme.
         // #3524 (DRAFT): Report a problem draws Tabler's message-report (`report`), a speech bubble with an exclamation mark.
-        // #5095 S2 (DRAFT): Tokens draws the stack Inspect's button drew (`layers`, Tabler's stack-2).
-        const Q2909_19_A = web ? ['swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system'] : ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        // #5095 S2: Tokens (the word approved by the owner, 2026-12-08) draws the stack Inspect's button drew (`layers`,
+        // Tabler's stack-2), a DRAFT glyph.
+        // #5095 S2 (DRAFT glyph): More draws Tabler's dots (`more`).
+        const Q2909_19_A = web ? ['swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system'] : folded ? ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'more'] : ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2201,9 +2212,10 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         const Q2995_3_B = [['[data-p3="theme-option-light"]', 'Light', 'sun'], ['[data-p3="theme-option-dark"]', 'Dark', 'moon'], web ? ['[data-p3="theme-option-system"]', 'System', 'system'] : ['[data-p3="theme-option-figma"]', 'Match Figma', 'system']];
         const looks = [];
         for (const [option, name] of Q2995_3_B) {
-          await hooks.click(page.locator('[data-p3="rail"] [data-p3="theme-toggle"]'));
-          await hooks.need(page, '[data-p3="theme-menu"]');
-          await hooks.click(page.locator(option));
+          // Folded (O1 A), the choices are More's; the Appearance tile, hidden, still takes the choice's name and glyph.
+          await hooks.click(page.locator(folded ? '[data-p3="rail"] [data-p3="rail-more"]' : '[data-p3="rail"] [data-p3="theme-toggle"]'));
+          await hooks.need(page, folded ? '[data-p3="more-menu"]' : '[data-p3="theme-menu"]');
+          await hooks.click(page.locator(folded ? option.replace('theme-option', 'more-theme-option') : option));
           await page.waitForFunction((n) => document.querySelector('[data-p3="rail"] [data-p3="theme-toggle"]')?.getAttribute('aria-label') === `Appearance: ${n}`, name, { timeout: 4000 }).catch(() => {});
           looks.push(await page.evaluate(() => {
             const t = document.querySelector('[data-p3="rail"] [data-p3="theme-toggle"]');
@@ -2217,7 +2229,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
         // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
-        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : folded ? ['agent-minimize', 'rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -2231,7 +2243,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // written here from the decision. Read as drawn: the tile's own visible text, its box and its icon's box, then the
         // tooltip under a real hover. MUTATION: `tile('theme-toggle', null)` back to `tile('theme-toggle', label)` in
         // `frame.ts` → this arm, by name, at every width and theme on both hosts.
-        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: / }, HIT_FLOOR = 24;
+        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
         const bare = [];
         for (const hk of BARE) {
           const sel = `[data-p3="rail-foot"] [data-p3="${hk}"]`;
@@ -2934,7 +2946,7 @@ if (runs('7')) for (const host of ['web', 'figma']) {
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
 const VERDICT_LINE = 'All 1115 pairs at or above floor';   // 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
-/** #5095 S2: the verdict's name, DRAFT (it read "Verdict: <line>. Open Inspect, Contrast"). */
+/** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
 const DECISIONS = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8')).$extensions?.prism3?.decisions ?? [];
@@ -2952,7 +2964,7 @@ const at = (cat, path) => path.split('.').reduce((n, k) => n?.[k], OUT[OUT_ROOT]
 /** #5095 S2: the least the Tokens area's chrome measures (the rail, the bar, the heading and its line), set under what
  *  1280 and 380 read on both hosts, above an area that drew nothing. */
 const TOKENS_FLOOR = { text: 5, edges: 3, glyphs: 3, controls: 7, fonts: 5 };
-/** #5095 S2: the Tokens area's words, DRAFT, typed here. */
+/** #5095 S2: the Tokens area's words, approved by the owner, 2026-12-08, typed here. */
 const TOKENS_TITLE = 'Tokens';
 const TOKENS_INTRO = 'Every token this brand exports, by category, with its value in each mode.';
 /** Every hook Inspect drew. #5095 S2: none is in the document anywhere. */
@@ -3049,7 +3061,7 @@ for (const host of ['web', 'figma']) {
         // A full-width area, as Export is: the rail and the bar, no tab row; the list itself is a lent legacy view
         // (`INSPECT_LEGACY`), measured by its own arms above, so the chrome here is the rail, the bar and the heading.
         check(mt, `${where} / Tokens`, columnOf(host, w), TOKENS_FLOOR, { state: 'area',
-          only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
+          only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...(h <= 420 ? FIGMA_RAIL_FOLDED : FIGMA_RAIL), '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
         const ox = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(ox <= 1, `#5095 S2 ${where}: the Tokens page scrolls no wider than the window (${ox}px past it)`);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-tokens.png`) });
@@ -13815,7 +13827,7 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="export-page"]');
           const md = await measure(page, `${where} / Export area`, host, w);
           check(md, `${where} / Export area`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'area', extra: EXPORT_HOOKS.filter((x) => !/dialog-(close|cancel)/.test(x)),
-            only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
+            only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...(h <= 420 ? FIGMA_RAIL_FOLDED : FIGMA_RAIL), '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
           const ex = await page.evaluate(() => { const d = document.querySelector('[data-p3="export-page"]');
             return { cols: getComputedStyle(d.querySelector('.p3-bardlg-body')).gridTemplateColumns.split(' ').length, modal: d.getAttribute('aria-modal'), role: d.getAttribute('role'),
               scrim: !!d.closest('.p3-bardlg-scrim'), close: !!d.querySelector('.p3-bardlg-head button'), layout: document.querySelector('[data-p3="frame"]')?.dataset.layout }; });
@@ -17348,11 +17360,12 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
         labels: tiles.map((t) => { const l = t.querySelector('.p3-tile-label'); return l && l.getClientRects().length ? l.textContent : null; }),
         logo: !!mark && mark.getClientRects().length > 0 };
     });
-    // #5095 S2: Tokens joined the areas, one tile more (9). The fit at 420 below is the owner's (Q2995.2 A) and is not
-    // moved here: with Tokens the plugin's rail needs 470px with its logo and 427px without, so at 420 these arms fail by
-    // name until the owner picks how the rail fits (an owner call on the S2 PR).
-    ok(r.n === 9 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null, null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's four draw none (#3083; Report a problem joined the foot in #4992 S4; Tokens the areas in #5095 S2) (${JSON.stringify(r.labels)})`);
+    // #5095 S2: Tokens joined the areas, one tile more. The fit at 420 below is the owner's (Q2995.2 A) and is not moved
+    // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (467px unfolded), the foot's Help,
+    // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
+    // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
+    ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
     ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
@@ -27972,6 +27985,23 @@ for (const w of [1280, 380]) {
     });
     ok(JSON.stringify(tok) === JSON.stringify({ area: 'rail-tokens', row: 'text.secondary', focus: true, tier: 'true', cat: 'color' }),
       `#5095 S2 ${where}: a token link opens the Tokens area on that token's row, focused, Semantics, color (${JSON.stringify(tok)})`);
+    // #5095 S2 (the owner's S3, 2026-12-08): the row a Contrast link opened takes the selected fill the other lists use,
+    // `fill-1`, in the card's pinned light theme: #e9e9e9, typed here from the light chrome's map, never read from
+    // `chrome.css`. It is a mark, not a focus ring, so it stays after a mouse click on the row and another on the page's
+    // heading, and a row the link did not name draws no fill. MUTATION: the `.tok-target` fill rule dropped from
+    // `chrome.css` → this arm, by name.
+    const TOK_MARK = 'rgb(233, 233, 233)';
+    const fillOf = () => page.evaluate(() => {
+      const r = document.querySelector('[data-p3="token-list"] [data-p3="token-row-target"]');
+      const other = r?.parentElement?.querySelector('tr:not([data-p3="token-row-target"]) td') ?? null;
+      return { row: r ? getComputedStyle(r.querySelector('td')).backgroundColor : null, other: other ? getComputedStyle(other).backgroundColor : null };
+    });
+    const markKeyed = await fillOf();
+    await hooks.click(page.locator('[data-p3="token-list"] [data-p3="token-row-target"] td').first());
+    await hooks.click(page.locator('[data-p3="tokens-title"]'));
+    const markClicked = await fillOf();
+    ok(markKeyed.row === TOK_MARK && markClicked.row === TOK_MARK && markClicked.other === 'rgba(0, 0, 0, 0)',
+      `#5095 S2 ${where}: the linked token row draws the selected fill ${TOK_MARK}, and keeps it after a click on the row and one on the page; another row draws none (${JSON.stringify({ markKeyed, markClicked })})`);
     // Back by the rail: Theme opens Color › Contrast again, on All pairs, as it was left.
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await settle(page);
@@ -27995,6 +28025,115 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 5095
+// #5095 S2 — THE RAIL'S FOLD (the owner's O1 A, 2026-12-08)
+// Below the height the rail needs, the foot's Help, Report a problem and Appearance fold into one More tile with a menu
+// ("More" approved by the owner, 2026-12-08);
+// every area keeps its labeled tile, and nothing changes where the rail fits. Measured in this lane: the plugin's rail
+// needs 467px unfolded with its logo, so at 420 it folds (section 2232 holds that it then fits with the logo), and at
+// 900 it does not. What is typed here, not read from the code: the hooks, the menu's items in the foot's order (Help,
+// Report a problem, then the plugin's three theme choices, Match Figma, Light, Dark, then the privacy note and the build
+// stamp: the owner's O5), the keys a menu takes (WAI-ARIA's menu button: Enter opens on the first item; Arrow Down and
+// Up move and wrap; Home and End; Escape closes and returns focus to the button), and each item's action as the foot's
+// own tile does it (Help posts {"type":"open-docs"}; Report a problem opens its dialog, whose close returns focus to
+// More; Dark sets the chrome dark).
+// MUTATIONS (each a `wip:` commit, then reset): the fold step dropped from `rail.ts` `fit` → `… folds at 420` and
+// section 2232 by name; the fold rule's `.p3-rail-folds` dropped from `chrome.css` → `… folds at 420`; `menuButton`'s
+// refocus on Escape dropped (`close(false)`) → `… Escape closes it, focus back on More`.
+if (runs('5095-fold')) {
+console.log(`\n#5095 S2 — the rail's fold: Help, Report a problem and Appearance into More, below the height the rail needs\n${'='.repeat(78)}`);
+const FOLD_ITEMS = [['more-help', 'menuitem', 'Help'], ['more-report', 'menuitem', 'Report a problem'],
+  ['more-theme-option-figma', 'menuitemradio', 'Match Figma'], ['more-theme-option-light', 'menuitemradio', 'Light'], ['more-theme-option-dark', 'menuitemradio', 'Dark']];
+const readFold = (page) => page.evaluate(() => {
+  const shown = (k) => { const n = document.querySelector(`[data-p3="rail"] [data-p3="${k}"]`); return !!n && n.getClientRects().length > 0; };
+  return { more: shown('rail-more'), help: shown('docs-open'), report: shown('report-open'), appearance: shown('theme-toggle'), minimize: shown('agent-minimize'),
+    areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.querySelector('.p3-tile-label')?.getClientRects().length ? t.querySelector('.p3-tile-label').textContent : null) };
+});
+const listenFromBoot = (pg) => pg.addInitScript(() => { window.__foldPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type !== 'ui-ready') window.__foldPosts.push(m); }); });
+const AREA_LABELS = ['Theme', 'Components', 'Tokens', 'Docs', 'Export'];
+for (const vh of [900, 420]) {
+  const where = `5095 fold figma light 1280×${vh}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: vh, prep: listenFromBoot });
+  let step = 'the fold';
+  try {
+    await hooks.need(page, '[data-p3="rail"]', WAIT);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const f = await readFold(page);
+    if (vh === 900) {
+      ok(!f.more && f.help && f.report && f.appearance && f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
+        `#5095 S2 ${where}: where the rail fits, nothing folds: Help, Report a problem and Appearance drawn, no More (${JSON.stringify(f)})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      continue;
+    }
+    ok(f.more && !f.help && !f.report && !f.appearance && f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
+      `#5095 S2 ${where}: the rail folds at 420: More drawn in place of Help, Report a problem and Appearance; Minimize stays; every area keeps its labeled tile (${JSON.stringify(f)})`);
+    step = 'the menu button';
+    const btn = await page.evaluate(() => { const b = document.querySelector('[data-p3="rail-more"]'); return { tag: b?.tagName, name: b?.getAttribute('aria-label'), pop: b?.getAttribute('aria-haspopup'), exp: b?.getAttribute('aria-expanded') }; });
+    ok(JSON.stringify(btn) === JSON.stringify({ tag: 'BUTTON', name: 'More', pop: 'menu', exp: 'false' }), `#5095 S2 ${where}: More is a button named "More", aria-haspopup menu, aria-expanded false (${JSON.stringify(btn)})`);
+    await page.locator('[data-p3="rail-more"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="more-menu"]');
+    const m = await page.evaluate(() => {
+      const menu = document.querySelector('[data-p3="more-menu"]');
+      const b = document.querySelector('[data-p3="rail-more"]');
+      return { role: menu?.getAttribute('role'), controls: b?.getAttribute('aria-controls') === menu?.id && !!menu?.id, exp: b?.getAttribute('aria-expanded'),
+        items: [...(menu?.querySelectorAll('[role^="menuitem"]') ?? [])].map((i) => [i.getAttribute('data-p3'), i.getAttribute('role'), i.querySelector('.p3-menu-label')?.textContent ?? null]),
+        foot: [...(menu?.children ?? [])].slice(-2).map((n) => n.getAttribute('data-p3')), focus: document.activeElement?.getAttribute('data-p3') ?? null,
+        inWindow: (() => { const r = menu?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5; })() };
+    });
+    ok(m.role === 'menu' && m.controls && m.exp === 'true' && m.focus === 'more-help' && m.inWindow,
+      `#5095 S2 ${where}: Enter opens More's menu, aria-expanded true, focus on its first item, the menu inside the window (${JSON.stringify({ role: m.role, controls: m.controls, exp: m.exp, focus: m.focus, inWindow: m.inWindow })})`);
+    ok(JSON.stringify(m.items) === JSON.stringify(FOLD_ITEMS) && JSON.stringify(m.foot) === JSON.stringify(['privacy-note', 'build-stamp']),
+      `#5095 S2 ${where}: the menu holds Help, Report a problem, then Appearance's choices, and ends with the privacy note and the build stamp (O5) (${JSON.stringify(m)})`);
+    step = 'the keys';
+    const seq = [];
+    for (const k of ['ArrowDown', 'ArrowDown', 'End', 'ArrowDown', 'ArrowUp', 'Home']) {
+      await page.keyboard.press(k);
+      seq.push(await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null));
+    }
+    ok(JSON.stringify(seq) === JSON.stringify(['more-report', 'more-theme-option-figma', 'more-theme-option-dark', 'more-help', 'more-theme-option-dark', 'more-help']),
+      `#5095 S2 ${where}: Arrow Down and Up move through the items and wrap, Home and End go to the first and the last (${JSON.stringify(seq)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded') === 'false', null, { timeout: 4000 }).catch(() => {});
+    const esc = await page.evaluate(() => ({ exp: document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+    ok(esc.exp === 'false' && esc.focus === 'rail-more', `#5095 S2 ${where}: Escape closes it, focus back on More (${JSON.stringify(esc)})`);
+    step = 'Help';
+    await page.waitForFunction(() => window.__foldPosts.some((x) => x.type === 'due-request'), null, { timeout: 10000 }).catch(() => {});
+    const k0 = await page.evaluate(() => window.__foldPosts.length);
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-help"]'));
+    const posts = await page.evaluate((k) => new Promise((r) => setTimeout(() => r(window.__foldPosts.slice(k)), 50)), k0);
+    ok(JSON.stringify(posts) === JSON.stringify([{ type: 'open-docs' }]), `#5095 S2 ${where}: More › Help does what Help does: posts {"type":"open-docs"} (${JSON.stringify(posts)})`);
+    step = 'Report a problem';
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-report"]'));
+    const dlg = await hooks.need(page, '[data-p3="report-dialog"]').then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-p3="report-dialog"]'), null, { timeout: 4000 }).catch(() => {});
+    const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+    ok(dlg && back === 'rail-more', `#5095 S2 ${where}: More › Report a problem opens its dialog, and its close returns focus to More (dialog ${dlg}; focus ${back})`);
+    step = 'a theme choice';
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-theme-option-dark"]'));
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 4000 }).catch(() => {});
+    const th = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, name: document.querySelector('[data-p3="theme-toggle"]')?.getAttribute('aria-label'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    const checked = await page.evaluate(() => [...document.querySelectorAll('[data-p3="more-menu"] [role="menuitemradio"]')].map((i) => i.getAttribute('aria-checked')));
+    ok(JSON.stringify(th) === JSON.stringify({ theme: 'dark', name: 'Appearance: Dark', focus: 'rail-more' }) && JSON.stringify(checked) === '["false","false","true"]',
+      `#5095 S2 ${where}: More › Dark sets the chrome dark as Appearance does, names the Appearance tile for it, checks Dark, and returns focus to More (${JSON.stringify({ th, checked })})`);
+    await page.keyboard.press('Escape');
+    step = 'unfold';
+    // Taller again, the foot unfolds and More's menu, if open, closes with its tile.
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="rail"]')?.dataset.folded !== 'true', null, { timeout: 4000 }).catch(() => {});
+    const un = { ...(await readFold(page)), menu: await page.evaluate(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded')) };
+    ok(!un.more && un.help && un.report && un.appearance && un.menu === 'false', `#5095 S2 ${where}: made taller, the foot unfolds and More's open menu closes (${JSON.stringify(un)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5095-fold
 // #4992 S3 — THE RUN IN THE RIGHT RAIL, AND THE MINIMIZED STRIP (boards B3 and B11)
 // =============================================================================================
 // The plugin, light and dark at 1280 and light at 380, on S2's file: Button, Tag, Icon and Focus ring; Button and Tag due

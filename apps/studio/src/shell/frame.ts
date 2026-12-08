@@ -124,7 +124,7 @@ const NEW_PAGES: Record<NewPageKey, {
   components: { levers: mountComponentsLevers, preview: mountComponentsPreview, pinsLight: { why: '' } },
 };
 
-/** #5095 S2: the Tokens area's heading and line. DRAFT (#5095 decision 3: the owner approves the words on the screen). */
+/** #5095 S2: the Tokens area's heading and line. Approved by the owner, 2026-12-08 (O6). */
 export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exports, by category, with its value in each mode.' } as const;
 
 /** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
@@ -270,7 +270,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   // The theme menu (F3; on the plugin too since the owner's top-bar decision of 2026-10-05, with Match Figma first).
   // The bar places it, before Activity and Export.
   // On the rail it is Appearance (round 4), so it does not collide with the Theme area.
-  const theme = themeToggle(cleanups, 'Appearance');
+  const appearance = themeToggle(cleanups, 'Appearance');
+  const theme = appearance.node;
 
   // ── the tab row and Color's sub-row ─────────────────────────────────────────────────────────────
   const nav = hook(h('div', 'p3-nav'), 'tab-row');
@@ -505,7 +506,12 @@ export const mountFrame = (app: HTMLElement, opts: {
   }
   theme.querySelector('.p3-tile')?.classList.add('p3-rail-tile');
   // Q2909.9 A: the web's rail holds Theme, Components and Export, and no Minimize.
-  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: [minimize, help.btn, reportTile, theme].filter((n): n is HTMLElement => !!n) });
+  // #5095 S2 (the owner's O1 A, 2026-12-08): below the height the rail needs, Help, Report a problem and Appearance fold
+  // into one More tile (`moreMenu`); Minimize stays where it is.
+  const more = moreMenu(cleanups, { help: () => help.btn.click(), report: report ? (opener) => report.open(opener) : null, chose: appearance.paint });
+  const folds = [help.btn, reportTile, theme].filter((n): n is HTMLElement => !!n);
+  const onFold = (folded: boolean): void => { if (folded) appearance.close(false); else more.close(false); };
+  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: [minimize, ...folds].filter((n): n is HTMLElement => !!n), fold: { folds, more: more.node, onFold } });
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
@@ -912,10 +918,32 @@ export const mountFrame = (app: HTMLElement, opts: {
   };
 };
 
-/** The theme menu: a bar tile, "Theme", that opens a menu of radio items (concept v6): Light, Dark and System on the
- *  studio, Match Figma, Light and Dark on the plugin (`theme.ts`). The tile shows the current choice's glyph, the
- *  rail's Appearance tile too (Q2995.3 B); its name and tooltip say the choice ("Theme: System"). */
-const themeToggle = (cleanups: (() => void)[], label: string): HTMLElement => {
+/** The theme choices as menu radio items (concept v6): Light, Dark and System on the studio, Match Figma, Light and Dark
+ *  on the plugin (`theme.ts`). The Appearance menu draws one set; the rail's More menu (#5095 S2, O1 A) another, under
+ *  its own hooks, so both stay painted from the one choice. `done` closes the menu that holds them. */
+const themeItems = (prefix: string, done: () => void): { readonly items: HTMLButtonElement[]; readonly paint: () => void } => {
+  const items = THEME_CHOICES.map((c) => {
+    const it = hook(h('button', 'p3-menu-item'), `${prefix}-${c.pref}`);
+    it.type = 'button';
+    it.setAttribute('role', 'menuitemradio');
+    it.tabIndex = -1;
+    const label = h('span', 'p3-menu-label', c.label);
+    it.append(glyph(c.glyph), label);
+    if (c.note) it.append(h('span', 'p3-menu-note', c.note));
+    it.append(glyph('check'));
+    it.onclick = () => { setThemePref(c.pref); done(); };
+    return it;
+  });
+  const paint = (): void => {
+    const cur = themeChoice();
+    for (const [i, c] of THEME_CHOICES.entries()) items[i].setAttribute('aria-checked', String(c.pref === cur.pref));
+  };
+  return { items, paint };
+};
+
+/** The theme menu: a bar tile, "Theme", that opens a menu of radio items (`themeItems`). The tile shows the current
+ *  choice's glyph, the rail's Appearance tile too (Q2995.3 B); its name and tooltip say the choice ("Theme: System"). */
+const themeToggle = (cleanups: (() => void)[], label: string): { readonly node: HTMLElement; readonly close: (refocus: boolean) => void; readonly paint: () => void } => {
   const wrap = h('div', 'p3-popwrap');
   const { btn, mark, tip } = tile('theme-toggle', null);
   btn.setAttribute('aria-haspopup', 'menu');
@@ -924,20 +952,9 @@ const themeToggle = (cleanups: (() => void)[], label: string): HTMLElement => {
   menu.id = 'p3-theme-menu';
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', 'Theme');
-  const items = THEME_CHOICES.map((c) => {
-    const it = hook(h('button', 'p3-menu-item'), `theme-option-${c.pref}`);
-    it.type = 'button';
-    it.setAttribute('role', 'menuitemradio');
-    it.tabIndex = -1;
-    const label = h('span', 'p3-menu-label', c.label);
-    it.append(glyph(c.glyph), label);
-    if (c.note) it.append(h('span', 'p3-menu-note', c.note));
-    it.append(glyph('check'));
-    it.onclick = () => { setThemePref(c.pref); close(true); paint(); };
-    return it;
-  });
+  const { items, paint: paintItems } = themeItems('theme-option', () => { close(true); paint(); });
   menu.append(...items);
-  // #5095 S2: the privacy note and the build stamp, which ended the Inspect menu, end this one (an owner call on the PR).
+  // #5095 S2: the privacy note and the build stamp, which ended the Inspect menu, end this one (the owner's O5, 2026-12-08).
   menu.append(...aboutFoot());
 
   const paint = (): void => {
@@ -945,14 +962,68 @@ const themeToggle = (cleanups: (() => void)[], label: string): HTMLElement => {
     mark.replaceChildren(glyph(cur.glyph));
     btn.setAttribute('aria-label', `${label}: ${cur.label}`);
     tip.textContent = `${label}: ${cur.label}`;
-    for (const [i, c] of THEME_CHOICES.entries()) items[i].setAttribute('aria-checked', String(c.pref === cur.pref));
+    paintItems();
   };
   cleanups.push(onThemeChange(paint));
   // Open, close and keys: the shared menu button (#2487 B5), which now opens on ArrowDown and keeps Escape here.
   const { close } = menuButton({ wrap, btn, menu, list: () => items, first: () => items.find((i) => i.getAttribute('aria-checked') === 'true') ?? items[0], cleanups });
   paint();
   wrap.append(btn);
-  return wrap;
+  return { node: wrap, close, paint };
+};
+
+/** #5095 S2 (the owner's O1 A, 2026-12-08): the rail's More tile, drawn only while the rail is folded (`rail.ts` `fit`).
+ *  Its menu holds what the foot folded, in the foot's order and with the same actions: Help, Report a problem, then
+ *  everything the Appearance menu holds (the theme choices, the privacy note and the build stamp, O5). A menu button
+ *  (`aria-haspopup`, `aria-expanded`), arrow keys, Home and End through the items, Escape closes it and focus returns to
+ *  the tile (`menuButton`). "More" is approved by the owner, 2026-12-08. The tile draws its icon alone, like the foot's
+ *  others (#3083), its name and tooltip "More". */
+const moreMenu = (cleanups: (() => void)[], o: {
+  readonly help: () => void; readonly report: ((opener: HTMLElement) => void) | null;
+  /** Repaints the Appearance tile, which a choice made here renames: choosing writes the preference, which notifies no one. */
+  readonly chose: () => void;
+}): { readonly node: HTMLElement; readonly close: (refocus: boolean) => void } => {
+  const wrap = h('div', 'p3-popwrap');
+  const { btn, mark, tip } = tile('rail-more', null);
+  mark.append(glyph('more'));
+  tip.textContent = 'More';
+  btn.setAttribute('aria-label', 'More');
+  btn.setAttribute('aria-haspopup', 'menu');
+  btn.setAttribute('aria-controls', 'p3-more-menu');
+  btn.classList.add('p3-rail-tile');
+  const menu = hook(h('div', 'p3-menu'), 'more-menu');
+  menu.id = 'p3-more-menu';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'More');
+  const item = (role: string, g: 'help' | 'report', text: string, act: () => void): HTMLButtonElement => {
+    const it = hook(h('button', 'p3-menu-item'), role);
+    it.type = 'button';
+    it.setAttribute('role', 'menuitem');
+    it.tabIndex = -1;
+    it.append(glyph(g), h('span', 'p3-menu-label', text));
+    it.onclick = act;
+    return it;
+  };
+  const help = item('more-help', 'help', 'Help', () => { close(true); o.help(); });
+  const rep = o.report ? item('more-report', 'report', REPORT_COPY.open, () => { close(false); o.report!(btn); }) : null;
+  // The theme choices, a group named as the tile they came from. The caption is DRAFT (the owner's call).
+  const group = h('div', 'p3-menu-group');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Appearance');
+  const cap = h('div', 'p3-menu-cap', 'Appearance');
+  cap.setAttribute('aria-hidden', 'true');
+  const { items: themes, paint } = themeItems('more-theme-option', () => { close(true); paint(); o.chose(); });
+  group.append(cap, ...themes);
+  const div = h('div', 'p3-menu-div');
+  div.setAttribute('role', 'separator');
+  menu.append(help, ...(rep ? [rep] : []), div, group, ...aboutFoot());
+  const list = (): HTMLElement[] => [help, ...(rep ? [rep] : []), ...themes];
+  cleanups.push(onThemeChange(paint));
+  // `before`: a choice made in the Appearance menu while the rail was unfolded is shown checked here.
+  const { close } = menuButton({ wrap, btn, menu, list, first: () => help, before: paint, cleanups });
+  paint();
+  wrap.append(btn);
+  return { node: wrap, close };
 };
 
 /** Settings search (the owner's QA note Q3, for review: keep or remove). A magnifier in the levers header
