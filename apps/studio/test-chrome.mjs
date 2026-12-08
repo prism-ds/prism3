@@ -7651,7 +7651,7 @@ for (const host of ['web', 'plugin']) {
     // Q34: previewing Dark, the same row writes Dark's anchor and leaves Light's field alone.
     await chooseMode(page, 'dark');
     // #5185 (owner, 2026-12-08): the line that named the mode the columns edit is gone.
-    const line = await page.evaluate(() => document.querySelector('[data-p3="interactive-mode-line"]')?.textContent ?? null);
+    const line = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-sub')].map((n) => n.textContent ?? '').find((t) => /^Editing /.test(t)) ?? null);
     ok(line === null, `interactive: #5185 no line names the mode the columns edit ("${line}")`);
     await hooks.click(pick('interactive.primary.fill.rest'));
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="400"]'));
