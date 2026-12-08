@@ -19,14 +19,13 @@
  * below), each mounted once per visit and released, subscriptions included, when the place changes. A page a menu
  * opens (the Figma menu's Build style guides, S11.2) shows full width, in the `page` layout.
  *
- * S1.3 fills the preview header and adds Inspect (`preview.ts`): the title of the page's one home view
- * (V1), the mode control (Q1) and the Inspect menu, on one row (Q2). The preview body names its home in
- * `data-view`, which changes on a place change and nothing else. Inspect opens over the preview and closes
- * back to it, scroll and focus included. A place change closes it. The verdict on the bar opens it on
- * Contrast. `main.ts` lends Inspect two legacy views as callbacks, `inspect.contrast` (the contract table)
- * and `inspect.tokens` (the token list, which takes Inspect's own `repaint`). Their bodies live in `main.ts`,
- * so `test-shell-imports.ts` cannot see what they call; that limit is stated in its header. The same holds
- * for S1.4's lends below, `activity` (the host session's writes) and `figma` (the write functions).
+ * S1.3 fills the preview header (`preview.ts`): the title of the page's one home view (V1) and the mode control (Q1),
+ * on one row (Q2). The preview body names its home in `data-view`, which changes on a place change and nothing else.
+ * #5095 S2 (option A, the owner, 2026-12-07) removed Inspect, which opened Contrast and Tokens over the preview and
+ * closed back with "Back to <page>": the verdict opens Color › Contrast on its All pairs view (`showAllPairs`), and the
+ * token list is the Tokens rail area, a menu page like Export. `main.ts` lends the list as `tokens`, whose body lives
+ * there, so `test-shell-imports.ts` cannot see what it calls; that limit is stated in its header. The same holds for
+ * S1.4's lends below, `activity` (the host session's writes) and `figma` (the write functions).
  *
  * S1.4 adds the Activity drawer (`activity.ts`) at the bottom of the frame, the Activity button and, in the
  * plugin, the Figma menu (`figma.ts`) and the Agent tile's slot (IA-3; T7) on the top bar. The bar (`bar.ts`) places
@@ -53,7 +52,7 @@
  */
 import { currentMode, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { isDerived } from '../state/verdict';
-import { DOCS_HREF, INSPECT, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type InspectId, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
+import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { glyph, h, hook, linkTile, menuButton, tile } from './dom';
 import { mountRail } from './rail';
 import { mountDocumentation, type DocumentationLend } from './documentation';
@@ -62,7 +61,7 @@ import { mountReport, type ReportLend } from './report';
 import { REPORT_COPY } from '../state/report';
 import { mountCollisions, type CollisionsLend } from './collisions';
 import type { StatusLend } from '../state/status-strip';
-import { inspectMenu, modeControl, modeLabel, paintInspectView, stepKey, verdictButton, type InspectLegacy } from './preview';
+import { aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
 import { mountActivity, type ActivityLend } from './activity';
 import { mountBar, type BarLend } from './bar';
 import { mountHome, type HomeView } from './home';
@@ -76,7 +75,7 @@ import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
 import { mountInteractivePreview } from '../preview/interactive';
 import { mountContrastLevers } from '../domains/color-contrast';
-import { mountContrastPreview } from '../preview/contrast';
+import { mountContrastPreview, showAllPairs } from '../preview/contrast';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
 import { mountMotionLevers } from '../domains/motion';
@@ -97,7 +96,7 @@ const NEW_PAGES: Record<NewPageKey, {
    *  legacy "Scale and weights" region it also lent). */
   readonly levers: (host: HTMLElement, cleanups: (() => void)[], lend: PageLends) => void;
   /** `lend`: the legacy renderers `main.ts` lends a preview until its slice replaces them (S3: Brand's
-   *  Style guide), as Inspect is lent its two legacy views. */
+   *  Style guide), as the Tokens area is lent the token list. */
   readonly preview: (host: HTMLElement, cleanups: (() => void)[], lend: PageLends) => void;
   /** N-3 A (#1984): the page edits the previewed mode, so while the preview shows a derived mode its whole levers
    *  panel is read-only (`syncDerivedReadOnly` below). Brand and Palettes are brand-wide and stay editable. */
@@ -124,6 +123,9 @@ const NEW_PAGES: Record<NewPageKey, {
   // pin; the mode Theme had comes back on leaving. Dark components are checked on Theme's pages.
   components: { levers: mountComponentsLevers, preview: mountComponentsPreview, pinsLight: { why: '' } },
 };
+
+/** #5095 S2: the Tokens area's heading and line. DRAFT (#5095 decision 3: the owner approves the words on the screen). */
+export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exports, by category, with its value in each mode.' } as const;
 
 /** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
  *  2026-10-07). `m` is the mode's name as the mode control shows it (`modeLabel`). */
@@ -209,7 +211,8 @@ const select = (tabs: readonly HTMLElement[], on: HTMLElement | null): void => {
 
 export const mountFrame = (app: HTMLElement, opts: {
   readonly host: Host;
-  readonly inspect: InspectLegacy;
+  /** #5095 S2: the token list, the Tokens area's page (it was Inspect's second view). */
+  readonly tokens: TokenList;
   /** The host session's writes, as the Activity drawer reads them, and how it answers a request to show one (S1.4, S11),
    *  or null where there is no Figma file: the studio runs no write, so it mounts no drawer (#3011, Q121 A). */
   readonly activity: ActivityLend | null;
@@ -323,7 +326,7 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   // D5 (#2487): the levers and the preview are the page's main content, so the panes are its one `main` landmark. A
   // role, not the element: the Build style guides page is a `<main>` of its own (below), and the two are never shown
-  // together. Inside it no region is named (Q197): only the Inspect and Activity panes carry landmark names.
+  // together. Inside it no region is named (Q197): only the Activity pane carries a landmark name (#5095 S2: Inspect's went).
   const panes = hook(h('div', 'p3-panes'), 'panes');
   panes.setAttribute('role', 'main');
   const levers = hook(h('section', 'p3-levers'), 'levers-pane');
@@ -392,15 +395,15 @@ export const mountFrame = (app: HTMLElement, opts: {
   cleanups.push(() => leversHold.disconnect());
   const preview = hook(h('section', 'p3-preview'), 'preview-pane');
   // Q2: the preview's title row shares one header height with the tab row, so the two dividers meet at
-  // one y across the split. So the title, the mode control and Inspect sit on ONE row (S1.3): concept v6
-  // put the modes on a second row, which is what offset the two dividers.
-  // Components shows neither the mode control (#3129 R4) nor Inspect (#3149), so there the row is empty: it stays at
-  // wide widths for the divider, and collapses at the narrow tier (`chrome.css`).
+  // one y across the split. So the title, the verdict and the mode control sit on ONE row (S1.3): concept v6
+  // put the modes on a second row, which is what offset the two dividers. #5095 S2: Inspect left the row.
+  // Components shows no mode control (#3129 R4), so there the row is empty: it stays at wide widths for the divider,
+  // and collapses at the narrow tier (`chrome.css`).
   const previewHead = hook(h('div', 'p3-preview-head'), 'preview-head');
   const previewTitle = hook(h('h2', 'p3-preview-title'), 'preview-title');
   previewTitle.id = 'p3-preview-title';
   const modes = modeControl(cleanups);
-  previewHead.append(previewTitle, modes.el, inspectMenu((v, opener) => openInspect(v, opener), cleanups));
+  previewHead.append(previewTitle, modes.el);
   // V1: the body shows the page's one home view, named by `data-view`. It changes on a tab or sub-page
   // change and on nothing else. Each domain slice draws its view here (S2 first).
   const previewBody = hook(h('div', 'p3-preview-body'), 'preview-body');
@@ -434,40 +437,6 @@ export const mountFrame = (app: HTMLElement, opts: {
   cleanups.push(() => bodyStopSize.disconnect(), () => bodyStopDraw.disconnect(), () => document.fonts.removeEventListener('loadingdone', queueBodyStop));
   panes.append(levers, preview);
 
-  // ── Inspect (F1): over the preview ────────────────────────────────────────────────────────────────
-  const inspect = hook(h('section', 'p3-inspect'), 'inspect');
-  inspect.setAttribute('aria-label', 'Inspect');
-  const inspectHead = hook(h('div', 'p3-inspect-head'), 'inspect-head');
-  const inspectTabs = h('div', 'p3-tabs p3-inspect-tabs');
-  inspectTabs.setAttribute('role', 'tablist');
-  inspectTabs.setAttribute('aria-label', 'Inspect');
-  const inspectTabEls = INSPECT.map(([v, label]) => {
-    const b = tabButton('p3-tab', `p3-inspect-tab-${v}`, `inspect-tab-${v}`, label, 'p3-inspect-body');
-    b.onclick = () => openInspect(v, null);
-    return b;
-  });
-  inspectTabs.append(...inspectTabEls);
-  inspectTabs.addEventListener('keydown', (e) => {
-    const to = stepKey(inspectTabEls, e.target as HTMLElement, e.key);
-    if (!to) return;
-    e.preventDefault();
-    to.focus();
-    openInspect(INSPECT[inspectTabEls.indexOf(to as HTMLButtonElement)][0], null);
-  });
-  const backBtn = hook(h('button', 'p3-btn p3-btn-page p3-inspect-close'), 'inspect-close');
-  backBtn.type = 'button';
-  const backLabel = h('span', 'p3-btn-label');
-  backBtn.append(glyph('chevl'), backLabel);
-  backBtn.onclick = () => closeInspect();
-  inspectHead.append(inspectTabs, h('span', 'p3-spacer'), backBtn);
-  const inspectBody = hook(h('div', 'p3-inspect-body'), 'inspect-body');
-  inspectBody.id = 'p3-inspect-body';
-  inspectBody.setAttribute('role', 'tabpanel');
-  inspect.append(inspectHead, inspectBody);
-  inspect.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeInspect(); }
-  });
-
   // ── History (#4992 S4), the Figma menu and the Agent tile's slot (S1.4) ───────────────────────────
   // #4992 S4: Activity is the Updates drawer's History tab, and the full-width bar at the frame's foot, with the status
   // strip under it, is gone (the owner, 2026-12-05). The rows are mounted here and the Updates drawer shows them.
@@ -491,23 +460,26 @@ export const mountFrame = (app: HTMLElement, opts: {
   let homeView: HomeView | null = null;
   // S12: the window layer, last, so a window is drawn over the drawer too.
   const layer = hook(h('div', 'p3-layer'), 'layer');
-  root.append(head, panes, menuPage, home.node, inspect, layer);
+  root.append(head, panes, menuPage, home.node, layer);
   app.append(root);
 
   // The verdict, in the Theme area's preview header (round 4: Contrast moved off the global bar into Theme). Then the
   // bar's controls (S13.1), which place the shell's nodes.
-  const verdict = verdictButton((opener) => openInspect('contrast', opener), cleanups);
+  // #5095 S2: the verdict opens Color › Contrast on All pairs (the owner: "the verdict pill … opens Color › Contrast").
+  const verdict = verdictButton(() => toAllPairs(), cleanups);
   // #2909: the rail and what it and the reduced bar hold, on both hosts since Q2909.9 A. Minimize's slot sits at the
   // plugin's rail foot (Q731), and the plugin's entry fills it; Update file is the plugin's too. The web has neither (Q2909.9 A).
   const minimize = host === 'figma' ? hook(h('div', 'p3-agent-slot p3-min-slot'), 'rail-minimize') : null;
   const update = opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups, activity, opts.status?.read ?? null) : null;
   const collisions = opts.collisions ? mountCollisions(opts.collisions, cleanups) : null;
   const exportPage = hook(h('div', 'p3-export-host'), 'export-host');
+  /** #5095 S2: the token a Color › Contrast link asked for, read once as the Tokens area mounts. */
+  let tokenTarget: string | null = null;
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
-    else setPage(a);
+    else { if (a === 'tokens') tokenTarget = null; setPage(a); }
   };
   // Help (round 4): the old bar's Docs, renamed so it does not collide with Documentation. On the web a link to the
   // site's docs (#2637 Q384), opened in a new tab so the brand being edited stays put.
@@ -544,60 +516,21 @@ export const mountFrame = (app: HTMLElement, opts: {
   const barMain = mountBar(opts.bar, { agent, update: update?.button ?? null, exportPage }, cleanups);
   barSlot.append(barMain);
 
-  // ── Inspect state ───────────────────────────────────────────────────────────────────────────────
-  let inspecting: InspectId | null = null;
-  let opener: HTMLElement | null = null;
-  let scrollBack = 0;
-  let previewBack = 0;
-  let painting = false;
-  const paintInspect = (): void => {
-    if (!inspecting || painting) return;
-    painting = true;   // a legacy view can rebuild the theme as it draws, which notifies `brand` again
-    try {
-      const keep = inspectBody.scrollTop;
-      paintInspectView(inspecting, inspectBody, opts.inspect, paintInspect, toFloor);
-      inspectBody.scrollTop = keep;
-    } finally { painting = false; }
-  };
-  cleanups.push(subscribe('brand', paintInspect));
-
-  /** Open Inspect on view `v`. `from` is the control that opened it, which gets focus back on close; a
-   *  switch between Inspect's own tabs keeps the first opener. */
-  function openInspect(v: InspectId, from: HTMLElement | null): void {
-    if (!inspecting) {
-      opener = from;
-      scrollBack = window.scrollY;
-      previewBack = previewBody.scrollTop;   // a moved page scrolls in its preview body, which Inspect hides
-    }
-    const first = inspecting !== v;
-    inspecting = v;
-    pane = 'preview';   // at narrow widths the preview pane is the one Inspect covers
-    render();
-    if (first) paintInspect();
-    inspectTabEls[INSPECT.findIndex(([id]) => id === v)].focus();
-  }
-  /** Health's pointer (#3366, owner decision Q3366.2 A): close Inspect, show the settings pane (the one a narrow
-   *  window shows the levers in), open Color › Contrast (the floor's page since #4804), and put focus on the contrast
-   *  floor's step button. */
-  function toFloor(): void {
-    closeInspect(false);
-    pane = 'settings';
+  // ── the ways into Color › Contrast and Tokens (#5095 S2) ──────────────────────────────────────────────────
+  /** The verdict: Color › Contrast on its All pairs view, Roles, failures first (`showAllPairs`), the preview pane shown
+   *  (the one a narrow window draws it in), and focus on the first row: the pair with the lowest margin. */
+  function toAllPairs(): void {
+    showAllPairs();
+    pane = 'preview';
     if (page !== 'contrast') setPage('contrast'); else render();
-    const btn = document.querySelector<HTMLElement>('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]');
-    btn?.closest('[data-p3="surface-floor-rows"]')?.scrollIntoView({ block: 'start' });
-    btn?.focus({ preventScroll: true });
+    const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row-head"]');
+    row?.scrollIntoView({ block: 'nearest' });
+    row?.focus({ preventScroll: true });
   }
-  /** Close Inspect, back to the page's preview, where it was. */
-  function closeInspect(refocus = true): void {
-    if (!inspecting) return;
-    inspecting = null;
-    inspectBody.replaceChildren();
-    render();
-    window.scrollTo(0, scrollBack);
-    previewBody.scrollTop = previewBack;
-    const back = opener && opener.isConnected && opener.getClientRects().length ? opener : null;
-    opener = null;
-    if (refocus) (back ?? (root.dataset.layout === 'page' ? menuPage : previewTitle)).focus?.();
+  /** A Color › Contrast token link: the Tokens area, opened on that token's row. */
+  function toTokens(target: string): void {
+    tokenTarget = target;
+    if (page !== 'tokens') setPage('tokens'); else { menuFor = null; render(); }
   }
   previewTitle.tabIndex = -1;
 
@@ -607,8 +540,6 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   /** Select a place: its page is the store's page itself. */
   const go = (p: Place): void => {
-    // V1: a page change shows the new page's home, so Inspect closes with it (as in concept v6).
-    if (inspecting && (p.tab !== place?.tab || p.sub !== place?.sub)) closeInspect(false);
     place = p;
     const moved = newPageOf(p);
     if (moved && page !== moved) setPage(moved); else render();
@@ -652,11 +583,9 @@ export const mountFrame = (app: HTMLElement, opts: {
   const unmountPanes = (): void => {
     if (mounted) {
       const was = scrollMemo.get(mounted);
-      // While Inspect covers the preview (or did until this render), its position is the one Inspect saved.
-      const covered = !!inspecting || !!root.dataset.inspect;
       scrollMemo.set(mounted, {
         levers: drawn(levers) ? levers.scrollTop : was?.levers ?? 0,
-        preview: covered ? previewBack : drawn(previewBody) ? previewBody.scrollTop : was?.preview ?? 0,
+        preview: drawn(previewBody) ? previewBody.scrollTop : was?.preview ?? 0,
       });
     }
     // A glide in flight belongs to the page being released, and so does any edit note.
@@ -691,7 +620,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   // PM1 B (owner, 2026-10-08; #2321): a page that pins Light (Palettes; Components, #3129 Q3129.14 B). On the way in, the preview is switched to
   // Light, the mode the person had is kept, and the mode control is held in the disabled skin. On the way out, the
   // kept mode is put back, if the brand still ships it. The pin writes the store's own mode, so everything that reads
-  // it (the page, Inspect, the verdict) agrees with what the held control shows. A mode written by anything else
+  // it (the page and the verdict) agrees with what the held control shows. A mode written by anything else
   // while pinned (a brand loaded, which starts at the brand's first mode) is the new starting point: the kept mode is
   // dropped, and nothing is put back.
   let pinned = false;
@@ -745,6 +674,9 @@ export const mountFrame = (app: HTMLElement, opts: {
         menuCleanups = [];
         menuPage.append(exportPage);
         if (!opts.bar.read().exportOpen) opts.bar.act.toggleExport();
+      } else if (want === 'tokens') {
+        menuCleanups = [];
+        mountTokens(menuCleanups);
       }
     }
     rail.paint(homeView ? null : areaOfPage(page));
@@ -768,7 +700,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         // read-only region (N-3 A), which then becomes the pane's content.
         leversRegion.replaceChildren(...levers.childNodes);
         levers.replaceChildren(leversRegion);
-        row.preview(previewBody, paneCleanups, { ...opts.lend, inspect: (v, from) => openInspect(v, from) });
+        row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t) });
         // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
         // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
         // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
@@ -797,7 +729,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     previewTitle.textContent = home ? viewLabel(home) : '';
     // #3129 R3 (the owner, 2026-10-28): on Components the page's title sits at the left of the levers header, where the
     // search sat, and the search goes flush right in that row, where Theme's tab row keeps it (Q835 A). The same node
-    // moves, so the preview body keeps its name and Inspect's close still finds it.
+    // moves, so the preview body keeps its name.
     const titleHome = root.dataset.place === 'components' ? nav : previewHead;
     if (previewTitle.parentElement !== titleHome) titleHome.prepend(previewTitle);
     const tabOf = place ? TABS.find((t) => t.id === place!.tab) : undefined;
@@ -806,29 +738,52 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (onMenu || homeView || !pageName) pageHeading.remove();
     else if (!pageHeading.isConnected) head.insertBefore(pageHeading, nav);
     if (home) previewBody.dataset.view = home; else delete previewBody.dataset.view;
-
-    root.dataset.inspect = inspecting ?? '';
-    if (inspecting) {
-      select(inspectTabEls, inspectTabEls[INSPECT.findIndex(([id]) => id === inspecting)]);
-      inspectBody.setAttribute('aria-labelledby', `p3-inspect-tab-${inspecting}`);
-      backLabel.textContent = `Back to ${home ? viewLabel(home) : 'the page'}`;
-      backBtn.setAttribute('aria-label', backLabel.textContent);   // the name holds when narrow hides the words
-    }
   };
+
+  /** #5095 S2: the Tokens area, full width in the menu page: its heading, then the token list (`main.ts`), in a host
+   *  pinned light (D2: the list draws in `styles.css`, which has no dark theme), as Inspect drew it. The list's own
+   *  controls redraw it in place, and so does every rebuild; a token a Color › Contrast link named opens on its row. */
+  function mountTokens(cl: (() => void)[]): void {
+    const wrap = hook(h('div', 'p3-tokens-page'), 'tokens-page');
+    const title = hook(h('h1', 'p3-sg-h1', TOKENS_COPY.title), 'tokens-title');
+    const list = hook(h('div', 'p3-legacy-card'), 'token-list');
+    list.dataset.theme = 'light';
+    wrap.append(title, h('p', 'p3-note p3-tokens-intro', TOKENS_COPY.intro), list);
+    menuPage.append(wrap);
+    let painting = false;
+    let target = tokenTarget;
+    tokenTarget = null;
+    const paint = (): void => {
+      if (painting) return;
+      painting = true;   // the list can rebuild the theme as it draws, which notifies `brand` again
+      try {
+        const keep = menuPage.scrollTop;
+        list.replaceChildren();
+        opts.tokens(list, paint, target);
+        if (!target) menuPage.scrollTop = keep;
+      } finally { painting = false; }
+      if (target) {
+        const row = list.querySelector<HTMLElement>('[data-p3="token-row-target"]');
+        row?.scrollIntoView({ block: 'center' });
+        row?.focus({ preventScroll: true });
+        target = null;
+      }
+    };
+    cl.push(subscribe('brand', paint));
+    paint();
+  }
 
   // A page change from anywhere: a tab, the Pages menu, a Continue button, a brand load.
   cleanups.push(subscribe('page', () => {
     if (areaOfPage(page) === 'theme') lastTheme = page;
-    const was = place;
     place = placeOfPage(page);
-    if (inspecting && (place?.tab !== was?.tab || place?.sub !== was?.sub)) closeInspect(false);
     // A change no tab started (Layout's Continue, style guides' Close) unmounts the control that had focus, which
     // would leave it on BODY (#2487 A5). Focus moves to what now says where the user is: the selected sub-tab or
     // tab, the tab select when narrow hides the row, or the menu page.
     const wasIn = panes.contains(document.activeElement) || menuPage.contains(document.activeElement);
     render();
     if (!wasIn || (document.activeElement && document.activeElement !== document.body)) return;
-    if (root.dataset.layout === 'page') { menuPage.focus({ preventScroll: true }); return; }
+    if (root.dataset.layout === 'page') { if (!menuPage.contains(document.activeElement)) menuPage.focus({ preventScroll: true }); return; }
     const shown = (n: HTMLElement | undefined): n is HTMLElement => !!n && n.getClientRects().length > 0;
     const sel = (xs: HTMLElement[]): HTMLElement | undefined => xs.find((t) => t.getAttribute('aria-selected') === 'true');
     // #2909: on a rail area with no tab row (Components), the area's own tile says where the user is.
@@ -938,11 +893,10 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   render();
 
-  /** #2879: show a home, or the studio again. Inspect closes as a home opens: it reads a brand the home does not show. */
+  /** #2879: show a home, or the studio again. */
   const setHome = (v: HomeView | null): void => {
     const same = JSON.stringify(v) === JSON.stringify(homeView);
     if (same) return;
-    if (v && inspecting) closeInspect(false);
     homeView = v;
     if (v) home.paint(v);
     render();
@@ -979,6 +933,8 @@ const themeToggle = (cleanups: (() => void)[], label: string): HTMLElement => {
     return it;
   });
   menu.append(...items);
+  // #5095 S2: the privacy note and the build stamp, which ended the Inspect menu, end this one (an owner call on the PR).
+  menu.append(...aboutFoot());
 
   const paint = (): void => {
     const cur = themeChoice();

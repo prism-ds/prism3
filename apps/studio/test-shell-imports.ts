@@ -22,7 +22,7 @@
  *
  * NON-VACUOUS. A scan that found no files, or that cannot see a planted reference, would pass on nothing.
  * So the scan must read the shell's files by name (the frame, the page data, the theme, the DOM
- * helpers, from S1.3 the preview header and Inspect, and from S1.4 the Activity drawer and the Figma menu),
+ * helpers, from S1.3 the preview header (and Inspect, until #5095 S2 removed it), and from S1.4 the Activity drawer and the Figma menu),
  * and the detector is run first on a fixture that holds each of the six names and must report
  * all six.
  *

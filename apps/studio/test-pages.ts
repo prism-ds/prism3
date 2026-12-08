@@ -13,7 +13,7 @@
  *      read from the manifest, never listed here, so the next retirement needs no edit to this file.
  *   2. HOME VIEWS (V1, V12, IA-1). Every tab without sub-pages and every sub-page declares exactly one
  *      home view, from `VIEWS`; a tab with sub-pages declares none and has no sections of its own; no
- *      section declares one; no home is an Inspect view; and every view is some page's home.
+ *      section declares one; and every view is some page's home (#5095 S2: Inspect, whose views were never a home, is gone).
  *   3. ROLES (V2, the v6 review's #3). Every color role the default theme emits belongs to exactly one
  *      Color sub-page's Roles families, by the longest prefix that matches it; no prefix is declared
  *      twice, and none matches nothing. Surfaces & fills and Interactive carry families; Palettes does not.
@@ -21,7 +21,7 @@
  * The duplicate-key check `build-v6.mjs` ran with a second JSON parser is `typecheck`'s here: a key
  * written twice in one object literal is TS1117.
  *
- * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `DOMAINS`, `VIEWS` and `INSPECT` in
+ * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `DOMAINS`, `VIEWS` and `RAIL_AREAS` in
  * `src/shell/pages.ts`. The oracles are read from the ENGINE, never from the page data: the lever list
  * from the committed `packages/engine/schema/lever-manifest.json`, the color roles from the committed
  * `packages/engine/out/prism3.tokens.json`. The decisions are literals typed here: `FIRST_CLASS`,
@@ -53,7 +53,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DOMAINS, INSPECT, VIEWS, railAreas, type Domain, type PageData } from './src/shell/pages';
+import { DOMAINS, MENU_PAGES, VIEWS, railAreas, type Domain, type PageData } from './src/shell/pages';
+import * as PAGES_MODULE from './src/shell/pages';
 
 let failed = 0;
 let executed = 0;
@@ -155,8 +156,7 @@ ok(sdAdv.length === 0, `#4812: nothing on ${SHAPE_DEPTH.label} waits behind Show
 // ── 2. home views ──────────────────────────────────────────────────────────────────────────────────
 console.log('\n2. Home views (V1, IA-1)');
 const viewIds = new Set<string>(VIEWS.map(([id]) => id));
-const inspectIds = new Set<string>(INSPECT.map(([id]) => id));
-ok(viewIds.size >= 1 && inspectIds.size >= 1, `there are views (${viewIds.size}) and Inspect views (${inspectIds.size})`);
+ok(viewIds.size >= 1, `there are views (${viewIds.size})`);
 const homeCount = new Map<string, string[]>([...viewIds].map((v) => [v, []]));
 const isHome = (h: unknown): boolean => h !== undefined && h !== null && h !== '';
 for (const d of DATA) {
@@ -174,7 +174,6 @@ for (const p of PAGES) {
   const h = p.home as unknown;
   if (!isHome(h)) { ok(false, `${kind} with no home view: ${p.name}`); continue; }
   if (typeof h !== 'string') { ok(false, `${kind} with more than one home view: ${p.name} → ${JSON.stringify(h)}`); continue; }
-  if (inspectIds.has(h)) { ok(false, `${kind} whose home is an Inspect view: ${p.name} → ${h} (Inspect views are opened, never a home)`); continue; }
   if (!viewIds.has(h)) { ok(false, `${kind} whose home is not in VIEWS: ${p.name} → ${h}`); continue; }
   homeCount.get(h)!.push(p.name);
   ok(true, `${p.name} has one home: ${h}`);
@@ -282,9 +281,14 @@ for (const [ctl, page, section] of LINES) {
   const sec = p?.sections.find((x) => x.title === section);
   ok(!!sec?.rows.some((r) => r.ctl === ctl && !(r.keys ?? []).length), `Q2909.3 A: ${page} › ${section} draws ${ctl}, a read-only line with no key of its own`);
 }
-ok(JSON.stringify(INSPECT.map(([v]) => v)) === JSON.stringify(['contrast', 'tokens']), `Q2909.7 A: Inspect holds Contrast and Tokens, and no Decisions log (${INSPECT.map(([v]) => v).join(', ')})`);
-ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'export']), `Q2909.9 A: the web's rail holds Theme, Components and Export only (${railAreas('web').map((a) => a.id).join(', ')})`);
-ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'documentation', 'export']), `the plugin's rail keeps its four areas (${railAreas('figma').map((a) => a.id).join(', ')})`);
+// #5095 S2 (the owner's rail order, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin",
+// typed here. Docs keeps its place before Export (an owner call on the S2 PR). Inspect is gone: no `INSPECT` export.
+// MUTATION: Tokens dropped from `RAIL_AREAS` → both rail arms, by name.
+ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'export']), `#5095 S2: the web's rail holds Theme, Components, Tokens and Export (${railAreas('web').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'documentation', 'export']), `#5095 S2: the plugin's rail holds Theme, Components, Tokens, Docs and Export (${railAreas('figma').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
+ok((MENU_PAGES as readonly string[]).includes('tokens'), `#5095 S2: Tokens is a full-width page of its own, as Export is (menu pages: ${MENU_PAGES.join(', ')})`);
+ok(!('INSPECT' in PAGES_MODULE), `#5095 S2: the page data names no Inspect views (INSPECT ${'INSPECT' in PAGES_MODULE ? 'still exported' : 'gone'})`);
 
 console.log(`\n${executed - failed}/${executed} page-data assertions passed.`);
 if (failed) process.exit(1);

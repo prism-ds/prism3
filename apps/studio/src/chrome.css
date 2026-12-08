@@ -194,7 +194,8 @@
 .p3-menu-twoline { display: grid; gap: var(--p3-space-025); padding-block: var(--p3-space-075); min-width: 0; }
 .p3-menu-desc { color: var(--p3-text-2); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); line-height: var(--p3-lh-cozy); }
 .p3-menu-note { margin-left: auto; padding-left: var(--p3-space-200); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-/* The build stamp at the foot of the Inspect menu (#474, owner decision C3 A): small, secondary, selectable. */
+/* The build stamp at the foot of the Appearance menu (#474, owner decision C3 A; the Inspect menu's until #5095 S2):
+   small, secondary, selectable. */
 .p3-menu-stamp { display: flex; flex-wrap: wrap; gap: var(--p3-space-050) var(--p3-space-150); margin: var(--p3-space-050) 0 0; padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-050);
   border-top: var(--p3-bw-hairline) solid var(--p3-line-1); color: var(--p3-text-2); font-size: var(--p3-fs-12); user-select: text; }
 .p3-menu-stamp-b { font-family: var(--p3-font-mono); overflow-wrap: anywhere; }
@@ -207,11 +208,17 @@
   color: var(--p3-text-2); font-size: var(--p3-fs-12); box-sizing: border-box; }
 .p3-frame:not([data-w="narrow"]) .p3-menu-privacy { width: 0; min-width: 100%; }
 .p3-menu-privacy + .p3-menu-stamp { margin-top: 0; border-top: 0; }
-/* #3147 (O2 B, owner, 2026-11-02): the open Inspect menu is at least 320px wide (two and a half start-window units), so
-   the privacy note wraps to about five lines on both hosts rather than to the stamp's width. A `width`, not a
-   `min-width`: `.p3-menu`'s `min-width: max-content` still wins when the items are wider. The wide tier only: the
-   narrow tier is never forced wider than its window (#3298 caps it there). */
-.p3-frame:not([data-w="narrow"]) .p3-menu[data-p3="inspect-menu"] { width: calc(var(--p3-dlg-unit) * 2.5); }
+/* #3147 (O2 B, owner, 2026-11-02): the open menu that holds the privacy note is at least 320px wide (two and a half
+   start-window units), so the note wraps to about five lines on both hosts rather than to the stamp's width. A
+   `width`, not a `min-width`: `.p3-menu`'s `min-width: max-content` still wins when the items are wider. #5095 S2: that
+   menu is Appearance, which opens beside the rail, so at the narrow tier the note wraps to the menu's items too, and the
+   menu is held between the rail and the window's right edge (fixed, both edges set), at most 320 wide. */
+.p3-frame:not([data-w="narrow"]) .p3-menu[data-p3="theme-menu"] { width: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame[data-shell="rail"][data-w="narrow"] .p3-rail .p3-menu[data-p3="theme-menu"] {
+  position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
+  width: auto; min-width: 0; max-width: calc(var(--p3-dlg-unit) * 2.5);
+}
+.p3-frame[data-w="narrow"] .p3-menu[data-p3="theme-menu"] .p3-menu-privacy { width: 0; min-width: 100%; }
 .p3-menu-item > .p3-ico:last-child { visibility: hidden; color: var(--p3-icon); }
 .p3-menu-item[aria-checked="true"] { font-weight: var(--p3-fw-emphasis); }
 .p3-menu-item[aria-checked="true"] > .p3-ico:last-child { visibility: visible; }
@@ -461,20 +468,16 @@
    ring would be clipped at the column's edges. */
 :is(.p3-levers, .p3-preview-body, .p3-export-pre):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 
-/* ── the preview header (S1.3): title, the mode control and Inspect, on one row (Q2) ─────── */
+/* ── the preview header (S1.3): title, the verdict and the mode control, on one row (Q2; Inspect left it in #5095 S2) ── */
 .p3-preview-title {
   margin: 0; flex: none; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-20);
   font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); white-space: nowrap;
 }
-.p3-preview-head > .p3-popwrap { margin-left: auto; }
 /* #3553 Q-UI1 A: at 1280 the mode control fell back to its select on the pages with longer titles (Style guide, Surfaces &
    fills, Shape, Depth & motion), so the control changed form between tabs. The fit logic stays; the header gives it
-   room at the wide tier instead: the Contrast tile sets its icon beside its word rather than above it, and Inspect is
-   its icon alone. */
+   room at the wide tier instead: the Contrast tile sets its icon beside its word rather than above it (and Inspect was
+   its icon alone until #5095 S2 removed it). */
 .p3-frame[data-w="wide"] .p3-preview-head > .p3-tile-start { flex-direction: row; gap: var(--p3-space-075); }
-.p3-frame[data-w="wide"] .p3-preview-head [data-p3="inspect-open"] > :is(.p3-btn-label, .p3-ico:last-child) { display: none; }
-/* Square, as the chrome's other icon buttons (`.p3-btn-icon`), at the control height. */
-.p3-frame[data-w="wide"] .p3-preview-head [data-p3="inspect-open"] { padding: 0; min-width: var(--p3-ctl-h-sm); justify-content: center; }
 /* A button on the page ground takes the page's edge (B1), not the bar's. */
 .p3-btn-page { border-color: var(--p3-edge); }
 /* The mode control (Q1, model B): a radio group on the bar's step, the selected mode filled like a selected
@@ -487,8 +490,7 @@
 .p3-modes-wrap[data-fit="select"] > .p3-modes, .p3-modes-wrap:not([data-fit="select"]) > .p3-modes-select { display: none; }
 /* #2383: the select is never narrower than its longest option, so the chosen mode's name is never cut (at 640 it read
    "Lig", or nothing). A select at `width: 100%` gives no width of its own to its flex parent, so it shrank to its caret.
-   Where the title, the select and Inspect do not fit one row, the select takes its own row under the title and Inspect
-   stays on the title's row. `fit` in `shell/preview.ts` decides that and sets `data-row`. The title never truncates. */
+   Where the title and the select do not fit one row, the select takes its own row under the title. `fit` in `shell/preview.ts` decides that and sets `data-row`. The title never truncates. */
 .p3-modes-wrap[data-fit="select"], .p3-modes-wrap[data-fit="select"] > .p3-modes-select { flex: none; }
 .p3-modes-select > .p3-select { width: auto; }
 .p3-preview-head:has(> .p3-modes-wrap[data-row="own"]) { flex-wrap: wrap; row-gap: var(--p3-space-100); padding-block: var(--p3-space-100); }
@@ -499,21 +501,6 @@
 }
 .p3-mode-count { font-size: var(--p3-fs-12); }
 
-/* ── Inspect (S1.3): over the preview ──────────────────────────────────────────────────────── */
-/* No chrome rule sets a font or a color on Inspect's body: it holds legacy views, pinned light, whose text
-   inherits the legacy body's. The shell's own parts (cards, notes) set theirs. */
-.p3-inspect { display: none; }
-.p3-inspect-head {
-  display: flex; align-items: center; gap: var(--p3-space-200); flex: none; min-height: var(--p3-bar-h);
-  padding: 0 var(--p3-space-300); background: var(--p3-bg-page); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
-}
-.p3-inspect-tabs { flex: 0 1 auto; }
-.p3-inspect-body { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; padding: var(--p3-space-400); background: var(--p3-bg-page); }
-.p3-frame[data-layout="panes"]:not([data-inspect=""]) :is(.p3-preview-head, .p3-preview-body) { display: none; }
-.p3-frame[data-layout="panes"]:not([data-inspect=""]) .p3-inspect { display: contents; }
-.p3-frame[data-layout="panes"] .p3-inspect-head { grid-area: phead; padding: 0 var(--p3-space-400); }
-.p3-frame[data-layout="panes"] .p3-inspect-body { grid-area: pbody; }
-
 .p3-stack { display: grid; gap: var(--p3-space-300); align-content: start; }
 /* A container (the 2026-10-01 radius split): radius-xl, a hairline, the page ground. */
 .p3-card {
@@ -521,30 +508,15 @@
   border: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page);
   color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal);
 }
-.p3-card-body { display: grid; gap: var(--p3-space-200); }
 .p3-card-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--p3-space-150); }
 .p3-card-title {
   margin: 0; font-size: var(--p3-fs-12); font-weight: var(--p3-fw-emphasis); letter-spacing: var(--p3-ls-open);
   text-transform: uppercase; line-height: var(--p3-lh-compact);
 }
-.p3-card-sub, .p3-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
+.p3-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
 .p3-stack > .p3-note { margin: 0; }
-.p3-health-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--p3-space-150); margin: 0; }
-/* #3366: Health's pointer to the contrast floor, its line then the way to the setting. */
-.p3-health-floor { display: grid; gap: var(--p3-space-050); justify-items: start; }
-.p3-health-floor > .p3-note { margin: 0; }
-.p3-vpill {
-  display: inline-flex; align-items: center; gap: var(--p3-space-075); padding: var(--p3-space-050) var(--p3-space-150);
-  border-radius: var(--p3-radius-pill); background: var(--p3-fill-1); color: var(--p3-text);
-  font-size: var(--p3-fs-12); font-weight: var(--p3-fw-emphasis);
-}
-.p3-vpill .p3-ico { color: var(--p3-ok-icon); }
-.p3-vpill-bad { color: var(--p3-bad-text); }
-.p3-vpill-bad .p3-ico { color: var(--p3-bad-icon); }
-.p3-health-modes { display: grid; gap: var(--p3-space-100); margin: 0; padding: 0; list-style: none; }
-.p3-health-mode { display: flex; align-items: center; gap: var(--p3-space-100); }
-/* A legacy view inside Inspect: pinned light (D2), on its own page-colored container, inset like the
-   chrome's own cards (Health, the Decisions log) so its toolbar does not sit on the container's edge. */
+/* A legacy view (the token list, the Style guide): pinned light (D2), on its own page-colored container, inset like the
+   chrome's own cards so its toolbar does not sit on the container's edge. */
 .p3-legacy-card { min-width: 0; padding: var(--p3-space-300); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 /* #1993: the Type preview's availability marks (● ○), in the table and its key, are drawn in the chrome's embedded
    face, which carries them. The legacy card's text stack (`styles.css`'s --sans) would hand them to a device font. */
@@ -614,23 +586,8 @@
 }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-preview-head { grid-area: nav; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-preview-body { grid-area: levers; }
-.p3-frame[data-layout="panes"][data-w="narrow"][data-pane="settings"] :is(.p3-preview-head, .p3-preview-body, .p3-inspect-head, .p3-inspect-body) { display: none; }
-.p3-frame[data-layout="panes"][data-w="narrow"] .p3-inspect-head { grid-area: nav; }
-.p3-frame[data-layout="panes"][data-w="narrow"] .p3-inspect-body { grid-area: levers; }
+.p3-frame[data-layout="panes"][data-w="narrow"][data-pane="settings"] :is(.p3-preview-head, .p3-preview-body) { display: none; }
 .p3-frame[data-w="narrow"] .p3-preview-head { flex-wrap: wrap; padding: var(--p3-space-100) var(--p3-space-150); }
-/* #3298 (owner decision Q3298.1 A): at the narrow tier the preview header holds the Inspect menu. Sized to its longest
-   line and hung from Inspect alone, the menu ran off the window's left edge at 380 (the privacy note on one line, 529px
-   wide). Here the header is its containing block: the menu keeps Inspect's right edge (the header's 12px padding),
-   drops just under Inspect from its static position (the narrow button's height plus the usual gap), and is capped at
-   the header's width less 12px a side, so the privacy note and the build stamp wrap inside it. 1280 is unchanged. */
-.p3-frame[data-w="narrow"] .p3-preview-head { position: relative; }
-.p3-frame[data-w="narrow"] .p3-preview-head > .p3-popwrap { position: static; }
-.p3-frame[data-w="narrow"] .p3-preview-head > .p3-popwrap > .p3-menu {
-  top: auto; right: var(--p3-space-150); margin-top: calc(var(--p3-ctl-h-xs) + var(--p3-space-050));
-  min-width: 0; max-width: calc(100% - 2 * var(--p3-space-150));
-}
-.p3-frame[data-w="narrow"] .p3-inspect-head { padding: 0 var(--p3-space-150); }
-.p3-frame[data-w="narrow"] .p3-inspect-body { padding: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-btn.p3-tile { min-height: var(--p3-ctl-h-xs); min-width: var(--p3-ctl-h-xs); padding: 0 var(--p3-space-050); }
 .p3-frame:is([data-w="narrow"], [data-bar-fit]) .p3-tile-label { display: none; }
 /* At 380 the Contrast tooltip hangs from the bar's left edge, so a long line stays inside the window. */
@@ -640,7 +597,6 @@
    cuts its name short with the ellipsis `.p3-brand-name` already draws; the spacer before Theme gives up its share. */
 .p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1 1 0; min-width: 0; }
 .p3-frame[data-bar-fit="trim"] .p3-bar-main > .p3-spacer { flex-grow: 0; }
-.p3-frame[data-w="narrow"] .p3-inspect-close .p3-btn-label { display: none; }
 .p3-frame[data-layout="panes"][data-w="narrow"][data-pane="preview"] :is(.p3-levers, .p3-nav, .p3-subnav) { display: none; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-pane-toggle { display: inline-flex; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-bar { position: static; }
@@ -1701,8 +1657,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-frame[data-layout="page"] { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .p3-frame[data-layout="page"] .p3-panes { display: none; }
 .p3-frame[data-layout="page"] .p3-sgpage { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--p3-levers-bg); }
-.p3-frame[data-layout="page"]:not([data-inspect=""]) .p3-sgpage { display: none; }
-.p3-frame[data-layout="page"]:not([data-inspect=""]) .p3-inspect { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 /* At 380 the head's rows are the frame's own flex items (the head is `display: contents` there): none of them shrinks. */
 .p3-frame[data-layout="page"] :is(.p3-head, .p3-bar, .p3-nav, .p3-subnav, .p3-notices) { flex: none; }
 
@@ -1712,7 +1666,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-home { display: none; }
 .p3-home [hidden] { display: none; }
 .p3-frame[data-layout="home"] { position: fixed; inset: 0; display: flex; flex-direction: column; }
-.p3-frame[data-layout="home"] :is(.p3-panes, .p3-nav, .p3-subnav, .p3-sgpage, .p3-inspect) { display: none; }
+.p3-frame[data-layout="home"] :is(.p3-panes, .p3-nav, .p3-subnav, .p3-sgpage) { display: none; }
 .p3-frame[data-layout="home"] .p3-home { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
 .p3-frame[data-layout="home"] :is(.p3-head, .p3-bar, .p3-notices) { flex: none; }
 .p3-home:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
@@ -2011,7 +1965,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   display: block; max-width: var(--p3-rail-w); color: var(--p3-text); text-align: center; white-space: normal; hyphens: manual;
   font-size: calc(var(--p3-fs-12) * 0.75); letter-spacing: var(--p3-ls-snug);
 }
-/* A full-width page on the rail (Documentation, Export) draws its own header: the tab row and Color's sub-row are Theme's. */
+/* A full-width page on the rail (Documentation, Export, Tokens) draws its own header: the tab row and Color's sub-row are Theme's. */
 .p3-frame[data-shell="rail"][data-layout="page"] :is(.p3-nav, .p3-subnav) { display: none; }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { background: var(--p3-fill-1); }
 /* The current area's fill. The Agent tile's on fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for
@@ -2035,10 +1989,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"][data-place="components"] .p3-nav .p3-tabs { display: none; }
 .p3-frame[data-place="components"] .p3-nav > .p3-search { margin-left: auto; }
 .p3-frame[data-place="components"] .p3-preview-head > .p3-modes-wrap { display: none; }
-/* #3149 (Q3149.2–.4 A, the owner, 2026-11-01): Components shows no Inspect, on both hosts; Inspect stays on every Theme
-   page, and with it the build stamp and the privacy note at its foot (Q3149.3 A). Its own rule, so Inspect stays off
-   Components even if the header below is drawn again. */
-.p3-frame[data-place="components"] .p3-preview-head > .p3-popwrap { display: none; }
+/* #3149 (Q3149.2–.4 A): Components showed no Inspect; #5095 S2 removed Inspect everywhere. */
 /* #4192 F1 (owner decision 2026-11-19, A; it reverses Q3149.1's empty row at wide widths): the header row that holds
    nothing on Components is gone at every width, so the family's own title is the pane's first line; the preview body
    takes the row. */
@@ -2319,6 +2270,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The rail takes 60px, so above the narrow tier the levers column keeps the room its pages are laid out in (#1975): 42%,
    but never under four layout columns. */
 .p3-frame[data-shell="rail"][data-layout="panes"][data-w="wide"] { grid-template-columns: max(42%, calc(var(--p3-l-col) * 4)) minmax(0, 1fr); }
+/* #5095 S2: the Tokens area, full width: its heading and line, then the token list in its pinned-light card. The page
+   scrolls as a whole, as Documentation's does; the list's wide tables scroll inside their own `.pv-tscroll`. */
+.p3-tokens-page { display: grid; gap: var(--p3-space-200); align-content: start; min-width: 0; padding: var(--p3-space-400); }
+.p3-tokens-page > .p3-sg-h1 { margin: 0; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); }
+.p3-tokens-page > .p3-tokens-intro { margin: 0; }
+.p3-frame[data-w="narrow"] .p3-tokens-page { padding: var(--p3-space-150); }
 /* Export's page fills the area, and its two columns scroll themselves, as they do in the web's dialog (#2523). */
 .p3-frame[data-shell="rail"] .p3-sgpage:has(> .p3-export-host) { display: flex; flex-direction: column; overflow: hidden; }
 .p3-frame[data-w="narrow"] .p3-bardlg.p3-export-page .p3-bardlg-body { overflow-y: auto; }

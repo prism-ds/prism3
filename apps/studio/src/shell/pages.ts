@@ -3,7 +3,7 @@
  * §3.6, §3.7 and §4). DOM-free, so a Node test can import it.
  *
  * THIS IS CONCEPT V6'S `HOMES` BLOCK (`concept-v6.src.html`, the `p3-homes` script), ported as a typed
- * constant: the views a page can call home, the views behind Inspect, and the domains (IA-1: Brand · Color
+ * constant: the views a page can call home, and the domains (IA-1: Brand · Color
  * · Type · Shape · Depth & motion · Layout · Components, with Color's sub-pages Palettes · Surfaces & fills ·
  * Interactive; since #4571 and #4812 the middle tabs are Shape & depth · Motion) with their sections, rows and lever keys. The IA is locked here, as data, before any domain
  * moves (§3.7). `test-pages.ts` checks it against the engine's lever manifest and emitted color roles, the
@@ -120,13 +120,12 @@ export type Host = 'web' | 'figma';
 
 /** The views a page can call home, with their titles (the preview header shows the title). */
 export const VIEWS = [
-  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'], ['floors', 'Contrast'],  // #4804: Color › Contrast's preview (its id is not `contrast`, Inspect's view).  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
+  ['guide', 'Brand overview'], ['palettes', 'Palettes'], ['surfaces', 'Surfaces & fills'], ['interactive', 'Interactive'], ['floors', 'Contrast'],  // #4804: Color › Contrast's preview (its id is `floors`, not `contrast`, the page's).  // #4184 decision 8 A: "Brand overview" (DRAFT), so "Style guide" names only the token tables Docs draws into Figma.
   // #4571 Q-ME3 A: Depth and Motion split (both DRAFT); #4812: Shape and Depth merged, "Shape & depth" (the owner's label).
   ['type', 'Type'], ['shape', 'Shape & depth'], ['motion', 'Motion'], ['layout', 'Layout'], ['comps', 'Components'],
 ] as const;
-/** The views behind Inspect (F1). They open over any page's preview and are never a page's home. The Decisions log, the
- *  third, was cut (#2909 Q2909.7 A). */
-export const INSPECT = [['contrast', 'Contrast'], ['tokens', 'Tokens']] as const;
+// #5095 S2 (option A, the owner, 2026-12-07): Inspect, the two views that opened over a page's preview (Contrast and
+// Tokens), is gone. Contrast lives on Color › Contrast (S1's views) and Tokens is a rail area (`RAIL_AREAS`).
 /** Where the web bar's Docs link points: the docs landing page (#2637, owner decision Q384 A), which replaced Inspect's
  *  Docs item and its target, the guides' index (#2662). The site serves the repo's `docs/public/` at `/docs`, so this is
  *  `docs/public/index.html`; the site build requires it. The trailing slash keeps the page's relative links inside
@@ -134,7 +133,6 @@ export const INSPECT = [['contrast', 'Contrast'], ['tokens', 'Tokens']] as const
 export const DOCS_HREF = '/docs/';
 
 export type ViewId = (typeof VIEWS)[number][0];
-export type InspectId = (typeof INSPECT)[number][0];
 
 /** One row of the levers panel: its control, the manifest keys it edits, and the schema inputs it edits
  *  that are not manifest levers. `drive` names the preview part the row drives (Q4, deferred). */
@@ -461,9 +459,10 @@ export const DOMAINS = [
 ] as const satisfies readonly Domain[];
 
 /** Pages no tab shows, each drawn by the shell in its own full-width layout with no tab selected. Since IA v2 phase 1
- *  (#2909, owner decisions of 2026-10-24) these are the plugin rail's two areas of their own: Documentation (Q667 A;
- *  `shell/documentation.ts`, which took in the Figma menu's old Build style guides page) and Export. */
-export const MENU_PAGES = ['documentation', 'export'] as const;
+ *  (#2909, owner decisions of 2026-10-24) these are the rail's areas of their own: Documentation (Q667 A;
+ *  `shell/documentation.ts`, which took in the Figma menu's old Build style guides page) and Export; since #5095 S2,
+ *  Tokens (the token list, which was Inspect's second view). */
+export const MENU_PAGES = ['documentation', 'export', 'tokens'] as const;
 export type MenuPageKey = (typeof MENU_PAGES)[number];
 export const isMenuPage = (k: string): k is MenuPageKey => (MENU_PAGES as readonly string[]).includes(k);
 
@@ -536,26 +535,30 @@ export const placeId = (p: Place): string => (p.sub ? `${p.tab}-${p.sub}` : p.ta
 /** A place's one home view (V1). */
 export const homeOf = (p: Place): ViewId => pageOf(p)!.home;
 
-/** A view's or an Inspect view's title. */
-export const viewLabel = (v: ViewId | InspectId): string =>
-  ([...VIEWS, ...INSPECT] as readonly (readonly [string, string])[]).find(([id]) => id === v)![1];
+/** A view's title. */
+export const viewLabel = (v: ViewId): string => (VIEWS as readonly (readonly [string, string])[]).find(([id]) => id === v)![1];
 
 // ── the rail (#2909 IA v2; both hosts since phase 2, Q2909.9 A) ─────────────────────────────────────────────────────────────────────────────
 /** The rail's areas, in order (owner decision of 2026-10-24): Theme · Components · Documentation · Export. Labels are the
  *  owner's (Q2909.20 A, Chunk 2, 2026-10-24): one word under each icon. #3553 Q-UI9 A: the rail and the page's title
  *  agree. "Documentation" does not fit the rail's 55px tile at its 9px label (it needs 60px; "Components" is 53), so the
- *  area is "Docs" in both, and in its name and tooltip. */
+ *  area is "Docs" in both, and in its name and tooltip.
+ *  #5095 S2 (the owner's rail order, 2026-12-07): Theme · Components · Tokens · Export, with Docs added in the plugin.
+ *  Docs keeps its place before Export, so the plugin reads Theme · Components · Tokens · Docs · Export (an owner call on
+ *  the S2 PR). "Tokens" and its glyph are DRAFT (#5095 decision 3). */
 export const RAIL_AREAS = [
   { id: 'theme', label: 'Theme', name: 'Theme', glyph: 'swatches' },
   // Whole since Q732 A (2026-10-26): at the rail's 9px the word fits one line, so the wireframe's "Compo-nents" break went.
   { id: 'components', label: 'Components', name: 'Components', glyph: 'diamonds' },
+  // #5095 S2: the token list, full width. Its glyph is the one Inspect's button drew. DRAFT.
+  { id: 'tokens', label: 'Tokens', name: 'Tokens', glyph: 'layers' },
   { id: 'documentation', label: 'Docs', name: 'Docs', glyph: 'page' },
   { id: 'export', label: 'Export', name: 'Export', glyph: 'send' },
 ] as const;
 export type AreaId = (typeof RAIL_AREAS)[number]['id'];
 export type RailArea = (typeof RAIL_AREAS)[number];
-/** The areas a host's rail shows (Q2909.9 A): every one in the plugin; Theme, Components and Export on the web, which has
- *  no Figma file to document. */
+/** The areas a host's rail shows (Q2909.9 A): every one in the plugin; Theme, Components, Tokens (#5095 S2) and Export on
+ *  the web, which has no Figma file to document. */
 export const railAreas = (host: Host): readonly RailArea[] => (host === 'figma' ? RAIL_AREAS : RAIL_AREAS.filter((a) => a.id !== 'documentation'));
 /** The area a page belongs to: Components' own page, a menu page by its name, and every other page Theme's. */
 export const areaOfPage = (page: PageKey): AreaId => (page === 'components' ? 'components' : isMenuPage(page) ? page : 'theme');

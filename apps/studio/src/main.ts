@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, formatRatio, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { componentSpecsFileNames, loadComponentSpecsExporter } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
@@ -506,74 +506,18 @@ const pfield = (label: string, control: HTMLElement, right = false): HTMLElement
 // density and tempo, are gone: S7 moved radius and density to Shape and S9.2 tempo to Depth & motion, where each
 // control edits the previewed mode (Q22).
 
-/** The all-modes contrast table (Pair · a mode column each · dot + ratio). Shared by the Preview master
- *  table and the per-page section tables (docs/23 §3) — one authoritative renderer, re-sliced by the
- *  caller's contract list. `paths` shows the raw `fg on bg` token paths (the section tables, which sit
- *  next to their controls where the component context is already obvious) with the human label as a
- *  subtitle; the master table keeps the descriptive `component · variant — label`. */
-const pairCellEl = (ct: typeof rp.contracts[number], paths: boolean): HTMLElement => {
-  const td = el('td', 'pair');
-  if (paths) {
-    td.append(el('span', 'pair-path mono', `${ct.fg} on ${ct.bg}`));
-    if (ct.label) td.append(el('span', 'pair-sub', ct.label));
-  } else {
-    td.textContent = `${ct.component} · ${ct.variant} — ${ct.label ?? `${ct.min}:1`}`;
-  }
-  return td;
-};
-const contractTableEl = (contracts: typeof rp.contracts, paths = false): HTMLElement => {
-  const table = el('table', 'ctable');
-  const thead = el('tr');
-  thead.append(el('th', undefined, paths ? 'Foreground on background' : 'Pair'));
-  for (const m of rp.modes) thead.append(el('th', 'mcol', MODE_LABEL[m] ?? m));
-  table.append(thead);
-  for (const ct of contracts) {
-    const tr = el('tr');
-    tr.append(pairCellEl(ct, paths));
-    for (const m of rp.modes) {
-      const cell = el('td', 'mcol');
-      const r = ct.byMode[m];
-      if (r) { cell.append(el('span', `dot ${r.pass ? 'ok' : 'no'}`), el('span', 'ratio', formatRatio(r.ratio, { bare: true }))); }
-      else cell.textContent = '—';
-      tr.append(cell);
-    }
-    table.append(tr);
-  }
-  return table;
-};
-
 // ---- Preview segments (docs/23 §7) ----------------------------------------
 // The Preview destination has three views behind a segmented switcher: the style guide (roles composed
 // in-context), the all-modes contract master table, and a category-grouped token list. All read the
 // mode picked in the global header for their per-mode columns/rendering.
 
-/** Contrast contracts — the full all-modes master table (verification of record). */
-const renderPreviewContracts = (host: HTMLElement): void => {
-  // Wrapped in a `.psec` like its two sibling views. It was the only one of the three rendering a bare
-  // note + bare table straight onto the page background — the doc-26 shell is what makes the three
-  // views read as one destination rather than three different pages behind a segmented control.
-  //
-  // The heading carries the FAILURE COUNT, because that is the question this view exists to answer and
-  // it was previously only derivable by scanning ~32 rows × every mode for a red dot. Zero is stated
-  // rather than left implicit: "all pairs clear" is the result a designer most wants confirmed.
-  // Counted as PAIRS that fail in at least one mode, not as mode-instances — a pair failing in both
-  // light and dark is one problem to fix, and summing instances would report it as two. The mode
-  // count rides along so the number stays honest about breadth.
-  const failing = rp.contracts.filter((ct) => rp.modes.some((m) => ct.byMode[m] && !ct.byMode[m]!.pass));
-  const instances = rp.contracts.reduce((n, ct) => n + rp.modes.filter((m) => ct.byMode[m] && !ct.byMode[m]!.pass).length, 0);
-  const sec = palSection('Contrast contracts',
-    `Every declared contrast pair (${rp.contracts.length}), measured in every mode. Badges on each page check the mode being edited.`);   // #4190 V2 A
-  const tally = el('p', failing.length ? 'pv-tally no' : 'pv-tally ok',
-    failing.length
-      ? `${failing.length} of ${rp.contracts.length} pairs fall below their floor — ${instances} mode${instances === 1 ? '' : 's'} affected.`
-      : 'Every pair clears its floor in every mode.');
-  sec.append(tally);
-  sec.append(contractTableEl(rp.contracts));
-  host.append(sec);
-};
+// #5095 S2: the all-modes contract table that Inspect › Contrast lent (`renderPreviewContracts`) is gone. Color ›
+// Contrast's All pairs view lists the same contracts on its Component pairs tab (S1, `preview/contrast-views.ts`).
 
 // Token list — the resolved token set, grouped by category, value(s) per mode where they vary.
-const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | string> }>, cols: string[]): HTMLElement => {
+/** `target` (#5095 S2): the row a Color › Contrast link asked for, marked and made focusable so the Tokens area can
+ *  scroll to it and move focus there. */
+const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | string> }>, cols: string[], target: string | null = null): HTMLElement => {
   // `toktable` left-aligns the value columns (a swatch+hex / px value reads best flush-left) — the
   // shared `.ctable .mcol` centring is right for the contrast table's dot+ratio, wrong here.
   // the token list IS a contract table; toktable adds only column sizing
@@ -583,6 +527,7 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   table.append(thead);
   for (const r of rows) {
     const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
   }
@@ -670,8 +615,10 @@ const tokTierOf = (node: TreeNode): TokTier =>
 const COMPOSITE_PART: Record<string, string> = {
   fontFamily: 'Family', fontSize: 'Size', fontWeight: 'Weight', lineHeight: 'Leading', letterSpacing: 'Tracking',
 };
-/** `repaint` redraws the list after one of its own controls changes: Inspect's body (S1.3), which lends its own. */
-const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
+/** `repaint` redraws the list after one of its own controls changes: the Tokens area's (#5095 S2; Inspect's body until
+ *  then), which lends its own. `target` (#5095 S2): a token as Color › Contrast's links name it, a color role
+ *  (`foreground.warning`) or a palette step (`neutral.050`). The list opens on its tier and category, and marks its row. */
+const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: string | null = null): void => {
   ensureThemeFresh();                   // #1196 — the live token list shows the same namespace the export would emit
   const tree = buildTree(theme).tree;
   const root = (tree.$extensions?.prism3?.root as string) ?? Object.keys(tree).find((k) => !k.startsWith('$'))!;
@@ -815,6 +762,19 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
   // `modeSource` separates the two ways a section earns per-mode columns, because they are not the
   // same claim and the blurb says so: 'own' — the leaves themselves carry per-mode values or aliases;
   // 'ref' — one alias set whose TARGETS differ per mode.
+  // #5095 S2: a target picks the tier and the category that hold it: a role's own path, else a palette step's.
+  let targetRow: string | null = null;
+  if (target) {
+    for (const want of [target, `palette.${target}`]) {
+      for (const category of Object.keys(brand).filter((k) => !k.startsWith('$'))) {
+        const all: TokLeaf[] = [];
+        collectLeaves(brand[category], '', all);
+        const hit = all.find((l) => l.path === want);
+        if (hit) { tokTier = tokTierOf(hit.node); tokCat = category; targetRow = want; break; }
+      }
+      if (targetRow) break;
+    }
+  }
   type TokSec = { cat: string; leaves: TokLeaf[]; hasModes: boolean; modeSource: 'own' | 'ref' | null; ns: string[] };
   const sections: TokSec[] = [];
   for (const category of Object.keys(brand).filter((k) => !k.startsWith('$'))) {
@@ -886,7 +846,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
           : 'mode-invariant, one value'}.`);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
-    const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols)); sec.append(scroll);
+    const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
     // Short paths are only honest when ONE namespace covers the table. `size.*` aliases both
     // `dimension.*` and `space.*`, so a single shared-prefix note there would be a lie.
     if (tokTier === 'semantic' && tokPath === 'short' && s.ns.length) {
@@ -1160,13 +1120,13 @@ const mountView = (view: RootView): void => {
     if (!frame) {
       app.innerHTML = '';
       delete app.dataset.theme;
-      // Inspect (S1.3) shows two legacy views until their slices replace them: the contrast contract table
-      // and the token list. They are lent here; the shell never imports this file.
+      // #5095 S2: the token list, the Tokens area's page (Inspect's second view until then), is lent here; the shell
+      // never imports this file.
       // S1.4: the Activity drawer reads the host session's writes, and the Figma menu runs the writes the
       // old bar controls ran, both lent the same way.
       frame = mountFrame(app, {
         host: commit.isFigma ? 'figma' : 'web',
-        inspect: { contrast: renderPreviewContracts, tokens: renderPreviewTokens },
+        tokens: renderPreviewTokens,
         // #3011 (Q121 A): the drawer is the plugin's alone; the studio runs no write, so it lends none.
         activity: commit.isFigma ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
           // #3326: a cause names its set by def id; the drawer shows the set's name.
