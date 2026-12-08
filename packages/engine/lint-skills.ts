@@ -1163,14 +1163,16 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/\*\*Hover\.\*\*/, /hover state is the spec's/],
     resolve: [],
   },
-  // #4180 (owner decision C, 2026-12-07, on #5105): until a stock build takes any brand (#5117), rule 3 says that full
-  // CSS custom properties for your own brand need a Style Dictionary build of the base and overlay files.
+  // #5117 (owner decision A on #4180, 2026-12-07; replaces #5105's stopgap C): rule 3 points at the brand's full token
+  // CSS, from both routes, at the path they write, with the naming and the mode selectors the build gives it, and says it
+  // is the stock build, so there is no config to write.
   {
-    id: '#4180 full CSS for your own brand needs a Style Dictionary build',
+    id: '#5117 plain CSS: the brand\'s token CSS from --css and export_theme',
     skills: ['prism3-build-ui'],
     section: '## Rules',
     roles: [],
-    must: [/\bFull CSS custom properties for your own brand\b/, /\bStyle Dictionary build\b/, /\bbase and\s+overlay files\b/, /\(#5117\)/],
+    must: [/--out <dir> --css`/, /`export_theme` with `css`/, /`css\/<id>\.css`/, /`--<root>-color-text-primary`/,
+      /`\[data-theme="light"\]`/, /`\[data-theme="<mode>"\]`/, /stock Style Dictionary build/, /no config to write/],
     resolve: [],
   },
   // #2874 (owner decision B, (c), 2026-12-07, on #5105): the owner's sentence, word for word, held to the rules. It

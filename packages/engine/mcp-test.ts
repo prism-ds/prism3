@@ -19,7 +19,7 @@
  *
  * Run: `npx tsx packages/engine/mcp-test.ts`   (exits non-zero on any failure)
  */
-import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync } from 'node:fs';
@@ -439,6 +439,42 @@ await new Promise((r) => setTimeout(r, 3000));
     ok(v.isError !== true && v.payload?.valid === true, `#4214 validate_brand still accepts the id ${JSON.stringify(id)}: the schema is unchanged (got ${JSON.stringify(v.payload).slice(0, 200)})`);
   }
   rmSync(resolve(HERE, '.mcp-test-4214-out'), { recursive: true, force: true });
+}
+
+// ---------------------------------- #5117: the full token CSS for any brand, from the gated stock build
+// `export_theme` `include: ["css"]` and `cli.ts --css` each write css/<id>.css for a brand that is not the house brand.
+// EXPECTED: both files byte-identical to what `packages/tokens/sd.ship.mjs --brand harbor` writes from the engine's
+// committed out/, the build `check-package.mjs` holds to the contract in every mode block. So either route is the gated
+// build itself, not a second flattener. Plus a light-defaults rule and every mode rule, named here, not read off the build.
+// BY-NAME MUTATION: replace `io.buildCss(tree, id)` in mcp.ts with a string, or point brand-css.ts at another build → the
+// export_theme arm fails; drop `if (css) writeBrandCss(...)` from cli.ts → the cli arm fails.
+{
+  const harbor = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor;
+  const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-mcp-5117-'));
+  try {
+    const shipped = join(scratch, 'ship');
+    const sd = spawnSync(process.execPath, [resolve(HERE, '../tokens/sd.ship.mjs'), '--brand', 'harbor', '--in', resolve(HERE, 'out'), '--out', shipped], { encoding: 'utf8' });
+    const want = sd.status === 0 ? readFileSync(join(shipped, 'harbor.css'), 'utf8') : '';
+    ok(want.length > 0, `#5117 sd.ship.mjs --brand harbor builds from the committed out/ (exit ${sd.status}: ${(sd.stderr || '').trim().slice(-200)})`);
+    const rel = `packages/engine/.mcp-test-5117-out`;
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    const r = await server.callJson('export_theme', { brand: harbor, outDir: rel, include: ['css'] });
+    const mcpFile = resolve(HERE, '.mcp-test-5117-out', 'css', 'harbor.css');
+    const mcpCss = existsSync(mcpFile) ? readFileSync(mcpFile, 'utf8') : '';
+    ok(r.isError !== true && r.payload?.total === 1 && mcpCss === want && want.length > 0,
+      `#5117 export_theme include:["css"] writes css/harbor.css alone, byte-identical to the stock ship build (total ${r.payload?.total}; ${mcpCss ? `${mcpCss.length} vs ${want.length} bytes` : `no file: ${JSON.stringify(r.payload).slice(0, 200)}`})`);
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    const cliOut = join(scratch, 'cli');
+    const c = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), resolve(HERE, 'examples', 'harbor.design.md'), '--out', cliOut, '--css', '--committed'], { cwd: HERE, encoding: 'utf8' });
+    const cliFile = join(cliOut, 'css', 'harbor.css');
+    const cliCss = existsSync(cliFile) ? readFileSync(cliFile, 'utf8') : '';
+    ok(c.status === 0 && cliCss === want && want.length > 0,
+      `#5117 cli.ts --css writes css/harbor.css, byte-identical to the stock ship build (exit ${c.status}; ${cliCss ? `${cliCss.length} vs ${want.length} bytes` : 'no file'}${c.status ? `: ${(c.stderr || '').trim().slice(-200)}` : ''})`);
+    const rules = [':root, [data-theme="light"] {', '[data-theme="dark"] {', '[data-theme="hc-dark"] {', '[data-theme="hc-light"] {', '@media (prefers-color-scheme: dark) {', '@media (prefers-reduced-motion: reduce) {'];
+    const absent = rules.filter((x) => !cliCss.includes(x));
+    ok(cliCss.length > 0 && absent.length === 0 && cliCss.includes('--hds-color-text-primary:'),
+      `#5117 css/harbor.css carries the light defaults, each mode, the system-dark and the reduced-motion rules, under the brand's own root (missing: ${absent.join(' · ') || 'none'})`);
+  } finally { rmSync(scratch, { recursive: true, force: true }); }
 }
 
 // ---------------------------------- #4151: a tool that returns structuredContent declares an outputSchema it meets

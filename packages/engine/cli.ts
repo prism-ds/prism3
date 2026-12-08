@@ -47,6 +47,7 @@ import { BUILD_IDENTITY } from './build-identity';
 import { overlayModes } from './emit-dtcg-overlay';
 import { contrast, hexToRgb } from './color';
 import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { buildBrandCss, brandCssPath } from './brand-css';
 import type { ModeResult } from './modes';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
@@ -86,6 +87,22 @@ const writeWebThemes = (theme: Theme, resolvedOut: string, which: { shadcn: bool
     writeFileSync(target, p.text);
     console.log(`  [written] ${target}`);
   }
+};
+
+/** `--css` (#5117): the brand's full token CSS, `css/<id>.css`, from the stock Style Dictionary build `@prism3/tokens`
+ *  ships (`brand-css.ts`). Checked through the write guard before the build runs. */
+const writeBrandCss = (theme: Theme, resolvedOut: string) => {
+  const rel = brandCssPath(theme.id);
+  const dir = resolve(resolvedOut, dirname(rel));
+  let target: string;
+  try { target = fileInDir(dir, rel.slice(rel.lastIndexOf('/') + 1)); }
+  catch (e) { return fail(`could not write the token CSS for '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
+  let css: string;
+  try { css = buildBrandCss(buildTree(theme).tree, theme.id); }
+  catch (e) { return fail(`could not build the token CSS for '${theme.id}': ${(e as Error).message}`); }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(target, css);
+  console.log(`  [written] ${target}`);
 };
 
 const fail = (msg: string): never => {
@@ -161,6 +178,7 @@ const main = () => {
   let fidelity = false;
   let componentSpecs = false;
   const webThemes = { shadcn: false, tailwind: false };
+  let css = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out' || a === '-o') {
@@ -175,9 +193,10 @@ const main = () => {
     else if (a === '--component-specs') componentSpecs = true;
     else if (a === '--shadcn') webThemes.shadcn = true;
     else if (a === '--tailwind') webThemes.tailwind = true;
+    else if (a === '--css') css = true;
     else if (a === '--committed') build = undefined;
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--committed]\n\n  <design.md>   a brand brief with YAML frontmatter — engine-native (examples/*.design.md)\n                OR a standard brand-skills / google-labs design.md (flat colors + x-prism3)\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same as a Specs components set\n                (and <id>.component-defs.json, the same contracts under their old name, for one release)\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --committed   stamp the engine version only, never the build identity: for an artifact the repo commits (regen)');
+      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--css] [--committed]\n\n  <design.md>   a brand brief with YAML frontmatter — engine-native (examples/*.design.md)\n                OR a standard brand-skills / google-labs design.md (flat colors + x-prism3)\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same as a Specs components set\n                (and <id>.component-defs.json, the same contracts under their old name, for one release)\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --css         also write css/<id>.css, every token as a CSS custom property, with a block for each mode\n  --committed   stamp the engine version only, never the build identity: for an artifact the repo commits (regen)');
       process.exit(0);
     }
     else if (a.startsWith('-')) fail(`unknown flag: ${a}`);
@@ -232,6 +251,7 @@ const main = () => {
     }
     if (componentSpecs) writeComponentSpecs(input, resolvedOut);
     if (webThemes.shadcn || webThemes.tailwind) writeWebThemes(theme, resolvedOut, webThemes);
+    if (css) writeBrandCss(theme, resolvedOut);
     return;
   }
 
@@ -248,6 +268,7 @@ const main = () => {
   emitAndGate(theme, resolvedOut, designPath!, 'engine-native');
   if (componentSpecs) writeComponentSpecs(input as BrandInput, resolvedOut);
   if (webThemes.shadcn || webThemes.tailwind) writeWebThemes(theme, resolvedOut, webThemes);
+  if (css) writeBrandCss(theme, resolvedOut);
 };
 
 main();
