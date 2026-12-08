@@ -470,8 +470,7 @@ const browserCacheDir = (): string =>
 /**
  * The browser gates' shared skip reason: no Chromium on this machine. Every gate whose suite is a
  * browser suite declares it as its `precondition`, so that field, not a count here, is the list.
- * (`plugin-test` also launches Chromium, in one case of `test-agent-bridge.ts`, without declaring it:
- * #5118.)
+ * (`plugin-test` declares it too: one case of `test-agent-bridge.ts` launches Chromium, #5118.)
  *
  * Absent, a browser suite must SKIP rather than FAIL — a missing browser is an ambient-setup fact
  * about this machine, not a defect in the change under test — and it must not be a PASS either, which
@@ -820,6 +819,11 @@ export const GATES: Gate[] = [
     // out. 3500s is 2.7x the slowest healthy run, the same margin point 5 gives the default and `chrome`. Raised
     // rather than split: splitting needs new CI steps, and the suite's own CI step is unchanged either way.
     timeoutS: 3500,
+    // #5118: `test-agent-bridge.ts` launches Chromium (its `origin/refused` case, #3204), so with no browser this suite
+    // fails for a reason about the machine, not the change. Declared here rather than split out, for the same reason
+    // the timeout was raised rather than split: a new suite needs a new CI step. The cost is that a machine with no
+    // Chromium skips the suite's non-browser cases too; a SKIP is not a pass (point 4), so it still cannot read green.
+    precondition: chromiumPrecondition,
   },
   {
     id: 'build-plugin',

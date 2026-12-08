@@ -31,7 +31,7 @@ import { isNewPage, pageOfTab } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
-import { openUpdateFile, type UpdateFileLend } from './shell/update-file';
+import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
@@ -65,6 +65,8 @@ import {
 import { componentCatalog } from './state/component-catalog';
 import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
+import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
+import { STOPPABLE } from '../../plugin/src/agent-stop';
 import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
@@ -2478,6 +2480,16 @@ const reportLend: ReportLend = {
   },
   openUrl: (url) => commit.openIssue(url),
 };
+/** #4992 S5 (boards B8, B9): the agent's write out now, as the Updates drawer's tagged row draws it: its operation in the
+ *  words the agent's run notice uses (`AGENT_RUN_WORDS`), its own reading where its operation counts its work (a build's
+ *  variants, a style guide's tables), and what it stops after where a person can stop it (`STOPPABLE`). */
+const agentWriteView = (): AgentRunView | null => {
+  const w = host.agentWrite;
+  if (!w) return null;
+  const p = host.agentRun && host.agentRun.id === w.id && !host.agentRun.settled ? host.agentRun.progress : null;
+  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: p ? { done: p.done, total: p.total } : null,
+    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' ? 'table' : 'set') : null };
+};
 /** #2956: whether Theme was ticked when Update file last turned a set's updates off or back on: the read that follows
  *  measures against the brand that tick picks, as the checklist's own reads do. */
 let updatesOffTheme = false;
@@ -2498,7 +2510,9 @@ const updateFileLend: UpdateFileLend = {
       const x = lastRun?.run.results.find((y) => y.id === id)?.result;
       return !x ? null : x === 'failed' ? 'bad' : x === 'issues' ? 'warn' : 'ok';
     } } : null,
+    agent: agentWriteView(),
   }),
+  stopAgent: (id) => commit.postAgentStop(id),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),
   queueSets,

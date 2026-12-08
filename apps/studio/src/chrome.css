@@ -2141,6 +2141,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-receipt[data-kind="bad"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-bad-icon); }
 .p3-upd-runrow[data-tone="skip"] > .p3-ico { color: var(--p3-icon-2); }
 .p3-upd-runrow[data-tone="skip"] .p3-upd-setname { color: var(--p3-text-2); }
+/* #4992 S5 (boards B7–B9): the agent link's status, History's first line, heading an empty Queue on a line of its own; an
+   agent's run, its Agent tag and Stop at the row's end, centered on the row as the Remove (✕) is. Logical properties
+   only, so both would mirror under dir="rtl" (#4823). */
+.p3-upd-linkline { display: flex; align-items: flex-start; }
+.p3-upd-linkline > .p3-ico, .p3-upd-linkline > .p3-drawer-link-dot { flex: none; margin-top: var(--p3-space-025); }
+.p3-upd-agentrow .p3-op-agent { flex: none; }
+.p3-upd-agentrow > .p3-upd-agentstop { flex: none; align-self: center; }
+/* #4992 S5 (B8): at the narrow tier the button's "· Agent" is not drawn: it took the brand switcher's room, and the Agent
+   switch's busy mark beside it already marks the run there. The button's name still says it. */
+.p3-frame[data-w="narrow"] .p3-upd-runcount[data-agent="true"] { display: none; }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue and History while it goes. */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }

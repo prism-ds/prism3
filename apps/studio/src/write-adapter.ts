@@ -79,7 +79,10 @@ export type HostMessage =
   // UI redesign S11: an agent command's start, its build progress, and its end, for the Activity drawer.
   // `cmd` stays a string here; which commands have an operation to show is the host session's call.
   // `def`: the set a `build-components` builds (#2087), so its verdict is recorded against that set.
-  | { kind: 'agent-started'; id: string; cmd: string; confirmed?: true; def?: string }
+  | { kind: 'agent-started'; id: string; cmd: string; confirmed?: true; def?: string;
+      /** #4992 S5 (B8): the command writes the file (`busy` on the wire, #2368's `announces`), so the Updates drawer shows
+       *  its run as a tagged row and the person's queue waits behind it. */
+      writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
   | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number }
   | { kind: 'agent-finished'; id: string }
@@ -285,6 +288,8 @@ export interface HostCommit {
   /** #3170 Q3170.4 A: "Stop after <set>": the running update stops at its next set boundary (`update-stop`). Figma only;
    *  inert on the web. */
   postUpdateStop(): void;
+  /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Figma only; inert on the web. */
+  postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
   postPanelsClean(confirm: boolean): void;
@@ -741,7 +746,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'
-    ? { kind: 'agent-started', id: m.id, cmd: m.cmd, ...(m.apply === true ? { confirmed: true as const } : {}), ...(isId(m.def) ? { def: m.def } : {}) } : null),
+    ? { kind: 'agent-started', id: m.id, cmd: m.cmd, ...(m.apply === true ? { confirmed: true as const } : {}), ...(isId(m.def) ? { def: m.def } : {}), ...(m.busy === true ? { writes: true as const } : {}) } : null),
   'agent-finished': (m) => (isId(m.id) ? { kind: 'agent-finished', id: m.id } : null),
   // #1957. Dropped unless every field is usable: a refusal with no operation has no row to land in.
   'refused': (m) => (m.code === 'busy' && typeof m.cmd === 'string' && typeof m.agent === 'boolean' && typeof m.message === 'string' && m.message
@@ -843,6 +848,9 @@ const figmaCommit = (): HostCommit => ({
   postUpdateStop() {
     post({ type: 'update-stop' });
   },
+  postAgentStop(id) {
+    post({ type: 'agent-stop', id });
+  },
   postPanelsClean(confirm) {
     post({ type: 'panels-clean', confirm });
   },
@@ -905,6 +913,7 @@ const webCommit = (): HostCommit => ({
   requestUpdateCheck() {/* no file on web (#2909) */},
   postUpdateSets() {/* no file on web (#2909) */},
   postUpdateStop() {/* no file on web (#3170) */},
+  postAgentStop() {/* no agent link on web (#4992 S5) */},
   postPanelsClean() {/* no file on web (#3137) */},
   onHostMessage() {/* no host messages on web */},
   requestResize() {/* the browser window is the user's to size on web */},

@@ -2341,9 +2341,15 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ] },
   ];
   const LIVE = '[aria-live], [role="status"], [role="log"], [role="alert"]';
+  /** #4438: midday on a fixed day; from it, no case reaches the next day. */
+  const PAGE_DAY = new Date(2026, 10, 11, 12, 0, 0);
   ok(KINDS.length === 3, `#2281 the arm drives every run kind #2177 does: Apply, a component build, the style guide (found ${KINDS.length})`);
   for (const w of [1280, 380]) for (const k of KINDS) {
     const { page, errors } = await openPanel();
+    // #4438: the page clock starts at midday on a fixed day and runs on at the real rate (`setSystemTime` without
+    // `install`, so timers are untouched), as #3537 does for test:chrome. A run drops its date only for a run from the
+    // same day, so an arm that crossed midnight drew its older result with a date, and the bare-time head failed.
+    await page.clock.setSystemTime(PAGE_DAY);
     await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
     // Two runs, then a third: the first two are the earlier results, newest first.
     const runs = [...k.runs, { headline: '⚠ latest', items: [['', 'the latest run']] }];

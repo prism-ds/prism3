@@ -57,8 +57,12 @@ const server = createServer((req, res) => {
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
 const { port } = server.address() as { port: number };
 /** A raw GET: `fetch` would normalize `%2e%2e` away before sending, and the traversal case needs it sent as typed. */
+// A fresh connection per request (`agent: false`), never a pooled keep-alive socket. The site build below is a
+// `spawnSync`, which blocks this process's event loop, server included; when it outlasts the server's keep-alive
+// timeout (5 s, as on a loaded machine), the server closes the idle socket the moment the loop runs again, while the
+// next GET is being written on it, and that GET dies with ECONNRESET.
 const get = (path: string) => new Promise<{ status: number; type: string; body: Buffer }>((done, fail) => {
-  const req = request({ host: '127.0.0.1', port, path, method: 'GET' }, (r) => {
+  const req = request({ host: '127.0.0.1', port, path, method: 'GET', agent: false }, (r) => {
     const chunks: Buffer[] = [];
     r.on('data', (c: Buffer) => chunks.push(c));
     r.on('end', () => done({ status: r.statusCode ?? 0, type: String(r.headers['content-type'] ?? ''), body: Buffer.concat(chunks) }));
