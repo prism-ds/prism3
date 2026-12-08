@@ -191,7 +191,7 @@ export const switchControl: ComponentDef = {
     // 2026-09-28 — see the header for why the overlay wash cannot serve). The
     // BORDER is load-bearing, not decorative — the track fill measures 1.00–1.38:1 against the page, and
     // this border clears 15.98–21:1 (WCAG 1.4.11).
-    'off.fill': 'color.background.tertiary',
+    'off.fill': 'color.foreground.secondary',
     'off.border': 'color.interactive.neutral.border.rest',
     'off.border.hover': 'color.interactive.neutral.border.hover',
     'off.border.pressed': 'color.interactive.neutral.border.pressed',
@@ -204,7 +204,7 @@ export const switchControl: ComponentDef = {
     // The OFF glyph (the X) — the INVERSE of the off thumb's dark ink, so a light X on the dark thumb.
     // `background.tertiary` is the off-track color; the off thumb clears it at 12.36–21:1, so the X clears
     // the thumb at the same ratio (the off-thumb pairing read the other way round).
-    'off.icon': 'color.background.tertiary',
+    'off.icon': 'color.foreground.secondary',
 
     // ── THE ON TRACK — the brief's "stark track-color contrast". `fill.selected` resolves to the rest step
     // (#1763), the step `on-fill` is contract-checked against, so the thumb clears 4.5:1 in every mode.

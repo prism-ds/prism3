@@ -992,8 +992,12 @@ export type PartFields = {
   /** For a `box`: the corner radius bound to the TOP two corners and the BOTTOM two apart (#2609, owner decision
    *  Q303.11: a center dialog rounds all four, a bottom sheet its top two, a full-screen dialog none). Binding keys,
    *  axis-templated like any other, so one part rounds per coordinate. Refused beside `radius` (one radius stated
-   *  twice) and on every kind but `box`. */
-  radiusEdges?: { top: string; bottom: string };
+   *  twice) and on every kind but `box`.
+   *
+   *  Or the START two corners and the END two apart (#5185): a single-value Slider's selected bar rounds its start,
+   *  where it begins the track, and stays square at its end, where it meets the thumb. Start and end are the
+   *  inline sides, left and right in the left-to-right Figma build; the part's `mirror` says what code reverses. */
+  radiusEdges?: { top: string; bottom: string } | { start: string; end: string };
   /** For a `slot`: take the node OUT OF FLOW and PIN it to one inline edge of its parent row (#1667, the
    *  button's "Locked to edges"). Figma: `layoutPositioning: 'ABSOLUTE'`, `x` at `inset` px from that edge,
    *  vertically centered, and `constraints.horizontal` `MIN` (start) or `MAX` (end), so the node stays on its

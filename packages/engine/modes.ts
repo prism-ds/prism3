@@ -1701,8 +1701,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3225 (owner Q-BN3.1 A): Banner's neutral tone fills with `background.secondary` and carries the primary action and
   // the inline link, so that ground joins. Measured before it did: every ink cleared 4.5:1 on it in all 20 example
   // cells (lowest 4.56), so no example brand's value moves.
+  // #5185 (owner, 2026-12-08): component fills leave the page ladder, so Banner's neutral tone fills with the first
+  // surface step, `foreground.primary`, and that ground replaces `background.secondary` here. The two resolve to one
+  // value in every example brand and mode today (measured), so no ink moves.
   const INK_SURFACES = [
-    'background.primary', 'foreground.raised', 'background.secondary',
+    'background.primary', 'foreground.raised', 'foreground.primary',
     ...SEMANTICS.map((r) => `foreground.${r}-subtle`),
   ];
   const inkSurfaceRgbs = (): RGB[] => INK_SURFACES.map((k) => asGround(k, rgbByRole.get(k)!));
@@ -2988,8 +2991,10 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  * existing tokens, so a step that clears a bar is always one a consumer can name.
  */
 export const OPACITY_STEPS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed/selected `opacity.30`. */
-export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 30 };
+/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed `opacity.30`. Selected
+ *  starts at `opacity.10` (owner, 2026-12-08, #5185: Tag's selected fill "much subtler, about 10%"); it was pressed's
+ *  step, and is now chosen on its own (`settleSolidTint`). */
+export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 10 };
 /** ΔE00 below which a hover reads as no hover at all — the #305 just-noticeable bar the #288 arms assert. */
 const TINT_VISIBLE_DE = 2.3;
 
@@ -2999,7 +3004,7 @@ const TINT_VISIBLE_DE = 2.3;
  *
  * WHAT IT IS. An outline/text control's hover/pressed/selected fill is the category's EXISTING fill color,
  * laid over whatever it sits on at an EXISTING opacity step:
- *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed/selected
+ *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed, `opacity.10` selected
  *   inverse: `inverse.interactive.<c>.fill.rest`  (the resolved role — the fill the owner sets per category
  *            in the plugin, so its hue follows that setting with nothing re-derived here)
  * Translucent by design, like the overlay wash: one binding works on any ground, so a destructive outline
@@ -3025,8 +3030,9 @@ const TINT_VISIBLE_DE = 2.3;
  *     warns — the rule is not to invent a value.
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its
  *     ground in some mode (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
- *     the minimum step visible in every mode, capped by the hover's text bar. Pressed/selected step up the
- *     same way, and always sit at least one step above hover so pressed still reads as coming forward.
+ *     the minimum step visible in every mode, capped by the hover's text bar. Pressed steps up the same way,
+ *     and always sits at least one step above hover so it still reads as coming forward. Selected starts at
+ *     its own `opacity.10` and steps up only until visible (#5185).
  * PRESSED/SELECTED ARE UNGATED for text (#1281): `min: 0`, the ratio still computed and published.
  *
  * READS THE SETTLED ROLES. Fill, ground and ink are read off each mode's final roles, so an override on the
@@ -3038,14 +3044,14 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const steps = OPACITY_STEPS.filter((s) => s > 0);
   const hexRgb = (r: ResolvedRole) => hexToRgb(r.hex);
   // `only` (owner, 2026-09-29): one leaf on the page ground — the overlay-neutral brand's selected tint. The step
-  // is still chosen by the full rule below (hover's guards first, selected one step above), so the value is the
-  // one a solid-tint brand would carry.
+  // is still chosen by the full rule below (selected from its own nominal, stepped up until visible), so the value is
+  // the one a solid-tint brand would carry.
   const columns = only ? [only.color] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
   const grounds = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
   // #3335 (Q3335.3 A): where the tinted wash starts is the brand's `outlineWash` under `solid-tint`, else 20/30. The
   // overlay brand's one selected leaf (`only`) is not the wash the brand tunes, so it keeps the tinted default.
   const start = only ? { hover: TINT_NOMINAL.hover, pressed: TINT_NOMINAL.pressed } : outlineWashSteps('solid-tint', theme.outlineWash)!;
-  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : start.pressed);
+  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
       const fillKey = `${prefix}interactive.${color}.fill.rest`;
@@ -3074,8 +3080,12 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
       // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
       let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
       while (!visible('pressed', stepAt(p)) && p + 1 < steps.length) p++;
+      // selected (#5185): its own nominal, `opacity.10`, stepped up only until it is visible. Not tied to pressed: a
+      // selected control rests in that state, and a resting tint reads quieter than a press (owner, 2026-12-08).
+      let sel = steps.indexOf(nominalOf('selected'));
+      while (!visible('selected', stepAt(sel)) && sel + 1 < steps.length) sel++;
 
-      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', p]] as const) {
+      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
         if (only && st !== only.state) continue;
         const step = stepAt(i);
         const nominal = nominalOf(st);

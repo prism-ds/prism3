@@ -115,7 +115,7 @@ export const progress: ComponentDef = {
     'ring-gap': 'space.100',
 
     // The track, both shapes: the pale role (call 5). The linear track's box fill, and the ring track glyph's ink.
-    fill: 'color.background.tertiary',
+    fill: 'color.foreground.secondary',
     // The fill (a box's `indicator`), and the stop dot and the arc (a glyph's `icon`), per status. An icon role, not an
     // interactive one: Progress is not interactive, and `icon.brand` clears 3:1 against the track where the
     // interactive fill does not in every cell (#2670 §5).

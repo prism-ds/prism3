@@ -355,7 +355,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
     'size.large.height': 'size.lg.height',
-    'size.large.pad-x': 'space.300',
+    // #5185 (owner, 2026-12-08): large keeps the 16px inline padding the other two rungs use, so a large field's text
+    // and glyphs line up with a medium one's; it was `space.300` (24px).
+    'size.large.pad-x': 'space.200',
     'size.large.pad-y': 'space.100',
     'size.large.gap': 'space.100',
     'size.large.type': 'type.body.lg.default',

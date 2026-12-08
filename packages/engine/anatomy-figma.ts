@@ -2039,9 +2039,13 @@ export const figmaAnatomyPlan = (
       if (p.grow && parentMain) delete bound[parentMain === 'x' ? 'width' : 'height'];
       if (p.radius) for (const c of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) bound[c] = varOf(p.radius);
       // THE TOP AND BOTTOM CORNERS APART (#2609, `PartDef.radiusEdges`): a bottom sheet rounds its top two only.
-      if (p.radiusEdges) {
+      // Or the START and END corners apart (#5185): a single Slider's selected bar rounds where it begins the track.
+      if (p.radiusEdges && 'top' in p.radiusEdges) {
         for (const c of ['topLeftRadius', 'topRightRadius']) bound[c] = varOf(p.radiusEdges.top);
         for (const c of ['bottomLeftRadius', 'bottomRightRadius']) bound[c] = varOf(p.radiusEdges.bottom);
+      } else if (p.radiusEdges) {
+        for (const c of ['topLeftRadius', 'bottomLeftRadius']) bound[c] = varOf(p.radiusEdges.start);
+        for (const c of ['topRightRadius', 'bottomRightRadius']) bound[c] = varOf(p.radiusEdges.end);
       }
       // THE PART'S OWN STROKE (#1266, #740's field). One property, and the only one Figma offers: a
       // stroke's color is a bound PAINT (`paintSlots`) and its style is a `dashPattern`, so `strokeWeight`
@@ -3059,15 +3063,15 @@ export const applyDialogTitleSize = (def: ComponentDef, size: DialogTitleSize): 
 
 /* The defs the setting reaches each name their per-tone fill keys in `levers.bannerStyle.fills` (#3698 R5). Banner only
  * (Q4 A on #2924): Toast sits on the inverse surface with no tint, and FieldMessage has no surface. */
-/** What each tone's fill binds at Tinted: the tone's tint, and for the neutral tone (#3225) the secondary ground. */
-const bannerTintOf = (tone: string): string => (tone === 'neutral' ? 'color.background.secondary' : `color.foreground.${tone}-subtle`);
+/** What each tone's fill binds at Tinted: the tone's tint, and for the neutral tone (#3225) the first surface step (#5185). */
+const bannerTintOf = (tone: string): string => (tone === 'neutral' ? 'color.foreground.primary' : `color.foreground.${tone}-subtle`);
 
 /**
  * Materialize a def for the brand's `bannerStyle` lever (#2924). The IDENTITY under `tinted` and for any def not in
  * `levers.bannerStyle`: it returns the same object, so every Tinted plan is byte-identical to before. Under `outlined`
  * each `<tone>.fill` key binds the page color, `color.background.primary`.
  * THROWS when a key does not hold its tone's tint, `color.foreground.<tone>-subtle` (the neutral tone's
- * `color.background.secondary`, #3225): rebinding anything else is the
+ * `color.foreground.primary`, #3225, #5185): rebinding anything else is the
  * silent-loss shape.
  */
 export const applyBannerStyle = (def: ComponentDef, style: BannerStyle): ComponentDef => {

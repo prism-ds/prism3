@@ -242,7 +242,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/initials` | — | — | `color.text.primary` | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -250,7 +250,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/personGlyph` | — | — | — | `color.icon.secondary` |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -258,14 +258,14 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
 **shape=square, type=initials**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/initials` | — | — | `color.text.primary` | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -273,7 +273,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/organizationGlyph` | — | — | — | `color.icon.secondary` |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -281,7 +281,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
 ### Nesting and properties

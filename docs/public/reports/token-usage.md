@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 288 of 950 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 289 of 951 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -53,6 +53,10 @@ Type: dimension. Bound by 31 component(s).
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | select | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | sign-in-button | `border-width` | container | every member (96 of 96) |
+| skeleton | `border-width` | block | shape: circle, rect · size: medium (2 of 4) |
+|  |  | firstBar | shape: text (2 of 4) |
+|  |  | lastBar | shape: text (2 of 4) |
+|  |  | middleBar | shape: text (2 of 4) |
 | step-item | `connector-thickness`, `marker-stroke` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
 |  |  | marker | every member (16 of 16) |
@@ -127,39 +131,20 @@ Type: dimension. Bound by 1 component(s).
 
 ### `color.background.primary`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | avatar | `overlay` | presenceRing | every member (30 of 30) |
 | badge | `danger.status.contained.surface.fill`, `info.status.contained.surface.fill`, `neutral.status.contained.surface.fill`, `success.status.contained.surface.fill`, `warning.status.contained.surface.fill` | surface | emphasis: surface · style: contained · type: status (10 of 50) |
-| segmented-control-segment | `disabled.fill`, `selected.fill` | indicator | selection: selected (15 of 30) |
 
 ### `color.background.secondary`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| banner | `neutral.fill` | container | tone: neutral (2 of 10) |
 | image | `fill` | frame | every member (28 of 28) |
-| segmented-control | `fill` | track | every member (3 of 3) |
-
-### `color.background.tertiary`
-
-Type: color. Bound by 4 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| avatar | `fill` | mask | every member (30 of 30) |
-| progress | `fill` | ringGlyph | shape: circular (8 of 12) |
-|  |  | track | shape: linear · size: medium (4 of 12) |
-| skeleton | `fill` | block | shape: circle, rect · size: medium (2 of 4) |
-|  |  | firstBar | shape: text (2 of 4) |
-|  |  | lastBar | shape: text (2 of 4) |
-|  |  | middleBar | shape: text (2 of 4) |
-| switch-control | `off.fill`, `off.icon` | offGlyph | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
-|  |  | track | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
 
 ### `color.border.danger`
 
@@ -223,16 +208,20 @@ Type: color. Bound by 2 component(s).
 
 ### `color.border.primary`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _slider-thumb | `border.hover`, `border.pressed`, `fill.pressed` | hoverHalo | state: hover, pressed (6 of 15) |
+| _slider-thumb | `border.hover`, `fill.pressed` | hoverHalo | state: hover (3 of 15) |
 |  |  | pressHalo | state: pressed (3 of 15) |
 | divider | `subtle.border` | leadingRule | emphasis: subtle · inset: none · labeled: true (2 of 14) |
 |  |  | rule | emphasis: subtle · labeled: false (5 of 14) |
 |  |  | trailingRule | emphasis: subtle · inset: none · labeled: true (2 of 14) |
 | provider-logo | `tile.border` | glyph | name: payment/affirm, payment/amazon-pay, payment/apple-pay, payment/diners-club, payment/discover, payment/google-pay, payment/klarna, payment/maestro, payment/mastercard, payment/paypal, payment/visa (11 of 86) |
+| skeleton | `border` | block | shape: circle, rect · size: medium (2 of 4) |
+|  |  | firstBar | shape: text (2 of 4) |
+|  |  | lastBar | shape: text (2 of 4) |
+|  |  | middleBar | shape: text (2 of 4) |
 | tabs | `fill` | baseline | every member (6 of 6) |
 
 ### `color.border.secondary`
@@ -539,6 +528,15 @@ Type: color. Bound by 2 component(s).
 | badge | `info.status.contained.subtle.fill` | surface | emphasis: subtle · style: contained · tone: info · type: status (2 of 50) |
 | banner | `info.fill` | container | tone: info (2 of 10) |
 
+### `color.foreground.primary`
+
+Type: color. Bound by 2 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| banner | `neutral.fill` | container | tone: neutral (2 of 10) |
+| segmented-control-segment | `disabled.fill`, `selected.fill` | indicator | selection: selected (15 of 30) |
+
 ### `color.foreground.raised`
 
 Type: color. Bound by 3 component(s).
@@ -551,11 +549,16 @@ Type: color. Bound by 3 component(s).
 
 ### `color.foreground.secondary`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `neutral.status.contained.subtle.fill` | surface | emphasis: subtle · style: contained · tone: neutral · type: status (2 of 50) |
+| progress | `fill` | ringGlyph | shape: circular (8 of 12) |
+|  |  | track | shape: linear · size: medium (4 of 12) |
+| segmented-control | `fill` | track | every member (3 of 3) |
+| switch-control | `off.fill`, `off.icon` | offGlyph | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
+|  |  | track | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
 
 ### `color.foreground.success`
 
@@ -573,6 +576,18 @@ Type: color. Bound by 2 component(s).
 |---|---|---|---|
 | badge | `success.status.contained.subtle.fill` | surface | emphasis: subtle · style: contained · tone: success · type: status (2 of 50) |
 | banner | `success.fill` | container | tone: success (2 of 10) |
+
+### `color.foreground.tertiary`
+
+Type: color. Bound by 2 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| avatar | `fill` | mask | every member (30 of 30) |
+| skeleton | `fill` | block | shape: circle, rect · size: medium (2 of 4) |
+|  |  | firstBar | shape: text (2 of 4) |
+|  |  | lastBar | shape: text (2 of 4) |
+|  |  | middleBar | shape: text (2 of 4) |
 
 ### `color.foreground.warning`
 
@@ -2960,7 +2975,7 @@ Type: dimension. Bound by 17 component(s).
 
 ### `radius.none`
 
-Type: dimension. Bound by 7 component(s).
+Type: dimension. Bound by 8 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2971,6 +2986,7 @@ Type: dimension. Bound by 7 component(s).
 | flush-icon-button-destructive | `radius.flush` | container | shape: flush (30 of 60) |
 | flush-icon-button-neutral | `radius.flush` | container | shape: flush (30 of 60) |
 | image | `frame-radius` | frame | every member (28 of 28) |
+| slider | `bar-end`, `range.bar-start` | bar | every member (30 of 30) |
 
 ### `radius.round`
 
@@ -2996,7 +3012,8 @@ Type: dimension. Bound by 16 component(s).
 | radio-control | `radius` | control | every member (60 of 60) |
 |  |  | dot | selection: checked (30 of 60) |
 | skeleton | `circle.radius` | block | shape: circle · size: medium (1 of 4) |
-| slider | `radius` | track | every member (30 of 30) |
+| slider | `radius`, `single.bar-start` | bar | type: single (15 of 30) |
+|  |  | track | every member (30 of 30) |
 | step-item | `radius` | marker | every member (16 of 16) |
 | switch-control | `radius` | thumb | every member (40 of 40) |
 |  |  | track | every member (40 of 40) |
@@ -3432,7 +3449,7 @@ Type: dimension. Bound by 24 component(s).
 | button | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | inset: default (324 of 576) |
 | button-destructive | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | inset: default (324 of 576) |
 | button-neutral | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | inset: default (324 of 576) |
-| card-number-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| card-number-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | counter | `outline.size.large.pad-x` | control | appearance: outline · size: large · state: disabled, rest (2 of 18) |
 | dialog | `gap`, `header-gap`, `placement.bottom.pad`, `placement.full.pad` | body | placement: bottom, full (8 of 16) |
 |  |  | footer | footer: fill, inline, stacked · placement: bottom, full (6 of 16) |
@@ -3443,15 +3460,15 @@ Type: dimension. Bound by 24 component(s).
 |  |  | items | size: medium (3 of 12) |
 | list-item | `size.x-small.ordered.marker-column`, `size.x-small.unordered.marker-column` | markerBox | size: x-small · type: ordered, unordered (2 of 12) |
 | nav-item | `orientation.horizontal.padding-y`, `padding-x` | container | every member (32 of 32) |
-| password-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| password-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | popover | `pad` | panel | every member (1 of 1) |
-| search-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| search-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | segmented-control-segment | `size.medium.padding-x` | content | size: medium (10 of 30) |
 | select | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
 | sign-in-button | `size.large.apple.padding-x-visual`, `size.large.facebook.padding-x-visual`, `size.medium.apple.padding-x`, `size.medium.facebook.padding-x`, `size.small.apple.padding-x`, `size.small.facebook.padding-x` | container | provider: apple, facebook · style: black, blue, outline, white (60 of 96) |
 | tab-item | `size.medium.padding-x` | content | size: medium (10 of 30) |
 | tag | `size.large.padding-x`, `size.large.select.padding-end` | content | size: large (15 of 45) |
-| text-field | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| text-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | textarea | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
 | toast | `pad-x` | container | every member (2 of 2) |
 | toggle-button | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | selection: unselected (50 of 120) |
@@ -3472,7 +3489,7 @@ Type: dimension. Bound by 5 component(s).
 
 ### `space.300`
 
-Type: dimension. Bound by 15 component(s).
+Type: dimension. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3480,18 +3497,14 @@ Type: dimension. Bound by 15 component(s).
 | button | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | inset: default · size: large (108 of 576) |
 | button-destructive | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | inset: default · size: large (108 of 576) |
 | button-neutral | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | inset: default · size: large (108 of 576) |
-| card-number-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | dialog | `placement.center.pad`, `placement.end.pad` | body | placement: center, end (8 of 16) |
 |  |  | footer | footer: fill, inline, stacked · placement: center, end (6 of 16) |
 |  |  | header | placement: center, end (8 of 16) |
 |  |  | panel | placement: center, end (8 of 16) |
 | divider | `horizontal.gap` | container | orientation: horizontal (8 of 14) |
 | list-item | `size.medium.ordered.marker-column`, `size.medium.unordered.marker-column`, `size.x-small.icon.marker-column` | markerBox | size: medium, x-small (3 of 12) |
-| password-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| search-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | select | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | sign-in-button | `size.large.apple.padding-x`, `size.large.facebook.padding-x` | container | provider: apple, facebook · size: large · style: black, blue, outline, white (20 of 96) |
-| text-field | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | textarea | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | toggle-button | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | selection: unselected · size: large (20 of 120) |
 
@@ -4044,7 +4057,7 @@ Declared, not drawn: `color.border.focus`
 
 18 token(s); 30 design-file member(s).
 
-`color.background.primary`, `color.background.tertiary`, `color.icon.secondary`, `color.text.primary`, `icon.size.2xl`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `icon.size.xl`, `icon.size.xs`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`color.background.primary`, `color.foreground.tertiary`, `color.icon.secondary`, `color.text.primary`, `icon.size.2xl`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `icon.size.xl`, `icon.size.xs`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 ### badge
 
@@ -4056,7 +4069,7 @@ Declared, not drawn: `color.border.focus`
 
 26 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.background.secondary`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `type.body.md.default`, `type.label.md.emphasis`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `type.body.md.default`, `type.label.md.emphasis`
 
 ### breadcrumb-item
 
@@ -4108,9 +4121,9 @@ Drawn, not declared: `color.inverse.disabled.border`, `color.inverse.disabled.fi
 
 ### card-number-field
 
-30 token(s); 84 design-file member(s).
+29 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### checkbox-control
 
@@ -4330,9 +4343,9 @@ Declared, not drawn: `color.border.focus`
 
 ### password-field
 
-30 token(s); 84 design-file member(s).
+29 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.0`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.0`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### popover
 
@@ -4344,7 +4357,7 @@ Declared, not drawn: `color.border.focus`
 
 14 token(s); 12 design-file member(s).
 
-`border-width.heavy`, `color.background.tertiary`, `color.icon.brand`, `color.icon.danger`, `color.icon.success`, `color.text.primary`, `color.text.secondary`, `icon.size.md`, `icon.size.xl`, `radius.capsule`, `space.075`, `space.100`, `type.body.sm.default`, `type.label.md.emphasis`
+`border-width.heavy`, `color.foreground.secondary`, `color.icon.brand`, `color.icon.danger`, `color.icon.success`, `color.text.primary`, `color.text.secondary`, `icon.size.md`, `icon.size.xl`, `radius.capsule`, `space.075`, `space.100`, `type.body.sm.default`, `type.label.md.emphasis`
 
 ### provider-logo
 
@@ -4378,21 +4391,21 @@ Declared, not drawn: `color.disabled.text`
 
 ### search-field
 
-29 token(s); 84 design-file member(s).
+28 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### segmented-control
 
 4 token(s); 3 design-file member(s).
 
-`color.background.secondary`, `radius.md`, `space.0`, `space.100`
+`color.foreground.secondary`, `radius.md`, `space.0`, `space.100`
 
 ### segmented-control-segment
 
 32 token(s); 30 design-file member(s).
 
-`color.background.primary`, `color.border.focus`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`color.border.focus`, `color.disabled.icon`, `color.disabled.text`, `color.foreground.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 Declared, not drawn: `color.border.focus`
 
@@ -4410,17 +4423,17 @@ Declared, not drawn: `color.border.focus`
 
 ### skeleton
 
-13 token(s); 4 design-file member(s).
+15 token(s); 4 design-file member(s).
 
-`color.background.tertiary`, `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.050`, `type.body.md.line-box`, `type.body.sm.line-box`
+`border-width.hairline`, `color.border.primary`, `color.foreground.tertiary`, `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.050`, `type.body.md.line-box`, `type.body.sm.line-box`
 
 Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`
 
 ### slider
 
-17 token(s); 30 design-file member(s).
+18 token(s); 30 design-file member(s).
 
-`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.field.border.rest`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
+`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.field.border.rest`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### spinner
 
@@ -4446,7 +4459,7 @@ Declared, not drawn: `motion.duration-reduced.spin`, `motion.duration.spin`, `mo
 
 26 token(s); 40 design-file member(s).
 
-`border-width.thick`, `color.background.tertiary`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.primary.fill.hover`, `color.interactive.primary.fill.pressed`, `color.interactive.primary.fill.selected`, `color.interactive.primary.on-fill`, `control.size.md.inset`, `control.size.md.thumb`, `control.size.md.track`, `control.size.md.width`, `control.size.sm.inset`, `control.size.sm.thumb`, `control.size.sm.track`, `control.size.sm.width`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
+`border-width.thick`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.foreground.secondary`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.primary.fill.hover`, `color.interactive.primary.fill.pressed`, `color.interactive.primary.fill.selected`, `color.interactive.primary.on-fill`, `control.size.md.inset`, `control.size.md.thumb`, `control.size.md.track`, `control.size.md.width`, `control.size.sm.inset`, `control.size.sm.thumb`, `control.size.sm.track`, `control.size.sm.width`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
 
 Declared, not drawn: `color.border.focus`
 
@@ -4488,9 +4501,9 @@ Declared, not drawn: `color.border.focus`
 
 ### text-field
 
-29 token(s); 84 design-file member(s).
+28 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### textarea
 
@@ -4540,15 +4553,16 @@ Declared, not drawn: `color.border.focus`, `motion.preset.press.duration`, `moti
 
 ## Tokens no component binds
 
-341 semantic token(s) and 321 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
+340 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
 
 ### Semantic
 
 - **blur** — `blur.glass`
 - **breakpoint** — `breakpoint.2xl`, `breakpoint.lg`, `breakpoint.md`, `breakpoint.sm`, `breakpoint.xl`
+- **color.background** — `color.background.tertiary`
 - **color.border** — `color.border.brand`
 - **color.field** — `color.field.placeholder`
-- **color.foreground** — `color.foreground.brand`, `color.foreground.brand-subtle`, `color.foreground.primary`, `color.foreground.tertiary`
+- **color.foreground** — `color.foreground.brand`, `color.foreground.brand-subtle`
 - **color.glass** — `color.glass.surface`
 - **color.icon** — `color.icon.brand-subtle`, `color.icon.danger-subtle`, `color.icon.info-subtle`, `color.icon.link.visited`, `color.icon.on-brand`, `color.icon.on-danger`, `color.icon.on-info`, `color.icon.on-success`, `color.icon.on-warning`, `color.icon.success-subtle`, `color.icon.warning-subtle`
 - **color.interactive** — `color.interactive.destructive.fill.focused`, `color.interactive.destructive.fill.selected`, `color.interactive.destructive.indicator.hover`, `color.interactive.destructive.indicator.pressed`, `color.interactive.destructive.indicator.rest`, `color.interactive.neutral.fill.focused`, `color.interactive.neutral.fill.selected`, `color.interactive.primary.fill.focused`
@@ -4585,6 +4599,7 @@ Declared, not drawn: `color.border.focus`, `motion.preset.press.duration`, `moti
 - **core.dimension.18** — 1 token(s)
 - **core.dimension.2** — 1 token(s)
 - **core.dimension.20** — 1 token(s)
+- **core.dimension.22** — 1 token(s)
 - **core.dimension.24** — 1 token(s)
 - **core.dimension.28** — 1 token(s)
 - **core.dimension.3** — 1 token(s)

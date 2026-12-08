@@ -130,14 +130,14 @@ export const segmentedControlSegment: ComponentDef = {
 
     // SELECTED — the flat pill (Q336 A, Q342 A): the page surface, no border, no shadow, unchanged at hover and
     // pressed, so the state-qualified keys fall through to these. The ink is the neutral rest ink.
-    'selected.fill': 'color.background.primary',
+    'selected.fill': 'color.foreground.primary',
     'selected.label': 'color.interactive.neutral.text.rest',
     'selected.icon': 'color.interactive.neutral.icon.rest',
 
     // DISABLED — a disabled selected option keeps its pill, so a disabled control still shows its value; the
     // disabled branch applies `disabled.fill` only where the selection has a fill at rest, so an unselected option
     // stays clear. The ink is the disabled ink, whose own contract is set on the page surface the pill shares.
-    'disabled.fill': 'color.background.primary',
+    'disabled.fill': 'color.foreground.primary',
     'disabled.label': 'color.disabled.text',
     'disabled.icon': 'color.disabled.icon',
   },
@@ -389,7 +389,7 @@ export const segmentedControl: ComponentDef = {
     'track-gap': 'space.0',
     'radius': 'radius.md',
     // THE TRACK (Q336 A): the quiet surface step, with no outline. Every option's 4px inset is its padding.
-    'fill': 'color.background.secondary',
+    'fill': 'color.foreground.secondary',
   },
 
   anatomy: {

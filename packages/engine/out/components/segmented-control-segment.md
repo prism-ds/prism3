@@ -229,7 +229,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.background.primary` | — | — | — |
+| `container/indicator` | `color.foreground.primary` | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -238,7 +238,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.background.primary` | — | — | — |
+| `container/indicator` | `color.foreground.primary` | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -247,7 +247,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.background.primary` | — | — | — |
+| `container/indicator` | `color.foreground.primary` | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -256,7 +256,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.background.primary` | — | — | — |
+| `container/indicator` | `color.foreground.primary` | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -265,7 +265,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.background.primary` | — | — | — |
+| `container/indicator` | `color.foreground.primary` | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.disabled.icon` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.disabled.text` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.disabled.text` | — |

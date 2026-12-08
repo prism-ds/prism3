@@ -2065,20 +2065,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary selected tinted wash — the primary fill at 30% over the page",
+      "description": "Primary selected tinted wash — the primary fill at 10% over the page",
       "value": {
         "r": 0.5411764979362488,
         "g": 0,
         "b": 0.0941176488995552,
-        "a": 0.30000001192092896
+        "a": 0.10000000149011612
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "refds/color/interactive/primary/fill/rest"
       },
       "aliasOpacity": {
-        "value": 30,
-        "name": "refds/opacity/30"
+        "value": 10,
+        "name": "refds/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-subtle-fill-selected)"

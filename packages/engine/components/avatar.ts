@@ -87,7 +87,7 @@ export const avatar: ComponentDef = {
   tokens: {
     // ── PAINT ────────────────────────────────────────────────────────────────────────────────────
     // One neutral backdrop for every avatar (OD-A5 A), behind the initials, the glyph and a transparent photo.
-    fill: 'color.background.tertiary',
+    fill: 'color.foreground.tertiary',
     // The initials, held to 4.5:1 on `fill` in every mode (`test.ts`).
     label: 'color.text.primary',
     // The glyph: decorative, the name carries the meaning.

@@ -75,12 +75,17 @@ export const skeleton: ComponentDef = {
   },
   axisKinds: { shape: 'authoring', size: 'authoring' },
 
-  // One slot, `fill`, constant across the set: the shape changes the geometry, never the paint.
+  // Two slots, `fill` and `border`, constant across the set: the shape changes the geometry, never the paint.
   paintKeys: ['{slot}'],
 
   tokens: {
     // OD-S4 A: the recessed neutral, so the shape reads on the page and on a `background.secondary` card.
-    fill: 'color.background.tertiary',
+    fill: 'color.foreground.tertiary',
+    // #5185: a hairline edge in the first border step, so the shape shows in the high-contrast modes, where every surface
+    // step is the page color. In light and dark it sits close to the fill (1.00–1.19:1); in high contrast it clears
+    // 4.54–4.63:1 against the page in every example brand.
+    border: 'color.border.primary',
+    'border-width': 'border-width.hairline',
     // A line row is one body line box tall, so a skeleton line takes the height of the text it stands for.
     'size.medium.line-box': 'type.body.md.line-box',
     'size.small.line-box': 'type.body.sm.line-box',
@@ -130,7 +135,8 @@ export const skeleton: ComponentDef = {
         radius: '{shape}.radius',
         grow: true,
         crossAxisFill: true,
-        paintSlots: ['fill'],
+        paintSlots: ['fill', 'border'],
+        strokeWidth: 'border-width',
         paintGroup: 'shape',
         note: 'The bar on the first line, the full width, centered in its line.',
       },
@@ -151,7 +157,8 @@ export const skeleton: ComponentDef = {
         minWidth: 256,
         radius: '{shape}.radius',
         crossAxisFill: true,
-        paintSlots: ['fill'],
+        paintSlots: ['fill', 'border'],
+        strokeWidth: 'border-width',
         paintGroup: 'shape',
         note: 'The bar on the middle line, about 80% of the width.',
       },
@@ -172,7 +179,8 @@ export const skeleton: ComponentDef = {
         minWidth: 128,
         radius: '{shape}.radius',
         crossAxisFill: true,
-        paintSlots: ['fill'],
+        paintSlots: ['fill', 'border'],
+        strokeWidth: 'border-width',
         paintGroup: 'shape',
         note: 'The bar on the last line, about 40% of the width, so the lines end like a ragged paragraph.',
       },
@@ -182,7 +190,8 @@ export const skeleton: ComponentDef = {
         radius: '{shape}.radius',
         crossAxisFill: true,
         presentWhen: { shape: ['circle', 'rect'] },
-        paintSlots: ['fill'],
+        paintSlots: ['fill', 'border'],
+        strokeWidth: 'border-width',
         paintGroup: 'shape',
         note: 'The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it; hold Shift while resizing a circle to keep it round.',
       },

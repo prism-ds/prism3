@@ -57,7 +57,8 @@
  * milestones take `body` (`color.text.secondary`). None moves with hover or press: the state is on the thumb.
  * Thumb: the disc's `indicator` steps rest / hover / pressed on the neutral selection mark
  * (`color.interactive.neutral.indicator.*`, #3346), the bar's ink at rest; the inner halo is a 4px `border`
- * stroke at hover and pressed, and the outer halo a `fill` at pressed only, both `color.border.primary`.
+ * stroke at hover only, and the outer halo a `fill` at pressed only, both `color.border.primary`. Pressed shows the
+ * fill alone, across both bands (#5185: "tinted, not stroked").
  * Disabled: the track `color.disabled.fill`; the bar and the disc together `color.disabled.icon`; text
  * `color.disabled.text`; no halo.
  */
@@ -92,12 +93,14 @@ export const sliderThumb: ComponentDef = {
     'size.medium.thumb': 'control.size.md.thumb',
     'size.large.thumb': 'control.size.lg.thumb',
     'radius': 'radius.round',
-    // THE HALO (Q550 f): two 4px bands around the disc. The inner band is a 4px stroke, drawn at hover and pressed;
-    // the outer band is a fill padded 4px around it, drawn only pressed, so the halo is 4px at hover and 8px pressed.
+    // THE HALO (Q550 f): two 4px bands around the disc. The inner band is a 4px stroke, drawn at hover; the outer
+    // band is a fill padded 4px around it, drawn only pressed and showing through the inner band, so the halo is 4px
+    // at hover and 8px pressed.
     'halo-step': 'space.050',
     'halo-width': 'border-width.heavy',
+    // Hover: the inner band, a stroke. Pressed (#5185, owner 2026-12-08: "tinted, not stroked"): one fill across both
+    // bands and no stroke, so the pressed halo is a filled disc of tint behind the thumb.
     'border.hover': 'color.border.primary',
-    'border.pressed': 'color.border.primary',
     'fill.pressed': 'color.border.primary',
     // THE DISC (Q550 a): the neutral selection mark (#3346), stepping at hover and press. It matches the label's
     // color, so a brand that quiets its outline edges never reaches the disc.
@@ -142,7 +145,7 @@ export const sliderThumb: ComponentDef = {
         padding: { block: 'halo-step', inlineLabel: 'halo-step' },
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         children: ['disc'],
-        note: 'The inner 4px of the halo: a stroke inside its own edge, at hover and pressed.',
+        note: 'The inner 4px of the halo: a stroke inside its own edge, at hover. While pressed it paints nothing, and the fill behind it shows through.',
       },
       disc: {
         kind: 'box',
@@ -371,6 +374,12 @@ export const slider: ComponentDef = {
     'size.medium.thickness': 'border-width.heavy',
     'size.large.thickness': 'border-width.x-heavy',
     'radius': 'radius.round',
+    // THE SELECTED BAR'S ENDS (#5185, owner 2026-12-08: one end treatment for single and range). The track's ends are
+    // round. A single bar begins the track, so its start takes the track's round end; a range bar begins at the minimum
+    // thumb. Every bar end that meets a thumb stays square, so it meets the disc with no gap.
+    'single.bar-start': 'radius.round',
+    'range.bar-start': 'radius.none',
+    'bar-end': 'radius.none',
     'value-type': 'type.body.sm.default',
     'milestone-type': 'type.body.xs.default',
 
@@ -483,7 +492,8 @@ export const slider: ComponentDef = {
       bar: {
         ...segment(),
         paintSlots: ['indicator'],
-        note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Square-ended, so it meets the disc with no gap.',
+        radiusEdges: { start: '{type}.bar-start', end: 'bar-end' },
+        note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
       },
       thumb: {
         ...thumbNest(['hover', 'pressed', 'focus-visible', 'disabled']),

@@ -69,11 +69,11 @@
       "scopes": [
         "GAP"
       ],
-      "description": "Switch thumb inset — 3px ((24px track − 18px thumb) ÷ 2). Switches only.",
-      "value": 3,
+      "description": "Switch thumb inset — 1px ((24px track − 22px thumb) ÷ 2). Switches only.",
+      "value": 1,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/3"
+        "name": "hds/core/dimension/1"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-sm-inset)"
@@ -117,11 +117,11 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Switch thumb — 18px (0.75 × the 24px track). Switches only.",
-      "value": 18,
+      "description": "Switch thumb — 22px (0.75 × the 24px track). Switches only.",
+      "value": 22,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/18"
+        "name": "hds/core/dimension/22"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-sm-thumb)"
@@ -207,11 +207,11 @@
       "scopes": [
         "GAP"
       ],
-      "description": "Switch thumb inset — 4px ((32px track − 24px thumb) ÷ 2). Switches only.",
-      "value": 4,
+      "description": "Switch thumb inset — 2px ((32px track − 28px thumb) ÷ 2). Switches only.",
+      "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/4"
+        "name": "hds/core/dimension/2"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-md-inset)"
@@ -255,11 +255,11 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Switch thumb — 24px (0.75 × the 32px track). Switches only.",
-      "value": 24,
+      "description": "Switch thumb — 28px (0.75 × the 32px track). Switches only.",
+      "value": 28,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/24"
+        "name": "hds/core/dimension/28"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-md-thumb)"
@@ -345,11 +345,11 @@
       "scopes": [
         "GAP"
       ],
-      "description": "Switch thumb inset — 5px ((40px track − 30px thumb) ÷ 2). Switches only.",
-      "value": 5,
+      "description": "Switch thumb inset — 2px ((40px track − 36px thumb) ÷ 2). Switches only.",
+      "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/5"
+        "name": "hds/core/dimension/2"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-lg-inset)"
@@ -393,11 +393,11 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Switch thumb — 30px (0.75 × the 40px track). Switches only.",
-      "value": 30,
+      "description": "Switch thumb — 36px (0.75 × the 40px track). Switches only.",
+      "value": 36,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/dimension/30"
+        "name": "hds/core/dimension/36"
       },
       "codeSyntax": {
         "WEB": "var(--hds-control-size-lg-thumb)"

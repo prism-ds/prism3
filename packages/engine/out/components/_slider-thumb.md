@@ -21,7 +21,7 @@ Shown on the default member: size `medium`.
 
 1. **Frame** — The thumb, exactly the disc's size, so the track never moves with state. The halo overflows it.
 2. **Press halo** — The outer 4px of the halo, painted only while pressed. Centered on the frame and larger than it, so it overflows on every side.
-3. **Hover halo** — The inner 4px of the halo: a stroke inside its own edge, at hover and pressed.
+3. **Hover halo** — The inner 4px of the halo: a stroke inside its own edge, at hover. While pressed it paints nothing, and the fill behind it shows through.
 4. **Disc** — The disc in neutral ink. It steps darker or lighter at hover and press.
 5. **Focus ring** — The shared focus ring, 2px at a 2px offset around the disc while it has keyboard focus. On the thumb, never the track.
 
@@ -159,7 +159,6 @@ Keyed by `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `frame/pressHalo` | `color.border.primary` | — | — | — |
-| `frame/pressHalo/hoverHalo` | — | `color.border.primary` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 
 **state=focus-visible**

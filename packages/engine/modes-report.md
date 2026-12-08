@@ -1236,7 +1236,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 
 ## ref-legacy — dimension axis
 
-Grid (42 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 720
+Grid (43 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 22, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 720
 
 Space — numbered multiplier, `8px` rhythm (reference tier, density-free):
 
@@ -2689,7 +2689,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 
 ## prism3 — dimension axis
 
-Grid (41 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
+Grid (42 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 22, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
 
 Space — numbered multiplier, `8px` rhythm (reference tier, density-free):
 
@@ -3939,7 +3939,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 
 ## aurora — dimension axis
 
-Grid (41 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
+Grid (42 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 22, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
 
 Space — numbered multiplier, `8px` rhythm (reference tier, density-free):
 
@@ -5188,7 +5188,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 
 ## harbor — dimension axis
 
-Grid (41 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
+Grid (42 primitives, px): 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 18, 20, 22, 24, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128
 
 Space — numbered multiplier, `8px` rhythm (reference tier, density-free):
 
