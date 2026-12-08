@@ -77,7 +77,15 @@ export type ComponentRename =
    *  so the content stays where it is; an emptied one turns `hide` off. Every instance moved is listed
    *  (`apps/plugin/src/slot-text-migration.ts`). `lint-component-renames.ts` demands the entry when a def that held a
    *  slot gains a TEXT property on a sibling of it. */
-  | { readonly def: string; readonly kind: 'slot-text'; readonly slot: string; readonly text: string; readonly property: string; readonly show: string; readonly hide: string; readonly issue: number };
+  | { readonly def: string; readonly kind: 'slot-text'; readonly slot: string; readonly text: string; readonly property: string; readonly show: string; readonly hide: string; readonly issue: number }
+  /** #5094 — A NESTED INSTANCE'S TEXT CARRIED ONTO THE SET'S OWN TEXT PROPERTY, when a re-pointed def stops nesting it.
+   *  PageNav.Item held its label as an override on a nested Link (`nest`, the layer, and `from`, Link's TEXT property);
+   *  NavItem holds it as its own TEXT property (`to`). The update rebuilds each member without the nested instance, and
+   *  Figma carries nothing from a removed layer's override to a new property, so the update reads every placed instance's
+   *  nested value before the set changes and writes it into `to` after (`apps/plugin/src/nest-text-carry.ts`). Any other
+   *  value a placed instance set on the nested instance has no successor there and is listed as a miss, never dropped
+   *  silently. `def` is the NEW id, as entries after a def rename are. */
+  | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number };
 
 /**
  * THE LEDGER. Names are the Figma panel's, as a set holds them: an axis renamed only for display
@@ -237,6 +245,11 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
   { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
   { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
+  // #5094 — the re-point above kept each placed item's node and its current state, but not its label: PageNav.Item's
+  // label was an override on its nested `link` instance's `label`, which the rebuilt member no longer holds. The update
+  // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
+  // icon, used as a has-children chevron) has no place on a horizontal Nav item and is listed by name.
+  { def: 'nav-item', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
@@ -246,6 +259,10 @@ export const slotMigrationOf = (def: string, ledger: readonly ComponentRename[] 
 /** The ledger's slot-text entry for `def`, if its slot's plain text moved out to a TEXT property (#3225). */
 export const slotTextMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot-text' }> | undefined =>
   ledger.find((r): r is Extract<ComponentRename, { kind: 'slot-text' }> => r.def === def && r.kind === 'slot-text');
+
+/** The ledger's nest-text entries for `def`: the nested instances' text values its update carries onto its own (#5094). */
+export const nestTextCarriesOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'nest-text' }>[] =>
+  ledger.filter((r): r is Extract<ComponentRename, { kind: 'nest-text' }> => r.def === def && r.kind === 'nest-text');
 
 /** The id a def has now, its ledger renames followed (`a` → `b` → `c` resolves to `c`). The id itself when the
  *  ledger does not rename it. A cycle is a ledger error, refused by throwing. */
@@ -470,6 +487,13 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       if (!props) continue;
       if (props[r.property] !== 'TEXT') bad.push(`${r.def}: slot-text entry writes '${r.property}', which the set does not declare as TEXT`);
       for (const b of [r.show, r.hide]) if (props[b] !== 'BOOLEAN') bad.push(`${r.def}: slot-text entry toggles '${b}', which the set does not declare as BOOLEAN`);
+      continue;
+    }
+    if (r.kind === 'nest-text') {
+      // #5094 — what the update writes must be on the set: its own TEXT property.
+      const props = after[r.def]?.properties;
+      if (!after[r.def]) { bad.push(`${r.def}: nest-text entry names a def that projects no set`); continue; }
+      if (props && props[r.to] !== 'TEXT') bad.push(`${r.def}: nest-text entry writes '${r.to}', which the set does not declare as TEXT`);
       continue;
     }
     if (r.kind === 'def') {

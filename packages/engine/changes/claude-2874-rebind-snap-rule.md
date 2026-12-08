@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+`prism3-rebind` has a new rule for a px value that sits between two tokens (#2874, owner decision 2026-12-07). It replaces the rule that applied every such value raw and never snapped it. At the start of a rebind the agent asks once whether a value between two tokens should snap to the nearest token or stay exactly as designed, and the answer sets the default for the run. With no answer, the delta to the nearest token decides: 4px or less snaps and is listed as a shift, and a larger delta stays raw, flagged and proposed as a token. 4px is the starting default. Every shift is reported with its before and after values. A raw value is never left bound to another library's variable or style, and the rogue-binding audit counts one that is. The spacing rule, the per-screen log and the hand-back list follow the new rule. The skills gate holds each part of the rule by its own id. No emitted artifact changes.

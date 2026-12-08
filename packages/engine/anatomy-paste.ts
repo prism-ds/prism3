@@ -61,7 +61,7 @@ import {
  *    auto-layout and setting `layoutSizing*` are both safe — measured, not assumed.)
  */
 export const planToPluginJs = (plan: AnatomyPlan): string => stripPayloadComments(`const PLAN=${JSON.stringify(plan.root)};
-${PAYLOAD_PREAMBLE}
+${payloadPreambleFor(true)}
 ${payloadBuildFor([plan.root])}
 const root=await build(PLAN);
 figma.currentPage.appendChild(root);
@@ -185,7 +185,7 @@ const resolveNestMember=${resolveNestMemberSrc()};
 // only WHICH strings ship; the payload runs in the file, so the search is available here exactly as it is
 // in the plugin. Failure path only for the reason the nest path states: a cold build already runs thousands
 // of subtree searches and the happy path must not pay for a diagnosis it never prints.
-const swapAdvice=(name)=>{const other=figma.root.findAll(x=>x.name===name)[0];return (one.get(name)===0?AMB:!other?${JSON.stringify(swapMissAdvice('ABSENT'))}:other.type==='COMPONENT_SET'?${JSON.stringify(swapMissAdvice('COMPONENT_SET'))}:other.type==='INSTANCE'?${JSON.stringify(swapMissAdvice('INSTANCE'))}:${JSON.stringify(swapMissAdvice('OTHER'))}).split(${JSON.stringify(SWAP_TARGET_SLOT)}).join(name);};
+/*<SWAP_ADVICE*/const swapAdvice=(name)=>{const other=figma.root.findAll(x=>x.name===name)[0];return (one.get(name)===0?AMB:!other?${JSON.stringify(swapMissAdvice('ABSENT'))}:other.type==='COMPONENT_SET'?${JSON.stringify(swapMissAdvice('COMPONENT_SET'))}:other.type==='INSTANCE'?${JSON.stringify(swapMissAdvice('INSTANCE'))}:${JSON.stringify(swapMissAdvice('OTHER'))}).split(${JSON.stringify(SWAP_TARGET_SLOT)}).join(name);};/*SWAP_ADVICE>*/
 const misses=[];
 for(const [t,names] of seenTail) if(names.length>1) misses.push('AMBIGUOUS variable tail '+t+' — the file carries it under '+names.length+' brand roots ('+names.join(', ')+'), so a plan binding it cannot say which; remove or relink one of the sets');`;
 
@@ -500,8 +500,33 @@ const __slotsNow=(comp,member)=>{
 };
 `;
 const PAYLOAD_NO_SLOTS = 'const __slotsNow=()=>{};';
+/**
+ * #2884 (owner decision A, 2026-12-07) — A MARKED REGION, shipped only where a plan reaches it. The four below are branches
+ * of \`build\` that run for one kind of node or child and do nothing for any other: the INSTANCE_SWAP and GLYPH arms of its
+ * type switch (and the glyph's imported-layer claim), and the centered and inset passes over the absolute children, whose
+ * lists fill only from \`absoluteCenter\` and \`absoluteInset\`. \`swapAdvice\` in the preamble is the fifth: read only by
+ * the INSTANCE_SWAP arm and by an INSTANCE_SWAP property. Every byte of the build ships in every chunk (#1809), and the
+ * sets nearest #1798's ceiling carry none of the five, so a payload whose plans never reach a region leaves it out, the
+ * rule \`MIN_LINES_SLOT\` set. A region is written in place between \`/*<TAG*\/\` and \`/*TAG>*\/\`, so the code reads where it
+ * runs; a tag not marked exactly once is a thrown error at emit, never a payload missing the code.
+ */
+export const cutPayloadRegion = (src: string, tag: string, keep: boolean): string => {
+  const open = `/*<${tag}*/`, close = `/*${tag}>*/`;
+  const a = src.indexOf(open), b = src.indexOf(close);
+  if (a < 0 || b < a || src.indexOf(open, a + 1) >= 0 || src.indexOf(close, b + 1) >= 0)
+    throw new Error(`cutPayloadRegion: the region ${tag} is not marked exactly once`);
+  return src.slice(0, a) + (keep ? src.slice(a + open.length, b) : '') + src.slice(b + close.length);
+};
+const hasSwapNode = (n: FigmaNodePlan): boolean => n.type === 'INSTANCE_SWAP' || n.children.some(hasSwapNode);
+const hasGlyph = (n: FigmaNodePlan): boolean => n.type === 'GLYPH' || n.children.some(hasGlyph);
+const hasCentered = (n: FigmaNodePlan): boolean => !!n.absoluteCenter || n.children.some(hasCentered);
+const hasAbsoluteInset = (n: FigmaNodePlan): boolean => !!n.absoluteInset || n.children.some(hasAbsoluteInset);
+/** The preamble for a payload: \`swapAdvice\` only when an INSTANCE_SWAP node or property can read it. */
+const payloadPreambleFor = (keepSwapAdvice: boolean): string => cutPayloadRegion(PAYLOAD_PREAMBLE, 'SWAP_ADVICE', keepSwapAdvice);
 const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
-  PAYLOAD_BUILD.replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? PAYLOAD_MIN_LINES : '')
+  [['SWAP_NODE', hasSwapNode], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTERED', hasCentered], ['ABSOLUTES', hasAbsoluteInset]]
+    .reduce((src, [tag, has]) => cutPayloadRegion(src, tag as string, roots.some(has as (n: FigmaNodePlan) => boolean)), PAYLOAD_BUILD)
+    .replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? PAYLOAD_MIN_LINES : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
     .replace(PIN_SLOT, roots.some(hasPin) ? PAYLOAD_PIN : '')
     .replace(NEXT_LIFT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT_LIFT : '')
@@ -609,7 +634,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
 const build=async(n)=>{
   let node;
   if(n.type==='TEXT'){node=figma.createText();}
-  else if(n.type==='INSTANCE_SWAP'){
+  /*<SWAP_NODE*/else if(n.type==='INSTANCE_SWAP'){
     // A slot with no resolvable target becomes a placeholder FRAME — but it says so. #482 shipped
     // the frame WITHOUT saying so, because there was no INSTANCE_SWAP branch at all: the plan
     // declared swappable slots and the paste built empty 24x24 boxes.
@@ -621,7 +646,7 @@ const build=async(n)=>{
     // compares the two executors' miss strings for equality, so this is the spelling that gate reads.
     else if(!target)misses.push(n.name+'.swapTarget -> '+n.swapTarget+' ('+swapAdvice(n.swapTarget)+'; '+${JSON.stringify(SWAP_PLACEHOLDER)}+')');
     node=target?target.createInstance():figma.createFrame();
-  }
+  }/*SWAP_NODE>*/
   else if(n.type==='NESTED_INSTANCE'){
     // A SHARED component the file must already have — the first node type that can fail because of
     // what is absent from the FILE rather than from the plan.
@@ -680,7 +705,7 @@ const build=async(n)=>{
         if(key)S[key]=n.nestTexts[k];else misses.push(n.name+'.nestTexts.'+k+' -> the nested instance has no TEXT property '+JSON.stringify(k)+'; it keeps its set default');}
       if(Object.keys(S).length){try{node.setProperties(S);}catch(e){misses.push(n.name+'.nestTexts -> REFUSED ('+(e&&e.message?e.message:String(e))+')');}}}
   }
-  else if(n.type==='GLYPH'){
+  /*<GLYPH*/else if(n.type==='GLYPH'){
     // THE GLYPH (#864). The only node here whose content is GEOMETRY rather than a box, a binding or a
     // nomination — and so also the only one that can build successfully and contain nothing, which is
     // exactly what #864 was: four artboards created without throwing.
@@ -707,7 +732,7 @@ const build=async(n)=>{
     // Figma's MIN/MIN constraint keeps the 24px it was drawn at, so a 16px instance would show the
     // top-left corner of the glyph. This is the one property of the import we override.
     for(const v of drawn)v.constraints={horizontal:'SCALE',vertical:'SCALE'};
-  }
+  }/*GLYPH>*/
   else{node=figma.createFrame();node.clipsContent=n.clipsContent===true;if(n.type==='CONTENT_SLOT')__slots.push([node,n]);}
   node.name=n.name;
   // THE LITERAL GLYPH SIZE (#1340), on a glyph or, since #2380, on the icon INSTANCE an icon-set glyph builds
@@ -909,7 +934,7 @@ ${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
   // A CENTERED absolute child (#612's pending spinner with no visual cell to take). Applied by the
   // parent for the same reason the inset ones are — \`layoutPositioning\` only means anything inside an
   // auto-layout parent, and the centering is measured off a box the parent owns.
-  for(const [c,kid] of centered){
+  /*<CENTERED*/for(const [c,kid] of centered){
     // Written via a variable so this statement is not BYTE-IDENTICAL to the ring's lift above. A test
     // mutates that one by string-replacing \`kid.layoutPositioning='ABSOLUTE';\` — and \`String.replace\`
     // with a string pattern replaces only the FIRST occurrence, so a duplicated statement here silently
@@ -941,11 +966,11 @@ ${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
     // cell — which is the precise defect this whole mechanism exists to prevent, so it must not fail
     // silently: the button would grow by the spinner's cell exactly as it did before #612.
     if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.layoutPositioning -> DISCARDED (set ABSOLUTE, reads '+kid.layoutPositioning+'; the spinner would take a cell and the button would grow on pending)');
-  }
+  }/*CENTERED>*/
 ${CORNER_SLOT}${FIRST_LINE_SLOT}${FOOT_SLOT}  // Applied by the PARENT, because every fact here is about the child's relationship to it:
   // \`layoutPositioning\` is only meaningful inside an auto-layout parent, and the parent's size is what
   // the inset is measured from.
-  for(const [c,kid] of absolutes){
+  /*<ABSOLUTES*/for(const [c,kid] of absolutes){
     const v=byName.get(c.absoluteInset);
     if(!v){misses.push(c.name+'.absoluteInset -> '+c.absoluteInset);continue;}
     kid.layoutPositioning='ABSOLUTE';
@@ -1005,7 +1030,7 @@ ${CORNER_SLOT}${FIRST_LINE_SLOT}${FOOT_SLOT}  // Applied by the PARENT, because 
     // child of a non-auto-layout parent, and an absolute child that quietly stayed in the flow ADDS a
     // cell to the row — the one thing the ring must not do to its host's geometry.
     if(kid.layoutPositioning!=='ABSOLUTE')misses.push(c.name+'.layoutPositioning -> DISCARDED (reads '+kid.layoutPositioning+'; the ring takes a cell)');
-  }
+  }/*ABSOLUTES>*/
 ${FOOT_PLACE_SLOT}  // #1393 — AND IT HAS TO BE LAST: every write above declares something; this declares nothing else was.
 ${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
   claimDefaults(node,n,'created');
@@ -1015,7 +1040,7 @@ ${PIN_SLOT}${NEXT_SLOT}${INSET_SLOT}
   if(sty){let e='';try{await node.setTextStyleIdAsync(sty.id);}catch(err){e=' ('+err.message+')';}if(node.textStyleId!==sty.id)misses.push(n.name+'.textStyle -> '+sty.name+' DISCARDED after the #865 defaults, reads '+(node.textStyleId||'no style')+e);}
   // The IMPORTED subtree: \`createNodeFromSvg\` bypasses \`createFrame()\`, so its inner nodes are claimed too,
   // in 'imported' mode (fills, strokes and constraints there are the glyph's own).
-  if(n.type==='GLYPH'&&node.findAll){const ops=(n.glyphSvg||'').match(/<path\\b[^>]*>/g)||[];let vi=0;for(const d of node.findAll(()=>true)){let op;if(d.type==='VECTOR'){const e=ops[vi++];const mm=e&&/\\sopacity="([0-9.]+)"/.exec(e);op=mm?Number(mm[1]):1;}claimDefaults(d,n,'imported',op);}}
+  /*<GLYPH_CLAIM*/if(n.type==='GLYPH'&&node.findAll){const ops=(n.glyphSvg||'').match(/<path\\b[^>]*>/g)||[];let vi=0;for(const d of node.findAll(()=>true)){let op;if(d.type==='VECTOR'){const e=ops[vi++];const mm=e&&/\\sopacity="([0-9.]+)"/.exec(e);op=mm?Number(mm[1]):1;}claimDefaults(d,n,'imported',op);}}/*GLYPH_CLAIM>*/
   return node;
 };`;
 
@@ -1347,7 +1372,7 @@ export const planSetToPluginJs = (plans: AnatomyPlan[]): string => {
 const PROPS=${JSON.stringify(props)};
 const REFS=${JSON.stringify(refs)};
 const REF_OVERRIDES=${JSON.stringify(refOverrides)};
-${PAYLOAD_PREAMBLE}
+${payloadPreambleFor(true)}
 ${payloadBuildFor(cells.map((c) => c.root))}
 const built=[];
 for(const spec of PLANS){
@@ -1428,7 +1453,7 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
 /**
  * The body of a CHUNK payload: find-or-create the set, append this chunk's members, re-lay-out and
  * re-size the whole set, then read back everything a chunk can see. Expects the emitted `PLANS`,
- * `PROPS_ALL`, `REFS_ALL`, `SET_NAME`, `LAST`, `FIRST`, `EXPECTED_AXES`, `ROW_KEYS`, `ROW_LABELS`,
+ * `PROPS_ALL`, `REFS_ALL`, `SET_NAME`, `CHUNK`, `TOTAL`, `EXPECTED_AXES`, `ROW_KEYS`, `ROW_LABELS`,
  * `COL_KEY`, `COL_VALS`, `FOOTPRINT_VARIES` and the two shared payload halves.
  *
  * WHY IT RE-LAYS-OUT MEMBERS IT DID NOT BUILD. The column pitch is measured, not computed — a
@@ -1462,16 +1487,53 @@ return {set:set.name,id:set.id,variants:built.length,size:[set.width,set.height]
 const PAYLOAD_PLACE_FIRST = `const __prior=()=>figma.currentPage.children.map(n=>({t:n.type,x:n.x||0,y:n.y||0,w:n.width||0,h:n.height||0,hd:/^(INSTANCE|FRAME)$/.test(n.type)&&/^_section-header$/i.test(n.name)}));
 const __place=(set,prior)=>{const S=prior.filter(b=>b.t==='COMPONENT_SET'&&!b.hd),H=prior.find(b=>b.hd),y=H&&!S.length?H.y+H.h+80:Math.min(...(S.length?S:prior).map(b=>b.y)),B=prior.filter(b=>b.y<y+set.height&&b.y+b.h>y);let x=H?H.x:Math.max(...(B.length?B:prior).map(b=>b.x+b.w))+160;if(H)for(let p=1;p;){p=0;for(const b of B)if(b.x<x+set.width+160&&b.x+b.w+160>x){x=b.x+b.w+160;p=1;}}set.x=x;set.y=y;},__over=()=>{};`;
 const PAYLOAD_PLACE_LATER = `const __prior=()=>[],__place=()=>{},__over=s=>{if(s.parent.type!=='PAGE')return;const R=Math.round,X=s.x||0,Y=s.y||0,b=R(X)+','+R(Y)+'–'+R(s.width)+'x'+R(s.height);for(const n of figma.currentPage.children){const x=n.x||0,y=n.y||0;if(n!==s&&x<X+s.width&&x+(n.width||0)>X&&y<Y+s.height&&y+(n.height||0)>Y)misses.push(s.name+" -> OVERLAPS '"+n.name+"' at "+R(x)+','+R(y)+' ('+s.name+' now spans '+b+'; nothing was moved: move one of them clear)');}};`;
-const PAYLOAD_CHUNK_BODY = `// FIND OR CREATE. Append mode is chosen by what is in the FILE, not by the chunk index: a re-run of
-// chunk 0 against a set that already exists must append (and then skip everything by name) rather than
-// combine a second set beside the first.
-let set=figma.currentPage.findOne(n=>n.type==='COMPONENT_SET'&&n.name===SET_NAME);
-if(!set&&!FIRST){
+/**
+ * #2884 (owner decision A, 2026-12-07) — THE TWO ENDS OF FIND-OR-CREATE SHIP WHERE THEY CAN RUN. Only chunk 1 can create
+ * the set, and only a later chunk can find none and stop, so each half was dead code in the other's chunks. `FIRST` was
+ * read nowhere else, so the header no longer carries it.
+ *  - `PAYLOAD_NOT_FOUND`, every chunk but the first. It used to read `if(!set&&!FIRST)`, and `FIRST` is false there.
+ *  - `PAYLOAD_COMBINE`, the first chunk. A later chunk reaches the combine with `set` always found (it returned above
+ *    otherwise), so there it is `PAYLOAD_APPEND`, the `else` branch alone.
+ */
+const PAYLOAD_NOT_FOUND = `if(!set){
   // RETURN, not continue. Every read-back below reasons about \`set.children\`, so carrying on would
   // bury one legible cause under a dozen null-dereference consequences.
   misses.push('set -> '+SET_NAME+' NOT FOUND on this page (chunk '+(CHUNK+1)+' of '+TOTAL+' appends into the set chunk 1 creates — paste the chunks in order)');
   return {set:null,chunk:CHUNK+1,of:TOTAL,added:0,variants:0,misses};
-}
+}`;
+const PAYLOAD_COMBINE = `if(!set){
+  if(fresh.length===0){
+    misses.push('set -> nothing to combine (chunk 1 built no members)');
+    return {set:null,chunk:CHUNK+1,of:TOTAL,added:0,variants:0,misses};
+  }
+  // COMBINE, once, on the first chunk only. Every later member joins by \`appendChild\`, which re-derives
+  // the axes correctly — measured: appending \`state=pressed\` to a \`state=rest|hover\` set extends that
+  // axis, and appending \`size=lg\` extends the other one.
+  set=figma.combineAsVariants(fresh,figma.currentPage);
+  set.name=SET_NAME;
+  // #1393 — the FRESH set only; a set an earlier chunk made was claimed then.
+  claimDefaults(set,null,'created');
+}else for(const c of fresh)set.appendChild(c);`;
+const PAYLOAD_APPEND = 'for(const c of fresh)set.appendChild(c);';
+/**
+ * #2884 (owner decision A, 2026-12-07) — THE PROPERTY AND REFERENCE PASSES SHIP IN THE LAST CHUNK ONLY. Every earlier
+ * chunk is emitted with `PROPS_ALL`, `REFS_ALL` and `REF_OVERRIDES_ALL` empty, so there `PAYLOAD_DECLARE_PROPS` declares
+ * nothing (its loop is over `PROPS`) and `PAYLOAD_WIRE_REFS` wires, retries and reads back nothing (its loops are over
+ * `REFS`, `deferredRefs` and `wiredRefs`, and its drift check over `declaredDefault`, all empty). What the two leave
+ * behind for the rest of the chunk is `propIds` (read by `PAYLOAD_PROP_READBACK`, only inside its loop over `PROPS`) and
+ * `wiredRefs` (the report's `refs` and `wiredMembers`): an empty Map and an empty array, which is what this stub binds.
+ * Their other work on an earlier chunk was reads: the definitions, and every member's text nodes for a caption count
+ * nothing consumed. So the file, and the report, are the same, and about 4.5 KB comes out of every chunk but the last,
+ * which is where #1798's indivisible unit sat within 144 B of its ceiling. The re-read of the definitions and
+ * `PAYLOAD_PROP_READBACK` stay in every chunk: the orphan check reads properties already on the set, which a re-paste
+ * reaches before the last chunk. The trade is the one #2610 made for chunk 1's placement.
+ */
+const PAYLOAD_PROPS_IDLE = 'const propIds=new Map(),wiredRefs=[];';
+const PAYLOAD_CHUNK_BODY = `// FIND OR CREATE. Append mode is chosen by what is in the FILE, not by the chunk index: a re-run of
+// chunk 0 against a set that already exists must append (and then skip everything by name) rather than
+// combine a second set beside the first.
+let set=figma.currentPage.findOne(n=>n.type==='COMPONENT_SET'&&n.name===SET_NAME);
+__NOT_FOUND__
 // #1780 — A SET WHOSE VARIANT AXES DIFFER FROM THE PLAN'S IS REFUSED, NOT ADDED INTO (#1809 ports the
 // plugin's refusal here). A name match says nothing about the axes: when a def gains, loses or renames an
 // axis every planned member name is new, SKIP BY NAME below skips nothing, and every member lands in the
@@ -1513,19 +1575,7 @@ for(const spec of PLANS){
   comp.name=spec.name;
   fresh.push(comp);
 }
-if(!set){
-  if(fresh.length===0){
-    misses.push('set -> nothing to combine (chunk 1 built no members)');
-    return {set:null,chunk:CHUNK+1,of:TOTAL,added:0,variants:0,misses};
-  }
-  // COMBINE, once, on the first chunk only. Every later member joins by \`appendChild\`, which re-derives
-  // the axes correctly — measured: appending \`state=pressed\` to a \`state=rest|hover\` set extends that
-  // axis, and appending \`size=lg\` extends the other one.
-  set=figma.combineAsVariants(fresh,figma.currentPage);
-  set.name=SET_NAME;
-  // #1393 — the FRESH set only; a set an earlier chunk made was claimed then.
-  claimDefaults(set,null,'created');
-}else for(const c of fresh)set.appendChild(c);
+__COMBINE__
 let members=set.children.slice();
 // LAY OUT. Cells derived from the names — see the header note. PAD is the set's inner padding (owner,
 // 2026-09-27): the grid starts at (PAD,PAD) so no member covers #1714's INSIDE border. Same number as
@@ -1788,7 +1838,6 @@ export const planSetChunks = (
 const SET_NAME=${JSON.stringify(component)};
 const CHUNK=${index};
 const TOTAL=${total};
-const FIRST=${index === 0};
 const EXPECTED_AXES=${JSON.stringify(axes.split(','))};
 const ROW_KEYS=${JSON.stringify(rowKeys)};
 const ROW_LABELS=${JSON.stringify(rowLabels)};
@@ -1804,12 +1853,12 @@ const SLOT_KEYS=${JSON.stringify(slotKeys)};
 const PROPS_ALL=${JSON.stringify(last ? props : [])};
 const REFS_ALL=${JSON.stringify(last ? refs : [])};
 const REF_OVERRIDES_ALL=${JSON.stringify(last ? refOverrides : [])};
-${PAYLOAD_PREAMBLE}
+${payloadPreambleFor((slice.length ? slice : specs).some((x) => hasSwapNode(x.root)) || (last && props.some((p) => p.type === 'INSTANCE_SWAP')))}
 ${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root))}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
-${PAYLOAD_CHUNK_BODY}
-${PAYLOAD_DECLARE_PROPS}
-${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${PAYLOAD_WIRE_REFS}
+${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND))}
+${last ? PAYLOAD_DECLARE_PROPS : PAYLOAD_PROPS_IDLE}
+${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? PAYLOAD_WIRE_REFS : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
 // The single-shot payload reads once, after declaring, and gets this for free; the chunked one
 // has to read early — the guarded read is how it learns whether the set is coherent enough to declare
@@ -1853,8 +1902,8 @@ ${PAYLOAD_CHUNK_RETURN}
   // whose plans all carry the field.
   //
   // THE SHELL IS NOT A CONSTANT, and this cost four bytes at 121 chunks before it was measured. The
-  // header interpolates `CHUNK`, `TOTAL` and `FIRST`, so a payload's own index widens it: measuring the
-  // shell as chunk 1-of-1 charges `0`, `1` and `true`, while chunk 108-of-121 spends two more digits on
+  // header interpolates `CHUNK`, `TOTAL` and (until #2884) `FIRST`, so a payload's own index widens it: measuring the
+  // shell as chunk 1-of-1 charged `0`, `1` and `true`, while chunk 108-of-121 spent two more digits on
   // each number and one more character on `false`. Five bytes, invisible below ~10 chunks and enough to
   // push the full 756-variant button's worst chunk to 42,004 against a 42,000 budget.
   //

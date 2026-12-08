@@ -25359,16 +25359,28 @@ arm: {
     // new kinds AND still fails the #500 fix, since that one resized the bound slots after binding them.
     //
     // Anchored on the tokens rather than a count: a count is a landmark that goes stale (#568).
-    const resizes = [...js.matchAll(/(\w+)\.resize\(/g)].map((m) => m[1]);
+    // #2884: the inset pass ships only in a payload whose plan has an absolute child (`cutPayloadRegion`), and `lead`'s
+    // rest state has none, so the presence half reads the focus-visible member, the one that carries the ring.
+    const ringJs = planToPluginJs(figmaAnatomyPlan(button, 'medium', { leading: true, state: 'focus-visible' }));
+    const resizes = [...ringJs.matchAll(/(\w+)\.resize\(/g)].map((m) => m[1]);
     ok(resizes.includes('kid'),
       `anatomy: the payload resizes the absolute child — the one node type with no dimension bindings to clear (resized: ${resizes.join(', ') || 'nothing'})`);
     // The load-bearing half, re-pointed to ORDER (#1316): a resize of the binding-carrying `node` is
     // safe iff it PRECEDES the bind loop (resize-then-bind is fine; bind-then-resize clears the binding,
     // which is #500's prescribed fix reintroduced). The aspect-lock resize runs before the loop; nothing
     // may resize `node` after it.
-    const bindLoopAt = js.indexOf('Object.entries(n.bound)');
-    const nodeResizeAfterBind = [...js.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
-    ok(bindLoopAt >= 0 && !nodeResizeAfterBind,
+    // #2884: the absolutes and centered loops ship only in a payload whose plan needs them, so ORDER runs over
+    // the rest member, the focus-visible member (absolutes) and a bare pending member (centered), and asserts
+    // the set carries BOTH loops, else a resize placed in either loop goes unread (as it did at #5130's head).
+    const pendingJs = planToPluginJs(figmaAnatomyPlan(button, 'medium', { state: 'pending' }));
+    const orderPayloads = [js, ringJs, pendingJs];
+    ok(orderPayloads.some((p) => p.includes('for(const [c,kid] of absolutes)')) && orderPayloads.some((p) => p.includes('for(const [c,kid] of centered)')),
+      'anatomy: the ORDER check below reads payloads carrying both the absolutes loop and the centered loop (#2884)');
+    const nodeResizeAfterBind = orderPayloads.some((p) => {
+      const bindLoopAt = p.indexOf('Object.entries(n.bound)');
+      return bindLoopAt < 0 || [...p.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
+    });
+    ok(!nodeResizeAfterBind,
       'anatomy: the binding-carrying node is never resized AFTER its bind loop — resize() clears bindings (#500), while the aspect-lock resize (#1316) runs before it and is safe');
     const ringPlan = figmaAnatomyPlan(button, 'medium', { leading: true, state: 'focus-visible' })
       .root.children.find((c) => c.name === 'focusRing');
@@ -25648,8 +25660,10 @@ arm: {
     // path, because the single path is the one carrying the paint/binding gates above. Two copies is
     // exactly where a divergence rots unnoticed — the set would pass every offline check while pasting
     // subtly different JS. Compared as substrings of each other rather than by re-asserting each detail.
-    const singleJs = planToPluginJs(grid[0]);
-    const sharedBuild = singleJs.slice(singleJs.indexOf('const build=async(n)=>{'), singleJs.indexOf('\nconst root=await build('));
+    // #2884: a payload carries only the build regions its plans reach (`cutPayloadRegion`), so the single side is the
+    // grid member whose plan reaches the most of them, and the set is held to carry that builder byte for byte.
+    const buildOf = (js: string) => js.slice(js.indexOf('const build=async(n)=>{'), js.indexOf('\nconst root=await build('));
+    const sharedBuild = grid.map((p) => buildOf(planToPluginJs(p))).reduce((a, b) => (b.length > a.length ? b : a));
     ok(sharedBuild.length > 1000 && setJs.includes(sharedBuild), 'anatomy/set: the set payload embeds the SAME node builder as the single-component payload — one string, one set of gates');
 
     // The component's identity is on the SET; members carry only their coordinate. Both halves matter:
@@ -30139,14 +30153,25 @@ arm: {
           { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
+        // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
+        // and the #2884 trim packs 16 into a default chunk. 32,750 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_750;
+        const chunks1856 = planSetChunks(btn, B1856);
+        ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
+          `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
+        const paste1856 = async (page: StubPage, deepFind = false) => {
+          const rs: PayloadResult[] = [];
+          for (const c of chunks1856) rs.push(await runPayload(c.js, { ...optsOf(btn), page, deepFind }));
+          return rs;
+        };
         const oneChunkPage: StubPage = { children: band() };
-        await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: oneChunkPage });
+        await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
         ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
           `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
-        const overRuns = await paste(btn, overPage);
+        const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
-        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify(WANT),
+        ok(overRuns.length === 5 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[4]!)) === JSON.stringify(WANT),
           `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
@@ -30155,7 +30180,7 @@ arm: {
           `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
-        const rerun1 = await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: overPage });
+        const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
         ok(rerun1.set === 'button' && rerun1.added === 0 && overOf(rerun1).length === 0,
           `#1856 chunk 1 re-run over a set that already overlaps the caption reports no overlap: only later chunks check (set ${String(rerun1.set)}, added ${String(rerun1.added)}, ${JSON.stringify(overOf(rerun1))})`);
         // A NESTED SET IS NOT CHECKED. The designer moved the finished set into a section at 5000,5000; its x/y, 100,100, are
@@ -30163,16 +30188,15 @@ arm: {
         // compared in the wrong frame it would read as covered, and so would the section itself. With the host's
         // descendant-searching `findOne`, every chunk finds the set (so the run is not vacuous) and names nothing.
         const nestPage: StubPage = { children: [] };
-        await paste(btn, nestPage);
+        await paste1856(nestPage);
         const nested = setOf(nestPage)!;
         const section: Record<string, unknown> = { type: 'SECTION', name: 'Components', x: 5000, y: 5000, width: 3000, height: 3000, children: [nested] };
         nested.parent = section;
         nested.x = 100;
         nested.y = 100;
         nestPage.children.splice(0, nestPage.children.length, section, { type: 'FRAME', name: 'note', x: 200, y: 200, width: 100, height: 40 });
-        const nestRuns: PayloadResult[] = [];
-        for (const c of planSetChunks(btn)) nestRuns.push(await runPayload(c.js, { ...optsOf(btn), page: nestPage, deepFind: true }));
-        ok(nestRuns.length === 4 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
+        const nestRuns = await paste1856(nestPage, true);
+        ok(nestRuns.length === 5 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
           `#1856 a set nested in a section is not checked against the page's nodes: no chunk names the section or the note (sets ${JSON.stringify(nestRuns.map((r) => r.set))}, per chunk ${JSON.stringify(nestRuns.map(overOf))})`);
         const overPlug: StubPage = { children: band() };
         await plug(btn, overPlug);
@@ -31760,7 +31784,11 @@ arm: {
       // in layout (\`strokeInLayout\`), and the filled and text members a transparent stroke (\`clearStroke\`), so each member
       // is a few bytes larger and the paste script splices in the two writes that read them. Re-pinned per the same
       // standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 18, `anatomy/icon-button: the set packs into 18 chunks (${ibChunks.length})`);
+      //
+      // 11 AS OF #2884 — a shell-byte move, the trim (owner decision A): no chunk but the last carries the property and
+      // reference passes, and no chunk carries the build branches its own members never reach (icon-button has no
+      // glyph or centered part). Re-pinned per the same standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -35033,6 +35061,34 @@ arm: {
     `#1798: the unit probe isolates one variant per chunk for every def in the registry (${componentDefs.length} defs)${malformed.length ? ` — MALFORMED: ${malformed.slice(0, 3).join('; ')}` : ''}`);
   ok(worst.bytes > 0 && worst.bytes <= UNIT_CEILING,
     `#1798: the indivisible paste unit (one variant plus the chunk shell) stays within 90% of the 42,000 B chunk budget — worst ${worst.id} at ${worst.bytes} B against ${UNIT_CEILING} B (${(worst.bytes / 42_000 * 100).toFixed(1)}% of budget)`);
+}
+
+// ---- #2884: THE TRIMMED SHELL, PINNED where #1798 cannot see it ---------------------------------------------
+// #1798's ceiling says a unit still fits; it says nothing when the room the #2884 trim bought (owner decision A,
+// 2026-12-07) is quietly spent again. So each chunk position is held to its own measured worst, a LITERAL typed
+// from the measurement when the trim landed (docs/34: never read from the emitter, and never from `UNIT_CEILING`),
+// plus a slack smaller than the smallest part the trim took out, so re-shipping any one of them fails here by name:
+//  - FIRST (chunk 1 of a set of two or more): no not-found stop and no property or reference passes.
+//  - MIDDLE (neither first nor last): no combine and no property or reference passes.
+//  - LAST (and a one-chunk set): the passes, but no combine on a later chunk; and in every position, no INSTANCE_SWAP,
+//    GLYPH, centered or inset code and no `swapAdvice` unless the chunk's own plans or properties reach them.
+// Measured at the trim on `main` 735c9efe6: before it the worst unit was provider-logo's chunk 27 of 86 at 37,656 B
+// (144 B under #1798's ceiling) and dialog's chunk 1 at 37,540 B. A real growth past a pin is not a failure of the
+// paste: raise the literal in the PR that grows it, and say what grew, so the next lane reads the cost.
+{
+  const SLACK = 150; // smaller than the smallest part the trim removed (the not-found stop, 239 B)
+  const PIN = { first: 27_838, middle: 29_119, last: 32_492 } as const; // measured 2026-12-07, typed by hand
+  const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
+  for (const def of componentDefs) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }), 1)) {
+      const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
+      if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
+    }
+  }
+  for (const at of ['first', 'middle', 'last'] as const) {
+    ok(worst[at].bytes > 0 && worst[at].bytes <= PIN[at] + SLACK,
+      `#2884: the worst ${at.toUpperCase()}-chunk paste unit stays at its trimmed size — ${worst[at].id} at ${worst[at].bytes} B against ${PIN[at]} B + ${SLACK} B slack (${37_800 - worst[at].bytes} B under #1798's ceiling)`);
+  }
 }
 
 // -------------------------------------------------------------- #332: malformed lever values reject
@@ -41838,6 +41894,12 @@ arm: {
     const off = renamesDangling(pa, [{ def: 'chip', kind: 'property-rename', from: 'Check icon', to: 'check-icon', issue: 2759 }]);
     ok(off.length === 1 && off[0].includes("ends at 'check-icon'"), `#2759 renames lint: a property entry whose target the set does not declare is dangling (${off.join('; ')})`);
     ok(renamesUnaccounted({ chip: { axes: pb.chip.axes, members: 1 } }, pa, []).length === 0, '#2759 renames lint: a base written before properties were recorded demands nothing of them');
+    // #5094 — a nest-text entry writes the set's own TEXT property, so its `to` must be one the set declares as TEXT.
+    // Mutation: the `nest-text` branch of `danglingTargets` removed → `#5094 renames lint: a nest-text entry`.
+    const nt = (to: string): ComponentRename[] => [{ def: 'chip', kind: 'nest-text', nest: 'link', from: 'label', to, issue: 5094 }];
+    const ntOff = renamesDangling(pa, nt('check icon'));
+    ok(renamesDangling(pa, nt('label')).length === 0 && ntOff.length === 1 && ntOff[0].includes("writes 'check icon', which the set does not declare as TEXT") && renamesDangling(pa, [{ def: 'gone', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 }]).some((b) => b.includes('projects no set')),
+      `#5094 renames lint: a nest-text entry writing a TEXT property on the set passes; one writing a BOOLEAN, or naming no set, is refused (${ntOff.join('; ')})`);
     ok(renameProperty('chip', 'A', [{ def: 'chip', kind: 'property-rename', from: 'A', to: 'B', issue: 1 }, { def: 'chip', kind: 'property-rename', from: 'B', to: 'c', issue: 2 }]) === 'c' && renameProperty('chip', 'label', PL) === null,
       '#2759 renameProperty: a chain resolves to its end, and an unrenamed name to null');
     let threw = false;
@@ -47382,8 +47444,9 @@ arm: {
   const PATTERNS = ['dialog/enter', 'dialog/exit', 'dialog/bottom/enter', 'dialog/bottom/exit', 'dialog/end/enter', 'dialog/end/exit', 'toast/enter', 'toast/exit',
     'tooltip/show', 'tooltip/hide', 'popover/open', 'popover/close', 'accordion/expand', 'accordion/collapse', 'fade/in', 'fade/out', 'hover', 'pressed',
     'pressed/release', 'tabs/select', 'switch/toggle', 'segmented/select'];
-  const GUIDE_ONLY = ['hover', 'pressed', 'pressed/release'];
-  const off: string[] = [], unstyled: string[] = [];
+  // Q-MF3 A (2026-12-07): the switch and the segmented control move only by a travel, which has no style, and color.
+  const GUIDE_ONLY = ['hover', 'pressed', 'pressed/release', 'switch/toggle', 'segmented/select'];
+  const off: string[] = [], unstyled: string[] = [], travels: string[] = [];
   let entries = 0;
   for (const id of EXAMPLE_IDS) {
     const theme = brandTheme(exampleBrands()[id] as BrandInput);
@@ -47395,10 +47458,13 @@ arm: {
       for (const name of [e.duration, e.easing, e.delay]) if (!published.has(name)) off.push(`${id} ${s.name}: ${name}`);
     }
     for (const p of PATTERNS) if (!GUIDE_ONLY.includes(p) && !plan.styles.some((s) => s.pattern === p && !s.reduced)) unstyled.push(`${id} ${p}`);
+    for (const s of plan.styles) if (s.entries.some((e) => e.kind === 'travel')) travels.push(`${id} ${s.name}`);
+    for (const t of ['tabs/select underline', 'switch/toggle thumb', 'segmented/select pill']) if (!plan.guideOnly.some((g) => `${g.pattern} ${g.element}` === t && !g.reduced)) travels.push(`${id} no row: ${t}`);
   }
   ok(entries > 0 && off.length === 0,
     `#2857 phase 3: every animation style entry, in every example brand, binds a preset variable its Figma motion collection publishes (${entries} entries; off: ${off.slice(0, 4).join('; ') || 'none'})`);
-  ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover and press has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
+  ok(unstyled.length === 0, `#2857 phase 3: every pattern but hover, press, the switch and the segmented control has an animation style in every example brand (unstyled: ${unstyled.slice(0, 4).join('; ') || 'none'})`);
+  ok(travels.length === 0, `Q-MF3: in every example brand no animation style holds a travel, and each of the three travels is a style-guide row (off: ${travels.slice(0, 4).join('; ') || 'none'})`);
   const plan = buildAnimationStylesPlan(brandTheme({ id: 'styles2857', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput));
   const said = (n: string) => plan.styles.find((s) => s.name === n)?.description;
   ok(said('Dialog/enter/panel/default') === 'The panel fades in and scales up from 96%.' && said('Toast/enter/reduced') === 'The toast fades in quickly, with no slide.'

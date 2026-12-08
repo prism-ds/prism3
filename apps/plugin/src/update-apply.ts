@@ -61,9 +61,10 @@ import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type Furnitu
 import { docPanelReaches, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
+import { fillNestText, type NestNode, type NestTextOutcome } from './nest-text-carry';
 import { keepCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -254,6 +255,9 @@ export type SetOutcome = {
   carried?: FillOutcome;
   /** #3225 — the placed instances whose slot text was carried into the set's new TEXT property. A miss is also in `content`. */
   carriedText?: SlotTextOutcome;
+  /** #5094 — the placed instances whose nested text was carried onto the set's own TEXT property. A miss is also in
+   *  `content`; what could not carry over is in its `lost`, listed after the update as the dry run listed it before. */
+  carriedNest?: NestTextOutcome;
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -1312,6 +1316,8 @@ export const applyUpdate = async (
     const mig = p.slotMigration ? await slotMigrationFor(t, fresh as unknown as MigNode, opts.ledger, opts.breathe, lookup ? async (id) => (await lookup.call(host, id)) as MigNode | null : undefined) : null;
     // #3225: a slot whose plain text moves out to a TEXT property, read the same way, before the set changes.
     const tmig = p.slotTextMigration ? await slotTextMigrationFor(t, fresh as unknown as TextMigNode, opts.ledger, opts.breathe) : null;
+    // #5094: a nested instance's text that moves onto the set's own TEXT property, read the same way, before the set changes.
+    const nmig = p.nestTextCarry ? await nestTextCarryFor(t, fresh as unknown as NestNode, opts.ledger, opts.breathe) : null;
     // #3761, #3762: THE CAPTURE IS KEPT ON THE SET BEFORE THE SET IS WRITTEN, so a close or a stop that keeps the fill
     // from reaching an instance leaves its content for the next run to fill (`slot-carry.ts`). Narrowed after each fill.
     // #3796 review B1: a keep that is too large or refused never stops the run: that set carries in memory, as before.
@@ -1320,8 +1326,9 @@ export const applyUpdate = async (
     const note = (u: CarryUnkept | null): void => { if (u && !unkept.some((x) => x.kind === u.kind)) unkept.push(u); };
     if (mig) note(keepCarry(fresh, 'rows', mig.migration, own(mig.migration)));
     if (tmig) note(keepCarry(fresh, 'text', tmig.migration, own(tmig.migration)));
+    if (nmig) note(keepCarry(fresh, 'nest', nmig.carry, new Set(nmig.carry.instances.filter((c) => !c.owned && Object.keys(c.values).length).map((c) => c.id))));
     // #3796 review B2: an entry this version can't read, with nothing of its kind to carry, is cleared by this write.
-    for (const k of ['rows', 'text'] as CarryKind[]) if (!(k === 'rows' ? mig : tmig) && readCarry(fresh, k).unreadable) keepCarry(fresh, k, null);
+    for (const k of ['rows', 'text', 'nest'] as CarryKind[]) if (!(k === 'rows' ? mig : k === 'text' ? tmig : nmig) && readCarry(fresh, k).unreadable) keepCarry(fresh, k, null);
     const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger });
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
@@ -1354,6 +1361,14 @@ export const applyUpdate = async (
       o.carriedText = await fillSlotText(p.set, tentry, partRenames(t.def, opts.ledger).get(tentry.slot) ?? tentry.slot, tmig.live, tmig.migration, opts.breathe);
       o.content.push(...o.carriedText.misses);
       note(keepCarry(fresh, 'text', tmig.migration, new Set(o.carriedText.pending)));
+      if (unkept.length) o.unkept = unkept;
+    }
+    // #5094: the nested text, written onto the set's own property once the set holds it. A stopped set fills too, as the
+    // slot text does: an instance whose set has no property yet is a named miss, and its capture stays kept (#3761).
+    if (nmig && !o.refused) {
+      o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe);
+      o.content.push(...o.carriedNest.misses);
+      note(keepCarry(fresh, 'nest', nmig.carry, new Set(o.carriedNest.pending)));
       if (unkept.length) o.unkept = unkept;
     }
     // #3177: the members this set gained are on its page (a single-component def's, on its components' pages); the
@@ -1465,7 +1480,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const stopped = r.outcomes.find((o) => o.stopped);
   // A miss from the build's own pass is a set not verified, as an identity or content difference is (#2477): the set
   // holds a write the build could not finish, so no ✓ while it is left (#2364's rule).
-  const failed = r.outcomes.filter((o) => o.identity.length || o.content.length || o.misses.length);
+  // #5094: and a set whose placed instances held something the update could not carry over (`carriedNest.lost`): the
+  // run goes on, and the set is one to check, its lines naming each instance and what it lost.
+  const failed = r.outcomes.filter((o) => o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length);
   // A set the apply entered and wrote nothing to, every member it would have written left as it is (`noBaseline:
   // 'skip'`, a layer added by hand, a member that would need replacing), still holds what its dry run listed. It is
   // NOT UPDATED, never "already up to date" (#2364 review; the owner's choice, 2026-10-08: the approved headline).
@@ -1541,6 +1558,13 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (isIdle(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
+    // #5094: the nested text carried onto the set's own property (DRAFT wording for the owner), then each instance's
+    // value that had nowhere to go, by name: the menu arrow in the owner's words (`ARROW_LINE`), anything else DRAFT. What could not carry is a warning ("updated with problems"), never silent.
+    if (o.carriedNest) {
+      lines.push(`${o.set}: ${n(o.carriedNest.instances, 'instance')} carried: ${n(o.carriedNest.carried, 'value')} moved onto the component's own properties.`);
+      lines.push(...o.carriedNest.lost);
+      if (o.carriedNest.lost.length) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, o.carriedNest.lost));
+    }
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
