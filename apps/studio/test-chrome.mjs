@@ -28689,6 +28689,60 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S5
+
+// =============================================================================================
+// 5134. The Updates drawer's rows on the page's lines
+// =============================================================================================
+if (runs('5134')) {
+console.log(`\n#5134 — the Updates drawer's head on the top bar's line, its tab row on the modes bar's\n${'='.repeat(78)}`);
+// The owner (2026-12-07): the drawer's head row is the top bar's height, so their bottom edges are one line, and its tab
+// row (Queue, Clean up, History) meets the modes bar beside it, top and bottom. Measured by `getBoundingClientRect`,
+// to a literal 0: both rows are laid out from the same token (`bar-h`), so any gap is a change, not rounding.
+// Where a row has no counterpart it is not measured, and the case says why: the web draws no Updates drawer (Update file
+// is the plugin's); at 380 the drawer covers the whole page, the top bar with it; at 640 it covers the modes bar.
+const ALIGN_5134 = 0;
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [380, 640, 1280]) {
+  const where = `5134 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: w === 380 ? 760 : 900 });
+  try {
+    if (host === 'web') {
+      ok((await page.locator('[data-p3="update-file"]').count()) === 0, `${where}: #5134 the web draws no Updates button, so it has no drawer rows to line up`);
+      continue;
+    }
+    await updatesOpen(page);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const box = (n) => { if (!n || !n.checkVisibility()) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+      const d = document.querySelector('[data-p3="update-drawer"]');
+      return {
+        bar: box(document.querySelector('[data-p3="top-bar"]')), modes: box(document.querySelector('[data-p3="preview-head"]')),
+        drawer: box(d), head: box(d?.querySelector(':scope > .p3-upd-head')), tabs: box(document.querySelector('[data-p3="update-tab-queue"]')?.parentElement),
+      };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5134-${theme}-${w}.png`) });
+    const fmt = (b) => (b ? `${b.top}–${b.bottom}` : 'not drawn');
+    ok(!!(g.drawer && g.head && g.tabs && g.bar), `${where}: #5134 the drawer, its head, its tab row and the top bar are drawn (${JSON.stringify(g)})`);
+    if (w === 380) {
+      // The drawer is a sheet over the page here, the top bar under it: neither row has a counterpart.
+      ok(g.drawer.left <= g.bar.left && g.drawer.right >= g.bar.right, `${where}: #5134 the drawer covers the top bar (drawer ${g.drawer.left}–${g.drawer.right}, bar ${g.bar.left}–${g.bar.right}), so its rows keep their own heights`);
+      continue;
+    }
+    const headGap = Math.abs(g.head.bottom - g.bar.bottom);
+    // MUTATION: the head's `min-height: var(--p3-bar-h)` (chrome.css, #5134) dropped or set to another height token → this arm, by name.
+    ok(headGap <= ALIGN_5134, `${where}: #5134 the drawer's head and the top bar end on one line (head ${fmt(g.head)}, bar ${fmt(g.bar)}; ${headGap}px apart, tolerance ${ALIGN_5134})`);
+    if (w === 640) {
+      // Below COVER_BELOW the drawer lies over the page, and at 640 the modes bar sits wholly under it.
+      ok(g.modes && g.modes.left >= g.drawer.left, `${where}: #5134 the modes bar lies under the drawer (modes from ${g.modes?.left}, drawer from ${g.drawer.left}), so the tab row has no counterpart`);
+      continue;
+    }
+    const tabGap = Math.max(Math.abs(g.tabs.top - g.modes.top), Math.abs(g.tabs.bottom - g.modes.bottom));
+    ok(g.modes && g.modes.right <= g.drawer.left && tabGap <= ALIGN_5134, `${where}: #5134 the drawer's tab row meets the modes bar beside it, top and bottom (tabs ${fmt(g.tabs)}, modes ${fmt(g.modes)}; ${tabGap}px apart, tolerance ${ALIGN_5134})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5134
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
