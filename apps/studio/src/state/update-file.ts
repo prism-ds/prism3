@@ -469,7 +469,7 @@ export const UPDATE_COPY = {
   railCount: (done: number, of: number): string => `${done}/${of}`,
   railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
-  /** #4992 S4 (boards B4, B12). DRAFT for the owner: the History tab (the owner's own name for it, #4992); the Done
+  /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
    *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done; and the top bar's
    *  button while a result is not yet seen, its word and its name. */
@@ -480,7 +480,7 @@ export const UPDATE_COPY = {
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
   unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
-  /** #5016 (owner decision 2026-12-06: yes). DRAFT for the owner: a due row whose update also draws the set's usage panel. */
+  /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage panel',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
@@ -540,7 +540,7 @@ const THEME_CLEARS = /^(?:\d+ variables? Prism3 binds (?:is|are) not in this fil
 /** #3713: one of the check's blocker lines (`update-plan.ts`, `fileBlockers` and `setRefusal`) in plain words, as the
  *  clause after "Can’t update yet —", with the step that clears it where Studio or Figma offers one. The words are the
  *  owner's (#3721, D3721.1–.6, 2026-11-12), except the unknown-shape line, which is DRAFT, and #5008's verb: since the
- *  Updates drawer (#4992) Theme and a set join the run by Add, not a tick, so the steps say Add (DRAFT for the owner). A line of a shape not known
+ *  Updates drawer (#4992) Theme and a set join the run by Add, not a tick, so the steps say Add (approved by the owner, 2026-12-07). A line of a shape not known
  *  here gets that one fixed line and Report a problem (`state/report.ts`), never the engine's words (D3721.1 b). The
  *  shapes are matched by their words, so a reworded blocker falls through to the fixed line, never to a wrong reason. */
 export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) => id): { readonly why: string; readonly next: string | null } => {
@@ -555,7 +555,7 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: `it swaps to ${setNames(m[1], nameOf)}, which this file doesn’t have.`, next: `Add ${setNames(m[1], nameOf)} on Components first.` };
   if ((m = line.match(/^fonts: (.+) will not load/)))
     return { why: `these fonts won’t load: ${m[1]}.`, next: 'Install or turn them on in Figma, then open this again.' };
-  // #5011 (DRAFT): the check refuses a def with two or more sets of its name (`update-plan.ts`), so it writes none of them.
+  // #5011 (the words approved by the owner, 2026-12-07): the check refuses a def with two or more sets of its name (`update-plan.ts`), so it writes none of them.
   if ((m = line.match(/^(\d+) sets are named (.+)$/)))
     return { why: `${m[1]} sets in this file are named ${m[2]}.`, next: 'Rename or remove the extra one in Figma.' };
   if (/^an axis Prism3 removed would collapse variants/.test(line))

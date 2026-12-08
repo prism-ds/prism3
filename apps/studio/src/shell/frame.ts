@@ -520,7 +520,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   help.btn.classList.add('p3-rail-tile');
   // #3524 (Q151 A follow-up): Report a problem sits beside Help at the rail's foot and opens the same dialog. Icon alone,
   // like Help (#3083); its name and tooltip are the dialog's own words. #4992 S4: the plugin's too, since the Activity
-  // drawer's foot it sat in is gone. DRAFT placement: the owner's call.
+  // drawer's foot it sat in is gone. The placement is approved by the owner, 2026-12-07 (owner call 6).
   let reportTile: HTMLButtonElement | null = null;
   if (report) {
     const rep = tile('report-open', null);

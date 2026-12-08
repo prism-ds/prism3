@@ -383,14 +383,14 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 2 more reasons.',
     `#3713 first reason: the line names the first reason and counts the rest (got "${B(['3 variables Prism3 binds are not in this file (a, b, c)', 'x', 'y'])}")`);
   ok(B() === 'Can’t update yet — the check gave no reason.' && blockedLine([]) === B(), '#3713 no reason: a blocked set with no reason says so, never points elsewhere');
-  // #5008: the steps that clear a blocker use the Updates drawer's verb, Add, never the checklist's Tick (DRAFT words).
+  // #5008: the steps that clear a blocker use the Updates drawer's verb, Add, never the checklist's Tick (words approved by the owner, 2026-12-07).
   // MUTATION: either `next` back to "Tick …" → these arms, by name.
   ok(B(['1 variable Prism3 binds is not in this file (a)']) === 'Can’t update yet — it needs 1 variable this file doesn’t have. Add Theme to this update to write them.',
     `#5008 Theme: a blocker Theme clears says "Add Theme to this update to write them." (got "${B(['1 variable Prism3 binds is not in this file (a)'])}")`);
   ok(B(['component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.',
     `#5008 a set: a blocker a missing set causes says "Add Provider logo on Components first." (got "${B(['component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
   // #5011: the check refuses a def with two sets of its name (`update-plan.ts`: "2 sets are named Popover"); the drawer
-  // names it under Can't update yet, in words, never the unknown shape's line. DRAFT words.
+  // names it under Can't update yet, in words, never the unknown shape's line. Words approved by the owner, 2026-12-07.
   // MUTATION: the shape dropped from `blockedWhy` → this arm, by name.
   ok(blockedReason(['2 sets are named Popover']) === '2 sets in this file are named Popover. Rename or remove the extra one in Figma.',
     `#5011 refused: "2 sets are named Popover" reads "2 sets in this file are named Popover. Rename or remove the extra one in Figma." (got "${blockedReason(['2 sets are named Popover'])}")`);

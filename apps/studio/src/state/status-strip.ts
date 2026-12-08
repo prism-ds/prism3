@@ -162,11 +162,11 @@ export const STRIP_COPY = {
   stoppedAt: (what: string): string => `Stopped at ${what}`,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
   kept: (n: number, rest: number): string => `${n === 1 ? 'The 1 set updated keeps its changes' : `The ${n} sets updated keep their changes`}; the other ${rest} ${rest === 1 ? 'is' : 'are'} unchanged.`,
-  /** #4992 S4: Activity is the Updates drawer's History tab, so the line names it (DRAFT for the owner). */
+  /** #4992 S4: Activity is the Updates drawer's History tab, so the line names it (approved by the owner, 2026-12-07). */
   details: 'Details in History.',
   /** #3189: an agent's Capture baseline and Adopt, in the words Activity already gives them (Q114 A). These two and
    *  `agentSub` are the owner's, approved as worded (Q3210.2 A), not DRAFT, except `agentSub`'s "History" (was
-   *  "Activity"), which #4992 S4 changed and is DRAFT. */
+   *  "Activity"), which #4992 S4 changed, approved by the owner, 2026-12-07. */
   agentRun: { capture: 'Saving what was built…', adopt: 'Updating variants…' } as Record<'capture' | 'adopt', string>,
   /** #3189: the line under an agent's run. */
   agentSub: 'An agent runs this. Details in History.',
