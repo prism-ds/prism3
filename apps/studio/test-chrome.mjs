@@ -924,9 +924,17 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
 const FIGMA_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
-/** #5095 S2 (the owner's O1 A, 2026-12-08): at 380×420, the only narrow plugin window these tables measure, the rail is
- *  short of the 467px its unfolded foot needs, so Help, Report a problem and Appearance fold into More. */
+/** #5095 S2 (the owner's O1 A, 2026-12-08): at 420 tall and below the plugin's rail is short of the 470px its unfolded
+ *  foot needs, so Help, Report a problem and Appearance fold into More. The tables below are keyed by width; `check`
+ *  swaps the foot by the window's height (`folded`), and section 1 picks its own lists. */
 const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="agent-minimize"]', '[data-p3="rail-more"]'];
+const FOLDS = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
+/** The expected hooks at a plugin window `vh` tall: at 420 and below, the folded foot's tiles give way to More. */
+const folded = (list, host, vh) => {
+  if (host !== 'figma' || vh === null || vh > 420) return list;
+  const out = list.filter((x) => !FOLDS.includes(x));
+  return out.length < list.length && !out.includes('[data-p3="rail-more"]') ? [...out, '[data-p3="rail-more"]'] : out;
+};
 /** #2909 IA v2 phase 2 (Q2909.9 A): the web studio gets the same rail, with Theme, Components and Export only, and Help
  *  and Appearance at its foot (no Agent: the web has no link). Its bar holds the brand switcher alone (no Update file,
  *  no Minimize: no file to write, no window to shrink), and the levers header its search. Authored from the decision. */
@@ -943,7 +951,7 @@ const EXPECT_CONTROLS = {
   'web wide': [...WEB_BAR, ...WEB_RAIL, ...FIGMA_TABS, ...COLOR_SUBS],
   'web narrow': [...WEB_BAR, ...WEB_RAIL, '[data-p3="tab-select"]', ...COLOR_SUBS],
   'figma wide': [...FIGMA_BAR, ...FIGMA_RAIL, ...FIGMA_TABS, ...COLOR_SUBS],
-  'figma narrow': [...FIGMA_BAR, ...FIGMA_RAIL_FOLDED, '[data-p3="tab-select"]', ...COLOR_SUBS],
+  'figma narrow': [...FIGMA_BAR, ...FIGMA_RAIL, '[data-p3="tab-select"]', ...COLOR_SUBS],
 };
 /** Color › Palettes in the two panes (S2): the levers it must render on the Settings side, by hook, and the
  *  preview header's controls. Narrow shows one pane (the Settings one at boot) and the pane toggle. */
@@ -1944,7 +1952,10 @@ const measure = async (page, where, host, w) => {
   for (const i of exemptOf(m)) exempt.push({ i, ...m.offs[i], ...(await holdsOff(page, i)) });
   await page.evaluate(() => { for (const n of document.querySelectorAll('[data-coff]')) n.removeAttribute('data-coff'); });
   await holdSpin(page, false);
-  return { ...m, fonts, exempt };
+  // #5095 S2: the window's height, an input of the run, never read from the rail: `check` picks the plugin's folded
+  // rail at 420 and below (FIGMA_RAIL_FOLDED).
+  const vh = page.viewportSize()?.height ?? null;
+  return { ...m, fonts, exempt, vh };
 };
 
 /**
@@ -2035,7 +2046,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   ok(m.unclassified.length === 0, `${where}: every chrome control is classified${m.unclassified.length ? ` — unclassified control ${m.unclassified.slice(0, 4).join(', ')}` : ''}`);
   ok(m.controls.length >= floor.controls, `${where}: measured ${m.controls.length} chrome controls (floor ${floor.controls})`);
   const have = new Set(m.controls.map((c) => c.hook));
-  for (const want of [...(only ?? expectFor(column, m.place, state)), ...extra]) {
+  for (const want of folded([...(only ?? expectFor(column, m.place, state)), ...extra], String(column).split(' ')[0], m.vh ?? null)) {
     const alts = Array.isArray(want) ? want : [want];
     ok(alts.some((a) => have.has(hooks.role(a))), `${where}: the chrome renders ${alts.join(' or ')} and it was measured`);
   }
@@ -3099,7 +3110,7 @@ for (const host of ['web', 'figma']) {
         // A full-width area, as Export is: the rail and the bar, no tab row; the list itself is a lent legacy view
         // (`INSPECT_LEGACY`), measured by its own arms above, so the chrome here is the rail, the bar and the heading.
         check(mt, `${where} / Tokens`, columnOf(host, w), TOKENS_FLOOR, { state: 'area',
-          only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...(h <= 420 ? FIGMA_RAIL_FOLDED : FIGMA_RAIL), '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
+          only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
         const ox = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(ox <= 1, `#5095 S2 ${where}: the Tokens page scrolls no wider than the window (${ox}px past it)`);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-tokens.png`) });
@@ -13865,7 +13876,7 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="export-page"]');
           const md = await measure(page, `${where} / Export area`, host, w);
           check(md, `${where} / Export area`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'area', extra: EXPORT_HOOKS.filter((x) => !/dialog-(close|cancel)/.test(x)),
-            only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...(h <= 420 ? FIGMA_RAIL_FOLDED : FIGMA_RAIL), '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
+            only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
           const ex = await page.evaluate(() => { const d = document.querySelector('[data-p3="export-page"]');
             return { cols: getComputedStyle(d.querySelector('.p3-bardlg-body')).gridTemplateColumns.split(' ').length, modal: d.getAttribute('aria-modal'), role: d.getAttribute('role'),
               scrim: !!d.closest('.p3-bardlg-scrim'), close: !!d.querySelector('.p3-bardlg-head button'), layout: document.querySelector('[data-p3="frame"]')?.dataset.layout }; });
