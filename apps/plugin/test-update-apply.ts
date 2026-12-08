@@ -6570,8 +6570,8 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
   ok(stillEdged.length === 0, `seg/border removed: no option's indicator keeps a stroke (${stillEdged.length} still outlined${stillEdged.length ? `, e.g. ${stillEdged[0]}` : ''})`);
   // Typed here: the pill is the page surface at every selected state, disabled included.
   const pills = await Promise.all(membersOf(ws.set()).filter(selected).map(async (m) => [String(m.name), await filledWith(ws, ind(m))] as const));
-  const offPill = pills.filter(([, v]) => v !== 'color/background/primary');
-  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/background/primary (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
+  const offPill = pills.filter(([, v]) => v !== 'color/foreground/primary');
+  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/foreground/primary (#5185) (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
   const segAfter = identityOf(ws.set());
   const segMoved = [...segBefore.members].filter(([name, b]) => segAfter.members.get(name)?.key !== b.key || segAfter.members.get(name)?.kids.get('indicator#0') !== b.kids.get('indicator#0')).map(([n]) => n);
   ok(segMoved.length === 0, `seg/kept: every option keeps its key and its indicator's node id (${segMoved.slice(0, 2).join(', ') || 'none moved'})`);
@@ -6590,7 +6590,7 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
   const outlined = membersOf(wc.set()).filter((m) => stroked(track(m))).map((m) => String(m.name));
   ok(outlined.length === 0, `seg/track outline removed: no control's track keeps a stroke (${outlined.length} still outlined${outlined.length ? `, e.g. ${outlined[0]}` : ''})`);
   const tracks = await Promise.all(membersOf(wc.set()).map((m) => filledWith(wc, track(m))));
-  ok(tracks.every((t) => t === 'color/background/secondary'), `seg/track fill: every track is filled with color/background/secondary (${tracks.join(', ')})`);
+  ok(tracks.every((t) => t === 'color/foreground/secondary'), `seg/track fill: every track is filled with color/foreground/secondary (#5185) (${tracks.join(', ')})`);
   const ctlAfter = identityOf(wc.set());
   const ctlMoved = [...ctlBefore.members].filter(([name, b]) => ctlAfter.members.get(name)?.key !== b.key || ctlAfter.members.get(name)?.kids.get('track#1') !== b.kids.get('track#1')).map(([n]) => n);
   ok(ctlMoved.length === 0, `seg/control kept: every control keeps its key and its track's node id (${ctlMoved.join(', ') || 'none moved'})`);
