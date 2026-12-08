@@ -297,7 +297,7 @@ let declaringCount = 0;
 for (const def of componentDefs) {
   let plans;
   try {
-    plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   } catch (e) {
     // A def that cannot project has no standalone build to be wrong about — `figmaAnatomySet` throws
     // where `anatomy` or `figmaProperties` is absent, and both surfaces already treat that as

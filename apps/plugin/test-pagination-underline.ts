@@ -47,7 +47,7 @@ const def = componentDefs.find((d) => d.id === 'pagination-item');
 ok(!!def, 'premise: pagination-item is registered');
 if (!def) process.exit(1);
 
-const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: 'FPO-default-icon' });
+const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: 'placeholder' });
 const plans = project(def);
 const page: Page = { children: [] };
 const shim = makeShim({

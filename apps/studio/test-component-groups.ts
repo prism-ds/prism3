@@ -425,7 +425,7 @@ const four = ['button', 'button-destructive', 'dialog', 'text-field'];
 const c4 = costOf(catalog, four);
 ok(c4.sets === 4 && c4.variants === 576 + 576 + 16 + 84 && c4.components === 0, `four sets cost ${c4.variants} variants (Dialog's 16: its end placement, #2877, and fill footer, #2880, with the width-only size off the variants since #3392 A)`);
 const ci = costOf(catalog, ['icon', 'badge']);
-ok(ci.variants === 50 && ci.components === 48, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, with person and organization since #4110; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
+ok(ci.variants === 50 && ci.components === 42, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, 42 since the role rename, #5123; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
 ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button Neutral', 'Divider', 'Button Group', 'Field label', 'Field message']),
   `idea 7: the sets a build makes first, transitively, minus the selection, named as the list names them (Q392 on #2812) (${alsoBuilds(catalog, four).join(', ')})`);
 ok(displayNameOf(catalog, 'button-destructive') === 'Button Destructive' && displayNameOf(catalog, 'tab-item') === 'Tab Item' && displayNameOf(catalog, 'image') === 'Image',

@@ -8,7 +8,7 @@
     "packages/engine/component-glyphs.ts"
   ],
   "note": "components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) or starts its icon slot at one (how: swap default); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.",
-  "iconSetSize": 48,
+  "iconSetSize": 42,
   "components": {
     "_accordion-indicator": {
       "glyphs": [
@@ -135,7 +135,7 @@
       "glyphs": [
         {
           "part": "dangerGlyph",
-          "glyph": "warning-triangle",
+          "glyph": "status-danger",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -146,7 +146,7 @@
         },
         {
           "part": "infoGlyph",
-          "glyph": "info-circle",
+          "glyph": "status-info",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -157,7 +157,7 @@
         },
         {
           "part": "successGlyph",
-          "glyph": "check-circle",
+          "glyph": "status-success",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -168,7 +168,7 @@
         },
         {
           "part": "warningGlyph",
-          "glyph": "error-circle",
+          "glyph": "status-warning",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -254,7 +254,7 @@
       "glyphs": [
         {
           "part": "errorGlyph",
-          "glyph": "warning-triangle",
+          "glyph": "status-danger",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -265,7 +265,7 @@
         },
         {
           "part": "successGlyph",
-          "glyph": "check-circle",
+          "glyph": "status-success",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -276,7 +276,7 @@
         },
         {
           "part": "warningGlyph",
-          "glyph": "error-circle",
+          "glyph": "status-warning",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -350,8 +350,8 @@
         },
         {
           "part": "markerGlyph",
-          "glyph": "image",
-          "source": "icon set",
+          "glyph": "image-empty",
+          "source": "component-owned",
           "how": "drawn",
           "when": {
             "status": [
@@ -443,7 +443,7 @@
       "glyphs": [
         {
           "part": "gapGlyph",
-          "glyph": "more-horizontal-filled",
+          "glyph": "more-horizontal",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -563,7 +563,7 @@
         },
         {
           "part": "trailingVisual",
-          "glyph": "close-filled",
+          "glyph": "clear",
           "source": "icon set",
           "how": "swap default"
         }
@@ -618,7 +618,7 @@
         },
         {
           "part": "errorGlyph",
-          "glyph": "error-circle",
+          "glyph": "status-danger",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -714,7 +714,7 @@
       "glyphs": [
         {
           "part": "successGlyph",
-          "glyph": "check-circle",
+          "glyph": "status-success",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -789,7 +789,6 @@
     }
   },
   "glyphs": {
-    "FPO-default-icon": [],
     "arrow-down": [],
     "arrow-down-left": [],
     "arrow-down-right": [],
@@ -806,12 +805,6 @@
       "switch-control",
       "tag"
     ],
-    "check-circle": [
-      "banner",
-      "field-message",
-      "toast"
-    ],
-    "check-circle-filled": [],
     "chevron-down": [
       "_accordion-indicator",
       "nav-item",
@@ -830,60 +823,45 @@
       "_accordion-indicator",
       "nav-item"
     ],
+    "clear": [
+      "search-field"
+    ],
     "close": [
       "switch-control",
       "tag"
     ],
-    "close-filled": [
-      "search-field"
-    ],
-    "error-circle": [
-      "banner",
-      "field-message",
-      "step-item"
-    ],
-    "error-circle-filled": [],
-    "external-link-filled": [],
-    "eye": [],
-    "eye-filled": [],
-    "eye-off": [],
-    "eye-off-filled": [],
+    "external-link": [],
+    "hide": [],
     "home": [],
-    "image": [
+    "image": [],
+    "image-empty": [
       "image"
     ],
     "image-unavailable": [
       "image"
     ],
-    "info-circle": [
-      "banner"
-    ],
-    "info-circle-filled": [],
     "link": [],
     "menu": [],
     "minus": [
       "_accordion-indicator",
       "checkbox-control"
     ],
-    "minus-filled": [],
-    "more-horizontal-filled": [
+    "more-horizontal": [
       "pagination-item"
     ],
-    "more-vertical-filled": [],
+    "more-vertical": [],
     "organization": [
       "avatar"
     ],
-    "pause-circle": [],
+    "pause": [],
     "person": [
       "avatar"
     ],
-    "play-circle": [],
+    "placeholder": [],
+    "play": [],
     "plus": [
       "_accordion-indicator"
     ],
-    "plus-circle": [],
-    "plus-circle-filled": [],
-    "plus-filled": [],
     "progress-arc-determinate-medium": [],
     "progress-arc-determinate-small": [],
     "progress-arc-indeterminate-medium": [],
@@ -899,12 +877,34 @@
     "search": [
       "search-field"
     ],
+    "show": [],
     "slash": [
       "_breadcrumb-separator"
     ],
     "spinner": [
       "spinner"
     ],
+    "status-danger": [
+      "banner",
+      "field-message",
+      "step-item"
+    ],
+    "status-danger-solid": [],
+    "status-info": [
+      "banner"
+    ],
+    "status-info-solid": [],
+    "status-success": [
+      "banner",
+      "field-message",
+      "toast"
+    ],
+    "status-success-solid": [],
+    "status-warning": [
+      "banner",
+      "field-message"
+    ],
+    "status-warning-solid": [],
     "tooltip-arrow-down": [
       "tooltip"
     ],
@@ -916,15 +916,9 @@
     ],
     "tooltip-arrow-up": [
       "tooltip"
-    ],
-    "warning-triangle": [
-      "banner",
-      "field-message"
-    ],
-    "warning-triangle-filled": []
+    ]
   },
   "notDrawnByAnyComponent": [
-    "FPO-default-icon",
     "arrow-down",
     "arrow-down-left",
     "arrow-down-right",
@@ -933,24 +927,20 @@
     "arrow-up",
     "arrow-up-left",
     "arrow-up-right",
-    "check-circle-filled",
-    "error-circle-filled",
-    "external-link-filled",
-    "eye",
-    "eye-filled",
-    "eye-off",
-    "eye-off-filled",
+    "external-link",
+    "hide",
     "home",
-    "info-circle-filled",
+    "image",
     "link",
     "menu",
-    "minus-filled",
-    "more-vertical-filled",
-    "pause-circle",
-    "play-circle",
-    "plus-circle",
-    "plus-circle-filled",
-    "plus-filled",
-    "warning-triangle-filled"
+    "more-vertical",
+    "pause",
+    "placeholder",
+    "play",
+    "show",
+    "status-danger-solid",
+    "status-info-solid",
+    "status-success-solid",
+    "status-warning-solid"
   ]
 }

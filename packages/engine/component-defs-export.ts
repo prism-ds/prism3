@@ -39,7 +39,7 @@ import {
   applySpacingDensity, applyTagStyle, applyWeightIntent, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, fieldStyleFor,
 } from './anatomy-figma';
 import type { ButtonLayout, WeightAvailability } from './anatomy-figma';
-import { applyIconMap, type BrandIcons } from './icon-map';
+import { applyIconMap, currentIconNames, type BrandIcons } from './icon-map';
 import { componentSpec, specMaterialize } from './component-specs';
 import type { ComponentSpec, SpecValue, SpecWhere } from './component-specs';
 import { projectDef } from './project-def';
@@ -123,7 +123,7 @@ const leversOf = (input: BrandInput | null): Levers => {
       },
       radioDot: input?.radioDot ?? RADIO_DOT_DEFAULT,
       raisedSurface: input?.raisedSurface ?? 'card',
-      ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
+      ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: currentIconNames(input.icons) } : {}),
     },
   };
 };
