@@ -688,8 +688,8 @@ const PRISM3_DISABLED = (() => {
  *  default theme's values at main 1bc1aed57), never read from the studio's CSS, `chrome/spec.mjs` or the emission, so a
  *  move in any of them is seen here (docs/34). Rest: icon and label share the muted ink (`icon.secondary`,
  *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 900 in dark) and full ink. Selected:
- *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, the DRAFT softer than the role's
- *  900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
+ *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, owner-approved 2026-12-07,
+ *  softer than the role's 900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
 const RAIL_R1 = {
   light: { rest: { fill: null, icon: '#67696b', label: '#67696b', weight: '400' }, hover: { fill: '#f7f7f7', icon: '#0d0d0e', label: '#0d0d0e', weight: '400' },
     sel: { fill: '#e2eafb', icon: '#1e1eff', label: '#0d0d0e', weight: '600' }, line: '#dbdbdc' },

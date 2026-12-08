@@ -208,8 +208,8 @@ export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.
  *   entry binds a path per theme: the light step in dark, or the dark step in light, fails like any other path.
  * - `rail-sel-fill` and `rail-sel-ink` (#5135, the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the
  *   rail's current tile, a soft blue tint (`color.foreground.brand-subtle` in light; `core.palette.primary.950` in dark,
- *   a DRAFT softer than the role's primary 900) behind a blue icon (`color.icon.brand`, both themes). Prism3's default
- *   primary, from the default theme alone, like the two above. It replaces Q2909.24 A's neutral `fill-2`.
+ *   softer than the role's primary 900, owner-approved 2026-12-07, #5138 to follow) behind a blue icon
+ *   (`color.icon.brand`, both themes). Prism3's default primary, from the default theme alone, like the two above. It replaces Q2909.24 A's neutral `fill-2`.
  *
  * Keyed by the variable's NAME, matched exactly, and bound per theme to the one token path it may read. A pattern
  * here (`/focus/`, a prefix, any name that reads `border.focus` or the accent palette) would let a second chrome

@@ -223,11 +223,11 @@ export const PRODUCT_VARS = [
   // rail's selected-tile rule.
   // The ink is `color.icon.brand` in both themes (primary 600 in light, 450 in dark), the steps the focus ring draws.
   // The tint is `color.foreground.brand-subtle` in light (primary 050). In dark that role is primary 900, a saturated
-  // navy that reads heavier than "soft", so the dark tint is primary 950 instead: DRAFT, the owner's to confirm on the
-  // PR. It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
+  // navy that reads heavier than "soft", so the dark tint is primary 950 instead, owner-approved 2026-12-07 (a softer
+  // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
   // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
-  ['rail-sel-fill', 'color.foreground.brand-subtle', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark DRAFT)'],
+  ['rail-sel-fill', 'color.foreground.brand-subtle', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads

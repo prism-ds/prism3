@@ -1996,11 +1996,14 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   background: var(--p3-bg-page); border-right: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 .p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]) { left: var(--p3-rail-w); }
-.p3-rail-mark { display: flex; align-items: center; justify-content: center; min-height: var(--p3-ctl-h-sm); margin-bottom: var(--p3-space-075); }
+.p3-rail-mark { display: flex; align-items: center; justify-content: center; min-height: var(--p3-ctl-h-sm); }
 .p3-rail-areas, .p3-rail-foot { display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-025); }
 .p3-rail-foot { margin-top: auto; }
 .p3-rail-div { width: var(--p3-space-400); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); margin: var(--p3-space-050) 0; }
-/* #5135 R1: the divider under the logo sits as far under the mark as above the first tile. */
+/* #5135 R1: the divider under the logo takes the place of the mark's old 6px margin rather than adding to it, so the
+   rail's column is 3px taller than before R1, not 9px: at 420 tall the plugin's rail, with #5141's Report a problem in
+   its foot, still fits with its logo drawn (#3083). The line sits the rail's 2px gap under the mark's box, and 8px
+   (its own 6px and the gap) over the first tile. */
 .p3-rail-mark + .p3-rail-div { margin: 0 0 var(--p3-space-075); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile { min-height: var(--p3-ctl-h); padding: var(--p3-space-025) 0; }
 /* #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance draw their icon alone (`tile`'s null label),
@@ -2024,9 +2027,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { background: var(--p3-levers-bg); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark > .p3-ico { color: var(--p3-icon); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
-/* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. One class more than the hover
-   rules, so a hovered current tile stays selected. The Agent tile's on fill and its edge on the top bar (Q738 A, Q788 C)
-   went with the tile, for the Agent switch (#3083). */
+/* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. These tie the hover rules on
+   specificity (the hover rule's `:hover` against `[aria-current]`; its `:where()` counts nothing), and win by coming
+   later in the file, so a hovered current tile stays selected: keep them after the hover rules. The Agent tile's on
+   fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for the Agent switch (#3083). */
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }

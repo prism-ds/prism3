@@ -279,7 +279,7 @@ export const SCOPED_ALLOW = [
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
   ['rail-sel-fill', { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
-    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark DRAFT)'],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
     '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
 ];
