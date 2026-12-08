@@ -13789,6 +13789,64 @@ arm: {
     ok(r >= 4.5, `#63 (closed): ref-legacy light text.${sem} clears AA on foreground.${sem}-subtle (${r.toFixed(2)} >= 4.5)`);
   }
 }
+// #5185 slice A (owner, 2026-12-08) — STATUS TEXT IS THE LOWEST STEP THAT CLEARS ITS FLOOR AND ITS OWN TINT, and an
+// override of it is re-rated against BOTH grounds. Literal steps, measured on this tree; every ratio below is read
+// from the emitted hexes and the theme's own ramp, never from the engine's pick lists (docs/34).
+//   (1) A status anchor that already clears both grounds no longer holds the text: pinned deep (light danger 700,
+//       dark success 300), `text.<status>` drops to the lowest clearing step (600 light, 450 dark) while the icon,
+//       outside the rule, keeps its anchor (700, 300). `text.brand` keeps its anchor too (a brand decision).
+//   (2) "Lowest": each such text step clears 4.5:1 on the floor and on its tint, and the ramp step one rung toward
+//       the page misses at least one of them.
+//   (3) An override of `text.success` to success.550 clears the floor (neutral.050) and misses its tint
+//       (success.100, ~4.09:1). It is warned, and the warning names the tint. Before #5185 it was re-rated
+//       against the floor alone and shipped silent.
+//   (4) Every status and brand ink, text and icon, page and inverse, in every corpus brand and mode, carries its own
+//       tint as its second contracted pair.
+// BY-NAME MUTATIONS: (a) `semanticInkOn` → `chromatic` for text → arm (1)'s text asserts fail (700, 300); (b) drop
+// the `alsoAgainst` assignment for page text → arms (3) and (4) fail.
+{
+  const inp = { id: 't5185', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const t = brandTheme(inp as any);
+  const deep: Theme = { ...t, roleAnchorStep: { ...t.roleAnchorStep, danger: 700, success: 300 } };
+  const byMode = Object.fromEntries(resolveAllModes(deep).map((m) => [m.mode, m.roles]));
+  const step = (k: string, m: string) => byMode[m]?.[k]?.path.split('.').slice(-2).join('.');
+  ok(step('text.danger', 'light') === 'danger.600' && step('icon.danger', 'light') === 'danger.700',
+    `#5185: light text.danger takes the lowest step clearing floor and tint (danger.600), not its cleared 700 anchor; icon.danger keeps the anchor (got text ${step('text.danger', 'light')}, icon ${step('icon.danger', 'light')})`);
+  ok(step('text.success', 'dark') === 'success.450' && step('icon.success', 'dark') === 'success.300',
+    `#5185: dark text.success takes the lowest step clearing floor and tint (success.450), not its cleared 300 anchor; icon.success keeps the anchor (got text ${step('text.success', 'dark')}, icon ${step('icon.success', 'dark')})`);
+  ok(step('text.brand', 'light') === step('icon.brand', 'light'),
+    `#5185: text.brand is outside the status rule and keeps the anchor icon.brand keeps (got text ${step('text.brand', 'light')}, icon ${step('icon.brand', 'light')})`);
+  const rampOf = (pal: string) => t.palettes.find((p) => p.palette === pal)!.steps;
+  for (const [m, sem] of [['light', 'danger'], ['dark', 'success']] as const) {
+    const roles = byMode[m]!, ink = roles[`text.${sem}`]!, tint = roles[`foreground.${sem}-subtle`]!;
+    const [fpal, fkey] = [ink.against.slice(0, ink.against.lastIndexOf('.')), ink.against.slice(ink.against.lastIndexOf('.') + 1)];
+    const floor = rampOf(fpal).find((s) => s.key === fkey)!.rgb, tintRgb = hexToRgb(tint.hex);
+    const ramp = rampOf(ink.path.split('.').slice(-2)[0]);
+    const i = ramp.findIndex((s) => hex(s.rgb).toLowerCase() === ink.hex.toLowerCase());
+    const quieter = ramp[m === 'light' ? i - 1 : i + 1];
+    const clears = (c: RGB) => contrast(c, floor) >= 4.5 && contrast(c, tintRgb) >= 4.5;
+    ok(i >= 0 && clears(hexToRgb(ink.hex)) && !!quieter && !clears(quieter.rgb),
+      `#5185: ${m} text.${sem} is the LOWEST clearing step — it clears 4.5:1 on its floor and its tint, and the next step toward the page (${quieter?.key}) does not`);
+  }
+  const ov = brandTheme({ ...inp, overrides: { light: { 'text.success': { palette: 'success', step: '550' } } } } as any);
+  const L = resolveAllModes(ov).find((m) => m.mode === 'light')!;
+  const ink = L.roles['text.success']!, tint = L.roles['foreground.success-subtle']!;
+  const onTint = contrast(hexToRgb(ink.hex), hexToRgb(tint.hex));
+  ok(ink.path.endsWith('success.550') && ink.ratio >= 4.5 && onTint < 4.5
+     && (L.warnings ?? []).some((w) => w.role === 'text.success' && w.against === 'foreground.success-subtle' && Math.abs(w.ratio - onTint) < 1e-9)
+     && !(L.warnings ?? []).some((w) => w.role === 'text.success' && w.against === undefined),
+    `#5185: an override of text.success to success.550 (${ink.ratio.toFixed(2)}:1 on its floor, ${onTint.toFixed(2)}:1 on its tint) is re-rated on both grounds and warned against foreground.success-subtle (warnings: ${JSON.stringify((L.warnings ?? []).filter((w) => w.role === 'text.success'))})`);
+  const missing: string[] = [];
+  for (const { id, theme } of [{ id: 'ref-legacy', theme: refLegacyTheme() }, ...['prism3', 'aurora', 'harbor'].map((b) => ({ id: b, theme: brandTheme(parseDesignMd(readFileSync(resolve(HERE, `examples/${b}.design.md`), 'utf8')).input) }))])
+    for (const mr of resolveAllModes(theme))
+      for (const pre of ['', 'inverse.'])
+        for (const fam of ['text', 'icon'])
+          for (const sem of ['brand', 'success', 'warning', 'danger', 'info']) {
+            const k = `${pre}${fam}.${sem}`, want = `${pre}foreground.${sem}-subtle`;
+            if (mr.roles[k] && mr.roles[k]!.alsoAgainst?.against !== want) missing.push(`${id}/${mr.mode}/${k}`);
+          }
+  ok(missing.length === 0, `#5185: every status and brand ink (text and icon, page and inverse) carries its own tint as its second contracted pair in every brand and mode${missing.length ? ` — MISSING ${missing.slice(0, 5).join(', ')}` : ''}`);
+}
 // (10c) The general form of #63, across the WHOLE corpus and EVERY mode — the assertion whose absence
 // is what let the shortfall live behind a fixture waiver. `text.<sem>` and `icon.<sem>` are placed on
 // their own `-subtle` tint by the alert/banner and subtle-badge patterns, so the pairing must clear the

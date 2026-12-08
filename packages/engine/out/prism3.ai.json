@@ -570,6 +570,20 @@
       "carries": [
         "text.brand",
         "icon.brand"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.brand",
+          "min": "4.5:1",
+          "ratio": 6.47,
+          "requirement": "MUST clear 4.5:1 against `text.brand` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.brand",
+          "min": "4.5:1",
+          "ratio": 6.47,
+          "requirement": "MUST clear 4.5:1 against `icon.brand` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.success-subtle": {
@@ -587,6 +601,20 @@
       "carries": [
         "text.success",
         "icon.success"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.success",
+          "min": "4.5:1",
+          "ratio": 5.61,
+          "requirement": "MUST clear 4.5:1 against `text.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.success",
+          "min": "4.5:1",
+          "ratio": 5.61,
+          "requirement": "MUST clear 4.5:1 against `icon.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.warning-subtle": {
@@ -604,6 +632,20 @@
       "carries": [
         "text.warning",
         "icon.warning"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.warning",
+          "min": "4.5:1",
+          "ratio": 5.53,
+          "requirement": "MUST clear 4.5:1 against `text.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.warning",
+          "min": "4.5:1",
+          "ratio": 5.53,
+          "requirement": "MUST clear 4.5:1 against `icon.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.danger-subtle": {
@@ -621,6 +663,20 @@
       "carries": [
         "text.danger",
         "icon.danger"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.danger",
+          "min": "4.5:1",
+          "ratio": 5.58,
+          "requirement": "MUST clear 4.5:1 against `text.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.danger",
+          "min": "4.5:1",
+          "ratio": 5.58,
+          "requirement": "MUST clear 4.5:1 against `icon.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.info-subtle": {
@@ -638,6 +694,20 @@
       "carries": [
         "text.info",
         "icon.info"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.info",
+          "min": "4.5:1",
+          "ratio": 5.48,
+          "requirement": "MUST clear 4.5:1 against `text.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.info",
+          "min": "4.5:1",
+          "ratio": 5.48,
+          "requirement": "MUST clear 4.5:1 against `icon.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.brand": {
@@ -760,6 +830,20 @@
       "carries": [
         "inverse.text.brand",
         "inverse.icon.brand"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.brand",
+          "min": "4.5:1",
+          "ratio": 4.8,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.brand` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.brand",
+          "min": "4.5:1",
+          "ratio": 4.8,
+          "requirement": "MUST clear 4.5:1 against `inverse.icon.brand` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.success-subtle": {
@@ -777,6 +861,20 @@
       "carries": [
         "inverse.text.success",
         "inverse.icon.success"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.success",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.success",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.icon.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.warning-subtle": {
@@ -794,6 +892,20 @@
       "carries": [
         "inverse.text.warning",
         "inverse.icon.warning"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.warning",
+          "min": "4.5:1",
+          "ratio": 4.63,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.warning",
+          "min": "4.5:1",
+          "ratio": 4.63,
+          "requirement": "MUST clear 4.5:1 against `inverse.icon.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.danger-subtle": {
@@ -811,6 +923,20 @@
       "carries": [
         "inverse.text.danger",
         "inverse.icon.danger"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.danger",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.danger",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.icon.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.info-subtle": {
@@ -828,6 +954,20 @@
       "carries": [
         "inverse.text.info",
         "inverse.icon.info"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.info",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.info",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.icon.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.danger": {
@@ -4173,6 +4313,12 @@
           "min": "4.5:1",
           "ratio": 6.44,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 6.47,
+          "requirement": "MUST clear 4.5:1 against `foreground.brand-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4199,6 +4345,12 @@
           "min": "4.5:1",
           "ratio": 5.51,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 5.61,
+          "requirement": "MUST clear 4.5:1 against `foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4225,6 +4377,12 @@
           "min": "4.5:1",
           "ratio": 5.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 5.53,
+          "requirement": "MUST clear 4.5:1 against `foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4251,6 +4409,12 @@
           "min": "4.5:1",
           "ratio": 5.58,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 5.58,
+          "requirement": "MUST clear 4.5:1 against `foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4277,6 +4441,12 @@
           "min": "4.5:1",
           "ratio": 5.47,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 5.48,
+          "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4857,6 +5027,12 @@
           "min": "4.5:1",
           "ratio": 6.44,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 6.47,
+          "requirement": "MUST clear 4.5:1 against `foreground.brand-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4883,6 +5059,12 @@
           "min": "4.5:1",
           "ratio": 5.51,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 5.61,
+          "requirement": "MUST clear 4.5:1 against `foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4909,6 +5091,12 @@
           "min": "4.5:1",
           "ratio": 5.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 5.53,
+          "requirement": "MUST clear 4.5:1 against `foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4935,6 +5123,12 @@
           "min": "4.5:1",
           "ratio": 5.58,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 5.58,
+          "requirement": "MUST clear 4.5:1 against `foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4961,6 +5155,12 @@
           "min": "4.5:1",
           "ratio": 5.47,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 5.48,
+          "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5547,6 +5747,12 @@
           "min": "4.5:1",
           "ratio": 4.64,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 4.8,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.brand-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5573,6 +5779,12 @@
           "min": "4.5:1",
           "ratio": 4.64,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5599,6 +5811,12 @@
           "min": "4.5:1",
           "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 4.63,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5625,6 +5843,12 @@
           "min": "4.5:1",
           "ratio": 4.58,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5651,6 +5875,12 @@
           "min": "4.5:1",
           "ratio": 4.67,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6109,6 +6339,12 @@
           "min": "4.5:1",
           "ratio": 4.64,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 4.8,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.brand-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6135,6 +6371,12 @@
           "min": "4.5:1",
           "ratio": 4.64,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6161,6 +6403,12 @@
           "min": "4.5:1",
           "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 4.63,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6187,6 +6435,12 @@
           "min": "4.5:1",
           "ratio": 4.58,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6213,6 +6467,12 @@
           "min": "4.5:1",
           "ratio": 4.67,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 4.65,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
