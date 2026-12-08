@@ -1006,7 +1006,7 @@ const moreMenu = (cleanups: (() => void)[], o: {
   };
   const help = item('more-help', 'help', 'Help', () => { close(true); o.help(); });
   const rep = o.report ? item('more-report', 'report', REPORT_COPY.open, () => { close(false); o.report!(btn); }) : null;
-  // The theme choices, a group named as the tile they came from. The caption is DRAFT (the owner's call).
+  // The theme choices, a group named as the tile they came from. The caption, "Appearance", is approved by the owner, 2026-12-08.
   const group = h('div', 'p3-menu-group');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Appearance');

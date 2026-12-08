@@ -545,13 +545,13 @@ export const viewLabel = (v: ViewId): string => (VIEWS as readonly (readonly [st
  *  area is "Docs" in both, and in its name and tooltip.
  *  #5095 S2 (the owner's rail order, 2026-12-07): Theme · Components · Tokens · Export, with Docs added in the plugin.
  *  Docs keeps its place before Export, so the plugin reads Theme · Components · Tokens · Docs · Export (an owner call on
- *  the S2 PR, O3, decided 2026-12-08). "Tokens" is approved by the owner, 2026-12-08 (O6); its glyph is still DRAFT. */
+ *  the S2 PR, O3, decided 2026-12-08). "Tokens" is approved by the owner, 2026-12-08 (O6); its glyph (`layers`) is approved by the owner, 2026-12-08. */
 export const RAIL_AREAS = [
   { id: 'theme', label: 'Theme', name: 'Theme', glyph: 'swatches' },
   // Whole since Q732 A (2026-10-26): at the rail's 9px the word fits one line, so the wireframe's "Compo-nents" break went.
   { id: 'components', label: 'Components', name: 'Components', glyph: 'diamonds' },
   // #5095 S2: the token list, full width. "Tokens" approved by the owner, 2026-12-08. Its glyph, the one Inspect's
-  // button drew, is DRAFT.
+  // button drew, is approved by the owner, 2026-12-08.
   { id: 'tokens', label: 'Tokens', name: 'Tokens', glyph: 'layers' },
   { id: 'documentation', label: 'Docs', name: 'Docs', glyph: 'page' },
   { id: 'export', label: 'Export', name: 'Export', glyph: 'send' },

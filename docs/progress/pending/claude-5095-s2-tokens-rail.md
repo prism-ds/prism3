@@ -6,7 +6,7 @@ Option A's second slice (the owner, 2026-12-07). The token list leaves Inspect f
 
 ### Decided by the owner (2026-12-08)
 - O1 A: the fold above. O2: the ratio badges stay split out to #5154. O3: Docs before Export in the plugin. O4: the verdict lands on All pairs › Roles. O5: the build stamp and the privacy note end the Appearance menu, and More's. O6: "Tokens", "Every token this brand exports, by category, with its value in each mode.", "Verdict: ‹line›. Open Contrast" and "More" are approved by the owner, 2026-12-08. S3: the linked row's fill.
-- Still DRAFT: the Tokens glyph (`layers`), More's glyph (Tabler's `dots`) and the "Appearance" caption over the theme choices in More's menu.
+- The Tokens glyph (`layers`), More's glyph (Tabler's `dots`) and the "Appearance" caption over the theme choices in More's menu, DRAFT until now, are approved by the owner, 2026-12-08, as built.
 
 ### Traps for whoever re-verifies
 - The ratio badges on the previews still link nowhere; making them open Color › Contrast at their pair is filed as #5154, a sub-issue of #5095.

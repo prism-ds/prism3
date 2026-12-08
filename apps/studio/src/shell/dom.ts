@@ -149,7 +149,7 @@ const GLYPHS = {
   // #4992 S3 (owner-approved 2026-12-07): the run's right rail, its Expand (the collapse control's mirror) and its Stop.
   expand: 'layout-sidebar-right-expand',
   stop: 'player-stop',
-  // #5095 S2 (DRAFT glyph, the owner's call; the word "More" is approved, 2026-12-08): the rail's More tile, which holds
+  // #5095 S2 (the word "More" and this glyph approved by the owner, 2026-12-08): the rail's More tile, which holds
   // the foot's Help, Report a problem and Appearance when the rail is folded.
   more: 'dots',
 } as const satisfies Record<string, TablerIcon>;

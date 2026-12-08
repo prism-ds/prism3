@@ -2190,8 +2190,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // `frame.ts` `themeToggle`) → this arm and the sweep's, by name, at every width and theme.
         // #3524 (DRAFT): Report a problem draws Tabler's message-report (`report`), a speech bubble with an exclamation mark.
         // #5095 S2: Tokens (the word approved by the owner, 2026-12-08) draws the stack Inspect's button drew (`layers`,
-        // Tabler's stack-2), a DRAFT glyph.
-        // #5095 S2 (DRAFT glyph): More draws Tabler's dots (`more`).
+        // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
+        // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
         const Q2909_19_A = web ? ['swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system'] : folded ? ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'more'] : ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
@@ -2989,6 +2989,36 @@ if (runs('7')) for (const host of ['web', 'figma']) {
   await ctx.close();
 }
 
+/** #5155: `stopped()` and its two patterns stand before §8, the first section whose case catch calls it. Defined below
+ *  that catch, a `const` is still in its temporal dead zone when §8 runs, so the catch would throw a ReferenceError in
+ *  place of its report. */
+/** Why a case stopped: the error's first line, the locator it was waiting for, and the reason Playwright's call log
+ *  gives for not acting on it (covered, moving, hidden, disabled, detached, #2460): the log's last such line, else
+ *  the last step it reached. A timeout's first line alone ("locator.click: Timeout 10000ms exceeded.") says none of
+ *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
+ *  intercepting element's line carries its markup. */
+const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
+const KERNEL = '; the kernel, over ';
+const stopped = (e) => {
+  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const at = lines.findIndex((l) => /^Call log:?$/.test(l));
+  const log = at < 0 ? [] : lines.slice(at + 1).map((l) => l.replace(/^[-\s]+/, ''));
+  const waiting = lines.slice(1).find((l) => /waiting for/.test(l))?.replace(/^[-\s]+/, '');
+  // #4679: the hook guard's reading of the page and the element on a timed-out action, kept whole and last.
+  const why = lines.find((l) => l.startsWith(WHY));
+  const steps = log.filter((l) => !l.startsWith(WHY));
+  const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
+    ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
+  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
+  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last. Its own cap, 12000,
+  // is over the most the reading prints: the summary, the CDP probe, then `THREAD_CHARS` (8000) of threads.
+  const ki = lines.findIndex((l) => l.includes(KERNEL));
+  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
+  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
+  const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 12000)].filter(Boolean).join(' · ');
+};
+
 // =============================================================================================
 // 8. The verdict and the Tokens area (#5095 S2; Inspect, F1, until then)
 // =============================================================================================
@@ -3121,7 +3151,7 @@ for (const host of ['web', 'figma']) {
         ok(s3.place === 'color-contrast' && s3.layout === 'panes' && s3.area === 'rail-theme', `#5095 S2 ${where}: Theme on the rail leaves Tokens for the last Theme page, Color › Contrast (${JSON.stringify({ place: s3.place, layout: s3.layout, area: s3.area })})`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
-        ok(false, `#5095 S2 ${where}: the case stopped at "${step}" — ${String(e?.message ?? e).split('\n')[0]}`);
+        ok(false, `#5095 S2 ${where}: the case stopped at "${step}" — ${stopped(e)}`);
       } finally { await ctx.close(); }
     }
   }
@@ -3452,32 +3482,6 @@ const rowOf = (page, op) => page.evaluate((k) => {
   const ico = n?.querySelector('.p3-ico');
   return n ? { expanded: n.getAttribute('aria-expanded'), chev: ico ? getComputedStyle(ico).transform : null } : null;
 }, op);
-/** Why a case stopped: the error's first line, the locator it was waiting for, and the reason Playwright's call log
- *  gives for not acting on it (covered, moving, hidden, disabled, detached, #2460): the log's last such line, else
- *  the last step it reached. A timeout's first line alone ("locator.click: Timeout 10000ms exceeded.") says none of
- *  that, and a flake read from it cannot be told apart from a stuck control. Each part is capped, since an
- *  intercepting element's line carries its markup. */
-const ACTIONABILITY = /intercepts pointer events|element is not (visible|stable|enabled|editable|attached)|not attached to the DOM|detached from the DOM|receive pointer|outside of the viewport/;
-const KERNEL = '; the kernel, over ';
-const stopped = (e) => {
-  const lines = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const at = lines.findIndex((l) => /^Call log:?$/.test(l));
-  const log = at < 0 ? [] : lines.slice(at + 1).map((l) => l.replace(/^[-\s]+/, ''));
-  const waiting = lines.slice(1).find((l) => /waiting for/.test(l))?.replace(/^[-\s]+/, '');
-  // #4679: the hook guard's reading of the page and the element on a timed-out action, kept whole and last.
-  const why = lines.find((l) => l.startsWith(WHY));
-  const steps = log.filter((l) => !l.startsWith(WHY));
-  const reason = [...steps].reverse().find((l) => ACTIONABILITY.test(l))
-    ?? [...steps].reverse().find((l) => !/^(\d+ × )?(retrying|waiting \d+ms|waiting for locator)/.test(l));
-  // #4465: the kernel reading `nativeReading` appends to a stall's message comes after a prefix of about 200
-  // characters, so a line cap would always cut it. It is taken off its line and kept whole, last. Its own cap, 12000,
-  // is over the most the reading prints: the summary, the CDP probe, then `THREAD_CHARS` (8000) of threads.
-  const ki = lines.findIndex((l) => l.includes(KERNEL));
-  const kernel = ki < 0 ? null : lines[ki].slice(lines[ki].indexOf(KERNEL) + 2);
-  if (ki >= 0) lines[ki] = lines[ki].slice(0, lines[ki].indexOf(KERNEL));
-  const cap = (s, n = 200) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-  return [...[lines[0], waiting, reason === waiting ? null : reason].filter(Boolean).map((l) => cap(l)), why && cap(why, 600), kernel && cap(kernel, 12000)].filter(Boolean).join(' · ');
-};
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** #3712's fold went with the dialog (#4992 S1): the Queue's groups are always open. A case that opened Components with
  *  its chevron before reading To add now waits for the Queue to be drawn, its Update file in the foot. */

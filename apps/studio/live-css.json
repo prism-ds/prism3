@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 446,
-  "web|dark": 149,
-  "figma|light": 390,
-  "figma|dark": 167
+  "web|light": 449,
+  "web|dark": 152,
+  "figma|light": 395,
+  "figma|dark": 170
  },
  "live": {
   ":root #1": {
@@ -1966,10 +1966,10 @@
     "top"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-panel #1": {
@@ -1991,10 +1991,10 @@
     "width"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-content #1": {
@@ -2008,10 +2008,10 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
-    "host": "web",
+    "suite": "test:chrome",
+    "host": "figma",
     "scheme": "light",
-    "url": "/index.html"
+    "url": "/plugin?figma=light"
    }
   },
   ".mo-bar #1": {
@@ -2043,6 +2043,106 @@
     "height",
     "right",
     "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-acc #1": {
+   "sel": ".mo-acc",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-top-style",
+    "border-top-width",
+    "left",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "position",
+    "right",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-acc-head #1": {
+   "sel": ".mo-acc-head",
+   "conds": [],
+   "props": [
+    "align-items",
+    "display",
+    "height",
+    "justify-content",
+    "position"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-acc-ind #1": {
+   "sel": ".mo-acc-ind",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "height",
+    "margin-top",
+    "position",
+    "width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-acc-panel #1": {
+   "sel": ".mo-acc-panel",
+   "conds": [],
+   "props": [
+    "column-gap",
+    "display",
+    "flex-direction",
+    "justify-content",
+    "overflow-x",
+    "overflow-y",
+    "position",
+    "row-gap"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -3234,8 +3334,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-row #1": {
@@ -3251,8 +3351,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-lab #1": {
@@ -3268,8 +3368,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-btn #1": {
@@ -3299,8 +3399,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-icon #1": {
@@ -3328,8 +3428,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-label #1": {
@@ -3343,8 +3443,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".btnl-icon.btnl-pinned #1": {
@@ -3388,8 +3488,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-item #1": {
@@ -3407,8 +3507,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-head #1": {
@@ -3426,8 +3526,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-name #1": {
@@ -3439,8 +3539,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-parts #1": {
@@ -3453,8 +3553,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-body #1": {
@@ -3470,8 +3570,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-summary #1": {
@@ -3489,8 +3589,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-meta #1": {
@@ -3508,8 +3608,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-spacing #1": {
@@ -3527,8 +3627,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-note #1": {
@@ -3546,8 +3646,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-summary #2": {
@@ -3559,8 +3659,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ".cset-spacing #2": {
@@ -3572,8 +3672,8 @@
    "seen": {
     "suite": "test:chrome",
     "host": "figma",
-    "scheme": "light",
-    "url": "/plugin?figma=light"
+    "scheme": "dark",
+    "url": "/plugin?figma=dark"
    }
   },
   ":is(.pvseg-b, .pv-tscroll):focus-visible #1": {
@@ -8187,6 +8287,24 @@
     "url": "/index.html"
    }
   },
+  ".cv-empty #1": {
+   "sel": ".cv-empty",
+   "conds": [],
+   "props": [
+    "color",
+    "font-size",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".cv-stats #1": {
    "sel": ".cv-stats",
    "conds": [],
@@ -8805,10 +8923,6 @@
   ".mo-tooltip #1",
   ".mo-popover #1",
   ".mo-square #1",
-  ".mo-acc #1",
-  ".mo-acc-head #1",
-  ".mo-acc-ind #1",
-  ".mo-acc-panel #1",
   ".mo-switch #1",
   ".mo-thumb #1",
   ".mo-seg #1",
@@ -8832,15 +8946,12 @@
   ".cset-off .cset-name #1",
   ".cset-reason #2",
   ".tok-empty #1",
-  ".dot #1",
-  ".ratio #1",
   ".sg-floor-lab + .sub-lab #1",
   ".mtbl-mode .tpill #1",
   ".tpw-mark.unknown #1",
   "@media (max-width: 900px) » .pfield.r #1",
   "@media (max-width: 640px) » .lab #1",
   ".cv-tile[aria-expanded=\"true\"] #1",
-  ".cv-close #1",
-  ".cv-empty #1"
+  ".cv-close #1"
  ]
 }
