@@ -87,8 +87,14 @@
              a block whose end marker also closes a block above it, so an end searched from the top of the file, not
              from the start marker, fails its fingerprint (#4584). (#3456, a citation one
  *             line past a file's end, retired with line numbers: a marker names lines the file has.)
- *   COUNT     "<n> component sets" in a guide equals `componentDefs.length`, read from the engine. At least one guide
- *             makes the claim, so the arm cannot pass by having nothing to check.
+ *   COUNT     A guide states how many component sets the engine defines as a floor, "more than <n> component sets",
+ *             and <n> is below `componentDefs.length`, read from the engine. An exact "<n> component sets" fails by
+ *             name (#4517): every PR that adds a def had to raise it, and two open PRs that each raised it alike
+ *             merged cleanly to a number neither had checked, the #4260 failure (60 to 61 on both sides; 62 was
+ *             true). A floor needs no edit as the set grows, as `ARTIFACT_FLOOR` in `verify.ts` does not; it is
+ *             raised, or the claim fails, only when the set shrinks to it. At least one guide makes the claim, so
+ *             the arm cannot pass by having nothing to check, and a SELF-CHECK plants an exact count and a floor
+ *             at the set's size, each of which must fail by name, and a true floor, which must pass.
  *   COMMANDS (#3555 G11)  The agent-link guide's "What an agent can do" table has a row for every command in
  *             `AGENT_COMMANDS`, read as text from `apps/plugin/src/agent-protocol.ts`. CITE checks the rows that exist;
  *             this checks the ones that are missing (`panels-clean` shipped with none).
@@ -739,7 +745,15 @@ for (const f of FIXTURES) {
 const repo = readerOf({ tracked: (p) => tracked.has(p), read: (p) => readFileSync(join(ROOT, p), 'utf8') });
 const stats: CiteStats = { found: 0, cites: 0, unanchored: 0, fingerprinted: 0, ordered: 0 };
 let labels = 0;
-const counts: { file: string; n: number }[] = [];
+/** COUNT (#4517): each "<n> component sets" a guide states, and whether it is a floor ("more than <n> …"). */
+type CountClaim = { file: string; n: number; floor: boolean };
+const counts: CountClaim[] = [];
+const countClaims = (prose: string, file: string): CountClaim[] =>
+  [...prose.matchAll(/\b(more than )?(\d+) component sets\b/g)].map((m) => ({ file, n: Number(m[2]), floor: !!m[1] }));
+/** The COUNT failures for `claims` against a set of `defs` defs: the guides and the SELF-CHECK run through this. */
+const countFailures = (claims: CountClaim[], defs: number): string[] => claims.flatMap((c) =>
+  !c.floor ? [`${c.file}: says exactly ${c.n} component sets. Every PR that adds a def would have to raise it, and two that raise it alike merge to a wrong number (#4260, #4517). Write a floor below componentDefs (${defs}): "more than <n> component sets".`]
+  : c.n >= defs ? [`${c.file}: says more than ${c.n} component sets; componentDefs holds ${defs}.`] : []);
 
 for (const g of guideFiles) {
   const rel = `${GUIDES}/${g}`;
@@ -761,7 +775,7 @@ for (const g of guideFiles) {
     }
 
     // COUNT
-    for (const m of prose.matchAll(/\b(\d+) component sets\b/g)) counts.push({ file: at, n: Number(m[1]) });
+    counts.push(...countClaims(prose, at));
 
     // CITE, FINGERPRINT
     citeLine(rel, lines, k, repo, stats, fail, STAMP, CONVERT);
@@ -792,7 +806,17 @@ if (CONVERT) console.log(`${TAG} --convert: rewrote ${rewrite(converts, '--conve
 const defs = componentDefs.length;
 if (!stats.ordered) fail('SCOPE', 'no guide lists two or more bold labels the ORDER arm could place in their cited lines, so it checked nothing.');
 if (!counts.length) fail('COUNT', `no guide says how many component sets the engine defines, so this arm checked nothing (componentDefs holds ${defs}).`);
-for (const c of counts) if (c.n !== defs) fail('COUNT', `${c.file}: says ${c.n} component sets; componentDefs holds ${defs}.`);
+for (const f of countFailures(counts, defs)) fail('COUNT', f);
+// COUNT's SELF-CHECK: the detector is proven on planted prose every run, whatever the guides say today (docs/34 shape 9).
+const COUNT_FIXTURES: { prose: string; defs: number; want: RegExp | null }[] = [
+  { prose: 'The engine defines 74 component sets.', defs: 74, want: /says exactly 74 component sets/ },
+  { prose: 'The engine defines more than 74 component sets.', defs: 74, want: /says more than 74 component sets; componentDefs holds 74/ },
+  { prose: 'The engine defines more than 70 component sets.', defs: 74, want: null },
+];
+for (const f of COUNT_FIXTURES) {
+  const got = countFailures(countClaims(f.prose, 'fixture'), f.defs);
+  if (f.want ? !got.some((g) => f.want!.test(g)) : got.length) fail('SELF-CHECK', `COUNT fixture "${f.prose}" at ${f.defs} defs: expected ${f.want ?? 'no failure'}; got ${got.length ? got.join(' | ') : 'nothing'}.`);
+}
 
 // COMMANDS (#3555 G11) — the agent-link guide's "What an agent can do" table lists every command the protocol has.
 // `panels-clean` shipped with no row, and CITE could not notice: it checks the rows that exist, not the ones missing.
@@ -995,4 +1019,4 @@ if (fails.length) {
   console.error(`❌ ${TAG}: ${fails.length} failure${fails.length === 1 ? '' : 's'}\n${fails.map((f) => `  ✗ ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}); ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);
+console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set floors below componentDefs (${defs}), ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);

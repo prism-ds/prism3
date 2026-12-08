@@ -1313,7 +1313,8 @@ npx tsx packages/engine/lint-guide-claims.ts        # the designer guides still 
                                                     # PR that inserts lines above it leaves it alone; a
                                                     # marker gone, or held twice, fails by name.
                                                     # --convert rewrites a line-number citation.
-                                                    # COUNT: "<n> component sets" equals componentDefs.
+                                                    # COUNT: "more than <n> component sets" is below
+                                                    # componentDefs; an exact count fails (#4517).
                                                     # SCOPE: every guide index.md lists is read and cites
                                                     # something; each source tree yields literals.
                                                     # FINGERPRINT (#3417): a claim that quotes nothing
