@@ -8,6 +8,7 @@
  *     → out/components/specs.json              (PAYLOAD: every projected def's spec model, #2830 — `component-specs.ts`)
  *     → out/components/component-defs.json     (PAYLOAD: the component-defs export, brand-neutral, #3425 — `component-defs-export.ts`)
  *     → out/components/component-defs.specs.json (PAYLOAD: the same as a Specs components set, #3425)
+ *     → out/components/icon-slots.json         (PAYLOAD: the icon slot manifest, #5123 — `icon-slots.ts`)
  *     → schema/component-maintainer.json       (NOT payload: each def's `codeOnly`, `notes.*` and `docGaps`)
  *
  * THE PAGE IS THE FIRST READER OF THE SECTION MODEL (#846). `component-doc-sections.ts` turns a def into
@@ -75,6 +76,7 @@ import { DISPOSITION_NAMES } from './code-only-register';
 import { projectDef } from './project-def';
 import { exportComponentDefs, toSpecsComponents, componentDefsFileNames } from './component-defs-export';
 import { isEntry } from './entry-point';
+import { iconSlotManifest } from './icon-slots';
 
 /** The sidecar's schema id. `schema/component-docs.schema.json` carries the same `$id`; both move together. */
 // 1.3 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
@@ -290,6 +292,28 @@ export const writeUncommittedExports = (dir: string): void => {
   writeFileSync(resolve(dir, names.specs), JSON.stringify(toSpecsComponents(defsExport), null, 2) + '\n');
 };
 
+/** The icon slot manifest's file, beside `components.ai.json` (#5123 step 4, owner decision 5). */
+export const ICON_SLOTS_FILE = 'icon-slots.json';
+/** The schema id of `icon-slots.json`. Bump it when a field is added, renamed or removed. */
+export const ICON_SLOTS_SCHEMA = 'prism3-icon-slots/1';
+
+/**
+ * THE ICON SLOT MANIFEST (#5123 step 4): what each Prism3 icon is for, and where each component takes one, for a brand
+ * swapping in its own icons and for an agent choosing one. Built by `iconSlotManifest` (`icon-slots.ts`) from the authored
+ * briefs, keywords and fallbacks and from the defs. Brand-neutral: a brand's own coverage is in its `.ai.json` (`icons`).
+ */
+export const projectIconSlots = (defs: readonly ComponentDef[]) => {
+  const m = iconSlotManifest(defs);
+  return {
+    $schema: ICON_SLOTS_SCHEMA,
+    generated: true,
+    engineVersion: ENGINE_VERSION,
+    // DRAFT copy for the owner (#5123 Q5 A).
+    note: 'icons: each Prism3 icon by name. brief is the job it does, never its drawing, so a brand can draw the job its own way. keywords are search terms. A required icon has no fallback: a brand that does not draw it shows Prism3\'s art. An optional icon names its fallback, whose art it takes when the brand draws the fallback and not it. mirror: it flips in right-to-left text. usedBy: the components that draw it, hold it by default or set it on a nested button. slots: each component part that takes an icon, keyed component.part. kind drawn: the part draws glyph. kind slot: the part holds any icon, starting at default. kind nested: the part nests a component and sets its icon to glyph. when: the variants the part is present in. Every icon artboard is 24 by 24, one filled path, drawn as in left-to-right text.',
+    ...m,
+  };
+};
+
 if (isEntry(import.meta.url) && process.argv.includes('--uncommitted')) {
   // `--uncommitted --out <dir>`: only the uncommitted exports, into `<dir>/components/`, for a reader that
   // generates them first (`renderUncommitted`, `packages/tokens/check-specs.mjs`). Writes nothing under `out/`.
@@ -302,6 +326,7 @@ if (isEntry(import.meta.url) && process.argv.includes('--uncommitted')) {
   rmSync(COMPONENT_DOCS_DIR, { recursive: true, force: true });
   mkdirSync(COMPONENT_DOCS_DIR, { recursive: true });
   writeFileSync(resolve(COMPONENT_DOCS_DIR, 'components.ai.json'), JSON.stringify(projectComponentDocs(componentDefs), null, 2) + '\n');
+  writeFileSync(resolve(COMPONENT_DOCS_DIR, ICON_SLOTS_FILE), JSON.stringify(projectIconSlots(componentDefs), null, 2) + '\n');
   // #3698 R3: written here as before, and never committed (`UNCOMMITTED_OUT` in regen.ts, `.gitignore`).
   writeUncommittedExports(COMPONENT_DOCS_DIR);
   for (const def of componentDefs) writeFileSync(resolve(COMPONENT_DOCS_DIR, `${def.id}.md`), renderMarkdown(def));

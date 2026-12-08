@@ -24,7 +24,8 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
-import { applyIconMap, currentIconNames } from './icon-map';
+import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
+import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -48353,9 +48354,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // arm by name.
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.9' && aiSchema.$id === 'prism3-ai-metadata/0.9' && 'icons' in aiDoc && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  // #5123 step 4 takes 0.10: the icons block gains `coverage`.
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.10' && aiSchema.$id === 'prism3-ai-metadata/0.10' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
-    `#3076 / #2857: the sidecar is schema 0.9 since motion_patterns joined, with icons, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
+    `#3076 / #2857 / #5123: the sidecar is schema 0.10 since the icon coverage joined, with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
   ok(xErrs.length === 0, `#3076 a mapped brand's component export is valid against component-defs.schema.json (${xErrs.slice(0, 3).join('; ')})`);
   // DUPLICATE ART IS REPORTED, NEVER REFUSED (owner decision 2026-11-20 A). Each brand glyph below is typed by hand as a
@@ -48531,6 +48533,101 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const iconRec = recorded.components?.icon ?? recorded.icon;
   const unrecorded = Object.keys(ADDED).filter((n) => !JSON.stringify(iconRec?.components ?? []).includes(`"icon/${n}"`));
   ok(unrecorded.length === 0, `#5123 slice 2: the component contract records icon/<glyph> for every addition (missing: ${unrecorded.join(', ') || 'none'})`);
+}
+
+// #5123 step 4 — THE ICON SLOT MANIFEST, THE COVERAGE REPORT AND THE KEYWORDS (owner decision 5 of 2026-12-07). Every
+// expectation below is TYPED HERE, never read from `icon-slots.ts` or `icon-set.ts`: a manifest checked against the tables
+// it is built from agrees with them by construction (`docs/34` shape 1). The manifest is read from the EMITTED file, so
+// the arms check what ships; `regen --check` holds the file to its builder.
+{
+  const slotsDoc = JSON.parse(readFileSync(resolve(HERE, 'out', 'components', 'icon-slots.json'), 'utf8'));
+  const manifest: Record<string, { brief: string; keywords: string[]; required: boolean; fallback?: string; mirror: boolean; usedBy: string[] }> = slotsDoc.icons ?? {};
+  const names = Object.keys(manifest);
+  // Every icon, once: the 63 names of slices 1 and 2 (42 + 21), counted here.
+  const core = ICON_NAMES as readonly string[];
+  const missing = core.filter((n) => !(n in manifest)), extra = names.filter((n) => !core.includes(n));
+  ok(names.length === 63 && !missing.length && !extra.length,
+    `#5123 step 4: icon-slots.json lists each of the 63 icons once (got ${names.length}; missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
+  // A brief is one line, and 3 to 6 keywords, lowercase, none of them the name itself (a keyword is a word the name lacks).
+  const thin = names.filter((n) => { const e = manifest[n]!; return !e.brief || e.brief.includes('\n') || e.keywords.length < 3 || e.keywords.length > 6 || e.keywords.some((k) => k !== k.toLowerCase() || k === n); });
+  ok(thin.length === 0, `#5123 step 4: every icon has a one-line brief and 3 to 6 lowercase keywords, none its own name (failing: ${thin.join(', ') || 'none'})`);
+  // The optional icons and their fallbacks (Q-N5 A, and clear → close from the research's rename table). Every other icon
+  // is required.
+  const OPTIONAL: Record<string, string> = { clear: 'close', 'status-danger-solid': 'status-danger', 'status-info-solid': 'status-info', 'status-success-solid': 'status-success', 'status-warning-solid': 'status-warning' };
+  const gotOptional = Object.fromEntries(names.filter((n) => !manifest[n]!.required).sort().map((n) => [n, manifest[n]!.fallback]));
+  const badRequired = names.filter((n) => manifest[n]!.required && manifest[n]!.fallback !== undefined);
+  ok(JSON.stringify(gotOptional) === JSON.stringify(OPTIONAL) && !badRequired.length,
+    `#5123 step 4: exactly the five optional icons fall back, each to its base (got ${JSON.stringify(gotOptional)}; required with a fallback: ${badRequired.join(', ') || 'none'})`);
+  // The mirror flag: the eleven icons that point left or right (the #4030 list and slice 2's two), typed.
+  const MIRRORED = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  const gotMirrored = names.filter((n) => manifest[n]!.mirror).sort();
+  ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons to mirror (got ${gotMirrored.join(', ')})`);
+  // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
+  const USED_BY: Record<string, string[]> = {
+    'status-danger': ['banner', 'field-message', 'step-item'],
+    clear: ['search-field'],
+    close: ['banner', 'dialog', 'popover', 'switch-control', 'tag', 'toast'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
+    'more-horizontal': ['breadcrumb-item', 'pagination-item'],
+    edit: [],
+  };
+  for (const [n, want] of Object.entries(USED_BY))
+    ok(JSON.stringify(manifest[n]?.usedBy) === JSON.stringify(want), `#5123 step 4: icon-slots.json says ${n} is used by ${want.join(', ') || 'no component'} (got ${manifest[n]?.usedBy.join(', ') || 'none'})`);
+  // The slots: one of each kind, typed. A slot that names no default starts at the placeholder.
+  const SLOTS: Record<string, Record<string, string>> = {
+    'search-field.trailingVisual': { kind: 'slot', default: 'clear' },
+    'button.leadingVisual': { kind: 'slot', default: 'placeholder', mirror: 'per-glyph' },
+    'banner.close': { kind: 'nested', glyph: 'close', nests: 'flush-icon-button-neutral' },
+    'banner.warningGlyph': { kind: 'drawn', glyph: 'status-warning', mirror: 'never' },
+  };
+  for (const [key, want] of Object.entries(SLOTS)) {
+    const got = slotsDoc.slots?.[key] ?? {};
+    const wrong = Object.entries(want).filter(([f, v]) => got[f] !== v).map(([f, v]) => `${f}: ${got[f] ?? 'absent'}, not ${v}`);
+    ok(!wrong.length, `#5123 step 4: icon-slots.json takes ${key} as ${JSON.stringify(want)} (${wrong.join('; ') || 'as typed'})`);
+  }
+  ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
+    '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
+
+  // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
+  const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
+  const BRAND = { map: { plus: 'add' }, glyphs: { close: { path: ART }, 'status-info': { path: ART }, add: { path: ART } } };
+  const cov = iconCoverage(BRAND);
+  const COVERED: Record<string, { art: string; via: string; to?: string }> = {
+    close: { art: 'brand', via: 'own' },
+    clear: { art: 'brand', via: 'fallback', to: 'close' },
+    'status-info': { art: 'brand', via: 'own' },
+    'status-info-solid': { art: 'brand', via: 'fallback', to: 'status-info' },
+    plus: { art: 'brand', via: 'map', to: 'add' },
+    check: { art: 'default', via: 'own' },
+  };
+  for (const [n, want] of Object.entries(COVERED))
+    ok(JSON.stringify(cov.icons[n]) === JSON.stringify(want), `#5123 step 4: the coverage report reads ${n} as ${JSON.stringify(want)} (got ${JSON.stringify(cov.icons[n])})`);
+  ok(cov.covered === 5 && cov.of === 62 && cov.empty.length === 54 && cov.empty.includes('check') && !cov.empty.includes('placeholder')
+    && JSON.stringify(cov.optionalEmpty) === JSON.stringify(['status-danger-solid', 'status-success-solid', 'status-warning-solid']),
+    `#5123 step 4: the coverage report counts 5 of 62 on the brand's art, 54 required and 3 optional left on Prism3's (got ${cov.covered} of ${cov.of}; ${cov.empty.length} empty; optional ${cov.optionalEmpty.join(', ')})`);
+  const none = iconCoverage(undefined);
+  ok(none.covered === 0 && none.empty.length === 57 && none.optionalEmpty.length === 5, `#5123 step 4: a brand with no icons block covers none of them: 57 required and 5 optional left (got ${none.covered}, ${none.empty.length}, ${none.optionalEmpty.length})`);
+  // The build draws what the report says: the fallback reaches the icon set, the search field and the map.
+  const brandIcon = applyIconMap(icon, BRAND);
+  ok(brandIcon.brandGlyphs?.clear?.path === ART && brandIcon.brandGlyphs?.['status-info-solid']?.path === ART && !brandIcon.brandGlyphs?.['status-warning-solid'],
+    `#5123 step 4: a brand that draws close and status-info draws its art for clear and status-info-solid too, and nothing for status-warning-solid (got ${Object.keys(brandIcon.brandGlyphs ?? {}).join(', ')})`);
+  ok(applyIconMap(searchField, BRAND).brandGlyphs?.clear?.path === ART, '#5123 step 4: the search field\'s clear button carries the brand\'s close art when the brand draws close and not clear');
+  const MAPPED = { map: { close: 'x' }, glyphs: { x: { path: ART } } };
+  ok(mappedIcon(MAPPED, 'clear') === 'x' && JSON.stringify(iconCoverage(MAPPED).icons.clear) === JSON.stringify({ art: 'brand', via: 'fallback', to: 'x' }),
+    `#5123 step 4: clear follows a mapped close to the brand's x (got ${mappedIcon(MAPPED, 'clear')}, ${JSON.stringify(iconCoverage(MAPPED).icons.clear)})`);
+  const OWN = { glyphs: { close: { path: ART }, clear: { path: ART2 } } };
+  ok(applyIconMap(icon, OWN).brandGlyphs?.clear?.path === ART2 && iconCoverage(OWN).icons.clear?.via === 'own', '#5123 step 4: a brand that draws clear itself keeps its own clear, with no fallback');
+  ok(applyIconMap(icon, undefined) === icon, '#5123 step 4: a brand with no icons block still builds the icon set unchanged');
+
+  // THE FIGMA DESCRIPTIONS (build plan S2, Q5 A): each icon/<glyph> carries its brief and its keywords, typed for one; a
+  // brand's own glyph and every other def keep the def's description.
+  ok(standaloneComponentDescription(icon, 'icon/delete') === 'Deletes the item it sits beside.\nKeywords: remove, trash, bin, discard, erase',
+    `#5123 step 4: icon/delete's Figma description is its brief and keywords (got ${JSON.stringify(standaloneComponentDescription(icon, 'icon/delete'))})`);
+  ok(standaloneComponentDescription(icon, 'icon/add') === componentDescription(icon), "#5123 step 4: a brand's own glyph keeps the Icon def's description");
+  ok(standaloneComponentDescription(spinner, 'spinner/small') === componentDescription(spinner), '#5123 step 4: another standalone def keeps its own description');
+  const texts = core.map((n) => standaloneComponentDescription(icon, `icon/${n}`));
+  const shared = core.filter((n, i) => texts[i] === componentDescription(icon) || texts.indexOf(texts[i]!) !== i);
+  ok(!shared.length, `#5123 step 4: each of the 63 icons has a Figma description of its own (shared or the def's: ${shared.join(', ') || 'none'})`);
 }
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,

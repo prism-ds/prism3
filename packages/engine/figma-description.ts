@@ -26,6 +26,8 @@
  *     parses — `40% (60% in dark and hc-light; 70% in hc-dark)`.
  */
 
+import { iconComponentDescription } from './icon-slots';
+
 /** The standard-mode body-text floor (WCAG 2.2 SC 1.4.3). Text roles gated below it carry the large-text limit. */
 export const BODY_TEXT_FLOOR = 4.5;
 
@@ -467,3 +469,12 @@ export const componentDescription = (def: { summary: string; ai: { whenToUse: st
   [def.summary, `${USE_WHEN_LABEL} ${def.ai.whenToUse}`, `${AVOID_WHEN_LABEL} ${def.ai.avoidWhen}`]
     .map((line) => line.replace(/`/g, ''))
     .join('\n');
+
+/**
+ * THE FIGMA DESCRIPTION OF ONE COMPONENT OF AN `emitAsComponents` DEF, by its name (`icon/<glyph>`), #5123 step 4.
+ * Each of Icon's glyph components carries its own: the glyph's brief and its search keywords (`iconComponentDescription`),
+ * so a designer finds `icon/delete` by typing "trash". Every other component, and a brand's own glyph with no brief,
+ * carries the def's description (`componentDescription`).
+ */
+export const standaloneComponentDescription = (def: { id: string; summary: string; ai: { whenToUse: string; avoidWhen: string } }, componentName: string): string =>
+  (def.id === 'icon' && componentName.startsWith('icon/') ? iconComponentDescription(componentName.slice('icon/'.length)) : undefined) ?? componentDescription(def);

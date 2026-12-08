@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+The icon slot manifest, the coverage report and the keywords (#5123). `out/components/icon-slots.json` lists, for each Prism3 icon, a one-line brief of its job, its search keywords, whether it is required or which icon it falls back to, whether it mirrors in right-to-left text and which components use it; and, for each component part that takes an icon, whether it draws one, holds any or sets one on a nested button. A brand's `.ai.json` `icons` block gains `coverage`, which names the icons still drawn with Prism3's art, and `cli.ts` prints the same count. An optional icon (`clear`, each `status-*-solid`) now takes its fallback's art when the brand draws or maps the fallback and not it. Each `icon/<glyph>` component's Figma description is its brief and keywords. The sidecar schema is `prism3-ai-metadata/0.10`. `COMPONENT_CONTRACT_VERSION` and `CONTRACT_VERSION` are unchanged.

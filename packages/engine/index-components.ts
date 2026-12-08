@@ -8,7 +8,7 @@ export { button } from './components/button';
 export { fieldLabel } from './components/field-label';
 export { fieldMessage } from './components/field-message';
 export { densitySpacingKeys, validateComponentDef } from './component-schema';
-export { componentDescription } from './figma-description';
+export { componentDescription, standaloneComponentDescription } from './figma-description';
 export type { ComponentDef, PartDef, PartOfKind } from './component-schema';
 export {
   CANVAS_FURNITURE, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, ICON_PLACEHOLDER,
@@ -21,9 +21,11 @@ export {
   planSetLayout, planSetProperties, planStamp, planTextStyles, resolveNestMember, swapMissAdvice,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, SwapFound, WeightAvailability } from './anatomy-figma';
-export { applyIconMap, brandIconNames, iconMapErrors, mappedIcon } from './icon-map';
+export { applyIconMap, brandIconNames, effectiveIcons, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
+export { ICON_BRIEFS, ICON_FALLBACKS, iconComponentDescription, iconSlotManifest } from './icon-slots';
 export { iconArtDuplicates } from './icon-art';
-export type { BrandGlyph, BrandIcons } from './icon-map';
+export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './icon-map';
+export type { IconBrief, IconManifestEntry, IconSlotEntry, IconSlotManifest } from './icon-slots';
 export { diffAnatomy, fieldCoverage, unclassifiedFields } from './anatomy-readback';
 export type { Divergence, HostNode, ReadPorts } from './anatomy-readback';
 export { componentSpec, specMaterialize } from './component-specs';
