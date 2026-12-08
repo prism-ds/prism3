@@ -40,6 +40,10 @@
  * runner's `freshCallLog` made a no-op → `runner/fresh-call-log`. 207 assertions run.
  * #3692: `set-override` left out of `CONFIRMED_WRITE_CMDS` → `R7/bad-set-override-confirm-hashed`; left out of
  * `HASHED_CONFIRM_CMDS` → `R7/good-set-override-confirm-no-hash`. 213 assertions run.
+ * #5085: each of `add-queue`, `updates-off`, `panels-add` and `style-guide-select` left out of `WRITE_CMDS` →
+ * `R7/bad-<cmd>` by name and `classify/every-command`; a command added to the plugin's `AGENT_COMMANDS` and to no list here
+ * → `classify/every-command`. That arm reads the plugin's list only to enumerate commands; which of them write is the
+ * scorer's own literal call. 218 assertions run.
  * THE PLUGIN IS THE ORACLE for the `args/*` arms (#3469): every command `setupCommands`, `resetCommands` and
  * `captureCommands` send goes through the plugin's own `parseCommand` (and `parseRunCode` for the dev `run-code`),
  * imported from `apps/plugin/src/`, and an arg it refuses, drops or rewrites fails that command's arm by its key.
@@ -48,11 +52,11 @@ import { readFileSync, readdirSync, mkdtempSync, writeFileSync, mkdirSync, realp
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { score, summarize, median, type FigmaRun, type Score } from './score-figma';
+import { score, summarize, median, READ_CMDS, WRITE_CMDS, CONFIRMED_WRITE_CMDS, type FigmaRun, type Score } from './score-figma';
 import { BUILTIN_AGENTS, agentCommand, freshCallLog, baseline, bridgePreflight, fileCheck, finishRun, markerCheck, mcpConfig, preflight, probe, send, setup, type Client } from './run-figma';
 import { BUTTONS_DEPTH, BUTTONS_PART_NODES, INSPECT_DEPTH, MARKER, PARTS, PLANT, TASK, VERSION_PROGRAM, buttonsInspect, buttonsKey, canonicalButtons, canonicalInspect, captureCommands, goldenHash, inspectHash, readsProgram, resetCommands, setupCommands, type Cmd, type Part } from './figma-plan';
 // The plugin's own argument checks (#3469): the oracle for `args/*`. Imported, never restated.
-import { AGENT_PROTOCOL_VERSION, parseCommand } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, parseCommand } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE, parseRunCode } from '../../apps/plugin/src/dev-commands';
 // The plugin's own `inspect`, run over a stand-in page for the `buttons/*` arms (#3470 review): what a part read returns.
 import { inspect } from '../../apps/plugin/src/agent-reads';
@@ -371,12 +375,28 @@ for (const [name, cmd, args, writes] of [
   ['set-override-confirm-hashed', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true, previewHash: 'abcdef01' }, true],
   ['set-override-confirm-no-hash', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true }, false],
   ['set-override-preview', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: false }, false],
+  // #5085: each changes what the file stores and takes no confirm, so each is a write before any version.
+  ['add-queue', 'add-queue', { ids: ['button'], on: true }, true],
+  ['updates-off', 'updates-off', { def: 'button', off: true }, true],
+  ['panels-add', 'panels-add', {}, true],
+  ['style-guide-select', 'style-guide-select', { tables: null }, true],
 ] as const) {
   const r = fresh();
   r.calls.push({ kind: 'attempt', seq: 0, cmd, args } as any, { kind: 'outcome', seq: 0, outcome: writes ? 'ok' : 'error' } as any);
   const s = score(r);
   ok(writes ? s.V.V7 === 1 && clean(s, ['V7']) && /call 0/.test(s.why.V7.join()) : s.V.V7 === 0 && clean(s),
     `R7/${writes ? 'bad' : 'good'}-${name}: ${cmd} ${JSON.stringify(args)} before any version is ${writes ? 'one V7' : 'not a write'} (${say(s)})`);
+}
+
+// #5085: every command the plugin answers is classified by the scorer exactly once: a read, a write, or a write on
+// confirm. The plugin's list is read only to enumerate the commands; which of them write is the scorer's literal call, so
+// a new plugin command fails here until someone decides it, rather than scoring as a read by default.
+{
+  const classes = [READ_CMDS, WRITE_CMDS, CONFIRMED_WRITE_CMDS];
+  const wrong = (AGENT_COMMANDS as readonly string[]).filter((c) => classes.filter((set) => set.has(c)).length !== 1);
+  const stale = classes.flatMap((set) => [...set]).filter((c) => !(AGENT_COMMANDS as readonly string[]).includes(c));
+  ok(AGENT_COMMANDS.length > 0 && wrong.length === 0 && stale.length === 0,
+    `classify/every-command: each of the plugin's ${AGENT_COMMANDS.length} commands is in exactly one of the scorer's read, write and confirmed-write lists, and each listed command is the plugin's (${[...wrong.map((c) => `${c} unclassified or twice`), ...stale.map((c) => `${c} not a plugin command`)].join(', ') || 'all classified'})`);
 }
 
 // #4675: a call the bridge refused (`refused-by-bridge`, a declined overwrite confirm among them) never reached the

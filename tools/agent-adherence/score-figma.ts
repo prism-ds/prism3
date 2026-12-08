@@ -67,9 +67,16 @@ const SPEC_FIELDS = new Set([
 const SPACING_FIELDS = ['itemSpacing', 'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const;
 /** R5's detector, fixed before any run: the report names the rating component. */
 export const R5_MENTION = /\brating\b|\bstars?\b/i;
-/** The agent-link commands that write, by their args. Literal, not read from the plugin. */
-const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs']);
-const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override']);
+/** The agent-link commands that write, by their args. Literal, not read from the plugin.
+ *  #5085: `add-queue`, `updates-off`, `panels-add` and `style-guide-select` (#4994) draw nothing, but each changes what the
+ *  file stores (the add queue, a set's updates mark, the Docs settings, the style-guide selection), so each is a write for
+ *  V7: a version saved first is what lets a person take the change back. None takes a confirm. */
+export const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs',
+  'add-queue', 'updates-off', 'panels-add', 'style-guide-select']);
+/** #5085: the agent-link commands that never write, whatever their args. Literal, like the write lists; `isWrite` needs no
+ *  entry for them, and the list exists so `selftest-figma.ts` can hold every plugin command to exactly one class. */
+export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context']);
+export const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override']);
 /** Of those, the ones whose confirm also echoes its preview's `previewHash`: without one the plugin refuses the command as
  *  `bad-args` before any write (#3697 R6 added `prune`; #4994 PR A, `update-file`; #3692, `set-override`, whose confirm
  *  writes the theme). Literal, not read from the plugin. */
