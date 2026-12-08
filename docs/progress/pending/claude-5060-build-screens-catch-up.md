@@ -9,4 +9,4 @@
 
 **Trap.** `prism3-build-screens` restates pointers into `prism3-build-ui` and `prism3-motion` rather than their rules, so a rule change there can leave a pointer here saying the old thing. A PR that changes a rule `prism3-build-screens` cites should read it for the pointer.
 
-**Wording.** Shipped prose, DRAFT for the owner; the exact text is in the PR body.
+**Wording.** Shipped prose, approved by the owner on 2026-12-08; the exact text is in the PR body.
