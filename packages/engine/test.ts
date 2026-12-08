@@ -48466,7 +48466,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(ICON_PLACEHOLDER === 'icon/placeholder', `#5123 the swap placeholder is icon/placeholder (got ${ICON_PLACEHOLDER})`);
   // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B) and the aliases.
   const iconEntry = buildComponentContract().components.icon;
-  ok(iconEntry.components?.length === 42 && iconEntry.components.includes('icon/status-warning') && iconEntry.components.includes('icon/placeholder') && !iconEntry.components.some((c) => c.includes('FPO')),
+  ok(iconEntry.components?.length === 63 && iconEntry.components.includes('icon/status-warning') && iconEntry.components.includes('icon/placeholder') && !iconEntry.components.some((c) => c.includes('FPO')),
     `#5123 the component contract records each glyph's component name, icon/<glyph> (got ${iconEntry.components?.length}: ${iconEntry.components?.slice(0, 3).join(', ')})`);
   ok(iconEntry.aliases?.['warning-triangle'] === 'status-warning' && iconEntry.aliases?.['plus-filled'] === 'plus' && Object.keys(iconEntry.aliases ?? {}).length === 23,
     `#5123 the component contract records the 23 deprecated aliases (got ${Object.keys(iconEntry.aliases ?? {}).length})`);
