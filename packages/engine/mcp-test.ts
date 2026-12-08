@@ -662,6 +662,20 @@ await new Promise((r) => setTimeout(r, 3000));
   const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
   ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
     `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  // #5091: a `spring` leaf is in the tree but in no CSS build (#642: no CSS property holds damping and stiffness), so a
+  // CSS ref to one is invented, and its nearest-name answer is never itself. The dotted path stays real (the tree has it),
+  // and the spring's `linear()` curve, which the shipped CSS does write (#3510), stays real as CSS. EXPECTED is typed by
+  // hand from the shipped package's names, never read from eval.ts or the tree.
+  // BY-NAME MUTATIONS: the CSS lookup built from every leaf again (`valid`, not the CSS-built ones) → CSS SPRING; the
+  // suggestion candidates built from every leaf again (each spring ref suggests itself) → CSS SPRING.
+  const spring = (await server.callJson('score_consumption', { brand: B, refs: [
+    'var(--pds3-motion-spring-snappy)', '--prism-motion-spring-gentle', '--pds3-motion-spring-easing-snappy', 'motion.spring.snappy',
+  ] })).payload?.consumption;
+  ok(spring?.total === 4 && spring.valid === 2
+    && JSON.stringify(spring.invented) === JSON.stringify(['--pds3-motion-spring-snappy', '--prism-motion-spring-gentle'])
+    && JSON.stringify(spring.canonical) === JSON.stringify({ '--pds3-motion-spring-easing-snappy': 'motion.spring-easing.snappy' })
+    && JSON.stringify(spring.suggestions) === '{}',
+    `#5091 CSS SPRING: var(--pds3-motion-spring-snappy) and --prism-motion-spring-gentle, which no CSS build defines, score as invented with no suggestion; the spring's easing property and its dotted path score as used (got ${JSON.stringify(spring).slice(0, 500)})`);
   // Cost: 2,000 distinct invented refs, each near no real name, against the same call with none. The difference is the
   // scoring alone; 2 s is generous (about 0.6 s measured on a loaded container), so a quadratic walk fails it.
   const many = Array.from({ length: 2000 }, (_, i) => `color.${(i * 7919).toString(36)}.x${i}.probe`);

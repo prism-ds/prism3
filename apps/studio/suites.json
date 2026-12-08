@@ -48,7 +48,7 @@
     { "file": "test-voice-copy.ts", "floor": 32 },
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 },
-    { "file": "test-error-lines.ts", "floor": 56 }
+    { "file": "test-error-lines.ts", "floor": 60 }
   ],
   "elsewhere": {
     "test-plays-the-data.ts": "its own CI step, test:plays-the-data, after the web build: it drives dist/main.js in Chromium (#4571)"
