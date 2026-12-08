@@ -788,14 +788,15 @@ await section('size/pages', async () => {
 await section('size/one member', async () => {
   const input = PARITY[1][1];
   const plans = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === 'badge')!, input), { swapTarget: SWAP_TARGET });
-  const CEILING = 32_000;
+  // 22,000 since #2884: the trimmed chunk shell put the smallest badge member at 20,698, under the old 32,000's budget.
+  const CEILING = 22_000;
   const alone = Math.min(...planSetChunks(plans, 1).map((c) => c.bytes));
   ok(componentScripts(input, ['badge']).filter((s) => s.kind === 'component-chunk').length > 1, 'size/one member: control — at the real ceiling badge packs without a throw, into more than one chunk');
   let thrown = '';
   try { componentScripts(input, ['badge'], { chunkCeiling: CEILING }); } catch (e) { thrown = (e as Error).message; }
   const budget = Number(/over its (\d+)-character budget/.exec(thrown)?.[1] ?? NaN);
   ok(budget < alone && alone < CEILING, `size/one member: premise — budget < alone < ceiling: ${budget} < ${alone} < ${CEILING}, so only the budget catches the smallest badge member`);
-  ok(/^badge components: member '[^']*type=status[^']*' alone makes a \d+-character chunk, over its \d+-character budget \(the 32000 ceiling less the script's own \d+\), and a member cannot be split$/.test(thrown),
+  ok(/^badge components: member '[^']*type=status[^']*' alone makes a \d+-character chunk, over its \d+-character budget \(the 22000 ceiling less the script's own \d+\), and a member cannot be split$/.test(thrown),
     `size/one member: a member that will not fit alone throws, naming the def and the member (${thrown ? `"${thrown.slice(0, 220)}"` : 'no throw'})`);
 });
 
