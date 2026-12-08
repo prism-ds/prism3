@@ -2165,9 +2165,9 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // `foot` in `frame.ts` → this arm, by name, at every web width and theme.
         // #5095 S2 (the owner, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin". MUTATION:
         // Tokens dropped from `RAIL_AREAS` → this arm, by name, on both hosts.
-        // #5095 S2 (the owner's O1 A, 2026-12-08): the plugin's rail needs 467px with its foot unfolded (measured in this
+        // #5095 S2 (the owner's O1 A, 2026-12-08): the plugin's rail needs 470px with its foot unfolded (measured in this
         // lane), so at 380×420 its Help, Report a problem and Appearance fold into one More tile; the web's never folds at
-        // these sizes (it needs 378). `folded` names those windows; section 5095 holds the fold itself.
+        // these sizes (it needs 381, so it folds only below that). `folded` names those windows; section 5095 holds the fold itself.
         const folded = !web && h <= 420;
         const ORDER = web ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
           : folded ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'rail-more']
@@ -17410,7 +17410,7 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
         logo: !!mark && mark.getClientRects().length > 0 };
     });
     // #5095 S2: Tokens joined the areas, one tile more. The fit at 420 below is the owner's (Q2995.2 A) and is not moved
-    // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (467px unfolded), the foot's Help,
+    // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (470px unfolded), the foot's Help,
     // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
     ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
@@ -28078,7 +28078,7 @@ for (const w of [1280, 380]) {
 // Below the height the rail needs, the foot's Help, Report a problem and Appearance fold into one More tile with a menu
 // ("More" approved by the owner, 2026-12-08);
 // every area keeps its labeled tile, and nothing changes where the rail fits. Measured in this lane: the plugin's rail
-// needs 467px unfolded with its logo, so at 420 it folds (section 2232 holds that it then fits with the logo), and at
+// needs 470px unfolded with its logo, so at 420 it folds (section 2232 holds that it then fits with the logo), and at
 // 900 it does not. What is typed here, not read from the code: the hooks, the menu's items in the foot's order (Help,
 // Report a problem, then the plugin's three theme choices, Match Figma, Light, Dark, then the privacy note and the build
 // stamp: the owner's O5), the keys a menu takes (WAI-ARIA's menu button: Enter opens on the first item; Arrow Down and
