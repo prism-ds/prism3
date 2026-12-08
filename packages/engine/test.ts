@@ -48587,6 +48587,30 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
+  // Every slot, with its kind, typed (#5173 review S1): 34 drawn, 7 nested, 28 slots, 69 in all. A sample would let one
+  // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
+  const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
+    '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
+    'banner.dangerGlyph', 'banner.infoGlyph', 'banner.successGlyph', 'banner.warningGlyph', 'breadcrumbs.backGlyph',
+    'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
+    'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
+    'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
+    'step-item.checkGlyph', 'step-item.errorGlyph', 'switch-control.offGlyph', 'switch-control.onGlyph',
+    'tag.checkGlyph', 'tag.closeGlyph', 'textarea.gripGlyph', 'toast.successGlyph'];
+  const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
+  const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
+    'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual',
+    'flush-icon-button-destructive.icon', 'flush-icon-button-neutral.icon', 'flush-icon-button.icon',
+    'icon-button-destructive.icon', 'icon-button-neutral.icon', 'icon-button.icon', 'link.trailingVisual', 'list-item.icon',
+    'menu-item.leadingVisual', 'nav-item.leadingVisual', 'password-field.leadingVisual', 'search-field.leadingVisual', 'search-field.trailingVisual',
+    'segmented-control-segment.leadingVisual', 'select.leadingVisual', 'tab-item.leadingVisual', 'tag.leadingVisual',
+    'text-field.leadingVisual', 'text-field.trailingVisual', 'toggle-button.leadingVisual', 'toggle-icon-button.icon'];
+  const ALL_SLOTS: Record<string, string> = Object.fromEntries([...DRAWN.map((k) => [k, 'drawn']), ...NESTED.map((k) => [k, 'nested']), ...HOLDS.map((k) => [k, 'slot'])]);
+  const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
+  const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
+  const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
+  ok(Object.keys(ALL_SLOTS).length === 69 && Object.keys(gotSlots).length === 69 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 69 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
@@ -48618,6 +48642,16 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const OWN = { glyphs: { close: { path: ART }, clear: { path: ART2 } } };
   ok(applyIconMap(icon, OWN).brandGlyphs?.clear?.path === ART2 && iconCoverage(OWN).icons.clear?.via === 'own', '#5123 step 4: a brand that draws clear itself keeps its own clear, with no fallback');
   ok(applyIconMap(icon, undefined) === icon, '#5123 step 4: a brand with no icons block still builds the icon set unchanged');
+  // A role mapped to another Prism3 name the brand does not draw (#5173 review S2): still Prism3's art, and still empty.
+  const CORE_MAP = { map: { 'more-vertical': 'more-horizontal' } };
+  const coreMap = iconCoverage(CORE_MAP);
+  ok(JSON.stringify(coreMap.icons['more-vertical']) === JSON.stringify({ art: 'default', via: 'map', to: 'more-horizontal' }) && coreMap.covered === 0 && coreMap.empty.includes('more-vertical'),
+    `#5123 step 4: more-vertical mapped to more-horizontal with no brand art reads as Prism3's art, mapped, and stays empty (got ${JSON.stringify(coreMap.icons['more-vertical'])}, covered ${coreMap.covered}, empty ${coreMap.empty.includes('more-vertical')})`);
+  // A fallback mapped back onto its optional name fills nothing (#5173 review N1): close → clear leaves clear on its own
+  // Prism3 art, and the report says so.
+  const BACK = { map: { close: 'clear' } };
+  ok(mappedIcon(BACK, 'clear') === 'clear' && JSON.stringify(iconCoverage(BACK).icons.clear) === JSON.stringify({ art: 'default', via: 'own' }),
+    `#5123 step 4: with close mapped to clear, clear draws its own Prism3 art and the report reads it as own (got ${mappedIcon(BACK, 'clear')}, ${JSON.stringify(iconCoverage(BACK).icons.clear)})`);
 
   // THE FIGMA DESCRIPTIONS (build plan S2, Q5 A): each icon/<glyph> carries its brief and its keywords, typed for one; a
   // brand's own glyph and every other def keep the def's description.

@@ -374,7 +374,8 @@ export const iconCoverage = (raw: BrandIcons | undefined): IconCoverage => {
   let covered = 0;
   for (const name of ICON_NAMES) {
     const fallback = own(ICON_FALLBACKS, name) ? ICON_FALLBACKS[name] : undefined;
-    const fromFallback = fallback !== undefined && !own(map, name) && !own(glyphs, name) && (own(map, fallback) || own(glyphs, fallback));
+    // As `withIconFallbacks` fills it: a fallback mapped back to this very name fills nothing, so the name keeps its own art.
+    const fromFallback = fallback !== undefined && !own(map, name) && !own(glyphs, name) && (own(map, fallback) ? map[fallback] !== name : own(glyphs, fallback));
     const src = fromFallback && fallback !== undefined ? fallback : name;
     const target = own(map, src) ? (map[src] as string) : src;
     const art: IconCoverageEntry['art'] = own(glyphs, target) ? 'brand' : 'default';
