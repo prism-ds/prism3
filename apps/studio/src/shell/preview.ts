@@ -21,10 +21,10 @@ import { isDerived, verdictLine, verdictOf, type Verdict } from '../state/verdic
 import { glyph, h, hook, tile } from './dom';
 import { ENGINE_VERSION } from '@prism3/engine';
 import { buildChip, buildTitle } from '../build-identity';
-import { customModeLabel, modeLabel } from '../state/mode-label';
+import { modeLabel } from '../state/mode-label';
 
 /** A mode's name as the mode control shows it (`state/mode-label.ts`, #1729). */
-export { customModeLabel, modeLabel };
+export { modeLabel };
 
 /** The verdict for the resolved theme, over the modes it ships. */
 export const verdict = (): Verdict => verdictOf(theme, rp.modes);

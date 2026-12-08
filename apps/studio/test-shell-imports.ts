@@ -57,7 +57,7 @@
  * oracle, written here; a tier that no longer exists is still a name the shell must not take up.
  *
  * WHAT A STATIC SCAN OF THE SHELL CANNOT SEE: A CALLBACK `main.ts` LENDS. `main.ts` hands the shell
- * functions to call (`mountFrame(app, { inspect: { contrast, tokens } })`, and whatever S1.4 and later lend).
+ * functions to call (`mountFrame(app, { tokens, activity, report, … })`, and whatever S1.4 and later lend).
  * Those are defined in `main.ts`, outside the scanned folders, and reach the shell as values with neutral
  * names, so a lent closure whose body calls `apply()` or `renderWorkspace()` repaints a legacy tier from a
  * shell call site that names nothing. This guard does not check that and does not pretend to: the lent

@@ -12,8 +12,8 @@
  * by hand; the mode control hatches it. A custom mode is customizable, so it is not derived.
  *
  * COST. One `resolveAllModes` per resolved theme. It is cached by the theme object's identity, and the
- * store makes a new theme object on every successful rebuild, so the bar and Inspect share one count
- * per edit.
+ * store makes a new theme object on every successful rebuild, so the bar and Color › Contrast share one
+ * count per edit.
  */
 import { BUILTIN_MODES, resolveAllModes, type Theme } from '@prism3/engine';
 
@@ -79,28 +79,3 @@ const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${on
 /** The verdict's line on the top bar (concept v6's `verdictText`, verbatim). */
 export const verdictLine = (v: Verdict): string =>
   v.fail ? `${v.fail} of ${v.total} below floor, ${plural(v.modesFailing, 'mode')}` : `All ${v.total} pairs at or above floor`;
-
-/** Health's summary sentence (concept v6's `healthHtml`). #3366 (owner decision Q3366.3 A): Health says "minimum" for
- *  a pair's own ratio, so "floor" names one thing on this panel, the contrast floor setting its pointer leads to. The bar's
- *  line (`verdictLine`) is not Health and keeps v6's words. */
-export const healthLine = (v: Verdict): string =>
-  v.fail ? `${v.fail} of ${v.total} pairs below their floor in ${plural(v.modesFailing, 'mode')}.` : `All ${v.total} pairs at or above their floor.`;   // #4190 V3 A: "floor" everywhere
-
-/** Health's pointer to the contrast floor setting (#3366, owner decision Q3366.2 A; the DRAFT copy as rendered for
- *  option C): the floor in each standard mode, named as the floor's picker names a step, then the way to it. `floors`
- *  is `[mode label, floor]` in the mode control's order, the floor as the engine names it (`neutral.050`). */
-export const FLOOR_POINTER = {
-  line: (floors: ReadonlyArray<readonly [string, string]>): string =>
-    `Most text, icon and fill colors are checked against the contrast floor: ${floors.map(([m, f]) => `${f.split('.').join(' ')} in ${m}`).join(', ')}.`,
-  link: 'Change the contrast floor',
-} as const;
-
-/** Health's breadth note: "241 per mode × 4 modes" when every mode gates the same count (v5 Q2). */
-export const breadthLine = (v: Verdict, label: (m: string) => string): string => {
-  const counts = [...new Set(v.per.map((m) => m.n))];
-  return counts.length === 1 ? `${counts[0]} per mode × ${plural(v.per.length, 'mode')}` : v.per.map((m) => `${label(m.mode)} ${m.n}`).join(' · ');
-};
-
-/** One mode's line in Health. */
-export const modeLine = (m: ModeCount, name: string): string =>
-  m.f ? `${name}: ${m.f} of ${m.n} below` : `${name}: ${m.n} of ${m.n} at or above`;

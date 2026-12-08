@@ -157,7 +157,7 @@
 .p3-tile-start > .p3-tile-tip { left: 0; right: auto; }
 .p3-tile:is(:hover, :focus-visible):not([aria-expanded="true"]) > .p3-tile-tip { display: block; }
 .p3-verdict:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
-/* A status dot. Never the only cue: the verdict's line, a mode's name and count, Health's sentence say it. */
+/* A status dot. Never the only cue: the verdict's line and a mode's name and count say it. */
 .p3-dot { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); border-radius: var(--p3-radius-pill); }
 .p3-dot-ok { background: var(--p3-ok-icon); }
 .p3-dot-bad { background: var(--p3-bad-icon); }
@@ -1361,7 +1361,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    takes no divider. The contrast floor row's name and its info button share a line (QA-B6). */
 .p3-rows-sub.p3-rows-sub-first { margin-top: 0; padding-top: 0; border-top: none; }
 /* #3366: under the contrast floor's row, what it checks: the line, a list of its groups each with a sample's swatch,
-   and what it does not check. The list's rhythm is Health's mode list (`.p3-health-modes`). */
+   and what it does not check. (Its rhythm was Health's mode list, `.p3-health-modes`, which #5095 S2 removed with Inspect.) */
 .p3-floor-what { display: grid; gap: var(--p3-space-150); }
 .p3-floor-groups { display: grid; gap: var(--p3-space-100); margin: 0; padding: 0; list-style: none; font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-floor-group { display: flex; align-items: center; gap: var(--p3-space-100); }
@@ -2328,7 +2328,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* The selected tab's underline is its edge; the others' is hidden, as it is outside forced colors. */
   .p3-tab { border-bottom-color: Canvas; }
   .p3-tab[aria-selected="true"] { border-bottom-color: CanvasText; }
-  /* A status dot (Activity, the Agent tile, a mode's verdict, Health) draws in the text color; its words already say
+  /* A status dot (Activity, the Agent tile, a mode's verdict) draws in the text color; its words already say
      which state it is. Activity's running dot in the drawer stays a ring. */
   .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
