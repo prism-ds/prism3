@@ -7,5 +7,5 @@ Option A's second slice (the owner, 2026-12-07). The token list leaves Inspect f
 - Where Docs sits in the plugin (built: before Export), the verdict's target view (built: All pairs › Roles), where the build stamp and the privacy note go (built: the Appearance menu's foot), and every new word (DRAFT).
 
 ### Traps for whoever re-verifies
-- The ratio badges on the previews still link nowhere; making them open Color › Contrast at their pair is filed as its own slice.
+- The ratio badges on the previews still link nowhere; making them open Color › Contrast at their pair is filed as #5154, a sub-issue of #5095.
 - `styles.css`'s `.pv-tally` rules lost their only drawer (the legacy contract table). They are left in place: `lint:live-css` lets dead rules drop out on the next accept.
