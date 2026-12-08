@@ -293,6 +293,19 @@ RFC 2119 level (`MUST` / `SHALL` / `SHOULD`) fails on every gated surface except
 only when the sentence is the check its own entry defines. §2's bans still apply to the sidecar
 unchanged. This answers §8 open question 4.
 
+### 4.2 Decided (2026-12-03, #4886): a component set's Figma description carries its guidance
+
+Column A's length rule, one line per control and about 90 characters for a `desc`, has one exception.
+A component set's Figma description opens with the def's one-line summary, which keeps that register.
+Then come a "Use when:" line and an "Avoid when:" line, carried in full from the def's `whenToUse` and
+`avoidWhen`.
+
+**Why the exception.** The description has two readers. A designer sees it in Figma's panel, where the
+summary line does column A's job. An AI agent reading the canvas has no `.ai.json` beside it, so the
+description is the only place it finds the def's usage guidance (column B). Cutting that guidance to
+one line would leave the agent without it. The summary stays first and unchanged, so the designer's
+line still reads as a column A line.
+
 ---
 
 ## 5. Tone by context (per KB 04's matrix, at the plugin surface)

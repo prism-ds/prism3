@@ -502,6 +502,13 @@
       "title": "`anatomy` nests inside `ComponentDef`",
       "doc": "docs/28-component-anatomy-schema.md",
       "section": "5.6"
+    },
+    {
+      "date": "2026-12-03",
+      "issue": 4886,
+      "title": "a component set's Figma description carries its guidance",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "4.2"
     }
   ]
 }

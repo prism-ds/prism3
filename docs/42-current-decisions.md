@@ -134,6 +134,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the file's original brand stays the default brand (Q8 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.9 | #4472 |
 | the contract version is settled by docs/30's policy when the build reaches it | 2026-11-26 | `docs/47-brands-as-modes.md` §2.10 | #4472 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
+| A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 
 ## Known gaps, named rather than silent
 
@@ -155,12 +156,15 @@ decision recorded there is correct prose forever and is not this file's subject 
 
 ## Maintaining this file
 
-Add a row and a `Decided (date, #issue): title` heading in the same PR that lands a decision. The gate
-(`packages/engine/lint-decisions-index.ts`) fails in both directions: a row here that does not resolve
-to a real heading, and a `Decided (...)` heading anywhere in `docs/` that has no row here. Run
-`npx tsx packages/engine/lint-decisions-index.ts --accept` to append a newly-found heading's row — it
-appends only, the same posture `lint-shape-index.ts` takes, so a superseding rewrite of an existing
-row still has to be made by hand.
+A decision is indexed in two places, and the PR that lands it writes both, with its `Decided (date,
+#issue): title` heading. One is the table above, which routes a reader. The other is the baseline the gate
+reads, `packages/engine/schema/decisions-index.json`. The gate (`packages/engine/lint-decisions-index.ts`)
+fails in both directions: a baseline row that does not resolve to a real heading, and a `Decided (...)`
+heading anywhere in `docs/` that has no baseline row. It also fails a baseline row with no row in the table,
+and a table row with none in the baseline. Write the baseline row with
+`npx tsx packages/engine/lint-decisions-index.ts --accept`, which cannot get the JSON's shape wrong. It
+appends to the baseline only, the same posture `lint-shape-index.ts` takes, so the table row is still
+written by hand, and so is a superseding rewrite of an existing row.
 
 ---
 
