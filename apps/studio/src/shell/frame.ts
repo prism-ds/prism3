@@ -523,7 +523,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     showAllPairs();
     pane = 'preview';
     if (page !== 'contrast') setPage('contrast'); else render();
-    const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row-head"]');
+    const row = previewBody.querySelector<HTMLElement>('[data-p3="contrast-row"]');
     row?.scrollIntoView({ block: 'nearest' });
     row?.focus({ preventScroll: true });
   }
@@ -763,10 +763,14 @@ export const mountFrame = (app: HTMLElement, opts: {
         if (!target) menuPage.scrollTop = keep;
       } finally { painting = false; }
       if (target) {
-        const row = list.querySelector<HTMLElement>('[data-p3="token-row-target"]');
-        row?.scrollIntoView({ block: 'center' });
-        row?.focus({ preventScroll: true });
         target = null;
+        // After the render that shows the page: the menu page is drawn only once the frame's layout is `page`.
+        requestAnimationFrame(() => {
+          const row = list.querySelector<HTMLElement>('[data-p3="token-row-target"]');
+          if (!row?.isConnected) return;
+          row.scrollIntoView({ block: 'center' });
+          row.focus({ preventScroll: true });
+        });
       }
     };
     cl.push(subscribe('brand', paint));
