@@ -379,11 +379,34 @@ const press = async (page: Page): Promise<string> => {
   await hooks.click(btn);
   return label;
 };
-/** How many CSS transitions are running on the stage's elements of `pattern` (on one side, or either): more than none once
- *  it plays. With `element` and `prop`, only that element's transitions of that property. */
-const runningOn = (page: Page, pattern: string, side: string | null = null, element: string | null = null, prop: string | null = null) => page.evaluate(([p, sd, elm, pr]) => [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')]
-  .filter((x) => x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd) && (elm === null || x.dataset.motionElement === elm))
-  .flatMap((x) => x.getAnimations()).filter((a) => a.constructor.name === 'CSSTransition' && a.playState === 'running' && (pr === null || (a as CSSTransition).transitionProperty === pr)).length, [pattern, side, element, prop] as const);
+/** #4816: from now on, log every CSS transition that starts playing on the page (`transitionstart`: its active phase
+ *  began, so one cancelled before it began is not logged). A read of what runs right after a press was a race on a
+ *  loaded machine: a short transition could start and finish before the read, and both sides read 0. Read with
+ *  `playedOn` instead. Each call starts a fresh log. */
+const logTransitions = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOn?: boolean };
+  w.__p3Tx = [];
+  if (w.__p3TxOn) return;
+  w.__p3TxOn = true;
+  document.addEventListener('transitionstart', (e) => { w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
+});
+/** #4816: how many CSS transitions on the stage's elements of `pattern` (on each side asked, `null` for either; with
+ *  `element` and `prop`, only that element's transitions of that property) have started playing since the last
+ *  `logTransitions`. Waits, bounded (5 s), for every side asked to have one, then reads. */
+const playedOn = async (page: Page, pattern: string, sides: (string | null)[], element: string | null = null, prop: string | null = null): Promise<number[]> => {
+  const count = ([p, sds, elm, pr]: readonly [string, (string | null)[], string | null, string | null]) => {
+    const log = (window as unknown as { __p3Tx?: { t: EventTarget | null; prop: string }[] }).__p3Tx ?? [];
+    return sds.map((sd) => log.filter((r) => {
+      const x = r.t as HTMLElement | null;
+      return !!x?.dataset && x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd)
+        && (elm === null || x.dataset.motionElement === elm) && (pr === null || r.prop === pr);
+    }).length);
+  };
+  const args = [pattern, sides, element, prop] as const;
+  // The same count, as a predicate: a page function cannot close over `count`, so it travels as its source.
+  await page.waitForFunction(`(${count.toString()})(${JSON.stringify(args)}).every((n) => n > 0)`, null, { timeout: 5000 }).catch(() => {});
+  return page.evaluate(count, args);
+};
 /** The Loops row (#4693): each loop's role, the curve its component names, typed here (docs/34). */
 const LOOP_CURVES: Record<string, string> = { spin: 'linear', sweep: 'calm' };
 /** Each loop element on the stage: its role and kind, its computed animation, and how many animations run on it. */
@@ -576,9 +599,11 @@ try {
           pressed.add(label);
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, `after ${label}`);
           // Once per mode, on its first pattern: a Motion edit plays the stage by itself (D9 A); then Replay.
+          if (pi === 0) await logTransitions(page);
           if (pi === 0 && await motionEdit(page)) {
             edits++;
-            ok(await runningOn(page, pattern) > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (its transitions are running)`);
+            const [played] = await playedOn(page, pattern, [null]);
+            ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
             await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
             const again = await press(page);
@@ -630,8 +655,8 @@ try {
           const label = await press(page);
           await checkReduced(page, `${b.label} ${mode}`, pattern, tracks, rw, `after ${label}`);
           // A fade really fades: the element's opacity is moving once Play is pressed.
-          for (const t of tracks.filter((x) => x.reduced === 'fade')) await press(page).then(async (l) =>
-            ok(await runningOn(page, pattern, 'brand', t.element, 'opacity') > 0, `${at} reduced: track '${t.element}.${t.property}' fades: its element's opacity moves after ${l}`));
+          for (const t of tracks.filter((x) => x.reduced === 'fade')) await logTransitions(page).then(() => press(page)).then(async (l) =>
+            ok((await playedOn(page, pattern, ['brand'], t.element, 'opacity'))[0] > 0, `${at} reduced: track '${t.element}.${t.property}' fades: its element's opacity moves after ${l}`));
           reducedSeen++;
         }
         ok(reducedSeen === patternNames.length && kinds.has('keep') && kinds.has('off'), `#4571 ${b.label} ${mode}: every pattern played reduced (${reducedSeen} of ${patternNames.length}; kinds ${[...kinds].join(', ')})`);
@@ -691,10 +716,11 @@ try {
             const pre = `${b.label} ${mode}: ${tag}`;
             await check(page, `${pre}: brand side`, pattern, bt, bw, 'at rest', 'brand');
             await check(page, `${pre}: default side`, pattern, dt, dw, 'at rest', 'default');
+            await logTransitions(page);
             const label = await press(page);
             if (pi === 0 || !reduced) {
-              const [rb, rd] = [await runningOn(page, pattern, 'brand'), await runningOn(page, pattern, 'default')];
-              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions running)`);
+              const [rb, rd] = await playedOn(page, pattern, ['brand', 'default']);
+              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions played)`);
             }
             await check(page, `${pre}: brand side`, pattern, bt, bw, `after ${label}`, 'brand');
             await check(page, `${pre}: default side`, pattern, dt, dw, `after ${label}`, 'default');

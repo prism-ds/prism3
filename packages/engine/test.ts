@@ -47641,26 +47641,37 @@ const MIN_ASSERTIONS = 1800;
 // `lint-voice.ts --files` printed one `console.log` per line and then `process.exit(0)`. Node queues a write the kernel
 // buffer cannot take, and `process.exit` drops the queue, so a reader that fell behind lost the tail, while the child
 // still exited 0. `lint-schema-classification.ts` then read "listed 0 schema file(s)" five times in a day in CI. Here
-// the reader falls behind on purpose: the child writes into a pipe (64 KiB) whose reader sleeps for a second first, and
-// 4,000 lines (~150 KiB) overfill it. The old way of printing must lose lines here (else this harness reproduces
-// nothing), `printListing` must not, and `readListing` must name each loss rather than hand back what arrived.
+// the reader falls behind on purpose: the child writes 4,000 lines (~150 KiB) into a pipe (64 KiB), and the reader
+// reads nothing until the child has issued every write and written a marker file saying so (#4069: a reader that
+// slept a fixed second first was not late on a loaded machine, where `npx tsx` alone can take longer than that to
+// start, so every line arrived and the premise arm failed a correct tree). The old way of printing must lose lines
+// here (else this harness reproduces nothing), `printListing` must not, and `readListing` must name each loss rather
+// than hand back what arrived.
 {
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-files-listing-'));
   const helper = JSON.stringify(resolve(HERE, 'files-listing.ts'));
   const N = 4000;
   const lines = `Array.from({ length: ${N} }, (_, i) => 'packages/engine/schema/listing-probe-' + String(i).padStart(5, '0') + '.json')`;
+  // #4069: each child writes this marker once its writes are issued, and the reader waits for it. After the marker,
+  // `old` runs only synchronous code to its exit, so nothing the pipe could not take is ever flushed, however fast the
+  // reader then reads; `fixed` has handed its one write to the stream and is waiting for it to drain.
+  const fsImport = `import { writeFileSync as markIssued } from 'node:fs';\n`;
+  const mark = `markIssued(process.env.LISTING_MARK, '')`;
   const children: Record<string, string> = {
     // The shape both gates had before #3843.
-    old: `const lines = ${lines};\nfor (const l of lines) console.log(l);\nprocess.exit(0);\n`,
+    old: `${fsImport}const lines = ${lines};\nfor (const l of lines) console.log(l);\n${mark};\nprocess.exit(0);\n`,
     // The same, but still claiming its count on stderr: a regressed child the reader must catch by the count alone.
-    oldCounted: `const lines = ${lines};\nfor (const l of lines) console.log(l);\nconsole.error('--files: ' + lines.length + ' line(s) listed, complete');\nprocess.exit(0);\n`,
-    fixed: `import { printListing } from ${helper};\nawait printListing(${lines});\n`,
+    oldCounted: `${fsImport}const lines = ${lines};\nfor (const l of lines) console.log(l);\nconsole.error('--files: ' + lines.length + ' line(s) listed, complete');\n${mark};\nprocess.exit(0);\n`,
+    fixed: `${fsImport}import { printListing } from ${helper};\nconst done = printListing(${lines});\n${mark};\nawait done;\n`,
   };
   const late = (name: string) => {
     const file = join(dir, `${name}.mts`); // .mts: the temp dir has no package.json saying ESM, and `fixed` awaits at the top level
     writeFileSync(file, children[name]);
-    // pipefail: the pipeline's status is the child's, as a direct spawn's would be.
-    return spawnSync('bash', ['-c', 'set -o pipefail; npx tsx "$1" | { sleep 1; cat; }', '_', file], { cwd: HERE, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    const marker = join(dir, `${name}.issued`);
+    // pipefail: the pipeline's status is the child's, as a direct spawn's would be. The wait for the marker is bounded
+    // (120 s) so a child that dies before writing it fails the arms below by name rather than hanging the suite.
+    return spawnSync('bash', ['-c', 'set -o pipefail; npx tsx "$1" | { i=0; while [ ! -e "$2" ] && [ $i -lt 2400 ]; do sleep 0.05; i=$((i+1)); done; cat; }', '_', file, marker],
+      { cwd: HERE, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, LISTING_MARK: marker } });
   };
   try {
     const old = late('old');
