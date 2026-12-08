@@ -15,6 +15,12 @@ The first build step of #5095, on the owner's decisions of 2026-12-07 (option A;
 - **Where a pair is set** is read from the role's family: interactive and link roles on Interactive, disabled roles and the floor on Contrast, everything else on Surfaces & fills. Accepted as built.
 - **The mode chips** repeat the header's mode control (P1). Accepted as built.
 
+### Changes after review
+
+- **A focused By ground tile gets a halo.** Without it the focus ring failed 3:1 on dark and brand-fill grounds (2.48:1, and 1:1 on the band whose ground is the ring's own blue). With it, a focused tile gets a solid band in the card's color, about 6px wide, with the usual 2px ring inside it. It shows only on keyboard focus, on these tiles only. It is held for the owner's approval.
+- **Section 27's ring reader now measures against a halo when one backs the ring.** It does so only when the halo is opaque, unblurred and reaches past the ring's outer edge. Every other ring is still measured against the ground behind the control. A halo 1px short or half-transparent is refused, and the ring fails against its real ground.
+- **The By ground bands are now `role="group"`, not `<section>`** (D5 Q197: one `main` and no named region on a page). Each keeps its name from its heading.
+
 ### Data and independence
 
 No engine change: `state/contrast-pairs.ts` reads `resolveAllModes` (the same cached resolve the verdict reads, one per edit), `tierChecks`, `warnings` and `resolvePreview().contracts`, and uses the verdict's own test (`ratio + 1e-9 < min`). `test-contrast-pairs.ts` holds the tally to `verdictOf` and one pair worked by hand (`foreground.brand` #1e1eff on neutral.050 #e9e9e9, 6.44:1, its WCAG ratio computed in the test). `test:chrome` section 5095 holds the drawn tiles and cells to the verdict line on the bar, after seeding a hand-picked step below its floor, the order by margin as read from the drawn ratios, the hand-worked ratio on the floor band, keyboard use, each tile's disclosure state, the near band's 0.25 by the drawn ratios, table semantics, no page scroll at 380, and that no control in the views writes the brand.

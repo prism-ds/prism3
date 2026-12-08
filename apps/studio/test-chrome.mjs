@@ -14333,6 +14333,11 @@ for (const host of ['web', 'figma']) {
 // from the emission. The floors are literals, set under the counts measured when this landed (printed per run), so a
 // sweep that reached less fails naming its count; the named controls must each be reached and measured.
 //
+// The one exception to "what is outside it" (#5120): a ring backed by a halo is measured against the halo, since the
+// halo is what is drawn outside it. `FOCUS_RING_READ` takes the halo only when the computed `box-shadow` is a single
+// solid shadow with no offset, no blur, not inset, opaque, and spread past the ring's outer edge (offset + width).
+// Any other shadow falls back to the ground behind the control. Today only the By ground tile has one (`.cv-tile`).
+//
 // Mutations, each failing by name (#2144):
 //   · Continue's ring back on the text color (`.p3-next:focus-visible { outline-color: var(--p3-text) }` in chrome.css)
 //     → `#2144 … every focused chrome control draws its ring in color.border.focus … palettes-continue: color #0d0d0e …`.
@@ -14342,6 +14347,12 @@ for (const host of ['web', 'figma']) {
 //   · B2 (#2487): the legacy controls' ring dropped from styles.css (`:is(.seg-b, …, .select):focus-visible`) → `#2144 web
 //     light 1280: every focused chrome control draws its ring … — 10 miss: brand style-guide-ground: color #101010, …,
 //     1px wide, … | depth motion-play: … | depth motion-slowmo: … | inspect token list …`, each host and theme.
+//   · M1 (#5120 review): the By ground tile's halo 1px short of the ring's outer edge (spread offset + width − 1px)
+//     → `#2144 {web,figma} {light,dark} 1280: every focused chrome control draws its ring in color.border.focus (…), …
+//     at 3:1 — 11 miss: color-contrast contrast-tile: 2.48:1 against what is outside it, want 3:1 | … 1:1 …`.
+//   · M2 (#5120 review): the halo half-transparent (`color-mix(in srgb, var(--panel) 50%, transparent)`) at full
+//     spread → the same `#2144 … every focused chrome control draws its ring …` failure, the same 11 misses per host
+//     and theme.
 if (runs('27')) {
 console.log(`\n#2144 — every chrome focus ring on ${FOCUS_RING_TOKEN} (light ${FOCUS_HEX.light}, dark ${FOCUS_HEX.dark})\n${'='.repeat(78)}`);
 /** The least number of chrome rings the whole sweep must read, per host (both themes). */
