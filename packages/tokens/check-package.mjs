@@ -65,6 +65,16 @@
  *   - is the LAST rule in `prism3.css`, at a specificity no other rule beats, so it wins wherever a block restates
  *     the durations (the cascade rule: equal specificity, later wins);
  *   - ships alone at `@prism3/tokens/prism3/reduced-motion.css`, holding that one rule.
+ *
+ * [SECOND BRAND] (#5117, owner decision A on #4180): the same stock build makes the full token CSS for any brand
+ * (`sd.ship.mjs --brand <id> --in <dir> --out <dir>`, which `cli.ts --css` and `export_theme` `include: ["css"]` run).
+ * So it is run here for `harbor`, a committed example brand that is not the house brand, from the engine's committed
+ * `out/`, and its joined file is held to the same [NAMES], [PREFIX], [VALUE], [FALLBACK] and [MODE] arms in every
+ * block, and to the [REDUCED] rule. Its oracle is written down here, as the house brand's is (`SECOND_BRAND`): the
+ * prefix its root gives (`--hds-`), its promised blocks (its modes are the three it declares, no Brand B), and its own
+ * tree for the values. The names are the same contract, because the guaranteed surface is brand-neutral. So a build
+ * that drops a mode, renames the root or loses a contract name fails here by name, for a brand nobody ships as a
+ * package.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
@@ -101,6 +111,22 @@ const REDUCED_FILE = '@prism3/tokens/prism3/reduced-motion.css';
 const REDUCED_KEPT = new Set(['spin', 'sweep']);
 /** The decided prefix (Q98 A): stock Style Dictionary's root-prefixed names. */
 const PREFIX = '--pds3-';
+/**
+ * The second brand (#5117), written down here, not read off the build: the id, the prefix its DTCG root gives under
+ * stock Style Dictionary (`hds`, from `examples/harbor.design.md`), its tree for [VALUE], and the selectors its CSS
+ * promises, each with its mode. Harbor declares dark, hc-dark and hc-light, and no Brand B.
+ */
+const SECOND_BRAND = {
+  id: 'harbor',
+  prefix: '--hds-',
+  root: 'hds',
+  tree: resolve(REPO, 'packages/engine/out/harbor.tokens.json'),
+  blocks: [
+    [':root', 'base'], ['[data-theme="light"]', 'base'],
+    ['[data-theme="dark"]', 'dark'], ['[data-theme="hc-dark"]', 'hc-dark'], ['[data-theme="hc-light"]', 'hc-light'],
+    ['@media (prefers-color-scheme: dark) :root:not([data-theme])', 'dark'],
+  ],
+};
 /**
  * The selectors the package promises, by name, each with the mode whose values it must hold: the light
  * defaults on `:root` AND on `[data-theme="light"]` (#4135 — without the second, a light section inside a
@@ -299,6 +325,8 @@ try {
 
   const tree = JSON.parse(readFileSync(TREE, 'utf8'));
   ok(Boolean(tree.pds3), 'the [VALUE] oracle, out/prism3.tokens.json, has the pds3 root');
+  /** The house brand's oracle, as `checkBlock` reads it; the second brand passes its own (#5117). */
+  const house = { prefix: PREFIX, expected, tree: tree.pds3 };
   const blocks = readBlocks(readFileSync(main, 'utf8'));
   console.log(`  blocks: ${[...blocks.keys()].join(' · ')}\n`);
   // The reduced-motion rule (#4146) is checked on its own below; every other selector is a promised theme block.
@@ -311,7 +339,8 @@ try {
    * contract and the engine's tree directly, never against another file of the build (#3877): a per-mode
    * file compared to the joined file would only prove the build agrees with itself.
    */
-  const checkBlock = (where, sel, mode, vars, root) => {
+  const checkBlock = (where, sel, mode, vars, root, brand = house) => {
+    const { prefix: PREFIX, expected, tree: brandTree } = brand;
     const missing = expected.filter((n) => !(n in vars));
     ok(missing.length === 0,
       `[NAMES] \`${sel}\`${where} defines every guaranteed name under \`${PREFIX}\` (${expected.length - missing.length}/${expected.length})${missing.length ? ` — missing e.g. ${missing.slice(0, 5).join(', ')}` : ''}`);
@@ -325,7 +354,7 @@ try {
       if (!shipped(type)) continue;
       const name = PREFIX + key.replaceAll('.', '-');
       if (!(name in vars)) continue;
-      const leaf = key.split('.').reduce((n, k) => n?.[k], tree.pds3);
+      const leaf = key.split('.').reduce((n, k) => n?.[k], brandTree);
       const own = mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf?.$value : leaf?.$value;
       const stack = leaf?.$extensions?.prism3?.fallbackStack;
       const base = type === 'fontFamily' && typeof own === 'string' && Array.isArray(stack) ? [own, ...stack] : own;
@@ -378,15 +407,19 @@ try {
 
   // ---- [REDUCED] the reduced-motion rule (#4146) ----
   // The expected declarations, from the contract alone: each name → the twin it must point at.
-  const want = new Map();
-  for (const key of Object.keys(contract)) {
-    const role = /^motion\.duration\.([\w-]+)$/.exec(key)?.[1];
-    if (role && !REDUCED_KEPT.has(role)) want.set(PREFIX + key.replaceAll('.', '-'), `${PREFIX}motion-duration-reduced-${role}`);
-    if (/^motion\.preset\..+\.duration$/.test(key) && `${key}-reduced` in contract) want.set(PREFIX + key.replaceAll('.', '-'), `${PREFIX}${key.replaceAll('.', '-')}-reduced`);
-  }
+  const reducedWant = (prefix) => {
+    const m = new Map();
+    for (const key of Object.keys(contract)) {
+      const role = /^motion\.duration\.([\w-]+)$/.exec(key)?.[1];
+      if (role && !REDUCED_KEPT.has(role)) m.set(prefix + key.replaceAll('.', '-'), `${prefix}motion-duration-reduced-${role}`);
+      if (/^motion\.preset\..+\.duration$/.test(key) && `${key}-reduced` in contract) m.set(prefix + key.replaceAll('.', '-'), `${prefix}${key.replaceAll('.', '-')}-reduced`);
+    }
+    return m;
+  };
+  const want = reducedWant(PREFIX);
   ok(want.size > REDUCED_KEPT.size, `[REDUCED] the contract names the duration roles and preset durations the block re-points (${want.size}) — the arm is not vacuous`);
   /** The [REDUCED] arms over one CSS file's blocks, read from `where`. */
-  const checkReduced = (where, own) => {
+  const checkReduced = (where, own, want = reducedWant(PREFIX)) => {
     const reducedVars = REDUCED_SELECTORS.map((sel) => own.get(`${REDUCED_QUERY} ${sel}`));
     ok(reducedVars.every(Boolean),
       `[REDUCED] ${where} holds \`${REDUCED_QUERY}\` on \`${REDUCED_SELECTORS.join(', ')}\`${reducedVars.every(Boolean) ? '' : ` — missing: ${REDUCED_SELECTORS.filter((_, i) => !reducedVars[i]).join(', ') || 'all'}`}`);
@@ -423,6 +456,37 @@ try {
   ok(Boolean(reducedFile) && ownReduced.rules === 1 && ownReduced.size === REDUCED_SELECTORS.length,
     `[OWN FILE] \`${REDUCED_FILE}\` resolves and holds exactly one rule, the reduced-motion rule${reducedFile ? ` (got ${[...ownReduced.keys()].join(' · ') || 'none'})` : ''}`);
   if (reducedFile) checkReduced('reduced-motion.css', ownReduced);
+
+  // ---- [SECOND BRAND] the same stock build for a brand that is not the house brand (#5117) ----
+  console.log(`\n  second brand: ${SECOND_BRAND.id}, built by \`sd.ship.mjs --brand ${SECOND_BRAND.id}\` from the engine's committed out/\n`);
+  const secondOut = join(tmp, 'second-brand');
+  execFileSync(process.execPath, [resolve(here, 'sd.ship.mjs'), '--brand', SECOND_BRAND.id, '--in', resolve(REPO, 'packages/engine/out'), '--out', secondOut], { stdio: 'pipe' });
+  const secondTree = JSON.parse(readFileSync(SECOND_BRAND.tree, 'utf8'))[SECOND_BRAND.root];
+  ok(Boolean(secondTree), `[SECOND BRAND] the [VALUE] oracle, out/${SECOND_BRAND.id}.tokens.json, has the ${SECOND_BRAND.root} root`);
+  const second = {
+    prefix: SECOND_BRAND.prefix,
+    expected: Object.entries(contract).filter(([, t]) => shipped(t)).map(([k]) => SECOND_BRAND.prefix + k.replaceAll('.', '-')),
+    tree: secondTree,
+  };
+  const secondFile = join(secondOut, `${SECOND_BRAND.id}.css`);
+  let secondCss = '';
+  try { secondCss = readFileSync(secondFile, 'utf8'); } catch { /* reported below */ }
+  ok(secondCss.length > 0, `[SECOND BRAND] the build writes ${SECOND_BRAND.id}.css`);
+  const secondBlocks = readBlocks(secondCss);
+  console.log(`  blocks: ${[...secondBlocks.keys()].join(' · ')}\n`);
+  const secondThemed = [...secondBlocks.keys()].filter((k) => !isReduced(k));
+  const secondRules = new Set(SECOND_BRAND.blocks.map(ruleOf)).size;
+  ok(secondThemed.length === SECOND_BRAND.blocks.length && secondBlocks.rules === secondRules + 1,
+    `[SECOND BRAND] ${SECOND_BRAND.id}.css holds exactly the ${SECOND_BRAND.blocks.length} promised selectors in ${secondRules} rules, plus the reduced-motion rule (got ${secondThemed.length} in ${secondBlocks.rules - 1} plus 1)`);
+  const secondRoot = secondBlocks.get(':root') ?? {};
+  for (const [sel, mode] of SECOND_BRAND.blocks) {
+    const vars = secondBlocks.get(sel);
+    ok(Boolean(vars), `[SECOND BRAND] [BLOCK] \`${sel}\` is in ${SECOND_BRAND.id}.css`);
+    if (vars) checkBlock(` in ${SECOND_BRAND.id}.css`, sel, mode, vars, secondRoot, second);
+  }
+  checkReduced(`${SECOND_BRAND.id}.css`, secondBlocks, reducedWant(SECOND_BRAND.prefix));
+  const secondLast = ruleOrder(secondCss).at(-1);
+  ok(secondLast?.query === REDUCED_QUERY, `[SECOND BRAND] [REDUCED] the reduced-motion rule is the LAST rule in ${SECOND_BRAND.id}.css`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
   rmSync(tmpLink, { force: true });
