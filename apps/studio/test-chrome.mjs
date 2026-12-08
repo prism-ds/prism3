@@ -1566,7 +1566,7 @@ const PROBE = (opt) => {
   const L = (c) => (c ? lum(c) : NaN);
   return {
     place, layout: frame?.dataset.layout, w: frame?.dataset.w, theme: document.documentElement.dataset.theme,
-    inspectShown: [...document.querySelectorAll('[data-p3="inspect-body"]')].some(shown), panesShown: [...document.querySelectorAll('[data-p3="levers-pane"], [data-p3="preview-body"]')].some(shown),
+    inspectShown: [...document.querySelectorAll('.p3-inspect-body')].some(shown), panesShown: [...document.querySelectorAll('[data-p3="levers-pane"], [data-p3="preview-body"]')].some(shown),
     leversShown: [...document.querySelectorAll('[data-p3="levers-pane"]')].some(shown), previewShown: [...document.querySelectorAll('[data-p3="preview-body"]')].some(shown),
     text, fields, controls, unclassified, edges, glyphs, shadows, drawerShadow, inline, unparsed, boxes, switches,
     offs: offs.map(({ node, ...o }) => o),
@@ -2399,7 +2399,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
  *  Inspect's. Keyed on hooks, never on a name: the old selector matched an `aria-label` ending " pages", so a switch
  *  that lost its name went unseen, the very regression M4 makes. Brand content (`[data-content]`) is not chrome. */
 const LOCAL_SWITCHES = () => [...document.querySelectorAll('.p3-switchseg, [role="tablist"]')].filter((n) => n.matches('.p3-switchseg')
-  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-p3="inspect"], [data-content]')).length;
+  || !n.closest('[data-p3="tab-row"], [data-p3="color-sub-row"], [data-content]')).length;
 
 // =============================================================================================
 // 2. Every place: the legacy map, the layout, and the chrome on each (1280, light and dark)
@@ -3134,7 +3134,7 @@ for (const theme of ['light', 'dark']) {
   const focusMode = await page.evaluate(() => document.activeElement?.dataset.mode);
   ok(c.radios.find((r) => r.mode === 'hc-dark')?.checked === 'true' && focusMode === 'hc-dark', `${where}: ArrowRight on HC light checks and focuses HC dark (checked ${c.radios.filter((r) => r.checked === 'true').map((r) => r.mode)}, focus ${focusMode})`);
   // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
-  const noInspect = await page.evaluate(() => !document.querySelector('[data-p3="preview-head"] [data-p3="inspect-open"], [data-p3="preview-head"] .p3-popwrap'));
+  const noInspect = await page.evaluate(() => !document.querySelector('#p3-inspect-menu, .p3-inspect, [data-p3="preview-head"] .p3-popwrap'));
   ok(noInspect, `#5095 S2 ${where}: the preview header draws no Inspect button or menu`);
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
@@ -23989,10 +23989,9 @@ console.log(`\n#3149 — Components' preview header: no Inspect, no empty row; E
 const headNow = (page) => page.evaluate(() => {
   const head = document.querySelector('[data-p3="preview-head"]');
   const nav = document.querySelector('[data-p3="tab-row"]');
-  const inspect = document.querySelector('[data-p3="inspect-open"]');
   const r = head?.getBoundingClientRect();
   return { headShown: !!head?.checkVisibility(), headH: Math.round(r?.height ?? 0), headBottom: Math.round(r?.bottom ?? -1),
-    navBottom: Math.round(nav?.getBoundingClientRect().bottom ?? -2), inspect: !!inspect?.checkVisibility(),
+    navBottom: Math.round(nav?.getBoundingClientRect().bottom ?? -2),
     body: !!document.querySelector('[data-p3="preview-body"]')?.checkVisibility(),
     // #4192: where the preview body and the levers header start, so the body taking the header's row is measured.
     bodyTop: Math.round(document.querySelector('[data-p3="preview-body"]')?.getBoundingClientRect().top ?? -1),
@@ -24004,12 +24003,13 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w, h: narrow ? 760 : 900 });
   let step = 'a Theme page';
   try {
-    // The oracle: a Theme page (Brand) keeps Inspect in its preview header. At 380 that header is on the Preview pane.
+    // The oracle: a Theme page (Brand) draws its preview header. At 380 that header is on the Preview pane. (Q3149.2 A's
+    // Inspect on Theme pages and not on Components retired with Inspect, #5095 S2; section 8 holds its absence.)
     await goPlace(page, 'brand');
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const theme = await headNow(page);
-    ok(theme.headShown && theme.inspect, `${where}: Q3149.2 A: a Theme page (Brand) keeps Inspect in its preview header (${JSON.stringify(theme)})`);
+    ok(theme.headShown, `${where}: a Theme page (Brand) draws its preview header (${JSON.stringify(theme)})`);
     // #4192 F2's oracle, read on this Theme page: the levers ground and the preview's page ground as drawn.
     const grounds = await page.evaluate(() => ({ levers: getComputedStyle(document.querySelector('[data-p3="levers-pane"]')).backgroundColor,
       preview: getComputedStyle(document.querySelector('[data-p3="preview-body"]')).backgroundColor }));
@@ -24020,8 +24020,6 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const comp = await headNow(page);
-    hooks.absent(ok, { seen: theme.inspect && comp.body, state: 'a Theme page\'s Inspect, shown, and Components\' preview' }, !comp.inspect,
-      `${where}: Q3149.2 A: Components shows no Inspect (${JSON.stringify(comp)})`);
     if (!narrow) {
       // #4192 F1 (owner decision 2026-11-19, A) reverses Q3149.1's wide row: the header that holds nothing is gone, and
       // the preview body starts where the levers header does, so the family's own title is the pane's first line.
@@ -24211,8 +24209,11 @@ if (runs('3298')) {
           note: r('[data-p3="theme-menu"] [data-p3="privacy-note"]'), stamp: r('[data-p3="theme-menu"] [data-p3="build-stamp"]') };
       });
       const inside = (a, b) => !!a && !!b && a.l >= b.l - 0.5 && a.r <= b.r + 0.5 && a.t >= b.t - 0.5 && a.b <= b.b + 0.5;
-      ok(!!m.menu && m.menu.l >= 60 && m.menu.r <= m.iw - 12 + 0.5 && m.menu.t >= 0 && m.menu.b <= m.ih,
-        `${where}: the open Appearance menu stays inside the window, right of the 60px rail and 12px clear of the right edge (${JSON.stringify(m.menu)}, window ${m.iw}×${m.ih}, scrollWidth ${m.sw})`);
+      // At 380 the menu is held right of the 60px rail and 12px clear of the window's edge; at 1280 it opens beside its
+      // tile, as every rail menu does, overlapping the rail's own edge, and only the window bounds it.
+      const narrowBound = w > 560 || (m.menu && m.menu.l >= 60 && m.menu.r <= m.iw - 12 + 0.5);
+      ok(!!m.menu && m.menu.l >= 0 && m.menu.r <= m.iw && m.menu.t >= 0 && m.menu.b <= m.ih && narrowBound,
+        `${where}: the open Appearance menu stays inside the window${w <= 560 ? ', right of the 60px rail and 12px clear of the right edge' : ''} (${JSON.stringify(m.menu)}, window ${m.iw}×${m.ih}, scrollWidth ${m.sw})`);
       ok(inside(m.note, m.menu) && inside(m.stamp, m.menu), `${where}: the privacy note and the build stamp sit inside the menu (note ${JSON.stringify(m.note)}, stamp ${JSON.stringify(m.stamp)}, menu ${JSON.stringify(m.menu)})`);
       ok(m.sw <= m.iw, `${where}: the open menu adds no horizontal scroll (scrollWidth ${m.sw}, window ${m.iw})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
