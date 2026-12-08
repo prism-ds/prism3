@@ -1708,7 +1708,12 @@ const FOCUS_RING_READ = ([all, skipIn, pinned]) => {
   const hex = c ? `#${[c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}${c.a < 1 ? Math.round(c.a * 255).toString(16).padStart(2, '0') : ''}` : null;
   // A ring drawn inside the control's box (a negative outline offset: the two scrolling panes, S2) is seen
   // against the control's own ground; every other ring against what is outside it.
-  const g = groundOf(width && kind === 'outline' && offset < 0 ? el : el.parentElement);
+  let g = groundOf(width && kind === 'outline' && offset < 0 ? el : el.parentElement);
+  // A ring outside the control backed by a halo (one opaque box-shadow, no blur, spread past the ring: #5120, a By ground
+  // tile on its brand ground) is seen against the halo, which is what is drawn outside it.
+  const halo = width && kind === 'outline' && offset >= 0 ? /^rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+([\d.]+)px$/.exec(cs.boxShadow) : null;
+  const hc = halo ? parse(`rgba(${halo[1]})`) : null;
+  if (hc && hc.a >= 0.999 && parseFloat(halo[2]) > offset + width) g = { ...hc, a: 1 };
   const box = el.getBoundingClientRect();
   return { hook: el.getAttribute('data-p3') ?? `${el.tagName.toLowerCase()}.${el.className}`, inFrame: !!el.closest('[data-p3="frame"]'),
     pinnedLight: !!el.closest(pinned.join(', ')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
@@ -7780,6 +7785,7 @@ if (runs('19')) {
     }
     const tabs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="color-sub-row"] [role="tab"]')].map((t) => t.textContent));
     ok(JSON.stringify(tabs) === JSON.stringify(['Palettes', 'Surfaces & fills', 'Interactive', 'Contrast']), `#4804: Color's sub-row is Palettes, Surfaces & fills, Interactive, Contrast (read ${JSON.stringify(tabs)})`);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground
     const con = await page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
       const prev = (t) => [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec')].find((s) => s.querySelector('.psec-t')?.textContent === t)?.querySelector('.psec-d')?.textContent ?? null;
@@ -8359,6 +8365,7 @@ if (runs('19')) {
   const PANE = '[data-p3="levers-pane"]';
   try {
     await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground; Q23's pairs are Sections'
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const where = (t) => page.evaluate((title) => {
       const body = document.querySelector('[data-p3="preview-body"]');
@@ -8395,6 +8402,15 @@ if (runs('19')) {
       ok(s.found && s.inView && s.place === 'color-contrast', `#4804: editing ${what} on Contrast brings the preview's ${want} section into view, on the same page (${JSON.stringify(s)})`);
       await page.keyboard.press('Escape');
     }
+    // #5120: in By ground the reveal degrades: an edit repaints the view in place and moves nothing, never a view
+    // (follow-edit's rule). Mutation: the reveal switching to Sections → this arm.
+    await hooks.click(page.locator('[data-p3="contrast-view-grounds"]'));
+    await hooks.need(page, '[data-p3="contrast-grounds"]');
+    const g0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="preview-body"]'); b.scrollTop = 120; return b.scrollTop; });
+    await acts['Strict interactive contrast']();
+    await page.waitForTimeout(120);
+    const g1 = await page.evaluate(() => ({ view: document.querySelector('[data-p3="contrast-view-body"]')?.dataset.view, top: document.querySelector('[data-p3="preview-body"]')?.scrollTop, grounds: !!document.querySelector('[data-p3="contrast-grounds"]') }));
+    ok(g1.view === 'grounds' && g1.grounds && g1.top === g0, `#5095: editing on Contrast while By ground shows repaints it in place: no view change, no scroll (${JSON.stringify({ ...g1, was: g0 })})`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const [from, hk, label, to] of CONTRAST_CONTINUES) {
       await goPlace(page, from);
@@ -14317,6 +14333,11 @@ for (const host of ['web', 'figma']) {
 // from the emission. The floors are literals, set under the counts measured when this landed (printed per run), so a
 // sweep that reached less fails naming its count; the named controls must each be reached and measured.
 //
+// The one exception to "what is outside it" (#5120): a ring backed by a halo is measured against the halo, since the
+// halo is what is drawn outside it. `FOCUS_RING_READ` takes the halo only when the computed `box-shadow` is a single
+// solid shadow with no offset, no blur, not inset, opaque, and spread past the ring's outer edge (offset + width).
+// Any other shadow falls back to the ground behind the control. Today only the By ground tile has one (`.cv-tile`).
+//
 // Mutations, each failing by name (#2144):
 //   · Continue's ring back on the text color (`.p3-next:focus-visible { outline-color: var(--p3-text) }` in chrome.css)
 //     → `#2144 … every focused chrome control draws its ring in color.border.focus … palettes-continue: color #0d0d0e …`.
@@ -14326,6 +14347,12 @@ for (const host of ['web', 'figma']) {
 //   · B2 (#2487): the legacy controls' ring dropped from styles.css (`:is(.seg-b, …, .select):focus-visible`) → `#2144 web
 //     light 1280: every focused chrome control draws its ring … — 10 miss: brand style-guide-ground: color #101010, …,
 //     1px wide, … | depth motion-play: … | depth motion-slowmo: … | inspect token list …`, each host and theme.
+//   · M1 (#5120 review): the By ground tile's halo 1px short of the ring's outer edge (spread offset + width − 1px)
+//     → `#2144 {web,figma} {light,dark} 1280: every focused chrome control draws its ring in color.border.focus (…), …
+//     at 3:1 — 11 miss: color-contrast contrast-tile: 2.48:1 against what is outside it, want 3:1 | … 1:1 …`.
+//   · M2 (#5120 review): the halo half-transparent (`color-mix(in srgb, var(--panel) 50%, transparent)`) at full
+//     spread → the same `#2144 … every focused chrome control draws its ring …` failure, the same 11 misses per host
+//     and theme.
 if (runs('27')) {
 console.log(`\n#2144 — every chrome focus ring on ${FOCUS_RING_TOKEN} (light ${FOCUS_HEX.light}, dark ${FOCUS_HEX.dark})\n${'='.repeat(78)}`);
 /** The least number of chrome rings the whole sweep must read, per host (both themes). */
@@ -27831,6 +27858,225 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S2
+if (runs('5095')) {
+console.log(`\n#5095 S1 — Color › Contrast's contrast views: by ground and every pair, held to the verdict\n${'='.repeat(78)}`);
+// The owner's decisions of 2026-12-07 (on #5095): option A, the preview gains a view switch; rows link only, never edit;
+// and on #5120 the same day: the words approved as written, By ground the view the page opens on, near floor within
+// 0.25 of the floor. What is typed here, not read from the code: the three views' order, the view chosen on opening,
+// the near band's 0.25, the one pair worked by
+// hand (foreground.brand #1e1eff on the floor neutral.050 #e9e9e9 in Light, the default theme, its WCAG ratio computed
+// below by this section's own formula), and the seeded miss (text secondary at neutral 300 in Light, which the engine
+// moves icon secondary with: two roles below floor). The counts are held to the verdict ON THE BAR, the line it draws.
+// MUTATIONS (each committed `wip:` first): the Roles rows sorted highest margin first → `#5095 … the Roles rows run
+// lowest margin first`; the tiles counted from the component pairs → `#5095 … below floor is the bar's count` and
+// `… the tiles add up to the bar's total`; a row's button writing the brand (an override reset) → `#5095 … no control
+// in the views writes the brand`; (#5120) the tile without `aria-expanded` → `#5095 … a By ground tile is a disclosure`;
+// the page opening on Sections → `#5095 … the preview's view switch …, By ground chosen`; the near band back at 0.5 →
+// `#5095 … near floor is within 0.25 of the floor`.
+const CV_NEAR = 0.25;
+const CV_VIEWS = [['sections', 'Sections'], ['grounds', 'By ground'], ['pairs', 'All pairs']];
+const lumOf = (hex) => {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+};
+const HAND = (() => { const [a, b] = [lumOf('#1e1eff'), lumOf('#e9e9e9')].sort((x, y) => y - x); return Math.floor(((a + 0.05) / (b + 0.05)) * 100) / 100; })();
+const cvBar = (page) => page.evaluate(() => {
+  const line = document.querySelector('[data-p3="verdict"]')?.dataset.line ?? '';
+  const m = /^(\d+) of (\d+) below floor/.exec(line) ?? /^All (\d+) pairs/.exec(line);
+  return { line, fail: m ? (m.length === 3 ? Number(m[1]) : 0) : null, total: m ? Number(m[m.length === 3 ? 2 : 1]) : null };
+});
+for (const w of [1280, 380]) {
+  const where = `5095 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900 });
+  let step = 'the view switch';
+  try {
+    await goPlace(page, 'color-contrast');
+    if (w === 380) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await hooks.need(page, '[data-p3="contrast-view"]');
+    const sw = await page.evaluate(() => {
+      const g = document.querySelector('[data-p3="contrast-view"]');
+      return { role: g?.getAttribute('role'), inCard: !!g?.closest('[data-p3="contrast-style-guide"]'),
+        opts: [...(g?.querySelectorAll('[role="radio"]') ?? [])].map((b) => [b.dataset.value, b.textContent, b.getAttribute('aria-checked')]),
+        grounds: !!document.querySelector('[data-p3="contrast-style-guide"] [data-p3="contrast-grounds"]'),
+        sections: document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t').length };
+    });
+    ok(sw.role === 'radiogroup' && sw.inCard && JSON.stringify(sw.opts.map(([v, l]) => [v, l])) === JSON.stringify(CV_VIEWS)
+      && JSON.stringify(sw.opts.map(([, , c]) => c)) === '["false","true","false"]' && sw.grounds && sw.sections === 0,
+      `#5095 ${where}: the preview's view switch is a radio group of Sections, By ground and All pairs, By ground chosen and drawn on opening (${JSON.stringify(sw)})`);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));
+    const secs = await page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-style-guide"] .psec-t')].map((n) => n.textContent));
+    ok(JSON.stringify(secs) === JSON.stringify(['Foreground', 'Interactive', 'Disabled']), `#5095 ${where}: Sections is the approved preview of #4804 (${JSON.stringify(secs)})`);
+    if (w === 380) {
+      // Narrow: neither view scrolls the page sideways (the table scrolls in its own box).
+      for (const [v, sel] of [['grounds', '[data-p3="contrast-view-grounds"]'], ['pairs', '[data-p3="contrast-view-pairs"]']]) {
+        await hooks.click(page.locator(sel));
+        await settle(page);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        ok(over <= 0, `#5095 ${where}: ${v} draws no horizontal page scroll (${over}px over)`);
+      }
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      continue;
+    }
+    // The seeded miss, through storage, as #3697 M1 seeds a brand.
+    step = 'the seeded miss';
+    await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); o.input.overrides.light['text.secondary'] = { palette: 'neutral', step: '300' }; localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+    await page.reload({ waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="frame"]');
+    await goPlace(page, 'color-contrast');
+    await chooseAnyMode(page, 'light');
+    const bar = await cvBar(page);
+    ok(bar.fail === 2 && bar.total > 0, `#5095 ${where}: premise: the bar reads two below floor after the seeded miss (${JSON.stringify(bar)})`);
+    const before = JSON.stringify(await persisted(page));
+
+    step = 'By ground';
+    await hooks.click(page.locator('[data-p3="contrast-view-grounds"]'));
+    await hooks.need(page, '[data-p3="contrast-grounds"]');
+    const g = await page.evaluate(() => {
+      const bands = [...document.querySelectorAll('[data-p3="contrast-band"]')];
+      const fb = document.querySelector('[data-p3="contrast-band"][data-ground="neutral.050"] [data-p3="contrast-tile"][data-role="foreground.brand"]');
+      const chips = [...document.querySelectorAll('[data-p3="contrast-mode-chip"] button')].map((b) => [b.dataset.value, b.textContent, b.getAttribute('aria-pressed')]);
+      return {
+        grounds: bands.map((b) => b.dataset.ground),
+        floorBg: getComputedStyle(bands[0]?.querySelector('.cv-ground') ?? document.body).backgroundColor,
+        fb: fb ? { ratio: fb.querySelector('.cv-ratio')?.textContent, ratioDir: fb.querySelector('.cv-ratio')?.dir, mark: fb.querySelector('[data-p3="contrast-mark"]')?.dataset.state, name: fb.getAttribute('aria-label'), tag: fb.tagName } : null,
+        tiles: document.querySelectorAll('[data-p3="contrast-tile"]').length,
+        chips,
+        filters: [...document.querySelectorAll('[data-p3="contrast-filter"] button')].map((b) => b.textContent),
+      };
+    });
+    ok(g.grounds[0] === 'neutral.050' && g.grounds[1] === 'background.primary' && g.floorBg === 'rgb(233, 233, 233)',
+      `#5095 ${where}: By ground opens on the contrast floor, in its own color #e9e9e9, then the page (${JSON.stringify(g.grounds.slice(0, 3))} ${g.floorBg})`);
+    ok(!!g.fb && g.fb.tag === 'BUTTON' && g.fb.ratio === `${HAND.toFixed(2)} / 3.00` && g.fb.ratioDir === 'ltr' && g.fb.mark === 'pass' && /Pass$/.test(g.fb.name ?? ''),
+      `#5095 ${where}: foreground.brand on the floor shows ${HAND.toFixed(2)} / 3.00, the ratio worked by hand, a pass said in words too (${JSON.stringify(g.fb)})`);
+    const perMode = bar.total / g.chips.length;
+    const light = g.chips.find(([m]) => m === 'light');
+    ok(Number.isInteger(perMode) && light?.[1] === `Light ${perMode - bar.fail}/${perMode}` && light?.[2] === 'true' && g.tiles === perMode,
+      `#5095 ${where}: Light's chip counts the bar's misses, ${perMode - bar.fail}/${perMode}, and Light's bands draw every one of its ${perMode} checks (${JSON.stringify(light)}, ${g.tiles} tiles)`);
+    ok(JSON.stringify(g.filters) === JSON.stringify(['All', 'Below floor', 'Near floor', 'Text', 'Non-text']), `#5095 ${where}: the filters are All, Below floor, Near floor, Text, Non-text (${JSON.stringify(g.filters)})`);
+    await hooks.click(page.locator('[data-p3="contrast-filter-below"]'));
+    const below = await page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-tile"]')].map((t) => [t.dataset.role, t.dataset.state]));
+    ok(below.length === bar.fail && below.every(([, s]) => s === 'below') && JSON.stringify(below.map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]',
+      `#5095 ${where}: Below floor shows the bar's ${bar.fail}, the two the seeded miss moves (${JSON.stringify(below)})`);
+    step = 'a tile by keyboard';
+    const shut = await page.evaluate(() => { const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]'); return [t?.getAttribute('aria-expanded'), t?.getAttribute('aria-controls'), t?.hasAttribute('aria-pressed')]; });
+    await page.locator('[data-p3="contrast-tile"][data-role="text.secondary"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="contrast-detail"]');
+    const det = await page.evaluate(() => {
+      const d = document.querySelector('[data-p3="contrast-detail"]');
+      const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]');
+      return {
+        exp: t?.getAttribute('aria-expanded'),
+        controls: t?.getAttribute('aria-controls') ?? null,
+        controlled: !!t?.getAttribute('aria-controls') && document.getElementById(t.getAttribute('aria-controls')) === d,
+        focus: document.activeElement?.dataset.role ?? null,
+        grounds: [...(d?.querySelectorAll('[data-p3="contrast-permode"] li') ?? [])].map((li) => [li.dataset.mode, li.querySelector('[data-ground]')?.textContent ?? null]),
+        modes: [...(d?.querySelectorAll('[data-p3="contrast-permode"] li') ?? [])].map((li) => [li.dataset.mode, li.dataset.state]),
+        why: [...(d?.querySelectorAll('[data-p3="contrast-why"] li') ?? [])].map((li) => li.textContent),
+        pages: [...(d?.querySelectorAll('[data-p3="contrast-link-page"]') ?? [])].map((b) => b.dataset.page),
+        tokens: [...(d?.querySelectorAll('[data-p3="contrast-link-token"]') ?? [])].map((b) => b.dataset.token),
+      };
+    });
+    ok(JSON.stringify(shut) === '["false",null,false]' && det.exp === 'true' && det.controls === 'cv-detail-p1' && det.controlled,
+      `#5095 ${where}: a By ground tile is a disclosure: aria-expanded false and no aria-controls shut, then true and naming the detail it opened (${JSON.stringify({ shut, exp: det.exp, controls: det.controls, controlled: det.controlled })})`);
+    ok(det.focus === 'text.secondary', `#5095 ${where}: Enter on a tile opens its detail and keeps focus on the tile (${det.focus})`);
+    // text.secondary is measured on the floor, neutral.050 in Light and neutral.900 in Dark: the detail names each mode's.
+    ok(det.grounds.find(([m]) => m === 'light')?.[1] === 'neutral.050' && det.grounds.find(([m]) => m === 'dark')?.[1] === 'neutral.900',
+      `#5095 ${where}: a role whose ground moves by mode names each mode's ground (${JSON.stringify(det.grounds)})`);
+    ok(det.modes.length === g.chips.length && det.modes.find(([m]) => m === 'light')?.[1] === 'below',
+      `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
+    ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
+      `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.900"]',
+      `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const esc = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="contrast-detail"]'), focus: document.activeElement?.dataset.role ?? null, exp: document.activeElement?.getAttribute('aria-expanded') ?? null }));
+    ok(!esc.open && esc.focus === 'text.secondary' && esc.exp === 'false', `#5095 ${where}: Escape closes the detail, focus back on its tile, no longer expanded (${JSON.stringify(esc)})`);
+    await hooks.click(page.locator('[data-p3="contrast-mode-chip-dark"]'));
+    await hooks.click(page.locator('[data-p3="contrast-mode-chip-light"]'));
+    await hooks.click(page.locator('[data-p3="contrast-filter-all"]'));
+
+    step = 'All pairs';
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.need(page, '[data-p3="contrast-pairs"]');
+    const readPairs = () => page.evaluate(() => {
+      const tiles = { below: document.querySelector('[data-p3="contrast-tile-below"]'), near: document.querySelector('[data-p3="contrast-tile-near"]'), pass: document.querySelector('[data-p3="contrast-tile-pass"]') };
+      const num = (k) => Number(tiles[k]?.querySelector('[data-p3="contrast-tile-value"]')?.textContent);
+      const tb = document.querySelector('[data-p3="contrast-table"]');
+      const rows = [...(tb?.querySelectorAll('tbody tr.cv-tr') ?? [])];
+      const cells = rows.flatMap((r) => [...r.querySelectorAll('td[data-state]')].map((c) => c.dataset.state));
+      return {
+        tiles: { below: num('below'), near: num('near'), pass: num('pass') },
+        cells: { below: cells.filter((x) => x === 'below').length, near: cells.filter((x) => x === 'near').length, pass: cells.filter((x) => x === 'pass').length, all: cells.filter((x) => x !== 'none').length },
+        caption: !!tb?.querySelector('caption')?.textContent,
+        colHeads: [...(tb?.querySelectorAll('thead th') ?? [])].map((th) => th.getAttribute('scope')),
+        rowHeads: rows.every((r) => r.firstElementChild?.tagName === 'TH' && r.firstElementChild.getAttribute('scope') === 'row' && !!r.querySelector('th button[aria-expanded]')),
+        // Each row's lowest margin, from the ratios and floors it draws (two decimals, floored).
+        // Each drawn cell's state and margin (ratio less floor, as drawn).
+        stated: rows.flatMap((r) => [...r.querySelectorAll('td[data-state]:not([data-state="none"])')].map((c) => [c.dataset.state, Number(c.querySelector('.cv-ratio')?.textContent) - Number(/Floor ([\d.]+)/.exec(c.textContent)?.[1])])),
+        margins: rows.map((r) => {
+          const ms = [...r.querySelectorAll('td[data-state]:not([data-state="none"])')].map((c) => Number(c.querySelector('.cv-ratio')?.textContent) - Number(/Floor ([\d.]+)/.exec(c.textContent)?.[1]));
+          return [r.dataset.role ?? r.dataset.key, Math.min(...ms)];
+        }),
+      };
+    });
+    const p2 = await readPairs();
+    ok(p2.tiles.below === bar.fail, `#5095 ${where}: below floor is the bar's count, ${bar.fail} (tile ${p2.tiles.below})`);
+    ok(p2.tiles.below + p2.tiles.near + p2.tiles.pass === bar.total, `#5095 ${where}: the tiles add up to the bar's total, ${bar.total} (${JSON.stringify(p2.tiles)})`);
+    ok(p2.cells.below === p2.tiles.below && p2.cells.near === p2.tiles.near && p2.cells.pass === p2.tiles.pass && p2.cells.all === bar.total,
+      `#5095 ${where}: the Roles table draws what the tiles count, cell for cell (${JSON.stringify(p2.cells)})`);
+    ok(p2.caption && p2.colHeads.length === g.chips.length + 2 && p2.colHeads.every((x) => x === 'col') && p2.rowHeads,
+      `#5095 ${where}: All pairs is a real table: a caption, column headers, a row header and an expanding button per row (${JSON.stringify(p2.colHeads)})`);
+    // Near floor by the drawn numbers: a near cell under 0.25 above its floor, a pass cell not (floored readings: 0.01).
+    const nearOut = p2.stated.filter(([st, m]) => (st === 'near' && !(m >= -0.011 && m < CV_NEAR)) || (st === 'pass' && !(m > CV_NEAR - 0.011)));
+    ok(p2.tiles.near > 0 && nearOut.length === 0,
+      `#5095 ${where}: near floor is within 0.25 of the floor, by the ratios drawn (${p2.tiles.near} near${nearOut.length ? `; off: ${JSON.stringify(nearOut.slice(0, 4))}` : ''})`);
+    // Floored two-decimal readings can tie or cross by 0.01; a flipped order crosses by far more.
+    const crossed = p2.margins.filter(([, m], i) => i > 0 && m < p2.margins[i - 1][1] - 0.011);
+    ok(JSON.stringify(p2.margins.slice(0, 2).map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]' && crossed.length === 0,
+      `#5095 ${where}: the Roles rows run lowest margin first, the two misses on top (${JSON.stringify(p2.margins.slice(0, 3))}${crossed.length ? `; out of order: ${JSON.stringify(crossed.slice(0, 3))}` : ''})`);
+    step = 'a row';
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    const row = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="contrast-row"][data-key="text.secondary"]');
+      const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
+      return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
+    });
+    ok(row.exp === 'true' && row.inRow && row.links.length === 5, `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
+    const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
+    ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);
+    await hooks.click(page.locator('[data-p3="contrast-tab-roles"]'));
+
+    step = 'rows link only';
+    const after = JSON.stringify(await persisted(page));
+    ok(after === before, `#5095 ${where}: no control in the views writes the brand (persisted ${after === before ? 'unchanged' : 'changed'})`);
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="inspect-tab-tokens"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const tok = await page.evaluate(() => document.querySelector('[data-p3="inspect-tab-tokens"]')?.getAttribute('aria-selected'));
+    ok(tok === 'true', `#5095 ${where}: a token link opens the token list (Inspect › Tokens until S2) (${tok})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await hooks.need(page, '[data-p3="contrast-pairs"]');
+    if (!(await page.locator('[data-p3="contrast-link-page"][data-page="fills"]').count())) await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await hooks.click(page.locator('[data-p3="contrast-link-page"][data-page="fills"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'color-fills', null, { timeout: 5000 }).catch(() => {});
+    const went = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place);
+    ok(went === 'color-fills' && JSON.stringify(await persisted(page)) === before, `#5095 ${where}: "Set on Surfaces & fills" goes there and writes nothing (${went})`);
+    if (SHOTS) {
+      await goPlace(page, 'color-contrast');
+      await page.screenshot({ path: join(SHOTS, 'contrast-all-pairs.png') });
+      await hooks.click(page.locator('[data-p3="contrast-view-grounds"]'));
+      await page.screenshot({ path: join(SHOTS, 'contrast-by-ground.png') });
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5095
 // #4992 S3 — THE RUN IN THE RIGHT RAIL, AND THE MINIMIZED STRIP (boards B3 and B11)
 // =============================================================================================
 // The plugin, light and dark at 1280 and light at 380, on S2's file: Button, Tag, Icon and Focus ring; Button and Tag due

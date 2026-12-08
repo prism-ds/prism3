@@ -17,12 +17,27 @@
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves it: no
  * scroll, no focus, no lever (V1).
+ *
+ * THE VIEW SWITCH (#5095 S1, the owner's decisions of 2026-12-07: option A, rows link only; its words owner-approved
+ * 2026-12-07). Above the sections, a switch of three views: the sections above (the preview #4868 approved, which the
+ * levers' sections pair with, Q23), **By ground** (the wireframe's P1) and **All pairs** (P2), both drawn by
+ * `preview/contrast-views.ts` from `state/contrast-pairs.ts`. **By ground is the view the page opens on** (the owner,
+ * 2026-12-07 on #5120); the choice is kept for the session.
+ *
+ * THE EDIT-REVEAL IN THE OTHER TWO VIEWS degrades: it moves nothing. The Q23 pairs live in Sections, and a reveal
+ * never changes a view (`preview/follow-edit.ts`: "never a tab, a page or a view"), so an edit made while By ground or
+ * All pairs is showing repaints that view in place, its numbers moved, and `revealEdit` finds no section and returns
+ * false. Chosen, Sections reveals as it always did.
  */
-import { currentMode, rp, subscribe, theme } from '../state/store';
-import { resolvedModes } from '../state/verdict';
+import { currentMode, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
+import { resolvedModes, verdictOf } from '../state/verdict';
 import { h, hook } from '../shell/dom';
-import { FOREGROUND_FILLS_DESC } from '../shell/pages';
+import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
+import type { PageLends } from './brand';
+import { choice } from '../ui/lever-kit';
+import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
+import { paintGrounds, paintPairs, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
@@ -30,14 +45,32 @@ import { previewColumns } from './interactive';
 import { FLOOR_GROUND_LABEL } from './surfaces';
 
 /** Mount the Contrast preview into `host`. Subscriptions are released through `cleanups`. */
-export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
+export type ContrastView = 'sections' | 'grounds' | 'pairs';
+let view: ContrastView = 'grounds';
+
+export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[], lend?: PageLends): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'contrast-preview');
   const card = hook(h('div', 'p3-legacy-card p3-ipv p3-marks'), 'contrast-style-guide');
   card.dataset.theme = 'light';
+  const views = ['sections', 'grounds', 'pairs'] as const;
+  const sw = choice(CONTRAST_VIEW_COPY.switchLabel, 'contrast-view', views.map((v) => ({ v, l: CONTRAST_VIEW_COPY.views[v] })), (v) => { view = v; paint(); });
+  const swRow = hook(el('div', 'cv-switch'), 'contrast-view-row');
+  swRow.append(sw.el);
+  const body = hook(el('div', 'cv-body'), 'contrast-view-body');
+  card.append(swRow, body);
   stack.append(card);
   host.replaceChildren(stack);
+  const nav: ContrastNav = {
+    goPage: (p) => setPage(p),
+    openTokens: (from) => lend?.inspect?.('tokens', from),
+    showMode: (m) => { if (currentMode !== m) setCurrentMode(m as typeof currentMode); },
+    pageName: (p) => pageOf(placeOfPage(p)!)!.label,
+  };
 
   const paint = (): void => {
+    sw.set(view);
+    body.dataset.view = view;
+    if (view !== 'sections') { paintView(); return; }
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
@@ -60,9 +93,19 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     ];
     // Q24: each section container on the levers panel's gray.
     for (const s of out) s.classList.add('p3-sgsec');
-    card.replaceChildren(...out);
+    body.replaceChildren(...out);
     // QA-I2: the marks read the composited ground under them, so they are themed once the card is drawn in place.
     themeBadgeMarks(card);
+  };
+  /** By ground or All pairs (#5095 S1), from the same resolve the verdict reads (one per edit, #4234). */
+  const paintView = (): void => {
+    const all = resolvedModes(theme) as unknown as readonly PairMode[];
+    const modes = rp.modes.filter((m) => all.some((x) => x.mode === m));
+    const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
+    const hexOf = groundHexer((p, st) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === st)?.hex ?? null);
+    const floors = floorSteps(all, modes).map(([m, f]) => [modeLabel(m), f] as const);
+    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf), hexOf, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
+    (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
   paint();

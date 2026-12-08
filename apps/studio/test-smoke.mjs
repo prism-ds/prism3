@@ -2213,6 +2213,7 @@ for (const brand of BRANDS) {
     // disabled cards (which left Interactive's preview) among them.
     await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
     await hooks.need(page, SG_CONTRAST);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground
     const con = await readSections(page, SG_CONTRAST);
     const cw = `${brand} / Contrast / ${mode}`;
     ok(JSON.stringify(con.sections.map((x) => x.name)) === JSON.stringify(EXPECT_CONTRAST_ROOTS), `${cw}: the preview draws exactly ${EXPECT_CONTRAST_ROOTS.join(', ')}, in order — drew ${con.sections.map((x) => x.name).join(', ')}`);

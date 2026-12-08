@@ -768,7 +768,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         // read-only region (N-3 A), which then becomes the pane's content.
         leversRegion.replaceChildren(...levers.childNodes);
         levers.replaceChildren(leversRegion);
-        row.preview(previewBody, paneCleanups, opts.lend);
+        row.preview(previewBody, paneCleanups, { ...opts.lend, inspect: (v, from) => openInspect(v, from) });
         // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
         // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
         // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
