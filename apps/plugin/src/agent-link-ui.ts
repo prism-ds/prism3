@@ -360,7 +360,8 @@ export const mountAgentLink = (): void => {
     homeSwitch.set(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
-    // Activity's name and tooltip say "agent link on" while it is (the owner's top-bar decision, 2026-10-05).
+    // The Updates button's name says "agent link on" while it is (the owner's top-bar decision, 2026-10-05, made for
+    // Activity's button and kept for the Updates button that opens History, 2026-12-07).
     setAgentLinkOn(on);
     // The Activity drawer's agent status (#2213): the short status in its bar row, and the full line while the link is
     // on or holds an inbox error.

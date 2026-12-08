@@ -31,12 +31,12 @@ import { isNewPage, pageOfTab } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
-import type { UpdateFileLend } from './shell/update-file';
+import { openUpdateFile, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migratedLine, migrateStoredInput } from './state/legacy-input';
-import type { StatusLend } from './shell/status-strip';
+import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
@@ -2532,6 +2532,12 @@ const updateFileLend: UpdateFileLend = {
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
+    // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
+    // queue added (`lastRun`, this run's queue once its sets step has run).
+    ended: activityRun?.done ? { reading: runReading()!, built: (id) => {
+      const x = lastRun?.run.results.find((y) => y.id === id)?.result;
+      return !x ? null : x === 'failed' ? 'bad' : x === 'issues' ? 'warn' : 'ok';
+    } } : null,
   }),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),
@@ -2586,7 +2592,9 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     // #3326 PR 2 (Q3390.2 A): "Update again" runs the whole Update file again, through its one door: the checklist, which
     // reads the file afresh and checks what is due before it writes. Rerunning the last run's steps as they were would
     // echo a check the run itself made stale (its own writes move the hashes the update step compares).
-    if (k === 'update') document.querySelector<HTMLButtonElement>('[data-p3="update-file"]')?.click();
+    // #4992 S4: through the drawer's own opening, which shows its Queue: a click on the Updates button would close the
+    // drawer that History, where this button sits, is drawn in.
+    if (k === 'update') openUpdateFile();
     else if (k === 'apply') updateFileLend.run(['theme'], [], null);
     else if (k === 'filesetup') updateFileLend.run(['setup'], [], null);
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);
