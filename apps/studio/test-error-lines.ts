@@ -60,7 +60,11 @@
  *     thrown input with its why line, whole`;
  *   · #3149's case catch in test-chrome put back to `String(e?.message ?? e).split('\n')[0]` → `#4708 every case catch in
  *     studio/test-chrome.mjs reports through stopped()` and `#4710 no line of studio/test-chrome.mjs formats an error by
- *     its first line alone`.
+ *     its first line alone`;
+ *   · a case catch in another wording (#2194's `the case stopped at "${step}"`, or #3013's `${where}: ${step}:`) kept to
+ *     its first line, `${String(e?.message ?? e).slice(0, 200)}` → `#4708 every case catch in studio/test-chrome.mjs
+ *     reports through stopped()`, naming the line;
+ *   · the exempt askPair dead-page line reworded → `#4708 the case catch exempt as printing no error (…) is one held line`.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -148,14 +152,42 @@ for (const [tag, file, what, words] of CATCHES) {
 }
 
 // #4708: test-chrome's case-level catches report through its own `stopped()`, which keeps the WHY line and the call log's
-// reason (more than `firstLineAndWhy`). Read off the suite by the words every case catch prints, so a new one is held too;
-// the count is over a floor, so a reworded catch cannot pass as none found.
+// reason (more than `firstLineAndWhy`). A case catch is read two ways, so no wording hides one: every `ok(false, …)` in
+// the body of a `catch (id) {` block (the body runs to the first line indented no deeper than the `catch`), and every
+// `ok(false, …)` that says a case stopped, in any wording ("at a step that threw", "at "${step}"", "—", "the no-card
+// case …"), wherever it sits. Each routes its error through `stopped(`. A catch that prints no error at all is exempt by
+// a typed list, each entry held to one line. The count is over a typed floor, the count measured when #4708's fix
+// landed, so catches reworded or restructured out of view cannot pass as none found.
 {
-  const CASE_CATCH = 'the case stopped at a step that threw';
-  const at = lines('studio/test-chrome.mjs').map((l, i) => [i + 1, l] as const).filter(([, l]) => l.includes(CASE_CATCH) && /\bok\(false,/.test(l));
-  const bare = at.filter(([, l]) => !l.includes('stopped(e'));
-  ok(at.length >= 60 && bare.length === 0, `#4708 every case catch in studio/test-chrome.mjs reports through stopped() (${at.length} catches, floor 60${
-    bare.length ? `; not through it: ${bare.map(([n, l]) => `line ${n}: ${l.trim().slice(0, 100)}`).join('; ')}` : ''})`);
+  const CASE_CATCH_FLOOR = 205;
+  const NO_ERROR_PRINTED: string[] = [
+    // askPair's dead page after its click (#2167): the context is closed and the arm skipped; the click's own catch,
+    // just below it, reports the error through stopped().
+    'askPair: the page rendered no frame after the click failed',
+  ];
+  const src = lines('studio/test-chrome.mjs');
+  const indent = (l: string): number => /^\s*/.exec(l)![0].length;
+  const net = (l: string): number => (l.match(/\{/g) ?? []).length - (l.match(/\}/g) ?? []).length;
+  const held = new Map<number, string>();
+  src.forEach((l, i) => {
+    const m = /\bcatch \(([A-Za-z_$][\w$]*)\) \{/.exec(l);
+    if (!m) return;
+    const rest = l.slice(m.index + m[0].length);
+    const body: Array<[number, string]> = [[i, rest]];
+    if (net(rest) >= 0) {
+      for (let j = i + 1; j < src.length && (src[j]!.trim() === '' || indent(src[j]!) > indent(l)); j++) body.push([j, src[j]!]);
+    }
+    for (const [j, b] of body) if (/\bok\(false,/.test(b)) held.set(j + 1, m[1]!);
+  });
+  src.forEach((l, i) => { if (/\bok\(false,/.test(l) && /\bcase stopped\b/.test(l) && !held.has(i + 1)) held.set(i + 1, ''); });
+  const exempt = NO_ERROR_PRINTED.map((w) => [w, [...held.keys()].filter((n) => src[n - 1]!.includes(w))] as const);
+  for (const [w, at] of exempt) {
+    ok(at.length === 1, `#4708 the case catch exempt as printing no error ("${w}") is one held line (${at.length} found)`);
+  }
+  const cases = [...held].filter(([n]) => !exempt.some(([, at]) => at.includes(n)));
+  const bare = cases.filter(([n, id]) => !src[n - 1]!.includes(`stopped(${id || ''}`));
+  ok(cases.length >= CASE_CATCH_FLOOR && bare.length === 0, `#4708 every case catch in studio/test-chrome.mjs reports through stopped() (${cases.length} catches, floor ${CASE_CATCH_FLOOR}${
+    bare.length ? `; not through it: ${bare.map(([n]) => `line ${n}: ${src[n - 1]!.trim().slice(0, 100)}`).join('; ')}` : ''})`);
 }
 
 // No scanned line formats an error by its first line alone, in any of the spellings below. The subject is an error's
@@ -231,5 +263,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
   `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 59) { console.error(`expected 59 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 60) { console.error(`expected 60 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

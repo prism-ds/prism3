@@ -6422,7 +6422,6 @@ const VISIBLE_WORDS = () => {
   for (const e of root.querySelectorAll('[aria-label], [title], [placeholder]')) out.push(e.getAttribute('aria-label') ?? '', e.getAttribute('title') ?? '', e.getAttribute('placeholder') ?? '');
   return out.join('\n');
 };
-/** Show `mode` in the preview: its radio, or the select when the radios do not all fit. */
 /** #4519: whether the levers pane has reached `mode`'s read-only state: the mode control shows `mode`, Surfaces & fills
  *  is drawn, and the one line that says why (`levers-derived-note`, frame.ts) is first in the pane. Waited on, bounded.
  *  Until #4519 these reads waited on a `.p3-state` note that no longer renders, so each wait ran out its 5 s, silently,
@@ -6436,6 +6435,7 @@ const derivedNoteShown = (page, mode) => page.waitForFunction((m) => {
     && pane.firstElementChild?.getAttribute('data-p3') === 'levers-derived-note'
     && (pane.firstElementChild.textContent ?? '').includes('is auto-derived');
 }, mode, { timeout: 5000 }).then(() => true, () => false);
+/** Show `mode` in the preview: its radio, or the select when the radios do not all fit. */
 const showMode = async (page, mode) => {
   // The control measures whether its radios fit once it is drawn (#2909: the rail narrows the plugin's preview, so at 380
   // they can be drawn and then give way to the select): read that after it settles, as `roShowMode` does. #3700: by
@@ -6494,7 +6494,7 @@ for (const host of ['web', 'figma']) {
     `${host}: in Light the page's controls edit, Unpair included (${light.filter((c) => !c.disabled).length} of ${light.length} enabled; Unpair ${JSON.stringify(lightUnpair)})`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the levers pane says the mode is auto-derived, and Surfaces & fills is drawn for it, before the read`);
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the mode control shows the mode, the levers pane says it is auto-derived, and Surfaces & fills is drawn, before the read`);
     const cs = await fillsControls(page);
     const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
@@ -6699,7 +6699,7 @@ for (const host of ['web', 'figma']) {
     `${host} Q61: unpaired, the Icon section shows the approved note and an enabled "Pair icons with text" in place of the paired note and Unpair — read ${JSON.stringify(s1)}`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode} Q61: the levers pane says the mode is auto-derived, and Surfaces & fills is drawn for it, before the read`);
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode} Q61: the mode control shows the mode, the levers pane says it is auto-derived, and Surfaces & fills is drawn, before the read`);
     const s = await page.evaluate(ICON_SECTION);
     ok(s.pair === 'Pair icons with text' && s.pairDisabled === true, `${host} ${mode} Q61: the Pair button is drawn and disabled (Q59; by the read-only panel since N-3 A, #1984) — read ${JSON.stringify(s)}`);
   }
@@ -9818,11 +9818,9 @@ for (const host of ['web', 'figma']) {
         ok(!r.pinned && !r.expressive.off && !r.release && !r.clash, `#2194: ${host}: Release pinned sizes clears the clash and Expressive is live again (${JSON.stringify(r)})`);
         ok(errors.length === 0, `#2194: ${host}: the pinned clash: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
-        const why = String(e?.message ?? e).replace(/\u001b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
-        // The call log's last line that says why the action could not run (covered, moving, hidden, detached), not
-        // its retry bookkeeping ("waiting 500ms").
-        const reason = [...why].reverse().find((l) => /intercepts|not (visible|stable|enabled)|detached|receive pointer|outside of the viewport/.test(l));
-        ok(false, `#2194 pinned clash ${host}: the case stopped at "${step}" — ${why[0]}${reason ? ` · ${reason}` : ''}`);
+        // #4708: through `stopped()`, which keeps the call log's reason (covered, moving, hidden, detached) as this
+        // catch's own reading did, and the WHY line it dropped.
+        ok(false, `#2194 pinned clash ${host}: the case stopped at "${step}" — ${stopped(e)}`);
       } finally { await ctx.close(); }
     }
   }
