@@ -28440,8 +28440,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b0 = await s5Read(page);
     // MUTATION: the button not busy for an agent's write (`setBusy(button, !!r.run)` as before) → this arm, by name.
     // At 380 the count is not drawn (the Agent switch's busy mark says it there); the name still does.
-    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file',
-      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file" (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
+    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file, agent link on',
+      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file, agent link on" (S4's "agent link on", kept by the owner 2026-12-07, follows) (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
     step = 'the tagged row';
     await openDrawer();
     // The opening reads the file afresh; its answer, with Badge still queued.
