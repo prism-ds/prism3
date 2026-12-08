@@ -28972,10 +28972,16 @@ try {
     await goPlace(page, place);
     for (const mode of ['light', 'dark']) {
       await chooseMode(page, mode);
-      const lines = await page.evaluate((re) => [...document.querySelectorAll('[data-p3="levers-pane"] *')]
-        .filter((n) => n.children.length === 0 && new RegExp(re).test(n.textContent ?? '')).map((n) => n.textContent), MODE_LINE_5185.source);
-      // MUTATION: any one of the removed lines put back (e.g. Type's weights line) → this arm, by name.
-      ok(lines.length === 0, `${where}: #5185 ${place} in ${mode} draws no "the mode the preview shows" line — read ${JSON.stringify(lines)}`);
+      // Type's weights, line height and letter spacing blocks draw only under Show advanced, so Type is read with it on
+      // too, and left off for the jump links below.
+      for (const adv of place === 'type' ? [false, true] : [false]) {
+        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+        const lines = await page.evaluate((re) => [...document.querySelectorAll('[data-p3="levers-pane"] *')]
+          .filter((n) => n.children.length === 0 && new RegExp(re).test(n.textContent ?? '')).map((n) => n.textContent), MODE_LINE_5185.source);
+        // MUTATION: any one of the removed lines put back (e.g. Type's weights line, under Show advanced) → this arm, by name.
+        ok(lines.length === 0, `${where}: #5185 ${place} in ${mode}${adv ? ' with Show advanced on' : ''} draws no "the mode the preview shows" line — read ${JSON.stringify(lines)}`);
+        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+      }
     }
     await chooseMode(page, 'light');
   }
