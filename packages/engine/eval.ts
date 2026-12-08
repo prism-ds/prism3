@@ -26,6 +26,7 @@
 
 import { resolveAllModes } from './modes';
 import { contrast, floorRatio, hexToRgb } from './color';
+import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
 
 /**
  * The ONE tier a consumer should not reference directly — the raw primitives the semantic layer is
@@ -148,6 +149,25 @@ export const tokenPaths = (tree: any, root: string): Set<string> => {
   return paths;
 };
 
+/** #5091: the root-relative leaf paths a CSS build defines a custom property for: a DTCG type, which the conforming
+ *  projection carries (#642), or a CSS-only type, which the shipped build adds from `<brand>.css-only.json` (#3510). A
+ *  `spring` leaf is in the tree and the token-name contract, but no CSS build writes it, because no CSS property holds its
+ *  damping and stiffness. The type lists are the projection's own (`emit-dtcg-overlay.ts`), the ones the builds filter by. */
+export const cssPaths = (tree: any, root: string): Set<string> => {
+  const paths = new Set<string>();
+  const walk = (n: any, p: string[]): void => {
+    if (!n || typeof n !== 'object') return;
+    if (n.$value !== undefined || n.$type !== undefined) {
+      if (typeof n.$type === 'string' && (DTCG_TYPES.has(n.$type) || CSS_ONLY_TYPES.has(n.$type))) paths.add(p.join('.'));
+      return;
+    }
+    for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...p, k]);
+  };
+  const node = tree?.[root];
+  if (node) for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, [k]);
+  return paths;
+};
+
 /** True if a root-relative token path reaches into the raw primitive tier (`core.palette.*` etc.). */
 export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === PRIMITIVE_TIER;
 
@@ -163,11 +183,14 @@ export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === 
  */
 export const scoreConsumption = (refs: string[], tree: any, root: string): ConsumptionScore => {
   const valid = tokenPaths(tree, root);
+  // #5091: a CSS ref resolves only to a leaf a CSS build writes, so `--pds3-motion-spring-snappy` (a `spring`) is
+  // invented: the tree has it, a browser does not. Its suggestions are drawn from the same leaves.
+  const inCss = cssPaths(tree, root);
   // CSS name (no `--`) → tree path. No two leaves of a built tree share a name once `.` reads as `-` (every
   // committed brand checked, #4129); were two to, the first in tree order would win, as in a stock CSS build.
   const css = new Map<string, string>();
   for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
-    for (const p of valid) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
+    for (const p of inCss) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
   }
   const inventedSet = new Set<string>(), leakSet = new Set<string>();
   const canonical: Record<string, string> = {}, suggestions: Record<string, string> = {};
@@ -194,7 +217,7 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
           // Matched without its prefix, and answered with it, so the suggestion is in the spelling written. A name with
           // neither prefix is read as a missing one, and answered with the brand's.
           const prefix = [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
-          const hit = nearest(prefix ? cssName.slice(prefix.length + 1) : cssName, folded ??= byLength([...valid].map((x) => x.replace(/\./g, '-'))));
+          const hit = nearest(prefix ? cssName.slice(prefix.length + 1) : cssName, folded ??= byLength([...inCss].map((x) => x.replace(/\./g, '-'))));
           if (hit !== undefined) suggestions[listed] = `--${prefix ?? root}-${hit}`;
         }
       }
