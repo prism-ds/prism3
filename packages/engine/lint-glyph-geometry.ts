@@ -26,7 +26,7 @@
  * ── AND THE ARTBOARD, WHICH IS THE OTHER HALF OF #864 AND WAS FOUND WHILE FIXING IT ─────────────
  *
  * A Figma `VectorNode`'s box IS its ink: measured over this corpus, only 19 of 40 glyphs are square,
- * `minus` is 14×2 and `more-vertical-filled` is 4×18. Every host binds ONE SQUARE variable onto the
+ * `minus` is 14×2 and `more-vertical` is 4×18. Every host binds ONE SQUARE variable onto the
  * slot it swaps a glyph into (`button.ts` and `icon-button.ts` both bind `size.{size}.icon` to width
  * AND height), so a 14×2 main component stretched into that square is a bar 7× too thick — which
  * *builds fine and renders wrong*, the exact thing #864 exists to stop producing.
@@ -91,7 +91,7 @@
  *
  * The corpus's own duplication is admitted rather than hidden. Three of the source set's `-fill` files
  * draw their `-line` sibling's shape, because a pure stroke has no filled form: `plus`/`plus-filled`
- * and `close`/`close-filled` are byte-identical, and `minus`/`minus-filled` are the SAME RECTANGLE
+ * and `close`/`close-filled` (now `clear`) are byte-identical, and `minus`/`minus-filled` were the SAME RECTANGLE
  * STARTED AT A DIFFERENT VERTEX. So 40 names are 37 distinct **shapes** and 38 distinct **path
  * strings**. `DUPLICATE_SHAPES` records all three collisions by name with the reason, and it is checked
  * in BOTH directions — an entry that stops colliding fails as stale, a new collision fails as
@@ -271,8 +271,11 @@ const ARROW_DEPTH = 12;
  *     centered and scaling with the frame, bound to no variable;
  *   · it draws at `status=error` and nowhere else (`at`), compared with the def's `presentWhen` by value.
  */
-const SLASHED_GLYPH: Record<string, { glyph: string; picture: IconName; at: Record<string, readonly string[]>; why: string }> = {
-  'image.errorGlyph': { glyph: 'image-unavailable', picture: 'image', at: { status: ['error'] }, why: 'the failed-load mark: the "no image" picture with a slash across it, and no text in the frame' },
+const SLASHED_GLYPH: Record<string, { glyph: string; picture: IconName; slashed: boolean; at: Record<string, readonly string[]>; why: string }> = {
+  'image.errorGlyph': { glyph: 'image-unavailable', picture: 'image', slashed: true, at: { status: ['error'] }, why: 'the failed-load mark: the "no image" picture with a slash across it, and no text in the frame' },
+  // #5123 (owner decision 6, 2026-12-07): the "no image" marker is Image's own glyph, the `image` picture alone, one
+  // layer, drawn inline at the same 180px, no longer an instance of the icon component (it is above the 56px cap).
+  'image.markerGlyph': { glyph: 'image-empty', picture: 'image', slashed: false, at: { status: ['empty'] }, why: 'the empty-state "no image" marker: the picture alone, one fixed shape on every ratio member' },
 };
 /** The slash's four corners on the 24-unit artboard: the centerline (3.5, 3.5)–(20.5, 20.5) offset by ±1/√2 across it. */
 const SLASH_CORNERS = ['4.207,2.793', '21.207,19.793', '19.793,21.207', '2.793,4.207'];
@@ -347,7 +350,7 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   // #3055 (owner decisions 2 and 4) — a complete step's check and an errored step's glyph, each one fixed shape gated
   // on its own status.
   'step-item.checkGlyph': { glyph: 'check', at: { status: ['complete'] }, why: 'a complete step\'s check, drawn in the filled disc in place of the number; the same check a checked checkbox draws, never a glyph a designer picks' },
-  'step-item.errorGlyph': { glyph: 'error-circle', at: { status: ['error'] }, why: 'an errored step\'s exclamation in a circle, in place of the disc; the mark the approved proposal names, never a glyph a designer picks' },
+  'step-item.errorGlyph': { glyph: 'status-danger', at: { status: ['error'] }, why: 'an errored step\'s exclamation in a circle, in place of the disc; the mark the approved proposal names, never a glyph a designer picks' },
   // #2666 (owner call 11 A) — the small-screen path's chevron, pointing up the trail to the parent page.
   // #4007 — the menu item's check (any item with the check toggle on) and its submenu arrow.
   'menu-item.checkGlyph': { glyph: 'check', at: {}, why: 'the check on a checkable item that is on; one fixed shape, never a glyph a designer picks' },
@@ -366,7 +369,7 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   '_accordion-indicator.minusGlyph': { glyph: 'minus', at: { indicator: ['plus-minus'], expansion: ['expanded'] }, why: 'the open mark of the plus and minus pair' },
   // #2665 (owner Q404 A) — Pagination's gap marker: the more-horizontal icon on the ellipsis members only. `type` changes
   // what the cell IS (a page number or the gap), not which glyph a gap draws, so it is fixed rather than '{type}'.
-  'pagination-item.gapGlyph': { glyph: 'more-horizontal-filled', at: { type: ['ellipsis'] }, why: 'the decorative gap marker, three dots for two or more hidden pages' },
+  'pagination-item.gapGlyph': { glyph: 'more-horizontal', at: { type: ['ellipsis'] }, why: 'the decorative gap marker, three dots for two or more hidden pages' },
   // #2665 (owner Q414 A) — Pagination draws its own previous and next: each cell's chevron, on its own type only.
   'pagination-item.previousGlyph': { glyph: 'chevron-left', at: { type: ['previous'] }, why: 'the previous cell\'s chevron, pointing back' },
   'pagination-item.nextGlyph': { glyph: 'chevron-right', at: { type: ['next'] }, why: 'the next cell\'s chevron, pointing forward' },
@@ -374,16 +377,6 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   // fixed and gated on its own shape at the icon member. `glyph: '{shape}'` would look for glyphs named circular and square.
   'avatar.personGlyph': { glyph: 'person', at: { type: ['icon'], shape: ['circular'] }, why: 'a generic person, in the circle a person takes' },
   'avatar.organizationGlyph': { glyph: 'organization', at: { type: ['icon'], shape: ['square'] }, why: 'a generic building, in the square a team, an organization or an app takes' },
-  'image.markerGlyph': {
-    glyph: 'image',
-    // `at: { status: ['empty'] }` (#4113, OD-I2 A) — the "no image" marker draws on the EMPTY member of every ratio and
-    // nowhere else: loading shows a skeleton, loaded the photo, error its own mark. It is a FIXED glyph because the
-    // `ratio` axis changes the frame's PROPORTION, not its mark, so `glyph: '{ratio}'` would look for glyphs named
-    // `1:1`/`4:3`/`16:9` that do not exist. Recorded here so a future edit that swaps the marker for a
-    // different glyph, or templates it on an axis, fails as a stale record rather than passing silently.
-    at: { status: ['empty'] },
-    why: "the empty-state \"no image\" marker (#1316's `image` glyph — a mountain-and-sun placeholder). One fixed shape on every ratio member, because the ratio axis varies the frame's proportion and not its content; a designer replaces the whole frame's fill with a photograph rather than swapping this marker.",
-  },
   'select.chevronGlyph': {
     glyph: 'chevron-down',
     at: {},
@@ -441,63 +434,63 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   },
 
   // FIELD-MESSAGE'S THREE STATUS GLYPHS (#1010), and this table is the RIGHT place for them rather than a
-  // formality to be satisfied. The mapping reads TRANSPOSED — `error` draws `warning-triangle` and
-  // `warning` draws `error-circle` — because a name in `icon-glyphs.ts` describes the ENCLOSURE it draws,
-  // not the status that uses it. Measured, because reading the names gives the wrong answer:
+  // formality to be satisfied. Since #5123 the names are the tones (`status-danger`, `status-warning`) and the art
+  // follows the field convention (owner decision Q-N3 B, 2026-12-07): the circled exclamation is danger, the
+  // triangle is warning. Measured, because the pairing is the whole point:
   //
-  //     warning-triangle   triangle outline + bar y9-14 + dot y16-18   an exclamation, in a TRIANGLE
-  //     error-circle       ring 2-22/4-20   + bar y7-13 + dot y15-17   an exclamation, in a CIRCLE
+  //     status-warning   triangle outline + bar y9-14 + dot y16-18   an exclamation, in a TRIANGLE
+  //     status-danger    ring 2-22/4-20   + bar y7-13 + dot y15-17   an exclamation, in a CIRCLE
   //
-  // One mark in two enclosures, and the Prism2 reference assigns the enclosure per status. So the single
-  // most likely future edit to this def is somebody "fixing" the mapping to agree with the names, and
-  // that edit draws correct ink on a correct artboard at a correct coordinate — every geometric arm in
-  // this file passes it, exactly as an indeterminate checkbox showing a tick would. Recording the pairing
-  // here makes it fail as a stale record instead, in whichever file moved.
+  // One mark in two enclosures. Before #5123 the defs followed the Prism2 reference, triangle on error, under names
+  // that described the drawing, so `error` drew `warning-triangle`. The single most likely edit to these defs is
+  // somebody swapping the pairing back, and that edit draws correct ink on a correct artboard at a correct
+  // coordinate — every geometric arm in this file passes it, exactly as an indeterminate checkbox showing a tick
+  // would. Recording the pairing here makes it fail as a stale record instead, in whichever file moved.
   //
-  // `error-circle` and `check-circle` share one 20px ring, differing only in what sits inside it, so
+  // `status-danger` and `status-success` share one 20px ring, differing only in what sits inside it, so
   // their BOUNDING BOXES are identical — measured while writing #1010's read-back, where a box-based
   // fingerprint both failed on correct code and could not have caught two tones sharing one glyph. That
   // is a second reason the name belongs in a table: the geometry cannot tell these two apart.
   'field-message.errorGlyph': {
-    glyph: 'warning-triangle',
+    glyph: 'status-danger',
     at: { status: ['error'] },
-    why: "the error mark: an exclamation in a TRIANGLE, per the Prism2 reference, and the only one of the three whose enclosure is not a circle. `glyph: '{status}'` cannot express this set for `checkbox`'s reason one level up — the vocabulary holds no glyph named `error`/`warning`/`success`, and `default` draws nothing at all — so the three drawn statuses are three `presentWhen`-gated parts and the fourth is the absence of all three. Shape is the channel that survives when a user cannot tell `error`'s ink from `warning`'s, which is the SC 1.4.1 contract this def exists for",
+    why: "the error mark: an exclamation in a CIRCLE, the danger tone's glyph (#5123, Q-N3 B). `glyph: '{status}'` cannot express this set for `checkbox`'s reason one level up — the vocabulary holds no glyph named `error`/`warning`/`success`, and `default` draws nothing at all — so the three drawn statuses are three `presentWhen`-gated parts and the fourth is the absence of all three. Shape is the channel that survives when a user cannot tell `error`'s ink from `warning`'s, which is the SC 1.4.1 contract this def exists for",
   },
   'field-message.warningGlyph': {
-    glyph: 'error-circle',
+    glyph: 'status-warning',
     at: { status: ['warning'] },
-    why: 'the warning mark: the SAME exclamation as `error`\'s in a CIRCLE rather than a triangle. The name is the enclosure, not the status — do not "correct" this to `warning-triangle`, which would give error and warning one identical shape and leave ink as the only difference between them',
+    why: 'the warning mark: the SAME exclamation as `error`\'s in a TRIANGLE rather than a circle, the one enclosure that is not a circle. Giving both one glyph would leave ink as the only difference between them',
   },
   'field-message.successGlyph': {
-    glyph: 'check-circle',
+    glyph: 'status-success',
     at: { status: ['success'] },
-    why: 'the success mark: a circled check, on the same 20px ring `error-circle` draws. Deliberately the outline form and not `check-circle-filled` — the reference asks for "a stroked outline glyph at the same optical weight as the text", and every glyph in this set is a filled path, so outline here means a ring with a hole rather than a stroke',
+    why: 'the success mark: a circled check, on the same 20px ring `status-danger` draws. Deliberately the outline form and not `status-success-solid` — the reference asks for "a stroked outline glyph at the same optical weight as the text", and every glyph in this set is a filled path, so outline here means a ring with a hole rather than a stroke',
   },
-  // Banner (#2579): FieldMessage's mark per status, so a danger banner and an errored field show one shape. Held for
-  // the owner on the PR, since the proposal listed the glyph names in tone order.
+  // Banner (#2579): FieldMessage's mark per status, so a danger banner and an errored field show one shape (#5123:
+  // the circle for danger, the triangle for warning).
   'banner.infoGlyph': {
-    glyph: 'info-circle',
+    glyph: 'status-info',
     at: { tone: ['info'] },
-    why: 'the info mark: an i in a circle, the ring `error-circle` and `check-circle` share with the bar and dot swapped. `glyph: \'{tone}\'` would ask the vocabulary for a glyph named `info`, which it does not hold',
+    why: 'the info mark: an i in a circle, the ring `status-danger` and `status-success` share with the bar and dot swapped. `glyph: \'{tone}\'` would ask the vocabulary for a glyph named `info`, which it does not hold',
   },
   'banner.successGlyph': {
-    glyph: 'check-circle',
+    glyph: 'status-success',
     at: { tone: ['success'] },
     why: 'the success mark: a circled check, outline, as FieldMessage\'s success status draws it',
   },
   'banner.warningGlyph': {
-    glyph: 'error-circle',
+    glyph: 'status-warning',
     at: { tone: ['warning'] },
-    why: 'the warning mark: an exclamation in a CIRCLE, FieldMessage\'s warning glyph. The name is the enclosure, not the tone; do not "correct" it to `warning-triangle`, which would give warning and danger one shape',
+    why: 'the warning mark: an exclamation in a TRIANGLE, FieldMessage\'s warning glyph, the one enclosure that is not a circle, so warning is told apart from danger by shape',
   },
   'banner.dangerGlyph': {
-    glyph: 'warning-triangle',
+    glyph: 'status-danger',
     at: { tone: ['danger'] },
-    why: 'the danger mark: an exclamation in a TRIANGLE, FieldMessage\'s error glyph, the one enclosure that is not a circle, so the most serious tone is told apart by shape',
+    why: 'the danger mark: an exclamation in a CIRCLE, FieldMessage\'s error glyph (#5123, owner decision Q-N3 B)',
   },
   // #2668 (owner call 3 A): the Toast's success glyph, the same circled check FieldMessage draws; neutral draws none.
   'toast.successGlyph': {
-    glyph: 'check-circle',
+    glyph: 'status-success',
     at: { intent: ['success'] },
     why: "the success mark, FieldMessage's circled check, so success reads the same in a field and in a toast. `glyph: '{intent}'` cannot express it: the vocabulary has no glyph named `success`, and neutral draws nothing (call 3 A)",
   },
@@ -534,19 +527,23 @@ const sameGate = (a: Record<string, readonly string[]>, b: Record<string, readon
  * the source set is not wrong, it has correctly declined to invent a shape. Dropping the three names
  * would be a MAJOR contract break (`icon.name` is versioned surface) to fix a cosmetic duplication,
  * and a branded set swapped in later may well draw all six distinctly. See `icon-set.ts`.
+ *
+ * **#5123 superseded that reasoning under a major it had to take anyway** (owner decision Q7 B, 2026-12-07): the role
+ * rename was a MAJOR already, so `plus-filled` and `minus-filled` retired as deprecated aliases of `plus` and `minus`,
+ * and `close-filled` became `clear`, which keeps its own name and still draws `close` in this set.
  */
 const DUPLICATE_SHAPES: Record<string, string> = {
-  'close|close-filled': "Remix's close-line.svg and close-fill.svg are byte-identical (sha256 2d004b029720) — an X has no filled form, so the source set has nothing to put under -fill",
-  'plus|plus-filled': 'add-line.svg and add-fill.svg are byte-identical (sha256 e3af16eef67d) — same reason as close',
-  'minus|minus-filled': 'subtract-line.svg and subtract-fill.svg are two DIFFERENT strings drawing one rectangle — `M5 11V13H19V11H5Z` against `M19 11H5V13H19V11Z`, the same four vertices in the same direction from a different start vertex. Invisible to string comparison, which is why this entry could not exist before #917',
+  // #5123 retired `plus-filled` and `minus-filled`, the other two #917 pairs, as aliases of their twins. `clear` stays a
+  // name of its own (a brand may draw a circled X), so in this set it still draws `close`.
+  'clear|close': "Remix's close-line.svg and close-fill.svg are byte-identical (sha256 2d004b029720) — an X has no filled form, so the source set has nothing to put under -fill",
 };
 
 /** A placeholder swap target, passed UNCONDITIONALLY the way `apps/plugin/src/main.ts` passes its own —
  *  the call shape is what has to match, so a def with swap parts does not project differently here than
  *  in the plugin. The NAME deliberately does not track the plugin's (#1280/#1206 moved that one to
- *  `icon/FPO-default-icon`, a component the plugin can build): this gate probes `icon`, which declares no
+ *  `icon/placeholder`, a component the plugin can build): this gate probes `icon`, which declares no
  *  swap parts, so the value is inert here — and the engine cannot read a plugin constant anyway. */
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 
 /**
  * `ICON_VIEWBOX` re-parsed HERE. Deliberately not `viewBoxDims()` from `anatomy-figma.ts`, which is
@@ -974,15 +971,16 @@ for (const def of componentDefs as ComponentDef[]) {
         const node = nodes[0].node;
         const els = [...(node.glyphSvg ?? '').matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
         const attr = (e: string, a: string) => new RegExp(`\\s${a}="([^"]*)"`).exec(e)?.[1];
-        if (els.length !== 2) { failures.push(`${def.id}.${partName} @ ${at}: the document carries ${els.length} <path> element(s), expected two layers, the picture and the slash.`); continue; }
+        const want = slashRec.slashed ? 2 : 1;
+        if (els.length !== want) { failures.push(`${def.id}.${partName} @ ${at}: the document carries ${els.length} <path> element(s), expected ${slashRec.slashed ? 'two layers, the picture and the slash' : 'one layer, the picture'}.`); continue; }
         for (const e of els) if (attr(e, 'fill') !== 'currentColor' || attr(e, 'opacity') !== undefined)
           failures.push(`${def.id}.${partName} @ ${at}: a layer has fill="${attr(e, 'fill') ?? 'absent'}"${attr(e, 'opacity') !== undefined ? ` and opacity="${attr(e, 'opacity')}"` : ''}; both layers take the part's one ink at full strength.`);
         if (attr(els[0], 'd') !== ICON_PATHS[slashRec.picture])
           failures.push(`${def.id}.${partName} @ ${at}: PICTURE — the first layer is not the icon set's '${slashRec.picture}' outline, so the error mark no longer reads as the empty marker's picture.`);
         let corners: string[] = [];
-        try { corners = [...new Set(lineVertices(attr(els[1], 'd') ?? '').map(([x, y]) => `${+x.toFixed(3)},${+y.toFixed(3)}`))]; }
+        if (slashRec.slashed) try { corners = [...new Set(lineVertices(attr(els[1], 'd') ?? '').map(([x, y]) => `${+x.toFixed(3)},${+y.toFixed(3)}`))]; }
         catch (err) { failures.push(`${def.id}.${partName} @ ${at}: the slash could not be measured — ${(err as Error).message}`); continue; }
-        if (corners.length !== SLASH_CORNERS.length || !SLASH_CORNERS.every((c) => corners.includes(c)))
+        if (slashRec.slashed && (corners.length !== SLASH_CORNERS.length || !SLASH_CORNERS.every((c) => corners.includes(c))))
           failures.push(`${def.id}.${partName} @ ${at}: SLASH SHAPE — the second layer's corners are [${corners.join(' ')}], expected the 2-unit band [${SLASH_CORNERS.join(' ')}] from top left to bottom right.`);
         if (node.glyphPx !== SLASHED_PX || node.bound?.width !== undefined || node.absoluteScale !== true || node.absoluteCenter !== true)
           failures.push(`${def.id}.${partName} @ ${at}: SLASHED SIZE — built at ${node.glyphPx ?? '(no literal)'}px${node.bound?.width ? `, binding ${node.bound.width}` : ''} (centered ${String(node.absoluteCenter)}, scaling ${String(node.absoluteScale)}), expected the marker's literal ${SLASHED_PX}px, centered and scaling with the frame, bound to no variable.`);
@@ -1582,7 +1580,7 @@ let derivedChecks = 0;
 // written in the absolute commands this file's walkers read. EXPECTED is typed here: the fixture's own art and the core
 // vocabulary, never `brandIconNames` or the projector's lookup. ACTUAL is the submitted `glyphSvg`, read back.
 const BRAND_ICONS = {
-  map: { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' } as Record<string, string>,
+  map: { plus: 'add', minus: 'subtract', check: 'checkmark', clear: 'close' } as Record<string, string>,
   glyphs: {
     add: { path: 'M11 4H13V11H20V13H13V20H11V13H4V11H11Z' },
     subtract: { path: 'M4 11H20V13H4Z' },

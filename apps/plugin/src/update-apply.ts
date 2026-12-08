@@ -582,8 +582,9 @@ const restampMembers = async (live: LiveSet, names: readonly string[], plans: Re
 
 /** One set: renames, property changes, deprecations, then the build's own pass in update mode, then verify. */
 /** Does a build miss name `member` as a WHOLE member name (#2477 review)? A substring test is not enough: members are
- *  named `name=<glyph>`, and the shipped icon set has prefix pairs (`name=check` / `name=check-circle`, `name=eye` /
- *  `name=eye-off`), so a skipped `name=check` would swallow every miss about `name=check-circle`. A name counts where it
+ *  named `name=<glyph>`, and the shipped icon set has prefix pairs (`name=status-info` / `name=status-info-solid`,
+ *  `name=arrow-up` / `name=arrow-up-left`), so a skipped `name=status-info` would swallow every miss about
+ *  `name=status-info-solid`. A name counts where it
  *  starts the miss or follows a space, and ends it or meets a space, `.` or `/` — the ways a miss names a member
  *  (`<member>.asBuilt -> …`, `<member>/<part>.slot -> …`, `footprint -> <member> measures … but <member> measures …`).
  *  Where a longer name in `known` matches at the same place (a variant value with a dot, `size=1` / `size=1.5`), that

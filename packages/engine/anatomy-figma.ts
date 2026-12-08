@@ -38,6 +38,7 @@ import { outlineFillRole } from './modes';
 // themselves, and that is a hard constraint rather than a preference: this file bundles into the Figma
 // plugin sandbox, which has no filesystem — see `emit-icons.ts`'s header.
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
+import { resolveIconName } from './icon-set';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
 import { componentGlyph } from './component-glyphs';
@@ -442,7 +443,7 @@ export type FigmaNodePlan = {
    *       glyph added later is a new correctness surface whose failure mode is a wrong shape that builds.
    *    2. **A `VectorNode`'s box IS its ink**, so the member component would be as big as the drawing
    *       rather than as big as the artboard. Measured across all 39: only 19 are square, `minus` is
-   *       14×2, `more-vertical-filled` is 4×18. Every host binds a SQUARE `size.{size}.icon` onto the
+   *       14×2, `more-vertical` is 4×18. Every host binds a SQUARE `size.{size}.icon` onto the
    *       slot it swaps a glyph into, so a 14×2 main component stretches non-uniformly into that square
    *       — #864's own class ("builds fine, renders wrong") reintroduced by #864's fix.
    *
@@ -868,7 +869,7 @@ const glyphPath = (defId: string, part: string, glyph: string | undefined, brand
  * was wrong in exactly #864's own shape. `PartDef.glyph` is a static per-part string, so a set enumerated
  * over a 40-value `name` axis projected 40 members that every gate accepted — the right count, the right
  * names, one chunk, no throw — **all carrying the same outline**. Measured, not feared: member 0
- * `arrow-down` and member 38 `warning-triangle-filled` both came back with the `check` path. That is a
+ * `arrow-down` and member 38 `status-warning-solid` both came back with the `check` path. That is a
  * component that builds and shows the wrong thing with the suite green, which is #864 reproduced one tier
  * in, and the reason the fix is a substitution rather than a per-glyph def.
  *
@@ -897,7 +898,9 @@ const resolveGlyph = (
       );
     out = out.replace(`{${ph}}`, value);
   }
-  return out;
+  // A DEPRECATED ICON NAME (#5123) resolves to the name that replaced it, with a warning, so a def written before the
+  // role rename still draws; any other name is returned as it is, for `glyphPath` to accept or refuse.
+  return resolveIconName(out);
 };
 
 /**
@@ -986,18 +989,38 @@ const providerLogoGlyph = (defId: string, part: string, mark: string | undefined
   return { svg: doc, dims: [box[0], box[1]] };
 };
 
+/**
+ * THE NAME OF ONE STANDALONE COMPONENT (#1012): a def built with `figmaProperties.emitAsComponents` leaves each member as
+ * its own top-level component, named `<def id>/<the member's value on its one projected axis>` (`icon/search`,
+ * `provider-logo/payment/visa`, `spinner/small`). The executors write the same shape. Since #5123 the component contract
+ * records every such name (`standaloneComponentNames`), so a change here that renames them all fails that gate as MAJOR.
+ */
+export const standaloneComponentName = (defId: string, value: string): string => `${defId}/${value}`;
+
+/** Every standalone component a def builds, in its axis order, or none for a def built as a set. A def built this way
+ *  projects ONE variant axis (each name has room for one value); more is refused by throwing, not guessed at. */
+export const standaloneComponentNames = (def: ComponentDef): string[] => {
+  const fp = def.figmaProperties;
+  if (!fp?.emitAsComponents) return [];
+  const [axis, ...more] = fp.variantAxes;
+  if (axis === undefined || more.length) throw new Error(`${def.id}: builds standalone components (emitAsComponents) but projects ${fp.variantAxes.length} variant axes; a standalone name carries one value`);
+  const values: readonly (string | number)[] = (def.variants as Readonly<Record<string, readonly (string | number)[] | undefined>> | undefined)?.[axis] ?? [];
+  return values.map((v) => standaloneComponentName(def.id, String(v)));
+};
+
 /** The component a provider logo is (#2343): `provider-logo/<kind>/<name>`, the name `emitAsComponents` gives each member. */
-export const providerLogoComponentName = (mark: string): string => `${PROVIDER_LOGO_DEF_ID}/${mark}`;
+export const providerLogoComponentName = (mark: string): string => standaloneComponentName(PROVIDER_LOGO_DEF_ID, mark);
 
 /** The def whose emitted components ARE the icon set: `icon`, which is `emitAsComponents`, so each glyph is
  *  its own top-level component named `icon/<glyph>` (#1012). Every icon-set glyph inside another component is
  *  an instance of one of them (#2380). */
 export const ICON_DEF_ID = 'icon';
 /** The component a glyph of the icon set is an instance of (#2380). */
-export const iconComponentName = (glyph: string): string => `${ICON_DEF_ID}/${glyph}`;
-/** The icon a swap shows until a designer picks one (`icon/FPO-default-icon`, "for position only"). It stays a swap's
- *  default but is never one of its preferred values (#4164, owner decision 2026-11-20): the list offers icons to pick. */
-export const ICON_PLACEHOLDER = iconComponentName('FPO-default-icon');
+export const iconComponentName = (glyph: string): string => standaloneComponentName(ICON_DEF_ID, glyph);
+/** The icon a swap shows until a designer picks one (`icon/placeholder`, named `placeholder` until #5123). It
+ *  stays a swap's default but is never one of its preferred values (#4164, owner decision 2026-11-20): the list offers
+ *  icons to pick. */
+export const ICON_PLACEHOLDER = iconComponentName('placeholder');
 /** The layer name of the icon instance an INSET part wraps (#2380, `FigmaNodePlan.glyphInset`): checkbox's
  *  `mark` and `dash` are each a frame holding one instance named this. */
 export const ICON_INSET_CHILD = 'glyph';
@@ -1025,7 +1048,9 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
     if (!t) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${key}', which '${nested.id}' does not declare — its texts are [${Object.keys(fp.texts ?? {}).join(', ') || 'none'}] (#2645)`);
     out.push({ property: textFigmaName(key, t), type: 'TEXT', value });
   }
-  for (const [key, glyph] of Object.entries(p.overrides.swaps ?? {})) {
+  for (const [key, named] of Object.entries(p.overrides.swaps ?? {})) {
+    // A deprecated icon name resolves, with a warning (#5123).
+    const glyph = resolveIconName(named);
     const v = fp.swaps?.[key];
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
     if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws (#2645)`);
@@ -2304,8 +2329,9 @@ export const figmaAnatomyPlan = (
         providerLogoGlyph(def.id, name, p.swapDefault);
         slotDefault = providerLogoComponentName(p.swapDefault);
       } else {
-        glyphPath(def.id, name, p.swapDefault, def.brandGlyphs);
-        slotDefault = iconComponentName(p.swapDefault);
+        const glyph = resolveIconName(p.swapDefault);
+        glyphPath(def.id, name, glyph, def.brandGlyphs);
+        slotDefault = iconComponentName(glyph);
       }
     }
 
@@ -4444,7 +4470,7 @@ export const applyNestItemPrefersSrc = (): string => applyNestItemPrefers.toStri
  *
  * The swap path had the defect `nestMissAdvice` was written to fix, one node type over, and it had it for
  * longer. Both swap consumers reported a bare NAME and no diagnosis: `leadingVisual.swapTarget ->
- * FPO-default-icon` from the node loop, and `property leadingVisual -> swap target FPO-default-icon (not
+ * placeholder` from the node loop, and `property leadingVisual -> swap target placeholder (not
  * found; property not created)` from the property loop. Neither said what the file held under that name,
  * neither said what to do, and the second one's parenthesis — "not found" — is the same claim
  * `nestMissAdvice` retired for the nest path, wrong for three of the four file states it covers.

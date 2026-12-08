@@ -66,7 +66,7 @@ export const BRANDS: readonly (readonly [string, BrandInput | null])[] = [['defa
 export type Verdict = 'same' | 'changed' | 'error';
 export type DefReach = Record<string, Verdict | string>;
 
-const SWAP = 'FPO-default-icon';
+const SWAP = 'placeholder';
 type Exec = {
   apply: (plans: AnatomyPlan[], host: unknown, o?: unknown) => Promise<unknown>;
   prebuild?: (def: ComponentDef, ctx: unknown) => Promise<unknown>;

@@ -78,7 +78,7 @@ export const fieldMessage: ComponentDef = {
     // label — so the sweep off the React-ism lands here on the meaningful name this def's own comment
     // below always wanted (see `figmaProperties.texts`), not on Button's `label`. LOWERCASE per #1333.
     { name: 'message', type: 'string | node', required: true, description: 'The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — "Enter a valid email, e.g. name@example.com", not "Invalid input".' },
-    { name: 'icon', type: 'slot', required: false, description: 'Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a triangle for error, in a circle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one.' },
+    { name: 'icon', type: 'slot', required: false, description: 'Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a circle for error, in a triangle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one.' },
     { name: 'id', type: 'string', required: false, description: 'Set by the host so it can reference this node from the field\'s aria-describedby chain. Auto-generated with useId when composed inside TextField.' },
   ],
 
@@ -248,52 +248,51 @@ export const fieldMessage: ComponentDef = {
       // "optional on the default tone", and a Figma member that always shipped a glyph contradicted it.
       // The consequence for `default.icon` is recorded at that token and in `lint-paint.ts`.
       //
-      // WHY THESE GLYPHS, AND WHY THE NAMES READ TRANSPOSED. The reference puts the exclamation-in-a-
-      // TRIANGLE on `error` and the exclamation-in-a-CIRCLE on `warning`; the glyph names are the other
-      // way round, because a name in `icon-glyphs.ts` describes the DRAWING and not the status that uses it.
-      // Confirmed by measuring the artwork rather than by reading the names, which is the whole trap here:
+      // WHY THESE GLYPHS (#5123, owner decision Q-N3 B, 2026-12-07). The status glyphs are named by tone, and the art
+      // follows the field convention: the exclamation in a TRIANGLE is `warning` and the exclamation in a CIRCLE is
+      // `error` (`status-danger`, the danger tone's glyph). Until #5123 this def followed the Prism2 reference, which
+      // put the triangle on error, under names that described the drawing (`warning-triangle` on error,
+      // `error-circle` on warning). Measured on the artwork:
       //
-      //     warning-triangle   triangle outline + bar y9-14  + dot y16-18   exclamation, in a triangle
-      //     error-circle       ring 2-22/4-20  + bar y7-13   + dot y15-17   exclamation, in a circle
-      //     info-circle        ring 2-22/4-20  + dot y7-9    + bar y11-17   the same ring, bar and dot
-      //                                                                     SWAPPED — an information mark
-      //     close              one subpath, 5.6-18.4 square                 the circled X is not this set
+      //     status-warning   triangle outline + bar y9-14  + dot y16-18   exclamation, in a triangle
+      //     status-danger    ring 2-22/4-20  + bar y7-13   + dot y15-17   exclamation, in a circle
+      //     status-info      ring 2-22/4-20  + dot y7-9    + bar y11-17   the same ring, bar and dot
+      //                                                                   SWAPPED — an information mark
+      //     close            one subpath, 5.6-18.4 square                 the circled X is not this set
       //
-      // So `error-circle` is not a circled X and `warning-triangle` is not a second warning mark: they are
-      // one exclamation in two enclosures, and the enclosure is what the reference assigns per status. Do not
-      // "fix" this mapping to agree with the names.
+      // So `status-danger` is not a circled X: error and warning are one exclamation in two enclosures, and the
+      // enclosure tells them apart without color. Banner draws the same two for the same two tones.
       //
       // OUTLINE, NOT FILLED, on all three — the reference says "a stroked outline glyph at the same optical
       // weight as the text". Every glyph in the set is a filled PATH (`fill="currentColor"`); outline here
-      // is the drawing, achieved by a ring with a hole rather than by a stroke, which is why `check-circle`
-      // and `check-circle-filled` are two entries. The three statuses still differ in SHAPE — triangle,
+      // is the drawing, achieved by a ring with a hole rather than by a stroke, which is why `status-success`
+      // and `status-success-solid` are two entries. The three statuses still differ in SHAPE — triangle,
       // circled exclamation, circled check — so the SC 1.4.1 contract this def exists for holds on a
       // non-color channel, where before all three members drew one identical placeholder.
       errorGlyph: {
         kind: 'vector',
-        glyph: 'warning-triangle',
+        glyph: 'status-danger',
         size: 'glyph-size',
         presentWhen: { status: ['error'] },
         // Maintainer detail, out of the reader caption (#3610): The error glyph, aria-hidden — the caption carries
-        // the meaning. An exclamation in a triangle, and the only status whose enclosure is not a circle: shape is
-        // the channel that survives when the ink cannot be told from `warning`'s. Its ink is `error.icon`, applied as
+        // the meaning. An exclamation in a circle, where `warning`'s is in a triangle: shape is the channel that
+        // survives when the ink cannot be told from `warning`'s. Its ink is `error.icon`, applied as
         // `descendantFills` (never a fill on the artboard — #864), so the icon+text pairing that satisfies SC 1.4.1
         // is one token decision rather than two.
-        note: 'The error icon, an exclamation in a triangle, decorative because the message carries the meaning; the triangle tells error from warning when the colors are hard to tell apart.',
+        note: 'The error icon, an exclamation in a circle, decorative because the message carries the meaning; the circle tells error from warning when the colors are hard to tell apart.',
       },
       warningGlyph: {
         kind: 'vector',
-        glyph: 'error-circle',
+        glyph: 'status-warning',
         size: 'glyph-size',
         presentWhen: { status: ['warning'] },
         // Maintainer detail, out of the reader caption (#3610): The warning glyph, aria-hidden. An exclamation in a
-        // CIRCLE — the same mark as `error`'s in a different enclosure, which is what the reference asks for. Its ink
-        // is `warning.icon`.
-        note: 'The warning icon, an exclamation in a circle, decorative because the message carries the meaning.',
+        // TRIANGLE — the same mark as `error`'s in a different enclosure (#5123, Q-N3 B). Its ink is `warning.icon`.
+        note: 'The warning icon, an exclamation in a triangle, decorative because the message carries the meaning.',
       },
       successGlyph: {
         kind: 'vector',
-        glyph: 'check-circle',
+        glyph: 'status-success',
         size: 'glyph-size',
         presentWhen: { status: ['success'] },
         // Maintainer detail, out of the reader caption (#3610): The success glyph, aria-hidden — a circled check. Its
@@ -398,8 +397,8 @@ export const fieldMessage: ComponentDef = {
     // designer edits one `Message` field and it drives every member. So `byVariant` is REMOVED — declaring
     // four captions this def cannot display would be a lie the executor has to report as a collapse (the
     // #1567 by-name report exists exactly for a def that still does). The four members stay distinct where
-    // the host CAN carry it — each status still shows its own glyph (`warning-triangle` / `error-circle` /
-    // `check-circle`) and its own ink — so the set reads as four states at a glance; only the caption
+    // the host CAN carry it — each status still shows its own glyph (`status-danger` / `status-warning` /
+    // `status-success`) and its own ink — so the set reads as four states at a glance; only the caption
     // STRING is shared, which is the accepted cost of Option 2. `content.errorPattern` still carries the
     // say-what-and-how-to-fix guidance for the consumer's own copy. The shared default is a GENERIC
     // "This is a status message." (owner-chosen, #1575) — deliberately not Set A's default-status wording
@@ -488,7 +487,7 @@ export const fieldMessage: ComponentDef = {
   notes: {
     contested: [
       'Whether warning is a distinct status — many systems fold it into helper/error; kept here as an optional soft caution (brief §4).',
-      'THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: \'{status}\'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: \'warning-triangle\', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`\'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern.',
+      'THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: \'{status}\'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: \'status-danger\', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`\'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern.',
     ],
     unverified: [
       'The 16px glyph beside an 11px caption, optically. `icon.size.xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption\'s type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set\'s ink fills roughly 58-71% of it), and the reference asks for a glyph "at the same optical weight as the text", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.',

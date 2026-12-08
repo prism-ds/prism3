@@ -57,6 +57,7 @@
     "75": ["image"],
     "76": "all",
     "77": ["card-number-field", "password-field", "search-field", "text-field", "textarea"],
-    "78": ["nav-item"]
+    "78": ["nav-item"],
+    "79": []
   }
 }

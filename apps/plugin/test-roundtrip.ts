@@ -57,8 +57,8 @@ const EXERCISED: Record<string, number> = {};
 
 /** The FPO component the plugin nominates for every swap slot is `SWAP_TARGET` from `build-deps.ts`, the constant
  *  `main.ts` passes, IMPORTED rather than restated (#3972): a harness that builds a DIFFERENT plan from the one the
- *  product builds is measuring something nobody ships, and the restatement had drifted (`FPO-default-icon` against
- *  the plugin's `icon/FPO-default-icon`). The import is safe for independence (docs/34): the name is an INPUT to both
+ *  product builds is measuring something nobody ships, and the restatement had drifted (`placeholder` against
+ *  the plugin's `icon/placeholder`). The import is safe for independence (docs/34): the name is an INPUT to both
  *  sides, the plan and the shim's file, never derived from what this harness checks. */
 
 /**
@@ -516,7 +516,7 @@ const PARTIAL = PROJECTED.flatMap((d) => { const m = applyCurrentIndicator(d, 'p
 // …and every def the BRAND ICON MAP rewrites (#3076): the icon set built from the brand's art (a name of its own, `add`, and a
 // Prism3 name it redraws, `close`, with its fill rule), and each component that instances a mapped icon. Without these rows
 // a brand glyph never reaches an executor here. Test-only art: the brand's own is not in the repo.
-const ICON_MAP_BRAND = { map: { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' },
+const ICON_MAP_BRAND = { map: { plus: 'add', minus: 'subtract', check: 'checkmark', clear: 'close' },
   glyphs: { add: { path: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z' }, subtract: { path: 'M4 11h16v2H4z' }, checkmark: { path: 'M9.5 15.6 5.4 11.5 4 12.9l5.5 5.5L20 7.9l-1.4-1.4z' },
     close: { path: 'M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z', fillRule: 'evenodd' as const } } };
 // The icon set itself is not renamed here: the projector knows it by its id. It is built under its own id below.
@@ -782,7 +782,7 @@ if (INVENTORY) {
     return JSON.stringify((m?.findAll?.((x) => (x as { type?: string }).type === 'VECTOR') ?? []).map((v) => (v as { vectorPaths?: unknown; _svg?: unknown }).vectorPaths ?? (v as { _svg?: unknown })._svg ?? null));
   };
   ok(r.divergences.length === 0, `#3076 the icon set under a brand map round-trips (${r.divergences.length} divergence(s))`);
-  ok(!names.some((n) => /^name=(plus|plus-filled|minus|minus-filled|check|close-filled)$/.test(n)), `#3076 the built icon set holds no mapped Prism3 icon (${names.filter((n) => /plus|minus|=check$|close-filled/.test(n)).join(', ')})`);
+  ok(!names.some((n) => /^name=(plus|minus|check|clear)$/.test(n)), `#3076 the built icon set holds no mapped Prism3 icon (${names.filter((n) => /plus|minus|=check$|clear/.test(n)).join(', ')})`);
   ok(['name=add', 'name=subtract', 'name=checkmark', 'name=close'].every((n) => names.includes(n)), '#3076 the built icon set holds each brand glyph and the redrawn close');
   ok(vectorD('name=add').includes(ICON_MAP_BRAND.glyphs.add.path.slice(0, 12)), `#3076 icon/add is drawn from the brand's art (${vectorD('name=add').slice(0, 120)})`);
 }
@@ -3628,8 +3628,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 }
 
 // #3972: THE ROUND TRIP PLANS WITH THE PRODUCT'S SWAP TARGET. Every swap part of every projected def nominates the name
-// the plugin nominates, `icon/FPO-default-icon`, typed here (`build-deps.ts`'s value; `test-write-components.ts` holds it
-// to the icon def's own names). Mutation: the harness's own restated `FPO-default-icon` back → `#3972 swap target`.
+// the plugin nominates, `icon/placeholder`, typed here (`build-deps.ts`'s value; `test-write-components.ts` holds it
+// to the icon def's own names). Mutation: the harness's own restated `placeholder` back → `#3972 swap target`.
 {
   const seen = new Map<string, number>();
   const walk = (n: { swapTarget?: string; children?: unknown[] }): void => {
@@ -3638,9 +3638,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
   for (const p of ALL_PLANS()) walk(p.root as never);
   // Parts that swap to a fixed component (a spinner size, a glyph) name that component; the nominated FPO is the rest.
-  const fpo = [...seen].filter(([name]) => /FPO-default-icon/.test(name));
-  ok(fpo.length === 1 && fpo[0][0] === 'icon/FPO-default-icon' && fpo[0][1] > 0,
-    `#3972 swap target: every swap part the round trip plans for the FPO nominates icon/FPO-default-icon, as the plugin does (${JSON.stringify(fpo)})`);
+  const fpo = [...seen].filter(([name]) => /placeholder/.test(name));
+  ok(fpo.length === 1 && fpo[0][0] === 'icon/placeholder' && fpo[0][1] > 0,
+    `#3972 swap target: every swap part the round trip plans for the FPO nominates icon/placeholder, as the plugin does (${JSON.stringify(fpo)})`);
 }
 
 console.log(failed ? `\n❌ ${failed} FAILED` : '\n✅ component round-trip: ALL PASS');

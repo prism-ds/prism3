@@ -2004,7 +2004,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       if (hex !== undefined) vec.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: parseInt(hex.slice(0, 2), 16) / 255, g: parseInt(hex.slice(2, 4), 16) / 255, b: parseInt(hex.slice(4, 6), 16) / 255 } }];
       // `vectorPaths`, THE SIXTH TIME A SHIM HERE HAS STOPPED MEASURING SOMETHING IT COULD NOT DISTINGUISH
       // (#1010) — and the first where the missing property is one a real VectorNode carries. The box above
-      // is not a fingerprint of the DRAWING: `error-circle` and `check-circle` are the same 20px ring with
+      // is not a fingerprint of the DRAWING: `status-danger` and `status-success` are the same 20px ring with
       // different marks inside it, so both measure 20x20 here AND in Figma. Any assertion that two tones
       // draw different glyphs, written against the box, passes on a set where all three tones share one
       // outline — which is #1010's shipped defect exactly, in a different costume.

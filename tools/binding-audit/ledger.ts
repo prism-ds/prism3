@@ -67,7 +67,7 @@ export const nodeBindings = (n: FigmaNodePlan, path: string, out: SlotBinding[])
  *  the live file). `null` for a def that projects no set. */
 export const memberLedger = (def: ComponentDef): MemberLedger[] | null => {
   if (!def.figmaProperties) return null;
-  const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+  const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   return set.map((plan) => {
     const bindings: SlotBinding[] = [];
     nodeBindings(plan.root, '', bindings);

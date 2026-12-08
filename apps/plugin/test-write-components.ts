@@ -165,7 +165,7 @@ const mainSrc = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
  *
  * The whole of #1206's fix is WHICH component name the button's icon slots reach for, so a harness
  * carrying its own copy of that name exercises a wiring the plugin does not have. Measured, not
- * feared: `main.ts` was moved from `FPO-default-icon` to `icon/FPO-default-icon` — the name #1012's
+ * feared: `main.ts` was moved from `placeholder` to `icon/placeholder` — the name #1012's
  * emitter actually produces — and this suite stayed ALL PASS on the stale name, including every arm
  * below that reads as being about the button's swap slot. One source of truth, and it is the plugin's.
  *
@@ -780,7 +780,7 @@ ok(whiteLeft.length === 0,
 // Nothing derives one from the other.
 //
 // IT IS LOAD-BEARING ALONE, measured rather than argued: reverting `main.ts` to the pre-#1206
-// `FPO-default-icon` fails THIS arm and nothing else in the suite. Everything below it stays green,
+// `placeholder` fails THIS arm and nothing else in the suite. Everything below it stays green,
 // because `fullFor` derives the shim's `comps` FROM THE PLANS — so the harness's file always holds
 // whatever name is nominated, however wrong, and every "the slot resolves" arm resolves it. That
 // convenience is what let the real defect ship, and this is the one line that does not share it.
@@ -864,7 +864,7 @@ ok(withComp.properties.some((p) => p.endsWith(':INSTANCE_SWAP')) && !noComp.prop
 
 // ---- #1280 PR-C: what the file HOLDS under a missing swap target, in the message ---------------
 // The swap path had #681's defect one node type over, and had it longer: both consumers reported a bare
-// name — `leadingVisual.swapTarget -> icon/FPO-default-icon`, and `... (not found; property not created)` — so
+// name — `leadingVisual.swapTarget -> icon/placeholder`, and `... (not found; property not created)` — so
 // "the slot is empty" and "the slot is not swappable" were indistinguishable in the report, which is
 // exactly how the owner's button-icon symptom read.
 //
@@ -878,7 +878,7 @@ ok(withComp.properties.some((p) => p.endsWith(':INSTANCE_SWAP')) && !noComp.prop
 // is a single node id, so a designer who published exactly what the engine built still gets a miss" —
 // which #1012 settled by emitting 40 separate `icon/<glyph>` components, and the present arm above proves
 // resolves. What keeps this row live is that a designer's own icon library is very often a set: one
-// COMPONENT_SET named `icon/FPO-default-icon`, or a set they published over the emitted components. In
+// COMPONENT_SET named `icon/placeholder`, or a set they published over the emitted components. In
 // that file the slot is a miss again, "not found" is still a lie, and the set row is still the only
 // message that says what is missing — a nomination of ONE member.
 //
@@ -2553,10 +2553,10 @@ ok(fmArtCounts === '0,1,1,1',
   `#1010 #2380 the default member is caption-only and each validation member carries exactly one icon instance (${fmArtCounts})`);
 
 // (2) EACH GLYPH IS AN INSTANCE OF ITS ICON COMPONENT (#2380, owner decision Q137 A), and a DIFFERENT one per
-// status. EXPECTED is typed out from the def's own reading of the reference (error is the triangle, warning the
-// circle — see `field-message.ts`), never read back off the plan: a projection that drew the glyph inline again
+// status. EXPECTED is typed out from the owner's decision (#5123, Q-N3 B: error is the circle, `status-danger`, and
+// warning the triangle, `status-warning` — see `field-message.ts`), never read back off the plan: a projection that drew the glyph inline again
 // builds no INSTANCE and fails here by name, and one that named the wrong icon fails on the list.
-const FM_ICONS = 'icon/warning-triangle | icon/error-circle | icon/check-circle';
+const FM_ICONS = 'icon/status-danger | icon/status-warning | icon/status-success';
 const fmMain = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? 'not an instance');
 const fmIcons = fmMembers.slice(1).map((m) => fmMain(fmArt(m)[0])).join(' | ');
 ok(fmIcons === FM_ICONS,
@@ -2617,9 +2617,9 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 {
   type IconRow = { def: string; part: string; icon: string; size?: string; px?: number; inset?: number };
   const ICON_ROWS: IconRow[] = [
-    { def: 'field-message', part: 'errorGlyph', icon: 'icon/warning-triangle', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'warningGlyph', icon: 'icon/error-circle', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'successGlyph', icon: 'icon/check-circle', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'switch-control', part: 'onGlyph', icon: 'icon/check', size: 'control/size/{size}/thumb' },
@@ -2628,7 +2628,8 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
     { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
     { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
     { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/xs' },
-    { def: 'image', part: 'markerGlyph', icon: 'icon/image', px: 180 },
+    // Image's empty marker is not here since #5123 (owner decision 6): at 180px it is above the icon cap, so it is a
+    // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const RUNG_BELOW: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
@@ -3432,8 +3433,8 @@ ok(emitPage.children.length === iconPlans.length && emitPage.children.every((c) 
   `#1012 the page holds ${iconPlans.length} SEPARATE nodes and NO component set — the projection did not combine (${emitPage.children.length} nodes, ${emitPage.children.filter((c) => c.type === 'COMPONENT_SET').length} sets)`);
 ok(emitPage.children.every((c) => String(c.name).startsWith('icon/')),
   `#1012 every emitted component is slash-grouped under 'icon/' so Figma folds them into one assets-panel folder (${emitPage.children.filter((c) => !String(c.name).startsWith('icon/')).map((c) => c.name).slice(0, 3).join(', ') || 'all prefixed'})`);
-ok(emitPage.children.some((c) => c.name === 'icon/check') && emitPage.children.some((c) => c.name === 'icon/FPO-default-icon'),
-  `#1012 the glyph is the coordinate VALUE — 'icon/check' and the 40th member 'icon/FPO-default-icon' are both present by name, not left as a 'name=check' coordinate`);
+ok(emitPage.children.some((c) => c.name === 'icon/check') && emitPage.children.some((c) => c.name === 'icon/placeholder'),
+  `#1012 the glyph is the coordinate VALUE — 'icon/check' and the 40th member 'icon/placeholder' are both present by name, not left as a 'name=check' coordinate`);
 ok(rEmit.set === 'icon' && rEmit.emittedComponents?.length === iconPlans.length && (rEmit.emittedComponents ?? []).every((n) => n.startsWith('icon/')),
   `#1012 the verdict carries the group and the ${iconPlans.length} emitted names, which is what routes main.ts's no-set summary arm (set=${rEmit.set}, emitted=${rEmit.emittedComponents?.length})`);
 

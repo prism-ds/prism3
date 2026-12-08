@@ -16,7 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
-import { brandIconNames } from './icon-map';
+import { brandIconNames, currentIconNames } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
 import { resolveAllModes, ResolvedRole } from './modes';
@@ -1131,10 +1131,11 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       })),
     }])),
     // THE BRAND ICON MAP (#3076), when the brand sets one: component docs name Prism3's icons, and an agent resolves each
-    // through `map`. `names` is the icon set this brand's file holds. DRAFT note copy.
+    // through `map`, keyed by current names only (#5123: an old name in the brand input resolves first). `names` is the
+    // icon set this brand's file holds. DRAFT note copy.
     ...(theme.icons ? { icons: {
       note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships.',
-      map: { ...(theme.icons.map ?? {}) },
+      map: { ...(currentIconNames(theme.icons)?.map ?? {}) },
       names: brandIconNames(theme.icons),
     } } : {}),
     ...(Object.keys(gradient).length ? { gradient_fields: fieldsOf(gradient, ['$description', 'meaning', 'when_to_use', 'avoid_when', 'resolves_to', 'a11y']), gradient } : {}),

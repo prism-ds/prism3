@@ -35,7 +35,7 @@ import { COMPONENT_CATALOG_DATA } from './component-catalog-data';
 /** The swap target a projection is run with: the plugin's own (`build-deps.ts`'s `SWAP_TARGET`), so the swap names a
  *  plan carries are the ones a build resolves. Restated as a literal because the studio cannot import the plugin;
  *  `test-component-catalog.ts` holds the two equal. */
-export const CATALOG_SWAP_TARGET = 'icon/FPO-default-icon';
+export const CATALOG_SWAP_TARGET = 'icon/placeholder';
 
 export type CatalogEntry = {
   id: string;

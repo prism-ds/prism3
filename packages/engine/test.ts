@@ -24,7 +24,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
-import { applyIconMap } from './icon-map';
+import { applyIconMap, currentIconNames } from './icon-map';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -67,7 +67,7 @@ import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, Readback
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
 import { rtlNote, withMirrors } from './rtl-mirror';
-import { RTL_MIRRORED_GLYPHS, ICON_SOURCES } from './icon-set';
+import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
@@ -4859,7 +4859,7 @@ for (const b of brands) {
     for (const style of FIELD_STYLES_2926) for (const method of METHODS_2926) {
       const m = applyOutlineInteraction(applyFieldStyle(d, style), method);
       for (const [k, ref] of Object.entries(m.tokens)) if (WASH_REF.test(ref)) washHits.push(`${id}/${style}/${method} token ${k} → ${ref}`);
-      for (const plan of figmaAnatomySet(m, { swapTarget: 'FPO-default-icon' })) {
+      for (const plan of figmaAnatomySet(m, { swapTarget: 'placeholder' })) {
         if (plan.coord.state === 'hover') hoverMembers++;
         const walk = (n: any): void => {
           for (const v of Object.values(n.paints ?? {})) if (typeof v === 'string' && WASH_VAR.test(v)) washHits.push(`${id}/${style}/${method} [${JSON.stringify(plan.coord)}] ${n.name}: ${v}`);
@@ -4873,7 +4873,7 @@ for (const b of brands) {
     `#2926 no field binds or paints a hover wash, in any field style or outlineInteraction setting (text-field, password-field, select, textarea, search-field, code-input-cell × outline/underline × overlay-neutral/solid-tint/none; ${hoverMembers} hover members walked)` + (washHits.length ? ` — ${washHits.length}: ${washHits.slice(0, 4).join('; ')}` : ''));
 
   // (C) Button keeps its wash: the outline appearance's hover member paints the neutral-family overlay at the default.
-  const btnHover = figmaAnatomySet(buttonNeutral, { swapTarget: 'FPO-default-icon' })
+  const btnHover = figmaAnatomySet(buttonNeutral, { swapTarget: 'placeholder' })
     .filter((p) => p.coord.state === 'hover' && p.coord.appearance === 'outline');
   const btnWashed = btnHover.filter((p) => typeof (p.root as any).paints?.fills === 'string' && /interactive\/neutral\/overlay\/hover$/.test((p.root as any).paints.fills));
   ok(btnHover.length > 0 && btnWashed.length === btnHover.length,
@@ -7829,7 +7829,8 @@ arm: {
     // #3225 (Q-BN3.2 A): neutral last, so info stays first and the default.
     const TONES = ['info', 'success', 'warning', 'danger', 'neutral'];
     // Q-BN3.3 A: the neutral tone shows no glyph.
-    const GLYPH: Record<string, string | null> = { info: 'icon/info-circle', success: 'icon/check-circle', warning: 'icon/error-circle', danger: 'icon/warning-triangle', neutral: null };
+    // #5123 (owner decision Q-N3 B): the triangle is warning and the circle is danger, each under its tone's name.
+    const GLYPH: Record<string, string | null> = { info: 'icon/status-info', success: 'icon/status-success', warning: 'icon/status-warning', danger: 'icon/status-danger', neutral: null };
     // #3225 (Q-BN3.1 A): the neutral edge is border.tertiary; every status tone's edge is its own border role.
     const EDGE = (t: string): string => (t === 'neutral' ? 'border.tertiary' : `border.${t}`);
     const CORNER: Record<string, string> = { contained: 'radius/md', 'full-bleed': 'radius/none' };
@@ -8351,7 +8352,7 @@ arm: {
 
   // THE FIGMA SET, read off the PROJECTED members. 2 types × 2 selections × 3 sizes × 5 states = 60, less the
   // 15 dismissible × selected members = 45, and none of those 15 exists.
-  const tagSet = figmaAnatomySet(tagDef, { swapTarget: 'FPO-default-icon' });
+  const tagSet = figmaAnatomySet(tagDef, { swapTarget: 'placeholder' });
   const findNode = (n: any, name: string): any => (n.name === name ? n : (n.children ?? []).map((c: any) => findNode(c, name)).find(Boolean));
   const tagMembers = (tagSet as any[]).map((m) => {
     const name = planComponentName(m);
@@ -8420,7 +8421,7 @@ arm: {
     const bad: string[] = [];
     for (const [b, d, th] of floorBuilds) {
       const m = applyMinWidthRatio(applySpacingDensity(tagDef, th.dims.density), sizeRefPx(th.dims.sizes));
-      const got = ['small', 'medium', 'large'].map((sz) => figmaAnatomySet(m, { swapTarget: 'FPO-default-icon' }).find((p) => p.size === sz)?.root.minWidth).join('/');
+      const got = ['small', 'medium', 'large'].map((sz) => figmaAnatomySet(m, { swapTarget: 'placeholder' }).find((p) => p.size === sz)?.root.minWidth).join('/');
       if (got !== FLOORS[d]) bad.push(`${b}: ${got} (want ${FLOORS[d]})`);
     }
     ok(bad.length === 0, `tag minimum width (owner decision L): 1.5 × the height, rounded to the nearest 8px, per size and density, written as a literal floor in ${floorBuilds.length} builds${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
@@ -8491,7 +8492,7 @@ arm: {
         return Math.max(typeof n.minWidth === 'number' ? n.minWidth : 0, px(n.bound?.paddingLeft) + content + px(n.bound?.paddingRight));
       };
       const set = (n: any, name: string, visible: boolean): any => ({ ...n, ...(n.name === name ? { visible } : {}), children: (n.children ?? []).map((c: any) => set(c, name, visible)) });
-      const mat = figmaAnatomySet(applyMinWidthRatio(applySpacingDensity(tagDef, th.dims.density), sizeRefPx(th.dims.sizes)), { swapTarget: 'FPO-default-icon' });
+      const mat = figmaAnatomySet(applyMinWidthRatio(applySpacingDensity(tagDef, th.dims.density), sizeRefPx(th.dims.sizes)), { swapTarget: 'placeholder' });
       const rest = (type: string, sel: string, size = 'medium') => mat.find((p) => p.size === size && new RegExp(`type=${type}, selection=${sel}, size=${size}, state=rest`).test(planComponentName(p)))!.root;
       const un = rest('select', 'unselected'), sel = rest('select', 'selected');
       const got = {
@@ -8531,7 +8532,7 @@ arm: {
     };
     const wrong: string[] = [];
     for (const d of ['compact', 'comfortable', 'spacious'] as const) {
-      const mat = figmaAnatomySet(applySpacingDensity(tagDef, d), { swapTarget: 'FPO-default-icon' });
+      const mat = figmaAnatomySet(applySpacingDensity(tagDef, d), { swapTarget: 'placeholder' });
       for (const [type, want] of [['dismissible', DISMISSIBLE[d]], ['select', SELECT[d]]] as const) {
         const got = ['small', 'medium', 'large'].map((sz) => {
           const m = mat.find((p) => p.size === sz && new RegExp(`type=${type}, selection=unselected, size=${sz}, state=rest`).test(planComponentName(p)))!;
@@ -8553,7 +8554,7 @@ arm: {
   const tintAt = (lever: 'overlay-neutral' | 'solid-tint' | 'none') => applyOutlineInteraction(tagDef, lever).tokens['selected.overlay'];
   ok(tintAt('overlay-neutral') === TINT_REF && tintAt('solid-tint') === TINT_REF && tintAt('none') === undefined,
     `tag selected tint: binds ${TINT_REF} on overlay-neutral and solid-tint, and nothing on none (got ${tintAt('overlay-neutral')} / ${tintAt('solid-tint')} / ${tintAt('none') ?? 'nothing'})`);
-  const noneSelected = figmaAnatomySet(applyOutlineInteraction(tagDef, 'none'), { swapTarget: 'FPO-default-icon' })
+  const noneSelected = figmaAnatomySet(applyOutlineInteraction(tagDef, 'none'), { swapTarget: 'placeholder' })
     .filter((p) => /selection=selected/.test(planComponentName(p)));
   const noneFilled = noneSelected.filter((p) => p.root.paints?.fills !== undefined || findNode(p.root, 'checkGlyph') === undefined || p.root.bound?.strokeWeight !== 'border-width/thick');
   ok(noneSelected.length === 15 && noneFilled.length === 0,
@@ -8832,7 +8833,7 @@ arm: {
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
     `#1670 spinner: four standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
-  const members = figmaAnatomySet(spinner, { swapTarget: 'FPO-default-icon' });
+  const members = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
   ok(members.length === 4 && members.every((m) => m.root.bound.width === `icon/size/${({ 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
     `#1670 spinner: each member's square binds its own icon rung (${members.map((m) => `${m.size}:${m.root.bound.width}`).join(', ')})`);
   // THE BUTTON FAMILY'S PENDING MEMBERS NEST THE SPINNER, at the slot's own px — every family, every size,
@@ -8840,7 +8841,7 @@ arm: {
   const refLegacyHeights = (ref: string) => ({ 'size.sm.height': 36, 'size.md.height': 44, 'size.lg.height': 56 } as Record<string, number>)[ref];
   for (const [label, layout] of [['default', DEFAULT_BUTTON_LAYOUT], ['smaller', { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' as const }]] as const) {
     for (const def of [button, buttonDestructive, buttonNeutral]) {
-      const set = figmaAnatomySet(applyButtonLayout(def, layout, refLegacyHeights), { swapTarget: 'FPO-default-icon' });
+      const set = figmaAnatomySet(applyButtonLayout(def, layout, refLegacyHeights), { swapTarget: 'placeholder' });
       const pend = set.filter((pl) => pl.coord.state === 'pending');
       const wrong: string[] = [];
       for (const pl of pend) {
@@ -8859,7 +8860,7 @@ arm: {
   // the icon gone from that member (one node in the cell, not a spinner beside a glyph).
   const IB_SLOT_PX: Record<string, number> = { small: 20, medium: 24, large: 32 };
   for (const def of [iconButton, iconButtonDestructive, iconButtonNeutral]) {
-    const pend = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }).filter((pl) => pl.coord.state === 'pending');
+    const pend = figmaAnatomySet(def, { swapTarget: 'placeholder' }).filter((pl) => pl.coord.state === 'pending');
     const wrong: string[] = [];
     for (const pl of pend) {
       const nodes = walkNodes(pl.root);
@@ -18872,7 +18873,7 @@ arm: {
       // (`specMaterialize`), computed on main BEFORE #2945 (0221419e) and pinned here as a literal, so a change that reaches
       // the pill through the schema, `applyMinWidthRatio` or the projector fails this line by name. Every plan field but
       // `codeOnly` is hashed: that is the def's code-tier prose, copied onto each plan, and #2945 rewrites its underline line.
-      const pillHash = createHash('sha256').update(JSON.stringify(figmaAnatomySet(specMaterialize(tag), { swapTarget: 'FPO-default-icon' }).map(({ codeOnly: _prose, ...p }) => p))).digest('hex');
+      const pillHash = createHash('sha256').update(JSON.stringify(figmaAnatomySet(specMaterialize(tag), { swapTarget: 'placeholder' }).map(({ codeOnly: _prose, ...p }) => p))).digest('hex');
       // Re-pinned by #3346 (owner Q1 revised A): the selected outline moved from `interactive.primary.border.*` to the
       // selection mark `interactive.primary.indicator.*` on 12 members. Measured when re-pinned: the new plans with those
       // 12 refs swapped back hash to the pre-#2945 literal (85641a65e850…), so nothing else in the pill moved.
@@ -18882,7 +18883,10 @@ arm: {
       // (\`strokeInLayout\`) and holds a 1px literal reserve per side where it is selected (\`paddingPx\`). Measured when
       // re-pinned: the new plans with those two fields removed and the reserve taken back off hash to the #3647 literal
       // (84f9b7a09d28…), so only the border moved.
-      ok(pillHash === 'cc86c0325476a9a68c4f82e8196a01cb377b648e74c9d6fcc3a735146d7ea1af',
+      // Re-pinned by #5123: the swap target's name is `placeholder`, the role name of what was `FPO-default-icon`.
+      // Measured when re-pinned: the same plans projected with `swapTarget: 'FPO-default-icon'` hash to the #4599
+      // literal (cc86c0325476…), so only the placeholder's name moved.
+      ok(pillHash === '83ee93b78ce55eb45c593d13c747ff824ad850e2deb722f105f76089947fb54c',
         `tag pill unchanged (#2945): the 45 pill members, materialized at the null brand, are byte-identical to main before the underline hug, its code-tier prose and #3346's selection mark aside (sha256 ${pillHash.slice(0, 12)}…)`);
       // #2946 review: after the hug the rung heights (28 / 36 / 44 / 56px) and "1.5 times its height" hold under Pill only, so
       // every shipped Tag string (everything but the maintainer-only `notes`) that states one names the style it is true of.
@@ -18921,8 +18925,8 @@ arm: {
         // #3346 (owner Q1 revised A): the selected line is the selection mark; the unselected line stays an edge.
         selected: { rest: 'color/interactive/primary/indicator/rest', hover: 'color/interactive/primary/indicator/hover', pressed: 'color/interactive/primary/indicator/pressed', 'focus-visible': 'color/interactive/primary/indicator/rest', disabled: 'color/disabled/border' },
       };
-      const pill = figmaAnatomySet(tag, { swapTarget: 'FPO-default-icon' });
-      const under = figmaAnatomySet(uDef, { swapTarget: 'FPO-default-icon' });
+      const pill = figmaAnatomySet(tag, { swapTarget: 'placeholder' });
+      const under = figmaAnatomySet(uDef, { swapTarget: 'placeholder' });
       const bad: Record<string, string[]> = { weight: [], hover: [], focus: [], sides: [], corner: [], color: [], fill: [], height: [], align: [], inset: [], labelRow: [], slot: [], names: [] };
       const weightAt = new Map<string, string>();
       for (const p of under) weightAt.set(planComponentName(p), p.root.bound?.strokeBottomWeight);
@@ -19183,7 +19187,7 @@ arm: {
     const heightOf = (t: Theme) => (ref: string): number | undefined => t.dims.sizes.find((z) => `size.${z.name}.height` === ref)?.height;
     const stepOf = (def: ComponentDef, size: string): string => def.tokens[`size.${size}.height`].split('.')[1];
     const planOf = (def: ComponentDef, size: string, leading = false, trailing = false) =>
-      figmaAnatomyPlan(def, size, { leading, trailing, swapTarget: 'FPO-default-icon', appearance: 'filled', state: 'rest' });
+      figmaAnatomyPlan(def, size, { leading, trailing, swapTarget: 'placeholder', appearance: 'filled', state: 'rest' });
 
     // THE SET: exactly the three text buttons; icon-button is outside it and every lever is its identity.
     // ToggleButton joins it (#4353, owner decision 3 A): a toggle is a Button that stays pressed.
@@ -19387,7 +19391,7 @@ arm: {
     const SIZES = ['small', 'medium', 'large'];
     const heightOf = (t: Theme) => (ref: string): number | undefined => t.dims.sizes.find((z) => `size.${z.name}.height` === ref)?.height;
     const labelStyle = (def: ComponentDef, size: string): string[] =>
-      planTextStyles(figmaAnatomyPlan(def, size, { leading: false, trailing: true, swapTarget: 'FPO-default-icon', appearance: 'filled', state: 'rest' }).root);
+      planTextStyles(figmaAnatomyPlan(def, size, { leading: false, trailing: true, swapTarget: 'placeholder', appearance: 'filled', state: 'rest' }).root);
     // The literal table: [content, labelWeight] → the label type path per size (small / medium / large).
     const WANT: [ButtonLayout['content'], ButtonLayout['labelWeight'], string[]][] = [
       ['match', 'emphasis', ['type.label.sm.emphasis', 'type.label.md.emphasis', 'type.label.lg.emphasis']],
@@ -19708,7 +19712,7 @@ arm: {
     // The one `icon` key paints the chevron's vector and the leading swap's descendants; both must come
     // back `color/icon/primary`, matching the value text. EXPECTED is the authored role, ACTUAL the pixel.
     const iconInk = (leading: boolean): string[] =>
-      [...new Set(planPaintVars(figmaAnatomyPlan(select, 'medium', { status: 'default', state: 'rest', leading, swapTarget: 'FPO-default-icon' } as never).root)
+      [...new Set(planPaintVars(figmaAnatomyPlan(select, 'medium', { status: 'default', state: 'rest', leading, swapTarget: 'placeholder' } as never).root)
         .filter((v) => v.startsWith('color/icon/')))].sort();
     ok(JSON.stringify(iconInk(true)) === JSON.stringify(['color/icon/primary']),
       `#1343 select icon ink is PRIMARY on every glyph (chevron + leading), never secondary (got ${iconInk(true).join(', ') || 'none'})`);
@@ -19717,7 +19721,7 @@ arm: {
     //   MUTATION: revert `icon` → secondary. Both glyphs then project `color/icon/secondary`, flipping the
     //   two assertions above BY NAME.
     const inkMutant = { ...select, tokens: { ...select.tokens, icon: 'color.icon.secondary' } };
-    const mutInk = [...new Set(planPaintVars(figmaAnatomyPlan(inkMutant as ComponentDef, 'medium', { status: 'default', state: 'rest', leading: true, swapTarget: 'FPO-default-icon' } as never).root)
+    const mutInk = [...new Set(planPaintVars(figmaAnatomyPlan(inkMutant as ComponentDef, 'medium', { status: 'default', state: 'rest', leading: true, swapTarget: 'placeholder' } as never).root)
       .filter((v) => v.startsWith('color/icon/')))];
     ok(JSON.stringify(mutInk) === JSON.stringify(['color/icon/secondary']),
       `#1343 MUTATION: reverting select.icon → color.icon.secondary makes both glyphs project color/icon/secondary, flipping '#1343 select icon ink is PRIMARY' to failing (got ${mutInk.join(', ') || 'none'})`);
@@ -19757,7 +19761,7 @@ arm: {
     {
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
       for (const def of [textField, select, textarea]) {
-        const members = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+        const members = figmaAnatomySet(def, { swapTarget: 'placeholder' });
         const off = members.flatMap((m) => {
           const r = m.root, ctl = findIn(r, 'control'), body = findIn(r, 'body');
           const bad: string[] = [];
@@ -19829,7 +19833,7 @@ arm: {
         // in-place update (#2265) lands every member of a set built before #2266 (they were all the medium field).
         // Kept by owner decision Q221 B as the named exception to #2501's smallest-to-largest. 72 until #2318's
         // `focus-visible-filled` column (size 3 × status 4 × state 7; 28 per size).
-        const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+        const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
         ok(set.length === 84 && set[0].size === 'medium' && SIZES.every((sz) => set.filter((p) => p.size === sz).length === 28),
           `#2266 ${def.id}: the set is 84 members, 28 per size, led by size=medium (got ${set.length}, first ${String(set[0]?.size)})`);
       }
@@ -19867,7 +19871,7 @@ arm: {
               else if (end?.paints?.fills !== 'color/text/primary') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
             } else if (names.includes('caretEnd')) bad.push(`${at}: an end caret is drawn`);
           }
-          const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+          const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
           const added = set.filter((p) => planComponentName(p).includes('state=focus-visible-filled'));
           ok(bad.length === 0 && seen === 12 && added.length === 12,
             `#2318 ${def.id}: the focused field that holds a value shows the value in text.primary, no placeholder, no ring and the 2px focus edge in the focus (or status) color, ${def === textField ? 'with the caret immediately after the value' : 'with no caret'}, in all 12 new members (${added.length} built${bad.length ? `; WRONG: ${bad.slice(0, 4).join(' | ')}` : ''})`);
@@ -19946,7 +19950,7 @@ arm: {
       const K4 = ['popup', 'overlay', 'anchored-overlay', 'floating-panel', 'flyout'];
       ok(K4.every((a) => pop.aliases?.includes(a)), `#4008 popover aliases (K4 B): ${K4.join(', ')} — missing: ${K4.filter((a) => !pop.aliases?.includes(a)).join(', ') || 'none'}`);
       // OD-P2 A: no arrow, so one member.
-      const members = figmaAnatomySet(pop, { swapTarget: 'FPO-default-icon' });
+      const members = figmaAnatomySet(pop, { swapTarget: 'placeholder' });
       ok(members.length === 1, `#4008 popover set (OD-P2 A): one member (${members.length})`);
       // The close button: FlushIconButton.Neutral, flush, small, the close glyph; the footer a Button group, off by default.
       const close = pop.anatomy.parts.close;
@@ -19981,7 +19985,7 @@ arm: {
       // switch, on by default, hides the whole row; `title` and `close` keep working inside it. In code an empty header
       // is not rendered.
       {
-        const popPlans = figmaAnatomySet(pop, { swapTarget: 'FPO-default-icon' });
+        const popPlans = figmaAnatomySet(pop, { swapTarget: 'placeholder' });
         const pfind = (n: any, name: string): any => (n.name === name ? n : (n.children ?? []).map((c: any) => pfind(c, name)).find(Boolean));
         const h = popPlans.length === 1 ? pfind(popPlans[0].root, 'header') : undefined;
         ok(!!h && h.visibleProp === 'header' && h.visible !== false
@@ -20072,7 +20076,7 @@ arm: {
       ok(ring?.kind === 'absolute' && ring.nests === 'focus-ring' && ring.when === 'focus-visible' && item.tokens['default.overlay.focus-visible'] === 'color.interactive.neutral.overlay.hover',
         '#4007 K2 A: a focus-visible item shows the highlight and the shared focus ring');
       // OD-M3 A: 15 members, one size.
-      const members = figmaAnatomySet(item, { swapTarget: 'FPO-default-icon' });
+      const members = figmaAnatomySet(item, { swapTarget: 'placeholder' });
       ok(members.length === 15 && !item.variants?.size, `#4007 OD-M3: Menu.Item is 15 members and one size (${members.length})`);
       // K1 B: menubar kept as an alias.
       ok(mnu.aliases?.includes('menubar') === true, '#4007 K1 B: Menu keeps menubar as an alias');
@@ -20091,19 +20095,19 @@ arm: {
     // what the host keeps.
     {
       const dlg = componentDefs.find((x) => x.id === 'dialog')!;
-      const dPlans = figmaAnatomySet(dlg, { swapTarget: 'FPO-default-icon' });
+      const dPlans = figmaAnatomySet(dlg, { swapTarget: 'placeholder' });
       const bodies = dPlans.map((pl) => pl.root.children.find((c) => c.name === 'body'));
       ok(dPlans.length === 16 && bodies.every((b) => b?.type === 'CONTENT_SLOT' && b.clipsContent === true && b.overflowDirection === 'VERTICAL'),
         `#3163 dialog body: every member's body slot plans clipsContent and overflowDirection VERTICAL (${bodies.filter((b) => b?.clipsContent === true && b.overflowDirection === 'VERTICAL').length}/${dPlans.length})`);
       // #4008: Popover's body is the second scroll region, the same shape as Dialog's (the body scrolls when the screen
       // is shorter than the popover; header and footer stay put).
       const pop = componentDefs.find((x) => x.id === 'popover')!;
-      const pPlans = figmaAnatomySet(pop, { swapTarget: 'FPO-default-icon' });
+      const pPlans = figmaAnatomySet(pop, { swapTarget: 'placeholder' });
       const pBodies = pPlans.map((pl) => pl.root.children.find((c) => c.name === 'body'));
       ok(pPlans.length > 0 && pBodies.every((b) => b?.clipsContent === true && b.overflowDirection === 'VERTICAL'),
         `#4008 popover body: every member's body slot plans clipsContent and overflowDirection VERTICAL (${pBodies.filter((b) => b?.clipsContent === true && b.overflowDirection === 'VERTICAL').length}/${pPlans.length})`);
       const SCROLL_REGIONS = ['dialog', 'popover'];
-      const others = componentDefs.filter((d) => d.figmaProperties && !SCROLL_REGIONS.includes(d.id)).flatMap((d) => figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }));
+      const others = componentDefs.filter((d) => d.figmaProperties && !SCROLL_REGIONS.includes(d.id)).flatMap((d) => figmaAnatomySet(d, { swapTarget: 'placeholder' }));
       const walk = (n: { overflowDirection?: string; children: unknown[] }): number => (n.overflowDirection ? 1 : 0) + (n.children as (typeof n)[]).reduce((a, c) => a + walk(c), 0);
       ok(others.length > 0 && others.every((pl) => walk(pl.root) === 0), '#3163 scope: no def but Dialog and Popover plans an overflowDirection, so every other plan is byte-identical');
       const body = dlg.anatomy.parts.body;
@@ -20376,7 +20380,11 @@ arm: {
       const eg = at('error').root.children[0];
       ok(eg?.type === 'GLYPH' && /id="picture"/.test(eg.glyphSvg ?? '') && /id="slash"/.test(eg.glyphSvg ?? '') && eg.glyphPx === 180 && eg.absoluteScale === true && eg.absoluteCenter === true && eg.descendantFills === 'color/icon/tertiary',
         `#4113 OD-I3 A: the error glyph is the picture with a slash, 180px, centered, scaling with the frame, in icon.tertiary (got ${JSON.stringify({ type: eg?.type, px: eg?.glyphPx, scale: eg?.absoluteScale, fill: eg?.descendantFills })})`);
-      ok(at('empty').root.children[0]?.nestTarget === 'icon/image', `#4113 the empty marker is still the icon set's image glyph (got ${String(at('empty').root.children[0]?.nestTarget)})`);
+      // #5123 (owner decision 6): the empty marker is Image's own glyph, the icon set's `image` picture drawn inline at
+      // 180px, not an instance of `icon/image`: it is above the icon set's 56px cap.
+      const mg = at('empty').root.children[0];
+      ok(mg?.type === 'GLYPH' && mg.nestTarget === undefined && /id="picture"/.test(mg.glyphSvg ?? '') && !/id="slash"/.test(mg.glyphSvg ?? '') && mg.glyphPx === 180,
+        `#5123 the empty marker is Image's own glyph, the picture alone at 180px, no icon instance (got ${JSON.stringify({ type: mg?.type, t: mg?.nestTarget, px: mg?.glyphPx })})`);
       // OD-I4 A: Skeleton's rect, filling the frame (grow along the row, stretch across it).
       const ll = at('loading').root.children[0];
       ok(ll?.nestTarget === 'skeleton' && JSON.stringify(ll.nestVariant) === JSON.stringify({ shape: 'rect', size: 'medium' }) && ll.layoutGrow === 1 && ll.layoutAlign === 'STRETCH',
@@ -20412,7 +20420,7 @@ arm: {
     {
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
       for (const [def, row] of [[checkboxGroup, 'checkbox-row'], [radioGroup, 'radio-row']] as [ComponentDef, string][]) {
-        const members = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+        const members = figmaAnatomySet(def, { swapTarget: 'placeholder' });
         const off = members.flatMap((m) => {
           const size = (m.size ?? m.coord.size) as string;
           const kids = m.root.children.map((k) => k.name);
@@ -20474,7 +20482,7 @@ arm: {
         // THE FIGMA SLOT'S CONSTRAINTS (#2646's machinery): at least one item, the ceiling where there is one, only the
         // item def, preferred-only. Read off the projected set, on every member's slot node and on the SLOT property.
         const wantSettings = JSON.stringify({ minChildren: 1, ...(w.max ? { maxChildren: w.max } : {}), allowPreferredValuesOnly: true });
-        const plans = figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' });
+        const plans = figmaAnatomySet(d, { swapTarget: 'placeholder' });
         const findSlot = (n: AnatomyPlan['root']): AnatomyPlan['root'] | undefined => (n.type === 'CONTENT_SLOT' ? n : n.children.map(findSlot).find(Boolean));
         const slotOff = plans.filter((pl) => { const n = findSlot(pl.root) as Record<string, unknown> | undefined; return JSON.stringify(n?.slotSettings) !== wantSettings || JSON.stringify(n?.slotPreferred) !== JSON.stringify([w.anyOf]); }).map(planComponentName);
         const prop = planSetProperties(plans).find((pp) => pp.type === 'SLOT') as Record<string, unknown> | undefined;
@@ -20504,7 +20512,7 @@ arm: {
       const walk = (n: AnatomyPlan['root'], f: (x: AnatomyPlan['root']) => void): void => { f(n); n.children.forEach((k) => walk(k, f)); };
       const tabDef = componentDefs.find((d) => d.id === 'tab-item')!;
       const tabsDef = componentDefs.find((d) => d.id === 'tabs')!;
-      const tabMembers = figmaAnatomySet(tabDef, { swapTarget: 'FPO-default-icon' });
+      const tabMembers = figmaAnatomySet(tabDef, { swapTarget: 'placeholder' });
       const SIZES = ['small', 'medium', 'large'];
       const STATES5 = ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'];
       const memberOf = (selection: string, size: string, state: string) =>
@@ -20880,7 +20888,7 @@ arm: {
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
       const segDef = componentDefs.find((d) => d.id === 'segmented-control-segment')!;
       const ctlDef = componentDefs.find((d) => d.id === 'segmented-control')!;
-      const segMembers = figmaAnatomySet(segDef, { swapTarget: 'FPO-default-icon' });
+      const segMembers = figmaAnatomySet(segDef, { swapTarget: 'placeholder' });
       const SIZES = ['small', 'medium', 'large'];
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
       const STATES5 = ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'];
@@ -21141,7 +21149,7 @@ arm: {
     // A group's root is a column, so its width is the COUNTER axis (FIXED), where a row's is its primary. Literals
     // typed here; the column geometry is measured in `apps/plugin/test-roundtrip.ts` (Q155 block).
     for (const def of [checkboxGroup, radioGroup] as ComponentDef[]) {
-      const off = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }).flatMap((m) => {
+      const off = figmaAnatomySet(def, { swapTarget: 'placeholder' }).flatMap((m) => {
         const r = m.root;
         return r.placementWidth === 320 && r.counterAxisSizingMode === 'FIXED' && r.minWidth === 120 ? []
           : [`${planComponentName(m)}: ${r.name} placementWidth ${String(r.placementWidth)}, counter ${String(r.counterAxisSizingMode)}, minWidth ${String(r.minWidth)}`];
@@ -21353,7 +21361,7 @@ arm: {
   // emitted plan / planSetProperties. This is the docs/34 behavior net for the mechanism.
   {
     const fp = select.figmaProperties!;
-    const sset = figmaAnatomySet(select, { swapTarget: 'FPO-default-icon' });
+    const sset = figmaAnatomySet(select, { swapTarget: 'placeholder' });
     const findLV = (n: any): any => (n.name === 'leadingVisual' ? n : (n.children ?? []).map(findLV).find(Boolean));
 
     // (1) `leading` is NOT a slot/variant axis — it does not multiply the set, and no member name carries it.
@@ -21369,7 +21377,7 @@ arm: {
       `#1331 the leading glyph node is emitted at EVERY projected member (${lvNodes.filter(Boolean).length}/${sset.length})`);
     ok(lvNodes.length > 0 && lvNodes.every((lv) => lv?.visibleProp === 'leading icon' && lv?.visible === false),
       '#1331 every leading glyph node is hidden by default (`visible:false`) with its `visible` driven by the `leading icon` boolean');
-    ok(lvNodes.length > 0 && lvNodes.every((lv) => lv?.swapTarget === 'FPO-default-icon'),
+    ok(lvNodes.length > 0 && lvNodes.every((lv) => lv?.swapTarget === 'placeholder'),
       '#1331 the leading glyph node carries the content swap AND the visibility boolean on ONE node (mainComponent + visible)');
 
     // (3) the set HALVES: status(4) × state(6) = 24 (with the 2026-09-25 filled column and #1699's read-only), from 48 as a ×2 axis.
@@ -21390,7 +21398,7 @@ arm: {
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the node present. Drop it and the optional
     //     leadingVisual is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
     const noBool = { ...select, figmaProperties: { ...fp, booleans: {} } };
-    const noBoolSet = figmaAnatomySet(noBool as never, { swapTarget: 'FPO-default-icon' });
+    const noBoolSet = figmaAnatomySet(noBool as never, { swapTarget: 'placeholder' });
     ok(noBoolSet.every((p) => !findLV(p.root)),
       '#1331 MUTATION: dropping the boolean drops the (optional) leading glyph from every member — the boolean is what keeps it present, flipping "#1331 the leading glyph node is emitted at EVERY projected member" BY NAME');
 
@@ -21398,7 +21406,7 @@ arm: {
     //     the node in the leading=false members (present-in-some/absent-in-others), the exact multiplication the
     //     boolean replaced. Flips "#1331 select projects 24 members" BY NAME.
     const asAxis = { ...select, figmaProperties: { ...fp, booleans: {}, slotAxes: [{ name: 'leading', part: 'leadingVisual', figmaName: 'leading icon' }] } };
-    const asAxisSet = figmaAnatomySet(asAxis as never, { swapTarget: 'FPO-default-icon' });
+    const asAxisSet = figmaAnatomySet(asAxis as never, { swapTarget: 'placeholder' });
     ok(asAxisSet.length === 168 && asAxisSet.some((p) => !findLV(p.root)) && asAxisSet.some((p) => !!findLV(p.root)),
       `#1331 MUTATION: reverting leading to a variant axis re-doubles the set to 168 and drops the node in the false members (${asAxisSet.length} members) — the multiplication the boolean replaced`);
 
@@ -21412,7 +21420,7 @@ arm: {
     //       projection, not on the validator alone: the node exists at status=error only, with its switch, and
     //       at no other status. A boolean on a STATE gate is still refused, by name.
     const boolAndGate = { ...select, anatomy: { ...select.anatomy!, parts: { ...select.anatomy!.parts, leadingVisual: { ...select.anatomy!.parts.leadingVisual, presentWhen: { status: ['error'] } } } } };
-    const gatedSet = figmaAnatomySet(boolAndGate as never, { swapTarget: 'FPO-default-icon' });
+    const gatedSet = figmaAnatomySet(boolAndGate as never, { swapTarget: 'placeholder' });
     const gatedWrong = gatedSet.filter((p) => {
       const lv = findLV(p.root);
       return p.coord.status === 'error' ? !(lv && lv.visibleProp === 'leading icon') : !!lv;
@@ -21468,7 +21476,7 @@ arm: {
     // (2) showMessage BOOLEAN (#1412 on a `nest` part — a first). The composed `message` nest is emitted at
     //     EVERY member, hidden by default since #2926 (owner decision), its `visible` driven by the `message`
     //     boolean — the same direction as the leading glyph.
-    const sset = figmaAnatomySet(select, { swapTarget: 'FPO-default-icon' });
+    const sset = figmaAnatomySet(select, { swapTarget: 'placeholder' });
     const findMsg = (n: any): any => (n.name === 'message' ? n : (n.children ?? []).map(findMsg).find(Boolean));
     const msgNodes = sset.map((p) => findMsg(p.root));
     ok(msgNodes.length === sset.length && msgNodes.every(Boolean),
@@ -21478,7 +21486,7 @@ arm: {
     //   and the built visibility TRACKS the default rather than being a constant (docs/34 shape 4): flipping
     //   the boolean default to true builds every message node visible (`visible` omitted, #1331).
     const shownDefault = { ...select, figmaProperties: { ...fp, booleans: { ...fp.booleans, showMessage: { part: 'message', figmaName: 'message', default: true } } } };
-    const shownMsgs = figmaAnatomySet(shownDefault as never, { swapTarget: 'FPO-default-icon' }).map((p) => findMsg(p.root));
+    const shownMsgs = figmaAnatomySet(shownDefault as never, { swapTarget: 'placeholder' }).map((p) => findMsg(p.root));
     ok(shownMsgs.length > 0 && shownMsgs.every((m) => (m?.visible ?? true) === true),
       '#1426 the built visibility TRACKS the boolean default — flipping showMessage default→true builds every message node visible, so the hidden-by-default assertion is not measuring a constant');
 
@@ -21501,7 +21509,7 @@ arm: {
         if (b.default !== false) msgBad.push(`${id}: boolean default ${String(b.default)}`);
         if (prop?.default !== false) msgBad.push(`${id}: prop default ${String(prop?.default)}`);
         if (/\b(shown|on) by default\b|on — the default|on, the default/i.test(`${prop?.description ?? ''} ${d.anatomy?.parts[b.part]?.note ?? ''} ${d.anatomy?.parts.message?.note ?? ''}`)) msgBad.push(`${id}: prose still says the message is on by default`);
-        const set = figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' });
+        const set = figmaAnatomySet(d, { swapTarget: 'placeholder' });
         const nodes = set.flatMap((p) => findVis(p.root, b.figmaName ?? 'message'));
         if (nodes.length < set.length || !nodes.every((n) => n.visible === false)) msgBad.push(`${id}: ${nodes.filter((n) => n.visible !== false).length} of ${nodes.length} message nodes built visible over ${set.length} members`);
       }
@@ -21523,7 +21531,7 @@ arm: {
     //     is optional. Drop only the showMessage boolean (keep leadingIcon) and the message nest is DROPPED at
     //     every member (present() returns !optional), flipping (2) BY NAME.
     const noMsgBool = { ...select, figmaProperties: { ...fp, booleans: { leadingIcon: fp.booleans!.leadingIcon } } };
-    const noMsgSet = figmaAnatomySet(noMsgBool as never, { swapTarget: 'FPO-default-icon' });
+    const noMsgSet = figmaAnatomySet(noMsgBool as never, { swapTarget: 'placeholder' });
     ok(noMsgSet.every((p) => !findMsg(p.root)),
       '#1426 MUTATION: dropping the showMessage boolean drops the (now-optional) message nest from every member — the boolean is its sole presence mechanism, flipping "#1426 the composed message nest is emitted at EVERY projected member" BY NAME');
 
@@ -22358,7 +22366,7 @@ arm: {
   // default `appearance=filled`, and the member name carries no `intent=` coord — asserted against the
   // EMITTED name, so reordering the enumeration or re-introducing an intent axis fails here too.
   const firstMember = planComponentName(figmaAnatomyPlan(button, button.variants.size[0], {
-    leading: false, trailing: false, swapTarget: 'FPO-default-icon',
+    leading: false, trailing: false, swapTarget: 'placeholder',
     appearance: button.variants.appearance[0], state: 'rest',
   }));
   ok(!/intent=/.test(firstMember) && /appearance=filled\b/.test(firstMember),
@@ -22427,7 +22435,7 @@ arm: {
     ok(JSON.stringify(FAMILIES.map((f) => f.def.id)) === JSON.stringify(['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral']),
       `#2457 the three flush icon-button families are registered, the bare id primary (Q295.2 B) — got [${FAMILIES.map((f) => f.def.id).join(', ')}]`);
     for (const { def, id, family, ink, wash } of FAMILIES) {
-      const allPlans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+      const allPlans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
       // The literals below are the default ground's; the inverse members (Q386, #2668) are held in their own arm after.
       const plans = allPlans.filter((p) => p.coord.surface !== 'inverse');
       // SCOPE FLOOR: every owner-decided shape × size × state is a member, so a dropped value cannot shrink what is checked.
@@ -22580,7 +22588,7 @@ arm: {
     };
     // #3399 (Q22 A): outline draws no ring, its edge is the 2px focus edge; ghost keeps the ring at the control offset.
     const RING: Record<string, string | undefined> = { outline: undefined, ghost: 'focus/ring/offset' };
-    const plans = figmaAnatomySet(counter, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(counter, { swapTarget: 'placeholder' });
     ok(JSON.stringify(counter.variants?.appearance) === JSON.stringify(['outline', 'ghost']) && JSON.stringify(counter.variants?.size) === JSON.stringify(SIZES)
       && JSON.stringify(counter.figmaProperties?.stateAxis?.values) === JSON.stringify(STATES) && plans.length === 18,
       `#2427 counter/axes: appearance [outline, ghost] (Q283.4 A), size medium first (Q283.6 B, now every ladder's rule under Q1 B), state [rest, focus-visible, disabled], 18 members (got ${JSON.stringify(counter.variants)} × ${JSON.stringify(counter.figmaProperties?.stateAxis?.values)} = ${plans.length})`);
@@ -22690,7 +22698,7 @@ arm: {
   // `disabled.icon.on-fill` to `color.disabled.icon` (counter/host-ink, and the contrast arm), add a plain `disabled.icon`
   // (counter/host-ink: ghost pushes).
   {
-    const plans = figmaAnatomySet(counter, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(counter, { swapTarget: 'placeholder' });
     const off: string[] = [];
     const pairs: { at: string; ink: string; ground: string | undefined }[] = [];
     for (const p of plans) {
@@ -22773,7 +22781,7 @@ arm: {
       const def = componentDefs.find((d) => d.id === id)!;
       ok(!!def, `#2725 ${id} is a registered def`);
       if (!def) continue;
-      const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+      const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
       const seenParts = new Set<string>(), seenSizes = new Set<string>();
       const wrongName: string[] = [], wrongPx: string[] = [];
       for (const [b, th] of glyphBrands) {
@@ -22920,7 +22928,7 @@ arm: {
   // Figma treats a set's FIRST member as its thumbnail. With intent gone the enumeration carries no `intent=`
   // coord — asserted against the EMITTED name, so re-introducing an intent axis fails here too.
   const ibFirstMember = planComponentName(figmaAnatomyPlan(iconButton, iconButton.variants.size[0], {
-    swapTarget: 'FPO-default-icon', appearance: iconButton.variants.appearance[0], state: 'rest',
+    swapTarget: 'placeholder', appearance: iconButton.variants.appearance[0], state: 'rest',
     shape: iconButton.variants.shape![0],
   }));
   ok(!/intent=/.test(ibFirstMember),
@@ -23037,7 +23045,7 @@ arm: {
     for (const id of SH_DEFS) {
       const d = componentDefs.find((c) => c.id === id);
       if (!d) continue;                                           // reported by the representation arm below
-      for (const plan of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' })) {
+      for (const plan of figmaAnatomySet(d, { swapTarget: 'placeholder' })) {
         if (plan.coord.state !== 'hover' || plan.coord.status === undefined || plan.coord.status === 'default') continue;
         const coord = Object.entries(plan.coord).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join(',');
         const walk = (n: any): void => {
@@ -23149,7 +23157,7 @@ arm: {
       const d = componentDefs.find((c) => c.id === id);
       if (!d) { ceMissing.push(id); continue; }
       const sels = d.variants?.selection ?? [];
-      for (const plan of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' })) {
+      for (const plan of figmaAnatomySet(d, { swapTarget: 'placeholder' })) {
         if (plan.coord.status !== 'error' || plan.coord.state === 'disabled') continue;
         const coord = Object.entries(plan.coord).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join(',');
         const before = cePaints.length;
@@ -23294,7 +23302,7 @@ arm: {
       // A pinned def must PROJECT every swept state, so dropping one from its axis cannot shrink the sweep.
       if (RO_PINNED.includes(d.id))
         for (const st of RO_SWEPT) if (!axis.includes(st)) roUnframed.push(`${d.id}: no projected ${st} member`);
-      for (const plan of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }).filter((p) => RO_SWEPT.includes(String(p.coord.state)))) {
+      for (const plan of figmaAnatomySet(d, { swapTarget: 'placeholder' }).filter((p) => RO_SWEPT.includes(String(p.coord.state)))) {
         const coord = Object.entries(plan.coord).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`).join(',');
         let stroked = 0;
         const walk = (n: any): void => {
@@ -23467,7 +23475,7 @@ arm: {
   ok(!!fieldMessage.props.find((p) => p.name === 'message')?.required
     && !fieldMessage.props.some((p) => p.name === 'children'),
     'component: FieldMessage names its text prop `message` (the meaningful designer-facing name, lowercase per #1333), not the React-ism `children` (#1242)');
-  ok(planSetProperties(figmaAnatomySet(fieldMessage, { swapTarget: 'FPO-default-icon' }))
+  ok(planSetProperties(figmaAnatomySet(fieldMessage, { swapTarget: 'placeholder' }))
     .some((p) => p.type === 'TEXT' && p.name === 'message'),
     'component: FieldMessage projects its TEXT property as `message` (#1242/#1333) — mutating the def `texts` key (e.g. back to `Message` or `children`) fails here by name');
   // #872: ink is EMPHASIS-QUALIFIED now (`{emphasis}.{slot}`, the placeholder renamed from `{tone}` in
@@ -23873,7 +23881,7 @@ arm: {
       const UNDERLINED_STANDALONE = new Set(['hover', 'pressed', 'focus-visible']);
       type LN = { name: string; textStyle?: string; children: LN[] };
       const labelStyle = (n: LN): string | undefined => (n.name === 'label' ? n.textStyle : n.children.map(labelStyle).find(Boolean));
-      const plans = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' });
+      const plans = figmaAnatomySet(linkDef, { swapTarget: 'placeholder' });
       const rows = plans.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }));
       ok(plans.length === 256, `#2580 link/members: style 2 × weight 2 × size 4 × surface 2 × tone 2 × 4 states = 256; size gained x-small (#3179, D-A5 A), the current-page members left and the tone arrived (#4981 D3) (got ${plans.length})`);
       const want = (r: { c: Record<string, string>; size: string }, underlined: boolean) =>
@@ -23938,7 +23946,7 @@ arm: {
 
       // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (ref-legacy-redesign's shape) binds
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
-      const refLegacyShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'FPO-default-icon' });
+      const refLegacyShape = figmaAnatomySet(applyWeightIntent(linkDef, { ...DEFAULT_WEIGHT_AVAILABILITY, body: ['default', 'emphasis'] }), { swapTarget: 'placeholder' });
       const refLegacyAt = (state: string) => refLegacyShape.map((p) => ({ c: p.coord as Record<string, string>, size: String(p.size), style: labelStyle(p.root as unknown as LN) }))
         .find((r) => r.c.style === 'standalone' && r.c.tone === 'interactive' && r.c.weight === 'emphasis' && r.c.surface === 'default' && r.size === 'medium' && r.c.state === state)?.style;
       ok(refLegacyShape.length === 256 && refLegacyAt('rest') === 'body/md/emphasis' && refLegacyAt('hover') === 'body/md/emphasis-link',
@@ -23987,7 +23995,7 @@ arm: {
     const linkDef = componentDefs.find((d) => d.id === 'link')!;
     type LN = { name: string; textStyle?: string; children: LN[] };
     const labelStyle = (n: LN): string | undefined => (n.name === 'label' ? n.textStyle : n.children.map(labelStyle).find(Boolean));
-    const xs = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' }).filter((p) => String(p.size) === 'x-small');
+    const xs = figmaAnatomySet(linkDef, { swapTarget: 'placeholder' }).filter((p) => String(p.size) === 'x-small');
     const at = (c: Record<string, string>) => xs.find((p) => Object.entries(c).every(([k, v]) => (p.coord as Record<string, string>)[k] === v));
     const inlineRest = at({ style: 'inline', weight: 'default', surface: 'default', tone: 'interactive', state: 'rest' });
     const inlineStyle = inlineRest ? labelStyle(inlineRest.root as unknown as LN) : undefined;
@@ -24023,8 +24031,8 @@ arm: {
       type BN = { name: string; type: string; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: string[]; nestOverrides?: { property: string; type: string; value: string }[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: BN[] };
       const all = (n: BN): BN[] => [n, ...n.children.flatMap(all)];
       const find = (n: BN, name: string): BN | undefined => all(n).find((x) => x.name === name);
-      const itemPlans = figmaAnatomySet(itemDef, { swapTarget: 'FPO-default-icon' }).map((p) => ({ kind: String((p.coord as Record<string, string>).kind), sep: String((p.coord as Record<string, string>).separator), size: String(p.size), root: p.root as unknown as BN }));
-      const trailPlans = figmaAnatomySet(trailDef, { swapTarget: 'FPO-default-icon' }).map((p) => ({ path: String((p.coord as Record<string, string>).path), sep: String((p.coord as Record<string, string>).separator), size: String(p.size), root: p.root as unknown as BN }));
+      const itemPlans = figmaAnatomySet(itemDef, { swapTarget: 'placeholder' }).map((p) => ({ kind: String((p.coord as Record<string, string>).kind), sep: String((p.coord as Record<string, string>).separator), size: String(p.size), root: p.root as unknown as BN }));
+      const trailPlans = figmaAnatomySet(trailDef, { swapTarget: 'placeholder' }).map((p) => ({ path: String((p.coord as Record<string, string>).path), sep: String((p.coord as Record<string, string>).separator), size: String(p.size), root: p.root as unknown as BN }));
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md' };
 
       // MEMBERS (call 1 A, call 7 A; Q347 A and Q359 B; Q382 A): the item 3 kinds × 2 separators × 2 sizes less the current
@@ -24073,7 +24081,7 @@ arm: {
       // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.xs) chevron-right or slash in color/icon/secondary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
       const sepDef = componentDefs.find((d) => d.id === '_breadcrumb-separator');
-      const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'FPO-default-icon' }) : [];
+      const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'placeholder' }) : [];
       const SLASH = 'M14.03 4H16.17L9.97 20H7.83L14.03 4Z';
       const looks = sepPlans.map((p) => {
         const g = (p.root as unknown as BN).children;
@@ -24089,9 +24097,9 @@ arm: {
         const o = find(p.root, 'overflow');
         if (p.kind !== 'overflow') return !!o;
         return !(o && o.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(o.nestVariant) === '{"shape":"flush","size":"small","surface":"default","state":"rest"}'
-          && JSON.stringify(o.nestExpose) === '["state"]' && JSON.stringify(o.nestOverrides) === '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/more-horizontal-filled"}]');
+          && JSON.stringify(o.nestExpose) === '["state"]' && JSON.stringify(o.nestOverrides) === '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/more-horizontal"}]');
       });
-      ok(ovOff.length === 0, `#2666 breadcrumbs/overflow (calls 8 A, 14 A): the overflow step nests FlushIconButton.Neutral, flush and small on the default surface, showing more-horizontal-filled, state exposed${ovOff.length ? ` — OFF: ${ovOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
+      ok(ovOff.length === 0, `#2666 breadcrumbs/overflow (calls 8 A, 14 A): the overflow step nests FlushIconButton.Neutral, flush and small on the default surface, showing more-horizontal, state exposed${ovOff.length ? ` — OFF: ${ovOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
 
       // THE ITEMS SLOT (call 1 A, the proposal's properties table): at least two, BreadcrumbItem only, two ancestors and
       // the current page by default at the trail's size. Only on the trail.
@@ -24236,8 +24244,8 @@ arm: {
       const all = (n: SN): SN[] => [n, ...n.children.flatMap(all)];
       const find = (n: SN, name: string): SN | undefined => all(n).find((x) => x.name === name);
       const co = (p: { coord: unknown }, k: string) => String((p.coord as Record<string, string>)[k]);
-      const itemPlans = figmaAnatomySet(itemDef, { swapTarget: 'FPO-default-icon' }).map((p) => ({ status: co(p, 'status'), orient: co(p, 'orientation'), size: String(p.size), root: p.root as unknown as SN }));
-      const stepsPlans = figmaAnatomySet(stepsDef, { swapTarget: 'FPO-default-icon' }).map((p) => ({ orient: co(p, 'orientation'), size: String(p.size), root: p.root as unknown as SN }));
+      const itemPlans = figmaAnatomySet(itemDef, { swapTarget: 'placeholder' }).map((p) => ({ status: co(p, 'status'), orient: co(p, 'orientation'), size: String(p.size), root: p.root as unknown as SN }));
+      const stepsPlans = figmaAnatomySet(stepsDef, { swapTarget: 'placeholder' }).map((p) => ({ orient: co(p, 'orientation'), size: String(p.size), root: p.root as unknown as SN }));
       const DISC: Record<string, string> = { medium: 'icon/size/md', small: 'icon/size/sm' };
 
       // MEMBERS: status [upcoming, current, complete, error] × orientation × size = 16, Steps orientation × size = 4, the
@@ -24253,12 +24261,12 @@ arm: {
 
       // THE MARKER (decisions 2, 4): a round disc one icon rung square; the current step's filled with the number in on-fill
       // ink, the upcoming step's outlined in the 3:1 edge with the number in secondary text, the complete step's filled with
-      // a check, and an errored step's bare behind the error-circle glyph in the danger icon role.
+      // a check, and an errored step's bare behind the status-danger glyph in the danger icon role.
       const WANT: Record<string, { fill?: string; stroke?: string; number?: string; glyph?: [string, string] }> = {
         upcoming: { stroke: 'color/border/tertiary', number: 'color/text/secondary' },
         current: { fill: 'color/interactive/primary/fill/rest', number: 'color/interactive/primary/on-fill' },
         complete: { fill: 'color/interactive/primary/fill/rest', glyph: ['icon/check', 'color/interactive/primary/on-fill'] },
-        error: { glyph: ['icon/error-circle', 'color/icon/danger'] },
+        error: { glyph: ['icon/status-danger', 'color/icon/danger'] },
       };
       const markOff = itemPlans.filter((p) => {
         const m = find(p.root, 'marker'), w = WANT[p.status];
@@ -24269,7 +24277,7 @@ arm: {
           && (w.number ? num.length === 1 && num[0].paints?.fills === w.number && num[0].characters === '1' : num.length === 0)
           && (w.glyph ? glyphs.length === 1 && glyphs[0].nestTarget === w.glyph[0] && glyphs[0].descendantFills === w.glyph[1] : glyphs.length === 0));
       });
-      ok(markOff.length === 0, `#3055 steps/marker (decisions 2, 4): a 24 / 20px round disc, filled with the number at current, outlined with the number at upcoming, filled with a check at complete, bare behind the danger error-circle at error${markOff.length ? ` — OFF: ${markOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
+      ok(markOff.length === 0, `#3055 steps/marker (decisions 2, 4): a 24 / 20px round disc, filled with the number at current, outlined with the number at upcoming, filled with a check at complete, bare behind the danger status-danger at error${markOff.length ? ` — OFF: ${markOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
 
       // THE NAME (decision 3): a complete step's name is Link, inline, default weight, at the step's size, its state
       // exposed; every other step's name is text, never a link, in primary text (current, error) or secondary (upcoming).
@@ -25307,10 +25315,10 @@ arm: {
     // named anything — so it rides on the plan options beside the slot-fill flags, and threads
     // through to the payload. A plan with no target nominated must SAY so rather than quietly
     // building the #482 frame.
-    const withIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'FPO-default-icon' });
+    const withIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder' });
     const iconSlot = withIcon.root.children.find((c) => c.name === 'leadingVisual')!;
-    ok(iconSlot.swapTarget === 'FPO-default-icon', 'anatomy: a nominated swap target reaches the slot node');
-    ok(planToPluginJs(withIcon).includes('FPO-default-icon'), 'anatomy: the nominated target reaches the payload by NAME (brand-invariant, resolved in the live file)');
+    ok(iconSlot.swapTarget === 'placeholder', 'anatomy: a nominated swap target reaches the slot node');
+    ok(planToPluginJs(withIcon).includes('placeholder'), 'anatomy: the nominated target reaches the payload by NAME (brand-invariant, resolved in the live file)');
     ok(!slotNode.swapTarget && js.includes('none nominated'), 'anatomy: with no target nominated the payload records a miss instead of silently pasting an empty frame (#482)');
     ok(!lead.root.swapTarget && !withIcon.root.swapTarget, 'anatomy: swapTarget lands on slot parts only — the container is not swappable');
 
@@ -25351,16 +25359,28 @@ arm: {
     // new kinds AND still fails the #500 fix, since that one resized the bound slots after binding them.
     //
     // Anchored on the tokens rather than a count: a count is a landmark that goes stale (#568).
-    const resizes = [...js.matchAll(/(\w+)\.resize\(/g)].map((m) => m[1]);
+    // #2884: the inset pass ships only in a payload whose plan has an absolute child (`cutPayloadRegion`), and `lead`'s
+    // rest state has none, so the presence half reads the focus-visible member, the one that carries the ring.
+    const ringJs = planToPluginJs(figmaAnatomyPlan(button, 'medium', { leading: true, state: 'focus-visible' }));
+    const resizes = [...ringJs.matchAll(/(\w+)\.resize\(/g)].map((m) => m[1]);
     ok(resizes.includes('kid'),
       `anatomy: the payload resizes the absolute child — the one node type with no dimension bindings to clear (resized: ${resizes.join(', ') || 'nothing'})`);
     // The load-bearing half, re-pointed to ORDER (#1316): a resize of the binding-carrying `node` is
     // safe iff it PRECEDES the bind loop (resize-then-bind is fine; bind-then-resize clears the binding,
     // which is #500's prescribed fix reintroduced). The aspect-lock resize runs before the loop; nothing
     // may resize `node` after it.
-    const bindLoopAt = js.indexOf('Object.entries(n.bound)');
-    const nodeResizeAfterBind = [...js.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
-    ok(bindLoopAt >= 0 && !nodeResizeAfterBind,
+    // #2884: the absolutes and centered loops ship only in a payload whose plan needs them, so ORDER runs over
+    // the rest member, the focus-visible member (absolutes) and a bare pending member (centered), and asserts
+    // the set carries BOTH loops, else a resize placed in either loop goes unread (as it did at #5130's head).
+    const pendingJs = planToPluginJs(figmaAnatomyPlan(button, 'medium', { state: 'pending' }));
+    const orderPayloads = [js, ringJs, pendingJs];
+    ok(orderPayloads.some((p) => p.includes('for(const [c,kid] of absolutes)')) && orderPayloads.some((p) => p.includes('for(const [c,kid] of centered)')),
+      'anatomy: the ORDER check below reads payloads carrying both the absolutes loop and the centered loop (#2884)');
+    const nodeResizeAfterBind = orderPayloads.some((p) => {
+      const bindLoopAt = p.indexOf('Object.entries(n.bound)');
+      return bindLoopAt < 0 || [...p.matchAll(/\bnode\.resize\(/g)].some((m) => m.index! > bindLoopAt);
+    });
+    ok(!nodeResizeAfterBind,
       'anatomy: the binding-carrying node is never resized AFTER its bind loop — resize() clears bindings (#500), while the aspect-lock resize (#1316) runs before it and is safe');
     const ringPlan = figmaAnatomyPlan(button, 'medium', { leading: true, state: 'focus-visible' })
       .root.children.find((c) => c.name === 'focusRing');
@@ -25402,7 +25422,7 @@ arm: {
     // three also assert the projection is not keyed off Button's part names. `def` lets a caller point at
     // one of the three components (#1223); it defaults to the primary `button`.
     const skin = (appearance: string, state?: string, def: typeof button = button) =>
-      figmaAnatomyPlan(def, 'medium', { leading: true, swapTarget: 'FPO-default-icon', appearance, ...(state ? { state } : {}) });
+      figmaAnatomyPlan(def, 'medium', { leading: true, swapTarget: 'placeholder', appearance, ...(state ? { state } : {}) });
     const parts = (p: AnatomyPlan) => ({
       box: p.root.paints ?? {},
       ink: (p.root.children.find((c) => c.name === 'label')!.paints ?? {}),
@@ -25495,7 +25515,7 @@ arm: {
     const gridErrs: string[] = [];
     let painted = 0;
     for (const d of [button, buttonDestructive, buttonNeutral]) for (const ap of d.variants.appearance!) for (const st of d.states!) {
-      const p = figmaAnatomyPlan(d, 'medium', { leading: true, swapTarget: 'FPO-default-icon', appearance: ap, state: st });
+      const p = figmaAnatomyPlan(d, 'medium', { leading: true, swapTarget: 'placeholder', appearance: ap, state: st });
       if (planPaintVars(p.root).length === 0) gridErrs.push(`${d.id}/${ap}/${st} resolved NO paints at all`);
       else painted++;
       gridErrs.push(...planBindingErrors(p, emitted, emittedStyles, emittedEffects));
@@ -25544,7 +25564,7 @@ arm: {
 
     // ── THE SET: 21 variants combined into one COMPONENT_SET (#487 steps 4–5) ────────────────────
     const grid = button.variants.appearance.flatMap((ap) => button.states.map((st) =>
-      figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: ap, state: st })));
+      figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder', intent: 'primary', appearance: ap, state: st })));
     ok(grid.length === 21, `anatomy/set: the grid is 3 appearances x 7 states (${grid.length})`);
     const setJs = planSetToPluginJs(grid);
 
@@ -25640,8 +25660,10 @@ arm: {
     // path, because the single path is the one carrying the paint/binding gates above. Two copies is
     // exactly where a divergence rots unnoticed — the set would pass every offline check while pasting
     // subtly different JS. Compared as substrings of each other rather than by re-asserting each detail.
-    const singleJs = planToPluginJs(grid[0]);
-    const sharedBuild = singleJs.slice(singleJs.indexOf('const build=async(n)=>{'), singleJs.indexOf('\nconst root=await build('));
+    // #2884: a payload carries only the build regions its plans reach (`cutPayloadRegion`), so the single side is the
+    // grid member whose plan reaches the most of them, and the set is held to carry that builder byte for byte.
+    const buildOf = (js: string) => js.slice(js.indexOf('const build=async(n)=>{'), js.indexOf('\nconst root=await build('));
+    const sharedBuild = grid.map((p) => buildOf(planToPluginJs(p))).reduce((a, b) => (b.length > a.length ? b : a));
     ok(sharedBuild.length > 1000 && setJs.includes(sharedBuild), 'anatomy/set: the set payload embeds the SAME node builder as the single-component payload — one string, one set of gates');
 
     // The component's identity is on the SET; members carry only their coordinate. Both halves matter:
@@ -25670,7 +25692,7 @@ arm: {
     // guard existed — `[button, chip]` returned a payload with `set.name="button"` and the chip inside.
     refuses('a plan from another component is refused — same axis shape, distinct coordinate, so neither guard above sees it',
       /same component — got 'button' and 'chip'/,
-      [grid[0], figmaAnatomyPlan({ ...button, id: 'chip' }, 'medium', { leading: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'hover' })]);
+      [grid[0], figmaAnatomyPlan({ ...button, id: 'chip' }, 'medium', { leading: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'hover' })]);
 
     // GRID PLACEMENT is part of the deliverable. `combineAsVariants` PRESERVES positions, so appending
     // every root without one produced a set 21 variants DEEP and one button tall — every binding
@@ -26876,7 +26898,7 @@ arm: {
     const full = {
       vars: [...planBoundVars(runnable.root), ...planPaintVars(runnable.root)],
       styles: planTextStyles(runnable.root),
-      comps: ['FPO-default-icon'],
+      comps: ['placeholder'],
     };
     const starved = await runPayload(planToPluginJs(runnable), { styles: full.styles, comps: full.comps });
     const phantoms = starved.misses.filter((m) => m.includes('DISCARDED'));
@@ -26963,11 +26985,11 @@ arm: {
       const lost: string[] = [];
       let claims = 0;
       for (const d of componentDefs) {
-        const plan = figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }).find((p) => planCorners(p.root as unknown as PNode).length);
+        const plan = figmaAnatomySet(d, { swapTarget: 'placeholder' }).find((p) => planCorners(p.root as unknown as PNode).length);
         if (!plan) continue;
         defsRead.push(d.id);
         const page: StubPage = { children: [] };
-        const r = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['FPO-default-icon', ...planIconComps(plan.root), ...nested(plan.root as unknown as PNode)], page });
+        const r = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['placeholder', ...planIconComps(plan.root), ...nested(plan.root as unknown as PNode)], page });
         // A payload that threw stopped before its defaults pass, so its corners say nothing either way: the harness, not
         // the subject. Named, so it cannot pass as a held binding or be read as a lost one.
         if (r.misses.some((m) => /THREW/.test(m))) { threw.push(`${d.id}: ${r.misses.find((m) => /THREW/.test(m))}`); continue; }
@@ -27290,7 +27312,7 @@ arm: {
     // = 79.2, read back 79.19999694824219) an exact compare in PAYLOAD_MIN_LINES reports a kept floor DISCARDED.
     {
       const ta = figmaAnatomySet(textarea)[0];
-      const taOpts: StubOpts = { vars: [...planBoundVars(ta.root), ...planPaintVars(ta.root)], styles: planTextStyles(ta.root), comps: ['FPO-default-icon'], textMetrics: { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 165 } } };
+      const taOpts: StubOpts = { vars: [...planBoundVars(ta.root), ...planPaintVars(ta.root)], styles: planTextStyles(ta.root), comps: ['placeholder'], textMetrics: { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 165 } } };
       const taRun = await runPayload(planToPluginJs(ta), taOpts);
       ok(!taRun.misses.some((m) => /minHeight/.test(m)),
         `anatomy/textarea paste: at 16px × 165% (79.2px, stored single-precision) the reserved-rows floor reads back as KEPT (${JSON.stringify(taRun.misses.filter((m) => /minHeight|minLines/.test(m)))})`);
@@ -27485,8 +27507,8 @@ arm: {
     // paste executor's foot splice dropped → `#2872 paste leg`.
     {
       const linkDef = componentDefs.find((d) => d.id === 'nav-item')!;
-      const cur = figmaAnatomySet(linkDef, { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.orientation === 'horizontal' && q.coord.state === 'focus-visible')!;
-      const lOpts: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring', 'badge'] };
+      const cur = figmaAnatomySet(linkDef, { swapTarget: 'placeholder' }).find((q) => q.coord.selection === 'selected' && q.coord.orientation === 'horizontal' && q.coord.state === 'focus-visible')!;
+      const lOpts: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['placeholder', 'focus-ring', 'badge'] };
       const barFacts = (page: StubPage): string => {
         const all = page.children.flatMap((c) => [c, ...(((c as Record<string, unknown>).children as Record<string, unknown>[] | undefined) ?? [])]);
         const root = all.find((c) => c.name === planComponentName(cur)) as Record<string, unknown> | undefined;
@@ -27540,7 +27562,7 @@ arm: {
       };
       const WANT_CARET = 'ABSOLUTE MIN/MIN where it sat in the flow, the placeholder at rest';
       for (const id of ['text-field', 'textarea']) {
-        const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'FPO-default-icon' });
+        const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'placeholder' });
         const pick = (state: string) => plans.find((q) => q.size === 'medium' && q.coord.state === state && Object.entries(q.coord).every(([k, v]) => k === 'state' || k === 'size' || v === 'default'))!;
         const focus = pick('focus-visible'), rest = pick('rest');
         const both = [rest, focus];
@@ -27548,7 +27570,7 @@ arm: {
         const inFlow = structuredClone(focus);
         const strip = (n: FigmaNodePlan): void => { delete n.atNextStart; n.children.forEach(strip); };
         strip(inFlow.root);
-        const cOpts: StubOpts = { vars: both.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), styles: both.flatMap((q) => planTextStyles(q.root)), comps: ['FPO-default-icon', 'focus-ring'] };
+        const cOpts: StubOpts = { vars: both.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), styles: both.flatMap((q) => planTextStyles(q.root)), comps: ['placeholder', 'focus-ring'] };
         const pastePage: StubPage = { children: [] };
         // Only the caret's own misses: the nested label, message and grip are other components this stub file does not hold.
         const own = (ms: string[]) => ms.filter((m) => m.startsWith('caret') || m.includes('atNextStart'));
@@ -27577,7 +27599,7 @@ arm: {
       const nav = componentDefs.find((d) => d.id === 'nav-item')!;
       type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean };
       const find = (n: NN, name: string): NN | undefined => n.name === name ? n : n.children.map((k) => find(k, name)).find(Boolean);
-      const members = figmaAnatomySet(nav, { swapTarget: 'FPO-default-icon' });
+      const members = figmaAnatomySet(nav, { swapTarget: 'placeholder' });
       const C = (m: (typeof members)[number]) => m.coord as Record<string, string>;
       const NAV_BRANDS = readdirSync(resolve(HERE, 'out/figma')).filter((b) => existsSync(resolve(HERE, 'out/figma', b, 'space.json'))).sort();
       const varsOf = (brand: string, file: string): Map<string, any> => new Map((JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, file), 'utf8')).variables as { name: string; value: unknown }[]).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
@@ -27812,7 +27834,7 @@ arm: {
       // ARM 3a — EVERY ITEM IS A HORIZONTAL NAV ITEM (#4981: PageNav is a horizontal group of Nav items). PageNav's default
       // items: the first current, the rest not, each a NavItem at orientation=horizontal with no second level.
       {
-        const navItems = figmaAnatomySet(pageNav, { swapTarget: 'FPO-default-icon' }).map((m) => (m.root.children.find((c) => c.name === 'items')?.children ?? []).map((c) => { const v = (c as { nestVariant?: Record<string, string> }).nestVariant ?? {}; return `${(c as { nestTarget?: string }).nestTarget}:${v.orientation}/${v.expansion}/${v.selection}`; }).join(','));
+        const navItems = figmaAnatomySet(pageNav, { swapTarget: 'placeholder' }).map((m) => (m.root.children.find((c) => c.name === 'items')?.children ?? []).map((c) => { const v = (c as { nestVariant?: Record<string, string> }).nestVariant ?? {}; return `${(c as { nestTarget?: string }).nestTarget}:${v.orientation}/${v.expansion}/${v.selection}`; }).join(','));
         ok(navItems.length === 1 && navItems.every((s) => s === 'nav-item:horizontal/none/selected,nav-item:horizontal/none/unselected,nav-item:horizontal/none/unselected'),
           `#3345 page-nav items: every item is a horizontal NavItem with no second level; PageNav's defaults are one current and two others (#4981) (rows ${JSON.stringify(navItems)})`);
       }
@@ -27838,7 +27860,7 @@ arm: {
           const v = (JSON.parse(readFileSync(resolve(HERE, 'out/figma', b, 'border-width.json'), 'utf8')).variables as { name: string; value: unknown }[]).find((x) => x.name.endsWith('/border-width/thick'));
           return `${b}=${String(v?.value)}`;
         });
-        const bound = (['full', 'partial'] as const).flatMap((ind) => figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'FPO-default-icon' })
+        const bound = (['full', 'partial'] as const).flatMap((ind) => figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'placeholder' })
           .filter((q) => q.coord.selection === 'selected' && q.coord.orientation === 'horizontal')
           .map((q) => (q.root.children.find((c) => c.name === 'bar')?.bound as Record<string, string> | undefined)?.height ?? 'none'));
         ok(brands.length >= 4 && px.every((s) => s.endsWith('=2')) && bound.length > 0 && bound.every((h) => h === 'border-width/thick'),
@@ -27859,8 +27881,8 @@ arm: {
           return { W: root.width as number, w: kid.width as number, x: kid.x as number, h: (kid.constraints as { horizontal?: string } | null)?.horizontal };
         };
         for (const ind of ['full', 'partial'] as const) {
-          const cur = figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'FPO-default-icon' }).find((q) => q.coord.selection === 'selected' && q.coord.state === 'rest' && q.coord.orientation === 'horizontal')!;
-          const o: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['FPO-default-icon', 'focus-ring', 'badge'] };
+          const cur = figmaAnatomySet(applyCurrentIndicator(linkDef, ind), { swapTarget: 'placeholder' }).find((q) => q.coord.selection === 'selected' && q.coord.state === 'rest' && q.coord.orientation === 'horizontal')!;
+          const o: StubOpts = { vars: [...planBoundVars(cur.root), ...planPaintVars(cur.root)], styles: planTextStyles(cur.root), comps: ['placeholder', 'focus-ring', 'badge'] };
           const judge = (f: ReturnType<typeof facts>): string => {
             if (!f) return 'no bar';
             const wantW = ind === 'full' ? f.W : Math.round(0.5 * f.W);
@@ -27890,7 +27912,7 @@ arm: {
     // Mutation: drop 'overflowDirection' from `__SLOT_FIELDS` → this line fails by name.
     {
       const dlgDef = componentDefs.find((d) => d.id === 'dialog')!;
-      const members = figmaAnatomySet(dlgDef, { swapTarget: 'FPO-default-icon' });
+      const members = figmaAnatomySet(dlgDef, { swapTarget: 'placeholder' });
       const nested = (n: AnatomyPlan['root']): string[] => [...(n.nestTarget ? [n.nestTarget] : []), ...(n.children ?? []).flatMap(nested)];
       const find = (n: Record<string, unknown>, name: string): Record<string, unknown> | undefined =>
         n.name === name ? n : ((n.children as Record<string, unknown>[] | undefined) ?? []).map((c) => find(c, name)).find(Boolean);
@@ -27898,7 +27920,7 @@ arm: {
       const got: string[] = [];
       for (const m of members) {
         const page: StubPage = { children: [] };
-        const opts: StubOpts = { vars: [...planBoundVars(m.root), ...planPaintVars(m.root)], styles: planTextStyles(m.root), comps: ['FPO-default-icon', 'focus-ring', ...nested(m.root)], page };
+        const opts: StubOpts = { vars: [...planBoundVars(m.root), ...planPaintVars(m.root)], styles: planTextStyles(m.root), comps: ['placeholder', 'focus-ring', ...nested(m.root)], page };
         const run = await runPayload(planToPluginJs(m), opts);
         const root = page.children.map((c) => find(c as Record<string, unknown>, planComponentName(m))).find(Boolean);
         const body = root && find(root, 'body');
@@ -27948,9 +27970,9 @@ arm: {
     // variable (modeled in `makeFigmaStub`) — and the paint must still read back unchanged: bound to the wash,
     // at 1. The pre-#1646 form (the fill variable at a paint opacity) reads back at 1 here, the fill opaque.
     {
-      const tinted = figmaAnatomySet(applyOutlineInteraction(button, 'solid-tint'), { swapTarget: 'FPO-default-icon' })
+      const tinted = figmaAnatomySet(applyOutlineInteraction(button, 'solid-tint'), { swapTarget: 'placeholder' })
         .find((q) => /appearance=outline/.test(planComponentName(q)) && /state=hover/.test(planComponentName(q)) && !/surface=inverse/.test(planComponentName(q)))!;
-      const tVars = { vars: [...planBoundVars(tinted.root), ...planPaintVars(tinted.root)], styles: planTextStyles(tinted.root), comps: ['FPO-default-icon'] };
+      const tVars = { vars: [...planBoundVars(tinted.root), ...planPaintVars(tinted.root)], styles: planTextStyles(tinted.root), comps: ['placeholder'] };
       const bound = (n: Record<string, unknown>): string[] => {
         const f = (n.fills as { opacity?: number; boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0];
         const own = f?.boundVariables?.color?.id?.includes('/subtle-fill/') ? [`${f.boundVariables.color.id} @ ${f.opacity ?? 1}`] : [];
@@ -28002,10 +28024,10 @@ arm: {
       const md = refLegacySizes.find((z) => z.name === 'md')!;
       const iconPx = ICON_SIZES.find((q) => `icon.size.${q.name}` === button.tokens['size.medium.icon'])!.px;
       const edgesDef = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, sizeRefPx(refLegacySizes));
-      const edgesPlan = figmaAnatomySet(edgesDef, { swapTarget: 'FPO-default-icon' })
+      const edgesPlan = figmaAnatomySet(edgesDef, { swapTarget: 'placeholder' })
         .find((q) => /appearance=filled/.test(planComponentName(q)) && /state=rest/.test(planComponentName(q)) && !/surface=inverse/.test(planComponentName(q))
           && q.size === 'medium' && q.slots.trailing && !q.slots.leading)!;
-      const eOpts = { vars: [...planBoundVars(edgesPlan.root), ...planPaintVars(edgesPlan.root)], styles: planTextStyles(edgesPlan.root), comps: ['FPO-default-icon'] };
+      const eOpts = { vars: [...planBoundVars(edgesPlan.root), ...planPaintVars(edgesPlan.root)], styles: planTextStyles(edgesPlan.root), comps: ['placeholder'] };
       const shape = (root: Record<string, unknown>): string => {
         const icon = (root.children as Record<string, unknown>[]).find((c) => c.name === 'trailingVisual');
         if (!icon) return `no trailing icon under ${String(root.name)} [${(root.children as Record<string, unknown>[]).map((c) => c.name).join(', ')}]`;
@@ -28040,7 +28062,7 @@ arm: {
       const ringOpts = {
         vars: [...planBoundVars(ring.root), ...planPaintVars(ring.root)],
         styles: planTextStyles(ring.root),
-        comps: ['FPO-default-icon', 'focus-ring'],
+        comps: ['placeholder', 'focus-ring'],
       };
       const ringJs = planToPluginJs(ring);
       const ringRun = await runPayload(ringJs, ringOpts);
@@ -28062,7 +28084,7 @@ arm: {
       // the one that must NOT degrade quietly. Produced by starving the file rather than by editing the
       // payload, because that is how a designer produces it: paste the button into a file where
       // `focus-ring` was never published.
-      const noRing = await runPayload(ringJs, { ...ringOpts, comps: ['FPO-default-icon'] });
+      const noRing = await runPayload(ringJs, { ...ringOpts, comps: ['placeholder'] });
       ok(noRing.misses.some((m) => /focusRing\.nestTarget -> focus-ring \(not in this file/.test(m)),
         `anatomy/ring: an unpublished shared component is REPORTED (${JSON.stringify(noRing.misses)})`);
       // And NOTHING is built in its place — read off the BUILT TREE, not off `parts`, which is a constant
@@ -28071,7 +28093,7 @@ arm: {
       // placeholder frame on purpose: an unstroked frame where a ring belongs is invisible, so it would
       // read as a ring that pasted fine.
       const starvedPage: StubPage = { children: [] };
-      await runPayload(ringJs, { ...ringOpts, comps: ['FPO-default-icon'], page: starvedPage });
+      await runPayload(ringJs, { ...ringOpts, comps: ['placeholder'], page: starvedPage });
       const starvedKids = ((starvedPage.children[0] as Record<string, unknown>).children as Record<string, unknown>[]).map((c) => c.name);
       ok(!starvedKids.includes('focusRing') && starvedKids.includes('label'),
         `anatomy/ring: no node is built in the missing ring's place, and the rest of the tree still builds — a missing ring is a precise failure, not a failed paste and not an invisible box (${JSON.stringify(starvedKids)})`);
@@ -28121,7 +28143,7 @@ arm: {
         `anatomy/ring #681 reachable: the stripped plan projects none — the four-way table below is really driven by a coordinate-free plan, the defensive miss path (${planLine(ringNoCoordJs).length} B plan line)`);
 
       const ringFound = async (node: StubFileNode | undefined): Promise<string> => {
-        const r = await runPayload(ringNoCoordJs, { ...ringOpts, comps: ['FPO-default-icon'], fileNodes: node ? [node] : [] });
+        const r = await runPayload(ringNoCoordJs, { ...ringOpts, comps: ['placeholder'], fileNodes: node ? [node] : [] });
         return r.misses.find((m) => m.indexOf('focusRing.nestTarget') >= 0) ?? '(no miss reported)';
       };
       const asSet = await ringFound({ name: 'focus-ring', type: 'COMPONENT_SET', variants: ['state=default', 'state=error'] });
@@ -28129,7 +28151,7 @@ arm: {
       const asFrame = await ringFound({ name: 'focus-ring', type: 'FRAME' });
       const absent = await ringFound(undefined);
       // Reachability, first: the criteria search really is blind to a set, or every claim below is vacuous.
-      const setStub = makeFigmaStub({ ...ringOpts, comps: ['FPO-default-icon'], fileNodes: [{ name: 'focus-ring', type: 'COMPONENT_SET', variants: ['state=default'] }] });
+      const setStub = makeFigmaStub({ ...ringOpts, comps: ['placeholder'], fileNodes: [{ name: 'focus-ring', type: 'COMPONENT_SET', variants: ['state=default'] }] });
       const criteriaNames = (setStub.root.findAllWithCriteria() as { name: string }[]).map((c) => c.name);
       ok(!criteriaNames.includes('focus-ring') && criteriaNames.includes('state=default'),
         `anatomy/ring #681 reachable: a COMPONENT search returns the set's MEMBERS and not the set (${JSON.stringify(criteriaNames)})`);
@@ -28147,7 +28169,7 @@ arm: {
       // And the payload still DROPS the ring in all four cases rather than nesting a guess. Diagnosis only
       // for a def that chose nothing — what a def that DID choose gets is the block after this one.
       const setPage: StubPage = { children: [] };
-      await runPayload(ringNoCoordJs, { ...ringOpts, comps: ['FPO-default-icon'], fileNodes: [{ name: 'focus-ring', type: 'COMPONENT_SET', variants: ['state=default'] }], page: setPage });
+      await runPayload(ringNoCoordJs, { ...ringOpts, comps: ['placeholder'], fileNodes: [{ name: 'focus-ring', type: 'COMPONENT_SET', variants: ['state=default'] }], page: setPage });
       const setKids = ((setPage.children[0] as Record<string, unknown>).children as Record<string, unknown>[]).map((c) => c.name);
       ok(!setKids.includes('focusRing') && setKids.includes('label'),
         `anatomy/ring #681: a SET of that name still builds NOTHING in the ring's place — the message diagnoses, it does not substitute a variant (${JSON.stringify(setKids)})`);
@@ -28164,7 +28186,7 @@ arm: {
       const ringSet = async (variants: string[], page?: StubPage): Promise<{ miss: string; kids: string[] }> => {
         const p = page ?? { children: [] };
         const r = await runPayload(ringJs, {
-          ...ringOpts, comps: ['FPO-default-icon'],
+          ...ringOpts, comps: ['placeholder'],
           fileNodes: [{ name: 'focus-ring', type: 'COMPONENT_SET', variants }], page: p,
         });
         const root = p.children[0] as Record<string, unknown> | undefined;
@@ -28243,7 +28265,7 @@ arm: {
       {
         // `fieldMessage` since #2751: an errored group nests its message under the rows.
         const NEST_SETS = [checkboxControl, radioControl, switchControl, fieldLabel, fieldMessage, checkboxRow, radioRow, switchRow, checkboxGroup, radioGroup];
-        const membersOf = (d: ComponentDef): string[] => figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }).map(planComponentName);
+        const membersOf = (d: ComponentDef): string[] => figmaAnatomySet(d, { swapTarget: 'placeholder' }).map(planComponentName);
         const nestFile: StubFileNode[] = [
           ...NEST_SETS.map((d) => ({ name: d.id, type: 'COMPONENT_SET' as const, variants: membersOf(d) })),
           { name: '__old__checkbox-row', type: 'COMPONENT_SET', variants: membersOf(checkboxRow) },
@@ -28254,7 +28276,7 @@ arm: {
           const nestMisses: string[] = [];
           let checked = 0, planned = 0;
           for (const d of [checkboxRow, radioRow, switchRow, checkboxGroup, radioGroup]) {
-            for (const plan of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' })) {
+            for (const plan of figmaAnatomySet(d, { swapTarget: 'placeholder' })) {
               const want = new Map<string, { target: string; variant: Record<string, string> }>();
               const walkPlan = (n: { name: string; nestTarget?: string; nestVariant?: Record<string, string>; children?: unknown[] }): void => {
                 if (n.nestTarget) want.set(n.name, { target: n.nestTarget, variant: n.nestVariant ?? {} });
@@ -28265,7 +28287,7 @@ arm: {
               const page: StubPage = { children: [] };
               const r = await runPayload(planToPluginJs(plan), {
                 vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root),
-                comps: ['FPO-default-icon'], fileNodes: file, page,
+                comps: ['placeholder'], fileNodes: file, page,
               });
               nestMisses.push(...r.misses.filter((m) => /\.nest(Target|Variant) ->|THREW/.test(m)).map((m) => `${d.id}/${planComponentName(plan)}: ${m}`));
               const walkBuilt = (n: Record<string, unknown>): void => {
@@ -28287,11 +28309,11 @@ arm: {
             `#1781 paste path: nests resolve to their own set (${order} file order) — ${checked}/${planned} nested instances checked; ${wrong.length ? `WRONG SET: ${wrong.slice(0, 4).join(' | ')}` : 'none wrong'}; ${nestMisses.length ? `misses: ${nestMisses.slice(0, 2).join(' | ')}` : 'no nest misses'}`);
         }
         // AMBIGUOUS on the paste path, worded exactly as the plugin words it (one shared function).
-        const grpPlan = figmaAnatomySet(checkboxGroup, { swapTarget: 'FPO-default-icon' })[0];
+        const grpPlan = figmaAnatomySet(checkboxGroup, { swapTarget: 'placeholder' })[0];
         const ambPage: StubPage = { children: [] };
         const amb = await runPayload(planToPluginJs(grpPlan), {
           vars: [...planBoundVars(grpPlan.root), ...planPaintVars(grpPlan.root)], styles: planTextStyles(grpPlan.root),
-          comps: ['FPO-default-icon'], fileNodes: [...nestFile, { name: 'checkbox-row', type: 'COMPONENT_SET', variants: membersOf(checkboxRow) }], page: ambPage,
+          comps: ['placeholder'], fileNodes: [...nestFile, { name: 'checkbox-row', type: 'COMPONENT_SET', variants: membersOf(checkboxRow) }], page: ambPage,
         });
         const ambMiss = amb.misses.filter((m) => m.includes('.nestTarget -> checkbox-row'));
         ok(ambMiss.length > 0 && ambMiss.every((m) => m.includes('found 2 COMPONENT_SETs named checkbox-row') && m.includes('nothing built')),
@@ -28302,7 +28324,7 @@ arm: {
         const gonePage: StubPage = { children: [] };
         const gone = await runPayload(planToPluginJs(grpPlan), {
           vars: [...planBoundVars(grpPlan.root), ...planPaintVars(grpPlan.root)], styles: planTextStyles(grpPlan.root),
-          comps: ['FPO-default-icon'], fileNodes: nestFile.filter((f) => f.name !== 'checkbox-row'), page: gonePage,
+          comps: ['placeholder'], fileNodes: nestFile.filter((f) => f.name !== 'checkbox-row'), page: gonePage,
         });
         const goneMiss = gone.misses.filter((m) => m.includes('.nestTarget -> checkbox-row'));
         const fromOld: string[] = [];
@@ -28327,8 +28349,8 @@ arm: {
       {
         const bg = componentDefs.find((d) => d.id === 'button-group')!;
         const dlg = componentDefs.find((d) => d.id === 'dialog')!;
-        const bgPlans = figmaAnatomySet(bg, { swapTarget: 'FPO-default-icon' });
-        const dlgPlans = ['inline', 'stacked', 'fill'].map((f) => figmaAnatomySet(dlg, { swapTarget: 'FPO-default-icon' }).find((p) => (p.coord as Record<string, string>).footer === f)!);
+        const bgPlans = figmaAnatomySet(bg, { swapTarget: 'placeholder' });
+        const dlgPlans = ['inline', 'stacked', 'fill'].map((f) => figmaAnatomySet(dlg, { swapTarget: 'placeholder' }).find((p) => (p.coord as Record<string, string>).footer === f)!);
         const OUTLINE = 'appearance=outline, size=medium, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false';
         const FILLED = OUTLINE.replace('outline', 'filled');
         const btnFile = (n: number): StubFileNode[] => [
@@ -28378,7 +28400,7 @@ arm: {
               const nestMisses: string[] = [];
               let built = 0;
               for (const plan of plans) {
-                const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['FPO-default-icon'], fileNodes: host === 'dialog' ? dlgFile(c.neutrals) : btnFile(c.neutrals), nestedItems };
+                const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['placeholder'], fileNodes: host === 'dialog' ? dlgFile(c.neutrals) : btnFile(c.neutrals), nestedItems };
                 const page: StubPage = { children: [] };
                 const r = leg === 'paste'
                   ? await runPayload(planToPluginJs(plan), { ...opts, page })
@@ -28618,12 +28640,12 @@ arm: {
         // …with the swap target NOMINATED, which the three controls need no equivalent of: button is
         // the only def here with `swap` slots, and an un-nominated one pastes as a placeholder and reports
         // four misses — real, correct, and nothing to do with the stroke this block is about.
-        { def: button, part: 'container', want: 'V:border-width/hairline', atRoot: true, opts: { swapTarget: 'FPO-default-icon' }, expectUnstroked: true },
+        { def: button, part: 'container', want: 'V:border-width/hairline', atRoot: true, opts: { swapTarget: 'placeholder' }, expectUnstroked: true },
         // …and `icon-button`, which is a SEPARATE def with its own 162-member set. `inherits: 'button'`
         // is prose — nothing in the projector resolves through it — so the factory binding reaches it
         // not at all, and an arm covering only `button` would have reported a clean scope over a def
         // still on the executors' literal. Same rung, same reason: Prism 2 draws both at 1px.
-        { def: iconButton, part: 'container', want: 'V:border-width/hairline', atRoot: true, opts: { swapTarget: 'FPO-default-icon' }, expectUnstroked: true },
+        { def: iconButton, part: 'container', want: 'V:border-width/hairline', atRoot: true, opts: { swapTarget: 'placeholder' }, expectUnstroked: true },
       ] as { def: ComponentDef; part: string; want: string; atRoot: boolean; opts: Record<string, unknown>; expectUnstroked: boolean }[]) {
         // ONE COORDINATE PER DEF, not the whole set: the payload is executed here, and 54 + 36 + 24 pastes
         // would pay a lot of run time for the same two facts. The coordinate is chosen to be the UNSTROKED
@@ -28650,7 +28672,7 @@ arm: {
         const p = unstroked[0] ?? set[0];
         const at = planComponentName(p);
         const page: StubPage = { children: [] };
-        const r = await runPayload(planToPluginJs(p), { vars: [...planBoundVars(p.root), ...planPaintVars(p.root)], styles: planTextStyles(p.root), comps: ['FPO-default-icon', ...planIconComps(p.root)], page });
+        const r = await runPayload(planToPluginJs(p), { vars: [...planBoundVars(p.root), ...planPaintVars(p.root)], styles: planTextStyles(p.root), comps: ['placeholder', ...planIconComps(p.root)], page });
         const box = page.children[0] && partOf(page.children[0]);
         ok(r.misses.length === 0 && !!box,
           `anatomy/${def.id} #1228 reachable: the payload pastes clean at ${at} and its \`${part}\` was found (${JSON.stringify(r.misses)})`);
@@ -28739,9 +28761,9 @@ arm: {
     // a JSON literal the payload can ignore in silence. Modeled on the ring's block for the same
     // reason it exists — geometry that throws nothing and reports nothing is only caught by measuring.
     {
-      const pend = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading: false, trailing: false, swapTarget: 'FPO-default-icon' });
+      const pend = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading: false, trailing: false, swapTarget: 'placeholder' });
       // `spinner/small` — the component a medium button's pending overlay swaps in since #1670.
-      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['FPO-default-icon', 'spinner/small'] };
+      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['placeholder', 'spinner/small'] };
       const pendJs = planToPluginJs(pend);
       const pendPage: StubPage = { children: [] };
       const pendRun = await runPayload(pendJs, { ...pendOpts, page: pendPage });
@@ -28796,7 +28818,7 @@ arm: {
       // the flow beside it, which pushes the label left of the container's center while the spinner still
       // overlays it. That is the shape the live defect rendered, held here as the only coordinate where
       // the parent's box and the overlaid part's box give different answers.
-      const trailingKid = (figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'rest', leading: false, trailing: true, swapTarget: 'FPO-default-icon' })
+      const trailingKid = (figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'rest', leading: false, trailing: true, swapTarget: 'placeholder' })
         .root.children ?? []).find((c) => c.name === 'trailingVisual')!;
       const spinKid = (pend.root.children ?? []).find((c) => c.name === 'spinner')!;
       const labelKid = (pend.root.children ?? []).find((c) => c.name === 'label')!;
@@ -28805,7 +28827,7 @@ arm: {
       const askewPage: StubPage = { children: [] };
       const askewRun = await runPayload(planToPluginJs(askew), {
         vars: [...planBoundVars(askew.root), ...planPaintVars(askew.root)], styles: planTextStyles(askew.root),
-        comps: ['FPO-default-icon', 'spinner/small'], page: askewPage,
+        comps: ['placeholder', 'spinner/small'], page: askewPage,
       });
       ok(askewRun.misses.length === 0, `anatomy/pending: the asymmetric tree pastes CLEAN${askewRun.misses.length ? ` — ${JSON.stringify(askewRun.misses)}` : ''}`);
       const aRoot = askewPage.children[0] as Record<string, unknown>;
@@ -28824,7 +28846,7 @@ arm: {
       const parentCentered: StubPage = { children: [] };
       await runPayload(planToPluginJs(askew).replace('c.absoluteCenterOn?boxes.get(c.absoluteCenterOn):undefined', 'undefined'), {
         vars: [...planBoundVars(askew.root), ...planPaintVars(askew.root)], styles: planTextStyles(askew.root),
-        comps: ['FPO-default-icon'], page: parentCentered,
+        comps: ['placeholder'], page: parentCentered,
       });
       const pcSpin = ((parentCentered.children[0] as Record<string, unknown>).children as Record<string, unknown>[]).find((c) => c.name === 'spinner');
       ok(pcSpin?.x === onParent,
@@ -28833,7 +28855,7 @@ arm: {
       // silent swap is the defect. Drop the label from the tree and keep the reference.
       const orphan: AnatomyPlan = { ...pend, root: { ...pend.root, children: [trailingKid, spinKid] } };
       const orphanRun = await runPayload(planToPluginJs(orphan), {
-        vars: [...planBoundVars(orphan.root), ...planPaintVars(orphan.root)], styles: planTextStyles(orphan.root), comps: ['FPO-default-icon'],
+        vars: [...planBoundVars(orphan.root), ...planPaintVars(orphan.root)], styles: planTextStyles(orphan.root), comps: ['placeholder'],
       });
       ok(orphanRun.misses.some((m) => /spinner\.absoluteCenterOn -> label/.test(m)),
         `anatomy/pending: an absoluteCenterOn naming a part that was not built is REPORTED — a quiet fallback to the parent is the off-center spinner this field exists to prevent (${JSON.stringify(orphanRun.misses)})`);
@@ -28861,24 +28883,24 @@ arm: {
       // by name (docs/34).
       ok(props.some((p) => p.type === 'TEXT' && p.name === 'label' && p.default === 'Button'),
         'set properties: the TEXT placeholder comes from the def (`Button`), not the payload — the def is the layer a second brand overrides');
-      ok(props.some((p) => p.type === 'INSTANCE_SWAP' && p.name === '↳ swap leading icon' && p.swapTarget === 'FPO-default-icon'),
+      ok(props.some((p) => p.type === 'INSTANCE_SWAP' && p.name === '↳ swap leading icon' && p.swapTarget === 'placeholder'),
         'set properties: the swap carries the target NAME under its canon panel label `↳ swap leading icon` (#1380) — Figma demands a node id, which only the live file can supply');
       // Nothing to declare is a legitimate answer, not an empty-list bug: a def with no property maps
       // at all must produce zero properties rather than a set of undriven ones.
       const bareDef: ComponentDef = { ...button, figmaProperties: undefined };
-      const barePlan = figmaAnatomyPlan(bareDef, 'medium', { leading: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' });
+      const barePlan = figmaAnatomyPlan(bareDef, 'medium', { leading: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' });
       ok(planSetProperties([barePlan]).length === 0 && barePlan.root.children.every((c) => c.propertyRef === undefined),
         'set properties: a def declaring no figmaProperties projects NO properties and no refs — the projection is opt-in, as it was before this step');
       // A def that declares `booleans` yields one, so the BOOLEAN path is exercised rather than merely
       // permitted by Button happening to have none.
       const boolDef: ComponentDef = { ...button, figmaProperties: { ...button.figmaProperties!, booleans: { fullWidth: 'trailingVisual' } } };
-      const boolProps = planSetProperties([figmaAnatomyPlan(boolDef, 'medium', { leading: true, trailing: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' })]);
+      const boolProps = planSetProperties([figmaAnatomyPlan(boolDef, 'medium', { leading: true, trailing: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' })]);
       ok(boolProps.some((p) => p.type === 'BOOLEAN' && p.name === 'fullWidth' && p.default === true),
         'set properties: a declared BOOLEAN projects, defaulting to `true` because the node EXISTS in the plan — an absent optional part builds no node and so declares nothing');
       // And a contradiction is refused rather than resolved by iteration order.
       const otherCopy: ComponentDef = { ...button, figmaProperties: { ...button.figmaProperties!, texts: { label: { part: 'label', default: 'Other' } } } };
       let contradiction = '';
-      try { planSetProperties([grid[0], figmaAnatomyPlan(otherCopy, 'medium', { leading: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' })]); }
+      try { planSetProperties([grid[0], figmaAnatomyPlan(otherCopy, 'medium', { leading: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' })]); }
       catch (e) { contradiction = (e as Error).message; }
       ok(/declared two different ways/.test(contradiction),
         `set properties: two plans disagreeing on one property are REFUSED — a set carrying whichever the loop reached last would be silently wrong in a file${contradiction ? '' : ' (no throw)'}`);
@@ -28896,7 +28918,7 @@ arm: {
       const fullSet = {
         vars: grid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
         styles: grid.flatMap((p) => planTextStyles(p.root)),
-        comps: ['FPO-default-icon', 'focus-ring', 'spinner/small'],
+        comps: ['placeholder', 'focus-ring', 'spinner/small'],
       };
       const setRun = await runPayload(planSetToPluginJs(grid), fullSet);
       ok(setRun.misses.length === 0, `set properties: the set payload runs CLEAN end to end${setRun.misses.length ? ` — ${JSON.stringify(setRun.misses)}` : ''}`);
@@ -28910,7 +28932,7 @@ arm: {
       {
         const tagDef = componentDefs.find((d) => d.id === 'tag')!;
         const slottedTag: ComponentDef = { ...tagDef, anatomy: { ...tagDef.anatomy!, parts: { ...tagDef.anatomy!.parts, dismiss: { ...tagDef.anatomy!.parts.dismiss, contentSlot: true } } } };
-        const sg = figmaAnatomySet(slottedTag, { swapTarget: 'FPO-default-icon' });
+        const sg = figmaAnatomySet(slottedTag, { swapTarget: 'placeholder' });
         const page = { children: [] as Record<string, unknown>[] };
         const run = await runPayload(planSetToPluginJs(sg), {
           vars: sg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
@@ -28987,7 +29009,7 @@ arm: {
         ];
         for (const [what, d, re] of refusals) { const r = refused(d, re); ok(r === '', `#2646 validator: ${what} is refused ${r}`); }
         // PROJECTION: the plan's slot node carries the constraints as declared, and the set's SLOT property with them.
-        const cg = figmaAnatomySet(constrained(), { swapTarget: 'FPO-default-icon' });
+        const cg = figmaAnatomySet(constrained(), { swapTarget: 'placeholder' });
         const slotNode = (n: { name: string; type: string; children: unknown[] } & Record<string, unknown>): (typeof n) | undefined => n.type === 'CONTENT_SLOT' ? n : (n.children as (typeof n)[]).map(slotNode).find(Boolean);
         const sn = cg.map((pl) => slotNode(pl.root as never) as Record<string, unknown> | undefined).filter(Boolean) as Record<string, unknown>[];
         ok(sn.length === 15 && sn.every((n) => JSON.stringify(n.slotSettings) === '{"minChildren":1,"maxChildren":2,"allowPreferredValuesOnly":true}' && JSON.stringify(n.slotPreferred) === '["badge"]'),
@@ -28995,7 +29017,7 @@ arm: {
         const slotProp = planSetProperties(cg).find((pp) => pp.type === 'SLOT');
         ok(JSON.stringify(slotProp) === '{"name":"dismiss","type":"SLOT","slotSettings":{"minChildren":1,"maxChildren":2,"allowPreferredValuesOnly":true},"preferred":["badge"]}',
           `#2646 projection: the set's SLOT property carries them (${JSON.stringify(slotProp)})`);
-        const throwsWith = (d: ComponentDef, re: RegExp): string => { try { figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }); return 'did not throw'; } catch (err) { return re.test((err as Error).message) ? '' : `threw ${(err as Error).message}`; } };
+        const throwsWith = (d: ComponentDef, re: RegExp): string => { try { figmaAnatomySet(d, { swapTarget: 'placeholder' }); return 'did not throw'; } catch (err) { return re.test((err as Error).message) ? '' : `threw ${(err as Error).message}`; } };
         for (const [what, id, re] of [
           ['an unknown preferred def', 'no-such-def', /prefers 'no-such-def', which is not a registered component def/],
           ['the def preferring itself', 'tag', /prefers 'tag', which is this def itself/],
@@ -29037,31 +29059,31 @@ arm: {
         // component the file holds, by key in name order, and nothing else, onto the swap. Expected values are literals.
         // Mutations: the flag not projected → `#4164 projection`; `PAYLOAD_ICON_SWAPS` not shipped → `#4164 paste`.
         const tagDef4164 = componentDefs.find((d) => d.id === 'tag')!;
-        const iconTag = figmaAnatomySet(tagDef4164, { swapTarget: 'icon/FPO-default-icon' });
+        const iconTag = figmaAnatomySet(tagDef4164, { swapTarget: 'icon/placeholder' });
         const swaps4164 = (pl: AnatomyPlan[]) => planSetProperties(pl).filter((pp) => pp.type === 'INSTANCE_SWAP') as Extract<FigmaPropertyPlan, { type: 'INSTANCE_SWAP' }>[];
-        ok(swaps4164(iconTag).length > 0 && swaps4164(iconTag).every((pp) => pp.preferIcons === true) && swaps4164(figmaAnatomySet(tagDef4164, { swapTarget: 'FPO-default-icon' })).every((pp) => pp.preferIcons === undefined),
-          `#4164 projection: Tag's swaps prefer the icons when their target is icon/FPO-default-icon, and not when it is FPO-default-icon (${JSON.stringify(swaps4164(iconTag))})`);
+        ok(swaps4164(iconTag).length > 0 && swaps4164(iconTag).every((pp) => pp.preferIcons === true) && swaps4164(figmaAnatomySet(tagDef4164, { swapTarget: 'placeholder' })).every((pp) => pp.preferIcons === undefined),
+          `#4164 projection: Tag's swaps prefer the icons when their target is icon/placeholder, and not when it is placeholder (${JSON.stringify(swaps4164(iconTag))})`);
         const iPage = { children: [] as Record<string, unknown>[] };
         const iRun = await runPayload(planSetToPluginJs(iconTag), { vars: iconTag.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]), styles: iconTag.flatMap((pl) => planTextStyles(pl.root)),
-          comps: ['icon/FPO-default-icon', 'icon/search', 'icon/check', 'provider-logo/payment/generic'], compKeys: true, page: iPage });
+          comps: ['icon/placeholder', 'icon/search', 'icon/check', 'provider-logo/payment/generic'], compKeys: true, page: iPage });
         const iDefs = Object.values((((iPage.children.find((c) => c.type === 'COMPONENT_SET') ?? {}) as Record<string, unknown>).componentPropertyDefinitions ?? {}) as Record<string, Record<string, unknown>>).filter((d) => d.type === 'INSTANCE_SWAP');
         // The placeholder is left out (owner decision 2026-11-20): it stays the default, it is not an icon to pick.
         const ICONS = '[{"type":"COMPONENT","key":"CK:icon/check"},{"type":"COMPONENT","key":"CK:icon/search"}]';
         ok(iDefs.length > 0 && iDefs.every((d) => JSON.stringify(d.preferredValues) === ICONS) && !iRun.misses.some((m) => /\.preferred ->/.test(m)),
           `#4164 paste: every icon swap prefers the two icon components, by key in name order, and not the placeholder or the provider logo (${JSON.stringify(iDefs.map((d) => d.preferredValues))}${iRun.misses.length ? `; misses ${JSON.stringify(iRun.misses.filter((m) => /preferred/.test(m)).slice(0, 2))}` : ''})`);
-        // THE PLACEHOLDER (owner decision 2026-11-20): no icon swap offers `icon/FPO-default-icon` as a preferred value, and
+        // THE PLACEHOLDER (owner decision 2026-11-20): no icon swap offers `icon/placeholder` as a preferred value, and
         // each still defaults to it: `73:37`, the stub's id for the first of `comps`, which is the placeholder. Mutation: the
         // payload's exclusion dropped (`.filter(n=>n!==…)` removed) → `#4164 paste, placeholder`.
         const iPlaceholderId = '73:37';
-        ok(ICON_PLACEHOLDER === 'icon/FPO-default-icon' && iDefs.length > 0
-          && iDefs.every((d) => Array.isArray(d.preferredValues) && (d.preferredValues as { key?: string }[]).length > 0 && !(d.preferredValues as { key?: string }[]).some((v) => v.key === 'CK:icon/FPO-default-icon'))
+        ok(ICON_PLACEHOLDER === 'icon/placeholder' && iDefs.length > 0
+          && iDefs.every((d) => Array.isArray(d.preferredValues) && (d.preferredValues as { key?: string }[]).length > 0 && !(d.preferredValues as { key?: string }[]).some((v) => v.key === 'CK:icon/placeholder'))
           && iDefs.every((d) => d.defaultValue === iPlaceholderId),
           `#4164 paste, placeholder: no icon swap prefers the placeholder, and each still defaults to it (${JSON.stringify(iDefs.map((d) => ({ default: d.defaultValue, preferred: d.preferredValues })))})`);
         // A name two components hold (a stale copy of icon/check) is left out of the list and named; the rest are written.
         // Mutation: the exclusion dropped (`by.get(n).length===1&&by.get(n)[0].key` → `by.get(n)[0].key`) → `#4164 paste, duplicate`.
         const dPage = { children: [] as Record<string, unknown>[] };
         const dRun = await runPayload(planSetToPluginJs(iconTag), { vars: iconTag.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]), styles: iconTag.flatMap((pl) => planTextStyles(pl.root)),
-          comps: ['icon/FPO-default-icon', 'icon/search', 'icon/check', 'icon/check', 'provider-logo/payment/generic'], compKeys: true, page: dPage });
+          comps: ['icon/placeholder', 'icon/search', 'icon/check', 'icon/check', 'provider-logo/payment/generic'], compKeys: true, page: dPage });
         const dDefs = Object.values((((dPage.children.find((c) => c.type === 'COMPONENT_SET') ?? {}) as Record<string, unknown>).componentPropertyDefinitions ?? {}) as Record<string, Record<string, unknown>>).filter((d) => d.type === 'INSTANCE_SWAP');
         const dMisses = dRun.misses.filter((m) => /\.preferred ->/.test(m));
         ok(dDefs.length > 0 && dDefs.every((d) => JSON.stringify(d.preferredValues) === '[{"type":"COMPONENT","key":"CK:icon/search"}]') && dMisses.length === dDefs.length
@@ -29072,7 +29094,7 @@ arm: {
         // `if(!names.length)`) → `#4164 paste, placeholder only`.
         const oPage = { children: [] as Record<string, unknown>[] };
         const oRun = await runPayload(planSetToPluginJs(iconTag), { vars: iconTag.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]), styles: iconTag.flatMap((pl) => planTextStyles(pl.root)),
-          comps: ['icon/FPO-default-icon', 'provider-logo/payment/generic'], compKeys: true, page: oPage });
+          comps: ['icon/placeholder', 'provider-logo/payment/generic'], compKeys: true, page: oPage });
         const oDefs = Object.values((((oPage.children.find((c) => c.type === 'COMPONENT_SET') ?? {}) as Record<string, unknown>).componentPropertyDefinitions ?? {}) as Record<string, Record<string, unknown>>).filter((d) => d.type === 'INSTANCE_SWAP');
         const oMisses = oRun.misses.filter((m) => /\.preferred ->/.test(m));
         ok(oDefs.length > 0 && oDefs.every((d) => d.preferredValues === undefined) && oMisses.length === 0,
@@ -29097,7 +29119,7 @@ arm: {
           ['an empty map', withPart('item1', { overrides: { texts: {} } }), /'item1' declares 'overrides' with an empty map/],
           ['an empty value', withPart('item1', { overrides: { texts: { value: ' ' } } }), /'item1' overrides 'value' with an empty value/],
         ] as [string, ComponentDef, RegExp][]) { const r = refusedBy(d, re); ok(r === '', `#2645 validator: an override ${what} is refused ${r}`); }
-        const lg = figmaAnatomySet(listDef, { swapTarget: 'FPO-default-icon' });
+        const lg = figmaAnatomySet(listDef, { swapTarget: 'placeholder' });
         // The items sit inside List's `items` slot (#2649), so a plan node is found at any depth.
         const kid = (n: { name: string; children: unknown[] }, name: string): Record<string, unknown> | undefined => {
           for (const c of n.children as { name: string; children: unknown[] }[]) { if (c.name === name) return c as unknown as Record<string, unknown>; const f = kid(c, name); if (f) return f; }
@@ -29106,14 +29128,14 @@ arm: {
         const carried = lg.every((pl) => kid(pl.root, 'item1')?.nestOverrides === undefined
           && [2, 3].every((i) => JSON.stringify(kid(pl.root, `item${i}`)?.nestOverrides) === `[{"property":"number","type":"TEXT","value":"${i}."}]`));
         ok(lg.length === 12 && carried, `#2645 projection: the plan carries each item's number as a TEXT override on List.Item's 'number', items 2 and 3, on all 12 members, and none on item 1 (${JSON.stringify(kid(lg[0].root, 'item2')?.nestOverrides)})`);
-        const throwsOn = (d: ComponentDef, re: RegExp): string => { try { figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }); return 'did not throw'; } catch (err) { return re.test((err as Error).message) ? '' : `threw ${(err as Error).message}`; } };
+        const throwsOn = (d: ComponentDef, re: RegExp): string => { try { figmaAnatomySet(d, { swapTarget: 'placeholder' }); return 'did not throw'; } catch (err) { return re.test((err as Error).message) ? '' : `threw ${(err as Error).message}`; } };
         for (const [what, patch, re] of [
           ['an unknown text key', { overrides: { texts: { nope: 'x' } } }, /overrides text 'nope', which 'list-item' does not declare/],
           ['an unknown swap key', { overrides: { swaps: { nope: 'check' } } }, /overrides swap 'nope', which 'list-item' does not declare/],
           ['a glyph the icon set does not draw', { overrides: { swaps: { icon: 'no-such-glyph' } } }, /swaps 'icon' to 'no-such-glyph', which is no glyph the icon set draws/],
         ] as [string, Record<string, unknown>, RegExp][]) { const r = throwsOn(withPart('item1', patch), re); ok(r === '', `#2645 projection: ${what} is refused, naming it ${r}`); }
         const swapDef = withPart('item1', { overrides: { swaps: { icon: 'check' } } });
-        const sg2 = figmaAnatomySet(swapDef, { swapTarget: 'FPO-default-icon' });
+        const sg2 = figmaAnatomySet(swapDef, { swapTarget: 'placeholder' });
         ok(JSON.stringify(kid(sg2[0].root, 'item1')?.nestOverrides) === '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/check"}]',
           `#2645 projection: a swap names List.Item's 'swap icon' property and the icon set's component (${JSON.stringify(kid(sg2[0].root, 'item1')?.nestOverrides)})`);
         // #2609 (owner decision, 2026-10-16): Dialog's close is always the X. Literals, not read off the def (docs/34).
@@ -29122,7 +29144,7 @@ arm: {
         // the nested button's own `swap icon` on Dialog's panel) → `#2609 dialog: the close is not exposed`.
         {
           const dDef = componentDefs.find((d) => d.id === 'dialog')!;
-          const dg = figmaAnatomySet(dDef, { swapTarget: 'FPO-default-icon' });
+          const dg = figmaAnatomySet(dDef, { swapTarget: 'placeholder' });
           const findPart = (n: { name: string; children?: unknown[] }, name: string): Record<string, unknown> | undefined => {
             if (n.name === name) return n as Record<string, unknown>;
             for (const c of (n.children ?? []) as { name: string; children?: unknown[] }[]) { const f = findPart(c, name); if (f) return f; }
@@ -29161,7 +29183,7 @@ arm: {
           ...(props ? { componentProps: { 'list-item': { 'label#7:1': { type: 'TEXT', defaultValue: 'List item' }, [NUM]: { type: 'TEXT', defaultValue: '1.' }, [SWAP]: { type: 'INSTANCE_SWAP', defaultValue: '73:37' } } } } : {}),
         });
         const lJs = planSetToPluginJs(lg);
-        const tagJs = planSetToPluginJs(figmaAnatomySet(componentDefs.find((d) => d.id === 'tag')!, { swapTarget: 'FPO-default-icon' }));
+        const tagJs = planSetToPluginJs(figmaAnatomySet(componentDefs.find((d) => d.id === 'tag')!, { swapTarget: 'placeholder' }));
         ok(lJs.includes('const applyNestOverrides=') && lJs.includes('applyNestOverrides(node,n.nestOverrides') && !tagJs.includes('applyNestOverrides'),
           '#2645 paste: the override writer ships only in a payload whose plans carry overrides');
         const find = (n: Record<string, unknown> | undefined, name: string): Record<string, unknown> | undefined => {
@@ -29374,7 +29396,7 @@ arm: {
       // A swap target that does not resolve. `''` and a component key are both REFUSED by Figma, so this
       // is not a property with a blank default — it is a property that cannot be created.
       const noIcon = await runPayload(planSetToPluginJs(grid), { ...fullSet, comps: [] });
-      ok(noIcon.misses.some((m) => /property ↳ swap leading icon -> swap target FPO-default-icon/.test(m)),
+      ok(noIcon.misses.some((m) => /property ↳ swap leading icon -> swap target placeholder/.test(m)),
         `set properties: an unresolvable swap target is reported and the property is NOT created — Figma refuses '' and the component key alike (${JSON.stringify(noIcon.misses.filter((m) => m.includes('swap leading icon')))})`);
 
       // ---- #1288: THE SWAP MISS NAMES WHAT IT FOUND, on the PASTE path too ------------------------
@@ -29382,7 +29404,7 @@ arm: {
       // since #1280 PR-C enriched the PLUGIN's two `INSTANCE_SWAP` consumers and left this one bare. For a
       // release the two executors told a designer different things about the same file: the plugin said what
       // the file held and what to do, the paste path said `property leadingVisual -> swap target
-      // FPO-default-icon (not found; property not created)` — and "not found" is false in three of the four
+      // placeholder (not found; property not created)` — and "not found" is false in three of the four
       // states, which is the claim `nestMissAdvice` was written to retire.
       //
       // BOTH CONSUMERS FROM ONE PAYLOAD, which the nest path cannot do and is the reason this block is
@@ -29390,7 +29412,7 @@ arm: {
       // property loop, so one run reports the node-level miss and the property-level one on the same file.
       // Gated HERE as well as in the plugin suite for the reason the #681 block states — two executors, two
       // mechanisms, and one of them could go silently wrong while the other stayed gated.
-      const ICON = 'FPO-default-icon';
+      const ICON = 'placeholder';
       const swapStates: [string, SwapFound, StubFileNode | undefined][] = [
         ['nothing of that name', 'ABSENT', undefined],
         ['a COMPONENT_SET', 'COMPONENT_SET', { name: ICON, type: 'COMPONENT_SET', variants: ['size=md', 'size=lg'] }],
@@ -29536,11 +29558,11 @@ arm: {
       // Only the first two are the emitter's to guarantee; the last two are why the property is worth
       // declaring at all, and they were verified in a real file rather than asserted here.
       const boolGrid = (['rest', 'hover'] as const).map((state) =>
-        figmaAnatomyPlan(boolDef, 'medium', { leading: true, trailing: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state }));
+        figmaAnatomyPlan(boolDef, 'medium', { leading: true, trailing: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state }));
       const boolOpts = {
         vars: boolGrid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
         styles: boolGrid.flatMap((p) => planTextStyles(p.root)),
-        comps: ['FPO-default-icon', 'focus-ring'],
+        comps: ['placeholder', 'focus-ring'],
       };
       const boolRun = await runPayload(planSetToPluginJs(boolGrid), boolOpts);
       ok(boolRun.misses.length === 0, `set properties: a set carrying a BOOLEAN runs CLEAN end to end${boolRun.misses.length ? ` — ${JSON.stringify(boolRun.misses)}` : ''}`);
@@ -29597,7 +29619,7 @@ arm: {
         const states4 = ['rest', 'hover', 'pressed', 'disabled'];
         const big = button.variants.appearance!.flatMap((ap) =>
           button.variants.size!.flatMap((sz) => states4.map((st) =>
-            figmaAnatomyPlan(button, sz, { leading: true, swapTarget: 'FPO-default-icon', appearance: ap, state: st }))));
+            figmaAnatomyPlan(button, sz, { leading: true, swapTarget: 'placeholder', appearance: ap, state: st }))));
         ok(big.length === 36, `chunked: the exercise set is 3 appearances x 3 sizes x 4 bindable states (${big.length})`);
         const chunks = planSetChunks(big);
         ok(chunks.length > 1, `chunked: 36 variants do not fit one payload — ${chunks.length} chunks`);
@@ -29627,7 +29649,7 @@ arm: {
         const bigOpts = {
           vars: big.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: big.flatMap((p) => planTextStyles(p.root)),
-          comps: ['FPO-default-icon', 'focus-ring'],
+          comps: ['placeholder', 'focus-ring'],
         };
         const page: { children: Record<string, unknown>[] } = { children: [] };
         const runs: PayloadResult[] = [];
@@ -29809,7 +29831,7 @@ arm: {
       {
         const combos: [boolean, boolean][] = [[false, false], [true, false], [false, true], [true, true]];
         const probe = button.variants.size!.flatMap((sz) => combos.map(([l, t]) =>
-          figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' })));
+          figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' })));
         const unit = Math.max(...planSetChunks(probe, 1).map((c) => c.js.length));
         const split = planSetChunks(probe, unit + 2_500);
         ok(split.length >= 3,
@@ -29817,7 +29839,7 @@ arm: {
         const probeOpts = {
           vars: probe.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: probe.flatMap((p) => planTextStyles(p.root)),
-          comps: ['FPO-default-icon', 'focus-ring'],
+          comps: ['placeholder', 'focus-ring'],
         };
         const runSeq = async (js: string[]) => {
           const pg: { children: Record<string, unknown>[] } = { children: [] };
@@ -29868,7 +29890,7 @@ arm: {
       // on the SHIPPED payloads against the budget the test passed in: `js.length`, never the packer's `bytes`.
       {
         // The medium column only since #2266 (the set is 72 across three sizes): the 24 members this arm was sized on.
-        const taPlans = figmaAnatomySet(componentDefs.find((d) => d.id === 'textarea')!, { swapTarget: 'FPO-default-icon' }).filter((p) => p.size === 'medium');
+        const taPlans = figmaAnatomySet(componentDefs.find((d) => d.id === 'textarea')!, { swapTarget: 'placeholder' }).filter((p) => p.size === 'medium');
         const taNames = JSON.stringify(taPlans.map(planComponentName));
         const over: string[] = [];
         const lost: number[] = [];
@@ -29892,7 +29914,7 @@ arm: {
       // placement arithmetic after it is stated rather than read back off the run. The plugin is run on the same
       // page states beside each literal, as the parity arm between the two executors.
       {
-        const SWAP = 'FPO-default-icon';
+        const SWAP = 'placeholder';
         const states4 = ['rest', 'hover', 'pressed', 'disabled'];
         const plansOf = (def: ComponentDef, states: string[] = states4) => def.variants.appearance!.flatMap((ap) =>
           def.variants.size!.flatMap((sz) => states.map((st) => figmaAnatomyPlan(def, sz, { leading: true, swapTarget: SWAP, appearance: ap, state: st }))));
@@ -30131,14 +30153,25 @@ arm: {
           { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
+        // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
+        // and the #2884 trim packs 16 into a default chunk. 32,750 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_750;
+        const chunks1856 = planSetChunks(btn, B1856);
+        ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
+          `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
+        const paste1856 = async (page: StubPage, deepFind = false) => {
+          const rs: PayloadResult[] = [];
+          for (const c of chunks1856) rs.push(await runPayload(c.js, { ...optsOf(btn), page, deepFind }));
+          return rs;
+        };
         const oneChunkPage: StubPage = { children: band() };
-        await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: oneChunkPage });
+        await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
         ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
           `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
-        const overRuns = await paste(btn, overPage);
+        const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
-        ok(overRuns.length === 4 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[3]!)) === JSON.stringify(WANT),
+        ok(overRuns.length === 5 && overOf(overRuns[0]!).length === 0 && JSON.stringify(overOf(overRuns[4]!)) === JSON.stringify(WANT),
           `#1856 a later chunk that grows the set over its neighbor reports the miss by name; chunk 1, which placed it clear, does not (${overRuns.length} chunks; per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
@@ -30147,7 +30180,7 @@ arm: {
           `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
-        const rerun1 = await runPayload(planSetChunks(btn)[0]!.js, { ...optsOf(btn), page: overPage });
+        const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
         ok(rerun1.set === 'button' && rerun1.added === 0 && overOf(rerun1).length === 0,
           `#1856 chunk 1 re-run over a set that already overlaps the caption reports no overlap: only later chunks check (set ${String(rerun1.set)}, added ${String(rerun1.added)}, ${JSON.stringify(overOf(rerun1))})`);
         // A NESTED SET IS NOT CHECKED. The designer moved the finished set into a section at 5000,5000; its x/y, 100,100, are
@@ -30155,16 +30188,15 @@ arm: {
         // compared in the wrong frame it would read as covered, and so would the section itself. With the host's
         // descendant-searching `findOne`, every chunk finds the set (so the run is not vacuous) and names nothing.
         const nestPage: StubPage = { children: [] };
-        await paste(btn, nestPage);
+        await paste1856(nestPage);
         const nested = setOf(nestPage)!;
         const section: Record<string, unknown> = { type: 'SECTION', name: 'Components', x: 5000, y: 5000, width: 3000, height: 3000, children: [nested] };
         nested.parent = section;
         nested.x = 100;
         nested.y = 100;
         nestPage.children.splice(0, nestPage.children.length, section, { type: 'FRAME', name: 'note', x: 200, y: 200, width: 100, height: 40 });
-        const nestRuns: PayloadResult[] = [];
-        for (const c of planSetChunks(btn)) nestRuns.push(await runPayload(c.js, { ...optsOf(btn), page: nestPage, deepFind: true }));
-        ok(nestRuns.length === 4 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
+        const nestRuns = await paste1856(nestPage, true);
+        ok(nestRuns.length === 5 && nestRuns.every((r) => r.set === 'button' && r.added === 0) && nestRuns.every((r) => overOf(r).length === 0),
           `#1856 a set nested in a section is not checked against the page's nodes: no chunk names the section or the note (sets ${JSON.stringify(nestRuns.map((r) => r.set))}, per chunk ${JSON.stringify(nestRuns.map(overOf))})`);
         const overPlug: StubPage = { children: band() };
         await plug(btn, overPlug);
@@ -30253,7 +30285,7 @@ arm: {
           // with a swap slot (select's leading glyph, #1426) leaves it unnominated otherwise and the executor
           // builds a placeholder frame it then reports as a miss. select is the first nest-exposed def with a
           // swap slot, so the gate now nominates one.
-          const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+          const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
           const slotSets = [...new Set(planSetProperties(plans).flatMap((p) => (p as { preferred?: string[] }).preferred ?? []))];
           const opts: StubOpts = {
             vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
@@ -30272,7 +30304,7 @@ arm: {
             // A per-instance swap override (#2645) names a glyph component too, which the real build places first.
             comps: [...new Set(plans.flatMap((p) => walkPlan(p.root)).flatMap((n) => [n.swapTarget, n.nestTarget,
               ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value)]).filter((c): c is string => !!c))].filter((c) => !slotSets.includes(c)),
-            fileNodes: slotSets.map((id) => ({ name: id, type: 'COMPONENT_SET' as const, variants: figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'FPO-default-icon' }).map(planComponentName) })),
+            fileNodes: slotSets.map((id) => ({ name: id, type: 'COMPONENT_SET' as const, variants: figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'placeholder' }).map(planComponentName) })),
             // #4164 — as on a real host, every component carries a key, which an icon swap's preferred value names.
             compKeys: true,
             // #2317 — each nested component's TEXT properties, from the NESTED def's own declaration (never from the
@@ -30297,7 +30329,7 @@ arm: {
               const preferred = [...new Set(nodes.flatMap((n) => n.slotPreferred ?? []))];
               return {
                 ...(glyphs.length ? { comps: [...new Set([...plans.flatMap((p) => walkPlan(p.root)).flatMap((n) => [n.swapTarget, n.nestTarget]).filter((c): c is string => !!c), ...glyphs])] } : {}),
-                ...(preferred.length ? { fileNodes: preferred.map((id) => ({ name: id, type: 'COMPONENT_SET' as const, variants: figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'FPO-default-icon' }).map(planComponentName) })) } : {}),
+                ...(preferred.length ? { fileNodes: preferred.map((id) => ({ name: id, type: 'COMPONENT_SET' as const, variants: figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'placeholder' }).map(planComponentName) })) } : {}),
               };
             })(),
           };
@@ -30378,7 +30410,7 @@ arm: {
       // `PAYLOAD_WIRE_REFS` and every member reports `text.characters -> … Could not create`, failing the
       // SECOND assertion by name. The reachability floor (first assertion) proves the collision materialised.
       {
-        const plans = figmaAnatomySet(select, { swapTarget: 'FPO-default-icon' });
+        const plans = figmaAnatomySet(select, { swapTarget: 'placeholder' });
         const collect = (n: AnatomyPlan['root']): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(collect)];
         const page: StubPage = { children: [] };
         const opts: StubOpts = {
@@ -30468,7 +30500,7 @@ arm: {
           [componentDefs.find((d) => d.id === 'segmented-control')!, [1, 2, 3].map((i) => new RegExp(`/track/items/segment${i} undefined p:FIXED .*grow:1 `))],
         ]);
         for (const [def, want] of FLOORS) {
-          const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+          const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
           const collect = (n: AnatomyPlan['root']): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(collect)];
           const base = {
             vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
@@ -30561,17 +30593,17 @@ arm: {
         const cellSpinnerButton = { ...button, anatomy: { ...button.anatomy!, parts: { ...button.anatomy!.parts, spinner: cellOverlay } } } as ComponentDef;
         const spinGrid = (['pending', 'rest'] as const).flatMap((st) =>
           ([[true, false], [false, true], [true, true]] as const).map(([ld, tr]) =>
-            figmaAnatomyPlan(cellSpinnerButton, 'medium', { leading: ld, trailing: tr, state: st, intent: 'primary', appearance: 'filled', swapTarget: 'FPO-default-icon' })));
+            figmaAnatomyPlan(cellSpinnerButton, 'medium', { leading: ld, trailing: tr, state: st, intent: 'primary', appearance: 'filled', swapTarget: 'placeholder' })));
         // AND THE REAL BUTTON WIRES ITS SPINNER TO NO PROPERTY (#1670): its pending overlay swaps in
         // `spinner/<member>` and would otherwise give the icon's swap property two defaults across the set.
-        const realPend = figmaAnatomyPlan(button, 'medium', { leading: true, trailing: false, state: 'pending', intent: 'primary', appearance: 'filled', swapTarget: 'FPO-default-icon' });
+        const realPend = figmaAnatomyPlan(button, 'medium', { leading: true, trailing: false, state: 'pending', intent: 'primary', appearance: 'filled', swapTarget: 'placeholder' });
         const realSpin = realPend.root.children.find((c) => c.name === 'spinner');
         ok(realSpin?.swapTarget === 'spinner/small' && realSpin.propertyRef === undefined,
           `#1670 the real pending spinner swaps in spinner/small and carries no swap property (${JSON.stringify([realSpin?.swapTarget, realSpin?.propertyRef])})`);
         const spinOpts = {
           vars: spinGrid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: spinGrid.flatMap((p) => planTextStyles(p.root)),
-          comps: ['FPO-default-icon', 'focus-ring'],
+          comps: ['placeholder', 'focus-ring'],
         };
         // Every node's wired property, as `member/part.field=<bare property name>`. The ref VALUE is the
         // property KEY (`leadingVisual#103:7`), so `.split('#')[0]` is the name — comparable across the two
@@ -30887,7 +30919,7 @@ arm: {
         // On the SPINNER since #2380: field-message's status glyphs are instances of `icon/*` now and import
         // nothing, and the spinner's composed glyph (`COMPONENT_GLYPHS`) is one that is still drawn inline.
         {
-          const spSet = figmaAnatomySet(spinner, { swapTarget: 'FPO-default-icon' });
+          const spSet = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
           const spOpts = { vars: spSet.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: spSet.flatMap((p) => planTextStyles(p.root)) };
           const spPastePage: StubPage = { children: [] };
           const spPlugPage: StubPage = { children: [] };
@@ -30949,7 +30981,7 @@ arm: {
             for (const c of page.children as Record<string, unknown>[]) walk(c);
             return out;
           };
-          const spinMembers = figmaAnatomySet(spinner, { swapTarget: 'FPO-default-icon' });
+          const spinMembers = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
           for (const member of spinMembers) {
             const spOpts = { vars: [...planBoundVars(member.root), ...planPaintVars(member.root)], styles: planTextStyles(member.root) };
             const spPastePage: StubPage = { children: [] };
@@ -31025,8 +31057,8 @@ arm: {
         // to an oracle outside both, so the pair pins the other. A focus-visible member (the only state
         // carrying a ring), built through both executors and compared per-corner, read off the pages.
         {
-          const fvPlan = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'outline', surface: 'default', state: 'focus-visible', leading: false, trailing: false, swapTarget: 'FPO-default-icon' });
-          const fvOpts = { vars: [...planBoundVars(fvPlan.root), ...planPaintVars(fvPlan.root)], styles: planTextStyles(fvPlan.root), comps: ['FPO-default-icon', 'focus-ring'] };
+          const fvPlan = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'outline', surface: 'default', state: 'focus-visible', leading: false, trailing: false, swapTarget: 'placeholder' });
+          const fvOpts = { vars: [...planBoundVars(fvPlan.root), ...planPaintVars(fvPlan.root)], styles: planTextStyles(fvPlan.root), comps: ['placeholder', 'focus-ring'] };
           const walk = (n: Record<string, unknown>): Record<string, unknown>[] => [n, ...(((n.children as Record<string, unknown>[]) ?? []).flatMap(walk))];
           const ringCorners = (page: StubPage): string => {
             const ring = (page.children as Record<string, unknown>[]).flatMap(walk).find((n) => n.name === 'focusRing');
@@ -31074,7 +31106,7 @@ arm: {
           for (const [id, frame, coord, focusStates] of FOCUS_CONTROLS) {
             const fd = componentDefs.find((d) => d.id === id);
             if (!fd) { wrong.push(`${id}: no def`); continue; }
-            const members = figmaAnatomySet(fd, { swapTarget: 'FPO-default-icon' }).filter((p) => {
+            const members = figmaAnatomySet(fd, { swapTarget: 'placeholder' }).filter((p) => {
               const c = p.coord as Record<string, string>;
               return focusStates.includes(c.state) && Object.entries(coord).every(([k, v]) => c[k] === v);
             });
@@ -31093,7 +31125,7 @@ arm: {
               const radiusVar = host.bound?.topLeftRadius;
               if (!radiusVar) { wrong.push(`${at}: the field binds no corner radius, so the claim is unfalsifiable`); continue; }
               for (const R of RADII) {
-                const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['FPO-default-icon', ...new Set(targetsOf(plan.root))], varValues: { [radiusVar]: R, 'focus/ring/width': EDGE } };
+                const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['placeholder', ...new Set(targetsOf(plan.root))], varValues: { [radiusVar]: R, 'focus/ring/width': EDGE } };
                 const pastePage: StubPage = { children: [] };
                 const plugPage: StubPage = { children: [] };
                 await runPayload(planToPluginJs(plan), { ...opts, page: pastePage });
@@ -31145,12 +31177,12 @@ arm: {
           let measured = 0;
           for (const id of UNDERLINE_FIELDS) {
             const fd = componentDefs.find((d) => d.id === id);
-            const plan = fd && figmaAnatomySet(applyFieldStyle(fd, 'underline'), { swapTarget: 'FPO-default-icon' })
+            const plan = fd && figmaAnatomySet(applyFieldStyle(fd, 'underline'), { swapTarget: 'placeholder' })
               .find((p) => (p.coord as Record<string, string>).state === 'focus-visible');
             if (!plan) { wrong.push(`${id}: no focus-visible member`); continue; }
             const pr = planRing(plan.root);
             if (!pr) { wrong.push(`${id}: the plan carries no focusRing`); continue; }
-            const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['FPO-default-icon', ...new Set(targetsOf(plan.root))], varOverrides: { 'border-width/hairline': 1, 'focus/ring/offset': OFFSET, 'focus/ring/width': RING } };
+            const opts = { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['placeholder', ...new Set(targetsOf(plan.root))], varOverrides: { 'border-width/hairline': 1, 'focus/ring/offset': OFFSET, 'focus/ring/width': RING } };
             const pastePage: StubPage = { children: [] };
             const plugPage: StubPage = { children: [] };
             await runPayload(planToPluginJs(plan), { ...opts, page: pastePage });
@@ -31231,7 +31263,7 @@ arm: {
 
         // THE SWAP MISS, ACROSS BOTH PATHS (#1288) — the same claim the block above makes for the nest
         // path, owed to the swap path since #1280 PR-C. NEITHER comparison already here can reach it:
-        // the starved run's `starvedOpts.comps` still holds `FPO-default-icon`, so every swap RESOLVES,
+        // the starved run's `starvedOpts.comps` still holds `placeholder`, so every swap RESOLVES,
         // and the #681 case only removes `focus-ring`. That hole is not hypothetical — it is exactly how
         // the two executors drifted for a release: PR-C rewrote the plugin's two swap consumers, the
         // payload kept saying `(not found; property not created)`, and this block was green throughout.
@@ -31322,7 +31354,7 @@ arm: {
         // so `state` goes across and `size` down. Column order is first appearance, which is the order
         // these plans are built in: rest, then hover.
         const declOrder = ['small', 'medium', 'large'].flatMap((sz) => ['rest', 'hover'].map((st) =>
-          figmaAnatomyPlan(button, sz, { leading: false, trailing: false, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: st })));
+          figmaAnatomyPlan(button, sz, { leading: false, trailing: false, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: st })));
         check('the DECLARED axis takes the columns even when another axis is wider', declOrder, ['size', 'state'], {
           'small/rest': 'r0c0', 'small/hover': 'r0c1',
           'medium/rest': 'r1c0', 'medium/hover': 'r1c1',
@@ -31335,7 +31367,7 @@ arm: {
         // table available rather than whichever axis happens to sort last.
         const undeclared: ComponentDef = { ...button, figmaProperties: { ...button.figmaProperties!, gridAxis: undefined } };
         const noDecl = ['small', 'medium', 'large'].flatMap((sz) => ['rest', 'hover'].map((st) =>
-          figmaAnatomyPlan(undeclared, sz, { leading: false, trailing: false, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: st })));
+          figmaAnatomyPlan(undeclared, sz, { leading: false, trailing: false, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: st })));
         check('with NO declared axis the widest one takes the columns', noDecl, ['size', 'state'], {
           'small/rest': 'r0c0', 'medium/rest': 'r0c1', 'large/rest': 'r0c2',
           'small/hover': 'r1c0', 'medium/hover': 'r1c1', 'large/hover': 'r1c2',
@@ -31352,7 +31384,7 @@ arm: {
         // parsed axis the layout ties over is spelled that way, not the code `trailing`.
         const OLD_RULE_WOULD_PICK = 'trailing icon';
         const tied = ['rest', 'hover'].flatMap((st) => [false, true].map((t) =>
-          figmaAnatomyPlan(button, 'medium', { leading: false, trailing: t, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: st })));
+          figmaAnatomyPlan(button, 'medium', { leading: false, trailing: t, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: st })));
         check(`a cardinality TIE goes to the declared axis, not to the last-declared one (${OLD_RULE_WOULD_PICK})`, tied, ['state', 'trailing icon'], {
           'rest/false': 'r0c0', 'hover/false': 'r0c1',
           'rest/true': 'r1c0', 'hover/true': 'r1c1',
@@ -31367,7 +31399,7 @@ arm: {
         // member count and the row count, which is the price a variant a designer selects is worth
         // paying. Written as literals deliberately: a shape computed from the axes is the declaration
         // restating itself, which is the defect the 189-vs-756 miscount already cost this repo once.
-        const fullLayout = planSetLayout(figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' }), '#656 full');
+        const fullLayout = planSetLayout(figmaAnatomySet(button, { swapTarget: 'placeholder' }), '#656 full');
         ok(fullLayout.colKey === 'state' && fullLayout.rows === 96 && fullLayout.cols === 6,
           `#656: the full Button set lays out 96 rows × 6 columns with 'state' across — got ${fullLayout.rows}×${fullLayout.cols} on '${fullLayout.colKey}' (the inherited axis gave 216×2)`);
         // #2501 (owner decision Q213): Pressed, with Pending after it, before Focus visible.
@@ -31393,7 +31425,7 @@ arm: {
         const gridOpts = {
           vars: declOrder.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: declOrder.flatMap((p) => planTextStyles(p.root)),
-          comps: ['FPO-default-icon', 'focus-ring'],
+          comps: ['placeholder', 'focus-ring'],
         };
         const gridPage: StubPage = { children: [] };
         const gridRun = await runPayload(planSetToPluginJs(declOrder), { ...gridOpts, page: gridPage });
@@ -31472,7 +31504,7 @@ arm: {
       // Read from the projection and compared against the def's TOKEN MAP, which are two different
       // things: a projection that dropped one axis would satisfy an assertion derived from the def alone.
       const ibPlan = (size: string, o: Record<string, unknown> = {}) =>
-        figmaAnatomyPlan(iconButton, size, { swapTarget: 'FPO-default-icon', appearance: 'ghost', state: 'rest', shape: 'square', ...o }); // #1432: icon-button tertiary appearance is `ghost` (was `text`)
+        figmaAnatomyPlan(iconButton, size, { swapTarget: 'placeholder', appearance: 'ghost', state: 'rest', shape: 'square', ...o }); // #1432: icon-button tertiary appearance is `ghost` (was `text`)
       const sq = ibPlan('medium');
       const sideVar = figmaVarName(iconButton.tokens['size.medium.side']);
       ok(sq.root.bound.width === sideVar && sq.root.bound.height === sideVar,
@@ -31506,7 +31538,7 @@ arm: {
       const ibIconNode = sq.root.children.find((c) => c.name === 'icon');
       ok(!!ibIconNode, 'anatomy/icon-button: the icon materializes with NO caller filling it — it is required, and an optional one would project an empty square (the "button, unlabelled" failure with the visual half missing too)');
       const ibIcon = ibIconNode;
-      const btnIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'FPO-default-icon' }).root.children.find((c) => c.name === 'leadingVisual')!;
+      const btnIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder' }).root.children.find((c) => c.name === 'leadingVisual')!;
       // The rung is the last segment of the bound-variable NAME (`icon/size/md` → `md`), placed on the
       // `ICON_SIZES` ladder. The offset is asserted on the NAME, not resolved pixels, for the same reason
       // lint-rung-names does it: the defect this guards is a wrong-NAME-that-resolves, and 20-vs-24 could
@@ -31547,7 +31579,7 @@ arm: {
       // grounds as Button's 648: both derive from the same declaration, so comparing them is a gate agreeing
       // with itself. The 6 is the step to check — `states` declares SEVEN and the axis projects six, because
       // `inactive` is code-only. Re-deriving from `states.length` gives 63.
-      const ibSet = figmaAnatomySet(iconButton, { swapTarget: 'FPO-default-icon' });
+      const ibSet = figmaAnatomySet(iconButton, { swapTarget: 'placeholder' });
       ok(ibSet.length === 216, `anatomy/icon-button: the set is 216 members — 3 appearance × 3 size × 2 shape × 2 surface × 6 state, #1225 split \`intent\` into siblings, #1353 added the shape axis and #1427 the surface axis (${ibSet.length})`);
       ok(new Set(ibSet.map(planComponentName)).size === 216,
         `anatomy/icon-button: every member carries a distinct coordinate (${new Set(ibSet.map(planComponentName)).size}/216)`);
@@ -31592,7 +31624,7 @@ arm: {
       // declared axes they must still reach the name, because #326 makes presence two genuinely different
       // boxes and that is the whole reason they are variants rather than booleans. The member carries the
       // FIGMA names (`leading icon`/`trailing icon`, #1380), which is the switch label a designer reads.
-      ok(/leading icon=true, trailing icon=false$/.test(planComponentName(figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'FPO-default-icon' }))),
+      ok(/leading icon=true, trailing icon=false$/.test(planComponentName(figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder' }))),
         'anatomy/icon-button: Button still names both — the rule is "a coordinate iff the def declares the axis", not "no slot coordinates"');
 
       // The GRID: 36 rows × 6 columns, `state` across. Hand-derived — 3 × 3 × 2 × 2 rows against 6 states —
@@ -31752,7 +31784,11 @@ arm: {
       // in layout (\`strokeInLayout\`), and the filled and text members a transparent stroke (\`clearStroke\`), so each member
       // is a few bytes larger and the paste script splices in the two writes that read them. Re-pinned per the same
       // standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 18, `anatomy/icon-button: the set packs into 18 chunks (${ibChunks.length})`);
+      //
+      // 11 AS OF #2884 — a shell-byte move, the trim (owner decision A): no chunk but the last carries the property and
+      // reference passes, and no chunk carries the build branches its own members never reach (icon-button has no
+      // glyph or centered part). Re-pinned per the same standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -32375,7 +32411,7 @@ arm: {
         const by = new Map<string, number>();
         for (const ap of button.variants.appearance) for (const sz of button.variants.size)
           for (const ld of [true, false]) for (const tr of [true, false]) {
-            const mk = (st: string) => figmaAnatomyPlan(d, sz, { leading: ld, trailing: tr, swapTarget: 'FPO-default-icon', appearance: ap, state: st });
+            const mk = (st: string) => figmaAnatomyPlan(d, sz, { leading: ld, trailing: tr, swapTarget: 'placeholder', appearance: ap, state: st });
             const rest = cmp(mk('rest'));
             for (const st of fp.stateAxis!.values) if (st !== 'rest' && cmp(mk(st)) === rest) by.set(st, (by.get(st) ?? 0) + 1);
           }
@@ -32438,7 +32474,7 @@ arm: {
         `figmaProperties: NO focus-visible row reads as its rest sibling — all 36 did before the ring became an absolute part (#536 item 3), which is the largest duplicate class the set has had (${JSON.stringify([...painted])})`);
       // The direction matters and is easy to get backwards (I did): assert it rather than restate it.
       const pendingEq = (ld: boolean) => {
-        const mk = (st: string) => figmaAnatomyPlan(button, 'medium', { leading: ld, trailing: false, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: st });
+        const mk = (st: string) => figmaAnatomyPlan(button, 'medium', { leading: ld, trailing: false, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: st });
         return sig(mk('pending')) === sig(mk('rest'));
       };
       ok(pendingEq(true) && !pendingEq(false),
@@ -32454,7 +32490,7 @@ arm: {
       // to the DRY guardrail near the top of the block, which proves the same identity from the token
       // maps; here it is read off the built plans, the thing a designer actually sees.
       const disabledSig = (d: ComponentDef, state: string) =>
-        sig(figmaAnatomyPlan(d, 'medium', { leading: true, trailing: false, swapTarget: 'FPO-default-icon', appearance: 'filled', state }));
+        sig(figmaAnatomyPlan(d, 'medium', { leading: true, trailing: false, swapTarget: 'placeholder', appearance: 'filled', state }));
       const btnFamily = [button, buttonDestructive, buttonNeutral];
       // BOTH directions, because `1` alone is what a broken `sig` returns for everything. `rest` reading
       // 3 is what proves the comparison can still tell the components apart at all — without it, a `sig`
@@ -32535,7 +32571,7 @@ arm: {
     // makes the gate look wrong when it is the derivation that is. THE 2 IS THE surface AXIS (#1134). The
     // `intent` axis that used to triple this is gone since #1223 — it is a sibling component now. #2350 adds
     // the text appearance's flush members: 3 size × 2 surface × 6 state × 4 slot = 144, so 576.
-    const fullSet = figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' });
+    const fullSet = figmaAnatomySet(button, { swapTarget: 'placeholder' });
     ok(fullSet.length === 576, `figmaAnatomySet: enumerates 576 plans for Button (${fullSet.length})`);
     // Every coordinate distinct. A loop that pins an axis instead of iterating it produces N plans with
     // ONE name, which `planSetLayout` later refuses as a duplicate — but by then it is a runtime failure
@@ -32555,7 +32591,7 @@ arm: {
     for (const ap of button.variants.appearance!) for (const su of button.variants.surface!) for (const ins of ['default', 'flush']) {
       if (ap !== 'text' && ins !== 'default') continue;
       for (const sz of button.variants.size) for (const st of fp.stateAxis!.values) for (const tr of [false, true]) for (const ld of [false, true])
-        handRolled.push(figmaAnatomyPlan(button, sz, { leading: ld, trailing: tr, swapTarget: 'FPO-default-icon', appearance: ap, surface: su, inset: ins, state: st }));
+        handRolled.push(figmaAnatomyPlan(button, sz, { leading: ld, trailing: tr, swapTarget: 'placeholder', appearance: ap, surface: su, inset: ins, state: st }));
     }
     ok(JSON.stringify(handRolled) === JSON.stringify(fullSet),
       `figmaAnatomySet: byte-identical to the hand-written six loops, in order (${handRolled.length} vs ${fullSet.length})`);
@@ -32776,7 +32812,7 @@ arm: {
       try { f(); } catch { threw = true; }
       ok(threw, label);
     };
-    const fifthAxis = figmaAnatomySet({ ...button, variants: { ...button.variants, tone: ['a', 'b'] }, figmaProperties: { ...fp, variantAxes: [...fp.variantAxes, 'tone'] } } as ComponentDef, { swapTarget: 'FPO-default-icon' });
+    const fifthAxis = figmaAnatomySet({ ...button, variants: { ...button.variants, tone: ['a', 'b'] }, figmaProperties: { ...fp, variantAxes: [...fp.variantAxes, 'tone'] } } as ComponentDef, { swapTarget: 'placeholder' });
     ok(fifthAxis.length === 576 * 2,
       `figmaAnatomySet: an EXTRA declared variant axis is enumerated, not refused — 576 × 2 tone values (got ${fifthAxis.length})`);
     // AND IT REACHES THE NAME, which is the half that matters. A set of 432 whose members carry no
@@ -34791,7 +34827,7 @@ arm: {
   // plus the resolved padding, which is exactly what determines a hug-sized frame's width — and does it
   // across ALL FOUR slot combinations rather than the one the old pair happened to sample.
   const widthShape = (state: string, leading: boolean, trailing: boolean) => {
-    const p = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state, leading, trailing, swapTarget: 'FPO-default-icon' });
+    const p = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state, leading, trailing, swapTarget: 'placeholder' });
     // Absolutely-positioned children take no cell — that IS the mechanism — so they are excluded from
     // the cell count and their presence must not change the answer.
     const inFlow = (p.root.children ?? []).filter((c) => !c.absoluteCenter && !c.absoluteInset).map((c) => c.name);
@@ -34805,7 +34841,7 @@ arm: {
   // a permanent empty leading cell would also hold width stable, at the cost of every plain button
   // being 28px wider forever. So assert WHICH mechanism fires where.
   const kids = (state: string, leading: boolean) =>
-    (figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state, leading, trailing: false, swapTarget: 'FPO-default-icon' }).root.children ?? []);
+    (figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state, leading, trailing: false, swapTarget: 'placeholder' }).root.children ?? []);
   const withLead = kids('pending', true), noLead = kids('pending', false);
   ok(withLead.some((c) => c.name === 'spinner' && !c.absoluteCenter) && !withLead.some((c) => c.zeroOpacity),
     '#612: WITH a leading visual the spinner takes that cell in the flow, and nothing is hidden — Primer\'s rule, width free');
@@ -34855,7 +34891,7 @@ arm: {
   //
   // So: the readable claims, across ALL FOUR slot combinations rather than the two `kids()` samples.
   const pendingAt = (leading: boolean, trailing: boolean) =>
-    figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading, trailing, swapTarget: 'FPO-default-icon' });
+    figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading, trailing, swapTarget: 'placeholder' });
   for (const [ld, tr] of [[false, false], [true, false], [false, true], [true, true]] as [boolean, boolean][]) {
     const plan = pendingAt(ld, tr);
     const at = `leading=${ld} trailing=${tr}`;
@@ -34940,7 +34976,7 @@ arm: {
 {
   const combos: [boolean, boolean][] = [[false, false], [true, false], [false, true], [true, true]];
   const grid = button.variants.size.flatMap((sz) => combos.map(([l, t]) =>
-    figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' })));
+    figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' })));
   ok(grid.length === 12, `#536 item 6: the probe grid is 3 sizes x 4 slot combos (${grid.length})`);
 
   // PACKED CORRECTLY, in however many chunks that takes (#1798). This used to assert ONE chunk, which
@@ -34965,7 +35001,7 @@ arm: {
     const labelSide = figmaVarName(button.tokens[`size.${sz}.padding-x`]);
     const visualSide = figmaVarName(button.tokens[`size.${sz}.padding-x-visual`]);
     for (const [l, t] of combos) {
-      const { bound } = figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
+      const { bound } = figmaAnatomyPlan(button, sz, { leading: l, trailing: t, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
       const want = [l ? visualSide : labelSide, t ? visualSide : labelSide];
       if (bound.paddingLeft !== want[0] || bound.paddingRight !== want[1])
         wrong.push(`${sz} l=${l} t=${t}: ${bound.paddingLeft}/${bound.paddingRight} want ${want[0]}/${want[1]}`);
@@ -34987,7 +35023,7 @@ arm: {
   // (`md.emphasis` at medium and large) — which is the def's intent, not a collapse — so a check
   // resting on typography alone would read as a duplicate pair. Geometry is what separates them.
   const geom = button.variants.size.map((sz) => {
-    const { bound } = figmaAnatomyPlan(button, sz, { leading: true, trailing: true, swapTarget: 'FPO-default-icon', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
+    const { bound } = figmaAnatomyPlan(button, sz, { leading: true, trailing: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
     return `${bound.height}|${bound.itemSpacing}`;
   });
   ok(new Set(geom).size === 3, `#536 item 6: every size is geometrically distinct (${geom.join(' ')}) — live heights 36/44/56, gaps 8/8/12`);
@@ -35014,7 +35050,7 @@ arm: {
   const worst = { id: '', bytes: 0 };
   const malformed: string[] = [];
   for (const def of componentDefs) {
-    const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
     const singles = planSetChunks(plans, 1);
     // One variant per chunk, every variant once. If the probe stops isolating variants, the number below
     // is the size of a bigger chunk and means nothing, so that is its own failure.
@@ -35025,6 +35061,34 @@ arm: {
     `#1798: the unit probe isolates one variant per chunk for every def in the registry (${componentDefs.length} defs)${malformed.length ? ` — MALFORMED: ${malformed.slice(0, 3).join('; ')}` : ''}`);
   ok(worst.bytes > 0 && worst.bytes <= UNIT_CEILING,
     `#1798: the indivisible paste unit (one variant plus the chunk shell) stays within 90% of the 42,000 B chunk budget — worst ${worst.id} at ${worst.bytes} B against ${UNIT_CEILING} B (${(worst.bytes / 42_000 * 100).toFixed(1)}% of budget)`);
+}
+
+// ---- #2884: THE TRIMMED SHELL, PINNED where #1798 cannot see it ---------------------------------------------
+// #1798's ceiling says a unit still fits; it says nothing when the room the #2884 trim bought (owner decision A,
+// 2026-12-07) is quietly spent again. So each chunk position is held to its own measured worst, a LITERAL typed
+// from the measurement when the trim landed (docs/34: never read from the emitter, and never from `UNIT_CEILING`),
+// plus a slack smaller than the smallest part the trim took out, so re-shipping any one of them fails here by name:
+//  - FIRST (chunk 1 of a set of two or more): no not-found stop and no property or reference passes.
+//  - MIDDLE (neither first nor last): no combine and no property or reference passes.
+//  - LAST (and a one-chunk set): the passes, but no combine on a later chunk; and in every position, no INSTANCE_SWAP,
+//    GLYPH, centered or inset code and no `swapAdvice` unless the chunk's own plans or properties reach them.
+// Measured at the trim on `main` 735c9efe6: before it the worst unit was provider-logo's chunk 27 of 86 at 37,656 B
+// (144 B under #1798's ceiling) and dialog's chunk 1 at 37,540 B. A real growth past a pin is not a failure of the
+// paste: raise the literal in the PR that grows it, and say what grew, so the next lane reads the cost.
+{
+  const SLACK = 150; // smaller than the smallest part the trim removed (the not-found stop, 239 B)
+  const PIN = { first: 27_838, middle: 29_119, last: 32_492 } as const; // measured 2026-12-07, typed by hand
+  const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
+  for (const def of componentDefs) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
+      const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
+      if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
+    }
+  }
+  for (const at of ['first', 'middle', 'last'] as const) {
+    ok(worst[at].bytes > 0 && worst[at].bytes <= PIN[at] + SLACK,
+      `#2884: the worst ${at.toUpperCase()}-chunk paste unit stays at its trimmed size — ${worst[at].id} at ${worst[at].bytes} B against ${PIN[at]} B + ${SLACK} B slack (${37_800 - worst[at].bytes} B under #1798's ceiling)`);
+  }
 }
 
 // -------------------------------------------------------------- #332: malformed lever values reject
@@ -35465,16 +35529,16 @@ arm: {
     const expectDims = ICON_VIEWBOX.split(/\s+/).map(Number).slice(2);
     ok(JSON.stringify(onePlan.root.glyphViewBox) === JSON.stringify(expectDims),
       `icon: the glyph's read-back box is the viewBox's own dimensions ([${expectDims.join(', ')}]) — this is what makes every member a square artboard, which is what lets a host bind one square \`size.{size}.icon\` onto its slot (got ${JSON.stringify(onePlan.root.glyphViewBox)})`);
-    // THE WINDING RULE ROUND-TRIP (#1012). `FPO-default-icon` is the ONE glyph whose source declares
+    // THE WINDING RULE ROUND-TRIP (#1012). `placeholder` is the ONE glyph whose source declares
     // `fill-rule="evenodd"` — its "FPO" letters are knocked out of the disc, which nonzero winding fills
     // back solid — and the pipeline must carry that from the source through `ICON_FILL_RULES` into the
     // glyph document Figma imports. Asserted by NAME and by ABSENCE together, because either half alone is
     // weak: the presence check alone passes if `glyphDocument` stamps `fill-rule` on EVERY glyph, and the
     // absence check alone passes if it stamps it on NONE. Dropping the `fillRule` argument in
     // `glyphDocument`, or the extraction in `emit-icons.ts`, fails the first two by name.
-    const fpoPlan = iconSet.find((p) => p.coord.name === 'FPO-default-icon');
-    ok(ICON_FILL_RULES['FPO-default-icon'] === 'evenodd',
-      `icon: the FPO placeholder's source winding rule survives into the vocabulary (ICON_FILL_RULES['FPO-default-icon']=${String(ICON_FILL_RULES['FPO-default-icon'])})`);
+    const fpoPlan = iconSet.find((p) => p.coord.name === 'placeholder');
+    ok(ICON_FILL_RULES['placeholder'] === 'evenodd',
+      `icon: the FPO placeholder's source winding rule survives into the vocabulary (ICON_FILL_RULES['placeholder']=${String(ICON_FILL_RULES['placeholder'])})`);
     ok(!!fpoPlan && (fpoPlan.root.glyphSvg ?? '').includes('fill-rule="evenodd"'),
       `icon: the FPO member's glyph document carries fill-rule="evenodd" — without it the "FPO" counters fill solid and the placeholder reads as a blank disc (present=${!!fpoPlan && (fpoPlan.root.glyphSvg ?? '').includes('fill-rule="evenodd"')})`);
     ok(!(onePlan.root.glyphSvg ?? '').includes('fill-rule'),
@@ -35630,11 +35694,14 @@ arm: {
     // (Q253 A, 2026-10-12); 43 since the breadcrumb `slash` did (Q382 A, 2026-10-16): each a new shape, so both counts
     // move by one and the three collisions below stay the only ones.
     // 45 since Avatar's `person` and `organization` did (#4110, OD-A6 A), two new shapes.
-    ok(byShape.size === 45,
-      `glyph-shape: the vocabulary's ${ICON_NAMES.length} names draw 45 distinct RENDERED shapes (got ${byShape.size}) — 46 distinct path STRINGS, so string comparison is off by one`);
+    // 41 since #5123 retired six names (owner decision of 2026-12-07): `plus-filled` and `minus-filled` were two of the
+    // duplicates, and `plus-circle`, `plus-circle-filled`, `eye-filled` and `eye-off-filled` four shapes no def drew. The
+    // 42 names now hold 41 distinct path STRINGS too: the one string pair left is byte-identical.
+    ok(byShape.size === 41,
+      `glyph-shape: the vocabulary's ${ICON_NAMES.length} names draw 41 distinct RENDERED shapes (got ${byShape.size})`);
     const groups = [...byShape.values()].filter((g) => g.length > 1).map((g) => g.join('|')).sort();
-    ok(groups.join(' , ') === 'close|close-filled , minus|minus-filled , plus|plus-filled',
-      `glyph-shape: and they are exactly the three -fill/-line pairs the source set draws identically (got [${groups.join('] [')}]) — a count of three would also pass on three collisions somewhere else`);
+    ok(groups.join(' , ') === 'clear|close',
+      `glyph-shape: and the one collision is \`clear\`, which draws \`close\` in this set (got [${groups.join('] [')}]) — a count of one would also pass on one collision somewhere else`);
 
     // The hamburger (owner decision Q253 A, 2026-10-12), named rather than counted: a count moves the same
     // way whichever name joins or leaves. The bars are typed from the owner's SVG, not read from icons/.
@@ -35730,7 +35797,7 @@ arm: {
   ok(buttonNest?.kind === 'nest-fixed' && buttonNest.follow?.join(',') === 'surface',
     'focus-ring passthrough: Button\'s ring nesting declares follow: [\'surface\'] — the ground is driven, not fixed');
   const ringNestAt = (surface: string): string | null => {
-    const m = figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' }).find(
+    const m = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find(
       (p) => p.coord.surface === surface && p.coord.state === 'focus-visible' && p.coord.appearance === 'filled' && p.size === 'medium' && p.slots.leading === false && p.slots.trailing === false);
     const findRing = (n: any): any => n.nestTarget === 'focus-ring' ? n : (n.children ?? []).map(findRing).find(Boolean);
     const ring = m ? findRing(m.root) : undefined;
@@ -36081,7 +36148,7 @@ arm: {
       // projected set instead: at every member, the part is present exactly when EVERY gate holds there, read off
       // the member's own coordinate. A gate over several axes that no member satisfies still fails.
       if (axes.length > 1) {
-        const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+        const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
         const has = (n: { name: string; children: unknown[] }): boolean => n.name === name || (n.children as (typeof n)[]).some(has);
         const wrongAt = set.filter((m) => {
           const c = Object.fromEntries(planComponentName(m).split(', ').map((kv) => kv.split('=') as [string, string]));
@@ -36456,8 +36523,8 @@ arm: {
   // is the failure, and the surface segment is the one the #1611 hold legitimately adds.
   ok(ringLayout.cells.map((c) => c.group).join(' | ') === 'surface=default | surface=inverse',
     `focus-ring: the engine's cohort key carries NO size and NO slot segment — this def has neither — only its held authoring axis (#1611). Not 'size=undefined, leading=false, trailing=false' (got '${ringLayout.cells.map((c) => c.group).join(' | ')}')`);
-  ok(planSetLayout(figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' }), 'test').cells[0].group === 'size=medium, leading icon=false, trailing icon=false, surface=default, inset=default',
-    `field: a def that DOES declare all three still writes all three — the omission rule must not have emptied the key for the def the cohort was designed for; the slot segments carry the Figma names (#1380) (got '${planSetLayout(figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' }), 'test').cells[0].group}')`);
+  ok(planSetLayout(figmaAnatomySet(button, { swapTarget: 'placeholder' }), 'test').cells[0].group === 'size=medium, leading icon=false, trailing icon=false, surface=default, inset=default',
+    `field: a def that DOES declare all three still writes all three — the omission rule must not have emptied the key for the def the cohort was designed for; the slot segments carry the Figma names (#1380) (got '${planSetLayout(figmaAnatomySet(button, { swapTarget: 'placeholder' }), 'test').cells[0].group}')`);
   // The payload side, evaluated rather than grepped. `cellOf` is a string inside the generated JS, so it
   // is extracted and run — a regex over the payload text would assert that the ternary is spelled a
   // certain way, which is the "gate tests the words" shape this file has hit three times.
@@ -36518,11 +36585,11 @@ arm: {
   // place the new segment exists to disagree about. `field-message` (`['status']`) is the one used because it
   // also exercises the CHUNKED payload; `image` (`['ratio']`, #1515) is the second such def, its
   // cohort-key partition pinned in its own block above.
-  const fmLayout = planSetLayout(figmaAnatomySet(fieldMessage, { swapTarget: 'FPO-default-icon' }), 'test');
+  const fmLayout = planSetLayout(figmaAnatomySet(fieldMessage, { swapTarget: 'placeholder' }), 'test');
   const fmGroups = fmLayout.cells.map((c) => c.group).join(' | ');
   ok(fmGroups === 'status=default | status=error | status=warning | status=success',
     `field-message: the declared exemption reaches the engine's cohort key — every status is its own cohort, which is what "this def's box moves on status" means and is exactly what it costs (got '${fmGroups}')`);
-  const fmPayload = payloadCellOfFor(planSetChunks(figmaAnatomySet(fieldMessage, { swapTarget: 'FPO-default-icon' }))[0].js, fmLayout);
+  const fmPayload = payloadCellOfFor(planSetChunks(figmaAnatomySet(fieldMessage, { swapTarget: 'placeholder' }))[0].js, fmLayout);
   ok(fmPayload.extracted && fmPayload.decl === 'const FOOTPRINT_VARIES=["status"];',
     `field-message: the chunk SHIPS the def's exemption list, so the payload's own derivation has something to append (got '${fmPayload.decl}')`);
   ok(fmPayload.fn !== null && fmLayout.cells.every((c) => fmPayload.fn!(c.name).group === c.group),
@@ -38098,7 +38165,7 @@ arm: {
   for (const def of rows) {
     for (const density of ['compact', 'comfortable', 'spacious'] as const) {
       const m = applySpacingDensity(def, density);
-      const plans = figmaAnatomySet(m, { swapTarget: 'FPO-default-icon' }).filter((p) => (p.coord as Record<string, string>).status !== 'error');
+      const plans = figmaAnatomySet(m, { swapTarget: 'placeholder' }).filter((p) => (p.coord as Record<string, string>).status !== 'error');
       for (const p of plans) {
         const size = p.size ?? (p.coord as Record<string, string>).size;
         const row = p.root as PN, cell = find(row, 'controlCell'), label = find(row, 'label'), stack = find(row, 'textStack'), ctl = find(row, 'control');
@@ -38185,7 +38252,7 @@ arm: {
   // MEMBER COUNT = product of the declared variant-axis cardinalities (size only), computed here rather
   // than read off the projector, so a re-exposed child axis or a new group axis moves ACTUAL away from it.
   const expected = g!.figmaProperties!.variantAxes.reduce((n, a) => n * ((g!.variants as Record<string, string[] | undefined>)[a]?.length ?? 1), 1);
-  const actual = figmaAnatomySet(g!, { swapTarget: 'FPO-default-icon' }).length;
+  const actual = figmaAnatomySet(g!, { swapTarget: 'placeholder' }).length;
   // 6 since #2751: `status` (default, error) joins `size`; still no child axis re-exposed.
   ok(expected === 6 && actual === expected,
     `#1347: the group projects a size × status ${expected}-member set (the Row's collapse inherited, not the atom's explosion) — got ${actual}`);
@@ -38206,7 +38273,7 @@ arm: {
   const g = componentDefs.find((d) => d.id === 'radio-group');
   ok(!!g, '#2715 radio-group: registered in componentDefs');
   type PN = { name: string; type?: string; children: PN[]; nestTarget?: string; nestVariant?: Record<string, string>; visible?: boolean; visibleProp?: string; layoutAlign?: string; slotSettings?: Record<string, unknown>; slotPreferred?: string[] };
-  const members = figmaAnatomySet(g!, { swapTarget: 'FPO-default-icon' });
+  const members = figmaAnatomySet(g!, { swapTarget: 'placeholder' });
   // 6 since #2751 (owner Q354): `status` (default, error) joins `size`, as on checkbox-group.
   const NAMES = ['default', 'error'].flatMap((status) => ['medium', 'small', 'large'].map((size) => `status=${status}, size=${size}`));
   ok(JSON.stringify(members.map(planComponentName).sort()) === JSON.stringify([...NAMES].sort()),
@@ -42347,7 +42414,7 @@ arm: {
 // against a value TYPED HERE from the proposal, never read from the def, so a def that drifts from what was approved
 // fails under the call's own name.
 {
-  const set = figmaAnatomySet(progress, { swapTarget: 'FPO-default-icon' });
+  const set = figmaAnatomySet(progress, { swapTarget: 'placeholder' });
   const names = set.map((m) => planComponentName(m));
   type PNode = { name: string; type?: string; characters?: string; nestTarget?: string; nestVariant?: Record<string, string>; paints?: Record<string, string>; bound?: Record<string, string>; glyphSvg?: string; children?: PNode[] };
   const nodes = (n: PNode, out: PNode[] = []): PNode[] => { out.push(n); for (const c of n.children ?? []) nodes(c, out); return out; };
@@ -42601,7 +42668,7 @@ arm: {
   const checked = new Map<string, number>();
   for (const def of componentDefs) {
     const sizes = (def.variants as Record<string, string[] | undefined>).size ?? [];
-    const set = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }) as unknown as { size?: string; coord?: { state?: string } }[];
+    const set = figmaAnatomySet(def, { swapTarget: 'placeholder' }) as unknown as { size?: string; coord?: { state?: string } }[];
     const lists: [string, readonly unknown[], readonly string[]][] = [
       ['states', def.states, STATE_LADDER],
       ['figmaProperties.stateAxis', def.figmaProperties?.stateAxis?.values ?? [], STATE_LADDER],
@@ -42986,7 +43053,7 @@ arm: {
       ...(fp.stateAxis?.name ? [[fp.stateAxis.name, { axis: 'state', kind: 'state' as const }] as const] : []),
       ...(fp.slotAxes ?? []).map((s) => [s.figmaName ?? s.name, { axis: s.name, kind: 'slot' as const, part: s.part }] as const),
     ]);
-    const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
     const topLeft = planSetLayout(plans, '#2752').cells.find((c) => c.row === 0 && c.col === 0);
     const first = planComponentName(plans[0]);
     ok(!!topLeft && topLeft.name === first,
@@ -43381,7 +43448,7 @@ arm: {
   let nested3476 = 0;
   for (const [host, parts] of Object.entries(HOSTS_3476)) {
     const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)];
-    for (const plan of figmaAnatomySet(componentDefs.find((d) => d.id === host)!, { swapTarget: 'FPO-default-icon' })) {
+    for (const plan of figmaAnatomySet(componentDefs.find((d) => d.id === host)!, { swapTarget: 'placeholder' })) {
       for (const n of walk(plan.root).filter((x: any) => parts.includes(x.name))) {
         nested3476++;
         if (n.nestTarget !== 'divider' || JSON.stringify(n.nestVariant) !== JSON.stringify(NESTED_3476))
@@ -43403,8 +43470,8 @@ arm: {
 {
   const acc = componentDefs.find((d) => d.id === 'accordion')!;
   const ind = componentDefs.find((d) => d.id === '_accordion-indicator')!;
-  const plans = figmaAnatomySet(acc, { swapTarget: 'FPO-default-icon' });
-  const indPlans = figmaAnatomySet(ind, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(acc, { swapTarget: 'placeholder' });
+  const indPlans = figmaAnatomySet(ind, { swapTarget: 'placeholder' });
   type PN = { name: string; type: string; children: PN[]; bound?: Record<string, string>; paints?: Record<string, string>; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: string[]; layoutAlign?: string; characters?: string };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   // The plan's own CODE coordinate (member names carry Figma display names, #2571: `icon position=leading`).
@@ -43656,8 +43723,8 @@ arm: {
 {
   const li = componentDefs.find((d) => d.id === 'list-item')!;
   const ls = componentDefs.find((d) => d.id === 'list')!;
-  const liPlans = figmaAnatomySet(li, { swapTarget: 'FPO-default-icon' });
-  const lsPlans = figmaAnatomySet(ls, { swapTarget: 'FPO-default-icon' });
+  const liPlans = figmaAnatomySet(li, { swapTarget: 'placeholder' });
+  const lsPlans = figmaAnatomySet(ls, { swapTarget: 'placeholder' });
   type PN = { name: string; type: string; children: PN[]; bound?: Record<string, string>; paints?: Record<string, string>; nestTarget?: string; nestVariant?: Record<string, string>; layoutAlign?: string; textStyle?: string; textAutoResize?: string; swapTarget?: string; visible?: boolean; primaryAxisSizingMode?: string; counterAxisSizingMode?: string; counterAxisAlignItems?: string; layoutGrow?: number };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   const coord = (p: AnatomyPlan): Record<string, string> => ({ ...(p.coord as Record<string, string>), ...(p.size ? { size: p.size } : {}) });
@@ -43754,7 +43821,7 @@ arm: {
   ok(validateComponentDef(li).errors.length === 0 && validateComponentDef(withDefault('bullet', 'check')).errors.some((m) => /swapDefault/.test(m)),
     `#2319 swapDefault: List.Item validates clean, and swapDefault on a box is refused by name`);
   let threw = '';
-  try { figmaAnatomySet(withDefault('icon', 'not-an-icon'), { swapTarget: 'FPO-default-icon' }); } catch (e) { threw = (e as Error).message; }
+  try { figmaAnatomySet(withDefault('icon', 'not-an-icon'), { swapTarget: 'placeholder' }); } catch (e) { threw = (e as Error).message; }
   ok(/not-an-icon/.test(threw), `#2319 swapDefault: a glyph outside the icon set throws at projection, naming it (got ${threw.slice(0, 120) || 'no throw'})`);
 }
 
@@ -43804,7 +43871,7 @@ arm: {
 // so a def that moved fails the arm by name.
 {
   const dg = componentDefs.find((d) => d.id === 'dialog')!;
-  const plans = figmaAnatomySet(dg, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(dg, { swapTarget: 'placeholder' });
   type DN = { name: string; type: string; children: DN[]; bound?: Record<string, string>; paints?: Record<string, string>; nestTarget?: string; nestVariant?: Record<string, string>; effectStyle?: string; placementWidth?: number; placementHeight?: number; primaryAxisSizingMode?: string; counterAxisSizingMode?: string; layoutGrow?: number; visibleProp?: string; visible?: boolean; textStyle?: string };
   const find = (n: DN, name: string): DN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   const all = (n: DN): DN[] => [n, ...n.children.flatMap(all)];
@@ -44017,8 +44084,8 @@ arm: {
   const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
   const itemDef = componentDefs.find((d) => d.id === 'pagination-item')!;
   const pagDef = componentDefs.find((d) => d.id === 'pagination')!;
-  const items = figmaAnatomySet(itemDef, { swapTarget: 'FPO-default-icon' });
-  const pags = figmaAnatomySet(pagDef, { swapTarget: 'FPO-default-icon' });
+  const items = figmaAnatomySet(itemDef, { swapTarget: 'placeholder' });
+  const pags = figmaAnatomySet(pagDef, { swapTarget: 'placeholder' });
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   // Q428 A: the chevrons and the gap icon one icon-size rung under IconButton's glyph rung (RUNG), at every size. Typed.
   const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
@@ -44079,7 +44146,7 @@ arm: {
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
-      icon: page ? undefined : ['NESTED_INSTANCE', 'icon/more-horizontal-filled', `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`], texts: page ? (want?.bar ? 'labelReserve,label,underlineLabel' : 'labelReserve,label') : '',
+      icon: page ? undefined : ['NESTED_INSTANCE', 'icon/more-horizontal', `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`], texts: page ? (want?.bar ? 'labelReserve,label,underlineLabel' : 'labelReserve,label') : '',
       // Q537: the underline's hidden copy of the number, in the emphasis weight and on the label property, sets its width.
       under: want?.bar && [`label/${RUNG[size]}/emphasis`, 'label'] };
     if (JSON.stringify(got) !== JSON.stringify(exp)) cellOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
@@ -44335,7 +44402,7 @@ arm: {
   for (const d of componentDefs) {
     if (!d.figmaProperties) continue;
     const byProp = new Map<string, Set<string>>();
-    for (const plan of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' })) {
+    for (const plan of figmaAnatomySet(d, { swapTarget: 'placeholder' })) {
       const walk = (n: AnatomyPlan['root']): void => {
         if (n.propertyRef?.field === 'characters') { bound++; byProp.set(n.propertyRef.prop, (byProp.get(n.propertyRef.prop) ?? new Set()).add(String(n.characters))); }
         n.children.forEach(walk);
@@ -44354,7 +44421,7 @@ arm: {
 // as files, never through the def. So a def that moved fails the arm by name.
 {
   const td = componentDefs.find((d) => d.id === 'toast')!;
-  const plans = figmaAnatomySet(td, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(td, { swapTarget: 'placeholder' });
   type TN = { name: string; type: string; children: TN[]; bound?: Record<string, string>; paints?: Record<string, string>; nestTarget?: string; nestVariant?: Record<string, string>; effectStyle?: string; placementWidth?: number; primaryAxisSizingMode?: string; counterAxisSizingMode?: string; layoutGrow?: number; visibleProp?: string; visible?: boolean; layoutMode?: string; descendantFills?: string; textStyle?: string; nestOverrides?: { property: string; type: string; value: string }[] };
   const find = (n: TN, name: string): TN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   const all = (n: TN): TN[] => [n, ...n.children.flatMap(all)];
@@ -44386,10 +44453,10 @@ arm: {
   const glyphBad = plans.filter((p) => {
     const r = p.root as TN, icon = find(r, 'successGlyph'), content = find(r, 'content');
     const success = (p.coord as Record<string, string>).intent === 'success';
-    return success ? !(icon && icon.nestTarget === 'icon/check-circle' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
+    return success ? !(icon && icon.nestTarget === 'icon/status-success' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
       : !!icon || all(r).some((n) => /^icon\//.test(n.nestTarget ?? ''));
   }).map(planComponentName);
-  ok(glyphBad.length === 0, `#2668 toast glyph: success shows check-circle on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
+  ok(glyphBad.length === 0, `#2668 toast glyph: success shows status-success on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
 
   // THE MESSAGE: inverse.text.primary, wrapping, the "Status message" placeholder. Its size is #3165's arm, below.
   const msgBad = plans.filter((p) => { const m = find(p.root as TN, 'message'); return !(m && m.paints?.fills === 'color/inverse/text/primary' && m.layoutGrow === 1); }).map(planComponentName);
@@ -44505,7 +44572,7 @@ arm: {
 // boolean dropped → `#4009 tooltip properties`; the scale entrance removed from codeOnly → `#4009 tooltip code-side`.
 {
   const td = componentDefs.find((d) => d.id === 'tooltip')!;
-  const plans = figmaAnatomySet(td, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(td, { swapTarget: 'placeholder' });
   type TN = { name: string; type: string; children: TN[]; bound?: Record<string, string>; paints?: Record<string, string>; layoutMode?: string; textStyle?: string; glyphPx?: number; visibleProp?: string; descendantFills?: string; effectStyle?: string };
   const find = (n: TN, name: string): TN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
 
@@ -44636,7 +44703,7 @@ arm: {
   const td = componentDefs.find((d) => d.id === 'toast')!;
   const button = componentDefs.find((d) => d.id === 'button')!;
   // The action's height is the small Button's own bound height, read off Button's plan (the nest's variant), not typed.
-  const actionPlan = figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
+  const actionPlan = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
   const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.height;
   const EXPECT: Record<string, number> = { compact: 36, comfortable: 44, spacious: 56 };
   const worlds: { brand: string; density: 'compact' | 'comfortable' | 'spacious'; root: any }[] = [];
@@ -44655,7 +44722,7 @@ arm: {
   const sizeBad: string[] = [], offLadder: string[] = [], offLine: string[] = [], withAction: string[] = [];
   let measured = 0;
   for (const density of ['compact', 'comfortable', 'spacious'] as const) {
-    const plans = figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'placeholder' });
     for (const p of plans) {
       const r = p.root as PN, msg = find(r, 'message'), glyph = find(r, 'successGlyph'), close = find(r, 'close'), content = find(r, 'content'), cell = find(r, 'glyphCell');
       for (const w of worlds.filter((x) => x.density === density)) {
@@ -44865,7 +44932,7 @@ arm: {
 // Save ink on the Dialog's panel in every example brand × mode.
 {
   const bg = componentDefs.find((d) => d.id === 'button-group')!;
-  const plans = figmaAnatomySet(bg, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(bg, { swapTarget: 'placeholder' });
   type BN = { name: string; type: string; children: BN[]; bound?: Record<string, string>; layoutMode?: string; primaryAxisAlignItems?: string; layoutAlign?: string; layoutGrow?: number; nestTarget?: string; nestPrefer?: string; nestItemPrefer?: unknown; nestVariant?: Record<string, string>; nestOverrides?: { property: string; type: string; value: string }[]; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; slotPreferredWhenBuilt?: string[] };
   ok(JSON.stringify(plans.map(planComponentName)) === JSON.stringify(['layout=inline', 'layout=stacked', 'layout=fill']) && bg.name === 'Button.Group' && bg.id === 'button-group' && validateComponentDef(bg).errors.length === 0,
     `#2661 button group: Button.Group (button-group), three members in the order inline, stacked, fill (Q363.3 A, Q363.9 B), validating clean (got ${plans.map(planComponentName).join(', ')}; ${validateComponentDef(bg).errors.slice(0, 2).join('; ')})`);
@@ -44919,7 +44986,7 @@ arm: {
   ok(errs(withPart('items', { directionWhen: { axis: 'layout', values: { inline: 'row', stacked: 'column' } } })).some((m) => /gives no direction for 'layout=fill'/.test(m)), '#2661 directionWhen missing a value is refused');
   ok(errs(withPart('items', { directionWhen: { axis: 'size', values: {} } })).some((m) => /directionWhen.axis 'size' is not an axis this def projects/.test(m)), '#2661 directionWhen on an axis the def does not project is refused');
   let threw = '';
-  try { figmaAnatomySet(withPart('cancel', { prefersWhenBuilt: 'icon-button-neutral' }), { swapTarget: 'FPO-default-icon' }); } catch (e) { threw = (e as Error).message; }
+  try { figmaAnatomySet(withPart('cancel', { prefersWhenBuilt: 'icon-button-neutral' }), { swapTarget: 'placeholder' }); } catch (e) { threw = (e as Error).message; }
   ok(/prefers 'icon-button-neutral' when built, which does not take the coordinates 'button' takes/.test(threw), `#2661 a preference whose set takes other coordinates throws at projection, naming it (got ${threw.slice(0, 140) || 'no throw'})`);
 
   // Q418 — THE HOST DECIDES THE SECONDARY. The group alone prefers nothing for Cancel; Dialog's nests of it prefer
@@ -44929,7 +44996,7 @@ arm: {
   {
     const dlgDef = componentDefs.find((d) => d.id === 'dialog')!;
     const COORD = { appearance: 'outline', size: 'medium', surface: 'default', inset: 'default', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' };
-    const dlgPlans = figmaAnatomySet(dlgDef, { swapTarget: 'FPO-default-icon' });
+    const dlgPlans = figmaAnatomySet(dlgDef, { swapTarget: 'placeholder' });
     const find = (n: BN, name: string): BN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find((x) => x));
     const WANT: [string, string][] = [['actionsInline', 'cancel'], ['actionsStacked', 'cancelStacked']];
     const wrong: string[] = [];
@@ -44943,7 +45010,7 @@ arm: {
     }
     ok(seen >= 2 && wrong.length === 0, `#2661 Q418 Dialog's nests of the group prefer Button.Neutral for the group's Cancel of their layout (${seen} nests checked${wrong.length ? `; WRONG: ${wrong.slice(0, 2).join(' | ')}` : ''})`);
     const dwith = (part: string, patch: Record<string, unknown>): ComponentDef => ({ ...dlgDef, anatomy: { ...dlgDef.anatomy!, parts: { ...dlgDef.anatomy!.parts, [part]: { ...dlgDef.anatomy!.parts[part], ...patch } as PartDef } } });
-    const project = (d: ComponentDef): string => { try { figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' }); return 'no throw'; } catch (e) { return (e as Error).message; } };
+    const project = (d: ComponentDef): string => { try { figmaAnatomySet(d, { swapTarget: 'placeholder' }); return 'no throw'; } catch (e) { return (e as Error).message; } };
     ok(errs(dwith('title', { nestItemPrefers: { cancel: 'button-neutral' } })).some((m) => /declares 'nestItemPrefers' but is not a 'nest' part/.test(m)), '#2661 Q418 nestItemPrefers off a nest part is refused');
     ok(/has no anatomy part of that name/.test(project(dwith('actionsInline', { nestItemPrefers: { nope: 'button-neutral' } }))), '#2661 Q418 an item the nested def lacks throws at projection');
     ok(/which is not a plain 'nest-fixed' nest of a component/.test(project(dwith('actionsInline', { nestItemPrefers: { items: 'button-neutral' } }))), '#2661 Q418 an item that is not a nest of a component throws at projection');
@@ -45386,7 +45453,7 @@ arm: {
 // two fields on one token block (Q301.8 A). EXPECTED is typed here; ACTUAL is the def and its projected plan.
 {
   const pw = componentDefs.find((d) => d.id === 'password-field')!;
-  const pwPlans = figmaAnatomySet(pw, { swapTarget: 'FPO-default-icon' });
+  const pwPlans = figmaAnatomySet(pw, { swapTarget: 'placeholder' });
   type PN = { name: string; type: string; children: PN[]; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: readonly string[]; nestTexts?: Record<string, string>; textStyle?: string };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   const kids = (n: PN | undefined): string[] => (n?.children ?? []).map((c) => c.name);
@@ -45420,7 +45487,7 @@ arm: {
 
   // THE TOGGLE'S LOOK AND STATE (Q301.3 B, Q301 item 2 of the brief): the nested Button member per field coordinate,
   // typed here. Status never reaches it; disabled is the only field state that moves it.
-  const btnPlans = figmaAnatomySet(button, { swapTarget: 'FPO-default-icon' });
+  const btnPlans = figmaAnatomySet(button, { swapTarget: 'placeholder' });
   const btnNames = btnPlans.map(planComponentName);
   const toggleBad: string[] = [];
   for (const p of pwPlans) {
@@ -45456,7 +45523,7 @@ arm: {
     const num = (v: unknown): number => { const x = String(deref(v)); return x.endsWith('rem') ? parseFloat(x) * 16 : parseFloat(x); };
     const lineBox = (style: string): number => { const t = deref(style.split('/').reduce((n: any, k) => n?.[k], eRoot.type)?.$value); return num(t?.fontSize) * num(t?.lineHeight); };
     const varPx = (name: string): number => num(name.split('/').reduce((n: any, k) => n?.[k], eRoot)?.$value);
-    const flPlans = figmaAnatomySet(fieldLabel, { swapTarget: 'FPO-default-icon' });
+    const flPlans = figmaAnatomySet(fieldLabel, { swapTarget: 'placeholder' });
     const flNames = flPlans.map(planComponentName);
     type MN = PN & { layoutAlign?: string; layoutPositioning?: string; visible?: boolean; bound?: Record<string, string> };
     const textOf = (n: PN): PN | undefined => (n.type === 'TEXT' ? n : n.children.map(textOf).find(Boolean));
@@ -45616,12 +45683,12 @@ arm: {
 
 // ------------------------------------------------------------------- #2888: the Search field
 // Each owner decision held against a literal (Q514, Q?1–Q?8 all A): the 84 members (Q?6 A), the properties (the label
-// switch, Q?4 A; the leading search glyph shown; the clear glyph built hidden at close-filled, Q?3 A), no submit button
+// switch, Q?4 A; the leading search glyph shown; the clear glyph built hidden at clear, Q?3 A), no submit button
 // (Q?5 A), the factory (TextField's token block), its own style lever (Q?1 A, Q?2 A copy verbatim) and its resolution,
 // and the approved code wording. EXPECTED is typed here; ACTUAL is the def, its projected plan and `fieldStyleFor`.
 {
   const sf = searchField;
-  const sfPlans = figmaAnatomySet(sf, { swapTarget: 'FPO-default-icon' });
+  const sfPlans = figmaAnatomySet(sf, { swapTarget: 'placeholder' });
   type PN = { name: string; type: string; children: PN[]; visible?: boolean; visibleProp?: string; swapTarget?: string; strokeEdges?: unknown; bound?: Record<string, string> };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : (n.children ?? []).map((c) => find(c, name)).find(Boolean));
   const STATES = ['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled', 'read-only'];
@@ -45637,9 +45704,9 @@ arm: {
   // THE PANEL (Q?3 A, Q?4 A): the properties in panel order, each default typed here.
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'label:BOOLEAN:true', 'leading icon:BOOLEAN:true',
-    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/close-filled', 'message:BOOLEAN:false'];
+    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
-    `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph close-filled and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
+    `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
   const showLabel = sf.figmaProperties?.booleans?.showLabel;
   ok(typeof showLabel === 'object' && showLabel.figmaOnly === true && !sf.props.some((p) => p.name === 'showLabel')
     && sf.props.find((p) => p.name === 'hideLabel')?.default === false,
@@ -45650,7 +45717,7 @@ arm: {
   const memberBad = sfPlans.filter((p) => {
     const r = p.root as PN, lead = find(r, 'leadingVisual'), trail = find(r, 'trailingVisual'), label = find(r, 'label'), ctl = find(r, 'control');
     return lead?.swapTarget !== 'icon/search' || lead.visible === false
-      || trail?.swapTarget !== 'icon/close-filled' || trail.visible !== false
+      || trail?.swapTarget !== 'icon/clear' || trail.visible !== false
       || label?.visibleProp !== 'label'
       // No ring on any member (#3399): the box's border is the focus edge.
       || JSON.stringify((ctl?.children ?? []).map((c) => c.name)) !== JSON.stringify(['content', 'trailingVisual']);
@@ -45840,7 +45907,7 @@ arm: {
 
   // THE UNDERLINE PLAN FOR SEARCH (#2695's drawing, reached through `FIELD_FRAME_PARTS`): every member binds its four
   // control sides apart, the bottom 1px and 2px at focus, and the leading glyph sits at the line's start with no inset.
-  const underBad = figmaAnatomySet(applyFieldStyle(sf, 'underline'), { swapTarget: 'FPO-default-icon' }).filter((p) => {
+  const underBad = figmaAnatomySet(applyFieldStyle(sf, 'underline'), { swapTarget: 'placeholder' }).filter((p) => {
     const b = find(p.root as PN, 'control')?.bound ?? {};
     const focus = String((p.coord as Record<string, string>).state).startsWith('focus-visible');
     return b.strokeTopWeight !== 'border-width/none' || b.strokeRightWeight !== 'border-width/none' || b.strokeLeftWeight !== 'border-width/none'
@@ -45858,7 +45925,7 @@ arm: {
 // card networks' tiles only is `lint-mark-slots.ts`'s. EXPECTED is typed here; ACTUAL is the def and its projected plans.
 {
   const cf = cardNumberField;
-  const cfPlans = figmaAnatomySet(cf, { swapTarget: 'FPO-default-icon' });
+  const cfPlans = figmaAnatomySet(cf, { swapTarget: 'placeholder' });
   type PN = { name: string; type: string; children: PN[]; visible?: boolean; visibleProp?: string; swapTarget?: string; fixedPaint?: true; aspectLock?: true; descendantFills?: string; bound?: Record<string, string> };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : (n.children ?? []).map((c) => find(c, name)).find(Boolean));
   ok(cfPlans.length === 84, `#2343 PR 4 card-number-field: size(3) × status(4) × state(7) = 84 members, TextField's count (got ${cfPlans.length})`);
@@ -45879,7 +45946,7 @@ arm: {
     `#2343 PR 4 card-number-field members: the generic tile at the box's trailing edge, shown, behind the card mark switch, fixed-paint and aspect-locked, and no trailing glyph, on all 84${memberBad.length ? ` — WRONG on ${memberBad.length}: ${planComponentName(memberBad[0])}` : ''}`);
   // THE PANEL, in order, each default typed here, the tile's swap starting at a generic tile.
   const props = planSetProperties(cfPlans).map((p: any) => `${p.name}:${p.type}:${String(p.default ?? p.swapTarget).replace(/^provider-logo\/[a-z]+\//, 'provider-logo/<tiles>/')}`);
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:FPO-default-icon',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
     'card mark:BOOLEAN:true', '↳ swap card mark:INSTANCE_SWAP:provider-logo/<tiles>/generic', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2343 PR 4 card-number-field panel: the card mark switch on and its swap at the generic tile, under the value, the leading glyph hidden, the message off (got ${JSON.stringify(props)})`);
@@ -45894,7 +45961,7 @@ arm: {
   // A FIXED-PAINT SLOT'S DEFAULT IS A MARK: an icon name there throws at projection, naming the mark vocabulary.
   const iconOnTile = JSON.parse(JSON.stringify(cf)) as ComponentDef; iconOnTile.anatomy!.parts.cardMark.swapDefault = 'check';
   let tileThrew = '';
-  try { figmaAnatomySet(iconOnTile, { swapTarget: 'FPO-default-icon' }); } catch (e) { tileThrew = (e as Error).message; }
+  try { figmaAnatomySet(iconOnTile, { swapTarget: 'placeholder' }); } catch (e) { tileThrew = (e as Error).message; }
   ok(/names mark 'check', which is not in the provider-logo vocabulary/.test(tileThrew),
     `#2343 PR 4: a fixed-paint slot that starts at an icon throws at projection, naming the mark vocabulary (got ${tileThrew.slice(0, 120) || 'no throw'})`);
   ok(!(textField.composition?.planned ?? []).includes('card-number-field') && (cf.composition?.alternativeTo ?? []).includes('text-field'),
@@ -45911,12 +45978,12 @@ arm: {
   type PN = { name: string; children: PN[]; nestTarget?: string; nestVariant?: Record<string, string> };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
   const sorted = (r: Record<string, string> | undefined) => JSON.stringify(Object.entries(r ?? {}).sort());
-  const labelNames = figmaAnatomySet(componentDefs.find((d) => d.id === 'field-label')!, { swapTarget: 'FPO-default-icon' }).map(planComponentName);
+  const labelNames = figmaAnatomySet(componentDefs.find((d) => d.id === 'field-label')!, { swapTarget: 'placeholder' }).map(planComponentName);
   // 84 members each (size 3 × status 4 × state 7); 12 of them disabled.
   const FIELDS = ['text-field', 'password-field', 'select', 'textarea', 'search-field'];
   for (const id of FIELDS) {
     const def = componentDefs.find((d) => d.id === id)!;
-    const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
     const bad: string[] = [];
     let dimmed = 0;
     for (const p of plans) {
@@ -46107,7 +46174,7 @@ arm: {
   // LINK (#2580, owner decisions Q297). (1) The label ink steps with state on its surface's link ramp: `focused` is
   // the focus-visible rung, and an inverse link takes the inverse ramp. The link box paints nothing.
   const link = componentDefs.find((d) => d.id === 'link')!;
-  const linkMembers = figmaAnatomySet(link, { swapTarget: 'FPO-default-icon' });
+  const linkMembers = figmaAnatomySet(link, { swapTarget: 'placeholder' });
   const RUNG: Record<string, string> = { rest: 'default', hover: 'hover', pressed: 'pressed', 'focus-visible': 'focused' };
   const INK = (surface: string, state: string) => `color/${surface === 'inverse' ? 'inverse/' : ''}text/link/${RUNG[state]}`;
   // THE TONE (#4981 D3): a neutral member takes the neutral interactive ink, stepped by state, `focus-visible` on rest
@@ -46566,7 +46633,7 @@ arm: {
   const walkShapes = (n: any, f: (x: any) => void): void => { f(n); (n.children ?? []).forEach((k: any) => walkShapes(k, f)); };
   for (const d of componentDefs) {
     const kinds = Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).map(([k, p]) => [k, (p as { kind: string }).kind]));
-    for (const p of figmaAnatomySet(d, { swapTarget: 'FPO-default-icon' })) walkShapes(p.root, (n) => {
+    for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
       if (kinds[n.name] !== 'box') return;
       shapeNodes++;
       for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) {
@@ -48165,7 +48232,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // finding 2) and from the rules the proposal lists; ACTUAL is the projected plans and `brandTheme`'s refusals. Neither
 // is read from `icon-map.ts` (docs/34).
 {
-  const MAP = { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' };
+  // The current names (#5123). The same brand written with the names they replaced is the deprecated-alias arm below.
+  const MAP = { plus: 'add', minus: 'subtract', check: 'checkmark', clear: 'close' };
   const ADD = 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z';
   const GLYPHS = { add: { path: ADD }, subtract: { path: 'M4 11h16v2H4z' }, checkmark: { path: 'M9.5 15.6 5.4 11.5 4 12.9l5.5 5.5L20 7.9l-1.4-1.4z' }, close: { path: 'M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z', fillRule: 'evenodd' as const } };
   const ICONS = { map: MAP, glyphs: GLYPHS };
@@ -48182,7 +48250,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const mapped = componentDefs.map((d) => applyIconMap(d, ICONS));
   const got = refs(mapped);
   // No generated component instances a mapped Prism3 icon, through a glyph, a slot's default or an override.
-  for (const core of ['plus', 'plus-filled', 'minus', 'minus-filled', 'check', 'close-filled'])
+  for (const core of ['plus', 'minus', 'check', 'clear'])
     ok(!got.has(`icon/${core}`), `#3076 no generated component instances icon/${core} once it is mapped (found in ${[...(got.get(`icon/${core}`) ?? [])].join(', ')})`);
   // Each place #3076 lists now instances the brand's icon there.
   const WANT: [string, string][] = [
@@ -48199,13 +48267,13 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(JSON.stringify(memberOf('add') ?? null).includes(ADD), '#3076 the icon set builds icon/add from the brand\'s art');
   const closeDoc = JSON.stringify(memberOf('close') ?? null);
   ok(closeDoc.includes(GLYPHS.close.path) && closeDoc.includes('evenodd'), '#3076 a brand glyph named close redraws icon/close with the brand\'s art and its fill rule (Q5 A)');
-  // 48 since Avatar (#4110) added `person` and `organization` to Prism3's set.
-  ok(iconPlans.length === 48 - 6 + 3, `#3076 the icon set is Prism3's 48 less the 6 mapped plus the 3 new brand names (got ${iconPlans.length})`);
+  // 48 since Avatar (#4110) added `person` and `organization` to Prism3's set; 42 since #5123 named the set by role.
+  ok(iconPlans.length === 42 - 4 + 3, `#3076 the icon set is Prism3's 42 less the 4 mapped plus the 3 new brand names (got ${iconPlans.length})`);
   // The icon def's own `name` property lists the same set its axis builds, so a reader of the materialized def (the
   // export's spec, an agent) sees no mapped name offered and every brand name.
   const nameProp = mapped.find((d) => d.id === 'icon')!.props.find((p) => p.name === 'name')?.values ?? [];
-  ok(nameProp.length === 45 && !nameProp.includes('plus') && !nameProp.includes('check') && ['add', 'subtract', 'checkmark', 'close'].every((n) => nameProp.includes(n)),
-    `#3076 the mapped icon def's name property offers the brand's 45 names, no mapped one (got ${nameProp.length}: ${nameProp.slice(-4).join(', ')})`);
+  ok(nameProp.length === 41 && !nameProp.includes('plus') && !nameProp.includes('check') && ['add', 'subtract', 'checkmark', 'close'].every((n) => nameProp.includes(n)),
+    `#3076 the mapped icon def's name property offers the brand's 41 names, no mapped one (got ${nameProp.length}: ${nameProp.slice(-4).join(', ')})`);
   // No map, no change: every def comes back as the same object, so every plan is the one component-surface.json pins.
   const same = componentDefs.filter((d) => applyIconMap(d, undefined) !== d || applyIconMap(d, {}) !== d || applyIconMap(d, { map: {}, glyphs: {} }) !== d).map((d) => d.id);
   ok(same.length === 0, `#3076 a brand with no icon map leaves every def as authored (rewrote ${same.join(', ')})`);
@@ -48241,7 +48309,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // The schema holds the engine's name shapes: lowercase words joined by hyphens, or a Prism3 icon as a map value.
   ok(validateBrandInput({ ...base, icons: { map: { plus: 'Add' } } }).some((e) => e.includes('icons.map.plus')), '#3076 theme-schema.json refuses a map value outside the icon-name shape');
   ok(validateBrandInput({ ...base, icons: { glyphs: { Add_Icon: { path: ADD } } } }).some((e) => e.includes('icons.glyphs.Add_Icon')), '#3076 theme-schema.json refuses a glyph name outside the icon-name shape');
-  ok(validateBrandInput({ ...base, icons: { map: { check: 'FPO-default-icon' } } }).length === 0, `#3076 theme-schema.json accepts a Prism3 icon as a map value (${validateBrandInput({ ...base, icons: { map: { check: 'FPO-default-icon' } } }).join('; ')})`);
+  ok(validateBrandInput({ ...base, icons: { map: { check: 'placeholder' } } }).length === 0, `#3076 theme-schema.json accepts a Prism3 icon as a map value (${validateBrandInput({ ...base, icons: { map: { check: 'placeholder' } } }).join('; ')})`);
   // The design.md round trip (#3984's rule, for this block): three round trips keep it deep-equal, art and all.
   let rt: any = { ...base, icons: ICONS };
   for (let i = 0; i < 3; i++) rt = parseDesignMd(toDesignMd(rt)).input;
@@ -48256,7 +48324,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // `.ai.json` records the map for an agent reading component docs, which name Prism3 icons; a brand without one carries none.
   const mappedTheme = brandTheme({ ...base, icons: ICONS } as BrandInput);
   const aiIcons = (buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any).icons;
-  ok(aiIcons?.map?.plus === 'add' && aiIcons?.map?.['close-filled'] === 'close' && aiIcons.names.includes('checkmark') && !aiIcons.names.includes('check'),
+  ok(aiIcons?.map?.plus === 'add' && aiIcons?.map?.['clear'] === 'close' && aiIcons.names.includes('checkmark') && !aiIcons.names.includes('check'),
     `#3076 .ai.json carries the brand's icon map and its icon set (got ${JSON.stringify(aiIcons)?.slice(0, 160)})`);
   ok(!('icons' in (buildAiMetadata(brandTheme(base), buildTree(brandTheme(base)).tree) as any)), '#3076 .ai.json carries no icons block for a brand without a map');
   const aiSchema = JSON.parse(readFileSync(resolve(HERE, 'schema', 'ai-metadata.schema.json'), 'utf8'));
@@ -48281,10 +48349,148 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(refusal(DUP) === '', `#3076 a brand whose art duplicates an icon in its set still builds (got ${JSON.stringify(refusal(DUP))})`);
   const iconDef = componentDefs.find((d) => d.id === 'icon')!;
   const dups = iconArtDuplicates(figmaAnatomySet(applyIconMap(iconDef, DUP), {}));
-  ok(JSON.stringify(dups) === JSON.stringify([['dash', 'minus', 'minus-filled'], ['oblique', 'slash']]),
+  ok(JSON.stringify(dups) === JSON.stringify([['dash', 'minus'], ['oblique', 'slash']]),
     `#3076 duplicate art: the brand glyphs that draw a core icon's shape are named with it, relative spellings included, and a mapped-away icon is not (got ${JSON.stringify(dups)})`);
   ok(iconArtDuplicates(figmaAnatomySet(iconDef, {})).length === 0, `#3076 duplicate art: Prism3's own duplicates are not the brand's to report (got ${JSON.stringify(iconArtDuplicates(figmaAnatomySet(iconDef, {})))})`);
   ok(iconArtDuplicates(iconPlans).length === 0, `#3076 duplicate art: a brand whose art draws no icon's shape reports nothing (got ${JSON.stringify(iconArtDuplicates(iconPlans))})`);
+
+  // #5123 — A BRAND WRITTEN BEFORE THE ROLE RENAME STILL WORKS. The same brand, its map keyed by the deprecated names as
+  // #3076's own example wrote it, and a Prism3 icon redrawn under its old name. EXPECTED is the current-name brand's
+  // plans, byte for byte, and a warning per old name, each typed here; ACTUAL is the old-name brand through the same
+  // choke point and the same rewrite.
+  const OLD_ICONS = { map: { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' }, glyphs: GLYPHS };
+  ok(refusal(OLD_ICONS) === '', `#5123 a brand map keyed by deprecated names still builds (got ${JSON.stringify(refusal(OLD_ICONS))})`);
+  const heard: string[] = [];
+  currentIconNames(OLD_ICONS, (m) => heard.push(m));
+  ok(['plus-filled', 'minus-filled', 'close-filled'].every((n) => heard.some((m) => m.includes(`'${n}' is deprecated`))) && heard.some((m) => m.includes("use 'clear'")),
+    `#5123 each deprecated name in a brand map warns, naming it and its successor (got ${JSON.stringify(heard)})`);
+  const oldPlans = (d: ComponentDef) => JSON.stringify(figmaAnatomySet(applyIconMap(d, OLD_ICONS), {}));
+  const drift = componentDefs.filter((d) => d.figmaProperties && oldPlans(d) !== JSON.stringify(figmaAnatomySet(applyIconMap(d, ICONS), {}))).map((d) => d.id);
+  ok(drift.length === 0, `#5123 a brand map keyed by deprecated names projects every def exactly as the same map in current names (differs: ${drift.join(', ') || 'none'})`);
+  const WARNING_ART = 'M12 3 22 21H2z';
+  const redrawn = figmaAnatomySet(applyIconMap(componentDefs.find((d) => d.id === 'icon')!, { glyphs: { 'warning-triangle': { path: WARNING_ART } } }), {});
+  ok(JSON.stringify(redrawn.find((p) => planComponentName(p) === 'name=status-warning') ?? null).includes(WARNING_ART) && !redrawn.some((p) => planComponentName(p) === 'name=warning-triangle'),
+    '#5123 art under a deprecated name redraws its successor (warning-triangle → status-warning) and builds no component under the old name');
+  ok(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }).includes('icons.map.close-filled'),
+    `#5123 a map naming one icon by both its old and its new name, to two targets, is refused, naming the old entry (got ${JSON.stringify(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }))})`);
+  // #5132 review — THE SIDECAR AND THE EXPORT RESOLVE OLD NAMES TOO. The plans arm above never builds `.ai.json` or the
+  // component export, which carry the brand's map as data. The same brand written both ways; EXPECTED is the
+  // current-name brand's documents byte for byte, and the map keys typed here from the rename table; ACTUAL is the
+  // old-name brand through `buildAiMetadata` and `exportComponentDefs`.
+  const OLD_MAP = { map: { 'plus-filled': 'add', 'close-filled': 'close', eye: 'add' }, glyphs: GLYPHS };
+  const NEW_MAP = { map: { plus: 'add', clear: 'close', show: 'add' }, glyphs: GLYPHS };
+  const MAP_KEYS: readonly string[] = ['clear', 'plus', 'show'];
+  const aiOf = (icons: object): any => { const t = brandTheme({ ...base, icons } as BrandInput); return buildAiMetadata(t, buildTree(t).tree); };
+  const aiOld = aiOf(OLD_MAP);
+  ok(JSON.stringify(Object.keys(aiOld.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
+    `#5123 .ai.json keys a deprecated-name brand map by the current names (got ${JSON.stringify(aiOld.icons?.map)})`);
+  ok(JSON.stringify(aiOld) === JSON.stringify(aiOf(NEW_MAP)),
+    `#5123 a brand map keyed by deprecated names builds an .ai.json byte-identical to the same map in current names (old icons ${JSON.stringify(aiOld.icons?.map)})`);
+  // Each pass-through is held on its own: the theme's block, and `buildAiMetadata` over a theme that still carries the
+  // block as written (a theme built by any other path), so resolving at one layer cannot hide the other's raw copy.
+  ok(JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons) === JSON.stringify(NEW_MAP),
+    `#5123 the theme carries a deprecated-name brand map resolved to the current names (got ${JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons?.map)})`);
+  const rawTheme = { ...brandTheme({ ...base, icons: NEW_MAP } as BrandInput), icons: OLD_MAP } as Theme;
+  const aiRaw = buildAiMetadata(rawTheme, buildTree(rawTheme).tree) as any;
+  ok(JSON.stringify(aiRaw) === JSON.stringify(aiOf(NEW_MAP)),
+    `#5123 .ai.json resolves a deprecated-name map itself, from a theme that carries it as written (got ${JSON.stringify(aiRaw.icons?.map)})`);
+  const xOf = (icons: object): any => exportComponentDefs(componentDefs, { brand: { ...base, icons } as BrandInput });
+  const xOld = xOf(OLD_MAP);
+  ok(JSON.stringify(Object.keys(xOld.brand?.settings?.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
+    `#5123 the component export keys a deprecated-name brand map by the current names (got ${JSON.stringify(xOld.brand?.settings?.icons?.map)})`);
+  ok(JSON.stringify(xOld) === JSON.stringify(xOf(NEW_MAP)),
+    `#5123 a brand map keyed by deprecated names builds a component-defs export byte-identical to the same map in current names (old settings.icons ${JSON.stringify(xOld.brand?.settings?.icons)})`);
+}
+
+// #5123 — THE ICONS NAMED BY ROLE (owner decisions of 2026-12-07: the research comment's rename table, taken whole).
+// EXPECTED is typed here from that table: 25 names kept, 17 renamed, 6 retired, and which drawing each status name holds.
+// ACTUAL is the vocabulary, the alias resolver, the projection and the component contract. Nothing below reads
+// `ICON_ALIASES` to build what it compares `ICON_ALIASES` with (docs/34 shape 1).
+{
+  const KEPT = ['chevron-down', 'chevron-up', 'chevron-left', 'chevron-right', 'arrow-down', 'arrow-up', 'arrow-left', 'arrow-right',
+    'arrow-up-left', 'arrow-up-right', 'arrow-down-left', 'arrow-down-right', 'check', 'minus', 'plus', 'close', 'home', 'menu', 'slash',
+    'search', 'link', 'image', 'resize-grip', 'person', 'organization'];
+  const RENAMED: Record<string, string> = {
+    'close-filled': 'clear', 'info-circle': 'status-info', 'info-circle-filled': 'status-info-solid', 'check-circle': 'status-success',
+    'check-circle-filled': 'status-success-solid', 'warning-triangle': 'status-warning', 'warning-triangle-filled': 'status-warning-solid',
+    'error-circle': 'status-danger', 'error-circle-filled': 'status-danger-solid', eye: 'show', 'eye-off': 'hide',
+    'more-horizontal-filled': 'more-horizontal', 'more-vertical-filled': 'more-vertical', 'external-link-filled': 'external-link',
+    'play-circle': 'play', 'pause-circle': 'pause', 'FPO-default-icon': 'placeholder',
+  };
+  const RETIRED: Record<string, string> = { 'minus-filled': 'minus', 'plus-filled': 'plus', 'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide' };
+  ok(KEPT.length === 25 && Object.keys(RENAMED).length === 17 && Object.keys(RETIRED).length === 6, '#5123 premise: the typed table is 25 kept, 17 renamed, 6 retired');
+  const live = [...KEPT, ...Object.values(RENAMED)].sort();
+  ok(JSON.stringify([...ICON_NAMES].sort()) === JSON.stringify(live),
+    `#5123 the vocabulary is the 25 kept names and the 17 new ones, 42 in all (extra: ${ICON_NAMES.filter((n) => !live.includes(n)).join(', ') || 'none'}; missing: ${live.filter((n) => !(ICON_NAMES as readonly string[]).includes(n)).join(', ') || 'none'})`);
+  ok(JSON.stringify(Object.entries(ICON_ALIASES).sort()) === JSON.stringify(Object.entries({ ...RENAMED, ...RETIRED }).sort()),
+    `#5123 every replaced name is a deprecated alias of its successor, and nothing else is (got ${JSON.stringify(ICON_ALIASES)})`);
+  // AN OLD NAME RESOLVES ONLY THROUGH ITS ALIAS, AND WARNS. It is no glyph of its own (no path, no member), and the
+  // resolver hands back the typed successor and says so, naming both.
+  for (const [from, to] of Object.entries({ ...RENAMED, ...RETIRED })) {
+    const heard: string[] = [];
+    const got = resolveIconName(from, (m) => heard.push(m));
+    ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && got === to && heard.length === 1 && heard[0].includes(`'${from}'`) && heard[0].includes(`'${to}'`),
+      `#5123 '${from}' resolves only through its alias, to '${to}', with one warning naming both (got '${got}', ${JSON.stringify(heard)})`);
+  }
+  const quiet: string[] = [];
+  ok(resolveIconName('status-warning', (m) => quiet.push(m)) === 'status-warning' && resolveIconName('constructor', (m) => quiet.push(m)) === 'constructor' && quiet.length === 0,
+    `#5123 a current name, or no icon name at all, resolves to itself with no warning (heard ${JSON.stringify(quiet)})`);
+  // A DEF WRITTEN WITH AN OLD NAME STILL DRAWS: the projector resolves it, so the plan is the one the new name gives.
+  const toast = componentDefs.find((d) => d.id === 'toast')!;
+  const oldToast = { ...toast, anatomy: { ...toast.anatomy!, parts: { ...toast.anatomy!.parts, successGlyph: { ...toast.anatomy!.parts.successGlyph, glyph: 'check-circle' } } } } as ComponentDef;
+  ok(JSON.stringify(figmaAnatomySet(oldToast, {})) === JSON.stringify(figmaAnatomySet(toast, {})) && JSON.stringify(figmaAnatomySet(toast, {})).includes('"icon/status-success"'),
+    '#5123 a def that still names check-circle projects exactly as status-success does: an instance of icon/status-success');
+  // THE STATUS PAIR BY DRAWING (Q-N3 B): the triangle is warning, the circled exclamation is danger. Typed from the source
+  // files Remix names them by (`alert` is the triangle, `error-warning` the circle), never from the defs.
+  ok(ICON_SOURCES['status-warning'] === 'alert-line' && ICON_SOURCES['status-danger'] === 'error-warning-line'
+    && ICON_SOURCES['status-warning-solid'] === 'alert-fill' && ICON_SOURCES['status-danger-solid'] === 'error-warning-fill',
+    `#5123 Q-N3 B: status-warning draws the triangle (alert) and status-danger the circle (error-warning) (got ${ICON_SOURCES['status-warning']}, ${ICON_SOURCES['status-danger']})`);
+  const glyphAt = (id: string, coord: Record<string, string>, part: string): string | undefined => {
+    const plan = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'icon/placeholder' }).find((p) => Object.entries(coord).every(([k, v]) => p.coord[k] === v));
+    const find = (n: any): any => (n.name === part ? n : (n.children ?? []).map(find).find(Boolean));
+    return plan ? find(plan.root)?.nestTarget : undefined;
+  };
+  const STATUS: [string, Record<string, string>, string, string][] = [
+    ['banner', { tone: 'danger' }, 'dangerGlyph', 'icon/status-danger'],
+    ['banner', { tone: 'warning' }, 'warningGlyph', 'icon/status-warning'],
+    ['field-message', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
+    ['field-message', { status: 'warning' }, 'warningGlyph', 'icon/status-warning'],
+    ['step-item', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
+  ];
+  for (const [id, coord, part, want] of STATUS) {
+    const got = glyphAt(id, coord, part);
+    ok(got === want, `#5123 Q-N3 B: ${id} at ${JSON.stringify(coord)} draws ${want} (${want.endsWith('danger') ? 'the circle' : 'the triangle'}) (got ${got})`);
+  }
+  // THE PLACEHOLDER: every icon swap's default, and still never offered as a pick (#4164).
+  ok(ICON_PLACEHOLDER === 'icon/placeholder', `#5123 the swap placeholder is icon/placeholder (got ${ICON_PLACEHOLDER})`);
+  // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B) and the aliases.
+  const iconEntry = buildComponentContract().components.icon;
+  ok(iconEntry.components?.length === 42 && iconEntry.components.includes('icon/status-warning') && iconEntry.components.includes('icon/placeholder') && !iconEntry.components.some((c) => c.includes('FPO')),
+    `#5123 the component contract records each glyph's component name, icon/<glyph> (got ${iconEntry.components?.length}: ${iconEntry.components?.slice(0, 3).join(', ')})`);
+  ok(iconEntry.aliases?.['warning-triangle'] === 'status-warning' && iconEntry.aliases?.['plus-filled'] === 'plus' && Object.keys(iconEntry.aliases ?? {}).length === 23,
+    `#5123 the component contract records the 23 deprecated aliases (got ${Object.keys(iconEntry.aliases ?? {}).length})`);
+  ok(buildComponentContract().components.spinner.components?.includes('spinner/small') === true && buildComponentContract().components.button.components === undefined,
+    '#5123 a def built as standalone components records them (spinner/small); a def built as a set records none');
+  // A MASS RENAME IS MAJOR ON ITS OWN: the same entry with every component renamed (the naming changed, every value
+  // kept) classes MAJOR, naming a removed component; an alias dropped or retargeted is MAJOR; one added is MINOR.
+  const renamedAll = { ...iconEntry, components: iconEntry.components!.map((c) => c.replace('icon/', 'icons/')) };
+  const mass = classifyContract({ icon: iconEntry }, { icon: renamedAll });
+  ok(mass.level === 'major' && mass.changes.some((c) => c.what === 'icon: component icon/status-warning removed'),
+    `#5123 a mass rename of the standalone components is MAJOR, by name (got ${mass.level}: ${mass.changes[0]?.what})`);
+  const { 'plus-filled': _gone, ...fewer } = iconEntry.aliases!;
+  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: fewer } }).changes.some((c) => c.level === 'major' && c.what === 'icon: deprecated alias plus-filled removed'),
+    '#5123 a deprecated alias removed is MAJOR, by name');
+  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'plus-filled': 'minus' } } }).level === 'major', '#5123 a deprecated alias pointed elsewhere is MAJOR');
+  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'x-old': 'plus' } } }).level === 'minor', '#5123 a deprecated alias added is MINOR');
+  // THE RENAME LEDGER moves each Figma component in place: typed from the same table, each renamed name a `value` entry
+  // on `icon`'s `name` axis and each retired one a `drop`, so an update renames or keeps every component, never rebuilds it.
+  for (const [from, to] of Object.entries(RENAMED))
+    ok(COMPONENT_RENAMES.some((r) => r.def === 'icon' && r.kind === 'value' && r.axis === 'name' && r.from === from && r.to === to), `#5123 the ledger renames icon/${from} to icon/${to} in place`);
+  for (const value of Object.keys(RETIRED))
+    ok(COMPONENT_RENAMES.some((r) => r.def === 'icon' && r.kind === 'drop' && r.axis === 'name' && r.value === value), `#5123 the ledger keeps icon/${value}, deprecated, so its instances stay linked`);
+  // RTL: the mirror flag carries over to the new name (#4052): `external-link` mirrors, and no old name is in the list.
+  ok(RTL_MIRRORED_GLYPHS.has('external-link') && ![...RTL_MIRRORED_GLYPHS].some((n) => n in RENAMED || n in RETIRED),
+    `#5123 the RTL list names external-link, not external-link-filled (got ${[...RTL_MIRRORED_GLYPHS].join(', ')})`);
 }
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,

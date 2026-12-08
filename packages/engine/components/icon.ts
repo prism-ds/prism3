@@ -73,7 +73,7 @@ export const icon: ComponentDef = {
     'A small vector glyph standing in for a concept, drawn on a square base-4/base-8 artboard at a fixed set of sizes. Decorative by default and hidden from assistive tech; a label is the one prop that makes it meaningful and named. Never the interactive element — an icon-only control is a Button that wraps one.',
 
   props: [
-    { name: 'name', type: 'enum: IconName', values: [...ICON_NAMES], required: true, description: 'Which glyph, from the set\'s own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Per-glyph components, such as IconSearch, are the equivalent for a tree-shaken delivery.' },
+    { name: 'name', type: 'enum: IconName', values: [...ICON_NAMES], required: true, description: 'Which glyph, from the set\'s own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph\'s old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery.' },
     { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'Snaps to the pixel grid: 16, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens.' },
     { name: 'tone', type: "enum: 'inherit' | a semantic ink token", values: ['inherit', 'primary', 'secondary', 'tertiary', 'brand', 'success', 'warning', 'danger', 'info'], default: 'inherit', required: false, description: 'Ink. Defaults to inherit (currentColor), so the glyph follows its host\'s hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site.' },
     { name: 'label', type: 'string', required: false, description: 'The only route to an accessible name. With a label the glyph is meaningful: role="img" and aria-label. Without one it is decorative: aria-hidden="true". That is the default and usually the correct answer, because a named icon beside its own text announces twice ("Email, Email"). Inside an icon-only control the control carries the name and this stays empty; never name both.' },
@@ -122,7 +122,7 @@ export const icon: ComponentDef = {
     tone: ['inherit', 'primary', 'secondary', 'tertiary', 'brand', 'success', 'warning', 'danger', 'info'],
   },
   // WHEN each axis changes (#1611): runtime axes are held to one footprint, authoring axes are not.
-  // `name` and `tone` stay RUNTIME, the strict default: a host swaps glyphs live (eye / eye-off, a chevron
+  // `name` and `tone` stay RUNTIME, the strict default: a host swaps glyphs live (show / hide, a chevron
   // flipping on expand) and inks them from its own state.
   axisKinds: { name: 'runtime', tone: 'runtime' },
 

@@ -109,7 +109,7 @@ const repaintLabelBox = (q: AnatomyPlan): void => { tagNode(q, 'content/labelChe
 /** The brand's own icon, which the brand built and Prism3 did not (#3076): a plain component in the file, unstamped. */
 const BRAND_ICON = 'icon/checkmark';
 /** The core icon an "overlap" plan re-points the swapped node at, so the plan changes what the designer changed. */
-const OTHER_CORE_ICON = 'icon/check-circle';
+const OTHER_CORE_ICON = 'icon/status-success';
 const TAG_SELECTED = 'type=select, selection=selected, size=medium, state=rest';
 const CHECKED = 'selection=checked, status=default, size=medium, state=rest';
 const SEARCH_MEMBER = 'status=default, size=medium, state=rest';

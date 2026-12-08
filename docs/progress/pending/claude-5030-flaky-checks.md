@@ -1,17 +1,11 @@
-## (2026-12-07) — Seven load- and clock-sensitive checks made deterministic, and plugin-test declares its browser (#5030)
+## (2026-12-07) — Six load- and clock-sensitive checks made deterministic, and plugin-test declares its browser (#5030)
 
-Batch #5030 plus #4914. Each fix removes a race or a wall-clock dependency from a check without changing what the check
+Batch #5030. Each fix removes a race or a wall-clock dependency from a check without changing what the check
 proves. No engine, studio or plugin source changed: only suites, a test script and one gate declaration.
+#4914's fix, a deterministic section 32 flick, was dropped when #5141 retired section 32; #4914 closes as obsolete.
 
 ### What each fix does
 
-- **#4914, `test:chrome` section 32's flick.** The drawer reads a flick's speed from `PointerEvent.timeStamp` over a
-  100 ms window. The check drove the gesture with `page.mouse`, so each move got its timestamp when it arrived. On a
-  loaded machine the moves fell outside the window and the release counted as no flick. The flick's press, 8 moves and
-  release are now dispatched on the handle in one bounded `page.evaluate`, each with its `timeStamp` set 8 ms after the
-  last. The first attempt used CDP `Input.dispatchMouseEvent`'s own `timestamp`. It fixed the flake, but CI's
-  `lint-chrome-bounds` (#4342, #4649) and the #4647 CDP-domain self-check keep raw CDP input out of `test-chrome.mjs`,
-  so it was replaced.
 - **#4069, `test.ts`'s #3843 arm.** The late reader slept a fixed second. Under load, `npx tsx` took longer than that to
   start, so the reader kept up and all 4000 lines arrived. Each child now writes a marker once its writes are issued,
   and the reader reads nothing before the marker, so the reader is late by construction. After the marker, `old` runs

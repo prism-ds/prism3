@@ -1204,6 +1204,11 @@ export const GATES: Gate[] = [
     cmd: engine('lint-icon-count.ts'),
   },
   {
+    id: 'lint-icon-cap',
+    ciStep: 'No icon glyph is bound or drawn above the 56px cap',
+    cmd: engine('lint-icon-cap.ts'),
+  },
+  {
     id: 'lint-mark-provenance',
     ciStep: 'Every provider logo has a provenance record and every record a file',
     cmd: engine('lint-mark-provenance.ts'),
