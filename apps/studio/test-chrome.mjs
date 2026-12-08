@@ -2310,7 +2310,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         ok(rl.current === 'rail-theme' && hexOfRgb(rl.curBg) === RAIL_SELECTED[theme], `rail ${where}: Theme is the current area, its tile filled with the inset role (${RAIL_SELECTED[theme]}) (${rl.current}, ${rl.curBg})`);
         // Q2995.2 A (#2909): below the height the rail needs, the logo hides so every tile keeps its place; elsewhere it shows.
         // The web's rail (five tiles, Q2909.9 A) fits at 420 with its logo, and since #3083's label-less foot (2026-10-28) the
-        // plugin's does too, so the logo shows at every size here. Its hide is held below 420 in section 2232.
+        // plugin's does too, so the logo shows at every size here. Its hide (below 414) is held in section 2232.
         const logoWanted = h >= 420 || web;
         ok(rl.mark.shown === logoWanted && rl.mark.role === 'img' && rl.mark.label === 'Prism3' && rl.mark.logoHidden && !rl.mark.control && rl.barMark === 0,
           `product mark ${where}: the rail's mark is the logo, named "Prism3", not a control, ${logoWanted ? 'drawn' : 'hidden at this height (Q2995.2 A)'}, and the top bar draws none (${JSON.stringify(rl.mark)}, ${rl.barMark} in the bar)`);
@@ -17367,9 +17367,10 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // measured, not a breakpoint, so it holds at any height. EXPECTED is the window's own edge and the labels this suite
 // authors for the rail; MUTATION: the logo kept at every height (`rail.ts` `fit` removed) → the `inside the window` arm
 // at 380 (360 before #4992 S4), by name, at both widths.
-// #4992 S4: Report a problem joined the plugin's foot, one tile more, so the rail now runs short of room between 410 and
-// 420 (measured at 420, 410, 400, 390 and 380: the logo hides below 420 and the rest fits down to 380; at 360 it no longer
-// fits even without the logo). The hide is held at 380. 420, the plugin's least, still fits with the logo.
+// #4992 S4: Report a problem joined the plugin's foot, one tile more, so the rail now runs short of room below 414
+// (measured at every whole height from 405 to 421, at 1280 and 380 wide: the logo shows at 414 and hides at 413; the rest
+// fits down to 380; at 360 it no longer fits even without the logo). The hide is held at 380. 420, the plugin's least,
+// still fits with the logo.
 for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [420, 380]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
@@ -28065,6 +28066,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //   · The run ends while the drawer is closed: the button reads "Updates · Done", named "…, not seen yet". Opened, the
 //     Queue tab shows the receipt: "File updated", "3 of 3 done · took m:ss", Badge Added, Button and Tag Updated. Show in
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
+//   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
+//     the button still reads "Updates · Done", and the next opening shows the receipt on the Queue tab.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
@@ -28292,6 +28295,38 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const c0 = await s4Read(page);
     // MUTATION: a seen receipt kept through a close (`if (receipt?.seen) receipt = null` dropped) → this arm, by name.
     ok(c0.receipt === null && c0.tab === 'Queue', `${where}: closed after the receipt was seen, the next opening shows the Queue, not the receipt (${JSON.stringify([c0.receipt, c0.tab])})`);
+    // ── Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen, and a close keeps it ──
+    step = 'a run that ends on History';
+    await postMsg(page, { ...S4_FILE, queued: [] });
+    await postMsg(page, S4_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await go();
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 36 in place', summary: 'done', lines: ['done'], sets: 2 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true', null, WAIT).catch(() => {});
+    await settle(page);
+    const e0 = await s4Read(page);
+    ok(e0.open && e0.tab === 'History' && JSON.stringify(e0.unseen) === '[" · Done","check"]',
+      `${where}: premise: the run ended with the drawer open on History, so its receipt is not seen yet (${JSON.stringify([e0.open, e0.tab, e0.unseen])})`);
+    await page.locator('[data-p3="update-tab-history"]').focus();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const e1 = await s4Read(page);
+    // MUTATION: a close drops an unseen receipt (`if (receipt?.seen) receipt = null` → `receipt = null`) → this arm, by name.
+    ok(!e1.open && JSON.stringify(e1.unseen) === '[" · Done","check"]' && e1.idle === 'Updates · Done' && e1.btnName === 'Updates, the update finished, not seen yet',
+      `${where}: owner call 3: closed before its receipt was seen, the button still reads "Updates · Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await settle(page);
+    const e2 = await s4Read(page);
+    // MUTATION: the same → this arm, by name.
+    ok(e2.tab === 'Queue' && e2.receipt?.[0] === 'ok' && e2.receipt?.[1] === '2 sets updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK}$`).test(e2.receipt?.[2] ?? '')
+      && JSON.stringify(e2.receiptRows) === JSON.stringify([['button', 'Button', 'Updated', 'check'], ['tag', 'Tag', 'Updated', 'check']]),
+      `${where}: owner call 3: opened again, the Queue tab shows the receipt the close kept: "2 sets updated", "2 of 2 done · took m:ss", Button and Tag Updated (${JSON.stringify([e2.tab, e2.receipt, e2.receiptRows])})`);
     // ── B12 for History: a result outside the run, while History is not shown ──
     step = 'a result outside the run';
     await page.locator('[data-p3="update-tab-queue"]').focus();
