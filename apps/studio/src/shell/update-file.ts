@@ -1368,7 +1368,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     badge.textContent = n && !unseenRun ? UPDATE_COPY.count(n) : '';
     badge.hidden = !n || !!unseenRun;
     // #4992 S4 (B12): History's dot: a failure not yet seen, a write running outside the run, or another result not yet seen.
-    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null };
+    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, linkOn: false };
     hdot.dataset.state = hs.unseen === 'bad' ? 'bad' : hs.running ? 'run' : hs.unseen ? 'unread' : 'none';
     const name = [unseenRun ? UPDATE_COPY.unseenName(unseenRun) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(hs)].filter(Boolean);
     if (name.length) button.setAttribute('aria-label', name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ')); else button.removeAttribute('aria-label');

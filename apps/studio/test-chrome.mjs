@@ -2154,7 +2154,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // `foot` in `frame.ts` → this arm, by name, at every web width and theme.
         const ORDER = web ? ['rail-theme', 'rail-components', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
           : ['rail-theme', 'rail-components', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
-        // #4992 S4 (DRAFT placement): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
+        // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
         const NAMES = web ? ['Theme', 'Components', 'Export', 'Help', 'Report a problem'] : ['Theme', 'Components', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
@@ -28057,7 +28057,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // #4992 S4 — THE DONE RECEIPT, HISTORY, AND NO BAR AT THE FOOT (boards B4 and B12), with #5008, #5011, #5016, #4987
 // =============================================================================================
 // The plugin at 1280 (light and dark) and 380, and the web once. EXPECTED: literals typed here from the fixture and the PR's
-// DRAFT strings, never read back from the copy table. ACTUAL: the drawn DOM and the messages the panel posts.
+// strings (approved by the owner, 2026-12-07), never read back from the copy table. ACTUAL: the drawn DOM and the messages the panel posts.
 //   · No bar at the frame's foot: no Activity bar row, no status strip, History's rows drawn only in their tab; on the web
 //     none either. Report a problem sits at the rail's foot.
 //   · #5016: Tag is due and has no usage panel while Docs has panels on: its row says "+ usage panel"; Button's does not.
@@ -28068,6 +28068,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
 //     the button still reads "Updates · Done", and the next opening shows the receipt on the Queue tab.
+//   · The owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the Updates button's name, the
+//     button that opens History, says "agent link on"; off, it does not.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
@@ -28200,6 +28202,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: a receipt counted as seen from the start (`seen: true` in `receiptOf`) → this arm, by name.
     ok(!u0.open && JSON.stringify(u0.unseen) === '[" · Done","check"]' && u0.idle === 'Updates · Done' && u0.btnName === 'Updates, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates · Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
+    step = 'the agent link in the name';
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await settle(page);
+    const l0 = await s4Read(page);
+    await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
+    await settle(page);
+    const l1 = await s4Read(page);
+    // MUTATION: the link's words dropped from the name (`s.linkOn && 'agent link on'` removed from `historyWords`) → this arm, by name.
+    ok(l0.btnName === 'Updates, the update finished, not seen yet, agent link on' && l1.btnName === 'Updates, the update finished, not seen yet',
+      `${where}: the owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the button that opens History is named "Updates, the update finished, not seen yet, agent link on"; off, "Updates, the update finished, not seen yet" (${JSON.stringify([l0.btnName, l1.btnName])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');

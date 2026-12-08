@@ -33,6 +33,18 @@ import { armEnter, enterMark, glyph, h, hook } from './dom';
 import { runTime } from './run-time';
 import { worstEnd } from './run-ended';
 
+/** Whether the plugin's agent link is on (the owner's top-bar decision, 2026-10-05: Activity's name says "agent link on"
+ *  while it is; kept by the owner for S4, 2026-12-07, on the Updates button that now opens History). The plugin's Agent
+ *  switch (`apps/plugin/src/agent-link-ui.ts`) reports each state the main thread publishes; the studio never sets it, so
+ *  on the web it stays off. */
+let agentLinkOn = false;
+const linkOnWatchers = new Set<() => void>();
+export const setAgentLinkOn = (on: boolean): void => {
+  if (on === agentLinkOn) return;
+  agentLinkOn = on;
+  for (const f of linkOnWatchers) f();
+};
+
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
  *  (`apps/plugin/src/agent-link-ui.ts`). `full` is the link's whole status line (`agentLinkStatusText`), History's first
  *  line while the plugin reports one; `null` draws none. `short` and `error` are the link's one word and whether it is an
@@ -265,7 +277,7 @@ const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 /** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
  *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
  *  History was not showing, or null. */
-export type HistoryState = { readonly running: number; readonly unseen: Kind | null };
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly linkOn: boolean };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
    *  into its History tab while that shows. */
@@ -284,7 +296,7 @@ export type Activity = {
 
 /** The words the Updates button's name adds for History (concept v6's, Q3113.3 A's split). */
 export const historyWords = (s: HistoryState): string =>
-  [s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
+  [s.linkOn && 'agent link on', s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');
 
 /** The status line's words when a run finishes (Q194, #2487; DRAFT wording). A clean run is "finished"; a bad one names
@@ -882,10 +894,13 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   cleanups.push(subscribe('host', onHost), subscribe('host:detail', onHost), subscribe('host:progress', onProgress));
   linkWatchers.add(paint);
   cleanups.push(() => linkWatchers.delete(paint));
+  // The Updates button's name says "agent link on" (2026-10-05, kept 2026-12-07): it reads `state()` when told.
+  linkOnWatchers.add(tell);
+  cleanups.push(() => linkOnWatchers.delete(tell));
   paint();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow() }),
+    state: () => ({ running: runningNow(last), unseen: unseenNow(), linkOn: agentLinkOn }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
