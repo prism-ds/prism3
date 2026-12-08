@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Plugin: an agent's runs show in the Updates drawer, and a person can stop one (#4992 S5). With the agent link on, its status heads an empty Queue. An agent's run that writes the file is a row at the head of the Queue, tagged Agent, and the top bar's Updates button reads "Updating · Agent" while it goes; it never opens the drawer by itself. What a person queued waits behind it, and nothing starts by itself when it ends. Stop on the row stops an agent's update after the set it is on, or its style guide after the table it is drawing, and the agent's result envelope then carries `stopped: { by: "person", at }` and reads not ok. Any other agent write has no safe place to stop and runs to its end. The added field moves neither the protocol version nor the mailbox revision. The agent reference (`commands.json`) lists it in the result's shape.
