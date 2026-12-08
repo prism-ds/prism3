@@ -48296,6 +48296,33 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     '#5123 art under a deprecated name redraws its successor (warning-triangle → status-warning) and builds no component under the old name');
   ok(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }).includes('icons.map.close-filled'),
     `#5123 a map naming one icon by both its old and its new name, to two targets, is refused, naming the old entry (got ${JSON.stringify(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }))})`);
+  // #5132 review — THE SIDECAR AND THE EXPORT RESOLVE OLD NAMES TOO. The plans arm above never builds `.ai.json` or the
+  // component export, which carry the brand's map as data. The same brand written both ways; EXPECTED is the
+  // current-name brand's documents byte for byte, and the map keys typed here from the rename table; ACTUAL is the
+  // old-name brand through `buildAiMetadata` and `exportComponentDefs`.
+  const OLD_MAP = { map: { 'plus-filled': 'add', 'close-filled': 'close', eye: 'add' }, glyphs: GLYPHS };
+  const NEW_MAP = { map: { plus: 'add', clear: 'close', show: 'add' }, glyphs: GLYPHS };
+  const MAP_KEYS: readonly string[] = ['clear', 'plus', 'show'];
+  const aiOf = (icons: object): any => { const t = brandTheme({ ...base, icons } as BrandInput); return buildAiMetadata(t, buildTree(t).tree); };
+  const aiOld = aiOf(OLD_MAP);
+  ok(JSON.stringify(Object.keys(aiOld.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
+    `#5123 .ai.json keys a deprecated-name brand map by the current names (got ${JSON.stringify(aiOld.icons?.map)})`);
+  ok(JSON.stringify(aiOld) === JSON.stringify(aiOf(NEW_MAP)),
+    `#5123 a brand map keyed by deprecated names builds an .ai.json byte-identical to the same map in current names (old icons ${JSON.stringify(aiOld.icons?.map)})`);
+  // Each pass-through is held on its own: the theme's block, and `buildAiMetadata` over a theme that still carries the
+  // block as written (a theme built by any other path), so resolving at one layer cannot hide the other's raw copy.
+  ok(JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons) === JSON.stringify(NEW_MAP),
+    `#5123 the theme carries a deprecated-name brand map resolved to the current names (got ${JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons?.map)})`);
+  const rawTheme = { ...brandTheme({ ...base, icons: NEW_MAP } as BrandInput), icons: OLD_MAP } as Theme;
+  const aiRaw = buildAiMetadata(rawTheme, buildTree(rawTheme).tree) as any;
+  ok(JSON.stringify(aiRaw) === JSON.stringify(aiOf(NEW_MAP)),
+    `#5123 .ai.json resolves a deprecated-name map itself, from a theme that carries it as written (got ${JSON.stringify(aiRaw.icons?.map)})`);
+  const xOf = (icons: object): any => exportComponentDefs(componentDefs, { brand: { ...base, icons } as BrandInput });
+  const xOld = xOf(OLD_MAP);
+  ok(JSON.stringify(Object.keys(xOld.brand?.settings?.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
+    `#5123 the component export keys a deprecated-name brand map by the current names (got ${JSON.stringify(xOld.brand?.settings?.icons?.map)})`);
+  ok(JSON.stringify(xOld) === JSON.stringify(xOf(NEW_MAP)),
+    `#5123 a brand map keyed by deprecated names builds a component-defs export byte-identical to the same map in current names (old settings.icons ${JSON.stringify(xOld.brand?.settings?.icons)})`);
 }
 
 // #5123 — THE ICONS NAMED BY ROLE (owner decisions of 2026-12-07: the research comment's rename table, taken whole).
