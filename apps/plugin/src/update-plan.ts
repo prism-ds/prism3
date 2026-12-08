@@ -2041,7 +2041,7 @@ const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: Se
  *  change as a named difference, and a kept one. */
 export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'descriptionKept' | 'blockers'>): string[] => p.blockers.length ? [] : [
   // #5123 step 4: where every due component has its own description (Icon's glyphs), the line says so rather than quote
-  // the def's, which none of them takes. DRAFT wording for the owner.
+  // the def's, which none of them takes. Wording approved by the owner, 2026-12-08.
   ...(p.description ? [p.description.each && Object.keys(p.description.each).length === p.description.nodes
     ? `${p.set} · description: Prism3 gives each component its own description and keywords, the file has ${p.description.from.length > 3 ? `${p.description.from.length} other descriptions` : p.description.from.map((f) => `"${f}"`).join(' or ')} (${p.description.nodes} component${p.description.nodes > 1 ? 's' : ''}).`
     : `${p.set} · description: Prism3's description says "${p.description.to}", the file has ${p.description.from.map((f) => `"${f}"`).join(' or ')}${p.description.nodes > 1 ? ` (${p.description.nodes} components)` : ''}.`] : []),

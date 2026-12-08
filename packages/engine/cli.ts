@@ -151,7 +151,7 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   for (const n of theme.notes) console.log(`   · ${n}`);
   console.log(`  palettes: ${theme.palettes.map((p) => p.palette).join(', ')} (danger ← ${theme.roleToPalette.danger})`);
   console.log(`  aliases: ${stats.resolved}/${stats.aliases} resolve | mode contracts: ${stats.modePass}/${stats.modeChecks} pass`);
-  // #5123 step 4: the icon coverage report, for a brand that swaps in icons. DRAFT copy.
+  // #5123 step 4: the icon coverage report, for a brand that swaps in icons. Copy approved by the owner, 2026-12-08.
   if (theme.icons) {
     const c = iconCoverage(theme.icons);
     const list = (xs: string[]): string => `${xs.slice(0, LISTED_FAILURES).join(', ')}${xs.length > LISTED_FAILURES ? ` and ${xs.length - LISTED_FAILURES} more` : ''}`;

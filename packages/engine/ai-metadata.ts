@@ -1132,7 +1132,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     }])),
     // THE BRAND ICON MAP (#3076), when the brand sets one: component docs name Prism3's icons, and an agent resolves each
     // through `map`, keyed by current names only (#5123: an old name in the brand input resolves first). `names` is the
-    // icon set this brand's file holds. DRAFT note copy. `map` is the map a build reads, an optional name filled from its
+    // icon set this brand's file holds. Note copy approved by the owner, 2026-12-08. `map` is the map a build reads, an optional name filled from its
     // fallback included (#5123 step 4), and `coverage` says which icons the brand's art draws and which it leaves on
     // Prism3's default (`iconCoverage`, owner decision 5). Read `out/components/icon-slots.json` for what each icon is for.
     ...(theme.icons ? { icons: {

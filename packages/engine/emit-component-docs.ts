@@ -308,7 +308,7 @@ export const projectIconSlots = (defs: readonly ComponentDef[]) => {
     $schema: ICON_SLOTS_SCHEMA,
     generated: true,
     engineVersion: ENGINE_VERSION,
-    // DRAFT copy for the owner (#5123 Q5 A).
+    // Copy approved by the owner, 2026-12-08 (#5123 Q5 A).
     note: 'icons: each Prism3 icon by name. brief is the job it does, never its drawing, so a brand can draw the job its own way. keywords are search terms. A required icon has no fallback: a brand that does not draw it shows Prism3\'s art. An optional icon names its fallback, whose art it takes when the brand draws the fallback and not it. mirror: it flips in right-to-left text. usedBy: the components that draw it, hold it by default or set it on a nested button. slots: each component part that takes an icon, keyed component.part. kind drawn: the part draws glyph. kind slot: the part holds any icon, starting at default. kind nested: the part nests a component and sets its icon to glyph. when: the variants the part is present in. Every icon artboard is 24 by 24, one filled path, drawn as in left-to-right text.',
     ...m,
   };

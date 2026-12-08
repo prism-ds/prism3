@@ -9,7 +9,7 @@
  *   · `ICON_BRIEFS` — each name's one-line role brief and its search keywords. The brief says the job, never the
  *     drawing, because a brand may draw the job another way (rule 1). The keywords are what a designer types into
  *     Figma's search and are written on each `icon/<glyph>` component's description (`iconComponentDescription`).
- *     DRAFT copy, the owner's to approve (#5123 Q5 A: the agent drafts, the owner approves in the PR).
+ *     Copy approved by the owner, 2026-12-08 (#5123 Q5 A: the agent drafts, the owner approves in the PR).
  *   · `ICON_FALLBACKS` — the OPTIONAL names and the name each falls back to (Q-N5 A: an optional `-solid` form that
  *     falls back to its base name; `clear` falls back to `close`). Every other name is REQUIRED: it has no fallback,
  *     so a brand that leaves it out draws Prism3's default art. A brand that draws or maps the fallback and not the
@@ -30,7 +30,7 @@ import { RTL_MIRRORED_GLYPHS } from './icon-set';
 /** One name's role brief (a line, the job and never the drawing) and its search keywords (3 to 6, lowercase). */
 export type IconBrief = { brief: string; keywords: readonly string[] };
 
-/** Every Prism3 icon name's brief and keywords. DRAFT copy (#5123 Q5 A). In `ICON_SOURCES`'s order. */
+/** Every Prism3 icon name's brief and keywords. Approved by the owner, 2026-12-08 (#5123 Q5 A). In `ICON_SOURCES`'s order. */
 export const ICON_BRIEFS: Readonly<Record<string, IconBrief>> = {
   // ── arrows and chevrons ── directions are physical, as drawn in left-to-right text (rule 4)
   'chevron-down': { brief: 'Opens a menu, list or section below, or marks one that is closed.', keywords: ['expand', 'open', 'dropdown', 'disclosure', 'caret'] },
@@ -127,7 +127,7 @@ export const ICON_FALLBACKS: Readonly<Record<string, string>> = {
   'status-danger-solid': 'status-danger',
 };
 
-/** The label of the keywords line on a glyph component's Figma description. DRAFT copy (#5123 Q5 A). */
+/** The label of the keywords line on a glyph component's Figma description. Approved by the owner, 2026-12-08 (#5123 Q5 A). */
 export const KEYWORDS_LABEL = 'Keywords:';
 
 /**
