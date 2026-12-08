@@ -225,6 +225,10 @@ export type UiToMain =
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
+  /** #4992 S5 (board B9): a person's Stop on the agent's run `id`, from the Updates drawer. The run stops at its next safe
+   *  place (`agent-stop.ts` `STOPPABLE`), and the agent's result says a person stopped it. A Stop for a run that is no
+   *  longer out, or one with no safe place to stop, is dropped. */
+  | { type: 'agent-stop'; id: string }
   /** #3137 Q3137.7 A: Update file › Clean up's usage panels, while Documentation has panels off. `confirm: false` counts
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the

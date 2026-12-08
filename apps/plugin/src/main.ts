@@ -93,6 +93,7 @@ import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot }
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
 import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
+import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
 import { runNotice } from './run-notice';
 import { showAddNotice, type AddKind } from './add-notice';
@@ -426,6 +427,10 @@ const themePace = (sink: ActionSink): ThemePace => {
 };
 /** #3170 Q3170.4 A: the panel's "Stop after <set>" (`update-stop`), read by its running update at each set boundary. */
 let updateStopAsked = false;
+/** #4992 S5 (board B9): a person's Stop on an agent's run, from the Updates drawer (`agent-stop`). An agent's applied
+ *  update reads it at each set boundary, as the panel's reads `updateStopAsked`; the agent's result then says a person
+ *  stopped it (the dispatcher's `stopped`). Exported for `test-agent-link.ts`. */
+export const agentStop = createAgentStop();
 
 /** Every local style in the file, per kind, as plain name + description (#1577): what Prune's style arm and Apply
  *  Theme's orphan-style note (#1737) both read, so the two read the same snapshot. */
@@ -2124,7 +2129,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     };
     // #3170: the panel's own update reports each set boundary and hands the thread back after about `PACE_MS` inside a
     // set (`chunk: 1`, the run's `handBack`, #4476), and reads its Stop at each boundary. An agent's update reports its
-    // set boundaries to its own sink (#4656, `agentReadings`), and has no Stop.
+    // set boundaries to its own sink (#4656, `agentReadings`), and since #4992 S5 (B9) reads a person's Stop on it from
+    // the Updates drawer (`agentStop`) at the same boundaries.
     const panel = sink === uiSink;
     if (panel) updateStopAsked = false;
     const agent = panel ? null : agentReadings(sink, 'update');
@@ -2137,9 +2143,11 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const say = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('update', p, !!hand?.throttled); };
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     hand = handBack(undefined, () => { if (last) say(last, true); });
-    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress };
+    const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
     r.refused.push(...refused);
+    // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
+    if (!panel && r.halted) agentStop.took();
     // THE AS-BUILT LEDGER (#2909 Q2909.8 A): each set the apply acted on is recorded as built from today's def, under the
     // brand its plans were laid from (the panel's, which the run's Theme step applied). A refused set, or an apply
     // refused whole (the file moved since the check), records nothing. CAUGHT, as the build's is.
@@ -2421,6 +2429,8 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
       stop: () => styleGuideStop,
     });
     const v = styleGuideSummary(result);
+    // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
+    if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
     // The contract note is one more item, joined by `. ` like the rest (#2177).
     const summary = contractNote ? `${v.summary}. ${contractNote}` : v.summary;
@@ -2851,6 +2861,7 @@ const dispatch = createDispatcher({
   // notice says it is running and that closing Prism3 stops it; the notice stays up until its result is written.
   onStart: (id, cmd, apply, def, confirm) => {
     agentCmd = cmd;
+    agentStop.start(id);
     const busy = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
       ...(busy ? { busy: true as const } : {}) });
@@ -2861,7 +2872,9 @@ const dispatch = createDispatcher({
       announced = { id, cmd, notice };
     }
   },
-  onFinish: (id, cmd) => { agentCmd = null; postToUi({ type: 'agent-finished', id, cmd }); },
+  onFinish: (id, cmd) => { agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
+  // #4992 S5 (B9): a run a person stopped short from the drawer answers `stopped: { by: 'person', at }`.
+  stopped: (id) => agentStop.result(id),
   // #1957, #3697 R7: an agent's write is declined before it starts while any write holds the file.
   refuse: (c) => {
     const asked = guardFor(c.cmd);
@@ -3136,6 +3149,11 @@ onUiMessage((msg: UiToMain) => {
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
       void ACTIONS.panelsClean(msg.confirm === true, uiSink);
+      return;
+    case 'agent-stop':
+      // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style
+      // guide reads its own flag after each table; an applied update reads `agentStop` at each set boundary.
+      if (agentCmd !== null && STOPPABLE.has(agentCmd) && agentStop.ask(msg.id, new Date().toISOString()) && agentCmd === 'style-guide') styleGuideStop = true;
       return;
     case 'style-guide-cancel':
       // S11.2 (P7) — read by the running style guide after its current table; nothing running, nothing to stop.

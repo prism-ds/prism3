@@ -2311,6 +2311,48 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   await toUi({ type: 'due-request', seq: 4 });
 }
 
+/* ── stopped by a person ────────────────────────────────────────────────────────────────────────────── */
+section('stop — a person stops an agent\'s run from the Updates drawer, and its result says so (#4992 S5, board B9)');
+{
+  // The update's own work is a stand-in, held mid-run. Its one boundary reads the person's Stop the way an applied update's
+  // set boundary does (`agentStop.asked`, then `took` on the halt, `main.ts`), so what runs for real is the route from the
+  // drawer's `agent-stop` message through `main.ts`'s switch, the dispatcher's envelope, the mailbox and the read script.
+  // Expected values are literals, never read from the protocol module (docs/34). (mutations: the dispatcher's `stopped`
+  // left off the envelope → `#4932 B9 stop/stopped`; `main.ts`'s `agent-stop` case dropped → the same arm; the case asking
+  // for any id rather than the run out now's → `#4932 B9 stop/other-run`)
+  const realUpdateFile = actions.updateFile;
+  const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+  const runWith = async (id: string, stopFor: string | null): Promise<any> => {
+    let open!: () => void;
+    const wait = new Promise<void>((r) => { open = r; });
+    actions.updateFile = (async (_h: unknown, _c: unknown, sink: { post: (m: unknown) => void }) => {
+      await wait;
+      const stop = main.agentStop.asked();
+      if (stop) main.agentStop.took();
+      sink.post({ type: 'component-update-result', ok: !stop, headline: stop ? '⚠ stopped before the first set' : '✓ updated 2 sets', summary: 'stand-in', lines: ['stand-in'] });
+    }) as unknown as (...a: unknown[]) => Promise<void>;
+    try {
+      await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id);
+      void tick();
+      for (let i = 0; i < 60 && !posted.some((m) => m.type === 'agent-started' && m.id === id); i++) await settle();
+      if (stopFor) await toUi({ type: 'agent-stop', id: stopFor });
+      open();
+      for (let i = 0; i < 2000 && !store.get(`prism3agent\u0000result:${id}`); i++) await settle();
+      for (let i = 0; i < 40; i++) await settle();
+    } finally { actions.updateFile = realUpdateFile; }
+    return { stored: store.get(`prism3agent\u0000result:${id}`) ?? '', read: await read(id) };
+  };
+  const st = await runWith('stop-by-person', 'stop-by-person');
+  const r = st.read as AgentResult;
+  ok(JSON.stringify(Object.keys(r?.stopped ?? {})) === '["by","at"]' && r?.stopped?.by === 'person' && ISO.test(r?.stopped?.at ?? '') && r?.ok === false
+    && st.stored.includes('"stopped":{"by":"person","at":"'),
+    `#4932 B9 stop/stopped: a person's Stop from the drawer on the agent's Update file writes "stopped": { "by": "person", "at": <ISO> } to the mailbox result, which reads not ok (${JSON.stringify({ stopped: r?.stopped, ok: r?.ok, stored: st.stored.slice(0, 40) })})`);
+  const free = (await runWith('no-stop', null)).read as AgentResult;
+  ok(free?.ok === true && !('stopped' in (free ?? {})), `#4932 B9 stop/none: a run nobody stopped carries no "stopped" and stays ok (${JSON.stringify({ ok: free?.ok, stopped: (free as any)?.stopped })})`);
+  const other = (await runWith('stop-other', 'an-earlier-run')).read as AgentResult;
+  ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run's id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
+}
+
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */
 section('switch-off');
 {
