@@ -35080,7 +35080,7 @@ arm: {
   const PIN = { first: 27_838, middle: 29_119, last: 32_492 } as const; // measured 2026-12-07, typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
-    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' }), 1)) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
       const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
       if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
     }
