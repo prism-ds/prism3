@@ -308,8 +308,10 @@ const andList = (names: readonly string[]): string =>
  *  (its progress in the foot says that already). The file's brand not restored (`off`) says so; else there are no steps
  *  to run, because each set ticked is one the check blocks (`blocked`, by name), or nothing is ticked. It never names a
  *  write it does not make: the button stays disabled. DRAFT (OWNER DECISION: copy). */
-export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[] }): string | null =>
-  o.off ? o.off : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
+export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
+  /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
+  readonly agent?: string | null }): string | null =>
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits(o.agent) : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
 
 /** #4878: Clean up's rows, in their order. */
 export const CLEAN_KINDS = ['styles', 'variables', 'modes', 'collections', 'furniture', 'panels', 'tables'] as const;
@@ -480,6 +482,19 @@ export const UPDATE_COPY = {
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
   unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
+  /** #4992 S5 (boards B8–B10). DRAFT for the owner: the group an agent's run is listed in at the head of the Queue, its
+   *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
+   *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button while an agent's
+   *  run goes and its name, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word
+   *  S2's "Running". */
+  agentGroup: 'Running now',
+  agentStop: 'Stop',
+  agentStopName: (title: string): string => `Stop the agent’s ${title}`,
+  agentStopping: (unit: 'set' | 'table'): string => `Stopping after this ${unit}`,
+  agentNoStop: 'Runs to its end — it has no safe place to stop.',
+  agentCount: '· Agent',
+  agentName: (title: string): string => `Updates, the agent is running ${title}`,
+  agentWaits: (title: string): string => `The agent’s ${title} is writing this file. Update file is available when it ends.`,
   /** #5016 (owner decision 2026-12-06: yes). DRAFT for the owner: a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage panel',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,

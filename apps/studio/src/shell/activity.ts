@@ -46,6 +46,10 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
   agentLinkStatus = { short: st.short, error: st.error, full: st.full };
   for (const f of linkWatchers) f();
 };
+/** #4992 S5 (board B7): the link's status as last reported, for the Updates drawer, which heads an otherwise empty Queue
+ *  with it; and a watch on it, so the drawer repaints as the line changes. The watch returns its own removal. */
+export const agentLinkNow = (): AgentLinkStatus => agentLinkStatus;
+export const watchAgentLink = (fn: () => void): (() => void) => { linkWatchers.add(fn); return () => { linkWatchers.delete(fn); }; };
 
 /** Earlier results kept per operation (concept v6). */
 export const HISTORY_MAX = 5;

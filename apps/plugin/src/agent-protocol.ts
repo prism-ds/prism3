@@ -29,6 +29,11 @@
  * an older script's commands `bad-version`, and an older plugin a newer script's, which is the loss option A rules out.
  * An entry with no `mailbox` field is revision 1, and the plugin keeps its result as before, until retention drops it.
  *
+ * STOPPED BY A PERSON (#4992 S5, board B9; the owner's decision on #4932, 2026-12-05). A person can stop an agent's run
+ * from the plugin's Updates drawer. A run that stops short for it answers with `stopped: { by: 'person', at }` on its
+ * result envelope, beside the verdict that says how far it got. It is an added field, not a new error code: the run did
+ * work, and its verdict and data are the agent's record of it.
+ *
  * NEVER SILENCE. Every command that carries a usable `id` gets a result: an unknown `cmd`, a bad version,
  * malformed args and a handler that threw are all FAILED RESULTS carrying an `error`. The one thing that
  * cannot be answered by id is an entry with no usable id, and the mailbox reports those on its link record
@@ -279,6 +284,13 @@ export type AgentResult = {
   /** #4747: on a result stored in the mailbox for an entry sent at revision 2 or later, `MAILBOX.version`. It tells the
    *  read script that this result is cleared once read, so the script acks it. Absent on every other result. */
   mailbox?: number;
+  /** #4992 S5 (board B9): a person stopped this run from the plugin's Updates drawer, at `at` (ISO), and it stopped
+   *  short at its next safe place: an applied update after the set it was on, a style guide after the table it was
+   *  drawing (`agent-stop.ts`). The verdict and data say how far it got; `ok` is false. Absent on every run no person
+   *  stopped, including one whose Stop came after its last boundary. Added without a bump of `v` or of `MAILBOX.version`:
+   *  no field changes meaning, no command's args change shape, and no mailbox key changes (the header's rules). A reader
+   *  from before it ignores the field and still reads the verdict, which says the run stopped. */
+  stopped?: { by: 'person'; at: string };
 };
 
 /** What the plugin publishes about its own link — the mailbox writes it to `MAILBOX.link`, `status`

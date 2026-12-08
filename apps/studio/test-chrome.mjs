@@ -28315,6 +28315,169 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S4
+if (runs('4992-S5')) {
+console.log(`\n#4992 S5 — agent runs in the Updates drawer (boards B7–B10 on #4932)\n${'='.repeat(78)}`);
+// A set-up file with nothing out of date and nothing queued: the Queue is empty (board B6).
+const S5_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'current' }, tag: { state: 'current' } } };
+const s5Read = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="update-drawer"]');
+  const b = document.querySelector('[data-p3="update-file"]');
+  const body = d?.querySelector('[data-p3="update-body"]');
+  const row = d?.querySelector('[data-p3="update-agent-row"]');
+  const stop = row?.querySelector('[data-p3="update-agent-stop"]');
+  const bar = row?.querySelector('[data-p3="update-agent-bar"]');
+  const txt = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : null);
+  const a = document.activeElement;
+  return {
+    open: !!d,
+    // The Queue tab's body, its first children by hook: what heads it.
+    head: body ? [...body.children].slice(0, 3).map((n) => n.dataset.p3 ?? null) : null,
+    link: txt(d?.querySelector('[data-p3="update-agent-link-line"]')),
+    group: txt(d?.querySelector('[data-p3="update-agent-group"] [data-p3="update-group-title"]')),
+    row: row ? [row.dataset.id, txt(row.querySelector('.p3-upd-setname')), txt(row.querySelector('[data-p3="update-agent-tag"]')), txt(row.querySelector('[data-p3="update-agent-state"]'))] : null,
+    bar: bar ? [bar.hasAttribute('value') ? bar.value : null, bar.hasAttribute('value') ? bar.max : null] : null,
+    line: txt(row?.querySelector('[data-p3="update-agent-line"]')),
+    stop: stop ? [txt(stop), stop.getAttribute('aria-label'), stop.getAttribute('aria-disabled')] : null,
+    busy: b?.getAttribute('aria-busy') ?? null,
+    // The busy label's words and its count, as the button draws them (the spinner's "…" is the chrome's, not the label's).
+    label: b?.querySelector('.p3-pend-busy')?.checkVisibility() ? [txt(b.querySelector('.p3-pend-busy'))?.replace(/^…\s*/, '').replace(/·.*$/, '').trim(), b.querySelector('[data-p3="update-run-count"]')?.checkVisibility() ? txt(b.querySelector('[data-p3="update-run-count"]')) : ''].filter(Boolean).join(' ') : txt(b?.querySelector('.p3-pend-idle')),
+    btnName: b?.getAttribute('aria-label') ?? null,
+    go: d?.querySelector('[data-p3="update-go"]') ? [txt(d.querySelector('[data-p3="update-go"]')), d.querySelector('[data-p3="update-go"]').disabled] : null,
+    why: txt(d?.querySelector('[data-p3="update-go-why"]')),
+    focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null,
+  };
+});
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `4992-S5 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'the link on, nothing queued';
+  try {
+    await page.evaluate(() => { window.__s5 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['agent-stop', 'update-sets', 'build-components', 'file-sets-request', 'style-guide', 'apply-theme'].includes(m.type)) window.__s5.push(m.type === 'agent-stop' ? `agent-stop:${m.id}` : m.type); }); });
+    const sent = () => page.evaluate(() => window.__s5.splice(0));
+    const openDrawer = async () => {
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await settle(page);
+    };
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await openDrawer();
+    await postMsg(page, S5_FILE);
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-empty"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const e0 = await s5Read(page);
+    // MUTATION: the link's line never drawn in the Queue (`linkEl` returns null) → this arm, by name.
+    ok(JSON.stringify(e0.head) === '["update-agent-link","update-empty","update-empty-lead"]' && e0.link === 'Listening for agent commands (file mailbox, every 1 s). No command yet.',
+      `${where}: #4932 B7: with the agent link on and nothing queued, the link's status heads the Queue, "Listening for agent commands (file mailbox, every 1 s). No command yet.", above "Nothing queued" (${JSON.stringify([e0.head, e0.link])})`);
+    step = 'the link off';
+    await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
+    await settle(page);
+    const e1 = await s5Read(page);
+    ok(e1.link === null && e1.head?.[0] === 'update-empty', `${where}: #4932 B7: with the link off, the empty Queue opens on "Nothing queued", no link line (${JSON.stringify([e1.link, e1.head])})`);
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    step = 'something queued';
+    await postMsg(page, { ...S5_FILE, queued: ['badge'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await settle(page);
+    const e2 = await s5Read(page);
+    // MUTATION: the line drawn over a Queue with items too (the `update-empty` test dropped from `updateBody`) → this arm, by name.
+    ok(e2.link === null && JSON.stringify(e2.go) === '["Update file · 1 item",false]',
+      `${where}: #4932 B7: once something is queued the drawer is not empty, so the link's line stays in History; Update file reads "Update file · 1 item" (${JSON.stringify([e2.link, e2.go])})`);
+    // ── B8: an agent's run never opens the drawer; the button carries its status ──
+    step = 'an agent run, drawer closed';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await sent();
+    await postMsg(page, { type: 'agent-started', id: 'ag-1', cmd: 'update-file', apply: true, busy: true });
+    await settle(page);
+    const b0 = await s5Read(page);
+    // MUTATION: the button not busy for an agent's write (`setBusy(button, !!r.run)` as before) → this arm, by name.
+    // At 380 the count is not drawn (the Agent switch's busy mark says it there); the name still does.
+    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file',
+      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file" (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
+    step = 'the tagged row';
+    await openDrawer();
+    // The opening reads the file afresh; its answer, with Badge still queued.
+    await postMsg(page, { ...S5_FILE, queued: ['badge'] });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const r0 = await s5Read(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S5-agent-${theme}-${w}.png`) });
+    // MUTATION: no agent group in the Queue (`agentGroup` never drawn) → this arm, by name.
+    ok(r0.group === 'Running now' && JSON.stringify(r0.row) === '["ag-1","Update file","Agent","Running"]' && JSON.stringify(r0.stop) === '["Stop","Stop the agent’s Update file",null]' && r0.line === null && r0.head?.[0] === 'update-agent-group',
+      `${where}: #4932 B8, B9: opened, the Queue is headed by "Running now": the agent's Update file, tagged Agent, Running, with Stop named "Stop the agent’s Update file" (${JSON.stringify([r0.group, r0.row, r0.stop, r0.line, r0.head])})`);
+    // ── B10: the person's queue waits behind it ──
+    // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
+    ok(JSON.stringify(r0.go) === '["Update file · 1 item",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
+      `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
+    // Measured in light only: in dark the Agent switch's busy mark, drawn while any agent write runs, reads 4.16:1 (#5145).
+    if (theme === 'light') {
+      const mr = await measure(page, `${where} / agent row`, 'figma', w);
+      check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
+    }
+    step = 'Stop';
+    await sent();
+    await page.locator('[data-p3="update-agent-stop"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const t0 = await s5Read(page);
+    const stops = (await sent()).filter((x) => x.startsWith('agent-stop'));
+    // MUTATION: Stop posts nothing (`lend.stopAgent!(a.id)` dropped) → this arm, by name.
+    ok(JSON.stringify(stops) === '["agent-stop:ag-1"]' && t0.line === 'Stopping after this set' && JSON.stringify(t0.stop) === '["Stop","Stop the agent’s Update file","true"]' && t0.focus === 'agent-stop',
+      `${where}: #4932 B9: Stop asks the main thread to stop the agent's run by its id, once ("agent-stop" for ag-1); the row says "Stopping after this set", and Stop stays focused, unavailable (${JSON.stringify([stops, t0.line, t0.stop, t0.focus])})`);
+    step = 'the run ends';
+    await postMsg(page, { type: 'agent-finished', id: 'ag-1', cmd: 'update-file' });
+    await page.waitForFunction(() => window.__s5.includes('file-sets-request'), null, WAIT).catch(() => {});
+    const asked = await sent();
+    await postMsg(page, { ...S5_FILE, queued: ['badge'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await settle(page);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+    const f0 = await s5Read(page);
+    const after = await sent();
+    // MUTATION: the queue left waiting after the agent's run ends (`agentWas` never cleared, the re-read never asked) → this arm, by name.
+    ok(f0.row === null && JSON.stringify(f0.go) === '["Update file · 1 item",false]' && f0.why === null && f0.busy !== 'true' && f0.focus === 'tab=queue' && asked.includes('file-sets-request'),
+      `${where}: #4932 B10: when the agent's run ends the row goes, focus moves to the Queue tab, the file is read again, and Update file is available for the queue that waited (${JSON.stringify([f0.row, f0.go, f0.why, f0.busy, f0.focus, asked])})`);
+    ok(!after.some((x) => x === 'update-sets' || x === 'build-components'), `${where}: #4932 B10 (owner decision A): nothing runs by itself when the agent's run ends: no build and no update is sent (${JSON.stringify(after)})`);
+    // ── B9: a style guide stops after its table; a run with no safe place to stop offers no Stop ──
+    step = 'a style guide';
+    await postMsg(page, { type: 'agent-started', id: 'ag-2', cmd: 'style-guide', busy: true });
+    await postMsg(page, { type: 'agent-progress', id: 'ag-2', progress: { at: '2026-12-08T00:00:00.000Z', phase: 'table', done: 3, total: 12, chunkMs: 40 } });
+    await settle(page);
+    const g0 = await s5Read(page);
+    ok(JSON.stringify(g0.row) === '["ag-2","Style guides","Agent","Running"]' && JSON.stringify(g0.bar) === '[3,12]',
+      `${where}: #4932 B8: an agent's style guide is a tagged row whose bar is filled by its tables, 3 of 12 (${JSON.stringify([g0.row, g0.bar])})`);
+    await sent();
+    await hooks.click(page.locator('[data-p3="update-agent-stop"]'), WAIT);
+    await settle(page);
+    const g1 = await s5Read(page);
+    const gs = (await sent()).filter((x) => x.startsWith('agent-stop'));
+    ok(JSON.stringify(gs) === '["agent-stop:ag-2"]' && g1.line === 'Stopping after this table',
+      `${where}: #4932 B9: Stop on the agent's style guide asks for ag-2, and the row says "Stopping after this table" (${JSON.stringify([gs, g1.line])})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag-2', cmd: 'style-guide' });
+    step = 'Apply theme';
+    await postMsg(page, { type: 'agent-started', id: 'ag-3', cmd: 'apply-theme', busy: true });
+    await settle(page);
+    const p0 = await s5Read(page);
+    // MUTATION: Stop offered on every agent write (`stopsAfter` always 'set') → this arm, by name.
+    ok(JSON.stringify(p0.row) === '["ag-3","Apply theme","Agent","Running"]' && p0.stop === null && p0.line === 'Runs to its end — it has no safe place to stop.',
+      `${where}: #4932 B9: an agent's Apply theme has no safe place to stop, so its row offers no Stop and says "Runs to its end — it has no safe place to stop." (${JSON.stringify([p0.row, p0.stop, p0.line])})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag-3', cmd: 'apply-theme' });
+    step = 'a read';
+    await postMsg(page, { type: 'agent-started', id: 'ag-4', cmd: 'context' });
+    await settle(page);
+    const n0 = await s5Read(page);
+    // MUTATION: every agent command drawn as a row (`m.writes` ignored in `host-session.ts`) → this arm, by name.
+    ok(n0.row === null && n0.busy !== 'true', `${where}: #4932 B8: an agent's read writes nothing, so it is no row and leaves the button idle (${JSON.stringify([n0.row, n0.busy])})`);
+    await postMsg(page, { type: 'agent-finished', id: 'ag-4', cmd: 'context' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4992-S5
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

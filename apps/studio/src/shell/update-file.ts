@@ -76,7 +76,7 @@ import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf,
 import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, cleanConsequenceOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, type CleanKind, type RowRunState, type RunNow, type CleanRow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
-import { RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups } from '../../../plugin/src/messages';
 import { armEnter, entering, glyph, h, hook, pendingLabel, setBusy } from './dom';
@@ -133,6 +133,8 @@ export type UpdateFileLend = {
     /** #4992 S4 (B4): the last run, once it has ended, as History draws it (each step's state), and each added set's
      *  build result: null until a run has ended. */
     readonly ended?: RunEnd | null;
+    /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
+    readonly agent?: AgentRunView | null;
   };
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
@@ -153,6 +155,8 @@ export type UpdateFileLend = {
     /** #3421 (Q39 A): each Kept edits set's own choice, when any is run. */
     readonly sets?: Readonly<Record<string, HandEditChoice>> } | null) => void;
   readonly stop: () => void;
+  /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Absent, no Stop is offered. */
+  readonly stopAgent?: (id: string) => void;
   readonly pruneCheck: () => void;
   readonly pruneDelete: () => void;
   readonly cleanUp: (ids: readonly string[]) => void;
@@ -174,6 +178,12 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
   fn(runLine);
   return () => { if (runSink === fn) runSink = null; };
 };
+
+/** #4992 S5 (board B8): an agent's run that writes the file, as its tagged row draws it: its id (what Stop names), its
+ *  operation in words, how far it has got when its operation counts its work, and, when it has a safe place to stop
+ *  (B9), what it stops after: an update after the set it is on, a style guide after the table it is drawing. */
+export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
+  readonly stopsAfter: 'set' | 'table' | null };
 
 /** #4992 S4: the last run as it ended: its reading (History's), and how each set the build queue added went. */
 export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: string) => 'ok' | 'warn' | 'bad' | null };
@@ -306,6 +316,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
   let railSaid: string | null = null;
+  /** #4992 S5 (B9): the agent's run a person pressed Stop on, by id, until that run ends. */
+  let agentStopping: string | null = null;
+  /** #4992 S5 (B10): the agent's run out at the last repaint, by id, so its end reads the file again in place. */
+  let agentWas: string | null = null;
 
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
@@ -638,7 +652,67 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { body: [...(rd ? [rd] : []), ...(history ? [history] : [])], foot: [] };
   };
 
+  /** #4992 S5 (board B7): the agent link's status, the line History opens with, heading an otherwise empty Queue while
+   *  the plugin reports one (the link on, or an inbox error). */
+  const linkEl = (): HTMLElement | null => {
+    const st = agentLinkNow();
+    if (!st.full) return null;
+    const p = hook(h('p', 'p3-note p3-drawer-note p3-drawer-linkline p3-upd-linkline'), 'update-agent-link');
+    p.dataset.error = String(st.error);
+    const dot = h('span', 'p3-dot p3-drawer-link-dot');
+    dot.setAttribute('aria-hidden', 'true');
+    p.append(glyph('agent'), dot, hook(h('span', 'p3-drawer-link-line', st.full), 'update-agent-link-line'));
+    return p;
+  };
+  /** #4992 S5 (boards B8, B9): an agent's run that writes the file, as a tagged row at the head of the Queue: its operation,
+   *  History's Agent tag, "Running", its bar (filled where its operation counts its work), and Stop where it has a safe
+   *  place to stop; else a line saying it runs to its end. It never opens the drawer by itself (B8). */
+  const agentGroup = (a: AgentRunView): HTMLElement => {
+    const { grp, list } = group('update-agent-group', UPDATE_COPY.agentGroup);
+    const stopping = agentStopping === a.id;
+    const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow p3-upd-agentrow'), 'update-agent-row');
+    el.dataset.id = a.id;
+    el.dataset.state = 'running';
+    const mark = h('span', 'p3-spin p3-upd-runmark');
+    mark.setAttribute('aria-hidden', 'true');
+    const tag = hook(h('span', 'p3-op-agent'), 'update-agent-tag');
+    tag.append(glyph('agent'), 'Agent');
+    const state = hook(h('span', 'p3-sg-tag', UPDATE_COPY.rowState.running), 'update-agent-state');
+    const text = h('div', 'p3-upd-qtext');
+    const top = h('span', 'p3-check-text p3-upd-checktext');
+    top.append(h('span', 'p3-upd-setname', a.title), tag, state);
+    const bar = hook(h('progress', 'p3-op-prog p3-upd-rowbar'), 'update-agent-bar') as HTMLProgressElement;
+    if (a.progress && a.progress.total > 0) { bar.max = a.progress.total; bar.value = Math.min(a.progress.done, a.progress.total); }
+    bar.setAttribute('aria-label', a.title);
+    text.append(top, bar);
+    const say = a.stopsAfter ? (stopping ? UPDATE_COPY.agentStopping(a.stopsAfter) : null) : UPDATE_COPY.agentNoStop;
+    if (say) text.append(hook(h('p', 'p3-sub p3-upd-setline', say), 'update-agent-line'));
+    el.append(mark, text);
+    if (a.stopsAfter && lend.stopAgent) {
+      // Stopping, it is unavailable but keeps focus, as the run's own Stop does (`aria-disabled`, not `disabled`).
+      const stop = btn('p3-btn p3-btn-page p3-upd-agentstop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => {
+        if (agentStopping === a.id) return;
+        agentStopping = a.id;
+        lend.stopAgent!(a.id);
+        paint();
+      });
+      stop.setAttribute('aria-label', UPDATE_COPY.agentStopName(a.title));
+      if (stopping) stop.setAttribute('aria-disabled', 'true');
+      el.append(stop);
+    }
+    list.append(el);
+    return grp;
+  };
+  /** The Queue tab: the run, its receipt, or the Queue; since #4992 S5 headed by an agent's run (B8) and, while nothing is
+   *  queued, by the agent link's status (B7). */
   const updateBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
+    const r = lend.read();
+    const out = queueBody();
+    const a = !r.run && r.agent ? agentGroup(r.agent) : null;
+    const link = !r.run && !receipt && out.body.some((b) => b.dataset.p3 === 'update-empty') ? linkEl() : null;
+    return { body: [...(link ? [link] : []), ...(a ? [a] : []), ...out.body], foot: out.foot };
+  };
+  const queueBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const r = lend.read();
     const run = r.run;
     if (run) {
@@ -718,7 +792,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (answered && checkedFor && unrec.some((id) => checkedFor!.includes(id) && !t.update.has(id) && !seen.has(id))) {
       for (const id of unrec) if (checkOf(id)) seen.add(id);
       const add = unrec.filter((id) => { const c = checkOf(id); return c && !c.blocked && !c.upToDate && !t.update.has(id); });
-      if (add.length) { ticks = { ...t, update: new Set([...t.update, ...add]) }; return updateBody(); }
+      if (add.length) { ticks = { ...t, update: new Set([...t.update, ...add]) }; return queueBody(); }
     }
     const listed = [...new Set([...due, ...t.update])];
     // #5011: a set the check refused (two or more sets of its name) is one the run cannot act on: a due set or, while the
@@ -1028,7 +1102,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     go.type = 'button';
     go.dataset.key = 'go';
     go.textContent = UPDATE_COPY.goItems(fresh ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go, items);
-    go.disabled = steps.length === 0 || !!r.off || waiting || rereading;
+    // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
+    go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
     if (r.off) go.title = r.off;
     go.onclick = () => {
       if (go.disabled || !answered && asks) return;
@@ -1056,7 +1131,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     let handRow: HTMLElement | null = null;
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was removed
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
-    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf) });
+    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null });
     if (why) {
       const p = hook(h('p', 'p3-sub p3-upd-gowhy', why), 'update-go-why');
       p.id = 'p3-upd-gowhy';
@@ -1246,7 +1321,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const paint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
-    setBusy(button, !!r.run);
+    // #4992 S5 (B8): an agent's write makes the button busy too: it carries the run's status, and never opens the drawer.
+    const ag = !r.run ? r.agent ?? null : null;
+    setBusy(button, !!r.run || !!ag);
+    // #4992 S5 (B10): the agent's write ended: an open Queue reads the file again in place, its items still queued (A).
+    if (agentWas !== null && agentWas !== (ag?.id ?? null)) {
+      if (open && !r.run && ticks && shownFile) { rechecking = true; asked = r.fileSets; checkedFor = null; seen.clear(); lend.check(ticks.theme); }
+      else if (open && !r.run) readAfresh();
+    }
+    agentWas = ag?.id ?? null;
+    if (agentStopping !== null && agentStopping !== agentWas) agentStopping = null;
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
     // #4992 S3: the rail goes with them; focus in it goes to the Updates button.
     let railFocus = false;
@@ -1298,7 +1382,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // Owner call 8 (2026-12-06): the count's width is reserved for the widest it can read in this run ("· 3 of 3"), in
     // tabular digits (`chrome.css`), so the button keeps one width from the press to the run's end.
     runBadge.dataset.max = rows ? UPDATE_COPY.runCount(rows.total, rows.total) : '';
+    delete runBadge.dataset.agent;
     if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(hs)].filter(Boolean).join(', '));
+    // #4992 S5 (B8): an agent's write: "Updating · Agent", named for the run; History's own count of it is not said twice.
+    if (ag) {
+      runBadge.textContent = UPDATE_COPY.agentCount;
+      runBadge.dataset.max = UPDATE_COPY.agentCount;
+      runBadge.dataset.agent = 'true';
+      button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...hs, running: 0 })].filter(Boolean).join(', '));
+    }
     // #4992 S3 (board B11): the minimized strip says what the button says, and the row running now.
     const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
@@ -1501,6 +1593,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const movedFrom = (key: string, prev: readonly string[], at: (k: string) => HTMLElement | null): HTMLElement | null => {
     // #4992 S2: Stop goes as the run ends. S4: focus moves to the receipt's Done, which takes its place (else the tab).
     if (key === 'stop' || key === 'collapse-run') return at('receipt-done') ?? at(`tab=${tab}`);
+    // #4992 S5: the agent's Stop goes with its row as the run ends: focus to the selected tab.
+    if (key === 'agent-stop') return at(`tab=${tab}`);
     const m = /^turn-(on|off)=(.+)$/.exec(key);
     if (!m) return null;
     const undo = at(`turn-${m[1] === 'on' ? 'off' : 'on'}=${m[2]}`);
@@ -1512,8 +1606,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
+  // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
+  cleanups.push(subscribe('host:progress', () => { if (lend.read().agent) paint(); }));
   // #4992 S4: History's state moves the button's dot and name.
   activity?.watch(paint);
+  // #4992 S5 (B7): the link's status heads an empty Queue, so a change to it repaints.
+  cleanups.push(watchAgentLink(paint));
   cleanups.push(() => layer.replaceChildren());
   paint();
   return { button, layer, status };
