@@ -1389,7 +1389,9 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-build-screens'],
     section: '## 4.',
     roles: [],
-    must: [/`prefers-reduced-motion`/, /becomes a fade/],
+    // A loop that carries meaning still runs, slower: `prism3-motion` "Before you finish" item 5 (R7), the rule this
+    // bullet cites, and the owner-approved wording of the same pass in `prism3-build-ui` (#5105). #5060.
+    must: [/`prefers-reduced-motion`/, /becomes a fade/, /still runs, slower/],
     resolve: [],
   },
   {
@@ -1398,6 +1400,17 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## 4.',
     roles: [],
     must: [/could\s+not render/, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
+  // #5117 (owner decision A on #4180, 2026-12-07): any brand's token CSS comes from `--css` or `export_theme`, the stock
+  // build `prism3-build-ui` rule 3 names, so set-up step 3 points there instead of telling the agent to write a Style
+  // Dictionary build of its own (the #5105 stopgap). Held to section 2, where the set-up steps are. #5060.
+  {
+    id: '#5117 set-up: the brand\'s token CSS from --css or export_theme (section 2)',
+    skills: ['prism3-build-screens'],
+    section: '## 2.',
+    roles: [],
+    must: [/`css\/<id>\.css`/, /`--css`/, /`export_theme` with `css`/, /`prism3-build-ui` rule 3/, /`\[data-theme="<mode>"\]`/],
     resolve: [],
   },
   // #4604 (owner decision A, comment 7201572369): next to a destructive action, the routine action is the neutral
