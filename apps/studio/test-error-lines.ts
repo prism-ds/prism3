@@ -17,7 +17,8 @@
  *     line whole and last, an error without one reads as its first line alone, color codes and indentation do not hide
  *     the line, and a thrown string works the same.
  *   · EACH CATCH PATH, read off the suites: every suite that imports `test-hooks.mjs` (read off `apps/studio/` and
- *     `apps/plugin/`) is placed in the typed SCOPE, scanned or held for a named issue (`test-chrome.mjs`, #4708). Each
+ *     `apps/plugin/`) is placed in the typed SCOPE, scanned or held for a named issue (none held since #4708 scanned
+ *     `test-chrome.mjs`, whose case catches report through its own `stopped()`). Each
  *     known catch, found by words of its own, routes its error through `firstLineAndWhy`, and no line of a scanned suite
  *     formats an error by its first line alone: a split on a newline taking `[0]`, `.shift()`, `.at(0)` or
  *     `.slice(0, 1)`, with any binding, `/\r?\n/` and a limit argument included, a slice up to the first newline, or a
@@ -56,7 +57,10 @@
  *     another value`; `TAKES_FIRST`'s `.slice(0, 1)` widened to any count → `… does not match a slice that keeps two
  *     lines`; the destructure's brackets let take a comma → `… does not match a destructure that keeps a second line`;
  *   · `bounded()`'s threw path put back to `String(out?.message ?? out).split('\n')[0]` → `#4733 bounded() reports a
- *     thrown input with its why line, whole`.
+ *     thrown input with its why line, whole`;
+ *   · #3149's case catch in test-chrome put back to `String(e?.message ?? e).split('\n')[0]` → `#4708 every case catch in
+ *     studio/test-chrome.mjs reports through stopped()` and `#4710 no line of studio/test-chrome.mjs formats an error by
+ *     its first line alone`.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -105,8 +109,8 @@ const SCOPE: Record<string, 'scan' | string> = {
   'plugin/test-build-verdict.mjs': 'scan',
   'plugin/test-start-screen.mjs': 'scan',
   'plugin/test-style-guides-page.mjs': 'scan',
-  // Not scanned yet: its three first-line catches are #4708's, filed and open. Scan it in the PR that fixes them.
-  'studio/test-chrome.mjs': '#4708',
+  // Scanned since #4708, which routed its three first-line catches through `stopped()` and `firstLineAndWhy`.
+  'studio/test-chrome.mjs': 'scan',
 };
 const IMPORTS_HOOKS = /\bfrom\s+['"](?:\.\/|\.\.\/studio\/)test-hooks\.mjs['"]/;
 const hooked = ['studio', 'plugin'].flatMap((d) => readdirSync(join(HERE, '..', d))
@@ -135,11 +139,23 @@ const CATCHES: Array<[string, string, string, string]> = [
   ['#4710', 'studio/test-plays-the-data.ts', 'a Motion run that stopped', ': the run reached its end ('],
   ['#4710', 'plugin/test-build-verdict.mjs', "Update file's checklist", "Update file's checklist could not be driven — "],
   ['#4710', 'plugin/test-start-screen.mjs', 'the shape slider nudge', 'return { v0: null, v1: null, moved: false, err: '],
+  ['#4708', 'studio/test-chrome.mjs', "the Update file button's reading", '}).catch((e) => `unreadable ('],
 ];
 for (const [tag, file, what, words] of CATCHES) {
   const at = lines(file).filter((l) => l.includes(words));
   ok(at.length === 1 && at[0]!.includes('firstLineAndWhy('),
     `${tag} the catch for ${what} (${file}) keeps the why line: its one line routes the error through firstLineAndWhy (${at.length} line(s): ${at.map((l) => l.trim().slice(0, 100)).join(' | ') || 'none'})`);
+}
+
+// #4708: test-chrome's case-level catches report through its own `stopped()`, which keeps the WHY line and the call log's
+// reason (more than `firstLineAndWhy`). Read off the suite by the words every case catch prints, so a new one is held too;
+// the count is over a floor, so a reworded catch cannot pass as none found.
+{
+  const CASE_CATCH = 'the case stopped at a step that threw';
+  const at = lines('studio/test-chrome.mjs').map((l, i) => [i + 1, l] as const).filter(([, l]) => l.includes(CASE_CATCH) && /\bok\(false,/.test(l));
+  const bare = at.filter(([, l]) => !l.includes('stopped(e'));
+  ok(at.length >= 60 && bare.length === 0, `#4708 every case catch in studio/test-chrome.mjs reports through stopped() (${at.length} catches, floor 60${
+    bare.length ? `; not through it: ${bare.map(([n, l]) => `line ${n}: ${l.trim().slice(0, 100)}`).join('; ')}` : ''})`);
 }
 
 // No scanned line formats an error by its first line alone, in any of the spellings below. The subject is an error's
@@ -215,5 +231,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
   `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 56) { console.error(`expected 56 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 59) { console.error(`expected 59 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

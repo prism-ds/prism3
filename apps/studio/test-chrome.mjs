@@ -509,7 +509,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard, WHY } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -4131,7 +4131,9 @@ for (const host of ['web', 'figma']) {
           await page.waitForFunction((r) => !!document.querySelector(`${r} [data-p3="op-copy"]`), agentRow, { timeout: 5000 }).catch(() => {});
           // #533 (Q110 A): an agent's command answers the agent, so its end posts no run-ended. MUTATION: the `!n.agent`
           // test dropped (`activity.ts`) → this arm, by name.
-          const agentEnded = await page.evaluate(() => window.__runEnded.slice());
+          // #4576: read after the settle step, as every other absence read here is: a run-ended posted as the agent's
+          // command ended is still in flight when `op-copy` is drawn, and a read with no settle passed it as `posted []`.
+          const agentEnded = await takeFrom(page, '__runEnded', 0);
           ok(agentEnded.length === 0, `#533 ${where}: an agent's ${kind} posts no run-ended (posted ${JSON.stringify(agentEnded)})`);
           const agentNext = await page.evaluate((r) => ({ next: [...document.querySelectorAll(`${r} [data-p3="op-next"] button`)].map((n) => n.textContent), agent: !document.querySelector(`${r} [data-p3="op-head"] .p3-op-agent`)?.hidden }), agentRow);
           ok(agentNext.agent && JSON.stringify(agentNext.next) === '["Copy details"]',
@@ -6378,6 +6380,19 @@ const VISIBLE_WORDS = () => {
   return out.join('\n');
 };
 /** Show `mode` in the preview: its radio, or the select when the radios do not all fit. */
+/** #4519: whether the levers pane has reached `mode`'s read-only state: the mode control shows `mode`, Surfaces & fills
+ *  is drawn, and the one line that says why (`levers-derived-note`, frame.ts) is first in the pane. Waited on, bounded.
+ *  Until #4519 these reads waited on a `.p3-state` note that no longer renders, so each wait ran out its 5 s, silently,
+ *  and the read after it had lost the state it was written to wait for. (mutation: the note never prepended, `frame.ts`
+ *  → each `#4519` arm, by name) */
+const derivedNoteShown = (page, mode) => page.waitForFunction((m) => {
+  const pane = document.querySelector('[data-p3="levers-pane"]');
+  const shown = [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true')
+    || document.querySelector('[data-p3="mode-select"]')?.value === m;
+  return shown && !!pane?.querySelector('[data-p3="surfaces-group"]')
+    && pane.firstElementChild?.getAttribute('data-p3') === 'levers-derived-note'
+    && (pane.firstElementChild.textContent ?? '').includes('is auto-derived');
+}, mode, { timeout: 5000 }).then(() => true, () => false);
 const showMode = async (page, mode) => {
   // The control measures whether its radios fit once it is drawn (#2909: the rail narrows the plugin's preview, so at 380
   // they can be drawn and then give way to the select): read that after it settles, as `roShowMode` does. #3700: by
@@ -6436,7 +6451,7 @@ for (const host of ['web', 'figma']) {
     `${host}: in Light the page's controls edit, Unpair included (${light.filter((c) => !c.disabled).length} of ${light.length} enabled; Unpair ${JSON.stringify(lightUnpair)})`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    await page.waitForFunction((m) => document.querySelector('[data-p3="levers-pane"] [data-p3="surfaces-group"]')?.dataset.mode && document.querySelector('[data-p3="levers-pane"] .p3-state')?.textContent?.includes('auto-derived'), mode, { timeout: 5000 }).catch(() => {});
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode}: the levers pane says the mode is auto-derived, and Surfaces & fills is drawn for it, before the read`);
     const cs = await fillsControls(page);
     const live = cs.filter((c) => !c.disabled && !FILLS_STAYS_LIVE.includes(c.hook));
     const ways = cs.filter((c) => FILLS_STAYS_LIVE.includes(c.hook));
@@ -6641,7 +6656,7 @@ for (const host of ['web', 'figma']) {
     `${host} Q61: unpaired, the Icon section shows the approved note and an enabled "Pair icons with text" in place of the paired note and Unpair — read ${JSON.stringify(s1)}`);
   for (const mode of ['hc-light', 'hc-dark', 'wireframe']) {
     await showMode(page, mode);
-    await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"] .p3-state')?.textContent?.includes('auto-derived'), null, { timeout: 5000 }).catch(() => {});
+    ok(await derivedNoteShown(page, mode), `#4519 ${host} ${mode} Q61: the levers pane says the mode is auto-derived, and Surfaces & fills is drawn for it, before the read`);
     const s = await page.evaluate(ICON_SECTION);
     ok(s.pair === 'Pair icons with text' && s.pairDisabled === true, `${host} ${mode} Q61: the Pair button is drawn and disabled (Q59; by the read-only panel since N-3 A, #1984) — read ${JSON.stringify(s)}`);
   }
@@ -8911,7 +8926,7 @@ for (const host of ['web', 'figma']) {
     new Promise((r) => setTimeout(() => r('still waiting at the 45s guard'), 45000)),
   ]);
   const page4679 = async (html) => { const p = await actx.newPage(); await p.setContent(html); p[BOUND_MS] = 3000; await watchStalls(p); return p; };
-  const why = (said) => said.split('\n').find((l) => l.startsWith(WHY)) ?? `(no "${WHY}" line) ${said.split('\n')[0]}`;
+  const why = (said) => said.split('\n').find((l) => l.startsWith(WHY)) ?? `(no "${WHY}" line) ${firstLineAndWhy(said)}`;
   try {
     const target = (p) => p.locator('#p3-target');
     const covered = await page4679('<button id="p3-target">target</button><div class="p3-cover-4679" style="position:fixed;inset:0;background:#0001"></div>');
@@ -16818,7 +16833,7 @@ const applyAsItStood = (page) => Promise.race([
     const n = document.querySelector('[data-p3="update-file"]');
     return JSON.stringify({ disabled: n?.disabled ?? null, ariaDisabled: n?.getAttribute('aria-disabled') ?? null, busy: n?.getAttribute('aria-busy') ?? null,
       label: n?.textContent?.trim() ?? null, drawn: !!n && n.getClientRects().length > 0, boxes, barFit: fits });
-  }).catch((e) => `unreadable (${String(e?.message ?? e).split('\n')[0].slice(0, 80)})`),
+  }).catch((e) => `unreadable (${firstLineAndWhy(e, 80)})`),
   new Promise((r) => setTimeout(() => r('the page drew no frame within 5s'), 5000)),
 ]);
 /** The text types, in order, and the three words (Q6's, unchanged by #2192). Literal. */
@@ -17744,7 +17759,7 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
     await settle(page);
     const g = await page.locator('[data-p3="resize-grip"]').boundingBox();
     if (g) await page.screenshot({ path: join(SHOTS, `v2-4859-plugin-${theme}-1280-grip-zoom.png`), clip: { x: 1280 - 48, y: 900 - 48, width: 48, height: 48 } });
-  } catch (e) { console.log(`  (#4859 dot-zoom shots not taken: ${e.message.split("\n")[0]})`); } finally { await ctx.close(); }
+  } catch (e) { console.log(`  (#4859 dot-zoom shots not taken: ${firstLineAndWhy(e)})`); } finally { await ctx.close(); }
 }
 {
   const where = '#4859 grip web light 1280';
@@ -19419,7 +19434,7 @@ for (const host of ['web', 'figma']) {
       const missed = want.filter((c) => !ran.has(c));
       ok(missed.length === 0, `${where}: every case ran (${ran.size} of ${want.length}${missed.length ? `; missed ${missed.join(', ')}` : ''})`);
     } catch (e) {
-      ok(false, `${where}: the case stopped at a step that threw (${step}) — ${String(e?.message ?? e).split('\n')[0]}`);
+      ok(false, `${where}: the case stopped at a step that threw (${step}) — ${stopped(e)}`);
     } finally {
       await cdp?.detach().catch(() => {});
       await ctx.close();
@@ -24133,7 +24148,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     }
     ok(errors.length === 0, `${where}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   } catch (e) {
-    ok(false, `${where}: ${step}: ${String(e?.message ?? e).split('\n')[0]}`);
+    ok(false, `${where}: the case stopped at a step that threw (${step}) — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 3149
