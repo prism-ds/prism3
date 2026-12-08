@@ -21,6 +21,7 @@
 import { currentMode, rp, setCurrentMode, subscribe, theme } from '../state/store';
 import { FLOOR_POINTER, breadthLine, healthLine, isDerived, modeLine, resolvedModes, verdictLine, verdictOf, type Verdict } from '../state/verdict';
 import { INSPECT, type InspectId } from './pages';
+import { floorSteps } from '../state/contrast-pairs';
 import { glyph, h, hook, menuButton, tile } from './dom';
 import { ENGINE_VERSION } from '@prism3/engine';
 import { buildChip, buildTitle } from '../build-identity';
@@ -320,9 +321,7 @@ const health = (toFloor?: () => void): HTMLElement => {
   }
   body.append(row, list);
   const all = resolvedModes(theme);
-  const floors = v.per.filter((m) => m.mode === 'light' || m.mode === 'dark')
-    .map((m) => [MODE_NAME[m.mode] ?? customModeLabel(m.mode), all.find((x) => x.mode === m.mode)?.roles['foreground.brand']?.against ?? ''] as const)
-    .filter(([, f]) => f);
+  const floors = floorSteps(all, v.per.map((m) => m.mode)).map(([m, f]) => [MODE_NAME[m] ?? customModeLabel(m), f] as const);
   if (floors.length && toFloor) {
     const p = hook(h('div', 'p3-health-floor'), 'health-floor');
     const go = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'health-floor-link');
