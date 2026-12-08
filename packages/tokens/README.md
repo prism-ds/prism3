@@ -89,6 +89,12 @@ references (`var(--pds3-…)`), so a primitive changed in one place moves every 
 
 `sd.ship.mjs` builds it with the same stock Style Dictionary and the same no-custom-code rule as the
 gate below. It's a separate file so the gate's configuration never bends to suit the deliverable.
+
+The same build makes the token CSS for any brand the engine emits (#5117):
+`node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]` reads that brand's files from `<dir>` and writes
+`<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. `cli.ts --css` and the MCP's
+`export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
+`harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every
 guaranteed name, in every mode block. It also checks each name's value against the engine's value for
 that mode, read from `packages/engine/out/prism3.tokens.json`, which the build never reads (#3563).

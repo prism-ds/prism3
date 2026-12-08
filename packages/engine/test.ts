@@ -34743,7 +34743,22 @@ arm: {
     `export_theme: include:[tokens] writes only the DTCG tree and its projections (${[...g.files.keys()].join(', ')})`);
   ok(mcpCallTool('export_theme', { brand: xbrand, outDir: './t3', include: ['nope'] }, undefined, mkFake().io).isError === true,
     'export_theme: an unknown include section errors rather than silently writing nothing');
-  ok(EXPORT_SECTIONS.length === 6, 'export_theme: six artifact families (tokens, aiMetadata, figma, componentSpecs, and the shadcn/ui and Tailwind themes)');
+  ok(EXPORT_SECTIONS.length === 7, 'export_theme: seven artifact families (tokens, aiMetadata, figma, componentSpecs, the shadcn/ui and Tailwind themes, and the token CSS)');
+  // #5117: the token CSS is built through the host's port, never in `callTool`. A host that grants file writes but not
+  // the CSS build refuses `css` by name and writes nothing; one that grants it gets its CSS at css/<id>.css, alone.
+  // BY-NAME MUTATION: drop the `!io.buildCss` refusal in mcp.ts → the first arm fails (a throw, not an isError result).
+  {
+    const bare = mkFake();
+    const r = mcpCallTool('export_theme', { brand: xbrand, outDir: './css0', include: ['css', 'tokens'] }, undefined, bare.io);
+    ok(r.isError === true && /did not grant the CSS build/.test(JSON.stringify(r)) && bare.files.size === 0,
+      `#5117 export_theme: include:[css] on a host without the CSS build is refused by name, and nothing is written (${bare.files.size} files)`);
+    const granted = mkFake();
+    const seen: string[] = [];
+    const io = { ...granted.io, buildCss: (_t: unknown, id: string) => { seen.push(id); return `/* css for ${id} */`; } };
+    const g2 = mcpCallTool('export_theme', { brand: xbrand, outDir: './css1', include: ['css'] }, undefined, io);
+    ok(!g2.isError && [...granted.files.keys()].join() === `./css1/css/${xbrand.id}.css` && granted.files.get(`./css1/css/${xbrand.id}.css`) === `/* css for ${xbrand.id} */` && seen.join() === xbrand.id,
+      `#5117 export_theme: include:[css] writes the port's CSS at css/<id>.css and nothing else (${[...granted.files.keys()].join(', ')})`);
+  }
   // #3425 — the component-defs export is opt-in: the default call above wrote none of it, and asking for it writes the
   // pair, parseable, for the brand passed, with the brand's settings resolved.
   ok(![...f.files.keys()].some((k) => k.includes('component-defs')), 'export_theme: the default call writes no component-defs export (opt-in)');
