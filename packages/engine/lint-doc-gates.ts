@@ -22,7 +22,7 @@
  * doc edit, actually fail this gate.
  *
  * SCOPE — "`run:` steps that invoke `npm run` / `npx tsx`", per the issue that filed this:
- *   - `uses:`-based steps (`actions/checkout@v4`, `actions/setup-node@v4`) have no local equivalent
+ *   - `uses:`-based steps (`actions/checkout`, `actions/setup-node`) have no local equivalent
  *     and are excluded automatically — they have no `run:` at all.
  *   - `npm ci` ("Install workspace deps") is excluded automatically — it matches neither pattern.
  *   - The "Plugin main.js has 0 node: builtins" step is excluded automatically too — its `run:` is a
@@ -700,6 +700,34 @@ export const triggerGaps = (tree: YamlValue): string[] => {
   return problems;
 };
 
+/** #4126 — THE TOKEN SCOPE. ci.yml's top-level `permissions:` is exactly `contents: read`, so no job's `GITHUB_TOKEN`
+ *  falls back to the repository's default scope, a setting no review sees. A job may widen only by a grant typed in
+ *  `JOB_PERMISSIONS` below, so a write scope is a deliberate edit to this gate too, never a line slipped into the
+ *  workflow. None is registered: no job writes through the token (ci.yml's header for the key says why). Empty when
+ *  sound. */
+export const WORKFLOW_PERMISSIONS: Readonly<Record<string, string>> = { contents: 'read' };
+export const JOB_PERMISSIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+const samePermissions = (got: YamlValue, want: Readonly<Record<string, string>>): boolean =>
+  !!got && typeof got === 'object' && !Array.isArray(got) &&
+  JSON.stringify(Object.entries(got as Record<string, YamlValue>).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).sort()) ===
+  JSON.stringify(Object.entries(want).sort());
+export const permissionGaps = (tree: YamlValue): string[] => {
+  const problems: string[] = [];
+  const want = Object.entries(WORKFLOW_PERMISSIONS).map(([k, v]) => `${k}: ${v}`).join(', ');
+  const top = (tree as { permissions?: YamlValue }).permissions;
+  if (top === undefined) problems.push(`ci.yml sets no top-level \`permissions:\`, so every job's GITHUB_TOKEN gets the repository's default scope, which can be read-write (#4126)`);
+  else if (!samePermissions(top, WORKFLOW_PERMISSIONS)) problems.push(`ci.yml's top-level \`permissions:\` is ${JSON.stringify(top)}, not exactly \`${want}\` (#4126)`);
+  const jobs = (tree as { jobs?: Record<string, { permissions?: YamlValue }> }).jobs ?? {};
+  for (const [k, j] of Object.entries(jobs)) {
+    if (!j || j.permissions === undefined) continue;
+    const grant = JOB_PERMISSIONS[k];
+    if (!grant) problems.push(`job \`${k}\` sets \`permissions:\` ${JSON.stringify(j.permissions)}, and no grant for it is registered in \`JOB_PERMISSIONS\` (#4126)`);
+    else if (!samePermissions(j.permissions, grant)) problems.push(`job \`${k}\`'s \`permissions:\` is ${JSON.stringify(j.permissions)}, not the grant registered in \`JOB_PERMISSIONS\` (#4126)`);
+  }
+  for (const k of Object.keys(JOB_PERMISSIONS)) if (!(k in jobs)) problems.push(`\`JOB_PERMISSIONS\` registers a grant for \`${k}\`, which is not a job in ci.yml (#4126)`);
+  return problems;
+};
+
 /** ARM 9 (#3044): the steps that must carry a `timeout-minutes`, by job and `- name:`, typed here. The chrome suite's
  *  step: its healthy shard runs peak at 651 s (120 runs on main and PRs, measured 2026-11-02), and `ci.yml` gives it 30
  *  minutes, 2.8x that, the margin `verify.ts` point 5 gives its own limits. */
@@ -1065,7 +1093,7 @@ const SAMPLE_YAML = `
 jobs:
   gates:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install workspace deps
         run: npm ci
@@ -1455,7 +1483,7 @@ if (!/unclosed double-quoted/.test(refusal(SAMPLE_YAML.replace('"Sample gate: ha
   a:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ${NODE_VERSION_FILE}
       - run: npx tsx verify.ts
@@ -1503,6 +1531,27 @@ jobs:
   if (!gaps(ON.replace('        run: true\n', '        env:\n          MERGE_GROUP_BASE_SHA: x\n        run: true\n')).some((p) => p.includes('step "s" sets'))) selfFails.push('the trigger check misses a step that sets `MERGE_GROUP_BASE_SHA` again');
 }
 
+// 6e2. THE TOKEN SCOPE (#4126), through the shipped `permissionGaps` over hand-made workflows.
+{
+  const W = `on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+`;
+  const gaps = (yaml: string): string[] => permissionGaps(parseYamlSubset(yaml));
+  if (gaps(W).length) selfFails.push(`the permissions check flags a sound workflow: ${gaps(W).join('; ')}`);
+  if (!gaps(W.replace('permissions:\n  contents: read\n', '')).some((p) => p.includes('no top-level `permissions:`'))) selfFails.push('the permissions check misses a workflow with no top-level `permissions:`');
+  if (!gaps(W.replace('contents: read', 'contents: write')).some((p) => p.includes('top-level `permissions:` is'))) selfFails.push('the permissions check misses `contents: write` at the top');
+  if (!gaps(W.replace('  contents: read\n', '  contents: read\n  pull-requests: write\n')).some((p) => p.includes('top-level `permissions:` is'))) selfFails.push('the permissions check misses an extra scope at the top');
+  if (!gaps(W.replace('permissions:\n  contents: read\n', 'permissions: write-all\n')).some((p) => p.includes('top-level `permissions:` is'))) selfFails.push('the permissions check misses `permissions: write-all`');
+  if (!gaps(W.replace('    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    permissions:\n      statuses: write\n')).some((p) => p.includes('job `a` sets'))) selfFails.push('the permissions check misses a job that widens with no registered grant');
+}
+
 // 6f. THE FOLD BOT (#3698 R1), through the shipped `foldWorkflowGaps` over mutations of the real file.
 {
   const real = readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8');
@@ -1545,7 +1594,7 @@ jobs:
   engine:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Sample gate
         run: npx tsx sample.ts
 `;
@@ -1723,6 +1772,16 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
   console.log('    triggers: pull_request, push to main and merge_group checked; MERGE_GROUP_BASE_SHA set once, no `if:` reads the event (#4106)');
   if (problems.length) {
     console.error('\n❌ ci.yml does not start on every event the merge rule needs (#3698 R3):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    process.exit(1);
+  }
+}
+// THE TOKEN SCOPE (#4126), on the real file: top-level `permissions: contents: read`, no job widened unregistered.
+{
+  const problems = permissionGaps(ciTree);
+  console.log('    token scope: top-level permissions is `contents: read`; no job widens it without a registered grant (#4126)');
+  if (problems.length) {
+    console.error('\n❌ ci.yml\'s GITHUB_TOKEN scope is not the least it needs (#4126):\n');
     for (const p of problems) console.error(`    ${p}`);
     process.exit(1);
   }
