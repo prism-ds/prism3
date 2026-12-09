@@ -14,7 +14,14 @@
  *     Help (the old bar's Docs, renamed so it does not collide with Documentation) and Appearance (the old bar's Theme
  *     menu, renamed so it does not collide with the Theme area). The three draw their icon alone, no label: the owner's
  *     #3083 decision of 2026-10-28; each keeps its name and its tooltip.
+ *   · at the foot's end, the More tile (#5095 S2, the owner's O1 A, 2026-12-08): drawn only when the rail is folded, below.
  * Update file is not a rail item: it is the top bar's one global action (Q668 A).
+ *
+ * FITTING A SHORT WINDOW, measured, not a breakpoint (`fit`): with the logo shown and the foot unfolded, does the column
+ * overflow? If it does, the foot folds first: Help, Report a problem and Appearance hide and one "More" tile, whose menu
+ * holds the same three, takes their place (O1 A; "More" approved by the owner, 2026-12-08). Only if the folded column still
+ * overflows does the logo hide too (Q2995.2 A). So the logo shows at 420 with Tokens on the rail, and every area keeps its
+ * labeled tile at every height. At heights where the rail fits unfolded, nothing changes.
  *
  * HOW IT TALKS TO THE REST: a tile click calls `go(area)`, which the frame turns into a page change; the frame calls
  * `paint(area)` after every render. Nothing here names a legacy repaint tier (`test-shell-imports.ts`).
@@ -38,7 +45,12 @@ export type Rail = {
 
 /** Mount the rail. `areas` is the host's areas, in order (`railAreas`); `foot` is the frame's own nodes for the rail's
  *  foot, in order (the plugin's Minimize slot, Help, Appearance). */
-export const mountRail = (opts: { readonly logo: HTMLElement; readonly areas: readonly RailArea[]; readonly go: (area: AreaId) => void; readonly foot: readonly HTMLElement[] }): Rail => {
+export const mountRail = (opts: {
+  readonly logo: HTMLElement; readonly areas: readonly RailArea[]; readonly go: (area: AreaId) => void; readonly foot: readonly HTMLElement[];
+  /** #5095 S2 (O1 A): the foot's nodes that fold into `more` when the rail is short of room, and the More tile itself.
+   *  `onFold` runs when the fold changes, so the frame can close a menu whose tile just hid. */
+  readonly fold?: { readonly folds: readonly HTMLElement[]; readonly more: HTMLElement; readonly onFold: (folded: boolean) => void };
+}): Rail => {
   const RAIL_AREAS = opts.areas;
   const node = hook(h('nav', 'p3-rail'), 'rail');
   node.setAttribute('aria-label', 'Areas');
@@ -71,12 +83,31 @@ export const mountRail = (opts: { readonly logo: HTMLElement; readonly areas: re
   });
   const foot = hook(h('div', 'p3-rail-foot'), 'rail-foot');
   foot.append(h('span', 'p3-rail-div'), ...opts.foot);
+  if (opts.fold) {
+    for (const n of opts.fold.folds) n.classList.add('p3-rail-folds');
+    opts.fold.more.classList.add('p3-rail-more');
+    foot.append(opts.fold.more);
+  }
   node.append(mark, h('span', 'p3-rail-div'), areas, foot);
   // The owner's Q2995.2 A: below the height the rail needs (420px is the plugin's least), the logo hides, so every tile
-  // keeps its label inside the window. Measured, not a breakpoint: with the logo shown, does the column overflow?
+  // keeps its label inside the window. #5095 S2 (O1 A): the foot folds into More first, and the logo hides only if the
+  // folded rail still runs short. Measured, not a breakpoint: in each state, does the column overflow?
+  const over = (): boolean => node.scrollHeight > node.clientHeight + 0.5;
+  let folded = false;
   const fit = (): void => {
+    const was = folded;
     delete node.dataset.tight;
-    if (node.scrollHeight > node.clientHeight + 0.5) node.dataset.tight = 'true';
+    delete node.dataset.folded;
+    folded = false;
+    if (over() && opts.fold) { node.dataset.folded = 'true'; folded = true; }
+    if (over()) node.dataset.tight = 'true';
+    if (!opts.fold || folded === was) return;
+    // A tile that just hid cannot hold focus: it moves to the tile that now stands for it.
+    const active = document.activeElement;
+    const from = folded ? opts.fold.folds : [opts.fold.more];
+    const to = folded ? opts.fold.more : opts.fold.folds[opts.fold.folds.length - 1];
+    opts.fold.onFold(folded);
+    if (active && to && from.some((n) => n.contains(active))) (to.matches('.p3-tile') ? to : to.querySelector<HTMLElement>('.p3-tile'))?.focus();
   };
   new ResizeObserver(fit).observe(node);
   const paint = (area: AreaId | null): void => {

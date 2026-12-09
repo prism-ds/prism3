@@ -128,7 +128,8 @@ Two smaller traps worth inheriting rather than rediscovering:
 The dashboard is a **static site** — the engine runs client-side, there is no backend, and
 `main.ts` makes no network calls at runtime. It deploys to Vercel from this monorepo.
 
-**Which build is live is answerable from the page itself.** The rail's foot carries
+**Which build is live is answerable from the page itself.** The Appearance menu at the rail's foot (More's
+menu, when a short window folds the foot) ends with
 `engine <version> · <commit>` — the short `VERCEL_GIT_COMMIT_SHA` the bundle was built from, or
 `local` when it was not built by the deploy (#474). Check it before assuming a merged change is
 missing: `/dist/main.js` is served from a fixed URL, so a stale bundle and a fresh one look identical,

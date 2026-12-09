@@ -64,10 +64,9 @@ is short; this skill doesn't cover it yet.
 3. **Add the token CSS for the same brand.** The shadcn/ui variables cover only shadcn's own names.
    A component spec binds `space.*`, `size.*`, `radius.*` and the other Prism3 roles, so the page
    needs those as CSS custom properties too. For the house brand, install `@prism3/tokens`
-   (`packages/tokens/README.md`). For any other brand, build them from the brand's base and
-   overlay files with a stock Style Dictionary, as `prism3-build-ui` rule 3 says, and emit each
-   mode as a `[data-theme="<mode>"]` block, as `packages/tokens` does, so the mode switch below
-   reaches it.
+   (`packages/tokens/README.md`). For any other brand, write `css/<id>.css` with the CLI's `--css`
+   or the MCP's `export_theme` with `css` in `include`, as `prism3-build-ui` rule 3 says. Each mode
+   is a `[data-theme="<mode>"]` block, so the mode switch below reaches it.
 4. **Use one mode switch for both themes.** shadcn/ui reads dark mode from a `dark` class on the
    root element; Prism3's token CSS reads it from `data-theme`. Set both from the same switch, in
    the same place, so the two can never disagree:
@@ -150,7 +149,8 @@ companion pass in `prism3-build-ui` ("The self-check"), at fixed sizes and with 
   control shows its focus ring, Escape closes each dialog, and focus returns to the control that
   opened it.
 - **Reduced motion.** Turn on `prefers-reduced-motion` and repeat the moving parts: each movement
-  becomes a fade, as `prism3-motion` says under "Before you finish".
+  becomes a fade, and a loop that carries meaning, such as a spinner, still runs, slower, as
+  `prism3-motion` says under "Before you finish".
 - **Hover.** Hover each interactive element and check that its hover state is the spec's.
 
 Fix what is wrong, then render again. In Figma, check the light and dark modes on each frame, and
