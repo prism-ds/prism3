@@ -117,8 +117,9 @@ const NEW_PAGES: Record<NewPageKey, {
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },
   // #2700: not held in a derived mode. Its levers pane is the list of sets and the action bar, which edit no brand
-  // setting, so building stays available there as it always was; the Button options it shapes sit in the preview pane
-  // now, and hold themselves read-only in a derived mode, in this frame's words (`domains/button-options.ts`).
+  // setting, so building stays available there as it always was. The Button options in that pane (after the Buttons
+  // sets, #2815) do edit the brand, so they hold themselves read-only in a derived mode, in this frame's words
+  // (`domains/button-options.ts`).
   // #3129 Q3129.14 B (the owner, 2026-10-29): Components always previews Light, as Palettes does (PM1 B), by the same
   // pin; the mode Theme had comes back on leaving. Dark components are checked on Theme's pages.
   components: { levers: mountComponentsLevers, preview: mountComponentsPreview, pinsLight: { why: '' } },
