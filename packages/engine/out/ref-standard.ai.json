@@ -7167,7 +7167,7 @@
       "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use as a decorative divider (use `border.primary`). On an inverse band, use `inverse.border.focus`.",
       "mode_overrides": {
-        "light": "{rsds.core.palette.info.500}",
+        "light": "{rsds.core.palette.info.550}",
         "dark": "{rsds.core.palette.info.450}",
         "hc-light": "{rsds.core.palette.info.650}",
         "hc-dark": "{rsds.core.palette.info.350}"
@@ -7184,7 +7184,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 4.55,
+          "ratio": 5.53,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -12121,7 +12121,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.focus",
         "color.border.info",
         "color.foreground.info",
         "color.icon.info-subtle",
@@ -12139,6 +12138,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
         "color.border.info",
         "color.icon.info",
         "color.inverse.icon.info-subtle",

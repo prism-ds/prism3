@@ -3484,7 +3484,7 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.500}",
+          "$value": "{rsds.core.palette.info.550}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },

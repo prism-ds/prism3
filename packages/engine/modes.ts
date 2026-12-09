@@ -1595,10 +1595,13 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
   const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
     const resting = [
-      // The page's non-field status borders sit where rule 4 puts them (#5185: the lowest step clearing the page, `brand`
-      // on its 500 anchor), so the ring avoids the step they actually take; the inverse band's keep their 500 anchor.
-      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette)
-        .map((r) => chromatic(r2p[r], ground === baseRgb && r !== 'brand' ? lowestStep(r2p[r], ground, cfg.nonTextMin, dir) ?? 500 : 500, ground, cfg.nonTextMin).rgb),
+      // Every non-field status border in the mode, page and inverse, as each is derived below: the page's where rule 4 puts
+      // it (#5185: the lowest step clearing the page; `brand` on its 500 anchor), the inverse band's on its 500 anchor. Both
+      // grounds for either ring, because "a moved ring equals no resting border in its mode" (#4604) spans the band too.
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).flatMap((r) => [
+        chromatic(r2p[r], r !== 'brand' ? lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir) ?? 500 : 500, baseRgb, cfg.nonTextMin).rgb,
+        chromatic(r2p[r], 500, invRgb, cfg.nonTextMin).rgb,
+      ]),
       ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
     ];
     return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
