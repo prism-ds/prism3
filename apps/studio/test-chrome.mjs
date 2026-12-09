@@ -27512,6 +27512,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Badge held: Update file updates Tag and builds nothing; the run's foot holds Stop alone (${JSON.stringify([sent, r1.foot])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 4 in place', summary: 'done', lines: ['done'] });
     await settle(page);
+    // The sets step would run after the update: once the update's result is in, nothing is built and the run has ended.
+    // MUTATION (#5198 slice 1): a held queued set still built (`runQueue` = `queue`) → this arm, by name.
+    const after = await page.evaluate(() => ({ built: window.__q.filter((m) => m.type === 'build-components').map((m) => m.def), running: !!document.querySelector('[data-p3="update-stop"]') }));
+    ok(after.built.length === 0 && !after.running, `${where}: Badge held: once the update ends the run ends, Badge never built (${JSON.stringify(after)})`);
     if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
     await postMsg(page, { ...U_FILE, queued: ['badge'] });
     await postMsg(page, U_CHECK);
