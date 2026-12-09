@@ -196,8 +196,8 @@ suite whole, the way it ran before, for a machine where three browsers at once c
 
 **The plugin shim tests run in shards the same way (#3039).** CI's `plugin-test` job is a matrix, one
 job per shard, each running `npm run -w @prism3/plugin test` with `SUITE_SHARD=<n>`; the shards are
-`apps/plugin/suite-shards.json` (`test-update-apply.ts`, which is nearly all of the time, then every
-other suite). `verify.ts`'s `plugin-test` row runs them side by side, held to CI's matrix by the same
+`apps/plugin/suite-shards.json`, two shards balanced by each suite's own time (its `why` says how to
+re-time them). `verify.ts`'s `plugin-test` row runs them side by side, held to CI's matrix by the same
 check. Whole or sharded, `run-suites.ts` fails by name when a suite in `apps/plugin/suites.json` is in no
 shard or in two, so a new suite is placed in a shard in the same PR. A bare
 `npm run -w @prism3/plugin test` still runs every suite once.

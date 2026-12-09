@@ -827,8 +827,8 @@ export const GATES: Gate[] = [
     // the timeout was raised rather than split: a new suite needs a new CI step. The cost is that a machine with no
     // Chromium skips the suite's non-browser cases too; a SKIP is not a pass (point 4), so it still cannot read green.
     precondition: chromiumPrecondition,
-    // #3039: CI's `plugin-test` shards, side by side (`apps/plugin/suite-shards.json`: `test-update-apply.ts` alone,
-    // then every other suite), as `chrome`'s are. Every suite still runs, each in one shard; `--unsharded` runs the
+    // #3039: CI's `plugin-test` shards, side by side (`apps/plugin/suite-shards.json`: two, balanced by each
+    // suite's own time), as `chrome`'s are. Every suite still runs, each in one shard; `--unsharded` runs the
     // chain once, whole. The limit stays per shard, so it only grows more generous.
     shards: { env: 'SUITE_SHARD', ids: Object.keys(PLUGIN_SUITE_SHARDS) },
   },

@@ -1540,8 +1540,8 @@ jobs:
   # shard n runs the suites `apps/plugin/suite-shards.json` gives it (`run-suites.ts` under `SUITE_SHARD`), in
   # `suites.json`'s order. A suite in no shard or in two fails every shard by name (`run-suites.ts`, `shardDefects`,
   # whose expected list is `suites.json`, never the map); this matrix is held to the map's keys by `shardMapProblems`
-  # (`lint-doc-gates.ts`). `test-update-apply.ts` alone is nearly all of the time (1509 s of 1565 s on #5222's first
-  # run), so the split is that file, then the rest; the file itself is not split here (its CI slowness is #5221). `plugin-roundtrip` stays in `plugin`: `verify.ts` orders it after this
+  # (`lint-doc-gates.ts`). Two shards, balanced longest-first by each suite's own time; the map's `why` says how they were
+  # timed, and why the step log's line stamps cannot be used for it. `plugin-roundtrip` stays in `plugin`: `verify.ts` orders it after this
   # gate for its diagnosis only ("a failure there explains a failure here"), with no data between them, so in CI the two
   # run side by side and each reports. `fail-fast: false`, as for `chrome`.
   plugin-test:

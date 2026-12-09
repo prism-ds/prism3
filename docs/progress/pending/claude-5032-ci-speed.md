@@ -8,26 +8,26 @@ Five main push runs (2026-12-09) took 28-40 minutes of wall clock, and the `plug
 1656-2391 s against 1126-1520 s for the slowest chrome shard. Queue time was 2-4 s per hop in all five, so #4108's
 re-entries cost nothing in today's quiet regime. Inside `plugin`, the `Plugin shim tests` step took 1205-1782 s.
 
-**A trap for whoever re-measures this.** The step log's line times seemed to give 1177-1738 s of it to
-`test-write-components.ts`, and this PR's first draft sharded on that. It was wrong. The suites' output reaches the log
-in bursts: the `▶` lines of `test-stroke-in-layout.ts`, `test-update-components.ts` and `test-update-apply.ts` were
-stamped in the same millisecond, so the whole gap read as the first suite's. The first sharded CI run (48320263731) said
-what each suite takes on its own: `test-write-components.ts` 131 s, and `test-update-apply.ts` **1509 s** of the other
-shard's 1565 s. Time a suite by running it alone, never by subtracting log stamps.
-
-`test-update-apply.ts` takes 126 s locally (90 s of CPU), so it runs about 12 times slower on CI. The step doubled
-between 2026-11-20 (796 s) and 2026-11-28 (1547 s). That gap is not a CI-config question; it is #5221, under #5032.
+**A trap for whoever re-measures this, which this PR fell into twice.** The step log's line times seemed to give
+1177-1738 s of it to `test-write-components.ts`, and the first draft sharded on that. The suites' output reaches the log
+in bursts, so the `▶` lines of several suites are stamped in the same millisecond, and a gap reads as one suite's. The
+first sharded run (48320263731) gave `test-write-components.ts` 131 s alone and seemed to blame `test-update-apply.ts`
+for 1509 s of the other shard, read off the same stamps; the second draft sharded on that. The second run (48340506526)
+gave `test-update-apply.ts` 113 s alone, and the rest of the chain 1650 s. So the time is spread across the chain, not in
+one file, and CI is not unusually slow: run in sequence on one machine, the 84 suites took 1329 s (`test-style-guide.ts`
+393, `test-agent-bridge.ts` 162, `test-update-apply.ts` 126, `test-mcp-paste.ts` 115, `test-write-components.ts` 103).
+Time a suite by running it alone, never by subtracting log stamps. #5221, filed from the first misreading, is closed.
 
 ### What changed
 
 - **#3039: `plugin-test`, a matrix job beside `plugin`.** `run-suites.ts` reads `SUITE_SHARD` and an app's
-  `suite-shards.json`: shard 1 is `test-update-apply.ts`, shard 2 every other suite (about 3 minutes on CI). `shardDefects`
+  `suite-shards.json`: two shards, balanced longest-first by those sequential times (665 s and 664 s locally). `shardDefects`
   holds the map to `suites.json`, the chain `test` runs (never the map's own union), on every run whole or sharded, and
   fails by name on a suite in no shard, in two, or a shard naming a file that is not a suite. `verify.ts` runs the shards
   side by side, as it does chrome's, so `shardMapProblems` holds CI's matrix to the map. A bare
   `npm run -w @prism3/plugin test` still runs every suite once. The map is JSON, read synchronously: `test.ts`'s #4197
   arm runs a copy of `run-suites.ts` where it loads as CommonJS, and the first draft's `await import` of a `.mjs` map
-  failed it there. The slow file itself is not split; #5221 is the lever.
+  failed it there.
 - **#4115: `node_modules` cached** (`actions/cache/restore` and `save`), keyed on the Node version, the lockfile and every
   manifest, so a manifest edit misses and `npm ci` still checks it against the lockfile. Saved straight after `npm ci`,
   before anything can write into the tree. The skip lives in the step's shell, because `lint-doc-gates` arm 10 allows no
@@ -50,3 +50,5 @@ between 2026-11-20 (796 s) and 2026-11-28 (1547 s). That gap is not a CI-config 
   also out of scope.
 - `plugin-test` is added to `EXEMPT_JOBS`: the exemption's rule (every browser job skips on a docs-only PR) is unchanged,
   and `lint-doc-gates` requires a new browser job carrying the `if:` to be listed.
+- **The next critical path, `chrome (3)`** (1336-1627 s against 668-918 s for the other two shards): a rebalance of
+  `apps/studio/chrome-shards.mjs`, filed as #5232 under #5032 rather than folded into this PR.
