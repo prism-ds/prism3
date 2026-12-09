@@ -804,6 +804,10 @@ export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
     'with.path': INSTALL_PATHS, 'with.key': '${{ steps.node-modules.outputs.cache-primary-key }}',
   },
 ];
+/** What the one install definition's key leaves out of what `npm ci` reads. Empty when it hashes every input. */
+export const installDefinitionGaps = (def: readonly Readonly<Record<string, string>>[] = INSTALL_STEPS): string[] =>
+  INSTALL_KEY_INPUTS.filter((input) => !(def[0]?.['with.key'] ?? '').includes(`'${input}'`))
+    .map((input) => `the one install definition's key (INSTALL_STEPS) does not hash \`${input}\`, which \`npm ci\` reads, so a change to it restores a stale \`node_modules\``);
 /** What differs from the one install definition, by job, step and field, and the jobs it checked, so a scope that read
  *  nothing is visible. Empty `problems` when every installing job matches. */
 export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<string, string>>[] = INSTALL_STEPS): { problems: string[]; jobs: string[] } => {
@@ -815,10 +819,6 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
     const v = b === undefined ? st[a] : (st[a] as Record<string, YamlValue> | undefined)?.[b];
     return v === undefined ? undefined : String(v).trim();
   };
-  const restoreKey = def[0]['with.key'] ?? '';
-  for (const input of INSTALL_KEY_INPUTS) {
-    if (!restoreKey.includes(`'${input}'`)) problems.push(`the one install definition's key does not hash \`${input}\`, which \`npm ci\` reads, so a change to it restores a stale \`node_modules\``);
-  }
   const withOf = (st: Record<string, YamlValue>) => (st.with ?? {}) as Record<string, YamlValue>;
   for (const [k, j] of Object.entries(jobs)) {
     const steps = j?.steps ?? [];
@@ -1725,7 +1725,8 @@ jobs:
   const extraKey = T.replace("        uses: actions/cache/restore@v6\n", "        uses: actions/cache/restore@v6\n        continue-on-error: true\n");
   if (!gaps(extraKey).problems.some((p) => p.includes('`continue-on-error`'))) selfFails.push('arm 11 misses a key the definition does not carry');
   const loseDef = INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': d['with.key'].replace(", 'package-lock.json'", '') } : d));
-  if (!gaps(T, loseDef).problems.some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
+  if (!installDefinitionGaps(loseDef).some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
+  if (installDefinitionGaps(INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': "x-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}" } : d))).length) selfFails.push('arm 11 flags a definition whose key hashes every input');
 }
 // 7. ARM 6 — a retired gate's token is found in a place, and a place without it is clean.
 {
@@ -1945,7 +1946,8 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
 }
 // ARM 11 (#4115), on the real file: every job that installs does it through the one definition.
 {
-  const { problems, jobs } = installGaps(ciTree);
+  const { problems: jobProblems, jobs } = installGaps(ciTree);
+  const problems = [...installDefinitionGaps(), ...jobProblems];
   console.log(`    install: ${jobs.length} job(s) checked against the one install definition (${jobs.join(', ') || 'none'})`);
   if (!jobs.length) problems.push('no job in ci.yml installs through `npm ci` or caches `node_modules`, so arm 11 read nothing; the scope is lost, not clean');
   if (problems.length) {
