@@ -1103,19 +1103,21 @@ const { 'brand-b': _bbOverrides, ...overrides1 } = (input1.overrides ?? {}) as R
 const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), ...(input1.overrides ? { overrides: overrides1 as typeof input1.overrides } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 const contract = resolveAllModes(brandTheme(input));
 
-/** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,940px by the shim's own metric, with no
+/** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,891px by the shim's own metric, with no
  *  gap between them since #2336 (the row lines are drawn; they were 2px gaps). 2,828 before the Token column printed
- *  the full path (#2372): `pds3/color/text/` is 16 characters, 16 × 7 = 112px more. */
-const TEXT_OWNER_W = 2940;
+ *  the full path (#2372): `pds3/color/text/` is 16 characters, 16 × 7 = 112px more. 2,940 before #5185 slice B made the
+ *  subtle inks opt-in: the description column lost 35px (its longest line 90 → 85 characters, × 7) and the Token column
+ *  14px (its longest name `pds3/color/text/warning-subtle`, 30 characters, → `pds3/color/text/link/default`, 28). */
+const TEXT_OWNER_W = 2891;
 /** The first three semantic tables' x in a row (decision 16): Background at the row's start, then each 160px after the
  *  one before it, whose widths the shim measures as 2,489 (Background) and 3,301 (Foreground): fourteen tracks each,
  *  with no gap between them since #2336 (2,361 and 3,173 with the thirteen 2px gaps, short names). The full path in the
  *  Token column (#2372) adds `pds3/color/background/` and `pds3/color/foreground/`, 22 characters each: 22 × 7 = 154px
  *  on 2,335 and 3,147. */
 const XS_THREE = ['Background 0', `Foreground ${2489 + 160}`, `Text ${2489 + 160 + 3301 + 160}`];
-/** A 120-character description widens the Text table's description column from 662 (its longest, 90 characters:
- *  630 + 16 + 16) to 872 (840 + 16 + 16): 210px. */
-const WIDEN_TEXT = 210;
+/** A 120-character description widens the Text table's description column from 627 (its longest, tertiary's 85
+ *  characters since #5185 slice B: 595 + 16 + 16) to 872 (840 + 16 + 16): 245px. */
+const WIDEN_TEXT = 245;
 /** A 150-character description widens Primary — refds's description column from 550 (its longest, 74 characters:
  *  518 + 16 + 16) to 1,082 (1,050 + 16 + 16): 532px. */
 const WIDEN_PRIMARY = 532;
@@ -1407,12 +1409,13 @@ const main = async (): Promise<void> => {
     ok(off.length === 0, `2: no text in the owner's cells is wider than its column (${off.slice(0, 3).join('; ')})`);
     ok(!!g && trackW(g, 1) === 99, `2: the owner's swatch column is the wider of the 80px specimen and its "light" header, 35 + 24 + 40 = 99 (got ${g ? trackW(g, 1) : '?'})`);
     // THE OWNER'S GRID MODEL (owner decision, 2026-09-29): the description never wraps. Its text hugs its words on one
-    // line, and its column is the longest line — success-subtle's 90 characters, 630px — plus the owner's 24 + 40.
+    // line, and its column is the longest line — tertiary's 85 characters, 595px, since #5185 slice B made the subtle
+    // inks (success-subtle's 90 characters before) opt-in — plus the owner's 24 + 40.
     const descCol = g ? g.gridColumnCount - 1 : -1;
-    const ownCell = g ? cellAt(g, rowOf(g, 'success-subtle'), descCol) : undefined;
+    const ownCell = g ? cellAt(g, rowOf(g, 'tertiary'), descCol) : undefined;
     const ownDesc = ownCell?.findOne((k) => k.type === 'TEXT');
-    ok(!!g && trackW(g, descCol) === 694 && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === 694,
-      `2: the owner's description column is its longest line, 630 + 24 + 40 = 694, the text on one line (got ${g ? trackW(g, descCol) : '?'}, ${ownDesc?.textAutoResize}, ${ownDesc ? linesOf(ownDesc) : '?'} lines)`);
+    ok(!!g && trackW(g, descCol) === 659 && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === 659,
+      `2: the owner's description column is its longest line, 595 + 24 + 40 = 659, the text on one line (got ${g ? trackW(g, descCol) : '?'}, ${ownDesc?.textAutoResize}, ${ownDesc ? linesOf(ownDesc) : '?'} lines)`);
     // THE HEADER SPANS ITS TABLE (owner decision, 2026-09-29): the table is as wide as its grid, and so is its header,
     // not the header component's 2,517px. 2,854 is the owner-cell Text table's fourteen tracks and thirteen 2px gaps.
     const hdr = text?.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'header');
@@ -1432,7 +1435,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 269 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, '3: every color variable is a row (269 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables)');
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 249 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, '3: every color variable is a row (249 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice B the 20 subtle inks)');
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1491,7 +1494,7 @@ const main = async (): Promise<void> => {
     ok(header?.mainComponent?.name === 'Size=Medium' && header.findOne((k) => k.name === 'Title')?.characters === 'Text', '5: the table opens with a Size=Medium header titled "Text"');
     ok(header?.componentProperties?.['Description#1:0']?.value === true, '5: the header shows its description');
     const g = gridOf(text);
-    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 14 && g.gridRowCount === 24, '5: a 14 × 24 grid (23 text roles + the header row)');
+    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 14 && g.gridRowCount === 19, '5: a 14 × 19 grid (18 text roles + the header row; 23 before #5185 slice B made the five subtle inks opt-in)');
     // THE OWNER'S GRID MODEL (owner decision, 2026-09-29), in every table: HUG tracks both ways, every cell FILLs its
     // track on both axes, every text hugs its words on one line and nothing truncates.
     const grids = [...tablesOn(f.sem), ...tablesOn(f.prim)].map(gridOf);
@@ -1596,14 +1599,14 @@ const main = async (): Promise<void> => {
     ok(trackW(gridOf(neutralT), 1) === 81 && dflt?.characters === 'Default' && linesOf(dflt) === 1, `5: the "Default" header sits on one line in its 81px column (got ${trackW(gridOf(neutralT), 1)}, ${dflt ? linesOf(dflt) : '?'} lines)`);
     const headers = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => gridOf(w).children.filter((k) => k.gridRow === 0).flatMap((k) => k.findAll((x) => x.type === 'TEXT')));
     ok(headers.length > 0 && headers.every((x) => linesOf(x) === 1), `5: every header in every table sits on one line (${headers.filter((x) => linesOf(x) !== 1).map((x) => x.characters).slice(0, 3).join(', ')})`);
-    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line, success-subtle's 90
-    // characters at 7px, plus the built cell's 16 + 16.
-    const long = cellAt(g, rowOf(g, 'success-subtle'), 13);
+    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line, tertiary's 85
+    // characters at 7px (success-subtle's 90 before #5185 slice B), plus the built cell's 16 + 16.
+    const long = cellAt(g, rowOf(g, 'tertiary'), 13);
     const longText = long?.findOne((k) => k.type === 'TEXT');
-    ok(trackW(g, 13) === 662 && long?.width === 662 && longText?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(longText) === 1,
-      `5: the description column is its longest line, 630 + 16 + 16 = 662, on one line (got ${trackW(g, 13)}, ${long?.width}, ${longText?.textAutoResize})`);
+    ok(trackW(g, 13) === 627 && long?.width === 627 && longText?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(longText) === 1,
+      `5: the description column is its longest line, 595 + 16 + 16 = 627, on one line (got ${trackW(g, 13)}, ${long?.width}, ${longText?.textAutoResize})`);
     const descs = g.children.filter((k) => k.gridCol === 13 && k.gridRow! > 0);
-    ok(descs.length === 23 && descs.every((k) => k.width === 662), '5: every description cell FILLs to the column, 662, the short ones included');
+    ok(descs.length === 18 && descs.every((k) => k.width === 627), '5: every description cell FILLs to the column, 627, the short ones included');
     const off = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => clipped(gridOf(w)).map((x) => `${w.name} ${x}`));
     ok(off.length === 0, `5: no cell in any table is wider than its column (${off.slice(0, 3).join('; ')})`);
     ok(JSON.stringify(neutral.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn).slice(0, 4)) === JSON.stringify(['pds3/core/palette/neutral/025', 'pds3/core/palette/neutral/050', 'pds3/core/palette/neutral/100', 'pds3/core/palette/neutral/150']),
@@ -1742,7 +1745,7 @@ const main = async (): Promise<void> => {
   console.log('8. keys, headers, the rerun report and fonts');
   {
     ok(byTitle('primitive', 'Legacy')!.key === 'color|VariableCollectionId:legacy|legacy/ramp' && byTitle('semantic', 'Text')!.key === 'color|VariableCollectionId:color|pds3/color/text', '8: a table is keyed by collection ID and the group\'s full path');
-    ok(byTitle('semantic', 'Text')!.description === '23 text roles in color, per mode, each measured against the ground it is contracted for', '8: Text header: every role measured');
+    ok(byTitle('semantic', 'Text')!.description === '18 text roles in color, per mode, each measured against the ground it is contracted for', '8: Text header: every role measured');
     ok(byTitle('semantic', 'Scrim')!.description === '1 scrim role in color, per mode', '8: Scrim header: no role is measured, so it does not say so');
     ok(byTitle('primitive', 'Legacy')!.description === '4 primitive colors in legacy', '8: Legacy header: nothing references it, so it does not say so');
     ok(byTitle('primitive', 'Primary')!.description === '20 primitive colors in core, each referenced by a semantic role', '8: Primary header counts its referenced steps');
@@ -1849,8 +1852,9 @@ const main = async (): Promise<void> => {
     const plainBound = tablesOn(sem).flatMap((w) => gridOf(w).children.filter((k) => k.mainComponent?.name === 'type=Default' && boundId(k.fills) !== undefined));
     // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file.
     ok(plainBound.length === 372, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 372)`);
-    ok(u.unbound === 244 && !us.ok && us.headline === '⚠ 244 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
-    ok(us.summary.includes('244 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
+    // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
+    ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
+    ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
 
     // Named values first in the file's order, then the numeric steps ascending.
     const named = { collections: cols, variables: [...vars, ...['white', 'black'].map((n, i) => ({ id: `VariableID:legacy:n${i}`, name: `legacy/ramp/${n}`, variableCollectionId: 'VariableCollectionId:legacy', resolvedType: 'COLOR', description: '', valuesByMode: { 'legacy:0': { r: 1, g: 1, b: 1, a: 1 } } }))] };
@@ -3087,7 +3091,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 19 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 30 tables in draw order, all color, 19 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:269', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:249', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone); 249 since #5185 slice B (the 20 subtle inks are opt-in)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
