@@ -732,7 +732,8 @@ const LIVE_SELECTED = (() => {
 /** #4803: the held selected segment's values, typed by hand from the review's measurement and the second fix's choice
  *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
 const HELD_HEX = {
-  light: { held: '#cececf', edge: '#dbdbdc', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
+  // The light edge is `border.primary`, held on neutral 050 (#e9e9e9) for the owner since #5185 slice E (#dbdbdc before).
+  light: { held: '#cececf', edge: '#e9e9e9', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
   dark: { held: '#2c2c2e', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
 };
 /** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
