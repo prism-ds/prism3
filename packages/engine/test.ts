@@ -425,6 +425,15 @@ const BRAND_NO_WASH = new Set(['prism3']);
 const BRAND_OPAQUE_FILL: Record<string, string[]> = {
   'ref-legacy': ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
+/** The twenty subtle inks (#5185 slice B, owner 2026-12-08), root stripped: `(inverse/)text|icon/<status>-subtle`. They are
+ *  emitted only for a brand that sets `subtleInks: true`. Spelled here, never read off the engine's own pattern. */
+const SUBTLE_INK_TAILS = ['', 'inverse/'].flatMap((g) => ['text', 'icon'].flatMap((f) =>
+  ['brand', 'success', 'warning', 'danger', 'info'].map((st) => `color/${g}${f}/${st}-subtle`)));
+/** The brands that opt in to subtle inks, by name: the reference brand, whose frozen Figma export carries them. Spelled
+ *  from the decision, never read off the input, so the family appearing on any other brand fails. */
+const BRAND_SUBTLE_INKS: Record<string, string[]> = { 'ref-legacy': SUBTLE_INK_TAILS };
+/** A tail this brand does not emit because it left subtle inks off: a conditional name, not a missing one. */
+const subtleInkOptedOut = (brand: string, tail: string): boolean => SUBTLE_INK_TAILS.includes(tail) && !BRAND_SUBTLE_INKS[brand];
 const exampleTheme = <T = Theme,>(name: string, build: () => T): T | undefined => {
   try { return build(); } catch (e) {
     // LOAD-BEARING, and the one line here that looks tidiable. When a single row is dropped (one density
@@ -2090,7 +2099,8 @@ for (const b of brands) {
 // in dark, and arm (4); (e) the explicit icon override always loses to the carried text → arm (5). Arm (1a)
 // holds the derivation, which the carry does not touch.
 {
-  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1' };
+  // `subtleInks: true` (#5185 slice B): the twelve include the subtle inks, which are opt-in.
+  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1', subtleInks: true };
   type IRole = { hex: string };
   const SEVEN: Array<[string, string]> = [
     ['icon.primary', 'text.primary'], ['inverse.icon.primary', 'inverse.text.primary'],
@@ -6261,6 +6271,8 @@ arm: {
           .filter((n: string) => !(BRAND_ADDED_GLASS[b] ?? []).includes(n))
           // #3071: the opaque outline hover fill is emitted only for a brand that opts in, spelled per brand the same way.
           .filter((n: string) => !(BRAND_OPAQUE_FILL[b] ?? []).includes(n))
+          // #5185 slice B: subtle inks are emitted only for a brand that opts in, spelled per brand the same way.
+          .filter((n: string) => !(BRAND_SUBTLE_INKS[b] ?? []).includes(n))
           .sort().join('|'));
       // `roleSets[0]` only exists if the floor arm above passed. Guarded rather than indexed blind: an
       // empty `figmaBrands` used to CRASH here, so the floor arm's failure was reported and then buried
@@ -11443,6 +11455,93 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(noOverride.notes.some((n) => n === 'success: default hue 145 — status.success is not set.'), 'L-07: the engine-default status note names the default hue and why (status.success is not set)');
 }
 
+// ------------------------------------------- #5185 slice B: subtle inks are opt-in, off by default
+//
+// The owner's decision (2026-12-08): the twenty subtle inks, `(inverse.)text|icon.<status>-subtle`, are emitted only for
+// a brand that sets `subtleInks: true`. The names below are LITERALS, spelled here, never read off the engine's own
+// pattern (`SUBTLE_INK` in modes.ts), so a gate cannot agree with a subject that changed both.
+//   (a) OFF, by default: none of the twenty is in any mode's roles, in the DTCG tree, in the Figma color emission, in the
+//       `.ai.json`, or in the shipped CSS. The tints (`foreground.<status>-subtle`) are still there.
+//   (b) ON: every one of the twenty is in every mode, and every OTHER role is byte-identical to the off build — on is
+//       off plus the twenty, nothing else. Pinned to today's values on the Prism3 brand (main at 42703a1).
+//   (c) An override aimed at a subtle ink while off is refused, naming the setting; on, it applies.
+//   (d) `subtleInks` takes a boolean only.
+// BY-NAME MUTATIONS: the gate in modes.ts removed (`if (theme.subtleInks)` → `if (true)`) → `(a) … off emits no subtle
+// ink`; the gate inverted → `(b) … on emits all twenty`; the refusal removed → `(c) … refused while off`.
+{
+  const STATUSES_B = ['brand', 'success', 'warning', 'danger', 'info'];
+  const TWENTY = ['', 'inverse.'].flatMap((g) => ['text', 'icon'].flatMap((f) => STATUSES_B.map((st) => `${g}${f}.${st}-subtle`)));
+  const inpB = { id: 'subtle-b', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const offT = brandTheme(inpB as any), onT = brandTheme({ ...inpB, subtleInks: true } as any);
+  const offModes = resolveAllModes(offT), onModes = resolveAllModes(onT);
+  ok(TWENTY.length === 20 && offT.subtleInks === false && onT.subtleInks === true,
+    `#5185 B: the twenty subtle inks are spelled, and the default resolves off (off ${offT.subtleInks}, on ${onT.subtleInks})`);
+  // (a) resolved modes
+  const offLeaks = offModes.flatMap((m) => TWENTY.filter((k) => k in (m.roles as any)).map((k) => `${m.mode} ${k}`));
+  const tints = offModes.every((m) => STATUSES_B.every((st) => `foreground.${st}-subtle` in (m.roles as any) && `inverse.foreground.${st}-subtle` in (m.roles as any)));
+  ok(offModes.length >= 4 && offLeaks.length === 0 && tints,
+    `#5185 B (a): off emits no subtle ink in any of ${offModes.length} modes, and keeps every subtle tint${offLeaks.length ? ` — EMITTED: ${offLeaks.slice(0, 4).join(', ')}` : ''}${tints ? '' : ' — a tint is missing'}`);
+  // (a) every output: the DTCG tree, Figma color, .ai.json. A path in any of them names the ink with `.`, `/` or `-`.
+  const inkRe = new RegExp(`(?:^|[./"-])(?:inverse[./-])?(?:text|icon)[./-](?:${STATUSES_B.join('|')})-subtle(?![a-z-])`);
+  const pathsOf = (n: any, pre = ''): string[] => n && typeof n === 'object'
+    ? Object.entries(n).flatMap(([k, v]) => [`${pre}.${k}`, ...pathsOf(v, `${pre}.${k}`)])
+    : typeof n === 'string' ? [`${pre}=${n}`] : [];
+  const leaksIn = (o: unknown): string[] => pathsOf(o).filter((p) => inkRe.test(p.replace(/\.color\./g, '.')));
+  const offTree = buildTree(offT).tree as any, onTree = buildTree(onT).tree as any;
+  const outputs = (t: Theme, tree: any) => ({ dtcg: tree, figma: buildFigmaColor(t).color, ai: buildAiMetadata(t, tree) });
+  const offOut = outputs(offT, offTree), onOut = outputs(onT, onTree);
+  for (const [name, o] of Object.entries(offOut)) {
+    const l = leaksIn(o);
+    ok(l.length === 0, `#5185 B (a): off emits no subtle ink in the ${name} output${l.length ? ` — EMITTED: ${l.slice(0, 3).join(', ')}` : ''}`);
+  }
+  // The scan finds the inks where they ARE (docs/34 shape 9): on, each output carries them.
+  for (const [name, o] of Object.entries(onOut)) {
+    const l = leaksIn(o);
+    ok(l.length >= 20, `#5185 B (b): on, the ${name} output carries the subtle inks — the scan in (a) can see them (${l.length} hits)`);
+  }
+  // (a) the shipped CSS, through the stock build (`brand-css.ts`), off and on.
+  if (existsSync(resolve(HERE, '../tokens/sd.ship.mjs'))) {
+    const { buildBrandCss } = await import('./brand-css');
+    const cssVar = new RegExp(`--[a-z0-9]+-color-(?:inverse-)?(?:text|icon)-(?:${STATUSES_B.join('|')})-subtle:`, 'g');
+    const offCss = buildBrandCss(offTree), onCss = buildBrandCss(onTree);
+    const offHits = offCss.match(cssVar) ?? [], onHits = new Set(onCss.match(cssVar) ?? []);
+    ok(offHits.length === 0 && onHits.size === 20,
+      `#5185 B (a)/(b): the shipped CSS declares no subtle ink off and all twenty on (off ${offHits.length}, on ${onHits.size} distinct)${offHits.length ? ` — OFF DECLARES: ${offHits.slice(0, 3).join(' ')}` : ''}`);
+  } else ok(false, '#5185 B (a): the CSS build (packages/tokens/sd.ship.mjs) is not in this checkout');
+  // (b) on = off + the twenty, every other role identical
+  const missingOn = onModes.flatMap((m) => TWENTY.filter((k) => !(k in (m.roles as any))).map((k) => `${m.mode} ${k}`));
+  ok(missingOn.length === 0, `#5185 B (b): on emits all twenty subtle inks in every mode${missingOn.length ? ` — MISSING: ${missingOn.slice(0, 4).join(', ')}` : ''}`);
+  const moved: string[] = [];
+  for (const m of onModes) {
+    const off = offModes.find((x) => x.mode === m.mode)!.roles as Record<string, any>, on = m.roles as Record<string, any>;
+    const keys = new Set([...Object.keys(off), ...Object.keys(on).filter((k) => !TWENTY.includes(k))]);
+    for (const k of keys) if (JSON.stringify(off[k]) !== JSON.stringify(on[k])) moved.push(`${m.mode} ${k}`);
+  }
+  ok(moved.length === 0, `#5185 B (b): on is off plus the twenty — every other role is byte-identical in every mode${moved.length ? ` — MOVED: ${moved.slice(0, 4).join(', ')}` : ''}`);
+  // (b) today's values, on the Prism3 brand opted in (read from main's committed emission before this change).
+  const p3on = exampleTheme('prism3, subtle inks on (#5185 B)', () => brandTheme({ ...readExampleBrand('./examples/prism3.design.md'), subtleInks: true } as any));
+  if (p3on) {
+    const R = Object.fromEntries(resolveAllModes(p3on).map((m) => [m.mode, m.roles as Record<string, any>]));
+    const got = [R.light?.['text.danger-subtle']?.path, R.dark?.['text.danger-subtle']?.path, R.light?.['icon.danger-subtle']?.path, R.light?.['inverse.text.info-subtle']?.path, R.dark?.['inverse.text.info-subtle']?.path];
+    const want = ['danger.450', 'danger.350', 'danger.450', 'info.550', 'info.650'];
+    ok(got.every((g, i) => typeof g === 'string' && g.endsWith(want[i])),
+      `#5185 B (b): Prism3 opted in keeps today's subtle inks — text.danger-subtle 450 light / 350 dark, icon.danger-subtle 450, inverse.text.info-subtle 550 / 650 (got ${got.join(', ')})`);
+  }
+  // (c) the override refusal
+  const ovB = { light: { 'text.danger-subtle': { palette: 'neutral', step: '600' } } };
+  let refused = '';
+  try { resolveAllModes(brandTheme({ ...inpB, overrides: ovB } as any)); } catch (e) { refused = String((e as Error).message); }
+  ok(/text\.danger-subtle/.test(refused) && /subtleInks: true/.test(refused),
+    `#5185 B (c): an override of text.danger-subtle is refused while off, naming \`subtleInks: true\` (got ${refused || 'no refusal'})`);
+  const applied = resolveAllModes(brandTheme({ ...inpB, subtleInks: true, overrides: ovB } as any)).find((m) => m.mode === 'light')!.roles as Record<string, any>;
+  ok(/neutral\.600$/.test(applied['text.danger-subtle']?.path ?? ''),
+    `#5185 B (c): on, the same override applies (text.danger-subtle → ${applied['text.danger-subtle']?.path})`);
+  // (d) validation
+  let bad = '';
+  try { brandTheme({ ...inpB, subtleInks: 'yes' } as any); } catch (e) { bad = String((e as Error).message); }
+  ok(/^subtleInks: "yes" is invalid/.test(bad), `#5185 B (d): subtleInks takes a boolean only (got ${bad || 'accepted'})`);
+}
+
 // ------------------------------------------- surface/content model invariants
 {
   const th = brandTheme({ id: 'sm', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } });
@@ -11473,8 +11572,8 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(L['inverse.text.primary'] !== undefined && L['text.on-emphasis'] === undefined && L['text.on-inverse.primary'] === undefined,
     'text.on-emphasis → on-inverse → inverse.text');
   ok(L['text.link.default'] !== undefined && L['text.interactive.default'] === undefined, 'links use text.link.*');
-  // subtle semantic foreground + ink present (suffix form)
-  ok(L['foreground.danger-subtle'] !== undefined && L['text.danger-subtle'] !== undefined, 'subtle semantic foreground + ink present');
+  // subtle semantic foreground present (suffix form); the subtle ink is opt-in since #5185 slice B, so this default brand has none
+  ok(L['foreground.danger-subtle'] !== undefined && L['text.danger-subtle'] === undefined, 'subtle semantic foreground present, and no subtle ink by default (#5185)');
   // HC carries elevation by border: raised tiers collapse to the base
   ok(p(HCD, 'background.secondary') === p(HCD, 'background.primary'), 'HC flattens background tiers to the base');
   ok(p(HCD, 'foreground.secondary') === p(HCD, 'foreground.primary'), 'HC flattens foreground tiers to the base');
@@ -36856,7 +36955,10 @@ arm: {
     // Direction 1: the map points at something real. A `to` that resolves nowhere is a migration that
     // would rename a live variable to a name the engine has stopped writing — manufacturing an orphan
     // out of a healthy variable, the one way this operation is worse than doing nothing.
-    const unresolved = colorRows.filter((r) => !idx.has(rooted(r.to)));
+    // #5185 slice B: a migration onto a subtle ink is CONDITIONAL on a brand that left them off, as the contract reports
+    // it. At apply time its row is `target-not-planned`, a reported no-op. Exempted by the hand-spelled table, never by
+    // whatever happens to be absent, and the reference brand, which opts in, still resolves every one.
+    const unresolved = colorRows.filter((r) => !idx.has(rooted(r.to)) && !subtleInkOptedOut(brand, r.to));
     ok(unresolved.length === 0,
       `rename-map(${brand}): every derived \`color\` target is a name the emission carries${unresolved.length ? ` — UNRESOLVED: ${unresolved.slice(0, 3).map((r) => rooted(r.to)).join(', ')}` : ` (${colorRows.length} entries)`}`);
 
@@ -36870,7 +36972,7 @@ arm: {
     // And the entry's claimed collection is where the target actually lives. An entry filed under the
     // wrong collection never fires (the executor filters by collection name) and reports nothing —
     // exactly the shape of a silently inert map.
-    const misfiled = colorRows.filter((r) => idx.get(rooted(r.to)) !== r.collection);
+    const misfiled = colorRows.filter((r) => idx.get(rooted(r.to)) !== r.collection && !subtleInkOptedOut(brand, r.to));
     ok(misfiled.length === 0,
       `rename-map(${brand}): every entry is filed under the collection its target is emitted into${misfiled.length ? ` — MISFILED: ${misfiled.slice(0, 3).map((r) => `${rooted(r.to)} is in ${idx.get(rooted(r.to))}, entry says ${r.collection}`).join('; ')}` : ''}`);
 
@@ -36979,10 +37081,12 @@ arm: {
     // lookup and the `breaks` message both have to happen in the emission's own space or the arm reports
     // 100% breaks and diagnoses the namespace instead of the map.
     const breaks: string[] = [];
-    let plannedRows = 0;
+    let plannedRows = 0, conditionalRows = 0;
     for (const r of map.variables) {
       const to = `${rootOfBrand(brand)}/${r.to}`;
       if (plannedBy.get(r.collection)?.has(to)) { plannedRows++; continue; }
+      // #5185 slice B: a subtle-ink target on a brand that left them off is conditional, its own bucket.
+      if (subtleInkOptedOut(brand, r.to)) { conditionalRows++; continue; }
       breaks.push(`[${r.collection}] ${r.from} → ${r.to} (not planned in '${r.collection}'; and since #1148 there is no mirror group it could be migrating in instead)`);
     }
     ok(map.variables.length >= 40,
@@ -36992,8 +37096,10 @@ arm: {
     // early `break`, a filter that empties `map.variables`. Requiring the two to SUM to the row count, and
     // the planned bucket to be non-empty, makes "no breaks" mean "every row was examined and passed"
     // rather than "no row was examined".
-    ok(plannedRows + breaks.length === map.variables.length && plannedRows > 0,
-      `rename-map(${brand}) #1087: every row classifies and the planned bucket is real — planned ${plannedRows}, break ${breaks.length} of ${map.variables.length}`);
+    ok(plannedRows + conditionalRows + breaks.length === map.variables.length && plannedRows > 0,
+      `rename-map(${brand}) #1087: every row classifies and the planned bucket is real — planned ${plannedRows}, conditional ${conditionalRows}, break ${breaks.length} of ${map.variables.length}`);
+    ok(BRAND_SUBTLE_INKS[brand] ? conditionalRows === 0 : true,
+      `rename-map(${brand}) #5185: a brand that opts in to subtle inks has no conditional row — every subtle-ink target is planned (conditional ${conditionalRows})`);
     ok(breaks.length === 0,
       `rename-map(${brand}) #1087: every derived row's target is planned IN ITS OWN COLLECTION — checked in the executor's space, not emission-wide, and with no mirror-group excuse available since #1148${breaks.length ? ` — BREAKS: ${breaks.slice(0, 3).join(' · ')}` : ''}`);
   }
@@ -38721,7 +38827,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 234 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 234: #2750 rates the two disabled borders)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 214 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 214: #2750 rates the two disabled borders, and #5185 slice B leaves the twenty subtle inks off)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -40188,7 +40294,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -41290,8 +41396,11 @@ arm: {
 
     // Design-UX order, not alphabetical: a literal spot-check per axis that an alphabetical sort breaks.
     const at = (k: string): number => def.indexOf(k);
-    ok(at('text.brand') < at('text.success') && at('text.success') < at('text.danger') && at('text.danger') < at('text.info') && at('text.info') < at('text.brand-subtle'),
-      `#2860 ${brand}: design-UX order, not alphabetical — the statuses run brand, success, danger, info ahead of their subtle tints on text`);
+    // The subtle inks are opt-in (#5185 slice B): where a brand emits them they follow the statuses; where it does not,
+    // the `on-` inks do. Alphabetical order puts both ahead of `success`, so either spot-check breaks under a sort.
+    const afterStatuses = BRAND_SUBTLE_INKS[brand] ? 'text.brand-subtle' : 'text.on-brand';
+    ok(at('text.brand') < at('text.success') && at('text.success') < at('text.danger') && at('text.danger') < at('text.info') && at('text.info') < at(afterStatuses),
+      `#2860 ${brand}: design-UX order, not alphabetical — the statuses run brand, success, danger, info ahead of ${afterStatuses} on text`);
     ok(at('interactive.primary.fill.rest') < at('interactive.primary.fill.hover')
       && at('interactive.primary.fill.hover') < at('interactive.primary.fill.pressed')
       && at('interactive.primary.fill.pressed') < at('interactive.primary.fill.focused')
