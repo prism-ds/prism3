@@ -8,8 +8,10 @@
 **The test.** `test-chrome.mjs` (ia2) now expects the light inset to be the emission's `background.primary`. A new assertion compares the measured colors: in light, each inset is lighter than every `fill-1` chip drawn on it (`inset one step lighter: lighter than fill-1`).
 
 **Mutations, each after a `wip:` commit.**
-- The ✓ inked below 3:1 fails `non-text mark #5197 … clears 3:1`.
-- A second glyph under 4.5:1 fails the general WCAG 1.4.3 sweep. The row does not stretch to cover it.
-- The inset back on `levers-bg` fails `inset one step lighter: inset` and `… lighter than fill-1`.
+- The ✓ inked in `edge`: 2.79:1 on Harbor's light card. That fails `non-text mark #5197 … clears 3:1` in light and hc-light, and only that check: the ✓ appears in no 1.4.3 failure.
+- A second glyph, a `•` planted in the badge in the same `edge` ink. At 3.18:1 on Prism3's light page it fails the WCAG 1.4.3 sweep (`… known gaps and named non-text marks aside — span.sg-ratio-mut "•" at 3.18:1`). The ✓ beside it at the same ratio passes. So the row covers its one node, not glyphs in general.
+- The ✗ miss mark was tried first as the second glyph. No state in the sweep draws a missed badge, so it measured nothing.
+- `upd-inset-bg`'s light row pointed at `color.foreground.primary`, `fill-1`'s role. This fails `inset one step lighter: inset` and `inset one step lighter: lighter than fill-1` (read #f7f7f7 against chips #f7f7f7), light only.
+- Putting `.p3-upd-inset` back on `levers-bg` never reaches the test: the chrome build refuses it first (`mapped but unused variable --p3-upd-inset-bg`).
 
 **A trap.** In light, the inset is now the page color, and the Updates drawer is also the page color, so the inset draws no visible fill there. Its hairline-split rows and its small-capital title still mark it. This is what option A asks for, and it is surfaced on the PR for the owner. PR #5200 (#5198 slice 1) removes the inset from the Queue entirely. If it lands first, this PR's inset half reduces to the variable and its comment.

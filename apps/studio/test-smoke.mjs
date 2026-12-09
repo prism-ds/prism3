@@ -420,7 +420,7 @@ const isLargeText = (r) => r.px >= 24 || (r.px >= 18.66 && r.weight >= 700);
  * second glyph under 4.5:1 → `every one of … chrome text nodes meets WCAG 1.4.3`, the row does not stretch to cover it.
  */
 const NON_TEXT_MARKS = [
-  { cls: 'span.sg-ratio-mk', text: '✓', min: 3, issue: 5197, decided: 'the owner, 2026-12-09, option C' },
+  { cls: 'span.sg-ratio-mk', text: '✓', min: 3, issue: 5197, decided: 'the owner on #5197, 2026-12-09, option C' },
 ];
 const nonTextMarkOf = (r) => (r.specimen ? null : NON_TEXT_MARKS.find((m) => m.cls === r.cls && m.text === r.text) ?? null);
 const markSeen = new Map(NON_TEXT_MARKS.map((m) => [m, { drawn: 0, worst: Infinity, where: null }]));
