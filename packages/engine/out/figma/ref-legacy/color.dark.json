@@ -949,16 +949,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.21960784494876862,
-        "g": 0.5529412031173706,
-        "b": 0.3333333432674408,
+        "r": 0.019607843831181526,
+        "g": 0.45490196347236633,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/450"
+        "name": "refds/core/palette/green/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-success)"
@@ -970,16 +970,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7019608020782471,
-        "g": 0.3843137323856354,
-        "b": 0.0117647061124444,
+        "r": 0.6274510025978088,
+        "g": 0.34117648005485535,
+        "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/amber/500"
+        "name": "refds/core/palette/amber/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-warning)"
@@ -991,16 +991,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.8549019694328308,
-        "g": 0.33725491166114807,
-        "b": 0.34117648005485535,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/450"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-danger)"
@@ -1012,7 +1012,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
         "r": 0.1568627506494522,
         "g": 0.4274509847164154,
