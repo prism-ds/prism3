@@ -91,7 +91,7 @@ const discoverBrands = () =>
  */
 const PROMISED = {
   'ref-legacy': 'the legacy refds.* dialect and hand-authored regression target',
-  prism3: 'the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand',
+  prism3: 'the canonical default theme (#1296): upright serif headings since #5185 slice E, one weight on two family spellings, gradients on a primary-action brand',
   aurora: 'gradients (Paint Styles) + a decoupled action palette',
   harbor: 'a third input profile',
   'ref-standard': 'the standard-dialect front door (parseStandard + classifier)',
@@ -458,15 +458,17 @@ for (const brand of brands) {
 // ---- #1296: ITALIC AND WEIGHT REACH THE CONSUMER AS CSS VALUES, NEVER AS A FIGMA STYLE NAME ----
 // Prism3 sets `strong` to 600 on two families that SPELL 600 differently in Figma (Playfair "SemiBold
 // Italic", Inter "Semi Bold"). The plugin reconciles that spelling in the file; code must never need to.
-// So, read off the CSS a stock Style Dictionary emits (not the JSON): the italic heading's shorthand
-// opens with `italic`, both families' 600 composites key on the SAME weight-role variable, that variable
-// resolves to the number 600, and no CSS value anywhere carries a Figma style name. Literals throughout.
+// So, read off the CSS a stock Style Dictionary emits (not the JSON): both families' 600 composites key on
+// the SAME weight-role variable, that variable resolves to the number 600, and no CSS value anywhere
+// carries a Figma style name. Literals throughout. Since #5185 slice E Prism3's headings are upright
+// (Instrument Serif, owner 2026-12-08), so the title's shorthand opens with the weight, not `italic`; no
+// committed brand ships an italic-default category now, and the italic arm returns with Brand B (#5204).
 {
   const p3 = readEmitted(await buildProjected('prism3', 'base'));
   const title = p3.byName['--pds3-type-title-lg-strong'] ?? '';
   const body = p3.byName['--pds3-type-body-md-strong'] ?? '';
-  ok(title.startsWith('italic ') && title.includes('var(--pds3-core-font-weight-role-strong)'),
-    `prism3: [#1296] the italic-default title keys on font-style + the weight ROLE — --pds3-type-title-lg-strong: ${title || 'ABSENT'}`);
+  ok(title.startsWith('var(--pds3-core-font-weight-role-strong) '),
+    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E) — --pds3-type-title-lg-strong: ${title || 'ABSENT'}`);
   ok(!body.startsWith('italic') && body.includes('var(--pds3-core-font-weight-role-strong)'),
     `prism3: [#1296] Inter's body strong keys on the SAME weight role, upright — --pds3-type-body-md-strong: ${body || 'ABSENT'}`);
   ok(p3.byName['--pds3-core-font-weight-role-strong'] === 'var(--pds3-core-font-weight-600)' && p3.byName['--pds3-core-font-weight-600'] === '600',

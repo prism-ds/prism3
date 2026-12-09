@@ -700,7 +700,7 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
 // =============================================================================================
 // #1296 — ONE WEIGHT, TWO FAMILY SPELLINGS, ONE FILE: THE CUT VARIABLE THE TEXT STYLE BINDS
 // =============================================================================================
-// Prism3 sets `strong` to 600 and ships it on Playfair Display (title/display, italic by default) and on
+// Prism3 (the Playfair fixture below) sets `strong` to 600 and ships it on Playfair Display (title/display, italic by default) and on
 // Inter (body/caption). The engine emits ONE canonical guess per weight (`Semi Bold`, `Semi Bold Italic`),
 // and the two families spell 600 differently: Playfair "SemiBold Italic", Inter "Semi Bold". #499 fixed
 // the baked `fontName`; but the Text Style's `fontStyle` BINDS the `<root>/core/font/style/<cat>/<role>`
@@ -709,6 +709,10 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
 // two families (Playfair read live 2026-09-27; Inter as Figma ships it). The expected values are
 // LITERALS, never derived from `resolveFontStyle` — a test asking the resolver what the resolver says
 // would pass with the reconciliation deleted (docs/34 shape 1).
+// Since #5185 slice E the house brand sets its headings upright in Instrument Serif (one weight, 400), so these blocks
+// keep the case they were written for on a fixture: Prism3 with its pre-#5185 Playfair Display italic headings.
+const p3Input = exampleBrands()['prism3'] as BrandInput;
+const PLAYFAIR_P3 = { ...p3Input, typography: { ...p3Input.typography, families: { ...p3Input.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'] } } as BrandInput;
 {
   const PLAYFAIR = ['Regular', 'Italic', 'Medium', 'Medium Italic', 'SemiBold', 'SemiBold Italic', 'Bold', 'Bold Italic',
     'ExtraBold', 'ExtraBold Italic', 'Black', 'Black Italic'];
@@ -723,7 +727,7 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
       return [...registry].map((k) => ({ fontName: { family: k.slice(0, k.indexOf('|')), style: k.slice(k.indexOf('|') + 1) } }));
     }
   }
-  const p3 = brandTheme(exampleBrands()['prism3'] as BrandInput);
+  const p3 = brandTheme(PLAYFAIR_P3);
   const p3Vars = new VariablesShim();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shims satisfy the ports
   await applyVarCollectionPlan(buildFontVarPlan(p3), p3Vars as any);
@@ -764,7 +768,7 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
 // expectation below is a LITERAL face or count — never computed with `resolveFontStyle`, which would pass
 // with the resolver removed from the preload (docs/34 shape 1).
 {
-  const p3Plan = buildTextStylePlan(brandTheme(exampleBrands()['prism3'] as BrandInput));
+  const p3Plan = buildTextStylePlan(brandTheme(PLAYFAIR_P3));
   // The engine's own guess for Playfair 600 italic, taken from the real plan so the fixture is the row
   // the live run reported, not a hand-built stand-in.
   const semiBoldItalicRows = p3Plan.filter((r) => r.fontFamilyPrimary === 'Playfair Display' && r.fontStyle === 'Semi Bold Italic');
