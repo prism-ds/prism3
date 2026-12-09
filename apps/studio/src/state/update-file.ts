@@ -515,6 +515,10 @@ export const UPDATE_COPY = {
   inUpdate: (k: number, n: number): string => `In this update (${k} of ${n})`,
   held: 'Held · stays for a later update',
   removeFromQueue: 'Remove from queue',
+  /** The ⋯ menu items' second lines and a queued row's status word, as the Q4 board draws them (approved, 2026-12-09). */
+  removeFromQueueSub: 'Pick it on Components to add it back.',
+  turnOffSub: 'Update file leaves this set as it is.',
+  added: 'Added',
   updatingOf: (k: number, n: number): string => `Updating ${k} of ${n} changes`,
   cancel: 'Cancel',
   groupDocsOnly: 'Docs',

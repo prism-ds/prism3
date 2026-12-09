@@ -23,9 +23,21 @@ The first of #5198's five slices, built to the owner's decisions of 2026-12-09 (
   a queued set: a due set is not in the queue, and holding it already leaves it out of this run.
 - Can't update's reason sits on the row's second line, with "Can't update" on the right: the reasons are sentences and
   do not fit the right-hand column.
-- The name is 12px, not the board's 13: the chrome's type scale has no 13. The second line takes 11px, a new chrome
-  token (`fs-11` → `core.font.size.11`).
+- The name is 13px, as #5198 asks. The core scale has no 13, so it is drawn midway between the chrome's 12 and 14
+  steps. The second line takes 11px, a new chrome token (`fs-11` → `core.font.size.11`).
+- A Kept edits row has no checkbox: its choice is its in or out. On Overwrite or Accept as baseline it counts for the
+  master and the foot, as the tab and the run count it; on Keep it is not counted. Holding every row with the master
+  puts each Kept edits set back on Keep.
 - One DRAFT string, the ⋯ button's accessible name, "More actions for <set>".
+
+### Review fixes (#5200 review)
+- The ⋯ menu opened off the drawer's end at every width (`right: auto` overrode its anchor). It now hangs inward from
+  ⋯, inside the drawer at 1280 and 380, and its items carry the board's second lines.
+- "Can't update (n)" sits above the master, as the board draws it.
+- A Kept edits row no longer makes the Queue scroll sideways, at 380 or at 1280 (a long token path widened the list).
+- Group labels are in sentence case, queued rows read "Added", and the page under the drawer is `inert`.
+- The ⋯ menu moves by arrow keys.
+- The running state's list ("Components · out of date", "Due") is unchanged here. No slice owned it, so it is filed as #5207, a sub-issue of #4992.
 
 ### Gates
 `test:chrome` section 4992 is rewritten for the new Queue (hierarchy, holds, the master's mixed state, the ⋯ menu, the

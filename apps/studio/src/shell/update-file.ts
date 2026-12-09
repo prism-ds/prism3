@@ -10,14 +10,14 @@
  *
  * THE DRAWER (#5198 slice 1, owner 2026-12-09: reverses S1's "beside the page"). An overlay about 540 wide on the window's
  * right edge, over a scrim that dims the page; the page is no longer pushed. Below 604px it is the window less the left
- * rail, so it still covers the page at the narrow tier. The page under the scrim takes no pointer and no focus, so the
- * drawer is a modal dialog named "Updates": Tab stays in it, and Escape, a press on the scrim, Cancel and the head's
+ * rail, so it still covers the page at the narrow tier. The page under the scrim takes no pointer and no focus (it is
+ * `inert` while the drawer is open), so the drawer is a modal dialog named "Updates": Tab stays in it, and Escape, a press on the scrim, Cancel and the head's
  * sidebar control close it. Focus moves into it as it opens (to the selected tab) and back to the button as it closes.
  * A repaint keeps focus on the same control (`data-key`) and the body's scroll position on the same tab (#3082).
  *
  * QUEUE (#5198 slice 1: Figma's Publish dialog). A master checkbox, "In this update (12 of 15)", mixed between; then
  * small group labels and 40px rows, each a checkbox, its group's tile (a stand-in until slice 3's glyphs), the name, one
- * muted line and a plain status word on the right. "Can't update (n)" heads the list (the sets the check blocks, #3713,
+ * muted line and a plain status word on the right. "Can't update (n)" heads the list, above the master (the sets the check blocks, #3713,
  * #5011, each with its reason); then File (Set up file), Theme (its chevron a placeholder for slice 2's slide-over),
  * Components (the add queue, #3129; the due sets, Q2909.8 A; Kept edits with their choice, #3421; the sets not checked
  * yet) and Docs (the Usage panels group, #3137; the Style guides row, #4762). "Unchanged (n)" and "Updates off (n)"
@@ -350,6 +350,21 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     lend.check(themeDueOf(liveAtOpen) || r.fileSets?.setUp === false);
     lend.countGuides();
   };
+  /** #5198 slice 1: the page under the scrim, inert while the drawer is open, so a screen reader's virtual cursor cannot
+   *  reach it either (Tab is kept in by `trapTab`). It is what the frame draws before the layer; what it draws after (the
+   *  report and collisions windows, which open over the drawer) stays live. Each node's own inert state comes back. */
+  let behind: { readonly node: HTMLElement; readonly was: boolean }[] | null = null;
+  const setBehind = (on: boolean): void => {
+    if (on && !behind) {
+      behind = [];
+      for (let n = layer.previousElementSibling; n; n = n.previousElementSibling) if (n instanceof HTMLElement) behind.push({ node: n, was: n.inert });
+      for (const b of behind) b.node.inert = true;
+    } else if (!on && behind) {
+      for (const b of behind) b.node.inert = b.was;
+      behind = null;
+    }
+  };
+  cleanups.push(() => setBehind(false));
   const focusTab = (): void => { layer.querySelector<HTMLElement>(`[data-key="tab=${tab}"]`)?.focus({ preventScroll: true }); };
   /** #4992 S4: the tab an opening shows: the Queue, which holds a receipt; else History while it holds something unseen. */
   const firstTab = (): 'queue' | 'history' => (receipt || !activity || !activity.state().unseen ? 'queue' : 'history');
@@ -839,9 +854,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       return row;
     };
     const word = (role: string, text: string): HTMLElement => hook(h('span', 'p3-upd-word', text), role);
-    /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open. Escape closes it, focus back
-     *  on ⋯; a press outside it closes it (the drawer's `mousedown`). */
-    const more = (id: string, name: string, items: readonly { readonly role: string; readonly key: string; readonly label: string; readonly act: () => void }[]): HTMLElement => {
+    /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open, each item its words over its
+     *  second line (the Q4 board's). Escape closes it, focus back on ⋯; ArrowDown, ArrowUp, Home and End move along its
+     *  items, wrapping; a press outside it closes it (the drawer's `mousedown`). */
+    const more = (id: string, name: string, items: readonly { readonly role: string; readonly key: string; readonly label: string; readonly desc: string; readonly act: () => void }[]): HTMLElement => {
       const wrap = h('div', 'p3-popwrap p3-upd-more');
       const b = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-morebtn'), 'update-more');
       b.type = 'button';
@@ -861,18 +877,35 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           mi.type = 'button';
           mi.dataset.key = it.key;
           mi.setAttribute('role', 'menuitem');
-          mi.textContent = it.label;
+          // Named by its words, described by its second line, so a screen reader says the two apart.
+          const lab = h('span', 'p3-menu-label', it.label);
+          lab.id = `p3-upd-mi-${it.key}`;
+          const desc = hook(h('span', 'p3-menu-desc', it.desc), 'update-more-desc');
+          desc.id = `p3-upd-mid-${it.key}`;
+          const two = h('span', 'p3-menu-twoline');
+          two.append(lab, desc);
+          mi.append(two);
+          mi.setAttribute('aria-labelledby', lab.id);
+          mi.setAttribute('aria-describedby', desc.id);
           // Focus waits on ⋯ while the action's answer is out (an act that moves focus itself sets its own).
           mi.onclick = () => { menuFor = null; refocus = `more=${id}`; it.act(); paint(); };
           m.append(mi);
         }
         m.addEventListener('keydown', (e) => {
-          if (e.key !== 'Escape') return;
-          e.preventDefault();
-          e.stopPropagation();
-          menuFor = null;
-          refocus = `more=${id}`;
-          paint();
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            menuFor = null;
+            refocus = `more=${id}`;
+            paint();
+            return;
+          }
+          // As the chrome's other menus move (`menuButton`): along the items, wrapping.
+          const l = [...m.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+          const i = l.indexOf(document.activeElement as HTMLElement);
+          const to = e.key === 'ArrowDown' ? l[(i + 1) % l.length] : e.key === 'ArrowUp' ? l[(i - 1 + l.length) % l.length]
+            : e.key === 'Home' ? l[0] : e.key === 'End' ? l[l.length - 1] : null;
+          if (to) { e.preventDefault(); to.focus(); }
         });
         wrap.append(m);
       }
@@ -962,14 +995,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const needs = inListOrder(r.catalog, [...neededOf(r.catalog, [id], f.present).keys()].filter((n) => !isPrivate(n) && !queue.includes(n))).map(nameOf);
         const key = `pick-add=${id}`;
         // The ⋯ menu's Remove from queue is a queue write, as Components' boxes are, so a teammate sees it.
-        const menu = more(id, name, [{ role: 'update-remove', key: `remove=${id}`, label: UPDATE_COPY.removeFromQueue, act: () => {
+        const menu = more(id, name, [{ role: 'update-remove', key: `remove=${id}`, label: UPDATE_COPY.removeFromQueue, desc: UPDATE_COPY.removeFromQueueSub, act: () => {
           refocus = afterRemove(key);
           held0.delete(id);
           lend.queueSets([id], false);
         } }]);
         comps.list.append(pickRow({ role: 'update-add-row', id, tile: 'diamonds', name, held: !on, end: menu,
           line: needs.length ? line('update-add-needs', UPDATE_COPY.needs(needs)) : null,
-          word: word('update-row-word', UPDATE_COPY.status.queued), extra: where ? [where] : [],
+          word: word('update-row-word', UPDATE_COPY.added), extra: where ? [where] : [],
           box: pick('update-pick', key, name, on, () => { if (on) held0.add(id); else held0.delete(id); }, key) }));
       }
       // #3308 Q3308.3 A: the sets the usage panels' template is made from, built alongside, once, private parts unnamed.
@@ -1006,7 +1039,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const sw = statusWordOf(d, shown?.handEdited ?? r.handEdits.get(id)?.edited ?? 0);
       // #2956: Turn off updates, in the row's ⋯. Not offered on a single-component def, which has no set node to carry the mark.
       const menu = r.catalog.find((e) => e.id === id)?.unit !== 'components'
-        ? more(id, name, [{ role: 'update-turn-off', key: `turn-off=${id}`, label: UPDATE_COPY.turnOff, act: () => setOff(id, true) }]) : null;
+        ? more(id, name, [{ role: 'update-turn-off', key: `turn-off=${id}`, label: UPDATE_COPY.turnOff, desc: UPDATE_COPY.turnOffSub, act: () => setOff(id, true) }]) : null;
       comps.list.append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: check, held: !on, end: menu, extra,
         word: sw ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
@@ -1044,6 +1077,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       };
       const sw = h('div', 'p3-selwrap p3-upd-keptsel');
       sw.append(sel, glyph('chev'));
+      // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Overwrite or Accept as baseline runs
+      // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
+      if ((t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, end: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
@@ -1150,7 +1186,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const on = state !== 'on';
         const themeChanges = fresh || themeDueOf(liveAtOpen);
         const theme = on ? t.theme || !!themeChanges : false;
-        const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: panelRun.length ? on : t.panels, guides: guidesTickedOf(guides) ? on : t.guides, theme };
+        // Holding every row puts each Kept edits set back on Keep, its own way out of this update; checking every row
+        // leaves their choices as they are (a Kept row on Keep is not counted, so the master still reads all in).
+        const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: panelRun.length ? on : t.panels, guides: guidesTickedOf(guides) ? on : t.guides, theme,
+          kept: on ? t.kept : new Map([...t.kept].filter(([id]) => !keptSets.includes(id))) };
         if (guidesTickedOf(guides)) guidesOwn = true;
         if (on) held0.clear(); else for (const id of queue) held0.add(id);
         checkedFor = null;
@@ -1165,8 +1204,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         } else ticks = next;
         paint();
       };
-      // At the head of the list, after the read's progress, a stopped run's warning and the first-run line.
-      const at = body.findIndex((b) => !['update-stopped', 'update-reading'].includes(b.dataset.p3 ?? '') && !b.classList.contains('p3-upd-lead'));
+      // At the head of the list, after the read's progress, a stopped run's warning and the first-run line, and under
+      // "Can't update (n)", which heads the Queue above it (#5198: like Figma's Invalid group, the Q4 board).
+      const blockedAt = body.findIndex((b) => b.dataset.p3 === 'update-group-blocked');
+      const at = blockedAt >= 0 ? blockedAt + 1 : body.findIndex((b) => !['update-stopped', 'update-reading'].includes(b.dataset.p3 ?? '') && !b.classList.contains('p3-upd-lead'));
       body.splice(at < 0 ? body.length : at, 0, m);
     }
     const empty = n === 0 && items === 0;
@@ -1518,6 +1559,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     button.removeAttribute('aria-disabled');
     button.setAttribute('aria-expanded', String(open));
     if (!open) {
+      setBehind(false);
       waited = false; pendingLines = new Set(); said = null; live.textContent = '';
       if (railed && r.run && rows) { paintRail(r, rows); park(); return; }
       railSaid = null; railLive.textContent = '';
@@ -1633,6 +1675,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       scrim.onclick = close;
       layer.prepend(scrim);
     }
+    setBehind(true);
     if (!live.isConnected) layer.append(live);
     // #4992 S4: History shows (its rows are in the tab), or waits hidden in the layer.
     if (tab === 'history' && history) activity!.shown(true); else park();

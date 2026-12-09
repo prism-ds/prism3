@@ -27368,6 +27368,13 @@ console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the dr
 //   · the drawer pushing the page again (the frame's `right` rule restored) → `… open: an overlay …`;
 //   · `aria-modal` dropped → `… open: the drawer is a modal dialog …`;
 //   · Remove from queue left on the row instead of in ⋯ → `… ⋯ on Banner …`.
+// The fix lane's (#5200 review B1, B2, S3–S7):
+//   · the ⋯ menu's `right: auto` back (it opened off the drawer's end) → `… ⋯ on Banner … inside the drawer …` and
+//     `… Tag held: … its ⋯ menu … inside the drawer …`;
+//   · the master spliced before Can't update again → `… "Can't update (1)" heads the Queue, above the master …`;
+//   · a held due set still run (`updateDefsOf` given every due set) → `… a held due set: Update file updates Button alone …`;
+//   · a Kept edits row back to its fixed width at 380 (the narrow wrap dropped) → `… Kept edits … no sideways scroll …`;
+//   · a Kept edits row on Overwrite left out of `counted` → `… Kept edits … the count is what runs …`.
 const U_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['banner', 'badge'],
   due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
 const U_CHECK = { type: 'update-check', previewHash: 'H-4992', missing: [], refused: [], sets: [
@@ -27381,6 +27388,24 @@ const U_BLOCK_CHECK = { type: 'update-check', previewHash: 'H-5198', missing: []
   { def: 'tag', hash: 't', members: 30, update: 2, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
   { def: 'icon', hash: 'i', members: 12, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false,
     reasons: ['fonts: Inter will not load'] }] };
+// #5200 review S3: Button and Tag both due on their settings, nothing queued.
+const U_TWO = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: [],
+  due: { button: { state: 'due', reason: 'definition' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const U_TWO_CHECK = { type: 'update-check', previewHash: 'H-5200', missing: [], refused: [], sets: [
+  { def: 'button', hash: 'b', members: 20, update: 3, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
+// #5200 review S4, S5: Tag due on its settings; Icon's last update kept hand edits over changes the plan makes.
+const U_KEPT = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: [],
+  due: { button: { state: 'current' }, icon: { state: 'kept', held: { members: 12, changes: ['border → color/interactive/primary/indicator/rest'] } }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+const U_KEPT_CHECK = { type: 'update-check', previewHash: 'H-5200k', missing: [], refused: [], sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'icon', hash: 'i', members: 12, update: 2, add: 0, drop: 0, handEdited: 2, noBaseline: 0, blocked: false, upToDate: false }] };
+// The run's update, once sent: a run that checks again before it writes (`recheckFirst`) asks first, and gets `check`.
+const sentUpdate = async (page, check) => {
+  const got = () => page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 3000 }).then(() => true, () => false);
+  if (await got()) return;
+  if (await page.evaluate(() => window.__q.some((m) => m.type === 'update-check-request'))) { await postMsg(page, check); await got(); }
+};
 const uRead = (page) => page.evaluate(() => {
   const d = document.querySelector('[data-p3="update-drawer"]');
   const b = document.querySelector('[data-p3="update-file"]');
@@ -27408,7 +27433,20 @@ const uRead = (page) => page.evaluate(() => {
     heldOpacity: [...(d?.querySelectorAll('.p3-upd-pick[data-held="true"] > .p3-upd-qtext') ?? [])].map((n) => getComputedStyle(n).opacity),
     master: m ? [txt(m), m.getAttribute('role'), m.getAttribute('aria-checked'), m.querySelector('svg')?.dataset.glyph ?? null] : null,
     ends: [...(d?.querySelectorAll('.p3-upd-endhead') ?? [])].map((e) => [txt(e), e.getAttribute('aria-expanded'), shown(document.getElementById(e.getAttribute('aria-controls') ?? ''))]),
-    menu: d?.querySelector('[data-p3="update-more-menu"]') ? [...d.querySelectorAll('[data-p3="update-more-menu"] [role="menuitem"]')].map(txt) : null,
+    menu: d?.querySelector('[data-p3="update-more-menu"]') ? [...d.querySelectorAll('[data-p3="update-more-menu"] [role="menuitem"]')].map((x) => document.getElementById(x.getAttribute('aria-labelledby') ?? '')?.textContent ?? txt(x)) : null,
+    // #5200 review S7: each item's second line, the text its `aria-describedby` names.
+    menuDesc: [...(d?.querySelectorAll('[data-p3="update-more-menu"] [role="menuitem"]') ?? [])].map((x) => document.getElementById(x.getAttribute('aria-describedby') ?? '')?.textContent ?? null),
+    // #5200 review B1: the open menu's box as drawn, to hold it inside the drawer and the window.
+    menuBox: box(d?.querySelector('[data-p3="update-more-menu"]')),
+    // #5200 review B2: the master and the group labels in document order.
+    order: [...(d?.querySelectorAll('[data-p3="update-master"], [data-p3="update-group-title"]') ?? [])].filter(shown).map((x) => (x.dataset.p3 === 'update-master' ? 'master' : txt(x))),
+    // #5200 review S6: the group labels' case and tracking as drawn; the rows' name size.
+    labelCase: [...(d?.querySelectorAll('[data-p3="update-group-title"]') ?? [])].filter(shown).map((x) => getComputedStyle(x).textTransform),
+    nameSize: [...new Set([...(d?.querySelectorAll('.p3-upd-pick .p3-upd-setname') ?? [])].filter(shown).map((x) => getComputedStyle(x).fontSize))],
+    // #5200 review S5: the Queue's body never scrolls sideways.
+    sideways: (() => { const bd = d?.querySelector('[data-p3="update-body"]'); return bd ? [bd.scrollWidth, bd.clientWidth] : null; })(),
+    // #5200 review nit: the page under the scrim is inert while the drawer is open.
+    pageInert: (() => { const l = document.querySelector('[data-p3="update-layer"]'); const out = []; for (let n = l?.previousElementSibling; n; n = n.previousElementSibling) out.push(n.inert); return out.length ? out.every(Boolean) : null; })(),
     empty: txt(d?.querySelector('[data-p3="update-empty"]')), again: !!d?.querySelector('[data-p3="update-check-again"]'),
     last: txt(d?.querySelector('[data-p3="update-last-sets"]')),
     foot: d ? [...d.querySelectorAll('[data-p3="update-foot-buttons"] > button')].map((x) => [txt(x), x.disabled]) : null,
@@ -27451,10 +27489,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(o.groups) === JSON.stringify(['Theme', 'Components']), `${where}: open: the Queue's group labels, in order: Theme, Components (${JSON.stringify(o.groups)})`);
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line and "Brand settings".
-    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'To add', 'true', false, true],
-      ['Badge', '', 'To add', 'true', false, true], ['Tag', '4 of 30 members change', 'Brand settings', 'true', false, true]];
+    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
+      ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', 'Brand settings', 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 40), `${where}: open: every row is 40px tall at least (${JSON.stringify(o.rowH)})`);
+    // #5200 review S6 and the name size: sentence-case labels, as on the Q4 board, not tracked capitals; names at 13px.
+    // MUTATION: the labels' `text-transform: none` dropped → this arm, by name.
+    ok(o.labelCase.length === 2 && o.labelCase.every((x) => x === 'none') && JSON.stringify(o.nameSize) === '["13px"]',
+      `${where}: open: the group labels are drawn in sentence case (no tracked capitals), and each row's name is 13px (${JSON.stringify([o.labelCase, o.nameSize])})`);
+    // MUTATION: `setBehind(true)` dropped from the open paint → this arm, by name.
+    ok(o.pageInert === true, `${where}: open: the page under the scrim is inert (${JSON.stringify(o.pageInert)})`);
     ok(JSON.stringify(o.master) === JSON.stringify(['In this update (3 of 3)', 'checkbox', 'true', 'check']),
       `${where}: open: the master checkbox reads "In this update (3 of 3)", checked (${JSON.stringify(o.master)})`);
     ok(JSON.stringify(o.ends) === JSON.stringify([['Unchanged (3)', 'false', false]]), `${where}: open: "Unchanged (3)" is a closed disclosure at the end (${JSON.stringify(o.ends)})`);
@@ -27468,6 +27512,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       && JSON.stringify(h1.master) === JSON.stringify(['In this update (2 of 3)', 'checkbox', 'mixed', 'dash']) && h1.countLine === 'Updating 2 of 3 changes'
       && h1.tabs[0][0] === 'Queue · 2' && h1.focus === 'add-due=tag',
       `${where}: Tag held: its row stays in Components, dimmed, "Held · stays for a later update"; the master "In this update (2 of 3)", mixed; the foot "Updating 2 of 3 changes"; the tab "Queue · 2"; focus stays on Tag's checkbox (${JSON.stringify([h1.rows[3], h1.heldOpacity, h1.master, h1.countLine, h1.tabs[0], h1.focus])})`);
+    step = 'Tag\'s ⋯';
+    await hooks.click(page.locator('[data-key="more=tag"]'));
+    const tm = await uRead(page);
+    const inside = (mb, dr) => !!mb && !!dr && mb[0] >= dr[0] && mb[0] + mb[2] <= dr[0] + dr[2] && mb[1] >= 0 && mb[1] + mb[3] <= dr[1] + dr[3];
+    ok(JSON.stringify(tm.menu) === JSON.stringify(['Turn off updates']) && JSON.stringify(tm.menuDesc) === JSON.stringify(['Update file leaves this set as it is.'])
+      && inside(tm.menuBox, tm.drawer) && tm.menuBox[0] + tm.menuBox[2] <= tm.vw && tm.menuBox[1] + tm.menuBox[3] <= tm.vh,
+      `${where}: Tag held: its ⋯ menu reads "Turn off updates" over "Update file leaves this set as it is.", drawn inside the drawer and the window (menu ${JSON.stringify(tm.menuBox)}, drawer ${JSON.stringify(tm.drawer)}, window ${tm.vw}×${tm.vh}; ${JSON.stringify([tm.menu, tm.menuDesc])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5200-menu-due-${theme}-${w}.png`) });
+    await page.keyboard.press('Escape');
     step = 'the master';
     await hooks.click(page.locator('[data-p3="update-master"]'));
     const m1 = await uRead(page);
@@ -27487,6 +27540,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-key="more=banner"]'));
     const n1 = await uRead(page);
     ok(JSON.stringify(n1.menu) === JSON.stringify(['Remove from queue']) && n1.focus === 'remove=banner', `${where}: ⋯ on Banner opens its menu, "Remove from queue", focus on it (${JSON.stringify([n1.menu, n1.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5200-menu-${theme}-${w}.png`) });
+    // #5200 review B1: the menu is measured, not only found. MUTATION: `.p3-upd-more > .p3-upd-menu`'s `right: auto` back → this arm, by name.
+    ok(JSON.stringify(n1.menuDesc) === JSON.stringify(['Pick it on Components to add it back.'])
+      && inside(n1.menuBox, n1.drawer) && n1.menuBox[0] + n1.menuBox[2] <= n1.vw && n1.menuBox[1] + n1.menuBox[3] <= n1.vh,
+      `${where}: ⋯ on Banner: the menu, "Remove from queue" over "Pick it on Components to add it back.", is drawn inside the drawer and the window (menu ${JSON.stringify(n1.menuBox)}, drawer ${JSON.stringify(n1.drawer)}, window ${n1.vw}×${n1.vh}; ${JSON.stringify(n1.menuDesc)})`);
+    await page.keyboard.press('ArrowDown');
+    const n1b = await uRead(page);
+    ok(n1b.focus === 'remove=banner' && n1b.menu !== null, `${where}: ⋯ on Banner: ArrowDown moves along the menu's items, wrapping (one item: focus stays on it) (${JSON.stringify([n1b.focus, n1b.menu])})`);
     await page.keyboard.press('Escape');
     const n2 = await uRead(page);
     ok(n2.open && n2.menu === null && n2.focus === 'more=banner', `${where}: Escape closes the menu, not the drawer, focus back on ⋯ (${JSON.stringify([n2.open, n2.menu, n2.focus])})`);
@@ -27540,7 +27601,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     const e1 = await uRead(page);
     // MUTATION: `button.focus` dropped from `close` → this arm, by name.
-    ok(!e1.open && e1.scrim === null && e1.focus === 'update-file' && e1.expanded === 'false', `${where}: Escape closes the drawer and its scrim, focus back on the Updates button (${JSON.stringify([e1.open, e1.scrim, e1.focus, e1.expanded])})`);
+    ok(!e1.open && e1.scrim === null && e1.focus === 'update-file' && e1.expanded === 'false' && e1.pageInert === false, `${where}: Escape closes the drawer and its scrim, the page live again, focus back on the Updates button (${JSON.stringify([e1.open, e1.scrim, e1.focus, e1.expanded, e1.pageInert])})`);
     step = 'the scrim';
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
@@ -27572,6 +27633,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       && JSON.stringify(v1.rows[2]) === JSON.stringify(['Tag', '2 of 30 members change', 'Description', 'true', false, true])
       && JSON.stringify(v1.ends) === JSON.stringify([['Unchanged (1)', 'false', false], ['Updates off (1)', 'false', false]]),
       `${where}: "Can't update (1)" heads the Queue, Icon with its reason and the word on the right; Tag reads "Description"; "Unchanged (1)" and "Updates off (1)" closed at the end (${JSON.stringify([v1.groups, v1.rows, v1.ends])})`);
+    // #5200 review B2: the master sits under Can't update, as on the Q4 board, in document order.
+    // MUTATION: the master spliced before the first body node again → this arm, by name.
+    ok(JSON.stringify(v1.order) === JSON.stringify(['Can’t update (1)', 'master', 'Theme', 'Components']),
+      `${where}: "Can't update (1)" heads the Queue, above the master "In this update", then Theme and Components (${JSON.stringify(v1.order)})`);
     await hooks.click(page.locator('[data-key="updates-off"]'));
     const v2 = await uRead(page);
     ok(JSON.stringify(v2.ends[1]) === JSON.stringify(['Updates off (1)', 'true', true]) && v2.rows.some((x) => x[0] === 'Focus ring'),
@@ -27597,6 +27662,55 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const asks1 = await page.evaluate(() => window.__q.filter((m) => m.type === 'file-sets-request').length);
     ok(asks1 === asks0 + 1, `${where}: Check again asks the file again, once (${asks0} → ${asks1})`);
+    step = 'a held due set';
+    await page.keyboard.press('Escape');
+    await postMsg(page, U_TWO);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, U_TWO);
+    await postMsg(page, U_TWO_CHECK);
+    await hooks.need(page, '[data-key="remove-due=tag"]', WAIT);
+    await hooks.click(page.locator('[data-key="remove-due=tag"]'));
+    await postMsg(page, U_TWO_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const d1 = await uRead(page);
+    await page.evaluate(() => { window.__q.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await sentUpdate(page, U_TWO_CHECK);
+    const dsent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => m.defs));
+    // #5200 review S3. MUTATION: `updateDefsOf` given every due set, held or not → this arm, by name.
+    ok(d1.countLine === 'Updating 1 of 2 changes' && d1.rows.find((x) => x[0] === 'Tag')?.[4] === true && JSON.stringify(dsent) === '[["button"]]',
+      `${where}: a held due set: with Tag held, Update file updates Button alone, Tag never sent (${JSON.stringify([d1.countLine, dsent, await page.evaluate(() => window.__q.map((m) => m.type))])})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 'done', lines: ['done'] });
+    await settle(page);
+    if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+    step = 'Kept edits';
+    await page.keyboard.press('Escape');
+    await postMsg(page, U_KEPT);
+    if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, U_KEPT);
+    await postMsg(page, U_KEPT_CHECK);
+    await hooks.need(page, '[data-key="kept=icon"]', WAIT);
+    const kk0 = await uRead(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5200-kept-${theme}-${w}.png`) });
+    // #5200 review S5. MUTATION: the narrow Kept edits rule dropped → this arm, by name (at 380).
+    ok(!!kk0.sideways && kk0.sideways[0] <= kk0.sideways[1] && kk0.rows.some((x) => x[0] === 'Icon'),
+      `${where}: Kept edits: with Icon's row and its choice in the Queue, the body has no sideways scroll (scrollWidth ${kk0.sideways?.[0]}, clientWidth ${kk0.sideways?.[1]})`);
+    await page.locator('[data-key="kept=icon"]').selectOption('overwrite');
+    await postMsg(page, U_KEPT_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const kk1 = await uRead(page);
+    await page.evaluate(() => { window.__q.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await sentUpdate(page, U_KEPT_CHECK);
+    const ksent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => [...m.defs].sort()));
+    // #5200 review S4. MUTATION: a Kept row on Overwrite left out of `counted` → this arm, by name.
+    ok(kk1.countLine === 'Updating 2 of 2 changes' && kk1.master?.[0] === 'In this update (2 of 2)' && kk1.tabs[0][0] === 'Queue · 2' && JSON.stringify(ksent) === '[["icon","tag"]]',
+      `${where}: Kept edits: with Icon on Overwrite, the count is what runs: "Updating 2 of 2 changes", the master "In this update (2 of 2)", the tab "Queue · 2", and Update file updates Icon and Tag (${JSON.stringify([kk1.countLine, kk1.master, kk1.tabs[0], ksent])})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 6 in place', summary: 'done', lines: ['done'] });
+    await settle(page);
+    if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
     step = 'View updates';
     await page.keyboard.press('Escape');
     await postMsg(page, U_FILE);
@@ -27741,14 +27855,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(t0.busy === 'true' && t0.btnBusy === 'Updating· 1 of 3' && t0.runCount === '· 1 of 3' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: the top bar's button is the run's status: "Updating · 1 of 3", named "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.btnBusy, t0.runCount, t0.btnName])})`);
     step = 'focus stays on the page';
+    // #5198 slice 1: the drawer is modal and the page under it inert, so the page holds focus only once the drawer is
+    // closed; a reading from the run then repaints the button without taking focus from the page.
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
     await page.locator('[data-p3="rail-components"]').focus();
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
     const p0 = await runRead(page);
     ok(p0.focus === 'rail-components' && !p0.focusIn, `${where}: a reading from the run repaints the rows without taking focus from the page (${p0.focus})`);
     step = 'collapsed';
-    await page.locator('[data-p3="update-tab-queue"]').focus();
-    await page.keyboard.press('Escape');
     await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
     await settle(page);
     const k0 = await runRead(page);

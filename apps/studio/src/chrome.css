@@ -2132,6 +2132,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-qgroup { display: grid; gap: var(--p3-space-025); }
 .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
 .p3-upd-qgroup .p3-upd-subtitle { margin: 0; padding: 0; font-size: inherit; }
+/* #5198 slice 1: the Queue's group labels are small and in sentence case, as on the Q4 board (Figma's Publish dialog),
+   not the cards' tracked capitals. */
+.p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-size: var(--p3-fs-12); text-transform: none; letter-spacing: normal; }
 .p3-upd-qgroup .p3-upd-grouphead { min-height: var(--p3-ctl-h-xs); }
 .p3-upd-qgroup > .p3-upd-sub { padding: 0; }
 .p3-upd-qlist { display: grid; }
@@ -2141,9 +2144,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-qtext > .p3-upd-setline { padding-left: 0; }
 .p3-upd-qtext > .p3-upd-disclose { justify-self: start; margin-left: calc(-1 * var(--p3-space-100)); min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
 /* #5198 slice 1 (owner, 2026-12-09): the Queue as Figma's Publish dialog. Each row 40px at least: its checkbox, its group's
-   tile (a stand-in until slice 3's glyphs), its name (12px: the chrome's scale has no 13, the board's size) over an 11px
-   muted line, and a plain status word at its end. A
-   held row stays in its group, dimmed. Logical properties only, so a row mirrors under dir="rtl". */
+   tile (a stand-in until slice 3's glyphs), its name at 13px (#5198's size; the core scale has no 13, so it is midway
+   between `fs-12` and `fs-16`, which the chrome sets at 12 and 14) over an 11px muted line, and a plain status word at
+   its end. A held row stays in its group, dimmed. Logical properties only, so a row mirrors under dir="rtl". */
 .p3-upd-pick { align-items: center; min-height: var(--p3-space-500); padding-block: var(--p3-space-050); gap: var(--p3-space-100); }
 .p3-upd-qrow.p3-upd-pick + .p3-upd-qrow.p3-upd-pick { border-top: 0; }
 .p3-btn.p3-check.p3-upd-box { flex: none; width: auto; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); padding: 0; justify-content: center; }
@@ -2151,14 +2154,28 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
   border-radius: var(--p3-radius-md); background: var(--p3-fill-1); color: var(--p3-icon-2); }
 .p3-upd-pick > .p3-upd-qtext { gap: 0; padding-top: 0; }
-.p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-14); line-height: var(--p3-lh-compact); color: var(--p3-text); }
-.p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); }
+.p3-upd-pick .p3-upd-setname { font-size: calc((var(--p3-fs-12) + var(--p3-fs-16)) / 2); line-height: var(--p3-lh-compact); color: var(--p3-text); }
+.p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); overflow-wrap: anywhere; }
+/* A row never widens its list past the body: a long unbroken second line (a Kept edits row's token path) wraps in its
+   row rather than growing the grid's track, at every width (#5200 review S5, measured at 1280 too). */
+.p3-upd-qlist > .p3-upd-pick { min-width: 0; }
 .p3-upd-word { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-upd-chev { flex: none; display: inline-flex; color: var(--p3-icon-2); }
 .p3-upd-pick[data-held="true"] > :is(.p3-upd-tile, .p3-upd-qtext, .p3-upd-word, .p3-upd-chev) { opacity: 0.5; }
 .p3-btn.p3-btn-icon.p3-upd-morebtn { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
-.p3-upd-more > .p3-upd-menu { inset-inline-end: 0; right: auto; z-index: 46; }
+/* The ⋯ menu hangs from ⋯'s end edge, inward, so it stays inside the drawer at every width (the base menu's physical
+   `right: 0`, made logical: in RTL it hangs from the left edge). Its items are two lines, the second wrapping at two
+   dialog units (256), so it fits inside the narrowest drawer (320) less its gutters. */
+.p3-upd-more > .p3-upd-menu { inset-inline-end: 0; inset-inline-start: auto; z-index: 46; min-width: 0; width: max-content;
+  max-width: calc(var(--p3-dlg-unit) * 2); }
+.p3-upd-menu > .p3-menu-item { white-space: normal; }
 .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; width: calc(var(--p3-l-col) * 2.5); }
+/* At the narrow tier a Kept edits row's choice wraps onto its own line under the name, full width, so the Queue never
+   scrolls sideways at 380 (the rule the checklist's Kept rows had). */
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { flex-wrap: wrap; }
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext { flex-basis: 0; }
+.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { margin-inline-start: calc(var(--p3-ctl-h-xs) + var(--p3-space-300) + 2 * var(--p3-space-100));
+  width: calc(100% - var(--p3-ctl-h-xs) - var(--p3-space-300) - 2 * var(--p3-space-100)); }
 .p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
 .p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; gap: var(--p3-space-100); font-size: var(--p3-fs-14); }
 /* The master's box sits in the rows' box column, so every box lines up. */
