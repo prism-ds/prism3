@@ -9,7 +9,7 @@
       "h": 259.73
     },
     "neutral": {
-      "hue": 266.75,
+      "hue": 259.73,
       "chroma": 0.005
     },
     "brandColors": [
@@ -96,7 +96,7 @@
     },
     "shadow": {
       "tint": {
-        "hue": 266.75,
+        "hue": 259.73,
         "amount": 0.35
       }
     },
@@ -112,12 +112,10 @@
       },
       "weights": {
         "display": [
-          "emphasis",
-          "strong"
+          "default"
         ],
         "title": [
-          "emphasis",
-          "strong"
+          "default"
         ]
       },
       "weightRoles": {

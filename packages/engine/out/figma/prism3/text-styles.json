@@ -2,8 +2,8 @@
   "$collection": "text-styles",
   "styles": [
     {
-      "name": "display/3xl/emphasis",
-      "description": "display 3xl emphasis — 48→160px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/3xl/default",
+      "description": "display 3xl default — 48→160px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -13,19 +13,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/3xl/emphasis",
+          "variable": "pds3/font-fluid/display/3xl/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -52,8 +52,8 @@
       }
     },
     {
-      "name": "display/3xl/strong",
-      "description": "display 3xl strong — 48→160px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/2xl/default",
+      "description": "display 2xl default — 48→128px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -63,19 +63,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/3xl/strong",
+          "variable": "pds3/font-fluid/display/2xl/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 600
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -102,8 +102,8 @@
       }
     },
     {
-      "name": "display/2xl/emphasis",
-      "description": "display 2xl emphasis — 48→128px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/xl/default",
+      "description": "display xl default — 48→96px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -113,19 +113,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/2xl/emphasis",
+          "variable": "pds3/font-fluid/display/xl/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -152,8 +152,8 @@
       }
     },
     {
-      "name": "display/2xl/strong",
-      "description": "display 2xl strong — 48→128px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/lg/default",
+      "description": "display lg default — 40→80px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -163,169 +163,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/2xl/strong",
+          "variable": "pds3/font-fluid/display/lg/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 105
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -3
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "display/xl/emphasis",
-      "description": "display xl emphasis — 48→96px Instrument Serif, tight line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/xl/emphasis",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 500
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 105
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -3
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "display/xl/strong",
-      "description": "display xl strong — 48→96px Instrument Serif, tight line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/xl/strong",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 105
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -3
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "display/lg/emphasis",
-      "description": "display lg emphasis — 40→80px Instrument Serif, tight line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/lg/emphasis",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -352,8 +202,8 @@
       }
     },
     {
-      "name": "display/lg/strong",
-      "description": "display lg strong — 40→80px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/md/default",
+      "description": "display md default — 40→64px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -363,19 +213,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/lg/strong",
+          "variable": "pds3/font-fluid/display/md/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 600
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -402,8 +252,8 @@
       }
     },
     {
-      "name": "display/md/emphasis",
-      "description": "display md emphasis — 40→64px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/sm/default",
+      "description": "display sm default — 36→48px Instrument Serif, snug line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -413,119 +263,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
+          "variable": "pds3/core/font/style/display/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/md/emphasis",
+          "variable": "pds3/font-fluid/display/sm/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 105
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -2
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "display/md/strong",
-      "description": "display md strong — 40→64px Instrument Serif, tight line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/md/strong",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 105
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -2
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "display/sm/emphasis",
-      "description": "display sm emphasis — 36→48px Instrument Serif, snug line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/emphasis",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/sm/emphasis",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -552,58 +302,8 @@
       }
     },
     {
-      "name": "display/sm/strong",
-      "description": "display sm strong — 36→48px Instrument Serif, snug line-height, for hero headlines.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/display",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/display/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/display/sm/strong",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 115
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -2
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/2xl/emphasis",
-      "description": "title 2xl emphasis — 36→40px Instrument Serif, snug line-height, for headings.",
+      "name": "title/2xl/default",
+      "description": "title 2xl default — 36→40px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -613,19 +313,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/2xl/emphasis",
+          "variable": "pds3/font-fluid/title/2xl/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -652,8 +352,8 @@
       }
     },
     {
-      "name": "title/2xl/strong",
-      "description": "title 2xl strong — 36→40px Instrument Serif, snug line-height, for headings.",
+      "name": "title/xl/default",
+      "description": "title xl default — 28→32px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -663,19 +363,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/2xl/strong",
+          "variable": "pds3/font-fluid/title/xl/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 600
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -702,8 +402,8 @@
       }
     },
     {
-      "name": "title/xl/emphasis",
-      "description": "title xl emphasis — 28→32px Instrument Serif, snug line-height, for headings.",
+      "name": "title/lg/default",
+      "description": "title lg default — 24→28px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -713,19 +413,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/xl/emphasis",
+          "variable": "pds3/font-fluid/title/lg/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -752,8 +452,8 @@
       }
     },
     {
-      "name": "title/xl/strong",
-      "description": "title xl strong — 28→32px Instrument Serif, snug line-height, for headings.",
+      "name": "title/md/default",
+      "description": "title md default — 20→24px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -763,169 +463,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/xl/strong",
+          "variable": "pds3/font-fluid/title/md/default",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 115
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/lg/emphasis",
-      "description": "title lg emphasis — 24→28px Instrument Serif, snug line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/title/lg/emphasis",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 500
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 115
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/lg/strong",
-      "description": "title lg strong — 24→28px Instrument Serif, snug line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/title/lg/strong",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 115
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/md/emphasis",
-      "description": "title md emphasis — 20→24px Instrument Serif, compact line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/title/md/emphasis",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -952,8 +502,8 @@
       }
     },
     {
-      "name": "title/md/strong",
-      "description": "title md strong — 20→24px Instrument Serif, compact line-height, for headings.",
+      "name": "title/sm/default",
+      "description": "title sm default — 20px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -963,57 +513,7 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/font-fluid/title/md/strong",
-          "collection": "type-sets",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 125
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/sm/emphasis",
-      "description": "title sm emphasis — 20px Instrument Serif, compact line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
@@ -1025,7 +525,7 @@
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
+          "value": 400
         },
         "lineHeight": {
           "bound": false,
@@ -1052,8 +552,8 @@
       }
     },
     {
-      "name": "title/sm/strong",
-      "description": "title sm strong — 20px Instrument Serif, compact line-height, for headings.",
+      "name": "title/xs/default",
+      "description": "title xs default — 18px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -1063,57 +563,7 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/core/font/size/20",
-          "collection": "core",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 125
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/xs/emphasis",
-      "description": "title xs emphasis — 18px Instrument Serif, compact line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/emphasis",
+          "variable": "pds3/core/font/style/title/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
@@ -1125,57 +575,7 @@
         },
         "fontWeight": {
           "bound": false,
-          "value": 500
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 125
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": -1
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "title/xs/strong",
-      "description": "title xs strong — 18px Instrument Serif, compact line-height, for headings.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "pds3/core/font/family/title",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "pds3/core/font/style/title/strong",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "pds3/core/font/size/18",
-          "collection": "core",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 600
+          "value": 400
         },
         "lineHeight": {
           "bound": false,

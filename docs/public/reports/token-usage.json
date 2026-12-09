@@ -8,9 +8,9 @@
   ],
   "note": "tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member. byComponent is the inverse. unused lists emitted tokens nothing binds.",
   "summary": {
-    "emitted": 968,
+    "emitted": 956,
     "used": 301,
-    "unusedSemantic": 346,
+    "unusedSemantic": 334,
     "unusedPrimitive": 321,
     "components": 74
   },
@@ -34448,7 +34448,7 @@
         }
       }
     },
-    "type.title.2xl.strong": {
+    "type.title.2xl.default": {
       "type": "typography",
       "components": {
         "code-input-cell": {
@@ -34472,7 +34472,7 @@
         }
       }
     },
-    "type.title.md.strong": {
+    "type.title.md.default": {
       "type": "typography",
       "components": {
         "code-input-cell": {
@@ -34496,7 +34496,7 @@
         }
       }
     },
-    "type.title.sm.strong": {
+    "type.title.sm.default": {
       "type": "typography",
       "components": {
         "code-input-cell": {
@@ -35557,9 +35557,9 @@
         "radius.sm",
         "space.0",
         "type.body.md.default",
-        "type.title.2xl.strong",
-        "type.title.md.strong",
-        "type.title.sm.strong"
+        "type.title.2xl.default",
+        "type.title.md.default",
+        "type.title.sm.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -38561,18 +38561,12 @@
       "type.caption.md.default-link",
       "type.caption.md.strong-link",
       "type.code.inline.default",
-      "type.display.2xl.emphasis",
-      "type.display.2xl.strong",
-      "type.display.3xl.emphasis",
-      "type.display.3xl.strong",
-      "type.display.lg.emphasis",
-      "type.display.lg.strong",
-      "type.display.md.emphasis",
-      "type.display.md.strong",
-      "type.display.sm.emphasis",
-      "type.display.sm.strong",
-      "type.display.xl.emphasis",
-      "type.display.xl.strong",
+      "type.display.2xl.default",
+      "type.display.3xl.default",
+      "type.display.lg.default",
+      "type.display.md.default",
+      "type.display.sm.default",
+      "type.display.xl.default",
       "type.eyebrow.lg.emphasis",
       "type.eyebrow.md.emphasis",
       "type.eyebrow.sm.emphasis",
@@ -38580,15 +38574,9 @@
       "type.label.lg.line-box",
       "type.label.md.default-link",
       "type.label.sm.default-link",
-      "type.title.2xl.emphasis",
-      "type.title.lg.emphasis",
-      "type.title.lg.strong",
-      "type.title.md.emphasis",
-      "type.title.sm.emphasis",
-      "type.title.xl.emphasis",
-      "type.title.xl.strong",
-      "type.title.xs.emphasis",
-      "type.title.xs.strong"
+      "type.title.lg.default",
+      "type.title.xl.default",
+      "type.title.xs.default"
     ],
     "primitive": [
       "core.dimension.0",

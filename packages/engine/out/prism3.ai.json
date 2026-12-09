@@ -2097,7 +2097,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 16.07,
+          "ratio": 15.93,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2126,7 +2126,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 16.07,
+          "ratio": 15.93,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2238,7 +2238,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 16.07,
+          "ratio": 15.93,
           "requirement": "MUST clear 3:1 against `background.primary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2319,7 +2319,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 16.07,
+          "ratio": 15.93,
           "requirement": "MUST clear 3:1 against `background.primary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2836,7 +2836,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 4.82,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2864,7 +2864,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 4.82,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2893,7 +2893,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 6.65,
+          "ratio": 6.6,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2922,7 +2922,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 6.65,
+          "ratio": 6.6,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2951,7 +2951,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 8.94,
+          "ratio": 8.87,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2980,7 +2980,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "4.5:1",
-          "ratio": 8.94,
+          "ratio": 8.87,
           "requirement": "MUST clear 4.5:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3139,7 +3139,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 4.86,
+          "ratio": 4.82,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3166,7 +3166,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 6.65,
+          "ratio": 6.6,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3193,7 +3193,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 8.94,
+          "ratio": 8.87,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3220,7 +3220,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 4.86,
+          "ratio": 4.82,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3247,7 +3247,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 6.65,
+          "ratio": 6.6,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -3274,7 +3274,7 @@
         {
           "token": "inverse.background.tertiary",
           "min": "3:1",
-          "ratio": 8.94,
+          "ratio": 8.87,
           "requirement": "MUST clear 3:1 against `inverse.background.tertiary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -7323,7 +7323,7 @@
         {
           "token": "interactive.neutral.text.hover",
           "min": "4.5:1",
-          "ratio": 12.93,
+          "ratio": 12.82,
           "composited_over": "background.primary",
           "requirement": "MUST keep `interactive.neutral.text.hover` at 4.5:1 or more on `interactive.neutral.subtle-fill.hover` composited over `background.primary` in light, dark and brand-b modes, and at 7:1 or more in hc-light and hc-dark modes."
         }
@@ -7815,314 +7815,158 @@
     }
   },
   "typography": {
-    "type.display.sm.emphasis": {
-      "$description": "display sm emphasis — 36→48px fluid Instrument Serif, snug line-height, emphasis weight, tight tracking",
-      "meaning": "Type style — display sm emphasis (48px, display face)",
+    "type.display.sm.default": {
+      "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking",
+      "meaning": "Type style — display sm default (48px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.48}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.sm.strong": {
-      "$description": "display sm strong — 36→48px fluid Instrument Serif, snug line-height, strong weight, tight tracking",
-      "meaning": "Type style — display sm strong (48px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.48}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.snug}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-      }
-    },
-    "type.display.md.emphasis": {
-      "$description": "display md emphasis — 40→64px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking",
-      "meaning": "Type style — display md emphasis (64px, display face)",
+    "type.display.md.default": {
+      "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking",
+      "meaning": "Type style — display md default (64px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.64}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.md.strong": {
-      "$description": "display md strong — 40→64px fluid Instrument Serif, tight line-height, strong weight, tight tracking",
-      "meaning": "Type style — display md strong (64px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.64}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.tight}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-      }
-    },
-    "type.display.lg.emphasis": {
-      "$description": "display lg emphasis — 40→80px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking",
-      "meaning": "Type style — display lg emphasis (80px, display face)",
+    "type.display.lg.default": {
+      "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking",
+      "meaning": "Type style — display lg default (80px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.80}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.lg.strong": {
-      "$description": "display lg strong — 40→80px fluid Instrument Serif, tight line-height, strong weight, tight tracking",
-      "meaning": "Type style — display lg strong (80px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.80}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.tight}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-      }
-    },
-    "type.display.xl.emphasis": {
-      "$description": "display xl emphasis — 48→96px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
-      "meaning": "Type style — display xl emphasis (96px, display face)",
+    "type.display.xl.default": {
+      "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+      "meaning": "Type style — display xl default (96px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.96}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.display.xl.strong": {
-      "$description": "display xl strong — 48→96px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-      "meaning": "Type style — display xl strong (96px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.96}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.tight}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-      }
-    },
-    "type.display.2xl.emphasis": {
-      "$description": "display 2xl emphasis — 48→128px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
-      "meaning": "Type style — display 2xl emphasis (128px, display face)",
+    "type.display.2xl.default": {
+      "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+      "meaning": "Type style — display 2xl default (128px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.128}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.display.2xl.strong": {
-      "$description": "display 2xl strong — 48→128px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-      "meaning": "Type style — display 2xl strong (128px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.128}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.tight}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-      }
-    },
-    "type.display.3xl.emphasis": {
-      "$description": "display 3xl emphasis — 48→160px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
-      "meaning": "Type style — display 3xl emphasis (160px, display face)",
+    "type.display.3xl.default": {
+      "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+      "meaning": "Type style — display 3xl default (160px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.160}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.display.3xl.strong": {
-      "$description": "display 3xl strong — 48→160px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-      "meaning": "Type style — display 3xl strong (160px, display face)",
-      "when_to_use": "Large expressive headlines and hero moments.",
-      "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.display}",
-        "fontSize": "{pds3.core.font.size.160}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.tight}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-      }
-    },
-    "type.title.xs.emphasis": {
-      "$description": "title xs emphasis — 18px Instrument Serif, compact line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title xs emphasis (18px, title face)",
+    "type.title.xs.default": {
+      "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking",
+      "meaning": "Type style — title xs default (18px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.18}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.xs.strong": {
-      "$description": "title xs strong — 18px Instrument Serif, compact line-height, strong weight, snug tracking",
-      "meaning": "Type style — title xs strong (18px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.18}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.compact}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.sm.emphasis": {
-      "$description": "title sm emphasis — 20px Instrument Serif, compact line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title sm emphasis (20px, title face)",
+    "type.title.sm.default": {
+      "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking",
+      "meaning": "Type style — title sm default (20px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.20}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.sm.strong": {
-      "$description": "title sm strong — 20px Instrument Serif, compact line-height, strong weight, snug tracking",
-      "meaning": "Type style — title sm strong (20px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.20}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.compact}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.md.emphasis": {
-      "$description": "title md emphasis — 20→24px fluid Instrument Serif, compact line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title md emphasis (24px, title face)",
+    "type.title.md.default": {
+      "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking",
+      "meaning": "Type style — title md default (24px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.24}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.md.strong": {
-      "$description": "title md strong — 20→24px fluid Instrument Serif, compact line-height, strong weight, snug tracking",
-      "meaning": "Type style — title md strong (24px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.24}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.compact}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.lg.emphasis": {
-      "$description": "title lg emphasis — 24→28px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title lg emphasis (28px, title face)",
+    "type.title.lg.default": {
+      "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+      "meaning": "Type style — title lg default (28px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.28}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.lg.strong": {
-      "$description": "title lg strong — 24→28px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-      "meaning": "Type style — title lg strong (28px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.28}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.snug}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.xl.emphasis": {
-      "$description": "title xl emphasis — 28→32px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title xl emphasis (32px, title face)",
+    "type.title.xl.default": {
+      "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+      "meaning": "Type style — title xl default (32px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.32}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.xl.strong": {
-      "$description": "title xl strong — 28→32px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-      "meaning": "Type style — title xl strong (32px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.32}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
-        "lineHeight": "{pds3.core.font.line-height-role.snug}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.2xl.emphasis": {
-      "$description": "title 2xl emphasis — 36→40px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
-      "meaning": "Type style — title 2xl emphasis (40px, title face)",
+    "type.title.2xl.default": {
+      "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+      "meaning": "Type style — title 2xl default (40px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.40}",
-        "fontWeight": "{pds3.core.font.weight-role.emphasis}",
-        "lineHeight": "{pds3.core.font.line-height-role.snug}",
-        "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-      }
-    },
-    "type.title.2xl.strong": {
-      "$description": "title 2xl strong — 36→40px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-      "meaning": "Type style — title 2xl strong (40px, title face)",
-      "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
-      "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
-      "resolves_to": {
-        "fontFamily": "{pds3.core.font.family.title}",
-        "fontSize": "{pds3.core.font.size.40}",
-        "fontWeight": "{pds3.core.font.weight-role.strong}",
+        "fontWeight": "{pds3.core.font.weight-role.default}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
@@ -9055,12 +8899,24 @@
         "type.caption.md.default",
         "type.caption.md.default-link",
         "type.code.inline.default",
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.sm.default",
+        "type.display.xl.default",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
         "type.label.md.default-link",
         "type.label.sm.default",
-        "type.label.sm.default-link"
+        "type.label.sm.default-link",
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xl.default",
+        "type.title.xs.default"
       ]
     },
     "core.font.weight-role.emphasis": {
@@ -9070,12 +8926,6 @@
       "avoid_when": "Do not hard-code the numeric (500); reference the role.",
       "resolves_to": "{pds3.core.font.weight.500}",
       "used_by": [
-        "type.display.2xl.emphasis",
-        "type.display.3xl.emphasis",
-        "type.display.lg.emphasis",
-        "type.display.md.emphasis",
-        "type.display.sm.emphasis",
-        "type.display.xl.emphasis",
         "type.eyebrow.lg.emphasis",
         "type.eyebrow.md.emphasis",
         "type.eyebrow.sm.emphasis",
@@ -9084,13 +8934,7 @@
         "type.label.md.emphasis",
         "type.label.md.emphasis-link",
         "type.label.sm.emphasis",
-        "type.label.sm.emphasis-link",
-        "type.title.2xl.emphasis",
-        "type.title.lg.emphasis",
-        "type.title.md.emphasis",
-        "type.title.sm.emphasis",
-        "type.title.xl.emphasis",
-        "type.title.xs.emphasis"
+        "type.label.sm.emphasis-link"
       ]
     },
     "core.font.weight-role.strong": {
@@ -9119,19 +8963,7 @@
         "type.caption.lg.strong",
         "type.caption.lg.strong-link",
         "type.caption.md.strong",
-        "type.caption.md.strong-link",
-        "type.display.2xl.strong",
-        "type.display.3xl.strong",
-        "type.display.lg.strong",
-        "type.display.md.strong",
-        "type.display.sm.strong",
-        "type.display.xl.strong",
-        "type.title.2xl.strong",
-        "type.title.lg.strong",
-        "type.title.md.strong",
-        "type.title.sm.strong",
-        "type.title.xl.strong",
-        "type.title.xs.strong"
+        "type.caption.md.strong-link"
       ]
     },
     "core.font.weight-role.max": {
@@ -14372,30 +14204,18 @@
       "aliased_by": [
         "core.font.family.display",
         "core.font.family.title",
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong",
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong",
-        "type.display.lg.emphasis",
-        "type.display.lg.strong",
-        "type.display.md.emphasis",
-        "type.display.md.strong",
-        "type.display.sm.emphasis",
-        "type.display.sm.strong",
-        "type.display.xl.emphasis",
-        "type.display.xl.strong",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong",
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.md.emphasis",
-        "type.title.md.strong",
-        "type.title.sm.emphasis",
-        "type.title.sm.strong",
-        "type.title.xl.emphasis",
-        "type.title.xl.strong",
-        "type.title.xs.emphasis",
-        "type.title.xs.strong"
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.sm.default",
+        "type.display.xl.default",
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xl.default",
+        "type.title.xs.default"
       ]
     },
     "core.font.typeface.inter": {
@@ -14483,30 +14303,18 @@
       "aliased_by": [
         "core.font.family.display",
         "core.font.family.title",
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong",
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong",
-        "type.display.lg.emphasis",
-        "type.display.lg.strong",
-        "type.display.md.emphasis",
-        "type.display.md.strong",
-        "type.display.sm.emphasis",
-        "type.display.sm.strong",
-        "type.display.xl.emphasis",
-        "type.display.xl.strong",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong",
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.md.emphasis",
-        "type.title.md.strong",
-        "type.title.sm.emphasis",
-        "type.title.sm.strong",
-        "type.title.xl.emphasis",
-        "type.title.xl.strong",
-        "type.title.xs.emphasis",
-        "type.title.xs.strong"
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.sm.default",
+        "type.display.xl.default",
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xl.default",
+        "type.title.xs.default"
       ]
     },
     "core.font.size.10": {
@@ -14609,8 +14417,7 @@
         "type.label.lg.default-link",
         "type.label.lg.emphasis",
         "type.label.lg.emphasis-link",
-        "type.title.xs.emphasis",
-        "type.title.xs.strong"
+        "type.title.xs.default"
       ]
     },
     "core.font.size.20": {
@@ -14620,10 +14427,8 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "type.eyebrow.lg.emphasis",
-        "type.title.md.emphasis",
-        "type.title.md.strong",
-        "type.title.sm.emphasis",
-        "type.title.sm.strong"
+        "type.title.md.default",
+        "type.title.sm.default"
       ]
     },
     "core.font.size.24": {
@@ -14632,10 +14437,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.md.emphasis",
-        "type.title.md.strong"
+        "type.title.lg.default",
+        "type.title.md.default"
       ]
     },
     "core.font.size.28": {
@@ -14644,10 +14447,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.xl.emphasis",
-        "type.title.xl.strong"
+        "type.title.lg.default",
+        "type.title.xl.default"
       ]
     },
     "core.font.size.32": {
@@ -14656,8 +14457,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.xl.emphasis",
-        "type.title.xl.strong"
+        "type.title.xl.default"
       ]
     },
     "core.font.size.36": {
@@ -14666,10 +14466,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.sm.emphasis",
-        "type.display.sm.strong",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong"
+        "type.display.sm.default",
+        "type.title.2xl.default"
       ]
     },
     "core.font.size.40": {
@@ -14678,12 +14476,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.lg.emphasis",
-        "type.display.lg.strong",
-        "type.display.md.emphasis",
-        "type.display.md.strong",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong"
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.title.2xl.default"
       ]
     },
     "core.font.size.48": {
@@ -14692,14 +14487,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong",
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong",
-        "type.display.sm.emphasis",
-        "type.display.sm.strong",
-        "type.display.xl.emphasis",
-        "type.display.xl.strong"
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.sm.default",
+        "type.display.xl.default"
       ]
     },
     "core.font.size.56": {
@@ -14714,8 +14505,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.md.emphasis",
-        "type.display.md.strong"
+        "type.display.md.default"
       ]
     },
     "core.font.size.72": {
@@ -14730,8 +14520,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.lg.emphasis",
-        "type.display.lg.strong"
+        "type.display.lg.default"
       ]
     },
     "core.font.size.96": {
@@ -14740,8 +14529,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.xl.emphasis",
-        "type.display.xl.strong"
+        "type.display.xl.default"
       ]
     },
     "core.font.size.112": {
@@ -14756,8 +14544,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong"
+        "type.display.2xl.default"
       ]
     },
     "core.font.size.144": {
@@ -14772,8 +14559,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong"
+        "type.display.3xl.default"
       ]
     },
     "core.font.weight.300": {
@@ -14813,12 +14599,24 @@
         "type.caption.md.default",
         "type.caption.md.default-link",
         "type.code.inline.default",
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.sm.default",
+        "type.display.xl.default",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
         "type.label.md.default-link",
         "type.label.sm.default",
-        "type.label.sm.default-link"
+        "type.label.sm.default-link",
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xl.default",
+        "type.title.xs.default"
       ]
     },
     "core.font.weight.500": {
@@ -14828,12 +14626,6 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.weight-role.emphasis",
-        "type.display.2xl.emphasis",
-        "type.display.3xl.emphasis",
-        "type.display.lg.emphasis",
-        "type.display.md.emphasis",
-        "type.display.sm.emphasis",
-        "type.display.xl.emphasis",
         "type.eyebrow.lg.emphasis",
         "type.eyebrow.md.emphasis",
         "type.eyebrow.sm.emphasis",
@@ -14842,13 +14634,7 @@
         "type.label.md.emphasis",
         "type.label.md.emphasis-link",
         "type.label.sm.emphasis",
-        "type.label.sm.emphasis-link",
-        "type.title.2xl.emphasis",
-        "type.title.lg.emphasis",
-        "type.title.md.emphasis",
-        "type.title.sm.emphasis",
-        "type.title.xl.emphasis",
-        "type.title.xs.emphasis"
+        "type.label.sm.emphasis-link"
       ]
     },
     "core.font.weight.600": {
@@ -14877,19 +14663,7 @@
         "type.caption.lg.strong",
         "type.caption.lg.strong-link",
         "type.caption.md.strong",
-        "type.caption.md.strong-link",
-        "type.display.2xl.strong",
-        "type.display.3xl.strong",
-        "type.display.lg.strong",
-        "type.display.md.strong",
-        "type.display.sm.strong",
-        "type.display.xl.strong",
-        "type.title.2xl.strong",
-        "type.title.lg.strong",
-        "type.title.md.strong",
-        "type.title.sm.strong",
-        "type.title.xl.strong",
-        "type.title.xs.strong"
+        "type.caption.md.strong-link"
       ]
     },
     "core.font.weight.700": {
@@ -14914,16 +14688,11 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.tight",
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong",
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong",
-        "type.display.lg.emphasis",
-        "type.display.lg.strong",
-        "type.display.md.emphasis",
-        "type.display.md.strong",
-        "type.display.xl.emphasis",
-        "type.display.xl.strong"
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.xl.default"
       ]
     },
     "core.font.line-height.115": {
@@ -14933,8 +14702,7 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.snug",
-        "type.display.sm.emphasis",
-        "type.display.sm.strong",
+        "type.display.sm.default",
         "type.eyebrow.lg.emphasis",
         "type.eyebrow.md.emphasis",
         "type.eyebrow.sm.emphasis",
@@ -14950,12 +14718,9 @@
         "type.label.sm.default-link",
         "type.label.sm.emphasis",
         "type.label.sm.emphasis-link",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong",
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.xl.emphasis",
-        "type.title.xl.strong"
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.xl.default"
       ]
     },
     "core.font.line-height.125": {
@@ -14965,12 +14730,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.compact",
-        "type.title.md.emphasis",
-        "type.title.md.strong",
-        "type.title.sm.emphasis",
-        "type.title.sm.strong",
-        "type.title.xs.emphasis",
-        "type.title.xs.strong"
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xs.default"
       ]
     },
     "core.font.line-height.140": {
@@ -15158,12 +14920,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.tighter",
-        "type.display.2xl.emphasis",
-        "type.display.2xl.strong",
-        "type.display.3xl.emphasis",
-        "type.display.3xl.strong",
-        "type.display.xl.emphasis",
-        "type.display.xl.strong"
+        "type.display.2xl.default",
+        "type.display.3xl.default",
+        "type.display.xl.default"
       ]
     },
     "core.font.letter-spacing.neg-20": {
@@ -15173,12 +14932,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.tight",
-        "type.display.lg.emphasis",
-        "type.display.lg.strong",
-        "type.display.md.emphasis",
-        "type.display.md.strong",
-        "type.display.sm.emphasis",
-        "type.display.sm.strong"
+        "type.display.lg.default",
+        "type.display.md.default",
+        "type.display.sm.default"
       ]
     },
     "core.font.letter-spacing.neg-15": {
@@ -15197,18 +14953,12 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.snug",
-        "type.title.2xl.emphasis",
-        "type.title.2xl.strong",
-        "type.title.lg.emphasis",
-        "type.title.lg.strong",
-        "type.title.md.emphasis",
-        "type.title.md.strong",
-        "type.title.sm.emphasis",
-        "type.title.sm.strong",
-        "type.title.xl.emphasis",
-        "type.title.xl.strong",
-        "type.title.xs.emphasis",
-        "type.title.xs.strong"
+        "type.title.2xl.default",
+        "type.title.lg.default",
+        "type.title.md.default",
+        "type.title.sm.default",
+        "type.title.xl.default",
+        "type.title.xs.default"
       ]
     },
     "opacity.0": {

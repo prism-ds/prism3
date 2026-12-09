@@ -451,9 +451,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8928,
+                  "l": 0.8927,
                   "c": 0.0011,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#dbdbdc",
                 "band": "Quarter",
@@ -471,9 +471,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8517,
+                  "l": 0.8516,
                   "c": 0.0015,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#cececf",
                 "band": "Quarter",
@@ -491,9 +491,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8106,
+                  "l": 0.8104,
                   "c": 0.0019,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#c0c1c2",
                 "band": "Quarter",
@@ -511,9 +511,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7695,
+                  "l": 0.7693,
                   "c": 0.0023,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#b3b4b5",
                 "band": "Quarter",
@@ -531,9 +531,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7284,
+                  "l": 0.7281,
                   "c": 0.0027,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#a6a7a9",
                 "band": "Quarter",
@@ -551,9 +551,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6873,
+                  "l": 0.687,
                   "c": 0.0031,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#999a9c",
                 "band": "Quarter",
@@ -571,9 +571,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6462,
+                  "l": 0.6459,
                   "c": 0.0035,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#8d8e90",
                 "band": "Mid",
@@ -591,9 +591,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6051,
-                  "c": 0.0039,
-                  "h": 266.75
+                  "l": 0.6047,
+                  "c": 0.004,
+                  "h": 259.73
                 },
                 "hex": "#808284",
                 "band": "Mid",
@@ -611,9 +611,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.564,
+                  "l": 0.5636,
                   "c": 0.0044,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#747678",
                 "band": "Mid",
@@ -631,9 +631,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5191,
+                  "l": 0.5187,
                   "c": 0.0048,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#67696b",
                 "band": "Mid",
@@ -644,21 +644,21 @@
           },
           "600": {
             "$type": "color",
-            "$value": "#5b5c5f",
+            "$value": "#5a5c5f",
             "$description": "Neutral 600 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4742,
+                  "l": 0.4739,
                   "c": 0.0047,
-                  "h": 266.75
+                  "h": 259.73
                 },
-                "hex": "#5b5c5f",
+                "hex": "#5a5c5f",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 6.68
+                "contrastOnWhite": 6.7
               }
             }
           },
@@ -671,9 +671,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4293,
+                  "l": 0.429,
                   "c": 0.0043,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#4e5052",
                 "band": "ThreeQuarter",
@@ -691,9 +691,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3844,
+                  "l": 0.3842,
                   "c": 0.0038,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#424346",
                 "band": "ThreeQuarter",
@@ -711,9 +711,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3395,
+                  "l": 0.3394,
                   "c": 0.0034,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#37383a",
                 "band": "ThreeQuarter",
@@ -731,9 +731,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2947,
+                  "l": 0.2945,
                   "c": 0.0029,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#2c2c2e",
                 "band": "ThreeQuarter",
@@ -744,21 +744,21 @@
           },
           "850": {
             "$type": "color",
-            "$value": "#212123",
+            "$value": "#212223",
             "$description": "Neutral 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2498,
+                  "l": 0.2497,
                   "c": 0.0025,
-                  "h": 266.75
+                  "h": 259.73
                 },
-                "hex": "#212123",
+                "hex": "#212223",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 16.07
+                "contrastOnWhite": 15.93
               }
             }
           },
@@ -771,9 +771,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2049,
+                  "l": 0.2048,
                   "c": 0.002,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#171718",
                 "band": "ThreeQuarter",
@@ -793,7 +793,7 @@
                 "oklch": {
                   "l": 0.16,
                   "c": 0.0016,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#0d0d0e",
                 "band": "Shadows",
@@ -813,7 +813,7 @@
                 "oklch": {
                   "l": 0.975,
                   "c": 0.0003,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#f7f7f7",
                 "band": "Highlights",
@@ -833,7 +833,7 @@
                 "oklch": {
                   "l": 0.9339,
                   "c": 0.0007,
-                  "h": 266.75
+                  "h": 259.73
                 },
                 "hex": "#e9e9e9",
                 "band": "Highlights",
@@ -11183,7 +11183,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.400}",
                       "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.86,
+                      "contrast": 4.82,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11237,7 +11237,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.300}",
                       "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.65,
+                      "contrast": 6.6,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11291,7 +11291,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.200}",
                       "aliasOf": "pds3.core.palette.danger.200",
-                      "contrast": 8.94,
+                      "contrast": 8.87,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11347,7 +11347,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.400}",
                       "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.86,
+                      "contrast": 4.82,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11401,7 +11401,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.300}",
                       "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.65,
+                      "contrast": 6.6,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11455,7 +11455,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.200}",
                       "aliasOf": "pds3.core.palette.danger.200",
-                      "contrast": 8.94,
+                      "contrast": 8.87,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -11511,7 +11511,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.400}",
                       "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.86,
+                      "contrast": 4.82,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -11565,7 +11565,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.300}",
                       "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.65,
+                      "contrast": 6.6,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -11619,7 +11619,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.200}",
                       "aliasOf": "pds3.core.palette.danger.200",
-                      "contrast": 8.94,
+                      "contrast": 8.87,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -11675,7 +11675,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.400}",
                       "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.86,
+                      "contrast": 4.82,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -11729,7 +11729,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.300}",
                       "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.65,
+                      "contrast": 6.6,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -11783,7 +11783,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.danger.200}",
                       "aliasOf": "pds3.core.palette.danger.200",
-                      "contrast": 8.94,
+                      "contrast": 8.87,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -12069,7 +12069,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "hc-light": {
@@ -12081,7 +12081,7 @@
                     "hc-dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "brand-b": {
@@ -12216,7 +12216,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "hc-light": {
@@ -12228,7 +12228,7 @@
                     "hc-dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "brand-b": {
@@ -12265,7 +12265,7 @@
                     "dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "hc-light": {
@@ -12277,7 +12277,7 @@
                     "hc-dark": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 1.11,
+                      "contrast": 1.12,
                       "against": "neutral.900"
                     },
                     "brand-b": {
@@ -12316,7 +12316,7 @@
                   "dark": {
                     "$value": "{pds3.core.palette.neutral.025}",
                     "aliasOf": "pds3.core.palette.neutral.025",
-                    "contrast": 15,
+                    "contrast": 14.87,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   },
@@ -12330,7 +12330,7 @@
                   "hc-dark": {
                     "$value": "{pds3.core.palette.white}",
                     "aliasOf": "pds3.core.palette.white",
-                    "contrast": 16.07,
+                    "contrast": 15.93,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   },
@@ -12418,7 +12418,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "pds3.core.palette.neutral.850",
-                  "contrast": 16.07,
+                  "contrast": 15.93,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -12432,7 +12432,7 @@
                     "hc-light": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 7
                     },
@@ -12446,7 +12446,7 @@
                     "brand-b": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -12582,7 +12582,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "pds3.core.palette.neutral.850",
-                  "contrast": 16.07,
+                  "contrast": 15.93,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -12596,7 +12596,7 @@
                     "hc-light": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 7
                     },
@@ -12610,7 +12610,7 @@
                     "brand-b": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -12746,7 +12746,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "pds3.core.palette.neutral.850",
-                  "contrast": 16.07,
+                  "contrast": 15.93,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -12760,7 +12760,7 @@
                     "hc-light": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -12774,7 +12774,7 @@
                     "brand-b": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 3
                     }
@@ -12910,7 +12910,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "pds3.core.palette.neutral.850",
-                  "contrast": 16.07,
+                  "contrast": 15.93,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -12924,7 +12924,7 @@
                     "hc-light": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -12938,7 +12938,7 @@
                     "brand-b": {
                       "$value": "{pds3.core.palette.neutral.850}",
                       "aliasOf": "pds3.core.palette.neutral.850",
-                      "contrast": 16.07,
+                      "contrast": 15.93,
                       "against": "background.primary",
                       "min": 3
                     }
@@ -13023,19 +13023,19 @@
                     "color": "{pds3.color.interactive.neutral.fill.rest}",
                     "opacity": "{pds3.opacity.50}"
                   },
-                  "contrast": 12.93,
+                  "contrast": 12.82,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.neutral.text.hover",
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "#21212380",
+                      "$value": "#21222380",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 12.93,
+                      "contrast": 12.89,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
@@ -13047,19 +13047,19 @@
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 12.93,
+                      "contrast": 12.82,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "#21212380",
+                      "$value": "#21222380",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 13.68,
+                      "contrast": 13.64,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
@@ -13071,7 +13071,7 @@
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 12.93,
+                      "contrast": 12.82,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
@@ -13108,12 +13108,12 @@
                   "legibleFor": "interactive.neutral.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#21212399",
+                      "$value": "#21222399",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.60}"
                       },
-                      "contrast": 9.74,
+                      "contrast": 9.69,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
@@ -13130,12 +13130,12 @@
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#21212399",
+                      "$value": "#21222399",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.60}"
                       },
-                      "contrast": 10.22,
+                      "contrast": 10.19,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
@@ -13182,12 +13182,12 @@
                   "legibleFor": "interactive.neutral.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#21212399",
+                      "$value": "#21222399",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.60}"
                       },
-                      "contrast": 9.74,
+                      "contrast": 9.69,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
@@ -13204,12 +13204,12 @@
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#21212399",
+                      "$value": "#21222399",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
                         "opacity": "{pds3.opacity.60}"
                       },
-                      "contrast": 10.22,
+                      "contrast": 10.19,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
@@ -16144,7 +16144,7 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "pds3.core.palette.neutral.600",
-                "contrast": 2.9,
+                "contrast": 2.89,
                 "against": "inverse.background.primary",
                 "modes": {
                   "dark": {
@@ -16168,7 +16168,7 @@
                   "brand-b": {
                     "$value": "{pds3.core.palette.neutral.600}",
                     "aliasOf": "pds3.core.palette.neutral.600",
-                    "contrast": 2.9,
+                    "contrast": 2.89,
                     "against": "inverse.background.primary"
                   }
                 },
@@ -19131,7 +19131,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.400",
-                    "contrast": 4.86,
+                    "contrast": 4.82,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19159,7 +19159,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.400}",
                         "aliasOf": "pds3.core.palette.danger.400",
-                        "contrast": 4.86,
+                        "contrast": 4.82,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19185,7 +19185,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.300",
-                    "contrast": 6.65,
+                    "contrast": 6.6,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19213,7 +19213,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.300}",
                         "aliasOf": "pds3.core.palette.danger.300",
-                        "contrast": 6.65,
+                        "contrast": 6.6,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19239,7 +19239,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.200",
-                    "contrast": 8.94,
+                    "contrast": 8.87,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19267,7 +19267,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.200}",
                         "aliasOf": "pds3.core.palette.danger.200",
-                        "contrast": 8.94,
+                        "contrast": 8.87,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19295,7 +19295,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.400",
-                    "contrast": 4.86,
+                    "contrast": 4.82,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19323,7 +19323,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.400}",
                         "aliasOf": "pds3.core.palette.danger.400",
-                        "contrast": 4.86,
+                        "contrast": 4.82,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19349,7 +19349,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.300",
-                    "contrast": 6.65,
+                    "contrast": 6.6,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19377,7 +19377,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.300}",
                         "aliasOf": "pds3.core.palette.danger.300",
-                        "contrast": 6.65,
+                        "contrast": 6.6,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19403,7 +19403,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.200",
-                    "contrast": 8.94,
+                    "contrast": 8.87,
                     "against": "inverse.background.tertiary",
                     "min": 4.5,
                     "modes": {
@@ -19431,7 +19431,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.200}",
                         "aliasOf": "pds3.core.palette.danger.200",
-                        "contrast": 8.94,
+                        "contrast": 8.87,
                         "against": "inverse.background.tertiary",
                         "min": 4.5
                       }
@@ -19459,7 +19459,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.400",
-                    "contrast": 4.86,
+                    "contrast": 4.82,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19487,7 +19487,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.400}",
                         "aliasOf": "pds3.core.palette.danger.400",
-                        "contrast": 4.86,
+                        "contrast": 4.82,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -19513,7 +19513,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.300",
-                    "contrast": 6.65,
+                    "contrast": 6.6,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19541,7 +19541,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.300}",
                         "aliasOf": "pds3.core.palette.danger.300",
-                        "contrast": 6.65,
+                        "contrast": 6.6,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -19567,7 +19567,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.200",
-                    "contrast": 8.94,
+                    "contrast": 8.87,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19595,7 +19595,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.200}",
                         "aliasOf": "pds3.core.palette.danger.200",
-                        "contrast": 8.94,
+                        "contrast": 8.87,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -19623,7 +19623,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.400",
-                    "contrast": 4.86,
+                    "contrast": 4.82,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19651,7 +19651,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.400}",
                         "aliasOf": "pds3.core.palette.danger.400",
-                        "contrast": 4.86,
+                        "contrast": 4.82,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -19677,7 +19677,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.300",
-                    "contrast": 6.65,
+                    "contrast": 6.6,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19705,7 +19705,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.300}",
                         "aliasOf": "pds3.core.palette.danger.300",
-                        "contrast": 6.65,
+                        "contrast": 6.6,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -19731,7 +19731,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "pds3.core.palette.danger.200",
-                    "contrast": 8.94,
+                    "contrast": 8.87,
                     "against": "inverse.background.tertiary",
                     "min": 3,
                     "modes": {
@@ -19759,7 +19759,7 @@
                       "brand-b": {
                         "$value": "{pds3.core.palette.danger.200}",
                         "aliasOf": "pds3.core.palette.danger.200",
-                        "contrast": 8.94,
+                        "contrast": 8.87,
                         "against": "inverse.background.tertiary",
                         "min": 3
                       }
@@ -20405,7 +20405,7 @@
                       "dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 15,
+                        "contrast": 14.87,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -20419,7 +20419,7 @@
                       "hc-dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 16.07,
+                        "contrast": 15.93,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -20569,7 +20569,7 @@
                       "dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 15,
+                        "contrast": 14.87,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -20583,7 +20583,7 @@
                       "hc-dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 16.07,
+                        "contrast": 15.93,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -20733,7 +20733,7 @@
                       "dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 15,
+                        "contrast": 14.87,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
@@ -20747,7 +20747,7 @@
                       "hc-dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 16.07,
+                        "contrast": 15.93,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -20897,7 +20897,7 @@
                       "dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 15,
+                        "contrast": 14.87,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
@@ -20911,7 +20911,7 @@
                       "hc-dark": {
                         "$value": "{pds3.core.palette.neutral.850}",
                         "aliasOf": "pds3.core.palette.neutral.850",
-                        "contrast": 16.07,
+                        "contrast": 15.93,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -21015,7 +21015,7 @@
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
                           "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 11.92,
+                        "contrast": 11.82,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.hover",
@@ -21039,7 +21039,7 @@
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
                           "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 12.76,
+                        "contrast": 12.65,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.hover",
@@ -21287,7 +21287,7 @@
                   "dark": {
                     "$value": "{pds3.core.palette.neutral.600}",
                     "aliasOf": "pds3.core.palette.neutral.600",
-                    "contrast": 3.21,
+                    "contrast": 3.22,
                     "against": "inverse.disabled.fill",
                     "min": 3
                   },
@@ -23673,77 +23673,22 @@
     "type": {
       "display": {
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display sm emphasis — 36→48px fluid Instrument Serif, snug line-height, emphasis weight, tight tracking",
+            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "sm",
-                "weightRole": "emphasis",
-                "sizePx": 48,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 36,
-                    "rem": 2.25,
-                    "ref": "{pds3.core.font.size.36}"
-                  },
-                  "max": {
-                    "px": 48,
-                    "rem": 3,
-                    "ref": "{pds3.core.font.size.48}"
-                  },
-                  "web": "clamp(2.25rem, 1.9392rem + 1.326vw, 3rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 36,
-                      "desktop": 48
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-            },
-            "$description": "display sm strong — 36→48px fluid Instrument Serif, snug line-height, strong weight, tight tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "sm",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 48,
                 "responsive": {
                   "fluid": true,
@@ -23785,77 +23730,22 @@
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display md emphasis — 40→64px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking",
+            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "md",
-                "weightRole": "emphasis",
-                "sizePx": 64,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 40,
-                    "rem": 2.5,
-                    "ref": "{pds3.core.font.size.40}"
-                  },
-                  "max": {
-                    "px": 64,
-                    "rem": 4,
-                    "ref": "{pds3.core.font.size.64}"
-                  },
-                  "web": "clamp(2.5rem, 1.8785rem + 2.6519vw, 4rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 40,
-                      "desktop": 64
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-            },
-            "$description": "display md strong — 40→64px fluid Instrument Serif, tight line-height, strong weight, tight tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "md",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 64,
                 "responsive": {
                   "fluid": true,
@@ -23897,77 +23787,22 @@
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display lg emphasis — 40→80px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking",
+            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "lg",
-                "weightRole": "emphasis",
-                "sizePx": 80,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 40,
-                    "rem": 2.5,
-                    "ref": "{pds3.core.font.size.40}"
-                  },
-                  "max": {
-                    "px": 80,
-                    "rem": 5,
-                    "ref": "{pds3.core.font.size.80}"
-                  },
-                  "web": "clamp(2.5rem, 1.4641rem + 4.4199vw, 5rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 40,
-                      "desktop": 80
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
-            },
-            "$description": "display lg strong — 40→80px fluid Instrument Serif, tight line-height, strong weight, tight tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "lg",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 80,
                 "responsive": {
                   "fluid": true,
@@ -24009,77 +23844,22 @@
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display xl emphasis — 48→96px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
+            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "xl",
-                "weightRole": "emphasis",
-                "sizePx": 96,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 48,
-                    "rem": 3,
-                    "ref": "{pds3.core.font.size.48}"
-                  },
-                  "max": {
-                    "px": 96,
-                    "rem": 6,
-                    "ref": "{pds3.core.font.size.96}"
-                  },
-                  "web": "clamp(3rem, 1.7569rem + 5.3039vw, 6rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 48,
-                      "desktop": 96
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-            },
-            "$description": "display xl strong — 48→96px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "xl",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 96,
                 "responsive": {
                   "fluid": true,
@@ -24121,77 +23901,22 @@
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display 2xl emphasis — 48→128px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
+            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "2xl",
-                "weightRole": "emphasis",
-                "sizePx": 128,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 48,
-                    "rem": 3,
-                    "ref": "{pds3.core.font.size.48}"
-                  },
-                  "max": {
-                    "px": 128,
-                    "rem": 8,
-                    "ref": "{pds3.core.font.size.128}"
-                  },
-                  "web": "clamp(3rem, 0.9282rem + 8.8398vw, 8rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 48,
-                      "desktop": 128
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-            },
-            "$description": "display 2xl strong — 48→128px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "2xl",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 128,
                 "responsive": {
                   "fluid": true,
@@ -24233,77 +23958,22 @@
           }
         },
         "3xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display 3xl emphasis — 48→160px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking",
+            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "display",
                 "variant": "3xl",
-                "weightRole": "emphasis",
-                "sizePx": 160,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 48,
-                    "rem": 3,
-                    "ref": "{pds3.core.font.size.48}"
-                  },
-                  "max": {
-                    "px": 160,
-                    "rem": 10,
-                    "ref": "{pds3.core.font.size.160}"
-                  },
-                  "web": "clamp(3rem, 0.0994rem + 12.3757vw, 10rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 48,
-                      "desktop": 160
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
-            },
-            "$description": "display 3xl strong — 48→160px fluid Instrument Serif, tight line-height, strong weight, tighter tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "display",
-                "variant": "3xl",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 160,
                 "responsive": {
                   "fluid": true,
@@ -24347,59 +24017,22 @@
       },
       "title": {
         "xs": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title xs emphasis — 18px Instrument Serif, compact line-height, emphasis weight, snug tracking",
+            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "xs",
-                "weightRole": "emphasis",
-                "sizePx": 18,
-                "responsive": {
-                  "fluid": false,
-                  "px": 18
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title xs strong — 18px Instrument Serif, compact line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "xs",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 18,
                 "responsive": {
                   "fluid": false,
@@ -24423,59 +24056,22 @@
           }
         },
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title sm emphasis — 20px Instrument Serif, compact line-height, emphasis weight, snug tracking",
+            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "sm",
-                "weightRole": "emphasis",
-                "sizePx": 20,
-                "responsive": {
-                  "fluid": false,
-                  "px": 20
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title sm strong — 20px Instrument Serif, compact line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "sm",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 20,
                 "responsive": {
                   "fluid": false,
@@ -24499,77 +24095,22 @@
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title md emphasis — 20→24px fluid Instrument Serif, compact line-height, emphasis weight, snug tracking",
+            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "md",
-                "weightRole": "emphasis",
-                "sizePx": 24,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 20,
-                    "rem": 1.25,
-                    "ref": "{pds3.core.font.size.20}"
-                  },
-                  "max": {
-                    "px": 24,
-                    "rem": 1.5,
-                    "ref": "{pds3.core.font.size.24}"
-                  },
-                  "web": "clamp(1.25rem, 1.1464rem + 0.442vw, 1.5rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 20,
-                      "desktop": 24
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title md strong — 20→24px fluid Instrument Serif, compact line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "md",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 24,
                 "responsive": {
                   "fluid": true,
@@ -24611,77 +24152,22 @@
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title lg emphasis — 24→28px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
+            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "lg",
-                "weightRole": "emphasis",
-                "sizePx": 28,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 24,
-                    "rem": 1.5,
-                    "ref": "{pds3.core.font.size.24}"
-                  },
-                  "max": {
-                    "px": 28,
-                    "rem": 1.75,
-                    "ref": "{pds3.core.font.size.28}"
-                  },
-                  "web": "clamp(1.5rem, 1.3964rem + 0.442vw, 1.75rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 24,
-                      "desktop": 28
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title lg strong — 24→28px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "lg",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 28,
                 "responsive": {
                   "fluid": true,
@@ -24723,77 +24209,22 @@
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title xl emphasis — 28→32px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
+            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "xl",
-                "weightRole": "emphasis",
-                "sizePx": 32,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 28,
-                    "rem": 1.75,
-                    "ref": "{pds3.core.font.size.28}"
-                  },
-                  "max": {
-                    "px": 32,
-                    "rem": 2,
-                    "ref": "{pds3.core.font.size.32}"
-                  },
-                  "web": "clamp(1.75rem, 1.6464rem + 0.442vw, 2rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 28,
-                      "desktop": 32
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title xl strong — 28→32px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "xl",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 32,
                 "responsive": {
                   "fluid": true,
@@ -24835,77 +24266,22 @@
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title 2xl emphasis — 36→40px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking",
+            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
                 "group": "title",
                 "variant": "2xl",
-                "weightRole": "emphasis",
-                "sizePx": 40,
-                "responsive": {
-                  "fluid": true,
-                  "min": {
-                    "px": 36,
-                    "rem": 2.25,
-                    "ref": "{pds3.core.font.size.36}"
-                  },
-                  "max": {
-                    "px": 40,
-                    "rem": 2.5,
-                    "ref": "{pds3.core.font.size.40}"
-                  },
-                  "web": "clamp(2.25rem, 2.1464rem + 0.442vw, 2.5rem)",
-                  "figma": {
-                    "field": "fontSize",
-                    "scope": "FONT_SIZE",
-                    "modes": {
-                      "mobile": 36,
-                      "desktop": 40
-                    }
-                  }
-                },
-                "figma": {
-                  "kind": "text-style",
-                  "styleType": "TEXT",
-                  "binds": [
-                    "fontFamily",
-                    "fontSize",
-                    "fontStyle"
-                  ],
-                  "baked": [
-                    "lineHeight",
-                    "letterSpacing"
-                  ]
-                }
-              }
-            }
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
-            },
-            "$description": "title 2xl strong — 36→40px fluid Instrument Serif, snug line-height, strong weight, snug tracking",
-            "$extensions": {
-              "prism3": {
-                "role": "composite",
-                "group": "title",
-                "variant": "2xl",
-                "weightRole": "strong",
+                "weightRole": "default",
                 "sizePx": 40,
                 "responsive": {
                   "fluid": true,
@@ -27297,14 +26673,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a12281a",
+            "color": "#0c14201a",
             "offsetX": "0px",
             "offsetY": "1px",
             "blur": "2px",
             "spread": "0px"
           },
           {
-            "color": "#0a12280f",
+            "color": "#0c14200f",
             "offsetX": "0px",
             "offsetY": "1px",
             "blur": "3px",
@@ -27321,14 +26697,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a122808",
+                    "color": "#0c142008",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0a122805",
+                    "color": "#0c142005",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -27339,14 +26715,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a122808",
+                    "color": "#0c142008",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0a122805",
+                    "color": "#0c142005",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -27373,14 +26749,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a12281a",
+            "color": "#0c14201a",
             "offsetX": "0px",
             "offsetY": "1px",
             "blur": "2px",
             "spread": "-1px"
           },
           {
-            "color": "#0a122812",
+            "color": "#0c142012",
             "offsetX": "0px",
             "offsetY": "2px",
             "blur": "6px",
@@ -27397,14 +26773,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a12280a",
+                    "color": "#0c14200a",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0a122808",
+                    "color": "#0c142008",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -27415,14 +26791,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a12280a",
+                    "color": "#0c14200a",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0a122808",
+                    "color": "#0c142008",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -27449,14 +26825,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a12281f",
+            "color": "#0c14201f",
             "offsetX": "0px",
             "offsetY": "2px",
             "blur": "4px",
             "spread": "-2px"
           },
           {
-            "color": "#0a122814",
+            "color": "#0c142014",
             "offsetX": "0px",
             "offsetY": "4px",
             "blur": "12px",
@@ -27473,14 +26849,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a12280f",
+                    "color": "#0c14200f",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0a12280a",
+                    "color": "#0c14200a",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -27491,14 +26867,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a12280f",
+                    "color": "#0c14200f",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0a12280a",
+                    "color": "#0c14200a",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -27525,14 +26901,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a12281f",
+            "color": "#0c14201f",
             "offsetX": "0px",
             "offsetY": "3px",
             "blur": "6px",
             "spread": "-3px"
           },
           {
-            "color": "#0a122814",
+            "color": "#0c142014",
             "offsetX": "0px",
             "offsetY": "8px",
             "blur": "20px",
@@ -27549,14 +26925,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a122812",
+                    "color": "#0c142012",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0a12280d",
+                    "color": "#0c14200d",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -27567,14 +26943,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a122812",
+                    "color": "#0c142012",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0a12280d",
+                    "color": "#0c14200d",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -27601,14 +26977,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a122824",
+            "color": "#0c142024",
             "offsetX": "0px",
             "offsetY": "4px",
             "blur": "8px",
             "spread": "-4px"
           },
           {
-            "color": "#0a12281a",
+            "color": "#0c14201a",
             "offsetX": "0px",
             "offsetY": "14px",
             "blur": "32px",
@@ -27625,14 +27001,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a122817",
+                    "color": "#0c142017",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0a122812",
+                    "color": "#0c142012",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -27643,14 +27019,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a122817",
+                    "color": "#0c142017",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0a122812",
+                    "color": "#0c142012",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -27677,14 +27053,14 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a122824",
+            "color": "#0c142024",
             "offsetX": "0px",
             "offsetY": "6px",
             "blur": "12px",
             "spread": "-6px"
           },
           {
-            "color": "#0a12281f",
+            "color": "#0c14201f",
             "offsetX": "0px",
             "offsetY": "22px",
             "blur": "52px",
@@ -27701,14 +27077,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a12281c",
+                    "color": "#0c14201c",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0a122817",
+                    "color": "#0c142017",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -27719,14 +27095,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a12281c",
+                    "color": "#0c14201c",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0a122817",
+                    "color": "#0c142017",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -27753,7 +27129,7 @@
         "$type": "shadow",
         "$value": [
           {
-            "color": "#0a122814",
+            "color": "#0c142014",
             "offsetX": "0px",
             "offsetY": "2px",
             "blur": "4px",
@@ -27771,7 +27147,7 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a12284d",
+                    "color": "#0c14204d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -27783,7 +27159,7 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a12284d",
+                    "color": "#0c14204d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -29400,10 +28776,10 @@
         "danger: the primary (hue 259.73) is not red, so danger gets its own red at hue 27.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
-        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 267 at 0.35. Full shadows in light, reduced in dark, where surface lightness carries elevation.",
+        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. Full shadows in light, reduced in dark, where surface lightness carries elevation.",
         "gradient: 2 brand gradient(s) — brand (linear 135°, 2 stops), glow (radial, 2 stops). Stops alias the color ramps and blend in oklch; a tool that blends only in sRGB gets a 5-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.",
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
-        "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/900; families display Instrument Serif, title Instrument Serif, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 80 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 21 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
+        "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/900; families display Instrument Serif, title Instrument Serif, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 68 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
         "disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.",
         "interactive overlays: 'solid-tint' — no translucent overlay tokens; outline and text controls hover with interactive.<color>.subtle-fill.*, the control's own fill at an opacity step.",
         "modePalettes: in brand-b, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.",

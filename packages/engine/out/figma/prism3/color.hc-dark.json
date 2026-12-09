@@ -2508,7 +2508,7 @@
       "description": "Neutral fill, rest",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2574,7 +2574,7 @@
       "description": "Neutral fill, focused",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2596,7 +2596,7 @@
       "description": "Neutral fill, selected",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2902,7 +2902,7 @@
       "description": "Neutral hover tinted wash — the neutral fill at 50% over the page",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 0.501960813999176
       },
@@ -2928,7 +2928,7 @@
       "description": "Neutral pressed tinted wash — the neutral fill at 60% over the page",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 0.6000000238418579
       },
@@ -2954,7 +2954,7 @@
       "description": "Neutral selected tinted wash — the neutral fill at 60% over the page",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 0.6000000238418579
       },
@@ -5806,7 +5806,7 @@
       "description": "Neutral label, hover — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5871,7 +5871,7 @@
       "description": "Neutral icon, hover — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5935,7 +5935,7 @@
       "description": "Neutral outline edge, hover — 3:1 on inverse/background/primary, follows the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -6002,7 +6002,7 @@
       "description": "Neutral selection mark, hover — 3:1 on inverse/background/primary, matches the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },

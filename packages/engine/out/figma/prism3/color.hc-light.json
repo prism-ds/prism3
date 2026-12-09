@@ -2661,7 +2661,7 @@
       "description": "Neutral label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2726,7 +2726,7 @@
       "description": "Neutral icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2790,7 +2790,7 @@
       "description": "Neutral outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2857,7 +2857,7 @@
       "description": "Neutral selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },

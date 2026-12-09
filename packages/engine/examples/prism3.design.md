@@ -18,8 +18,9 @@ root: pds3
 primary: { l: 0.5753, c: 0.2302, h: 259.73 }
 
 # Cool neutrals tinted a little toward the blue, at a low chroma, so the grays read as one system
-# with the brand without turning lavender.
-neutral: { hue: 266.75, chroma: 0.005 }
+# with the brand without turning lavender. The hue is the primary's own, 259.73 (owner, item 6 on #5205,
+# 2026-12-09; 266.75, the former primary's hue, before).
+neutral: { hue: 259.73, chroma: 0.005 }
 
 # action = primary (the default, no actionPalette): the blue IS the interactive color, on buttons,
 # links, selection and focus.
@@ -107,24 +108,24 @@ overrides:
 motionPersonality: { tempo: standard }
 
 # Shadows tinted toward the primary hue, stronger than the engine's default 0.15 so the tint reads as
-# the blue, and still at the default softness, so the shadows stay crisp.
-shadow: { tint: { hue: 266.75, amount: 0.35 } }
+# the blue, and still at the default softness, so the shadows stay crisp. The hue follows the primary,
+# 259.73 (owner, item 6 on #5205, 2026-12-09).
+shadow: { tint: { hue: 259.73, amount: 0.35 } }
 
 # ── TYPOGRAPHY ───────────────────────────────────────────────────────────────────────────
 # Display and title on Instrument Serif, upright (owner, 2026-12-08, #5185: `italicDefault` removed),
 # everything else on Inter, code on JetBrains Mono. All three are Google fonts.
 #
-# Weights. `emphasis` is 500 and `strong` is 600, and both heading categories ship both. Display ships
-# `strong` because the preview spec binds `type.display.lg.strong` and `type.title.*.strong` by name, and
-# the theme a studio opens with should emit every name its own preview reads. Body and caption keep
-# their default `strong`, so Inter sets 600 as Semi Bold. Label and eyebrow ship `emphasis`, so their
-# Inter text sets at 500 (Medium).
+# Weights. Display and title ship `default` only, 400, the one weight Instrument Serif has (Regular and
+# Italic): the file asks for nothing the face lacks (owner decision 3, 2026-12-09, #5205). `emphasis` is
+# 500 and `strong` is 600 for Inter: body and caption keep their default `strong`, so Inter sets 600 as
+# Semi Bold, and label and eyebrow ship `emphasis`, so their text sets at 500 (Medium).
 #
 # Body uses `italics`: it stays upright and gains paired `-italic` variants (`type.body.md.default-italic`)
 # for emphasis in running copy.
 typography:
   families: { display: Instrument Serif, title: Instrument Serif, body: Inter, label: Inter, caption: Inter, eyebrow: Inter, code: JetBrains Mono }
-  weights: { display: [emphasis, strong], title: [emphasis, strong] }
+  weights: { display: [default], title: [default] }
   weightRoles: { emphasis: 500, strong: 600 }
   italics: [body]
   responsive: { fluid: true }

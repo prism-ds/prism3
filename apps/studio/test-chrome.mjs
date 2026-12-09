@@ -690,18 +690,23 @@ const PRISM3_DISABLED = (() => {
  *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 900 in dark) and full ink. Selected:
  *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, owner-approved 2026-12-07,
  *  softer than the role's 900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
+/** #5205 item 8 (the owner, 2026-12-09): the current tile's tint reads about as visible as R1's boards did (#e2eafb,
+ *  1.21:1 off the page), so it is held to this floor against the page as drawn, in light. Typed, not read from the map. */
+const RAIL_SEL_FLOOR = 1.2;
 const RAIL_R1 = {
   light: { rest: { fill: null, icon: '#67696b', label: '#67696b', weight: '400' }, hover: { fill: '#f7f7f7', icon: '#0d0d0e', label: '#0d0d0e', weight: '400' },
-    // Re-measured on #5185 slice E's brand: the tint is primary 025 (the derived subtle tint, was the 050 override), the
-    // icon primary 550 on #026DFD, and the divider `border.primary`, held on neutral 050 (#e9e9e9) for the owner.
-    sel: { fill: '#f2f7ff', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
+    // Re-measured on #5185 slice E's brand: the icon primary 550 on #026DFD, and the divider `border.primary`, held on
+    // neutral 050 for the owner. The tint is primary 050 (#dfe9f9), the owner's item 8 on #5205 (2026-12-09): the derived
+    // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
+    sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
     sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
  *  live white fill. The live selected segment's fill and ink are the roles the chrome's page and its body text take,
- *  `color.background.primary` and `color.text.primary`; the dimmed edge is the hairline role, `color.border.primary`
+ *  `color.background.primary` and `color.text.primary`; the dimmed edge is `color.border.secondary` since #5205 (the owner,
+ *  2026-12-09, item 1), the hairline `color.border.primary` before, which the Prism3 file now holds on the track's own step
  *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill (the owner on
  *  the fix, 2026-12-03, comment 7368325758) is a gray visibly darker than the live white fill and apart from the track,
  *  read off the neutral ramp: `core.palette.neutral.150` in light (track `color.background.secondary`, neutral 050) and
@@ -725,16 +730,17 @@ const LIVE_SELECTED = (() => {
   };
   // `live`: the edge a live selected segment draws, the top bar's control edge (B1): `field.border.rest` in light and
   // `border.tertiary` in dark, so the held edge can be held to differ from it.
-  const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.primary`),
+  const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.secondary`),
     live: hex(tree, `${root}.color.${live}`), held: hex(tree, `${root}.${held}`), track: hex(tree, `${root}.color.${track}`) });
   return { light: two(base, 'field.border.rest', 'core.palette.neutral.150', 'background.secondary'), dark: two(dark, 'border.tertiary', 'core.palette.neutral.800', 'background.tertiary') };
 })();
 /** #4803: the held selected segment's values, typed by hand from the review's measurement and the second fix's choice
  *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
 const HELD_HEX = {
-  // The light edge is `border.primary`, held on neutral 050 (#e9e9e9) for the owner since #5185 slice E (#dbdbdc before).
-  light: { held: '#cececf', edge: '#e9e9e9', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
-  dark: { held: '#2c2c2e', edge: '#37383a', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
+  // The edge is `border.secondary` since #5205 item 1 (the owner, 2026-12-09). It was `border.primary`, which the Prism3
+  // file holds on neutral 050 (#e9e9e9), the light track's own step, so the edge vanished against the track.
+  light: { held: '#cececf', edge: '#b3b4b5', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
+  dark: { held: '#2c2c2e', edge: '#4e5052', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
 };
 /** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
  *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
@@ -742,6 +748,50 @@ const HELD_FLOOR = { live: 1.25, track: 1.1, edge: 1.1 };
 /** WCAG relative luminance and contrast of two `#rrggbb` colors. */
 const relLum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrastOf = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+/** #5205 item 1 (the owner, 2026-12-09): the held selected segment's edge binds `color.border.secondary`, "so it clears the
+ *  track at any brand's border setting". Measured here for EVERY committed example brand in EVERY mode it emits (the
+ *  base tree and each `<brand>.<mode>.overlay.tokens.json` laid over it), against both grounds a segmented track takes:
+ *  `color.background.secondary` (the light chrome's track) and `color.background.tertiary` (the dark one's). Read from
+ *  the emission, never from `chrome/spec.mjs` or the studio's CSS (docs/34); the role is typed here, and the scope is held
+ *  to be represented: every brand the engine emits, at least two modes each, and the house brand's custom mode.
+ *  MUTATION: the role typed here back to `color.border.primary` → `#5205 … the held selected segment's edge clears the
+ *  track … — under 1.1: prism3 light … 1.00:1 …`, by name. */
+const HELD_EDGE_ROLE = 'color.border.secondary';
+const HELD_EDGE_TRACKS = ['color.background.secondary', 'color.background.tertiary'];
+const HELD_EDGE_SWEEP = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const files = readdirSync(out);
+  const put = (src, dst) => { for (const [k, v] of Object.entries(src)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) dst[k] = v; else put(v, dst[k] ??= {}); } };
+  const toHex = (v) => {
+    if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+    const m = /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/.exec(v);
+    return m ? `#${m.slice(1).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : null;
+  };
+  const rows = [];
+  for (const f of files.filter((g) => /^[a-z0-9-]+\.tokens\.json$/.test(g))) {
+    const brand = f.replace('.tokens.json', '');
+    const base = JSON.parse(readFileSync(join(out, f), 'utf8'));
+    const root = Object.keys(base).find((k) => !k.startsWith('$'));
+    const modes = [['light', base]];
+    for (const o of files.filter((g) => g.startsWith(`${brand}.`) && g.endsWith('.overlay.tokens.json'))) {
+      const t = structuredClone(base); put(JSON.parse(readFileSync(join(out, o), 'utf8')), t); modes.push([o.slice(brand.length + 1, -'.overlay.tokens.json'.length), t]);
+    }
+    for (const [mode, tree] of modes) {
+      const hex = (path, seen = 0) => {
+        const v = path.split('.').reduce((n, k) => n?.[k], tree)?.$value;
+        if (typeof v !== 'string' || seen > 20) return null;
+        const m = /^\{(.+)\}$/.exec(v);
+        return m ? hex(m[1], seen + 1) : toHex(v);
+      };
+      const edge = hex(`${root}.${HELD_EDGE_ROLE}`);
+      for (const track of HELD_EDGE_TRACKS) {
+        const ground = hex(`${root}.${track}`);
+        rows.push({ brand, mode, track, edge, ground, r: edge && ground ? contrastOf(edge, ground) : 0 });
+      }
+    }
+  }
+  return rows;
+})();
 /**
  * THE DISABLED SKIN PER APPEARANCE (owner decision X4 A, 2026-10-05, #2155). What Prism3 draws for a disabled control
  * of each appearance the chrome uses, typed here from the engine's definitions and resolved through `PRISM3_DISABLED`,
@@ -777,7 +827,7 @@ const DISABLED_SKIN = (appearance, scheme) => {
   const live = LIVE_SELECTED[scheme];
   if (!d || !live) return null;
   return {
-    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.800), a dimmed solid edge color.border.primary, label color.text.primary, glyph color.disabled.icon (#4803)' },
+    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.800), a dimmed solid edge color.border.secondary (#5205), label color.text.primary, glyph color.disabled.icon (#4803)' },
     field: { fill: d.fill, edge: d.edge, ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, a solid edge color.disabled.border, ink color.disabled.on-fill' },
     filled: { fill: d.fill, edge: 'none', ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, no edge, label and glyph color.disabled.on-fill' },
     outline: { fill: 'none', edge: d.icon, ink: d.text, glyph: d.icon, roles: 'no fill, a solid edge color.disabled.icon, label color.disabled.text, glyph color.disabled.icon' },
@@ -2355,6 +2405,14 @@ if (runs('1')) for (const host of ['web', 'figma']) {
           ok(same(rest, R.rest), `#5135 R1 rail ${where}: a tile at rest draws no fill, its icon and label in one muted ink (want ${JSON.stringify(R.rest)}, drew ${JSON.stringify(rest)})`);
           const sel = await tileState('rail-theme');
           ok(same(sel, R.sel), `#5135 R1 rail ${where}: the current tile draws the blue tint, the blue icon and a bold label in full ink (want ${JSON.stringify(R.sel)}, drew ${JSON.stringify(sel)})`);
+          // #5205 item 8: the tint as drawn, against the page as drawn, clears RAIL_SEL_FLOOR in light. MUTATION: the light
+          // row back on `color.foreground.brand-subtle` (primary 025) → `#5205 item 8 … 1.08:1 …`, by name.
+          if (theme === 'light') {
+            const page0 = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="frame"]')).getPropertyValue('--p3-bg-page').trim(); const p = document.createElement('span'); p.style.color = c; document.body.append(p);
+              const m = /^rgba?\(([^)]+)\)$/.exec(getComputedStyle(p).color); p.remove(); return m ? `#${m[1].split(/[,\s/]+/).filter(Boolean).slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('')}` : null; });
+            const rs = /^#[0-9a-f]{6}$/.test(sel.fill ?? '') && /^#[0-9a-f]{6}$/.test(page0 ?? '') ? contrastOf(sel.fill, page0) : 0;
+            ok(rs >= RAIL_SEL_FLOOR, `#5205 item 8 rail ${where}: the current tile's tint ${sel.fill} is ${rs.toFixed(2)}:1 off the page ${page0}, at least ${RAIL_SEL_FLOOR}:1`);
+          }
           await page.locator('[data-p3="rail"] [data-p3="rail-components"]').hover();
           const hov = await tileState('rail-components');
           ok(same(hov, R.hover), `#5135 R1 rail ${where}: a tile under the pointer draws the faint wash, its icon and label in full ink (want ${JSON.stringify(R.hover)}, drew ${JSON.stringify(hov)})`);
@@ -18271,6 +18329,18 @@ for (const host of ['web', 'figma']) {
 // Palettes; (b) the control held on Surfaces & fills; (c) the Light pin dropped, so Palettes draws Dark; (d) the mode
 // the person had not put back on the way out.
 if (runs('36')) {
+{
+  // #5205 item 1: the held selected segment's edge role clears the control's track in every example brand and mode
+  // (`HELD_EDGE_SWEEP`). Represented, not counted: every brand the engine emits is in the sweep, each with its light base
+  // and its overlay modes, and the house brand's custom mode (`brand-b`) among them.
+  const brands = [...new Set(HELD_EDGE_SWEEP.map((x) => x.brand))].sort();
+  const modesOf = (b) => [...new Set(HELD_EDGE_SWEEP.filter((x) => x.brand === b).map((x) => x.mode))];
+  const want = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  const under = HELD_EDGE_SWEEP.filter((x) => !(x.r >= HELD_FLOOR.edge));
+  const low = HELD_EDGE_SWEEP.reduce((m, x) => (x.r < m.r ? x : m), { r: Infinity });
+  ok(want.every((b) => brands.includes(b)) && brands.every((b) => modesOf(b).length >= 2) && modesOf('prism3').includes('brand-b') && under.length === 0,
+    `#5205 the held selected segment's edge clears the track: ${HELD_EDGE_ROLE} on ${HELD_EDGE_TRACKS.join(' and ')} at ${HELD_FLOOR.edge}:1 or more in every example brand and mode (${brands.length} brands, ${HELD_EDGE_SWEEP.length} cells; lowest ${low.brand} ${low.mode} on ${low.track} ${Number(low.r).toFixed(2)}:1)${under.length ? ` — under ${HELD_FLOOR.edge}: ${under.slice(0, 6).map((x) => `${x.brand} ${x.mode} on ${x.track} ${x.edge} / ${x.ground} ${x.r.toFixed(2)}:1`).join('; ')}` : ''}`);
+}
 const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
 // #3129 R4: Components shows no mode control, so it is not a place the control is live on (section 3129 holds its absence).
 // Q3129.14 B pins it to Light by this same mechanism, with no control or line to read; section 3129 holds that pin.
@@ -18365,7 +18435,7 @@ for (const host of ['web', 'figma']) {
           ok(r.reads?.startsWith(PM_LABEL) && JSON.stringify(r.checked) === '["light"]' && r.value === 'light',
             `${at}: the held mode control reads ${PM_LABEL} (shows the ${r.showing}, reading ${JSON.stringify(r.reads)}; checked ${JSON.stringify(r.checked)}, select ${r.value})`);
           // #4803 (the owner, 2026-12-02; on the review, 2026-12-03): the held selected segment keeps the live ink, its
-          // edge dims to the hairline role, and its interior stays gray, opaque on the oracle's held fill (the owner on the
+          // edge dims to `color.border.secondary` (#5205; the hairline role before), and its interior stays gray, opaque on the oracle's held fill (the owner on the
           // fix, 2026-12-03): visibly darker than the live white fill and apart from the track, never the live fill itself.
           // Read where the radios are drawn (at 380 the select stands in, a field). Held to the emission's roles AND to
           // the hand-typed `HELD_HEX` and `HELD_FLOOR`.
@@ -22846,6 +22916,9 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
 //   · A LOADED FACE (web): Google Fonts is served by `page.route` with a fixture, Instrument Serif at 400 and 400 italic.
 //     The display line asks 600 (upright since #5185 slice E): it draws the loaded face (CDP: a custom font), at 400, with `font-synthesis-weight:
 //     none`, and its note names the nearest cut. The request carries the family and no face the device already has.
+// Since the owner's decision 3 on #5205 (2026-12-09) Prism3 asks Instrument Serif only for what it has, 400, so on Prism3
+// no line and no weight control says "cut" (NO CUT, both hosts). The cut arms run on CUT_WITNESS: Prism3's own brief with
+// the 500 and 600 heading weights it asked for until then, imported through the brand menu.
 // Mutations, each after a `wip:` commit, each failing here by name: `fontAvailable` forced true in `faceDraw` → the
 // display and title `FALLBACK … carries its note` arms; `drawFace`'s `font-synthesis` line removed → `LOADED … draws …
 // with no synthesized weight`; `styleNames` dropped from the write adapter's `font-list` → `FIGMA … the display line
@@ -22880,6 +22953,27 @@ const FALLBACK_WEB = "Instrument Serif isn't installed on this device — shown 
 const FIGMA_CUT = "Instrument Serif can't load in this preview — shown in a fallback font. It has no 600 cut, so Apply skips this style in Figma.";
 const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. 500 and 600 have no cut.';
 const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its nearest. Browsers fake 600 by thickening 400.';
+/** Prism3's brief as it was before decision 3: display and title ask for 500 and 600, which Instrument Serif lacks. */
+const CUT_WITNESS = (() => {
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  const out = src.replace(/^id: prism3$/m, 'id: cut-witness').replace(/^name: Prism3$/m, 'name: Cut witness').replace(/^root: pds3$/m, 'root: cutw')
+    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }');
+  if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
+  return out;
+})();
+/** Load CUT_WITNESS through the brand menu's paste, and wait for its name on the switcher. */
+const loadCutWitness = async (page) => {
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
+  await page.fill('[data-p3="import-text"]', CUT_WITNESS);
+  await hooks.click(page.locator('[data-p3="import-load"]'));
+  await page.waitForFunction(() => /Cut witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+};
+/** No type-sample line and no weight control on the Type page says "cut". */
+const cutWords = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="type-sample-note"], [data-p3="weight-cuts-note"]')]
+  .filter((n) => n.getClientRects().length).map((n) => n.textContent).filter((t) => /\bcut\b/i.test(t ?? '')));
 /** The brand families CDP saw the web host draw for real in the arm below, before any web font loaded: the device's own. */
 const deviceFaces = new Set();
 // The device must paint a brand family on every runner, or the LOADED arm's "never asked" compares against nothing
@@ -22903,6 +22997,18 @@ for (const host of ['web', 'figma']) {
       await page.evaluate((all) => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'JetBrains Mono', 'Instrument Serif'], styles: [18, 18, 2],
         styleNames: [all, all, ['Regular', 'Italic']] } }, '*'), all);
     }
+    step = 'the Type page, on Prism3';
+    await goPlace(page, 'type');
+    await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
+    await page.waitForTimeout(300);
+    if (host === 'figma') await openTypeAdvanced(page);
+    const p3Lines = await sampleLines(page);
+    const p3Display = p3Lines.find((l) => l.token === 'type.display.md.default');
+    const p3Cut = await cutWords(page);
+    ok(!!p3Display && p3Display.asked === 'Instrument Serif' && p3Cut.length === 0 && (host !== 'figma' || await page.locator('[data-p3="weight-cuts-note"]').count() === 0),
+      `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line asks Instrument Serif at its one weight, and no line or weight control says "cut" (display ${JSON.stringify(p3Display)}; cut lines ${JSON.stringify(p3Cut)})`);
+    step = 'load the cut witness';
+    await loadCutWitness(page);
     step = 'the Type page';
     await goPlace(page, 'type');
     await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
@@ -22954,6 +23060,15 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep });
   let step = 'open';
   try {
+    step = 'the Type page, on Prism3';
+    await goPlace(page, 'type');
+    await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.md.default"]'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const p3 = (await sampleLines(page)).find((l) => l.token === 'type.display.md.default');
+    ok(!!p3?.custom && p3?.weight === '400' && p3?.note === null && (await cutWords(page)).length === 0,
+      `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line draws the loaded face at 400 with no note (${JSON.stringify(p3)})`);
+    step = 'load the cut witness';
+    await loadCutWitness(page);
     step = 'the Type page';
     await goPlace(page, 'type');
     await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.md.strong"] [data-p3="type-sample-note"]')?.textContent?.includes('cut'), null, { timeout: 15000 });
@@ -26685,7 +26800,7 @@ if (runs('3977')) {
   }
 } // 3977
 // #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE ONLY. One chrome color that
-// belongs to the tool and never moves with the loaded brand: Prism3's own violet, `core.palette.accent.600` in light and
+// belongs to the tool and never moves with the loaded brand: Prism3's own accent, `core.palette.accent.600` in light and
 // `core.palette.accent.300` in dark. Held on both hosts, both themes, at 1280, with Prism3 loaded and with Aurora, the
 // built-in example whose primary is a vivid violet:
 //   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
@@ -26707,7 +26822,9 @@ if (runs('3977')) {
 //   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
 //     → `#4810 … Inspect's selected tab keeps its underline in its text ink, not the tool accent …` (and Export's, and in
 //     the plugin Documentation's and Update file's), and the rule's own arm by name.
-const TOOL_ACCENT = { light: 'rgb(96, 40, 208)', dark: 'rgb(164, 149, 249)' };   // #6028d0, #a495f9
+// The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
+// moved the accent to sky; teal since, typed from the owner's accepted values.
+const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:

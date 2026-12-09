@@ -440,11 +440,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3569,
+                0.3529,
                 0.3608,
                 0.3725
               ],
-              "hex": "#5b5c5f"
+              "hex": "#5a5c5f"
             },
             "$description": "Neutral 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -506,10 +506,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.1294,
-                0.1294,
+                0.1333,
                 0.1373
               ],
-              "hex": "#212123"
+              "hex": "#212223"
             },
             "$description": "Neutral 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -6157,365 +6157,197 @@
     "type": {
       "display": {
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.96,
                 "unit": "px"
               }
             },
-            "$description": "display sm emphasis — 36→48px fluid Instrument Serif, snug line-height, emphasis weight, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.96,
-                "unit": "px"
-              }
-            },
-            "$description": "display sm strong — 36→48px fluid Instrument Serif, snug line-height, strong weight, tight tracking"
+            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking"
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.28,
                 "unit": "px"
               }
             },
-            "$description": "display md emphasis — 40→64px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -1.28,
-                "unit": "px"
-              }
-            },
-            "$description": "display md strong — 40→64px fluid Instrument Serif, tight line-height, strong weight, tight tracking"
+            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking"
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.6,
                 "unit": "px"
               }
             },
-            "$description": "display lg emphasis — 40→80px fluid Instrument Serif, tight line-height, emphasis weight, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -1.6,
-                "unit": "px"
-              }
-            },
-            "$description": "display lg strong — 40→80px fluid Instrument Serif, tight line-height, strong weight, tight tracking"
+            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking"
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -2.88,
                 "unit": "px"
               }
             },
-            "$description": "display xl emphasis — 48→96px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -2.88,
-                "unit": "px"
-              }
-            },
-            "$description": "display xl strong — 48→96px fluid Instrument Serif, tight line-height, strong weight, tighter tracking"
+            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -3.84,
                 "unit": "px"
               }
             },
-            "$description": "display 2xl emphasis — 48→128px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -3.84,
-                "unit": "px"
-              }
-            },
-            "$description": "display 2xl strong — 48→128px fluid Instrument Serif, tight line-height, strong weight, tighter tracking"
+            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         },
         "3xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -4.8,
                 "unit": "px"
               }
             },
-            "$description": "display 3xl emphasis — 48→160px fluid Instrument Serif, tight line-height, emphasis weight, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -4.8,
-                "unit": "px"
-              }
-            },
-            "$description": "display 3xl strong — 48→160px fluid Instrument Serif, tight line-height, strong weight, tighter tracking"
+            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         }
       },
       "title": {
         "xs": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.18,
                 "unit": "px"
               }
             },
-            "$description": "title xs emphasis — 18px Instrument Serif, compact line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.18,
-                "unit": "px"
-              }
-            },
-            "$description": "title xs strong — 18px Instrument Serif, compact line-height, strong weight, snug tracking"
+            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.2,
                 "unit": "px"
               }
             },
-            "$description": "title sm emphasis — 20px Instrument Serif, compact line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.2,
-                "unit": "px"
-              }
-            },
-            "$description": "title sm strong — 20px Instrument Serif, compact line-height, strong weight, snug tracking"
+            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.24,
                 "unit": "px"
               }
             },
-            "$description": "title md emphasis — 20→24px fluid Instrument Serif, compact line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.24,
-                "unit": "px"
-              }
-            },
-            "$description": "title md strong — 20→24px fluid Instrument Serif, compact line-height, strong weight, snug tracking"
+            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.28,
                 "unit": "px"
               }
             },
-            "$description": "title lg emphasis — 24→28px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.28,
-                "unit": "px"
-              }
-            },
-            "$description": "title lg strong — 24→28px fluid Instrument Serif, snug line-height, strong weight, snug tracking"
+            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.32,
                 "unit": "px"
               }
             },
-            "$description": "title xl emphasis — 28→32px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.32,
-                "unit": "px"
-              }
-            },
-            "$description": "title xl strong — 28→32px fluid Instrument Serif, snug line-height, strong weight, snug tracking"
+            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.4,
                 "unit": "px"
               }
             },
-            "$description": "title 2xl emphasis — 36→40px fluid Instrument Serif, snug line-height, emphasis weight, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.4,
-                "unit": "px"
-              }
-            },
-            "$description": "title 2xl strong — 36→40px fluid Instrument Serif, snug line-height, strong weight, snug tracking"
+            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         }
       },
@@ -7465,12 +7297,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7493,12 +7325,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0588,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7527,12 +7359,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7555,12 +7387,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0706,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7589,12 +7421,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7617,12 +7449,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7651,12 +7483,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7679,12 +7511,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7713,12 +7545,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1412,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7741,12 +7573,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7775,12 +7607,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1412,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7803,12 +7635,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7837,12 +7669,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,

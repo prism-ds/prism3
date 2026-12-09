@@ -14,3 +14,14 @@
 **Not done here.** Brand B's italic headings: `italicDefault` is brand-wide, and `ModeLevers` has no per-mode italic, so a custom mode cannot turn it on. Filed as a sub-issue of #5185.
 
 **Trap for re-verification.** A held override is checked against the page only. Re-measure the field status borders on `background.secondary` (the inset) and on the hover wash, not on the page.
+
+### The owner's decisions (2026-12-09), applied
+
+- **Decision 2, the stock Alert.** Accepted at 3.91:1. `lint-shadcn-contrast`'s floor for `prism3 light: destructive/90 on card` is 3.91, recorded the way #4387 C recorded 3.97. The gate had no way to lower a floor on the owner's word, since #4587 fails any floor below the base's. An entry now carries `lowered: { from, decision }`, and the FLOOR LOWERED arm lets a floor below the base's pass only when `from` is exactly the base's floor. A second lowering, or one from a number the base never held, still fails. BELOW ACCEPTED holds 3.91 from underneath, so a pair at 3.90 fails by name.
+- **Decision 3, Instrument Serif's weights.** Display and title ship `default` only, 400. `weightRoles` stays, because it is brand-wide and sets Inter's 500 and 600. The Type page's "cut" note no longer shows for Prism3. `code-input` names `type.title.*.strong` by intent, so the analysis reports now read each def through the brand's weights as well as its outline hover, as the plugin does before it projects. The studio's §3138 cut arms run on an imported witness brief: Prism3's file with the old 500/600 ask.
+- **Decision 7, the tool accent.** It follows the brand's accent: teal, `#006387` light and `#3eb5ea` dark. #4810's typed values are updated.
+- **Item 1, `border.primary`.** It stays at 050. The held selected segment's edge reads `color.border.secondary` through a new chrome variable, `held-edge`, and no new token. It clears the track, `background.secondary` and `background.tertiary`, by 1.50:1 or more in every example brand and mode. That is a studio chrome rule, not the component executor: the engine's segmented control draws no selected edge, so `EXECUTOR_REVISION` does not move.
+- **Item 4, the slider halo.** Superseded by #5191's option A.
+- **Item 5, the visible shifts.** Accepted as derived: the light focus ring at 4.55:1, the dark primary label turning black, `on-brand`, `on-warning` and `on-info` flipping, and the switch tracks 3.29:1 apart. No code change.
+- **Item 6, the tints.** `neutral.hue` and `shadow.tint.hue` follow the primary's hue, 259.73.
+- **Item 8, the rail's selected tile.** It reads `core.palette.primary.050` in light, about 1.22:1 on the page. No light role sits at 050, so the row names the step, as its dark side does. A chrome arm holds it at 1.2:1 or more.
