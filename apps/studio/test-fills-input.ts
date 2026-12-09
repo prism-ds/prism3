@@ -868,10 +868,10 @@ ok(F.floorResetNotice('dark') === null, '#2250 and the notice is Light\'s alone'
 // `floorGroups` over the engine's own `resolveAllModes`, for every mode of every example brand, so the count the
 // page prints ("The background 47 …") is the one asserted. A role the engine starts measuring on the floor fails
 // too, through `other` and the total. Then the "not checked" line (Q3366.5 A, redrafted in #5185) is held to the engine:
-// primary and subtle text and icons, button text and every border are measured on a page background in every one of
+// primary and subtle text and icons, button text and every border but the disabled one are measured on a page background in every one of
 // those modes, and text and icons on a fill on that fill.
 // Mutations (each fails here by name): drop `disabled` from FLOOR_GROUPS → `… the "disabled" group (Disabled text, icon and
-// border) holds exactly …`; a border measured on the floor → `… the "not checked" line holds for every border …`.
+// border) holds exactly …`; another border measured on the floor → `… the only borders the floor governs are …`.
 console.log('\n12. The contrast floor\'s groups: every role the engine measures on the floor, in six groups (#3366, Q3366.4 A; oracle: literals)');
 const FLOOR_EXPECTED: Record<string, { label: string; roles: string[] }> = {
   links: { label: 'Links', roles: ['text.link.default', 'text.link.hover', 'text.link.visited', 'text.link.focused', 'text.link.pressed',
@@ -906,15 +906,22 @@ for (const brand of ['prism3', 'aurora', 'harbor']) {
     // match cannot pass.
     const rs = md.roles as Record<string, { against?: string; min?: number } | undefined>;
     const floor = rs['foreground.brand']?.against;
-    const PAGE_GROUNDS = ['background.primary', 'background.secondary', 'background.tertiary'];
-    const classes: Array<[string, RegExp]> = [
-      ['primary text and icons', /^(text|icon)\.primary$/],
-      ['subtle text and icons', /^(text|icon)\.[^.]+-subtle$/],
-      ['button text', /^interactive\.[^.]+\.text\.[^.]+$/],
-      ['every border', /^(border\.[^.]+|field\.border\.[^.]+|interactive\.[^.]+\.border\.[^.]+)$/],
+    // A page background is a page tier, or its inverse twin for an inverse role (the inverse band's page).
+    const PAGE_GROUNDS = ['primary', 'secondary', 'tertiary'].flatMap((t) => [`background.${t}`, `inverse.background.${t}`]);
+    // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
+    // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
+    const FLOOR_BORDERS = ['disabled.border'];
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
+    ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
+    const classes: Array<[string, (k: string) => boolean]> = [
+      ['primary text and icons', (k) => /^(text|icon)\.primary$/.test(k)],
+      ['subtle text and icons', (k) => /^(text|icon)\.[^.]+-subtle$/.test(k)],
+      ['button text', (k) => /^interactive\.[^.]+\.text\.[^.]+$/.test(k)],
+      ['every other border', (k) => isBorder(k) && !FLOOR_BORDERS.includes(k)],
     ];
-    for (const [name, re] of classes) {
-      const ks = Object.keys(rs).filter((k) => re.test(k));
+    for (const [name, takes] of classes) {
+      const ks = Object.keys(rs).filter(takes);
       const off = ks.filter((k) => !PAGE_GROUNDS.includes(rs[k]?.against ?? '') || rs[k]?.against === floor);
       ok(ks.length > 0 && off.length === 0, `${at}: the "not checked" line holds for ${name}: each of ${ks.length} is measured on a page background, never the floor (${floor}) — off it: ${JSON.stringify(off.map((k) => [k, rs[k]?.against]))}`);
     }

@@ -6069,7 +6069,7 @@ for (const host of ['web', 'figma']) {
     line: 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
-    not: 'Primary and subtle text and icons, button text and every border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
+    not: 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
@@ -28961,7 +28961,7 @@ console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page bac
 // sections' titles. ACTUAL is the DOM, and border.tertiary's worst ratio is measured from the committed emission's hexes.
 const MODE_LINE_5185 = /the mode the preview shows/;
 const FLOOR_LINE_5185 = 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
-const FLOOR_NOT_5185 = 'Primary and subtle text and icons, button text and every border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+const FLOOR_NOT_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
 const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
@@ -29001,10 +29001,36 @@ try {
   ok(/and the surfaces it sits on/.test(pk.hint ?? '') && pk.ratio === wantRatio,
     `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, foreground.tertiary ${contrastOf(bt, ft).toFixed(2)}) — read ${JSON.stringify(pk)}`);
   await page.keyboard.press('Escape');
+  // #5186 (owner decision A): picking the step Auto already resolves to is a no-op, on a fill row and a background row
+  // alike: the label stays Auto, the stored brand is byte for byte the same, and Return to Auto stays disabled. A control
+  // first: another step on the same fill row does write an Override, so the no-op is not a picker that writes nothing.
+  const raw5186 = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
+  const label5186 = (sel) => page.evaluate((x) => document.querySelector(`${x} .p3-btn-label`)?.textContent ?? null, sel);
+  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Auto · danger 500'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Auto · neutral 100']];
+  await hooks.click(page.locator('#p3-pick-foreground-danger'));
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="600"]'));
+  await page.waitForFunction(() => /^Override/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const ctl5186 = await label5186('#p3-pick-foreground-danger');
+  ok(ctl5186 === 'Override · danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
+  await page.waitForFunction(() => /^Auto/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.keyboard.press('Escape');
+  for (const [role, sel, want] of AUTO_5186) {
+    const before = await raw5186();
+    const l0 = await label5186(sel);
+    await hooks.click(page.locator(`[data-p3="levers-pane"] ${sel}`));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][aria-pressed="true"]'));
+    await page.waitForTimeout(300);
+    const r = { label: await label5186(sel), same: (await raw5186()) === before, autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
+    // MUTATION: the picker's `autoNow` guard dropped (step-picker.ts) → this arm, by name, for both rows.
+    ok(l0 === want && r.label === want && r.same && r.autoOff === true,
+      `${where}: #5186 picking ${role}'s Auto step is a no-op: "${want}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+    await page.keyboard.press('Escape');
+  }
   // 3a, 3b. The contrast floor's two lines.
   await goPlace(page, 'color-contrast');
   const fl = await page.evaluate(() => ({ line: document.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null, not: document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null }));
-  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every other border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
   // 5. Text buttons underlined, with the brand's thickness and offset; the outline row is not.
   await page.evaluate(() => window.__prism3TestEdit('typography.underline', { thickness: 0.05, offset: 0.25 }));
   await goPlace(page, 'color-interactive');

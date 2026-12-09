@@ -1497,7 +1497,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
 
   /** Jump links to each section drawn (#5185), at the top of the levers, as Color › Surfaces & fills has (Q49). Each
-   *  link is its section's own title; Every text type is linked only while it is drawn (Show advanced, or a search). */
+   *  link is its section's own title; Every text type is linked only while Show advanced draws it (a search hides the
+   *  links with the intro). */
   const jumps = (): HTMLElement => {
     const nav = hook(h('nav', 'p3-jump'), 'type-jump');
     nav.setAttribute('aria-label', 'Sections on this page');
