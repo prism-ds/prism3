@@ -48669,6 +48669,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // and `lint-advisory-expiry.ts` is what fails on that date. A row worded so the detector misses it would never come
 // due. EXPECTED is the owner decision's four advisories, written here; ACTUAL is the detector's own reading of the
 // register, so each row must be a claim the gate sees, and under the section the decision put it in.
+// #4011 retired the esbuild row (GHSA-67mh-4wv8-2f99): esbuild moved to ^0.25.0. The check below reads the lockfile,
+// not the register, so a row deleted while a vulnerable esbuild is still installed fails here by name.
 {
   const { claimsIn } = await import('./lint-advisory-expiry.ts');
   const file = 'docs/dependency-advisories.md';
@@ -48677,7 +48679,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const claimLines = new Set(claimsIn(file, src).map((c) => c.line));
   const sectionOf = (i: number) => lines.slice(0, i).filter((l) => l.startsWith('## ')).at(-1) ?? '';
   for (const [ghsa, section] of [
-    ['GHSA-gcqx-w48m-w2h4', '## Accepted'], ['GHSA-67mh-4wv8-2f99', '## Accepted'],
+    ['GHSA-gcqx-w48m-w2h4', '## Accepted'],
     ['GHSA-3g3m-2fjr-6pw4', '## Waiting on upstream'], ['GHSA-g3hv-75wg-m249', '## Waiting on upstream'],
   ] as const) {
     const i = lines.findIndex((l) => l.startsWith(`| ${ghsa} `));
@@ -48686,6 +48688,14 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(sectionOf(i).startsWith(section), `#3505 ${ghsa} is under "${section}" in ${file} (got ${JSON.stringify(sectionOf(i))})`);
     ok(claimLines.has(i + 1), `#3505 lint-advisory-expiry reads a review date on ${ghsa}'s row (${file}:${i + 1}), so the row comes due`);
   }
+  // #4011: GHSA-67mh-4wv8-2f99 covers esbuild <= 0.24.2 (its dev server answers any origin). With no register row,
+  // every esbuild the lockfile installs, hoisted or nested, must be 0.25.0 or later.
+  const lock = JSON.parse(readFileSync(resolve(HERE, '..', '..', 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> };
+  const esbuilds = Object.entries(lock.packages).filter(([k]) => /(^|\/)node_modules\/esbuild$/.test(k));
+  ok(esbuilds.length > 0, '#4011 package-lock.json installs esbuild somewhere (the scan found none, so it checked nothing)');
+  const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
+  ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+  ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
 }
 
 // #3284 (owner decision A, 2026-11-18) — the action note told an unset lever from an explicit `primary` by the
