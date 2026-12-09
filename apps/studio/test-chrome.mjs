@@ -8487,14 +8487,16 @@ if (runs('19')) {
       `#3335, #5185: under Solid fill no mode line is drawn (the owner removed it), no card draws its wash swatches, and each of the 3 sets has its own worst-label line (${JSON.stringify(found)})`);
     await hooks.click(page.locator(pick('primary', 'hover')));
     await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]').selectOption('neutral');
-    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]'));
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.hover === 'neutral.050'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    // #5186 (owner decision A): neutral 050 is the step Primary's Hover resolves to on Auto, so picking it is a no-op now;
+    // neutral 100 is a real choice.
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="100"]'));
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.hover === 'neutral.100'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const picked = await persisted(page);
     const after = await read('primary');
     const neutralSel = await read('neutral');
-    ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.050' } } } }) && after.pressed?.off === false
-      && /neutral 050/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
-      `#3335: picking neutral 050 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
+      && /neutral 100/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
+      `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);

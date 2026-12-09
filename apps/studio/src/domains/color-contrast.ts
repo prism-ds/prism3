@@ -143,7 +143,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     if (open) {
       const pk = stepPicker({
         role: FLOOR_HEADING, palettes: [{ palette: nPal, steps: floorGround }], current: floorAt,
-        against: null, overridden: floorKey != null, modeLabel: modeLabel(currentMode),
+        against: null, overridden: floorKey != null, modeLabel: modeLabel(currentMode), pinsAuto: true,
         onPick: (_p, step) => edit('surfaces', () => setSurfaceFloor(m, step)), onAuto: () => edit('surfaces', () => setSurfaceFloor(m, '')),
         onClose: () => { pickerOpen = false; render(); root.querySelector<HTMLElement>('#p3-surf-floor')?.focus(); },
       });
