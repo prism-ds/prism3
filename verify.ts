@@ -63,6 +63,8 @@
  *    measured override for `chrome`, all scaled by `VERIFY_TIMEOUT_SCALE`); past it, the gate and every
  *    process it started are killed and the row reads FAIL with its elapsed time and "timed out" —
  *    never SKIP, ADVISORY or a pass. `timeoutSelfCheck` proves it on a real hanging fixture each run.
+ *    A gate a SIGNAL ends from outside (an OOM kill, a container stop) reads KILLED, naming the signal, and is never a
+ *    pass either (#5151); `killedSelfCheck` proves it on processes that kill themselves.
  *
  * ── WHY THE LIST IS AUTHORED HERE AND NOT PARSED OUT OF ci.yml ──────────────────────────────────
  *
@@ -2015,7 +2017,7 @@ if (isMain) {
 
   const timeoutFails = [...await timeoutSelfCheck(), ...await killedSelfCheck()];
   if (timeoutFails.length) {
-    console.error("\n❌ the gate runner's own checks are broken — a hung gate would not be stopped and named:\n");
+    console.error("\n❌ the gate runner's own checks are broken — a hung or killed gate would not be named for what happened to it:\n");
     for (const f of timeoutFails) console.error(`    ✗ ${f}`);
     process.exit(1);
   }
