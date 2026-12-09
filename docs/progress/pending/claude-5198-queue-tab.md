@@ -54,3 +54,13 @@ and drives the rail from the head's control. `lint:live-css` covers `styles.css`
 - The master is its own row above every group, with a hairline under it. Groups have no checkbox.
 - Remove all is in a ⋯ menu on the Components label (two or more queued), named "More actions for Components".
 - "More actions for <set>" is approved, so it is no longer DRAFT.
+
+### Owner decision (2026-12-09), badge option B, and the last review's fixes
+- The "Hand-edited" badge keeps the hairline pill, as its own class (`.p3-upd-badge`, no longer the bar's
+  `p3-homename-badge`), inked in `text-2`: 5.15:1 light, 4.64:1 dark on the drawer body.
+- The badge's edge check now compares against the ground it is painted on (`update-body`), not the drawer. A new arm
+  holds its ink to the emission's `color.text.secondary` at 4.5:1 or more on that ground. Mutations: the badge as
+  `.p3-sg-tag` fails `… draws an edge …`; its ink as `text` fails `… inked in the muted secondary color …`.
+- The Update a file safely guide no longer says "Hand-edited" sits on the row's right.
+- Merging `main` brought #5213's `upd-inset-bg`. This PR removes the Queue's inset, so the variable, its pairs and its
+  `#5199` test arm are retired with it, as #5213's entry anticipated.

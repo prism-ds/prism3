@@ -2158,6 +2158,13 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    with it. */
 .p3-upd-nameline { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-100); row-gap: var(--p3-space-025); min-width: 0; }
 .p3-upd-nameline > .p3-upd-setname { flex: 0 1 auto; min-width: 0; }
+/* The badge itself (the owner's option B, 2026-12-09): the top bar's hairline pill, its own class, inked in the muted
+   secondary color, `text-2`, measured at 5.15:1 light and 4.64:1 dark on the drawer's body (`fill-1`). The bar's badge
+   keeps `text` because `text-2` falls to 4.16:1 on the dark bar; this one never sits there. */
+.p3-upd-badge {
+  flex: none; padding: 0 var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-pill);
+  color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); white-space: nowrap;
+}
 .p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); overflow-wrap: anywhere; }
 /* A row never widens its list past the body: a long unbroken second line (a Kept edits row's token path) wraps in its
    row rather than growing the grid's track, at every width (#5200 review S5, measured at 1280 too). */

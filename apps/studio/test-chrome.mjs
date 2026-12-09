@@ -27398,7 +27398,9 @@ console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the dr
 //   · the Kept choice's `grid-row: 1` dropped → `… Kept edits: Icon's row reads its name, then a "Hand-edited" badge …`
 //     (the same arm caught the badge drawn at the row's end, the name's box stretched by `.p3-upd-setname`'s flex: it
 //     measures the name's text, and the badge must start within 9px of it);
-//   · Remove all back as a button in the label row → `… Components' label carries a ⋯ named "More actions for Components" …`.
+//   · Remove all back as a button in the label row → `… Components' label carries a ⋯ named "More actions for Components" …`;
+//   · (the owner's option B, same day) the badge swapped to `.p3-sg-tag` → `… the "Hand-edited" badge draws an edge …`;
+//     its ink set to `text` → `… the "Hand-edited" badge is inked in the muted secondary color …`.
 const U_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['banner', 'badge'],
   due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
 const U_CHECK = { type: 'update-check', previewHash: 'H-4992', missing: [], refused: [], sets: [
@@ -27490,9 +27492,14 @@ const uRead = (page) => page.evaluate(() => {
       const rg = document.createRange(); if (nmEl) rg.selectNodeContents(nmEl);
       return { id: r.dataset.id, row, name: bx(nmEl), nameText: nmEl ? bx(rg) : null, badge: bx(r.querySelector('[data-p3="update-hand-badge"]')),
         badgeText: txt(r.querySelector('[data-p3="update-hand-badge"]')),
-        // A badge reads as one only with an edge: a border, or a fill other than the drawer's ground.
-        badgeEdge: (() => { const bg = r.querySelector('[data-p3="update-hand-badge"]'); if (!bg) return null; const c = getComputedStyle(bg);
-          return parseFloat(c.borderTopWidth) >= 1 || (c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== getComputedStyle(d).backgroundColor); })(),
+        // A badge reads as one only with an edge: a border, or a fill other than the ground it is painted on. That ground is
+        // its nearest ancestor with a fill of its own (the rows sit on `update-body`, not on the drawer), read as drawn.
+        // #5200 should-fix: it compared against the drawer before, whose fill the body covers.
+        badgeInk: (() => { const bg = r.querySelector('[data-p3="update-hand-badge"]'); if (!bg) return null; const c = getComputedStyle(bg);
+          let g = bg.parentElement; while (g && /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(getComputedStyle(g).backgroundColor)) g = g.parentElement;
+          const ground = g ? getComputedStyle(g).backgroundColor : null;
+          return { ink: c.color, ground, groundOf: g ? (g.dataset.p3 ?? g.className) : null, border: parseFloat(c.borderTopWidth), fill: c.backgroundColor,
+            edge: parseFloat(c.borderTopWidth) >= 1 || (!/^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(c.backgroundColor) && c.backgroundColor !== ground) }; })(),
         sel: bx(sel?.closest('.p3-selwrap')), selName: sel?.getAttribute('aria-label') ?? null, line: bx(r.querySelector('[data-p3="update-kept-held"]')),
         words: r.querySelectorAll('.p3-upd-word').length, labels: [...r.querySelectorAll('label, .p3-sub:not(.p3-upd-setline)')].map(txt) }; }),
     sideways: (() => { const bd = d?.querySelector('[data-p3="update-body"]'); return bd ? [bd.scrollWidth, bd.clientWidth] : null; })(),
@@ -27787,11 +27794,24 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const kr = kk0.kept[0];
     const near = (a, b) => Math.abs(a - b) <= 1;
     const onNameLine = (x) => !!x && !!kr?.name && (x.t + x.b) / 2 >= kr.name.t - 1 && (x.t + x.b) / 2 <= kr.name.b + 1;
-    const keptOk = !!kr && kr.id === 'icon' && kr.badgeText === 'Hand-edited' && kr.badgeEdge === true && kr.words === 0 && kr.labels.length === 0
+    const keptOk = !!kr && kr.id === 'icon' && kr.badgeText === 'Hand-edited' && kr.words === 0 && kr.labels.length === 0
       && kr.selName === 'Hand edits on Icon' && !!kr.badge && !!kr.nameText && kr.badge.l >= kr.nameText.r && kr.badge.l - kr.nameText.r <= 9 && onNameLine(kr.badge)
       && !!kr.sel && near(kr.sel.r, kr.row.r) && !!kr.line && near(kr.line.l, kr.name.l) && near(kr.line.r, kr.row.r)
       && (w === 380 ? kr.sel.t >= kr.line.b : onNameLine(kr.sel) && kr.sel.l > kr.badge.r);
     ok(keptOk, `${where}: Kept edits: Icon's row reads its name, then a "Hand-edited" badge on the name's line, with no status word or label; its choice "Hand edits on Icon" ${w === 380 ? 'wraps under the text' : 'sits alone in the right-hand column, on the name\'s line'}, and the second line keeps the row's full width (${JSON.stringify(kr)})`);
+    // The owner's option B (2026-12-09): the badge keeps a visible edge on the ground it is actually painted on, and its
+    // text is the muted secondary ink, `color.text.secondary` from the emission (`EMITTED_AT`, never `chrome.css`), clearing
+    // 4.5:1 on that ground (measured 5.15:1 light, 4.64:1 dark). MUTATIONS (each after a `wip:` commit): the badge swapped
+    // to `.p3-sg-tag` (its `fill-1` is the body's own fill, no border) → `… the "Hand-edited" badge draws an edge …`; its
+    // ink set to `text` → `… the "Hand-edited" badge is inked in the muted secondary color …`, by name.
+    const bi = kr?.badgeInk ?? null;
+    const hexOf = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c ?? ''); return m && (m[4] === undefined || Number(m[4]) === 1) ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}` : null; };
+    ok(!!bi && bi.edge === true && !!bi.ground && bi.groundOf === 'update-body',
+      `${where}: Kept edits: the "Hand-edited" badge draws an edge against the ground it is painted on, update-body, not the drawer (#5200) (${JSON.stringify(bi)})`);
+    const wantInk = EMITTED_AT(theme, 'text.secondary'), inkHex = hexOf(bi?.ink), groundHex = hexOf(bi?.ground);
+    const cr = inkHex && groundHex ? (Math.max(relLum(inkHex), relLum(groundHex)) + 0.05) / (Math.min(relLum(inkHex), relLum(groundHex)) + 0.05) : null;
+    ok(/^#[0-9a-f]{6}$/.test(wantInk ?? '') && inkHex === wantInk && cr !== null && cr >= 4.5,
+      `${where}: Kept edits: the "Hand-edited" badge is inked in the muted secondary color, color.text.secondary (${wantInk}), and clears 4.5:1 on its ground (#5200 option B) (ink ${inkHex}, ground ${groundHex}, ${cr?.toFixed(2)}:1)`);
     await page.locator('[data-key="kept=icon"]').selectOption('overwrite');
     await postMsg(page, U_KEPT_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});

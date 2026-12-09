@@ -1095,10 +1095,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
-      // the bar's "Library file" one (a hairline pill): the Style guide's tag fills with `fill-1`, the drawer's own ground.
+      // a hairline pill of its own (`.p3-upd-badge`, the owner's option B): the Style guide's tag fills with `fill-1`, the
+      // drawer body's own ground, so it would draw no edge there.
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, end: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
-        word: null, badge: hook(h('span', 'p3-homename-badge p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge'),
+        word: null, badge: hook(h('span', 'p3-upd-badge', UPDATE_COPY.word.hand), 'update-hand-badge'),
         extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check')] : [] }));
     }
     if (unrec.length && !unrec.every((id) => t.update.has(id) || checkOf(id))) {
