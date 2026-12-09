@@ -973,7 +973,7 @@ const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="intera
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
-const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="disabled-full-switch"]',
+const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="subtle-inks-switch"]', '[data-p3="disabled-full-switch"]',
   '[data-p3="contrast-continue"]'];
 /** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity, Personality and Modes, and
  *  the way on to Color). */
@@ -7679,6 +7679,12 @@ for (const host of ['web', 'plugin']) {
     await hooks.click(page.locator('[data-p3="strict-contrast-switch"]'));
     const s2 = await persisted(page);
     ok(s1 === true && s2 && !('strictInteractiveContrast' in s2), `contrast: the strict switch writes true, and off unsets the key (${s1}, then ${JSON.stringify(s2?.strictInteractiveContrast)})`);
+    // #5185 slice B: the subtle inks switch, the same way: on writes true, off unsets the key.
+    await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+    const u1 = (await persisted(page))?.subtleInks;
+    await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+    const u2 = await persisted(page);
+    ok(u1 === true && u2 && !('subtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.subtleInks)})`);
     await goPlace(page, 'color-interactive');
     // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
@@ -7721,12 +7727,13 @@ const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], [
 const EXPECT_CONTRAST_SECTIONS = [
   ['Contrast background', null],
   ['Strict interactive contrast', null],
+  ['Subtle text and icons', null],   // #5185 slice B, DRAFT
   ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
 const EXPECT_CONTRAST_PREVIEW = ['Foreground', 'Interactive', 'Disabled'];
-const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
+const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['subtleInks', 'Subtle text and icons'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
 /** #4804: the three contrast controls, by hook: each is drawn on Color › Contrast, once, and on no other Color page. */
-const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch'];
+const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch'];
 const EVERY_SET = 'Every button set is shown, including ones you added.';
 const ADD_SET_HINT = 'Add a brand color on Palettes to use it for another button set.';
 /** Every mode on the page by its picker: a radio where they fit, else the select of the same modes. */
@@ -7817,7 +7824,7 @@ if (runs('19')) {
     ok(JSON.stringify(con.sections) === JSON.stringify(EXPECT_CONTRAST_SECTIONS), `#4804: Contrast's lever sections are the floor, Strict interactive contrast and Disabled, in the owner's order, with the copy they carried — drew ${JSON.stringify(con.sections)}`);
     ok(JSON.stringify(con.previewTitles) === JSON.stringify(EXPECT_CONTRAST_PREVIEW), `#4804: Contrast's preview draws Foreground (on the floor), Interactive and Disabled, one per lever section — drew ${JSON.stringify(con.previewTitles)}`);
     for (const [key, sec] of EXPECT_CONTRAST_LEVER_SECTION) ok(con.leverIn[kebabHook(key)] === sec, `#4804: the ${key} lever sits in ${sec} on Contrast (sits in ${con.leverIn[kebabHook(key)]})`);
-    ok(con.disabledDesc === EXPECT_CONTRAST_SECTIONS[2][1], `Q23: Contrast's preview Disabled description is the levers' ("${con.disabledDesc}")`);
+    ok(con.disabledDesc === EXPECT_CONTRAST_SECTIONS[3][1], `Q23: Contrast's preview Disabled description is the levers' ("${con.disabledDesc}")`);
     ok(con.strictNames === 0, `#4804: Strict interactive contrast is named once, by its section title (${con.strictNames} more name(s) drawn in the block)`);
     await goPlace(page, 'color-interactive');
 
@@ -8002,7 +8009,7 @@ if (runs('19')) {
       const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null);
       ok(line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.` && ctls.length >= 6 && enabled.length === 0,
         `#4804: previewing ${label}, every control on Contrast is disabled under the derived line (${ctls.length - enabled.length}/${ctls.length})${enabled.length ? ` — enabled ${[...new Set(enabled)].join(', ')}` : ''} (${JSON.stringify(line)})`);
-      for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
+      for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
         ok(ctls.some((c) => c.hook === hk), `#4804: previewing ${label}, the ${hk} control is among those held disabled on Contrast`);
     }
     await goPlace(page, 'color-interactive');
