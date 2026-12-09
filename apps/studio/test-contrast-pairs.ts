@@ -100,11 +100,13 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
 {
   // The near band, counted by hand: the default theme's counted roles, each its ratio less its floor under 0.25 (typed
   // here, not the module's constant), at or above the floor; 180 of 1115, measured when the owner set it (238 at 0.5).
+  // 196 since #5185 slice A (#5193), measured on that tree: the default theme's light and Brand B status text and icons
+  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 180 && t.near === 180 && t.total === 1115, `#5095 near floor on the default theme is 180 of 1115, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 196 && t.near === 196 && t.total === 1115, `#5095 near floor on the default theme is 196 of 1115, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
