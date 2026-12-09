@@ -40253,7 +40253,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,prism3-heading-one-weight-5205' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -40313,8 +40313,8 @@ arm: {
     // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
     // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
     // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === 'code-styles-off-by-default-4806@' + '{{' + 'ENGINE_VERSION}}' && STYLE_DELETIONS.every((d) => d.why.length > 120),
-      `#1040/#4806: the style register holds no rule and exactly #4806's deletion, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
+      `#1040/#4806/#5205: the style register holds no rule and exactly #4806's and #5205's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
     // is emitted. Vacuous while the register is empty, which is why the floor above is asserted first.

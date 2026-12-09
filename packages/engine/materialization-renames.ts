@@ -359,19 +359,6 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       && /^pds3\/color\/(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)$/.test(name),
   },
   {
-    id: 'prism3-heading-one-weight-5205',
-    since: '{{ENGINE_VERSION}}',
-    why:
-      'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
-      + '2026-12-09, #5205): the file asks for no cut the face lacks. Their `emphasis` and `strong` cut variables, '
-      + '`core/font/style/<display|title>/<emphasis|strong>`, and the fluid sizes of those styles, '
-      + '`font-fluid/<display|title>/<size>/<emphasis|strong>`, leave the emission. Nothing replaces them: a heading that '
-      + 'named a bold weight binds by weight intent and resolves to `default` (owner decision A, 2026-12-09). Only the '
-      + 'Prism3 root drops them, so the domain names `pds3`.',
-    domain: (collection, name) => (collection === 'core' && /^pds3\/core\/font\/style\/(?:display|title)\/(?:emphasis|strong)$/.test(name))
-      || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name)),
-  },
-  {
     id: 'code-family-off-by-default-4806',
     since: '{{ENGINE_VERSION}}',
     why:
@@ -394,6 +381,19 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'rename: the glass role keeps its name and re-points. The token contract records the primitive as '
       + 'brand-dependent, so it is unmoved.',
     domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-050-alpha/70',
+  },
+  {
+    id: 'prism3-heading-one-weight-5205',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
+      + '2026-12-09, #5205): the file asks for no cut the face lacks. Their `emphasis` and `strong` cut variables, '
+      + '`core/font/style/<display|title>/<emphasis|strong>`, and the fluid sizes of those styles, '
+      + '`font-fluid/<display|title>/<size>/<emphasis|strong>`, leave the emission. Nothing replaces them: a heading that '
+      + 'named a bold weight binds by weight intent and resolves to `default` (owner decision A, 2026-12-09). Only the '
+      + 'Prism3 root drops them, so the domain names `pds3`.',
+    domain: (collection, name) => (collection === 'core' && /^pds3\/core\/font\/style\/(?:display|title)\/(?:emphasis|strong)$/.test(name))
+      || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name)),
   },
 ];
 
