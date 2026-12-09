@@ -8,8 +8,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Display font — Playfair Display; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Playfair Display",
+      "description": "Display font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
@@ -22,8 +22,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Title font — Playfair Display; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Playfair Display",
+      "description": "Title font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
@@ -526,7 +526,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for display emphasis text styles",
-      "value": "Medium Italic",
+      "value": "Medium",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -535,7 +535,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for display strong text styles",
-      "value": "Semi Bold Italic",
+      "value": "Semi Bold",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -544,7 +544,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for title emphasis text styles",
-      "value": "Medium Italic",
+      "value": "Medium",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -553,7 +553,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Font style for title strong text styles",
-      "value": "Semi Bold Italic",
+      "value": "Semi Bold",
       "alias": null,
       "hiddenFromPublishing": true
     },

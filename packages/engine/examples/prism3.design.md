@@ -13,24 +13,23 @@ name: Prism3
 # engine's fallback for an undeclared root and is not used here.
 root: pds3
 
-# Hero brand: Prism 2's bright blue, #1E1EFF (`reference/Prism2` refds.pds.color.brand.primary.650,
-# rgb(30, 30, 255)), measured to OKLCH at four decimals. This round-trips to #1e1eff exactly.
-primary: { l: 0.4709, c: 0.3001, h: 266.75 }
+# Hero brand: a clear blue, #026DFD, measured to OKLCH at four decimals with `oklch.ts`. The stated value
+# sits inside sRGB and round-trips to #026dfd exactly (owner, 2026-12-08, #5185).
+primary: { l: 0.5753, c: 0.2302, h: 259.73 }
 
 # Cool neutrals tinted a little toward the blue, at a low chroma, so the grays read as one system
 # with the brand without turning lavender.
 neutral: { hue: 266.75, chroma: 0.005 }
 
-# action = primary (the default, no actionPalette): the bright blue IS the interactive color, as it is
-# on Prism 2's checkbox, radio and toggle.
+# action = primary (the default, no actionPalette): the blue IS the interactive color, on buttons,
+# links, selection and focus.
 #
-# One extra brand color: a violet ACCENT, #7A3CFF, measured to OKLCH the same way as the primary
-# (l 0.557316, c 0.263468, h 289.323). Chroma rounds DOWN to 0.2634: 0.2635 sits past the sRGB
-# boundary and would ship clamped. The stated value round-trips to #7a3cff exactly. It is a brand
-# color, not the action color: it carries the gradients below, and the blue keeps every control.
+# One extra brand color: a sky ACCENT, #47C3FB, measured the same way (round-trips to #47c3fb). It is a
+# brand color, not the action color, and for now it drives only the gradients below (owner, 2026-12-08:
+# no more purple, and the accent is for gradients only).
 brandColors:
   - name: accent
-    oklch: { l: 0.5573, c: 0.2634, h: 289.32 }
+    oklch: { l: 0.7721, c: 0.1336, h: 231.97 }
   # Brand B's two colors (#1729), Aurora's primary and accent verbatim (examples/aurora.design.md): a violet
   # hero and an azure accent. Declared here so their ramps ship in every mode; only `brand-b` reads them.
   - name: brand-b-primary
@@ -57,19 +56,13 @@ modeLevers:
   brand-b:
     families: { display: Clash Display, title: Clash Display }
 
-# Pure white page: the clean product-tool starting point.
+# Pure white page: the clean product-tool starting point. The secondary and tertiary surfaces are the
+# engine's (owner, 2026-12-08: back to the defaults).
 surfaces:
   light: { base: white }
 
-# Status colors, chosen as a set to sit beside the blue and the violet rather than left to the engine
-# defaults. Each seeds its own accessible ramp from hue + chroma (the engine places the lightness), so
-# `l` is not pinned. Success is a cool emerald and info a cyan-leaning sky, 37° off the primary, so info
-# never reads as the brand blue. Warning is an amber and danger a clean red, both kept clear of the violet.
-status:
-  success: { l: 0.55, c: 0.15, h: 155, chroma: 0.15 }
-  warning: { l: 0.55, c: 0.16, h: 70, chroma: 0.16 }
-  danger: { l: 0.55, c: 0.19, h: 25, chroma: 0.19 }
-  info: { l: 0.55, c: 0.13, h: 230, chroma: 0.13 }
+# Status colors are the engine's: no `status` block, so success, warning, danger and info each derive
+# from the palette (owner, 2026-12-08, #5185).
 
 # Default geometry and density, stated: comfortable (a 44px medium control) and the default corner.
 density: comfortable
@@ -78,35 +71,45 @@ radiusScale: 1
 # Icons keep text parity (4.5:1), the stricter of the two options.
 iconContrast: text
 
-# ── OWNER REFINEMENTS (#4604) ─────────────────────────────────────────────────────────────
-# Tweaks the owner tried in a themed file and asked to keep, moved here so contrast is checked and
-# every output picks them up.
-#
-# Entry 2, Hover fill → None (Studio's "Hover fill" control writes `outlineInteraction`). Outline and
-# text controls keep their rest look on hover, press and selected: no translucent wash. A side effect
-# the engine owes, not a second tweak: the three field status borders (danger, warning, success) no
-# longer have a washed ground to clear (#1782), so they go back to their 500 anchor in every mode.
-outlineInteraction: none
+# ── OUTLINE AND TEXT CONTROLS, AND BUTTONS (owner, 2026-12-08, #5185) ─────────────────────
+# Outline and text controls take a tinted wash on hover and press: the control's own color at 10% on
+# hover and 20% pressed. The selected fill is the engine's fixed 10% (#5191), not the wash.
+outlineInteraction: solid-tint
+outlineWash: { hover: 10, pressed: 20 }
 
-# Entry 1, the five subtle tint surfaces one step lighter, on step 050 of their ramps in light (the
-# engine's default is 100). Each status ink is still measured on its tint, and a lighter tint only
-# raises its contrast. Brand B takes the same five (owner, 2026-11-29, Q1 A): it is built on light and
-# shares the status colors, so it shares the tint decision too. A custom mode reads only its own
-# overrides, never its base's (#1946), so they are restated under `brand-b`, and its brand tint names
-# its own primary, `brand-b-primary`. Dark keeps step 900; the HC modes are generate-only.
+# Button icons sit at the button's edges with the label centered between them; a button is at least
+# 1.75 times its height wide; an outline button's border is the 1px hairline.
+buttonIcons: edges
+buttonMinWidthMultiplier: 1.75
+buttonBorderWeight: hairline
+
+# ── HELD FOR THE OWNER (#5185 slice E) ───────────────────────────────────────────────────
+# The owner's hand overrides from the 2026-12-08 review. Every one the engine now derives is gone
+# (the card ladder 025 / 050 / 100, the five subtle tints at 025, status text at 550,
+# foreground.success at 500 and border.info at 400). The ones below still differ from what the engine
+# derives, so they stay as the owner set them until the owner decides. Each line gives the derived
+# step and both ratios. Brand B restates them, because a custom mode reads only its own overrides
+# (#1946), and it shares light's decisions (owner, 2026-11-29, Q1 A).
+#   · border.primary 050: derived 100. 1.21:1 against 1.38:1 on the page; decorative, no floor.
+#   · border.secondary 150: derived 250. 1.57:1 against 2.07:1 on the page; decorative, no floor.
+#   · border.success / warning / danger 400: derived 450. On the page 3.22 / 3.30 / 3.31:1 (450: 3.82 /
+#     3.89 / 3.92:1); on the field's inset, background.secondary, 2.65 / 2.72 / 2.72:1, below the 3:1
+#     floor (450: 3.15 / 3.20 / 3.23:1).
+# Not held: border.tertiary 400 (derived 500) is 2.37:1 on background.tertiary, which fails its mode
+# contrast contract, so it would fail the build. It stays on the derived step.
 overrides:
   light:
-    foreground.brand-subtle: { palette: primary, step: "050" }
-    foreground.success-subtle: { palette: success, step: "050" }
-    foreground.warning-subtle: { palette: warning, step: "050" }
-    foreground.danger-subtle: { palette: danger, step: "050" }
-    foreground.info-subtle: { palette: info, step: "050" }
+    border.primary: { palette: neutral, step: "050" }
+    border.secondary: { palette: neutral, step: "150" }
+    border.success: { palette: success, step: "400" }
+    border.warning: { palette: warning, step: "400" }
+    border.danger: { palette: danger, step: "400" }
   brand-b:
-    foreground.brand-subtle: { palette: brand-b-primary, step: "050" }
-    foreground.success-subtle: { palette: success, step: "050" }
-    foreground.warning-subtle: { palette: warning, step: "050" }
-    foreground.danger-subtle: { palette: danger, step: "050" }
-    foreground.info-subtle: { palette: info, step: "050" }
+    border.primary: { palette: neutral, step: "050" }
+    border.secondary: { palette: neutral, step: "150" }
+    border.success: { palette: success, step: "400" }
+    border.warning: { palette: warning, step: "400" }
+    border.danger: { palette: danger, step: "400" }
 
 # Standard tempo: neither snappy (aurora) nor relaxed (harbor).
 motionPersonality: { tempo: standard }
@@ -116,35 +119,26 @@ motionPersonality: { tempo: standard }
 shadow: { tint: { hue: 266.75, amount: 0.35 } }
 
 # ── TYPOGRAPHY ───────────────────────────────────────────────────────────────────────────
-# Display and title on Playfair Display, everything else on Inter, code on JetBrains Mono. All three
-# are Google fonts.
+# Display and title on Instrument Serif, upright (owner, 2026-12-08, #5185: `italicDefault` removed),
+# everything else on Inter, code on JetBrains Mono. All three are Google fonts.
 #
-# ITALIC IS THE DEFAULT HEADING CUT, set with the italics lever family (#1296): `italicDefault` makes
-# display and title italic by default. Their styles keep their ordinary names (`type.title.lg.emphasis`),
-# emit `fontStyle: italic`, and take the weight's italic Figma style. No upright heading ships.
+# Weights. `emphasis` is 500 and `strong` is 600, and both heading categories ship both. Display ships
+# `strong` because the preview spec binds `type.display.lg.strong` and `type.title.*.strong` by name, and
+# the theme a studio opens with should emit every name its own preview reads. Body and caption keep
+# their default `strong`, so Inter sets 600 as Semi Bold. Label and eyebrow ship `emphasis`, so their
+# Inter text sets at 500 (Medium).
 #
-# Weights. `emphasis` is 500, so display and title emphasis set in Playfair Display Medium Italic.
-# `strong` is 600, and both heading categories ship it beside emphasis (SemiBold Italic) for the
-# heavier heading. Display ships it too because the preview spec binds `type.display.lg.strong` and
-# `type.title.*.strong` by name, and the theme a studio opens with should emit every name its own
-# preview reads. Body and caption keep their default `strong`, so Inter sets 600 as Semi Bold. The same
-# weight role therefore lands on two spellings of one weight in one file: Playfair spells 600
-# "SemiBold", Inter spells it "Semi Bold" — the plugin writes each family's own spelling.
-# Label and eyebrow ship `emphasis`, so their Inter text sets at 500 (Medium).
-#
-# The two italic methods, side by side. Headings use `italicDefault`: italic IS their cut. Body uses
-# `italics`: it stays upright and gains paired `-italic` variants (`type.body.md.default-italic`) for
-# emphasis in running copy. A category may be in only one of the two, and body is not a heading.
+# Body uses `italics`: it stays upright and gains paired `-italic` variants (`type.body.md.default-italic`)
+# for emphasis in running copy.
 typography:
-  families: { display: Playfair Display, title: Playfair Display, body: Inter, label: Inter, caption: Inter, eyebrow: Inter, code: JetBrains Mono }
+  families: { display: Instrument Serif, title: Instrument Serif, body: Inter, label: Inter, caption: Inter, eyebrow: Inter, code: JetBrains Mono }
   weights: { display: [emphasis, strong], title: [emphasis, strong] }
   weightRoles: { emphasis: 500, strong: 600 }
-  italicDefault: [display, title]
   italics: [body]
   responsive: { fluid: true }
 
-# Gradients: a linear brand sweep from the blue to the violet, and a radial glow from the violet out
-# into the deep blue. Every stop names a palette step, so both follow any change to either color.
+# Gradients: a linear brand sweep from the blue to the sky accent, and a radial glow from the accent
+# out into the deep blue. Every stop names a palette step, so both follow any change to either color.
 gradients:
   - name: brand
     kind: linear
@@ -165,13 +159,12 @@ gradients:
 
 Clean, precise, confident. Prism3 is a product tool, so the working UI stays quiet: white pages, cool
 near-neutral grays, comfortable controls, default corners and shadows with a trace of the blue in them.
-Two things carry the identity. The bright Prism 2 blue is the one interactive color: buttons, links,
-selection and focus all run on it. And every heading is set in Playfair Display italic, Medium for most
-headings and SemiBold for the heaviest, against an Inter UI whose body copy has its own italics for
-emphasis.
+Two things carry the identity. A clear blue is the one interactive color: buttons, links,
+selection and focus all run on it. And every heading is set upright in Instrument Serif against an
+Inter UI whose body copy has its own italics for emphasis.
 
-The violet is for brand moments, not controls: it meets the blue in the two gradients, a linear sweep
-and a radial glow.
+The sky accent is for brand moments, not controls: it meets the blue in the two gradients, a linear
+sweep and a radial glow.
 
 This is the theme the studio opens with, so every lever is stated rather than left to a default. Change
 any of them and the rest of the system re-derives and re-checks its contrast.

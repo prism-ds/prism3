@@ -3,7 +3,7 @@
   "styles": [
     {
       "name": "display/3xl/emphasis",
-      "description": "display 3xl emphasis — 48→160px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display 3xl emphasis — 48→160px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -53,7 +53,7 @@
     },
     {
       "name": "display/3xl/strong",
-      "description": "display 3xl strong — 48→160px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display 3xl strong — 48→160px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -103,7 +103,7 @@
     },
     {
       "name": "display/2xl/emphasis",
-      "description": "display 2xl emphasis — 48→128px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display 2xl emphasis — 48→128px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -153,7 +153,7 @@
     },
     {
       "name": "display/2xl/strong",
-      "description": "display 2xl strong — 48→128px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display 2xl strong — 48→128px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -203,7 +203,7 @@
     },
     {
       "name": "display/xl/emphasis",
-      "description": "display xl emphasis — 48→96px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display xl emphasis — 48→96px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -253,7 +253,7 @@
     },
     {
       "name": "display/xl/strong",
-      "description": "display xl strong — 48→96px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display xl strong — 48→96px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -303,7 +303,7 @@
     },
     {
       "name": "display/lg/emphasis",
-      "description": "display lg emphasis — 40→80px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display lg emphasis — 40→80px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -353,7 +353,7 @@
     },
     {
       "name": "display/lg/strong",
-      "description": "display lg strong — 40→80px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display lg strong — 40→80px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -403,7 +403,7 @@
     },
     {
       "name": "display/md/emphasis",
-      "description": "display md emphasis — 40→64px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display md emphasis — 40→64px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -453,7 +453,7 @@
     },
     {
       "name": "display/md/strong",
-      "description": "display md strong — 40→64px Playfair Display, tight line-height, for hero headlines.",
+      "description": "display md strong — 40→64px Instrument Serif, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -503,7 +503,7 @@
     },
     {
       "name": "display/sm/emphasis",
-      "description": "display sm emphasis — 36→48px Playfair Display, snug line-height, for hero headlines.",
+      "description": "display sm emphasis — 36→48px Instrument Serif, snug line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -553,7 +553,7 @@
     },
     {
       "name": "display/sm/strong",
-      "description": "display sm strong — 36→48px Playfair Display, snug line-height, for hero headlines.",
+      "description": "display sm strong — 36→48px Instrument Serif, snug line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -603,7 +603,7 @@
     },
     {
       "name": "title/2xl/emphasis",
-      "description": "title 2xl emphasis — 36→40px Playfair Display, snug line-height, for headings.",
+      "description": "title 2xl emphasis — 36→40px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -653,7 +653,7 @@
     },
     {
       "name": "title/2xl/strong",
-      "description": "title 2xl strong — 36→40px Playfair Display, snug line-height, for headings.",
+      "description": "title 2xl strong — 36→40px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -703,7 +703,7 @@
     },
     {
       "name": "title/xl/emphasis",
-      "description": "title xl emphasis — 28→32px Playfair Display, snug line-height, for headings.",
+      "description": "title xl emphasis — 28→32px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -753,7 +753,7 @@
     },
     {
       "name": "title/xl/strong",
-      "description": "title xl strong — 28→32px Playfair Display, snug line-height, for headings.",
+      "description": "title xl strong — 28→32px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -803,7 +803,7 @@
     },
     {
       "name": "title/lg/emphasis",
-      "description": "title lg emphasis — 24→28px Playfair Display, snug line-height, for headings.",
+      "description": "title lg emphasis — 24→28px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -853,7 +853,7 @@
     },
     {
       "name": "title/lg/strong",
-      "description": "title lg strong — 24→28px Playfair Display, snug line-height, for headings.",
+      "description": "title lg strong — 24→28px Instrument Serif, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -903,7 +903,7 @@
     },
     {
       "name": "title/md/emphasis",
-      "description": "title md emphasis — 20→24px Playfair Display, compact line-height, for headings.",
+      "description": "title md emphasis — 20→24px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -953,7 +953,7 @@
     },
     {
       "name": "title/md/strong",
-      "description": "title md strong — 20→24px Playfair Display, compact line-height, for headings.",
+      "description": "title md strong — 20→24px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -1003,7 +1003,7 @@
     },
     {
       "name": "title/sm/emphasis",
-      "description": "title sm emphasis — 20px Playfair Display, compact line-height, for headings.",
+      "description": "title sm emphasis — 20px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -1053,7 +1053,7 @@
     },
     {
       "name": "title/sm/strong",
-      "description": "title sm strong — 20px Playfair Display, compact line-height, for headings.",
+      "description": "title sm strong — 20px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -1103,7 +1103,7 @@
     },
     {
       "name": "title/xs/emphasis",
-      "description": "title xs emphasis — 18px Playfair Display, compact line-height, for headings.",
+      "description": "title xs emphasis — 18px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -1153,7 +1153,7 @@
     },
     {
       "name": "title/xs/strong",
-      "description": "title xs strong — 18px Playfair Display, compact line-height, for headings.",
+      "description": "title xs strong — 18px Instrument Serif, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
