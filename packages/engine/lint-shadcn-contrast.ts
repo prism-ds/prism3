@@ -175,7 +175,7 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
   'ref-legacy dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
   'prism3 dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'prism3 dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'prism3 dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
+  'prism3 dark: primary on background': { floor: 4.26, why: 'Q2997.8 A — primary is a fill under white ink; #4279. 4.26 on the #026DFD primary (#5185 slice E)' },
   'ref-standard dark: destructive on background': { floor: 4.22, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'ref-standard dark: destructive on card': { floor: 4.22, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
   'ref-standard dark: primary on background': { floor: 4.04, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
