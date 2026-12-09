@@ -404,7 +404,27 @@ const CONTRAST_FLOOR = 2.0;
 const CHROME_TEXT_MIN = 4.5;
 const CHROME_LARGE_TEXT_MIN = 3;
 const isLargeText = (r) => r.px >= 24 || (r.px >= 18.66 && r.weight >= 700);
-const barOf = (r) => (r.specimen ? CONTRAST_FLOOR : isLargeText(r) ? CHROME_LARGE_TEXT_MIN : CHROME_TEXT_MIN);
+/**
+ * NON-TEXT MARKS: A DELIBERATE, NAMED EXEMPTION FROM THE TEXT BAR, NOT A SKIP. A glyph listed here is drawn as a
+ * character, so the text walk finds it, but it is a graphic: the text beside it carries the meaning. It is held to
+ * WCAG 1.4.11's 3:1 for non-text contrast instead of 1.4.3's 4.5:1, and to nothing lower. Each row is the exact node
+ * (class and text, chrome only), the floor it is held to, the issue and the owner's decision with its date.
+ *   · #5197, option C (the owner, 2026-12-09): the ratio badge's pass mark on Color › Surfaces & fills (and on Color ›
+ *     Interactive, the same badge) is a non-text mark at 3:1; the ratio beside it is the text. `badge-marks.ts` stamps
+ *     the mark in a chrome theme only where its icon color reaches `MARK_MIN`, the same rule, so the two cannot
+ *     disagree on what the mark is. The floor is typed here, not imported: the run reads `MARK_MIN` out of
+ *     `badge-marks.ts` and fails by name if it has moved off this row's floor (`non-text mark floor`, below).
+ * A row's node is measured in every state that draws it (`non-text mark`, per state) and must be drawn somewhere in the
+ * sweep, or the run fails naming the row as NOT EXERCISED. Only a glyph is ever listed: a word is text.
+ * MUTATIONS (#5197, each after a `wip:` commit): the mark's ink below 3:1 → `non-text mark #5197 … clears 3:1`; a
+ * second glyph under 4.5:1 → `every one of … chrome text nodes meets WCAG 1.4.3`, the row does not stretch to cover it.
+ */
+const NON_TEXT_MARKS = [
+  { cls: 'span.sg-ratio-mk', text: '✓', min: 3, issue: 5197, decided: 'the owner on #5197, 2026-12-09, option C' },
+];
+const nonTextMarkOf = (r) => (r.specimen ? null : NON_TEXT_MARKS.find((m) => m.cls === r.cls && m.text === r.text) ?? null);
+const markSeen = new Map(NON_TEXT_MARKS.map((m) => [m, { drawn: 0, worst: Infinity, where: null }]));
+const barOf = (r) => (r.specimen ? CONTRAST_FLOOR : nonTextMarkOf(r)?.min ?? (isLargeText(r) ? CHROME_LARGE_TEXT_MIN : CHROME_TEXT_MIN));
 
 /**
  * FORM CONTROLS TAKE THE SAME SPLIT (#779, the walk the split above did not reach).
@@ -1060,16 +1080,11 @@ const offeredPlaces = async (page) => {
  * never draws it says so by name rather than calling the row stale.
  */
 // EMPTY from #2091, which closed its one row (the Type preview's font status, inked with the ground's text color), to
-// #5197. The mechanism: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
+// #5193, which planted #5197's row until the owner's decision. The mechanism: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
 // as STALE once that node clears its bar (both re-proven by planting the #2091 row against the fix and against its
 // mutation, in that PR).
-const KNOWN_CONTRAST_GAPS = [
-  // #5197: the ratio badge's pass mark, in the chrome's ok-icon color (Prism3 light `icon.success`, success.550 since #5193),
-  // on Harbor's light card (neutral.100): 3.99:1 against this sweep's 4.5:1 text bar, and 3.97:1 since #5185 slice E
-  // derived the success color (owner, 2026-12-08). `badge-marks.ts` holds the mark to 3:1 as a non-text mark; which rule
-  // the glyph follows is the owner's call on #5197. Measured in light and hc-light.
-  { place: 'color-fills', cls: 'span.sg-ratio-mk', text: '✓', atLeast: 3.96, issue: 5197 },
-];
+// EMPTY again since #5197, which the owner decided as a non-text mark (`NON_TEXT_MARKS`, above), not a gap.
+const KNOWN_CONTRAST_GAPS = [];
 const knownGapOf = (place, r) => KNOWN_CONTRAST_GAPS.find((k) => k.place === place && k.cls === r.cls && k.text === r.text && r.ratio >= k.atLeast);
 const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 }]));
 /**
@@ -1214,7 +1229,7 @@ for (const brand of BRANDS) {
         under.length ? ` — ${under.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (op ${u.op})`).join(' | ')}` : ''}`);
       const chrome = rows.filter((r) => !r.specimen);
       specimensMeasured += rows.length - chrome.length;
-      for (const r of chrome) if (r.ratio < worstChrome && !exemptText.includes(r)) { worstChrome = r.ratio; worstChromeWhere = `${where} — ${r.cls} "${r.text}"`; }
+      for (const r of chrome) if (r.ratio < worstChrome && !exemptText.includes(r) && !nonTextMarkOf(r)) { worstChrome = r.ratio; worstChromeWhere = `${where} — ${r.cls} "${r.text}"`; }
       for (const k of KNOWN_CONTRAST_GAPS) {
         if (k.place !== place) continue;
         const mine = chrome.filter((r) => r.cls === k.cls && r.text === k.text);
@@ -1239,8 +1254,18 @@ for (const brand of BRANDS) {
             off.length ? ` — drawn ${[...new Set(off.map((d) => `${d.color} (role ${d.role})`))].join(', ')}` : ''}`);
         }
       }
-      const chromeUnder = chrome.filter((r) => r.ratio < barOf(r) && !knownGapOf(place, r) && !exemptText.includes(r));
-      ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large), known gaps aside${
+      // #5197: each listed non-text mark, held to its own floor here, by name (`NON_TEXT_MARKS`).
+      for (const m of NON_TEXT_MARKS) {
+        const mine = chrome.filter((r) => nonTextMarkOf(r) === m);
+        const seen = markSeen.get(m);
+        seen.drawn += mine.length;
+        for (const r of mine) if (r.ratio < seen.worst) { seen.worst = r.ratio; seen.where = where; }
+        const low = mine.filter((r) => r.ratio < m.min);
+        ok(low.length === 0, `${where}: non-text mark #${m.issue} ${m.cls} "${m.text}" clears ${m.min}:1 (WCAG 1.4.11; ${m.decided}) in all ${mine.length} place(s) drawn${
+          low.length ? ` — ${low.slice(0, 3).map((u) => `${u.ratio}:1 (op ${u.op})`).join(' | ')}` : ''}`);
+      }
+      const chromeUnder = chrome.filter((r) => r.ratio < barOf(r) && !knownGapOf(place, r) && !exemptText.includes(r) && !nonTextMarkOf(r));
+      ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large), known gaps and named non-text marks aside${
         chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (${u.px}px/${u.weight}, op ${u.op}, needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
       const unmarked = rows.filter((r) => r.inlineInk && !r.specimen);
       ok(unmarked.length === 0, `${where}: every node inked by an inline style is marked data-specimen at its render site${
@@ -1332,6 +1357,16 @@ for (const lab of FONT_STATUS.labels) {
     `the font status "${lab.text}" was drawn, and so measured, on the Type page in every brand × mode swept (${cells.length - unseen.length} of ${cells.length}, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'})${
       unseen.length ? ` — NOT EXERCISED in ${unseen.slice(0, 4).join(', ')}${unseen.length > 4 ? ', …' : ''}: the label was never drawn there, so its check measured nothing` : ''}`);
   console.log(`  font status "${lab.text}" (#2091, #2103): drawn in ${cells.length - unseen.length} of ${cells.length} brand × mode states, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'}`);
+}
+// #5197: the mark's floor and `badge-marks.ts`'s `MARK_MIN` are one rule, read here from the source, never imported.
+{
+  let markMin = null;
+  try { markMin = Number(/export const MARK_MIN = ([\d.]+);/.exec(readFileSync(join(ROOT, 'src/preview/badge-marks.ts'), 'utf8'))?.[1] ?? NaN); } catch { markMin = null; }
+  for (const [m, seen] of markSeen) {
+    if (m.cls === 'span.sg-ratio-mk') ok(markMin === m.min, `non-text mark floor #${m.issue}: the sweep holds ${m.cls} "${m.text}" to ${m.min}:1 and badge-marks.ts stamps it at MARK_MIN ${markMin}; the two are one rule (${m.decided})`);
+    ok(seen.drawn > 0, `non-text mark #${m.issue} ${m.cls} "${m.text}" was drawn, and so measured, in the sweep (${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'})${seen.drawn ? '' : ' — NOT EXERCISED: the exemption measured nothing'}`);
+    console.log(`  non-text mark #${m.issue} ${m.cls} "${m.text}" (${m.decided}): drawn ${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'}, held to ${m.min}:1`);
+  }
 }
 for (const [k, seen] of gapSeen) {
   if (seen.drawn === 0) console.log(`  known gap #${k.issue} (${k.place} / ${k.cls} "${k.text}"): not drawn on this machine, so not exercised`);

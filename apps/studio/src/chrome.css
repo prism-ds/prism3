@@ -2256,10 +2256,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-cleanrows { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
 .p3-upd-cleanrows > li { display: grid; gap: var(--p3-space-050); }
 .p3-upd-cleanrows .p3-upd-disclose { margin-left: calc(-1 * var(--p3-space-100)); }
-/* The owner (2026-11-17): the inset one step lighter, and no white chip on it. `levers-bg` is that step in both themes:
-   neutral 025 in light (fill-1 is 050), and neutral 900 in dark, fill-1's own step, since 850 puts text-2 at 4.17:1.
-   A chip in it keeps the tag's own fill (`.p3-sg-tag`), so no white pill sits on gray. DRAFT: the owner's call. */
-.p3-upd-inset { gap: var(--p3-space-075); padding: var(--p3-space-150); padding-top: var(--p3-space-150); margin-top: var(--p3-space-050); border-radius: var(--p3-radius-lg); background: var(--p3-levers-bg); }
+/* The owner (2026-11-17): the inset one step lighter than fill-1, and no white chip on it. Since #5185 rule 1 fill-1 is
+   the brand's light card, neutral 025, so in light the inset is the page (the owner's option A on #5199, 2026-12-09), and
+   in dark neutral 900, fill-1's own step, since 850 puts text-2 at 4.17:1: `upd-inset-bg` (`chrome/spec.mjs`).
+   A chip in it keeps the tag's own fill (`.p3-sg-tag`), so no white pill sits on a white inset. */
+.p3-upd-inset { gap: var(--p3-space-075); padding: var(--p3-space-150); padding-top: var(--p3-space-150); margin-top: var(--p3-space-050); border-radius: var(--p3-radius-lg); background: var(--p3-upd-inset-bg); }
 .p3-upd-inset .p3-upd-subtitle { padding: 0; color: var(--p3-text); }
 .p3-upd-inset .p3-upd-sub { padding: 0; }
 .p3-upd-inset .p3-upd-grouphead { min-height: var(--p3-ctl-h-xs); }
