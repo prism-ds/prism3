@@ -764,16 +764,18 @@ let labels = 0;
  *  writer's regex, or share one with it: the second, wider expression IS the gate.
  *
  *  Its limit: digits only. A spelled-out number is not read, because "Builds one component set" is a usage, not a
- *  count of the engine's sets, and no word list separates the two. */
+ *  count of the engine's sets, and no word list separates the two. And one line at a time: a count wrapped across a
+ *  line break ("74 Figma" then "component sets" on the next line) is not read. A number written as an issue
+ *  reference ("#4517 component sets") is not a count and is skipped. */
 type CountClaim = { file: string; n: number; floor: boolean; text: string; canonical: boolean };
 const counts: CountClaim[] = [];
 /** The guides COUNT actually read, held against the guides git tracks (#5201): every public guide is represented. */
 const countRead = new Set<string>();
 const COUNT_NOUN = String.raw`(?:component\s+(?:sets?|definitions?|defs?)|sets?\s+of\s+components?)`;
-const COUNT_BEFORE = new RegExp(String.raw`\b(\d+)(\+)?((?:\s+[^\s\d]+){0,4}?)\s+${COUNT_NOUN}\b`, 'gi');
+const COUNT_BEFORE = new RegExp(String.raw`(?<![#\w])(\d+)(\+)?((?:\s+[^\s\d]+){0,4}?)\s+${COUNT_NOUN}\b`, 'gi');
 const COUNT_AFTER = new RegExp(String.raw`\b${COUNT_NOUN}\s*[(:]\s*(\d+)`, 'gi');
 /** A word before the number that makes it a floor or an approximation, which the owner ruled out (#4517). */
-const COUNT_HEDGE = /\b(?:more than|over|at least|nearly|almost|about|around|roughly|some|upwards of|~)\s*$/i;
+const COUNT_HEDGE = /(?:\b(?:more than|over|at least|nearly|almost|about|around|roughly|some|upwards of)|~)\s*$/i;
 const countClaims = (prose: string, file: string): CountClaim[] => [
   ...[...prose.matchAll(COUNT_BEFORE)].map((m) => {
     const text = m[0];
@@ -864,6 +866,8 @@ const COUNT_FIXTURES: { prose: string; defs: number; want: RegExp | null }[] = [
   { prose: 'The engine defines 70+ component sets.', defs: 74, want: /says "70\+ component sets", a floor/ },
   { prose: 'About 74 component sets ship.', defs: 74, want: /says "74 component sets", a floor or an approximation/ },
   { prose: 'The agent asks for an action, such as building one component set.', defs: 74, want: null },
+  { prose: 'The engine defines ~74 component sets.', defs: 74, want: /a floor or an approximation/ },
+  { prose: 'Since #4517 component sets are counted by regen.', defs: 74, want: null },
 ];
 for (const f of COUNT_FIXTURES) {
   const got = countFailures(countClaims(f.prose, 'fixture'), f.defs);

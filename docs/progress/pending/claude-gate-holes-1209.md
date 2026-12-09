@@ -18,7 +18,13 @@ matching with the same expression).
 - **Kept apart on purpose:** the gate's header says why its detector must not be routed through the writer's regex.
 
 **Its limit, stated in the gate:** digits only. "Builds one component set" is a usage, not a count of the engine's
-sets, and no word list separates the two, so spelled-out numbers aren't read.
+sets, and no word list separates the two, so spelled-out numbers aren't read. It also reads one line at a time, so a count
+wrapped across a line break isn't read. A `#`-prefixed number ("#4517 component sets") is an issue reference and is
+skipped.
+
+**Review fixes.** A `~` approximation passed: the hedge regex's `\b` sat outside the group, so `~` after a space never
+matched. `~` now sits outside the `\b`, with a SELF-CHECK fixture (`~74 component sets`) that fails by name against the
+old regex.
 
 **Checked.** The SELF-CHECK plants every wording the issue names, plus a floor, an approximation, the right count and
 a usage. The guides pass with one count read (`build-components.md:6`, the writer's own phrase). The mutation the
