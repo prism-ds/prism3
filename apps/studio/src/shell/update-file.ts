@@ -862,7 +862,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           mi.dataset.key = it.key;
           mi.setAttribute('role', 'menuitem');
           mi.textContent = it.label;
-          mi.onclick = () => { menuFor = null; it.act(); paint(); };
+          // Focus waits on ⋯ while the action's answer is out (an act that moves focus itself sets its own).
+          mi.onclick = () => { menuFor = null; refocus = `more=${id}`; it.act(); paint(); };
           m.append(mi);
         }
         m.addEventListener('keydown', (e) => {
@@ -1729,6 +1730,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (key === 'stop') return at('receipt-done') ?? at(`tab=${tab}`);
     // #4992 S5: the agent's Stop goes with its row as the run ends: focus to the selected tab.
     if (key === 'agent-stop') return at(`tab=${tab}`);
+    // #5198 slice 1: a row's ⋯ goes as Turn off updates moves its set to Updates off: focus follows to its Turn updates back on.
+    const more = /^more=(.+)$/.exec(key);
+    if (more) return at(`turn-on=${more[1]}`) ?? at(`tab=${tab}`);
     const m = /^turn-(on|off)=(.+)$/.exec(key);
     if (!m) return null;
     const undo = at(`turn-${m[1] === 'on' ? 'off' : 'on'}=${m[2]}`);

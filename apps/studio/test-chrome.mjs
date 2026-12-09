@@ -22488,7 +22488,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(open8.exp === 'true' && open8.rows.length === 8 && P_SETS.every((id) => open8.rows.includes(id)) && open8.overflow === 0 && open8.focus === 'panels-show',
       `${where}: Q3137.5 A: opened, the eight names show, none overflowing, and focus stays on the disclosure (${JSON.stringify(open8)})`);
     const mu = await measure(page, `${where} / Usage panels`, 'figma', w);
-    check(mu, `${where} / Usage panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-row-panels"] [role="checkbox"]'] });
+    check(mu, `${where} / Usage panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-pick"]'] });
     await page.keyboard.press('Escape');
     step = 'a working file';
     await hooks.click(page.locator('[data-p3="update-file"]'));
