@@ -34,4 +34,4 @@ skill had learned the hard way. `lint-skills.ts` gains two checks.
 ### What it cannot see
 
 Words present and absent are a proxy for how a model weighs the descriptions, not a measurement of it. A live harness
-that asks a model to pick a skill per prompt would measure it. It is not built here; it is filed under #5061.
+that asks a model to pick a skill per prompt would measure it. It is not built here; it is #5233, filed under #5061.
