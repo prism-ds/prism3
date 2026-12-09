@@ -1,25 +1,27 @@
-## (2026-12-08) — The guides state the component-set count as a floor, so adding a def edits no guide (#4517)
+## (2026-12-09) — The guides' component-set count is computed by regen, so adding a def edits no guide by hand (#4517)
 
 #4517 asks that no hand-written count remain that two open PRs can both raise. When two PRs raise a count alike, git
 merges the identical lines cleanly, and the merged number is one neither PR checked (#4260: 60 to 61 on both sides,
 62 was true). #4510 fixed the tests that counted sets. This PR fixes the last such count in a reader-facing doc, and
-records the survey that found it.
+records the survey that found it. The first draft stated a floor; the owner chose option B on 2026-12-09: the exact
+count, computed by the engine on every regenerate.
 
 ### The change
 
-- **`lint-guide-claims.ts`, COUNT arm.** It required "<n> component sets" in a guide to equal `componentDefs.length`,
-  so every PR that added a def had to raise the number in `build-components.md`. It now requires a floor, "more than
-  <n> component sets", with <n> below `componentDefs.length`, and fails an exact count by name. A floor needs no edit
-  as the set grows, the same rule as `ARTIFACT_FLOOR` in `verify.ts`. It fails only if the set shrinks to it. The
-  oracle is still the engine's `componentDefs`, never the guide (`docs/34` shape 1).
-- **COUNT SELF-CHECK.** The arm now runs on three planted sentences every time: an exact count and a floor at the
-  set's size must each fail by name, and a true floor must pass. The guides make one floor claim today, so without
-  this the detector would be proven only by that one line (`docs/34` shape 9).
-- **`build-components.md`.** "The engine currently defines 74 component sets" now reads "The engine defines more
-  than 70 component sets". This is DRAFT copy for the owner. Both of the page's first two lines cited the whole
-  `componentDefs` array with a fingerprint, so every def a PR added also changed both fingerprints, and both lines
-  had to be stamped again. They now cite the array's doc comment and declaration, which a new def leaves alone. The
-  count is held by COUNT, not by the fingerprint.
+- **`emit-guide-counts.ts`, a new `regen.ts` step.** It writes `componentDefs.length` into every "<n> component
+  sets" in the guides `GUIDE_ARTIFACTS` names (today `build-components.md`) and leaves every other byte alone. The
+  guide joins regen's artifacts in a list of its own, so `regen.ts --check` fails a def that lands without a
+  regenerate. A listed guide that states no count fails the step by name.
+- **`lint-guide-claims.ts`, COUNT arm.** Every "<n> component sets" in a guide must equal `componentDefs.length`,
+  read from the engine in the gate, which never imports the writer (`docs/34` shape 1). A floor ("more than <n>")
+  fails by name, and so does a guide that states the count but is not in `GUIDE_ARTIFACTS`, since regen would never
+  correct it. A SELF-CHECK plants a wrong count and a floor, each of which must fail by name, and the right count,
+  which must pass (`docs/34` shape 9).
+- **`build-components.md`.** "The engine currently defines 74 component sets" now reads "The engine defines 74
+  component sets", with the number written by regen. This is DRAFT copy for the owner. Both of the page's first two
+  lines cited the whole `componentDefs` array with a fingerprint, so every def a PR added also changed both
+  fingerprints, and both lines had to be stamped again. They now cite the array's doc comment and declaration, which
+  a new def leaves alone. The count is held by COUNT and regen, not by the fingerprint.
 
 ### The survey: hand-written counts that gates or docs assert
 
@@ -43,8 +45,9 @@ change with its own design question: #5181, a sub-issue of #5022.
 
 ### Evidence
 
-Each mutation was a `wip:` commit, then the mutation, then `git reset --hard`:
-- the guide says "74 component sets" again → `COUNT: … says exactly 74 component sets`;
-- the guide says "more than 74 component sets" → `COUNT: … says more than 74 component sets; componentDefs holds 74`;
-- `countFailures` accepts a floor equal to the set (`>=` to `>`) → `SELF-CHECK: COUNT fixture "The engine defines more than 74 component sets." …`;
-- the guide's count sentence is removed → `COUNT: no guide says how many component sets the engine defines`.
+Each mutation was a `wip:` commit by path, then the mutation, then `git reset --hard`:
+- a def added without a regen (`componentDefs` 74 → 75) → `COUNT: docs/public/guides/build-components.md:6: says 74 component sets; componentDefs holds 75.`;
+- the number hand-edited to 75 → the same COUNT line with "says 75 … holds 74", and `regen.ts --check`: `changed  docs/public/guides/build-components.md`;
+- the guide states a floor, "more than 70 component sets" → `COUNT: … says more than 70 component sets, a floor`;
+- the guide taken out of `GUIDE_ARTIFACTS` → `COUNT: … states a component-set count, but build-components.md is not in GUIDE_ARTIFACTS`;
+- the detector accepts a wrong count (`c.n !== defs` → `false`) → `SELF-CHECK: COUNT fixture "The engine defines 74 component sets." at 75 defs …`.
