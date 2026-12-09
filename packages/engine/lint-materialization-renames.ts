@@ -59,7 +59,7 @@
  * reach even that state silently, so there is no skip path in this file at all.
  *
  * **This is the first gate in the repo that needs git HISTORY.** Every other git-reading gate uses
- * `git ls-files`, which reads the index and needs none, so `actions/checkout@v4`'s depth-1 default has
+ * `git ls-files`, which reads the index and needs none, so `actions/checkout`'s depth-1 default has
  * never mattered before. `ci.yml` gains `fetch-depth: 0` in the same change — without it this gate
  * would pass locally, where history exists, and be unable to run in CI, which is the failure mode where
  * the author sees green for a reason CI does not share.
@@ -206,7 +206,7 @@ if (!baseRef)
     '  base it has nothing to compare and would report clean over the entire corpus it could not see —',
     '  `docs/34` shape 9. So it fails instead.',
     '',
-    '  In CI: `actions/checkout@v4` defaults to a DEPTH-1 shallow clone with no history and no remote',
+    '  In CI: `actions/checkout` defaults to a DEPTH-1 shallow clone with no history and no remote',
     '  branches. `ci.yml` sets `fetch-depth: 0` for this gate; if you are seeing this in CI, that setting',
     '  is missing or was reverted.',
     '  Locally: `git fetch origin main`.',
