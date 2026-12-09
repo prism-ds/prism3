@@ -463,12 +463,14 @@ for (const brand of brands) {
 // carries a Figma style name. Literals throughout. Since #5185 slice E Prism3's headings are upright
 // (Instrument Serif, owner 2026-12-08), so the title's shorthand opens with the weight, not `italic`; no
 // committed brand ships an italic-default category now, and the italic arm returns with Brand B (#5204).
+// Since #5205 decision 3 (owner, 2026-12-09) Instrument Serif's title ships `default` only, 400, so the title
+// arm reads `title-lg-default` on the `default` role; the two-spellings-of-600 case is Inter's alone now.
 {
   const p3 = readEmitted(await buildProjected('prism3', 'base'));
-  const title = p3.byName['--pds3-type-title-lg-strong'] ?? '';
+  const title = p3.byName['--pds3-type-title-lg-default'] ?? '';
   const body = p3.byName['--pds3-type-body-md-strong'] ?? '';
-  ok(title.startsWith('var(--pds3-core-font-weight-role-strong) '),
-    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E) — --pds3-type-title-lg-strong: ${title || 'ABSENT'}`);
+  ok(title.startsWith('var(--pds3-core-font-weight-role-default) ') && !p3.byName['--pds3-type-title-lg-strong'],
+    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E), at default, its one weight (#5205 decision 3) — --pds3-type-title-lg-default: ${title || 'ABSENT'}; title-lg-strong ${p3.byName['--pds3-type-title-lg-strong'] ? 'still emitted' : 'absent'}`);
   ok(!body.startsWith('italic') && body.includes('var(--pds3-core-font-weight-role-strong)'),
     `prism3: [#1296] Inter's body strong keys on the SAME weight role, upright — --pds3-type-body-md-strong: ${body || 'ABSENT'}`);
   ok(p3.byName['--pds3-core-font-weight-role-strong'] === 'var(--pds3-core-font-weight-600)' && p3.byName['--pds3-core-font-weight-600'] === '600',

@@ -19,7 +19,7 @@
  */
 import { contrast, hexToRgb } from './color';
 import { Theme, weightAvailability } from './theme';
-import { resolveWeightIntent } from './anatomy-figma';
+import { resolveWeightIntent } from './weight-intent';
 import { resolveAllModes, ModeName } from './modes';
 import { previewSpec, PreviewSpec } from './preview';
 import { buildTree, at, subNode, pxOf, numOf, remPxOf, familyOf, deref } from './tree';
