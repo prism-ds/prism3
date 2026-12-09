@@ -6075,7 +6075,9 @@ for (const host of ['web', 'figma']) {
     line: 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
-    not: 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
+    // #5185 slice B: the default brand has no subtle inks (opt-in), so the line names none; the "and subtle" variant is
+    // held in the #5185 section, with the switch on.
+    not: 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
@@ -28989,7 +28991,10 @@ console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page bac
 // sections' titles. ACTUAL is the DOM, and border.tertiary's worst ratio is measured from the committed emission's hexes.
 const MODE_LINE_5185 = /the mode the preview shows/;
 const FLOOR_LINE_5185 = 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
-const FLOOR_NOT_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+// Both variants of the "not checked" line (owner-approved 2026-12-09): subtle inks are opt-in (#5185 slice B), so the
+// default brand reads the first, and the second only with the Subtle text and icons switch on.
+const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
 const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
@@ -29058,7 +29063,16 @@ try {
   // 3a, 3b. The contrast floor's two lines.
   await goPlace(page, 'color-contrast');
   const fl = await page.evaluate(() => ({ line: document.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null, not: document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null }));
-  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every other border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines, subtle inks off (the default): what it checks, and every other border, primary ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  // #5185 slice B: with the subtle inks switched on, the line names them too; switched off again, it does not.
+  // MUTATION: `notChecked(hasSubtleInks(live))` → `notChecked(false)` (color-contrast.ts) → this arm, by name.
+  await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+  await page.waitForFunction((w) => document.querySelector('[data-p3="surface-floor-not"]')?.textContent === w, FLOOR_NOT_SUBTLE_5185, { timeout: 5000 }).catch(() => {});
+  const notOn = await page.evaluate(() => document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null);
+  await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+  await page.waitForFunction((w) => document.querySelector('[data-p3="surface-floor-not"]')?.textContent === w, FLOOR_NOT_5185, { timeout: 5000 }).catch(() => {});
+  const notOff = await page.evaluate(() => document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null);
+  ok(notOn === FLOOR_NOT_SUBTLE_5185 && notOff === FLOOR_NOT_5185, `${where}: #5185 with subtle inks on, the "not checked" line names primary and subtle text and icons, and off again only primary — read ${JSON.stringify({ on: notOn, off: notOff })}`);
   // #5186 A on the contrast floor too (the fix review's OQ1, option A): the floor follows its page tier as every Auto
   // follows its derivation, so picking the step its Auto resolves to is the same no-op. THE ORACLE is literal: prism3
   // light's Auto floor is neutral 050, the second page background. The label keeps "Auto · neutral 050", the stored
