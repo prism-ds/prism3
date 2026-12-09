@@ -2328,10 +2328,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     }
   }
   // 33 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 30 vary.
-  // NavItem's container joins with #4981 (its vertical current item's 2px start edge). Skeleton's four painted boxes join
-  // with #5185 (a hairline edge on every shape; the stroke varies by shape because each box is present on some only).
-  ok(allParts.size === 34 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 34 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // NavItem's container joins with #4981 (its vertical current item's 2px start edge).
+  ok(allParts.size === 30 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 30 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
   // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
   {

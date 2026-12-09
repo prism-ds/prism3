@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 32 component(s).
+Type: dimension. Bound by 31 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -53,10 +53,6 @@ Type: dimension. Bound by 32 component(s).
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | select | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | sign-in-button | `border-width` | container | every member (96 of 96) |
-| skeleton | `border-width` | block | shape: circle, rect · size: medium (2 of 4) |
-|  |  | firstBar | shape: text (2 of 4) |
-|  |  | lastBar | shape: text (2 of 4) |
-|  |  | middleBar | shape: text (2 of 4) |
 | step-item | `connector-thickness`, `marker-stroke` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
 |  |  | marker | every member (16 of 16) |
@@ -208,20 +204,15 @@ Type: color. Bound by 2 component(s).
 
 ### `color.border.primary`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _slider-thumb | `border.hover`, `fill.pressed` | hoverHalo | state: hover (3 of 15) |
-|  |  | pressHalo | state: pressed (3 of 15) |
+| _slider-thumb | `border.hover` | hoverHalo | state: hover (3 of 15) |
 | divider | `subtle.border` | leadingRule | emphasis: subtle · inset: none · labeled: true (2 of 14) |
 |  |  | rule | emphasis: subtle · labeled: false (5 of 14) |
 |  |  | trailingRule | emphasis: subtle · inset: none · labeled: true (2 of 14) |
 | provider-logo | `tile.border` | glyph | name: payment/affirm, payment/amazon-pay, payment/apple-pay, payment/diners-club, payment/discover, payment/google-pay, payment/klarna, payment/maestro, payment/mastercard, payment/paypal, payment/visa (11 of 86) |
-| skeleton | `border` | block | shape: circle, rect · size: medium (2 of 4) |
-|  |  | firstBar | shape: text (2 of 4) |
-|  |  | lastBar | shape: text (2 of 4) |
-|  |  | middleBar | shape: text (2 of 4) |
 | tabs | `fill` | baseline | every member (6 of 6) |
 
 ### `color.border.secondary`
@@ -4423,9 +4414,9 @@ Declared, not drawn: `color.border.focus`
 
 ### skeleton
 
-15 token(s); 4 design-file member(s).
+13 token(s); 4 design-file member(s).
 
-`border-width.hairline`, `color.border.primary`, `color.foreground.tertiary`, `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.050`, `type.body.md.line-box`, `type.body.sm.line-box`
+`color.foreground.tertiary`, `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`, `radius.md`, `radius.round`, `radius.sm`, `space.0`, `space.050`, `type.body.md.line-box`, `type.body.sm.line-box`
 
 Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `motion.duration.sweep`, `motion.easing-role.default`, `motion.easing-role.enter`
 

@@ -3604,7 +3604,7 @@
           "The glyph rung moved one below the control rung, as Button's did (#1350): 16 / 20 / 24px, where the 1:1 rung was 20 / 24 / 32px (owner Q337 A, #2725). The one rung sizes the leading icon, the check and the ×, so all three step down together; the × keeps its 44px slot at medium (owner Q356 A).",
           "Owner, 2026-10-22 (#2945, Q585 A, from QA on a real library file): under Tag style Underline the tag hugs its content. It was held at the rung height (44px at medium), which left 18px of empty frame above a 26px tag. It is now the label row plus the inset, 20 / 26 / 32px at small / medium / large, and the 24px target moves to code, as Link's does. The × slot keeps the rung height as its width and hugs its height, and the minimum width stays 1.5 times the rung height. The pill is unchanged.",
           "Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand's master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line's color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. \"Button label weight\" became \"Control label weight\" and reaches tag labels in both styles. The pill is unchanged.",
-          "2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine's `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step, so Toggle button and Nav item, which reuse Tag's tint, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`."
+          "2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine's shared `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step: a fixed engine default for every brand that does not follow the brand's `outlineWash` (owner, 2026-12-09). Toggle button and Nav item, which reuse the same fill, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`."
         ],
         "projection": []
       },
@@ -6600,7 +6600,7 @@
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The halo — a box-shadow on the disc, 0 0 0 4px at hover and 0 0 0 8px while pressed, in color.border.primary. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
+          "description": "The halo — a box-shadow on the disc, 0 0 0 4px at hover in color.border.primary and 0 0 0 8px while pressed in color.interactive.neutral.overlay.pressed, a see-through neutral wash. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
         },
         {
           "class": "keyboard-and-focus",
@@ -6627,7 +6627,7 @@
           "2026-10-16 (#2669): built with the Slider to the approved proposal (all calls A). A nested component, not a part of the Slider, so the minimum thumb of a range can stay at rest while the maximum thumb shows the state (Q349 `_` prefix).",
           "2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.",
           "2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.",
-          "2026-12-08 (#5185, owner): the pressed halo is one fill with no stroke (\"tinted, not stroked\"); the hover halo keeps its 4px stroke, held for the owner. The disc follows the switch's thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px)."
+          "2026-12-08 (#5185, owner; pressed decided 2026-12-09): the pressed halo is one fill with no stroke, in the neutral see-through wash color.interactive.neutral.overlay.pressed. The first build filled it with the opaque color.border.primary, which drew the same solid ring as before. The hover halo keeps its 4px color.border.primary stroke. The disc follows the switch's thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px); the owner accepted the shared size on 2026-12-09."
         ],
         "projection": []
       },
@@ -7346,8 +7346,8 @@
         "evolution": [
           "BUILT 2026-11-19 from the #4109 proposal, all seven owner decisions at A: no `ghost` alias, one primitive with a shape axis, pulse by default on `motion.duration.sweep`, the `background.tertiary` fill, a two-thirds bar, a four-member set, and a Skeleton that never speaks.",
           "REDUCED MOTION STOPS THE PULSE (OD-S3 A), where the motion skill slows Spinner and the Progress sweep: the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. It was contested while the skill named only the spinner and the sweep; since #4328 the skill's R7 names the skeleton as the exception, and R8 counts its pulse among the functional loops.",
-          "ACCEPTED 2026-11-20 (Q-R1 A): in both high-contrast modes the shapes draw nothing. `background.tertiary` resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.",
-          "2026-12-08 (#5185, owner): the fill binds color.foreground.tertiary, a surface step, and every shape takes a color.border.primary hairline edge. In both high-contrast modes the edge clears 4.54–4.63:1 against the page in every example brand, so the shapes show there (they drew nothing, 1.00:1, under Q-R1 A, which this supersedes). In light and dark the edge sits within 1.00–1.19:1 of the fill. The fill shows 1.39–1.58:1 against the page in light and dark."
+          "ACCEPTED 2026-11-20 (Q-R1 A), restored 2026-12-09 (#5185, owner): in both high-contrast modes the shapes draw nothing. The fill, `foreground.tertiary` since #5185 (`background.tertiary` before), resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.",
+          "2026-12-08 (#5185, owner; edge decided 2026-12-09): the fill binds color.foreground.tertiary, a surface step, where it bound the page ladder's background.tertiary. The fill shows 1.39–1.58:1 against the page in light and dark. No edge: a hairline that showed the shapes in high contrast was built and removed on the owner's word, because a skeleton is decoration with no contrast requirement and field practice draws no border on one. Q-R1 A stands: in both high-contrast modes the shapes draw nothing and hold their space."
         ],
         "projection": []
       },

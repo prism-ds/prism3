@@ -80,8 +80,9 @@
  * the 2px load-bearing border (#1228), `radius.round`, and the `control.size.*` track/width/thumb/inset
  * bindings (#900, #951, #997, #1425). The GEOMETRY is where #1425 diverges from a verbatim extraction:
  * the switch reads its OWN tier fields (`track` height, `thumb`) rather than borrowing the square-control
- * `height`/`dot` a checkbox/radio reads — the split that scales the track to Prism 2's 32px / 24px thumb
- * proportions and clears the hit-target floor. The PAINT is still a verbatim extraction of the painted
+ * `height`/`dot` a checkbox/radio reads — the split that scaled the track to Prism 2's 32px track and 24px thumb
+ * and clears the hit-target floor. Since #5185 the thumb is the track less the owner's inset on each side (28px on
+ * the 32px track). The PAINT is still a verbatim extraction of the painted
  * surface from `switch`, the same way `checkbox-control` was of `checkbox`. The reasoning for each lives
  * in `switch.ts` history and is not restated.
  *

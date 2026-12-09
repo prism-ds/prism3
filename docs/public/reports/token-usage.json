@@ -478,49 +478,6 @@
             }
           }
         },
-        "skeleton": {
-          "keys": [
-            "border-width"
-          ],
-          "parts": {
-            "block": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "circle",
-                  "rect"
-                ],
-                "size": [
-                  "medium"
-                ]
-              }
-            },
-            "firstBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
-                ]
-              }
-            },
-            "lastBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
-                ]
-              }
-            },
-            "middleBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
-                ]
-              }
-            }
-          }
-        },
         "step-item": {
           "keys": [
             "connector-thickness",
@@ -1834,8 +1791,7 @@
       "components": {
         "_slider-thumb": {
           "keys": [
-            "border.hover",
-            "fill.pressed"
+            "border.hover"
           ],
           "parts": {
             "hoverHalo": {
@@ -1843,14 +1799,6 @@
               "where": {
                 "state": [
                   "hover"
-                ]
-              }
-            },
-            "pressHalo": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "pressed"
                 ]
               }
             }
@@ -1922,49 +1870,6 @@
                   "payment/mastercard",
                   "payment/paypal",
                   "payment/visa"
-                ]
-              }
-            }
-          }
-        },
-        "skeleton": {
-          "keys": [
-            "border"
-          ],
-          "parts": {
-            "block": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "circle",
-                  "rect"
-                ],
-                "size": [
-                  "medium"
-                ]
-              }
-            },
-            "firstBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
-                ]
-              }
-            },
-            "lastBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
-                ]
-              }
-            },
-            "middleBar": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "text"
                 ]
               }
             }
@@ -36190,8 +36095,6 @@
         ]
       },
       "tokens": [
-        "border-width.hairline",
-        "color.border.primary",
         "color.foreground.tertiary",
         "motion.duration-reduced.fast",
         "motion.duration.fast",

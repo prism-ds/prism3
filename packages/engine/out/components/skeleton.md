@@ -135,11 +135,11 @@ Keyed by `size`, `shape`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 320px (literal) |
 | `container/firstLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.md.line-box` | — | — | — |
-| `container/firstLine/firstBar` | — | — | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/firstLine/firstBar` | — | — | — | — | — | radius `radius.sm` |
 | `container/middleLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.md.line-box` | — | — | — |
-| `container/middleLine/middleBar` | — | — | — | — | 256px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/middleLine/middleBar` | — | — | — | — | 256px (literal) | radius `radius.sm` |
 | `container/lastLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.md.line-box` | — | — | — |
-| `container/lastLine/lastBar` | — | — | — | — | 128px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/lastLine/lastBar` | — | — | — | — | 128px (literal) | radius `radius.sm` |
 
 **size=small, shape=text**
 
@@ -147,25 +147,25 @@ Keyed by `size`, `shape`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 320px (literal) |
 | `container/firstLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.sm.line-box` | — | — | — |
-| `container/firstLine/firstBar` | — | — | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/firstLine/firstBar` | — | — | — | — | — | radius `radius.sm` |
 | `container/middleLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.sm.line-box` | — | — | — |
-| `container/middleLine/middleBar` | — | — | — | — | 256px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/middleLine/middleBar` | — | — | — | — | 256px (literal) | radius `radius.sm` |
 | `container/lastLine` | `space.050` / `space.0` / `space.050` / `space.0` | — | `type.body.sm.line-box` | — | — | — |
-| `container/lastLine/lastBar` | — | — | — | — | 128px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/lastLine/lastBar` | — | — | — | — | 128px (literal) | radius `radius.sm` |
 
 **size=medium, shape=circle**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 40px (literal); build height 40px (literal) |
-| `container/block` | — | — | — | — | — | radius `radius.round`; stroke `border-width.hairline` |
+| `container/block` | — | — | — | — | — | radius `radius.round` |
 
 **size=medium, shape=rect**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 320px (literal); build height 180px (literal) |
-| `container/block` | — | — | — | — | — | radius `radius.md`; stroke `border-width.hairline` |
+| `container/block` | — | — | — | — | — | radius `radius.md` |
 
 ### Color
 
@@ -175,21 +175,21 @@ Keyed by `shape`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/firstLine/firstBar` | `color.foreground.tertiary` | `color.border.primary` | — | — |
-| `container/middleLine/middleBar` | `color.foreground.tertiary` | `color.border.primary` | — | — |
-| `container/lastLine/lastBar` | `color.foreground.tertiary` | `color.border.primary` | — | — |
+| `container/firstLine/firstBar` | `color.foreground.tertiary` | — | — | — |
+| `container/middleLine/middleBar` | `color.foreground.tertiary` | — | — | — |
+| `container/lastLine/lastBar` | `color.foreground.tertiary` | — | — | — |
 
 **shape=circle**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/block` | `color.foreground.tertiary` | `color.border.primary` | — | — |
+| `container/block` | `color.foreground.tertiary` | — | — | — |
 
 **shape=rect**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/block` | `color.foreground.tertiary` | `color.border.primary` | — | — |
+| `container/block` | `color.foreground.tertiary` | — | — | — |
 
 ---
 

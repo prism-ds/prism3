@@ -30,9 +30,8 @@
  * The three bars and the block are one painted surface split by layout, so they share `fill` through a
  * `paintGroup` (#3051, Divider's precedent). `fill` binds `color.foreground.tertiary`, the deepest surface step (OD-S4 A
  * chose the recessed neutral; #5185 moved it off the page ladder, 2026-12-08), so a skeleton reads on the page and on a
- * card. They share `border` too: a `color.border.primary` hairline, the one paint that shows in the high-contrast
- * modes, where every surface step is the page color (#5185, "it reads 1.00:1 in high contrast"). The container and the line rows
- * paint nothing.
+ * card. The container and the line rows paint nothing. In both high-contrast modes every surface step is the page color,
+ * so the shapes draw nothing there and the reserved box holds the layout (Q-R1 A, restored by #5185).
  *
  * ── TWO GEOMETRY CALLS THE PROPOSAL LEFT TO THE BUILD (flagged in the PR) ────────────────────────────
  *
@@ -77,17 +76,13 @@ export const skeleton: ComponentDef = {
   },
   axisKinds: { shape: 'authoring', size: 'authoring' },
 
-  // Two slots, `fill` and `border`, constant across the set: the shape changes the geometry, never the paint.
+  // One slot, `fill`, constant across the set: the shape changes the geometry, never the paint.
   paintKeys: ['{slot}'],
 
   tokens: {
     // OD-S4 A, moved by #5185: the deepest surface step, so the shape reads on the page and on a card.
+    // No edge (owner, 2026-12-09): a skeleton is decoration with no contrast floor, and field practice draws none.
     fill: 'color.foreground.tertiary',
-    // #5185: a hairline edge in the first border step, so the shape shows in the high-contrast modes, where every surface
-    // step is the page color. In light and dark it sits close to the fill (1.00–1.19:1); in high contrast it clears
-    // 4.54–4.63:1 against the page in every example brand.
-    border: 'color.border.primary',
-    'border-width': 'border-width.hairline',
     // A line row is one body line box tall, so a skeleton line takes the height of the text it stands for.
     'size.medium.line-box': 'type.body.md.line-box',
     'size.small.line-box': 'type.body.sm.line-box',
@@ -137,8 +132,7 @@ export const skeleton: ComponentDef = {
         radius: '{shape}.radius',
         grow: true,
         crossAxisFill: true,
-        paintSlots: ['fill', 'border'],
-        strokeWidth: 'border-width',
+        paintSlots: ['fill'],
         paintGroup: 'shape',
         note: 'The bar on the first line, the full width, centered in its line.',
       },
@@ -159,8 +153,7 @@ export const skeleton: ComponentDef = {
         minWidth: 256,
         radius: '{shape}.radius',
         crossAxisFill: true,
-        paintSlots: ['fill', 'border'],
-        strokeWidth: 'border-width',
+        paintSlots: ['fill'],
         paintGroup: 'shape',
         note: 'The bar on the middle line, about 80% of the width.',
       },
@@ -181,8 +174,7 @@ export const skeleton: ComponentDef = {
         minWidth: 128,
         radius: '{shape}.radius',
         crossAxisFill: true,
-        paintSlots: ['fill', 'border'],
-        strokeWidth: 'border-width',
+        paintSlots: ['fill'],
         paintGroup: 'shape',
         note: 'The bar on the last line, about 40% of the width, so the lines end like a ragged paragraph.',
       },
@@ -192,8 +184,7 @@ export const skeleton: ComponentDef = {
         radius: '{shape}.radius',
         crossAxisFill: true,
         presentWhen: { shape: ['circle', 'rect'] },
-        paintSlots: ['fill', 'border'],
-        strokeWidth: 'border-width',
+        paintSlots: ['fill'],
         paintGroup: 'shape',
         note: 'The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it; hold Shift while resizing a circle to keep it round.',
       },
@@ -338,8 +329,8 @@ export const skeleton: ComponentDef = {
     evolution: [
       'BUILT 2026-11-19 from the #4109 proposal, all seven owner decisions at A: no `ghost` alias, one primitive with a shape axis, pulse by default on `motion.duration.sweep`, the `background.tertiary` fill, a two-thirds bar, a four-member set, and a Skeleton that never speaks.',
       'REDUCED MOTION STOPS THE PULSE (OD-S3 A), where the motion skill slows Spinner and the Progress sweep: the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. It was contested while the skill named only the spinner and the sweep; since #4328 the skill\'s R7 names the skeleton as the exception, and R8 counts its pulse among the functional loops.',
-      'ACCEPTED 2026-11-20 (Q-R1 A): in both high-contrast modes the shapes draw nothing. `background.tertiary` resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.',
-      '2026-12-08 (#5185, owner): the fill binds color.foreground.tertiary, a surface step, and every shape takes a color.border.primary hairline edge. In both high-contrast modes the edge clears 4.54–4.63:1 against the page in every example brand, so the shapes show there (they drew nothing, 1.00:1, under Q-R1 A, which this supersedes). In light and dark the edge sits within 1.00–1.19:1 of the fill. The fill shows 1.39–1.58:1 against the page in light and dark.',
+      'ACCEPTED 2026-11-20 (Q-R1 A), restored 2026-12-09 (#5185, owner): in both high-contrast modes the shapes draw nothing. The fill, `foreground.tertiary` since #5185 (`background.tertiary` before), resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.',
+      '2026-12-08 (#5185, owner; edge decided 2026-12-09): the fill binds color.foreground.tertiary, a surface step, where it bound the page ladder\'s background.tertiary. The fill shows 1.39–1.58:1 against the page in light and dark. No edge: a hairline that showed the shapes in high contrast was built and removed on the owner\'s word, because a skeleton is decoration with no contrast requirement and field practice draws no border on one. Q-R1 A stands: in both high-contrast modes the shapes draw nothing and hold their space.',
     ],
   },
 };

@@ -725,12 +725,12 @@
       "set": {
         "members": 15,
         "assignments": 21,
-        "sha256": "5481f17321e064f123d2e42d157ab3aa638393a93669abb49090767a4197785e"
+        "sha256": "56f6bbd40558bf5f26943d8ac0f6ffc7e846a418a0071c0ceee07137af7c3b75"
       },
       "grid": {
         "members": 15,
         "assignments": 21,
-        "sha256": "84fa224f0572d3e18260c8ee4b43341951b155488ac730d7a9e30411eaa5a925"
+        "sha256": "e94e88a71fb71c3e3855cd17c4f30e80a6019837c6c6110c305ff5f5c5d1a7d7"
       }
     },
     "slider": {
@@ -796,13 +796,13 @@
     "skeleton": {
       "set": {
         "members": 4,
-        "assignments": 16,
-        "sha256": "be0c392facb7837f91ffefa4104e3269457be14771a6c4250a7c004b3caca660"
+        "assignments": 8,
+        "sha256": "d74c2b19e5630acf7080a8f7a03c05f4c1658c8340b5e8a4ab3b2f7ca7bdc38a"
       },
       "grid": {
         "members": 4,
-        "assignments": 16,
-        "sha256": "972f24f6fc70c0f0888d9095cc86cccd106d2425c7101f04673b57f56cd80103"
+        "assignments": 8,
+        "sha256": "2393480b497981fb53853d5aba3b582b9d06d20d2f9dd570c04575550a0505c7"
       }
     },
     "popover": {

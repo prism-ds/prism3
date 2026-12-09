@@ -158,7 +158,7 @@ Keyed by `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo` | `color.border.primary` | — | — | — |
+| `frame/pressHalo` | `color.interactive.neutral.overlay.pressed` | — | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 
 **state=focus-visible**

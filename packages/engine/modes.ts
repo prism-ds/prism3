@@ -2992,8 +2992,9 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  */
 export const OPACITY_STEPS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 /** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed `opacity.30`. Selected
- *  starts at `opacity.10` (owner, 2026-12-08, #5185: Tag's selected fill "much subtler, about 10%"); it was pressed's
- *  step, and is now chosen on its own (`settleSolidTint`). */
+ *  starts at `opacity.10` (owner, 2026-12-08, #5185: the shared selected fill "much subtler, about 10%", a fixed engine
+ *  default for every brand). It was pressed's step, and is now chosen on its own (`settleSolidTint`): the brand's
+ *  `outlineWash` moves hover and pressed, never selected (owner, 2026-12-09). */
 export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 10 };
 /** ΔE00 below which a hover reads as no hover at all — the #305 just-noticeable bar the #288 arms assert. */
 const TINT_VISIBLE_DE = 2.3;
@@ -3050,6 +3051,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const grounds = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
   // #3335 (Q3335.3 A): where the tinted wash starts is the brand's `outlineWash` under `solid-tint`, else 20/30. The
   // overlay brand's one selected leaf (`only`) is not the wash the brand tunes, so it keeps the tinted default.
+  // Selected reads neither: it starts at `TINT_NOMINAL.selected` in every brand (#5185, owner 2026-12-09).
   const start = only ? { hover: TINT_NOMINAL.hover, pressed: TINT_NOMINAL.pressed } : outlineWashSteps('solid-tint', theme.outlineWash)!;
   const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
