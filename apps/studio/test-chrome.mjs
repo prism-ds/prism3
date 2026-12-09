@@ -20264,9 +20264,10 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
           await hooks.need(page, '[data-p3="token-path-full"]');
           step = 'History';
-          // #4992 S4: Activity is the Updates drawer's History tab; the drawer is a complementary landmark ("Updates"), not a
-          // named region, so with it open there is no named region (#5095 S2: Inspect's went). The studio runs nothing, so it mounts no
-          // Updates drawer (Q2909.9 A): this step is the plugin's.
+          // #4992 S4: Activity is the Updates drawer's History tab. #5198 slice 1: the drawer is a modal dialog ("Updates")
+          // over an inert page, so with it open the tree holds no main landmark (the page is behind the dialog) and no named
+          // region (#5095 S2: Inspect's went); closed, the Tokens page is the one main. The studio runs nothing, so it mounts
+          // no Updates drawer (Q2909.9 A): this step is the plugin's.
           const openActivity = async () => {
             if (host === 'web') return false;
             await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Contract holds.', failed: 0 });
@@ -20276,8 +20277,9 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           if (drew) await hooks.need(page, '[data-p3="activity-drawer"] [data-p3="activity-op"]');
           await settle(page);
           const both = await axRead(page);
-          ok(both.mains === 1 && JSON.stringify(both.regions) === '[]',
-            `#5095 S2 ${where} on Tokens${drew ? ' with History open' : ''}: D5 Q197 exactly one main landmark, the Tokens page, and no named region (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
+          // MUTATION (#5200 review nit): `setBehind(true)` dropped → the figma arm, by name (main 1).
+          ok(both.mains === (drew ? 0 : 1) && JSON.stringify(both.regions) === '[]',
+            `#5095 S2 ${where} on Tokens${drew ? ' with History open' : ''}: D5 Q197 ${drew ? 'no main landmark while the modal drawer covers an inert page' : 'exactly one main landmark, the Tokens page'}, and no named region (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
           if (host === 'figma') {
             step = 'Documentation › Style guides';
             await updatesClosed(page);
