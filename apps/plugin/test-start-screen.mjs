@@ -1204,7 +1204,7 @@ console.log('\n7. the host reports absence rather than staying silent');
 // near-zero opacity is measured, composites to ~1:1, and fails.
 console.log('\n8. the built panel is legible in both schemes and both Figma themes (#1041)');
 {
-  const LEGIBILITY = () => {
+  const LEGIBILITY = async () => {
     /** Every computed color this probe could not read, by node and property (review of #1777). A node whose
      *  ink or ground could not be parsed used to be dropped by `if (!col) continue` — uncounted, the same
      *  silence as #1069's carve-out by another route — so it is RECORDED here and the suite fails on it by name.
@@ -1278,6 +1278,19 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
      *  `aria-disabled`, whether focus takes, and, for one that does take focus, whether activating it (`click()`)
      *  changes it or anything the page stores. A running write's control (`aria-busy`) is never activated here. */
     const offSeen = new Map();
+    /** ACTIVATION, AFTER THE WALK AND A FRAME LATER (#2230). Each off control that takes focus, and is not a running
+     *  write's (`aria-busy`), is queued here as the walk meets it, and activated once the walk is done: in the page, as
+     *  the platform performs it (`HTMLElement.prototype.click`, which Enter and Space also reach), then read again two
+     *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
+     *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
+     *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
+     *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+     *  activations run one after another, so a change that lands more than two frames after its click would be read as
+     *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
+    const activateOffs = [];
+    const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
+      !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+        .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
     const offControl = (el) => {
       const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
       if (!c || !(c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true')) return null;
@@ -1287,23 +1300,15 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
       c.focus();
       const focusable = document.activeElement === c;
       if (focusable) { c.blur(); prev?.focus?.(); }
-      let clickChanged = null;
-      if (focusable && c.getAttribute('aria-busy') !== 'true') {
-        // What an activation could move, as `test:chrome`'s check reads it: the control, what the page stores, the place
-        // shown, whether the start window is up, and which windows and menus are open.
-        const snap = () => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-          !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
-            .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
-        const before = snap();
-        HTMLElement.prototype.click.call(c);
-        clickChanged = snap() !== before;
-      }
+      // Activated after the walk, and read two frames later (#2230): see `activateOffs` below.
+      const clickChanged = null;
       const o = {
         tag: c.tagName.toLowerCase(), cls: typeof c.className === 'string' ? c.className : '', hook: c.getAttribute('data-p3'), checked: c.getAttribute('aria-checked'),
         prop: c.disabled === true, aria: c.getAttribute('aria-disabled') === 'true', focusable, clickChanged,
         fill: cs.backgroundColor, ink: cs.color, edges: ['Top', 'Right', 'Bottom', 'Left'].map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
       };
       offSeen.set(c, o);
+      if (focusable && c.getAttribute('aria-busy') !== 'true') activateOffs.push([c, o]);
       return o;
     };
     const text = [];
@@ -1363,8 +1368,32 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
       });
     }
     scratch?.remove();
+    for (const [c, o] of activateOffs) {
+      const before = activationSnap(c);
+      HTMLElement.prototype.click.call(c);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      o.clickChanged = activationSnap(c) !== before;
+    }
     return { text, fields, unparsed, scheme: getComputedStyle(document.documentElement).colorScheme };
   };
+  // #2230: the exemption's activation check reads a change that lands a frame after the click. A fixture plants two focusable
+  // `aria-disabled` buttons: "Late", whose click stores a value one frame later, and "Still", whose click does nothing.
+  // EXPECTED: the probe reads Late as changed and Still as unchanged. MUTATION: the probe reads its snapshot in the same task
+  // as the click (the code before #2230) → Late reads unchanged, keeps the exemption, and this check fails by name.
+  {
+    const ctx = await browser.newContext();
+    await ctx.route('http://p3-2230.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><div id="fx2230"><button aria-disabled="true" id="late">Late</button> <button aria-disabled="true" id="still">Still</button></div><script>
+      document.getElementById('late').onclick = () => requestAnimationFrame(() => localStorage.setItem('p3-2230', 'late'));
+    </script>` }));
+    const page = await ctx.newPage();
+    await page.goto('http://p3-2230.test/');
+    const m = await page.evaluate(LEGIBILITY);
+    const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
+    const late = read('Late'), still = read('Still');
+    ok(late?.focusable === true && late.clickChanged === true && still?.focusable === true && still.clickChanged === false,
+      `#2230 test:start: the exemption's activation check reads a change a frame after the click: Late (stores a value a frame later) changed, Still (does nothing) unchanged — read Late ${JSON.stringify(late && { focusable: late.focusable, clickChanged: late.clickChanged })}, Still ${JSON.stringify(still && { focusable: still.focusable, clickChanged: still.clickChanged })}`);
+    await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  }
 
   // The bars, AUTHORED here as WCAG states them — not imported from the studio suite, so a change to one
   // side's number is a disagreement, not a silent shared move.

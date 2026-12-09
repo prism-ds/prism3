@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
-import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
+import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -132,7 +132,7 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
  * Runs in the page rather than over a screenshot: a pixel diff would answer "did this change", and
  * the question here is "can this be read".
  */
-const LEGIBILITY_PROBE = (rootSel) => {
+const LEGIBILITY_PROBE = async (rootSel) => {
   /** Every computed color this probe could not read, by node and property (review of #1777). A node whose
    *  ink or ground could not be parsed used to be dropped by `if (!col) continue` — uncounted, the same
    *  silence as #1069's carve-out by another route — so it is RECORDED here and the suite fails on it by name.
@@ -233,6 +233,19 @@ const LEGIBILITY_PROBE = (rootSel) => {
    *  take focus (an `aria-disabled` control keeps its stop), whether activating it (`click()`) changes it or anything
    *  the page stores. A running write's control (`aria-busy`) is pending, not disabled, and is never activated here. */
   const offSeen = new Map();
+  /** ACTIVATION, AFTER THE WALK AND A FRAME LATER (#2230). Each off control that takes focus, and is not a running
+   *  write's (`aria-busy`), is queued here as the walk meets it, and activated once the walk is done: in the page, as
+   *  the platform performs it (`HTMLElement.prototype.click`, which Enter and Space also reach), then read again two
+   *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
+   *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
+   *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
+   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  activations run one after another, so a change that lands more than two frames after its click would be read as
+   *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
+  const activateOffs = [];
+  const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
+    !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+      .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
   const offControl = (el) => {
     const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
     if (!c || !(c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true')) return null;
@@ -242,23 +255,15 @@ const LEGIBILITY_PROBE = (rootSel) => {
     c.focus();
     const focusable = document.activeElement === c;
     if (focusable) { c.blur(); prev?.focus?.(); }
-    let clickChanged = null;
-    if (focusable && c.getAttribute('aria-busy') !== 'true') {
-      // What an activation could move, as `test:chrome`'s check reads it: the control, what the page stores, the place
-      // shown, whether the start window is up, and which windows and menus are open.
-      const snap = () => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-        !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
-          .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
-      const before = snap();
-      HTMLElement.prototype.click.call(c);
-      clickChanged = snap() !== before;
-    }
+    // Activated after the walk, and read two frames later (#2230): see `activateOffs` below.
+    const clickChanged = null;
     const o = {
       tag: c.tagName.toLowerCase(), cls: typeof c.className === 'string' ? c.className : '', hook: c.getAttribute('data-p3'), checked: c.getAttribute('aria-checked'),
       prop: c.disabled === true, aria: c.getAttribute('aria-disabled') === 'true', focusable, clickChanged,
       fill: cs.backgroundColor, ink: cs.color, edges: ['Top', 'Right', 'Bottom', 'Left'].map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
     };
     offSeen.set(c, o);
+    if (focusable && c.getAttribute('aria-busy') !== 'true') activateOffs.push([c, o]);
     return o;
   };
   const text = [];
@@ -355,6 +360,12 @@ const LEGIBILITY_PROBE = (rootSel) => {
       weight: Number(cs.fontWeight),
       specimen: el.closest('[data-specimen]') !== null,
     });
+  }
+  for (const [c, o] of activateOffs) {
+    const before = activationSnap(c);
+    HTMLElement.prototype.click.call(c);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    o.clickChanged = activationSnap(c) !== before;
   }
   scratch?.remove();
   return { text, fields, unparsed, rootFound: true, scheme: getComputedStyle(document.documentElement).colorScheme };
@@ -634,31 +645,51 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
  *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
  *
+ *  ONLY THIS CLICK'S FILES (#4503). An export's downloads can still be arriving after the test moved on (#4487: 10 of
+ *  10 italic failures read the previous export's overlay), and a late file carries the same name as this export's. Keyed
+ *  by name alone, a late one could fill the count before this export's own copy arrived, and the set returned stale.
+ *  So each download is kept only when its URL is one this click's anchors pointed at: every file is its own anchor on
+ *  a fresh object URL (`download` in main.ts), and the page records each anchor it clicks from the reset below on. The
+ *  record is re-read while this waits, because an export that loads a chunk first (component specs) clicks its
+ *  anchors after the click returns. A download no anchor of this click started is refused, and named in `why`. Its
+ *  limit: an earlier export whose own anchors are still being clicked after the reset would read as this one's.
+ *
  *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
  *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
- *  15s ran out, and each file that arrived but could not be read, with the browser's failure. Without it a short set
- *  read the same whether the click started nothing, the browser dropped a file, or a download failed: #4596's "no base
- *  file" on one Mac, every run, could not be told apart. The started count is reported, never waited on or compared:
- *  the expected count stays the committed files', independent of the page (docs/34). */
+ *  15s ran out, any download refused as another click's (#4503), and each file that arrived but could not be read,
+ *  with the browser's failure. Without it a short set read the same whether the click started nothing, the browser
+ *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
+ *  started count is reported, never waited on or compared: the expected count stays the committed files',
+ *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
-  const got = new Map();
-  let on;
-  const all = new Promise((res) => {
-    on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= count) res(); };
-    page.on('download', on);
-  });
+  const seen = [];
+  const on = (dl) => { seen.push(dl); };
+  page.on('download', on);
   await page.evaluate(() => {
     if (!window.__p3Started) {
       window.__p3Started = [];
-      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push(e.target.download); }, true);
+      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push({ name: e.target.download, url: e.target.href }); }, true);
     }
     window.__p3Started.length = 0;
   });
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const inTime = await Promise.race([all.then(() => true), new Promise((res) => setTimeout(() => res(false), 15000))]);
+  let started = null;
+  const got = new Map();
+  const deadline = Date.now() + 15000;
+  let inTime = false;
+  for (;;) {
+    started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null) ?? started;
+    const ours = new Set((started ?? []).map((s) => s.url));
+    got.clear();
+    for (const dl of seen) if (ours.has(dl.url())) got.set(dl.suggestedFilename(), dl);
+    if (got.size >= count) { inTime = true; break; }
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
   page.off('download', on);
-  const started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null);
+  const ours = new Set((started ?? []).map((s) => s.url));
+  const refused = seen.filter((dl) => !ours.has(dl.url())).map((dl) => dl.suggestedFilename());
   const out = {};
   const unread = [];
   for (const [name, dl] of got) {
@@ -668,7 +699,7 @@ const downloadSet = async (page, id, expect) => {
   }
   Object.defineProperty(out, 'why', {
     enumerable: false,
-    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
   });
   return out;
 };
@@ -945,6 +976,69 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   await watchStalls(page);
   return { ctx, page, drain };
 };
+
+// #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, both
+// through `downloadSet`, as a caller that exports twice does. The first call asks for one file, so it returns on its
+// base and leaves its overlay in flight with that overlay's anchor RECORDED: the overlay is served late (its response
+// held 800ms), so it arrives inside the second call's wait, under the same name as the second export's overlay, which
+// the page clicks 1500ms after its base (as an export that loads a chunk first does). Every file but the late one is an
+// object-URL anchor, as `download` in main.ts writes them. EXPECTED: the first call returns its own base (generation 1),
+// the second both of its own files, and the late overlay is named as refused. MUTATIONS, each failing this check by
+// name: keep every download by name, whatever started it (the code before #4503) → the late overlay fills the count at
+// 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
+// call's recorded overlay URL as its own, and returns it.
+{
+  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
+      const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
+      const blob = (name, gen) => { const u = URL.createObjectURL(new Blob([JSON.stringify({ gen })], { type: 'application/json' })); fire(u, name); setTimeout(() => URL.revokeObjectURL(u), 0); };
+      let gen = 0;
+      document.querySelector('[data-p3="dialog-confirm"]').onclick = () => {
+        gen++;
+        if (gen === 1) { blob('fx.base.tokens.json', 1); fire('/late/fx.dark.overlay.tokens.json', 'fx.dark.overlay.tokens.json'); }
+        else { blob('fx.base.tokens.json', 2); setTimeout(() => blob('fx.dark.overlay.tokens.json', 2), 1500); }
+      };
+    </script>`;
+  const fx = createServer((req, res) => {
+    if (!req.url.startsWith('/late/')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(FX_PAGE); return; }
+    setTimeout(() => {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${req.url.slice(6)}"` });
+      res.end(JSON.stringify({ gen: 1 }));
+    }, 800);
+  });
+  await new Promise((r) => fx.listen(0, '127.0.0.1', r));
+  const FX = `http://127.0.0.1:${fx.address().port}`;
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  await page.goto(`${FX}/`);
+  const first = await downloadSet(page, 'fx', 1);   // the first export: its base back, its overlay left arriving
+  const set = await downloadSet(page, 'fx', 2);
+  const gensOf = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v?.gen]));
+  const gens = gensOf(set);
+  ok(JSON.stringify(gensOf(first)) === JSON.stringify({ 'fx.base.tokens.json': 1 })
+    && gens['fx.base.tokens.json'] === 2 && gens['fx.dark.overlay.tokens.json'] === 2 && /refused \d+ downloads? this click did not start \([^)]*fx\.dark\.overlay\.tokens\.json/.test(set.why),
+    `#4503 downloadSet keeps only the files its own click started: of two exports on one page, both through downloadSet, the first returns its own base (generation 1) and the second its own base and overlay (generation 2), refusing the first export's late overlay by name — first ${JSON.stringify(gensOf(first))}; second ${JSON.stringify(gens)}; ${set.why}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  fx.close();
+}
+
+// #2230: the exemption's activation check reads a change that lands a frame after the click. A fixture plants two focusable
+// `aria-disabled` buttons: "Late", whose click stores a value one frame later, and "Still", whose click does nothing.
+// EXPECTED: the probe reads Late as changed and Still as unchanged. MUTATION: the probe reads its snapshot in the same task
+// as the click (the code before #2230) → Late reads unchanged, keeps the exemption, and this check fails by name.
+{
+  const ctx = await browser.newContext();
+  await ctx.route('http://p3-2230.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><div id="fx2230"><button aria-disabled="true" id="late">Late</button> <button aria-disabled="true" id="still">Still</button></div><script>
+      document.getElementById('late').onclick = () => requestAnimationFrame(() => localStorage.setItem('p3-2230', 'late'));
+    </script>` }));
+  const page = await ctx.newPage();
+  await page.goto('http://p3-2230.test/');
+  const m = await page.evaluate(LEGIBILITY_PROBE, '#fx2230');
+  const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
+  const late = read('Late'), still = read('Still');
+  ok(late?.focusable === true && late.clickChanged === true && still?.focusable === true && still.clickChanged === false,
+    `#2230 test:smoke: the exemption's activation check reads a change a frame after the click: Late (stores a value a frame later) changed, Still (does nothing) unchanged — read Late ${JSON.stringify(late && { focusable: late.focusable, clickChanged: late.clickChanged })}, Still ${JSON.stringify(still && { focusable: still.focusable, clickChanged: still.clickChanged })}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
 
 // The corpus the studio actually offers — read from the page, never restated here. A restated list
 // would keep passing the day a brand is added to `schema/example-brands.json` and never loaded.
@@ -2337,8 +2431,20 @@ const { bounded, stats: inputStats } = makeBounded({ ok, isDead: (p) => deadPage
  *  blames a renamed hook). Returns whether it drew. */
 const drawn = (page, selector, label) => page.locator(selector).first().waitFor({ timeout: INPUT_MS })
   .then(() => true, () => { ok(false, `${label}: it did not draw within ${INPUT_MS}ms`); return false; });
-const settledClick = async (page, selector, label) => {
-  const deadline = Date.now() + SETTLE_CLICK_MS * 2;
+/** Why `settledClick` gave a page up (#2629), with where it stopped. Until #2629 its verdict was the bare "rendered no
+ *  frame within 15000ms", in every one of the three CI occurrences (previewMode light, 2026-11-18 to 2026-12-04), so
+ *  nothing told a layout loop from a starved compositor. Now the verdict carries `stallWhere`'s reading on the watched
+ *  page: whether the main thread still runs a script, whether a frame comes back, and then the debugger's stack and,
+ *  on Linux, what every browser process is doing (test-bounded.mjs). A page that draws again by the time this reads is
+ *  said to be busy, not stuck; it is still retired, since its input may be in flight. */
+const settleDeadWhy = async (page, what, ms) => {
+  if (await rendersFrame(page)) return `${what}; the page renders frames again now, so it was busy, not stuck, and is treated as dead because its input may still be in flight`;
+  const at = await stallWhere(page, Math.min(30000, ms));
+  return `${what}; the page rendered no frame${at ? `; ${at}` : ' (it is not watched, so where it stopped is unknown)'}, so it is treated as dead`;
+};
+/** `ms` and `onDead` default to the suite's bound and `closeDead`; only #2629's self-check passes its own. */
+const settledClick = async (page, selector, label, { ms = SETTLE_CLICK_MS, onDead = closeDead } = {}) => {
+  const deadline = Date.now() + ms * 2;
   const settled = await Promise.race([
     page.evaluate(async ([sel, cap]) => {
       const scrollerOf = (n) => {
@@ -2364,10 +2470,10 @@ const settledClick = async (page, selector, label) => {
         prev = now;
       }
       return { ok: false, why: prev === null ? 'it is not in the page' : `it was still moving after ${frames} frames (last box ${prev})` };
-    }, [selector, SETTLE_CLICK_MS]),
-    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), SETTLE_CLICK_MS + 1000)),
+    }, [selector, ms]),
+    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), ms + 1000)),
   ]).catch((e) => ({ ok: false, why: firstLineAndWhy(e) }));
-  if (settled.dead) { await closeDead(page, label); return false; }
+  if (settled.dead) { await onDead(page, label, await settleDeadWhy(page, `the settle before its click did not return within ${ms + 1000}ms`, ms)); return false; }
   if (!settled.ok) { ok(false, `${label}: ${selector} did not settle before its click — ${settled.why}`); return false; }
   try {
     await hooks.click(page.locator(selector), { timeout: Math.max(1000, deadline - Date.now()) });
@@ -2375,7 +2481,14 @@ const settledClick = async (page, selector, label) => {
   } catch (e) {
     // A renderer that froze AFTER the settle (measured: the click then times out, and the page is dead) is named
     // as dead here, at the first failure, rather than one call later.
-    if (!await rendersFrame(page)) { await closeDead(page, label); return false; }
+    // #2629: a timed-out hooks.click already says where the page stopped, on its WHY line (actionReading); any other
+    // throw is read here.
+    if (!await rendersFrame(page)) {
+      const said = firstLineAndWhy(e, 160);
+      await onDead(page, label, said.includes(WHY) ? `the click on ${selector} failed (${said}), so it is treated as dead`
+        : await settleDeadWhy(page, `the click on ${selector} failed (${said})`, ms));
+      return false;
+    }
     ok(false, `${label}: the click on ${selector} did not land — ${firstLineAndWhy(e)}`);
     return false;
   }
@@ -2394,6 +2507,21 @@ const previewMode = async (page, m) => {
   if (!on) ok(false, `previewMode ${m}: the ${m} option was clicked and is still not checked after ${SETTLE_CLICK_MS}ms`);
   return on;
 };
+// #2629: `settledClick`'s dead verdict says where the page stopped. A page from `openBrand` is frozen by a loop the test
+// names, then given one settled click on a short bound, through an `onDead` of its own (the suite's `closeDead` and
+// dead-page set are not touched). EXPECTED: the one verdict carries `stallWhere`'s reading, down to that function.
+// MUTATION: the settle's dead path back to `closeDead(page, label)`, its bare default → the verdict carries no reading,
+// and this check fails by name.
+{
+  const { ctx, page } = await openBrand(BRANDS[0]);
+  const said = [];
+  await page.evaluate(() => { setTimeout(function frozenAtSettle() { for (;;) {} }, 0); });
+  await new Promise((r) => setTimeout(r, 300));
+  await settledClick(page, '[data-p3="frame"]', 'probe', { ms: 2000, onDead: async (_p, label, why) => { said.push(why ? `${label}: ${why}` : label); } });
+  ok(said.length === 1 && /^probe: the settle before its click did not return within 3000ms; the page rendered no frame; the main thread runs no script, .*running JavaScript: frozenAtSettle /.test(said[0]),
+    `#2629 a page that stops before a settled click: the verdict says where it stopped, down to the function it was stuck in, frozenAtSettle — reported ${JSON.stringify(said).slice(0, 600)}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
 // S4d (owner decision Q45): the Page (Primary since S4f, QA-B3) and the band step are step pickers; the band palette stays
 // a select. S4f (QA-B1): the contrast floor is a row, its control the step picker, writing what its select wrote.
 const SURF_HOOKS = { base: '[data-p3="levers-pane"] [data-p3="surface-base-pick"]', floor: '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]',
