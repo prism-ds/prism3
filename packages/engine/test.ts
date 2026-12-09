@@ -2098,7 +2098,9 @@ for (const b of brands) {
 // arms (2) and (3); (d) run the carry in light only → arm (1b)
 // in dark, and arm (4); (e) the explicit icon override always loses to the carried text → arm (5). Arm (1a)
 // holds the derivation, which the carry does not touch.
-{
+// The block is labeled so a failed precondition ends it, reported by name, rather than crashing the suite on the first
+// missing role below and hiding every later arm (#5185 slice B's on-side mutation found that).
+it03: {
   // `subtleInks: true` (#5185 slice B): the twelve include the subtle inks, which are opt-in.
   const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1', subtleInks: true };
   type IRole = { hex: string };
@@ -2137,8 +2139,10 @@ for (const b of brands) {
   };
   const OV_MODES = ['light', 'dark'];
   const pins = Object.fromEntries(OV_MODES.map((m) => [m, pinFor(m)]));
-  ok(FOLLOW.length === 19 && NOT_CARRIED.length === 12 && OV_MODES.every((m) => modeNames.includes(m) && !!pins[m]) && modeNames.every((m) => [...FOLLOW, ...NOT_CARRIED].every(([i, t]) => !!baseOf(m)[i] && !!baseOf(m)[t])),
+  const it03Pre = FOLLOW.length === 19 && NOT_CARRIED.length === 12 && OV_MODES.every((m) => modeNames.includes(m) && !!pins[m]) && modeNames.every((m) => [...FOLLOW, ...NOT_CARRIED].every(([i, t]) => !!baseOf(m)[i] && !!baseOf(m)[t]));
+  ok(it03Pre,
     `IT-03: the brand emits all nineteen following pairs and the twelve editable ones in every mode, with a free neutral pin in light and dark (precondition; modes ${modeNames.join(', ')})`);
+  if (!it03Pre) break it03;
 
   // (1a) by derivation, in every mode
   for (const m of modeNames) for (const [i, t] of FOLLOW) {
