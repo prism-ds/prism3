@@ -36,7 +36,8 @@ const WORK = resolve(realpathSync(tmpdir()), 'prism3-sd-matrix');
 
 /** The latest of each major the issue names, plus the first release of 4 and 5 so the minimum is
  *  bounded from below rather than inferred, and the version this repo's lockfile pins. */
-const VERSIONS = ['3.9.2', '4.0.0', '4.4.0', '5.0.0', '5.5.0', '5.6.0'];
+// 5.8.0 joined for #5202, the latest 5.x. The lockfile stays on 5.5.0: 5.8.0 changes the shipped CSS (#5202).
+const VERSIONS = ['3.9.2', '4.0.0', '4.4.0', '5.0.0', '5.5.0', '5.6.0', '5.8.0'];
 
 const install = (v) => {
   const dir = resolve(WORK, 'versions', v);

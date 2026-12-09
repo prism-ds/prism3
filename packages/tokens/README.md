@@ -510,17 +510,23 @@ record of what stock output does. Each pin fails by name the day a fix changes i
 ### Which Style Dictionary version (#2425's preset question)
 
 Measured, not assumed, by `tools/sd-version-matrix/`. It runs this config under 3.9.2, 4.0.0, 4.4.0,
-5.0.0, 5.5.0 (this repo's lockfile) and 5.6.0, each installed in its own temp directory.
+5.0.0, 5.5.0 (this repo's lockfile), 5.6.0 and 5.8.0, each installed in its own temp directory. Last run
+2026-12-09 (#5202).
 
-- **4.0.0 is the minimum that needs no preset.** Every version from 4.0.0 to 5.6.0 carries every
-  base token to every platform, and every per-type verdict is the same on all of them.
+- **5.5.0 is the minimum that needs no preset.** Every version from 5.5.0 to 5.8.0 carries every base
+  token to every platform.
+- **Earlier versions don't read every value.** The emitted DTCG writes some colors and dimensions as
+  objects, which 4.x and 5.0.0 print as `[object Object]`. On native, 4.x also throws. The October run
+  (#2424) put the minimum at 4.0.0, before those values were objects.
+- **5.8.0 changes CSS and SCSS durations.** It transforms 97 of the 487 duration tokens to seconds
+  (`200ms` becomes `0.2s`), which 5.5.0 and 5.6.0 emit as written.
 - **3.9.2 reads none of it.** 3.x has no `usesDtcg` and reads only `value`. Renaming the keys (the
   least a preset could do, measured as a not-stock experiment) gets the tokens into JS, Swift, Android
   and Compose. But the CSS and SCSS builds then throw on composite values, and on native it breaks more
   than 4.x does: colors come out as unconverted strings, because 3.x picks transforms by the token's
   path (`color.*`, `size.*`), and ours start at the brand root.
 
-So a consumer on 4.0 or later needs no preset. A preset for 3.x would have to rewrite paths and
+So a consumer on 5.5 or later needs no preset. A preset for 3.x would have to rewrite paths and
 values, not only keys, so it would be a second emitter. And no preset fixes native: what breaks
 there are Style Dictionary transforms that our DTCG is already correct for.
 

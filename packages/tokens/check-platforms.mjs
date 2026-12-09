@@ -130,8 +130,8 @@ const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, c
 
 /**
  * The verdict pin: per platform, the DTCG types whose worst outcome over every brand's base
- * projection is NOT emitted/transformed. Measured on Style Dictionary 5.5.0 and 5.6.0 alike, and on
- * every version back to 4.0.0 (`sd-version-matrix.md`). Every type absent from a platform's list must
+ * projection is NOT emitted/transformed. Measured on Style Dictionary 5.5.0 and 5.6.0 alike
+ * (`sd-version-matrix.md`). Every type absent from a platform's list must
  * come through usable.
  */
 const NOT_USABLE = {
