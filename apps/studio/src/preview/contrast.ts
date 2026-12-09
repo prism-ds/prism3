@@ -97,7 +97,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     const columns = previewColumns().filter(([, col]) => !!c.role(cur, `interactive.${col}.fill.rest`));
     const out = [
       fg,
-      ground(c, interactiveSection(c, { method: theme.outlineInteraction, surface: page.key, columns }), page),
+      ground(c, interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: page.key, columns }), page),
       ground(c, disabledSection(c), page),
     ];
     // Q24: each section container on the levers panel's gray.

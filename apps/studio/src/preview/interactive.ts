@@ -58,7 +58,7 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
     // Only columns the engine resolved are drawn (an accent whose palette is gone resolves nothing).
     const columns = previewColumns().filter(([, col]) => !!c.role(cur, `interactive.${col}.fill.rest`));
     const secs = [
-      interactiveSection(c, { method: theme.outlineInteraction, surface: page.key, columns }),
+      interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: page.key, columns }),
       linksSection(c, LINKS_DESC),
     ];
     // Q24: each section's container on the levers panel's gray. A class in the chrome's scope, beside the

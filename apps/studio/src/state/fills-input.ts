@@ -42,7 +42,16 @@ import { floorResetText, groundStepsOf } from './floor-refusal';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
-export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number };
+export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; alsoAgainst?: { against: string; min: number } };
+/** The other grounds a fill row's role is also held to its own floor on (#5185): the engine's `alsoAgainst`
+ *  (`border.tertiary` clears 3:1 on every page and surface tier, and names the one it measures lowest on), as hexes
+ *  for the step picker's `also`. A second ground held to a different bar (`inverse.foreground.tertiary` against its
+ *  ink at 4.5:1) is not the floor the picker draws, so it is left out. */
+export const alsoGroundsOf = (role: FillRole, roles: Readonly<Record<string, FillRole | undefined>>): string[] => {
+  const a = role.alsoAgainst;
+  const hex = a && a.min === role.min ? roles[a.against]?.hex : undefined;
+  return hex ? [hex] : [];
+};
 /** Every role in `mode`, resolved from the current theme (one `resolveAllModes` per theme, shared). */
 export const rolesIn = (mode: string): Record<string, FillRole | undefined> =>
   (resolvedModes(theme).find((x) => x.mode === mode)?.roles ?? {}) as Record<string, FillRole | undefined>;
@@ -252,6 +261,9 @@ export const floorGroups = (roles: Record<string, FillRole | undefined>): { floo
   const groups = FLOOR_GROUPS.filter((g) => by.get(g.id)!.length).map((g) => ({ id: g.id, label: g.label, roles: by.get(g.id)!, sample: by.get(g.id)![0] }));
   return { floor, total: governed.length, groups, other };
 };
+/** True when a mode's roles hold a subtle ink (`text|icon.<status>-subtle`): opt-in roles the engine measures on the
+ *  page, never on the floor, so the contrast floor's "not checked" line names them only when they exist (#5185). */
+export const hasSubtleInks = (roles: Readonly<Record<string, unknown>>): boolean => Object.keys(roles).some((k) => /^(text|icon)\.[^.]+-subtle$/.test(k));
 /** The palettes the inverse band can draw from (#898): neutral first, then every declared non-status
  *  palette. Status, alpha and the white and black keywords are excluded. */
 export const bandPalettes = (): string[] => {

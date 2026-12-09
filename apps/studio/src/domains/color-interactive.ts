@@ -164,10 +164,6 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   let refusedHere: string | null = null;
   const edit = pageEdit((k) => { lastEdited = k; refusedHere = null; });   // the shared edit (#2487 B5)
 
-  /** Which mode the rows edit; nothing in a derived mode, whose panel the frame holds read-only under its one line
-   *  (Q59; N-3 A, #1984). */
-  const editingLine = (): HTMLElement | null => isDerived(currentMode) ? null : subLine(`Editing ${modeLabel(currentMode)}, the mode the preview shows.`);
-
   // ── an enum lever as chips (#1675's rule: two to four options) ──────────────────────────────────
   const enumLever = (key: string): Item => {
     if (key === 'outlineInteraction') return methodLever();
@@ -543,9 +539,6 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   const setCards = (): { els: HTMLElement[]; items: Item[] } => {
     const out: Item[] = [];
     const els: HTMLElement[] = [];
-    // The mode line, once, above the cards it describes (Q3335.2 A): the settings above it are brand-wide.
-    const line = editingLine();
-    if (line) els.push(hook(line, 'interactive-mode-line'));
     (columnsInOrder()).forEach(([col, pk, name]) => {
       const rows = interactiveRowsFor(col, pk);
       const roles = rolesIn(currentMode);
@@ -685,8 +678,6 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   };
   const linkFamilies = (): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), 'link-rows');
-    const line = editingLine();
-    if (line) box.append(line);
     const out: Item[] = [];
     for (const r of LINK_ROWS) { const it = rowOf(r, false); if (it) { box.append(it.el); out.push(it); } }
     return [{ el: box, said: '', key: 'linkFamilies' }, ...out];
@@ -783,7 +774,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever[data-p3], .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, [data-p3="interactive-mode-line"]')) n.hidden = !!q;
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump')) n.hidden = !!q;
     // #3335 (Q3335.2 A): the button sets lever draws no block of its own; it is the set cards and Add button set. A search
     // in its words (the manifest's, the page's line) shows the add row as its stand-in.
     const L = leverOf('interactivePalettes');

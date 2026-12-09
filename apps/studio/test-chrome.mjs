@@ -5934,7 +5934,7 @@ for (const host of ['web', 'figma']) {
       controls: document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="scrim-row"] :is(${q})`).length,
       // QA-B10: which lever section holds it, by that section's own title.
       section: document.querySelector('[data-p3="levers-pane"] [data-p3="scrim-row"]')?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.textContent ?? null,
-      inBackground: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((x) => x.querySelector('.p3-lsec-title')?.textContent === 'Background fills')
+      inBackground: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((x) => x.querySelector('.p3-lsec-title')?.textContent === 'Page background fills')
         .some((x) => !!x.querySelector('[data-p3="scrim-row"], [data-role="scrim.default"]') || x.textContent.includes('scrim.default')) },
     // QA-B1: Background fills' rows, in order, each with its name, its token and its picker.
     surfRows: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-surfaces"] [data-p3="surface-row"]')].map((r) => ({
@@ -6065,10 +6065,11 @@ for (const host of ['web', 'figma']) {
   await goPlace(page, 'color-fills');
   const WANT_FLOOR = {
     head: 'Contrast background', label: 'Measured on', sub: 'A setting, not a token', info: false,
-    line: 'The background 48 text, icon and fill colors are checked against. A step further from the page moves them too. Auto is the second page background.',
+    // #5185: DRAFT for the owner, both lines (the old ones counted the colors as every text color, and named too few of the rest).
+    line: 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
-    not: 'Field borders, button borders and the focus ring are not checked against it.',
+    not: 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
@@ -6076,11 +6077,12 @@ for (const host of ['web', 'figma']) {
     `${host}: QA-I10: the icon contrast block carries Interactive's Icons description (ICONS_DESC) — read ${JSON.stringify(copy.iconTip)}`);
   const FILLS_COPY = {
     intro: 'The colors every page uses: backgrounds, fills, text, fields and gradients.',
-    titles: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
+    // #5185 (owner, 2026-12-08): "Background fills" became "Page background fills".
+    titles: ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // #3073: DRAFT for the owner, the Glass section's line.
     Glass: 'The see-through fill behind a blur. White is fixed; add others to match a surface.',
     // S4f (QA-B10): the scrim left Background fills, so its description is the owner's Q26 intro; Scrim's is APPROVED.
-    'Background fills': 'The page backgrounds and their inverse.',
+    'Page background fills': 'The page backgrounds and their inverse.',
     // #3050: the section now holds Scrim strength, so "It isn't editable." went; the sentence left is a DRAFT for the owner.
     Scrim: 'Dims the page behind a dialog.',
     // Q44: the APPROVED heading with the preview's Foreground description (Q23); Border and Icon take the preview's (Q23).
@@ -6102,17 +6104,18 @@ for (const host of ['web', 'figma']) {
     `${host}: Background fills heads its two groups (QA-B7), and Foreground, Foreground fills, Text color, Border and Icon each head their inverse rows "Inverse" — read ${JSON.stringify(copy.subs)}`);
   ok(copy.intro === FILLS_COPY.intro, `${host}: the Surfaces & fills intro is the owner's (Q27) — read ${JSON.stringify(copy.intro)}`);
   ok(JSON.stringify(copy.titles) === JSON.stringify(FILLS_COPY.titles), `${host}: the Surfaces & fills sections are ${FILLS_COPY.titles.join(', ')} — read ${JSON.stringify(copy.titles)}`);
-  for (const t of ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Text color', 'Border', 'Icon', 'Fields']) ok(copy.descs[t] === FILLS_COPY[t], `${host}: the ${t} intro is the owner's — read ${JSON.stringify(copy.descs[t])}`);
+  for (const t of ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Text color', 'Border', 'Icon', 'Fields']) ok(copy.descs[t] === FILLS_COPY[t], `${host}: the ${t} intro is the owner's — read ${JSON.stringify(copy.descs[t])}`);
   // Q23: the levers' descriptions are the preview sections' own, read off both sides as rendered, so an edit to one
   // side alone fails here as well as against the literal above. Background fills pairs with the preview's
   // Background (Q26's rename); since S4f Scrim (QA-B10) and Fields (#2016) have preview sections of their own.
-  for (const [t, pv] of [['Background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']]) {
+  for (const [t, pv] of [['Page background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']]) {
     ok(copy.previewDescs[pv] === FILLS_COPY[t], `${host}: the preview's ${pv} description is the one the levers' ${t} copies (Q23) — read ${JSON.stringify(copy.previewDescs[pv])}`);
   }
-  ok(copy.surfacesName === 'Background fills' && copy.modeHeads === 0, `${host}: the surfaces lever is named Background fills, with no per-mode subheading (Q22, Q26) — read ${JSON.stringify(copy.surfacesName)}, ${copy.modeHeads} mode subheading(s)`);
+  ok(copy.surfacesName === 'Page background fills' && copy.modeHeads === 0, `${host}: the surfaces lever is named Page background fills, with no per-mode subheading (Q22, Q26) — read ${JSON.stringify(copy.surfacesName)}, ${copy.modeHeads} mode subheading(s)`);
   // The Background fills info text is the owner's (approved verbatim, 2026-10-02), the Studio's own for this page
   // and not the engine manifest's description, which stays as it is for MCP and the emission. Literal.
-  const SURFACES_TIP = 'The page, its tiers and the inverse, in the mode the preview shows.';
+  // #5185: the owner removed every "the mode the preview shows" line, this clause with them. DRAFT for the owner.
+  const SURFACES_TIP = 'The page, its tiers and the inverse.';
   ok(copy.surfacesTip === SURFACES_TIP, `${host}: the Background fills info text is the owner's — read ${JSON.stringify(copy.surfacesTip)}`);
   ok(c.strayLevers.length === 0, `${host}: every lever block on Surfaces & fills is one of its ${FILLS_LEVERS.length} keys${c.strayLevers.length ? ` — unclassified lever ${c.strayLevers.join(', ')}` : ''}`);
   ok(c.strayRows.length === 0, `${host}: every override row on Surfaces & fills is a listed role${c.strayRows.length ? ` — unlisted row ${c.strayRows.join(', ')}` : ''}`);
@@ -6355,7 +6358,7 @@ if (runs('18')) {
       };
     });
     const r0 = await read();
-    ok(r0.section === 'Background fills' && JSON.stringify(r0.chips) === JSON.stringify([['Every surface', 'true'], ['The page only', 'false']]),
+    ok(r0.section === 'Page background fills' && JSON.stringify(r0.chips) === JSON.stringify([['Every surface', 'true'], ['The page only', 'false']]),
       `#3339: Surfaces & fills › Background fills holds Controls sit on's chips, Every surface checked on a brand without the setting (${JSON.stringify(r0)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="interactive-ground-choice-page"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"] [data-p3="interactive-ground-choice-page"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
@@ -7147,23 +7150,25 @@ for (const theme of ['light', 'dark']) {
     await pick('surface-base-pick', 'white');
     await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: Primary back to White: the empty-picker line goes');
-    await pick('surface-floor-pick', '050');
+    // #5186 (owner decision A, the floor included): neutral 050 is the step the floor resolves to on Auto (the second page
+    // background), so picking it is a no-op; neutral 100, Tertiary's step, is a real pin, and Tertiary moving off it resets it.
+    await pick('surface-floor-pick', '100');
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: picking a floor shows no reset notice');
-    const WANT_PICKED = 'Contrast background, Light: neutral 050. Pick a step';
+    const WANT_PICKED = 'Contrast background, Light: neutral 100. Pick a step';
     const picked = await floorName();
-    ok(picked === WANT_PICKED, `#2228: floor picked at neutral 050: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
+    ok(picked === WANT_PICKED, `#2228: floor picked at neutral 100: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
     await fills();
-    await pick('surface-secondary-pick', '200');
+    await pick('surface-tertiary-pick', '200');
     await floorPage();
-    const WANT_RESET = 'The contrast floor is back on Auto — neutral 050 is no longer a page background in Light.';
+    const WANT_RESET = 'The contrast floor is back on Auto — neutral 100 is no longer a page background in Light.';
     const reset = await text(`${PANE} [data-p3="surface-floor-reset"]`);
-    ok(reset === WANT_RESET, `#2250: floor 050, then Secondary to neutral 200: the notice reads "${WANT_RESET}" — read ${JSON.stringify(reset)}`);
+    ok(reset === WANT_RESET, `#2250: floor 100, then Tertiary to neutral 200: the notice reads "${WANT_RESET}" — read ${JSON.stringify(reset)}`);
     const floorNow = await text(`${PANE} [data-p3="surface-floor-pick"]`);
     ok(/^Auto\b/.test(floorNow ?? ''), `#2250: and the floor row reads Auto — read ${JSON.stringify(floorNow)}`);
     const b1 = await bar();
     ok(b1 === '', `#2250: and the error bar stays quiet${b1 ? ` — read ${JSON.stringify(b1)}` : ''}`);
     await fills();
-    await pick('surface-secondary-pick', '100');
+    await pick('surface-tertiary-pick', '100');
     await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: the next edit clears the reset notice');
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
@@ -7647,8 +7652,9 @@ for (const host of ['web', 'plugin']) {
     ok(!closed.open && closed.focus === 'int-pick' && closed.role === 'interactive.primary.fill.rest', `interactive: Escape closes the picker to its button (${JSON.stringify(closed)})`);
     // Q34: previewing Dark, the same row writes Dark's anchor and leaves Light's field alone.
     await chooseMode(page, 'dark');
-    const line = await page.evaluate(() => document.querySelector('[data-p3="interactive-mode-line"]')?.textContent);
-    ok(line === 'Editing Dark, the mode the preview shows.', `interactive: the columns say which mode they edit ("${line}")`);
+    // #5185 (owner, 2026-12-08): the line that named the mode the columns edit is gone.
+    const line = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-sub')].map((n) => n.textContent ?? '').find((t) => /^Editing /.test(t)) ?? null);
+    ok(line === null, `interactive: #5185 no line names the mode the columns edit ("${line}")`);
     await hooks.click(pick('interactive.primary.fill.rest'));
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="400"]'));
     await page.waitForFunction(() => /Override/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -8405,7 +8411,9 @@ if (runs('19')) {
       'the contrast floor': async () => {
         await hooks.click(page.locator(`${PANE} [data-p3="surface-floor-pick"]`));
         await hooks.need(page, `${PANE} [data-p3="step-picker"]`);
-        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]`));
+        // #5186 (owner decision A, the floor included): neutral 050 is the step prism3 light's floor resolves to on Auto,
+        // so picking it is a no-op now; neutral 100 is a real choice, an edit that reveals.
+        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="100"]`));
       },
       'Strict interactive contrast': () => hooks.click(page.locator(`${PANE} [data-p3="strict-contrast-switch"]`)),
     };
@@ -8479,18 +8487,20 @@ if (runs('19')) {
       washes: document.querySelectorAll('[data-p3="levers-pane"] [data-p3="interactive-column"] .p3-fillrow[data-role*=".overlay."]').length,
       ratios: document.querySelectorAll('[data-p3="levers-pane"] [data-p3="outline-hover-fill-ratio"]').length,
     }));
-    ok(found.lines === 1 && found.washes === 0 && found.ratios === 3,
-      `#3335: under Solid fill the mode line is drawn once, no card draws its wash swatches, and each of the 3 sets has its own worst-label line (${JSON.stringify(found)})`);
+    ok(found.lines === 0 && found.washes === 0 && found.ratios === 3,
+      `#3335, #5185: under Solid fill no mode line is drawn (the owner removed it), no card draws its wash swatches, and each of the 3 sets has its own worst-label line (${JSON.stringify(found)})`);
     await hooks.click(page.locator(pick('primary', 'hover')));
     await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]').selectOption('neutral');
-    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]'));
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.hover === 'neutral.050'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    // #5186 (owner decision A): neutral 050 is the step Primary's Hover resolves to on Auto, so picking it is a no-op now;
+    // neutral 100 is a real choice.
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="100"]'));
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.outlineHoverFill?.light?.sets?.primary?.hover === 'neutral.100'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const picked = await persisted(page);
     const after = await read('primary');
     const neutralSel = await read('neutral');
-    ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.050' } } } }) && after.pressed?.off === false
-      && /neutral 050/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
-      `#3335: picking neutral 050 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
+    ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
+      && /neutral 100/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
+      `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
     const back = await persisted(page);
@@ -9171,8 +9181,8 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'type: setting body back to Inter returns the persisted brand to its bytes');
     await chooseMode(page, 'dark');
     const auto = await page.evaluate(() => { const s = document.querySelector('[data-p3="family-select"][data-group="body"]'); return { value: s?.value, text: s?.selectedOptions[0]?.textContent, line: document.querySelector('[data-p3="lever-typography-families"]')?.closest('.p3-lsec')?.querySelector(':scope > .p3-lsec-head > .p3-sub')?.textContent }; });
-    ok(auto.value === '' && auto.text === 'Auto · follows Light (Inter)' && auto.line === 'Editing Dark, the mode the preview shows.',
-      `Q62: previewing Dark, the body select starts on "Auto · follows Light (Inter)" under the editing line (${JSON.stringify(auto)})`);
+    ok(auto.value === '' && auto.text === 'Auto · follows Light (Inter)' && auto.line === undefined,
+      `Q62, #5185: previewing Dark, the body select starts on "Auto · follows Light (Inter)", with no editing line above it (${JSON.stringify(auto)})`);
     await page.locator('[data-p3="family-select"][data-group="body"]').selectOption('JetBrains Mono');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="family-reset"][data-group="body"]'), null, { timeout: 5000 }).catch(() => {});
     const p2 = await persisted(page);
@@ -10152,7 +10162,7 @@ if (runs('21')) {
 console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembered scroll\n${'='.repeat(78)}`);
 {
   /** The lever section → the preview section it reveals, as the owner decided them (typed, not imported). */
-  const PAIRS_FILLS = { 'Background fills': 'Background', Scrim: 'Scrim', Foreground: 'Foreground', 'Foreground fills': 'Foreground', 'Text color': 'Text color', Border: 'Border', Icon: 'Icon', Fields: 'Fields', Gradients: 'Gradients' };
+  const PAIRS_FILLS = { 'Page background fills': 'Background', Scrim: 'Scrim', Foreground: 'Foreground', 'Foreground fills': 'Foreground', 'Text color': 'Text color', Border: 'Border', Icon: 'Icon', Fields: 'Fields', Gradients: 'Gradients' };
   /** `motion.transition.default` of the default theme: `motion.duration.normal` and `motion.easing.standard`. */
   const MOTION = { dur: '200ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' };
   const MOTION_MS = 200;
@@ -15921,7 +15931,7 @@ const EXPECT_HEADINGS = {
     L2: ['Primary brand color', 'Additional brand colors', 'Neutral hue', 'Neutral tint strength', 'Success color', 'Warning color', 'Danger color', 'Info color'],
   },
   'color-fills': {
-    L1: ['Background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
+    L1: ['Page background fills', 'Scrim', 'Glass', 'Foreground', 'Foreground fills', 'Text color', 'Border', 'Icon', 'Fields', 'Gradients'],
     // Heading pass 2 (BG1 A, #2181; HP5, #2218): the Background fills and Gradients levers say their names once, in their
     // section titles, and Background fills' subgroups are "Default" and "Inverse".
     L2: ['Icon contrast', 'Default', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse', 'Inverse'],
@@ -16058,7 +16068,8 @@ if (runs('30')) ok(HEADING_EXEMPT.every(([sel, why]) => typeof sel === 'string' 
  *  (or the lever manifest's description, where the page drew the manifest's): the promoted ⓘ must open the same words. */
 const PROMOTED = {
   'color-fills': {
-    'Background fills': 'The page, its tiers and the inverse, in the mode the preview shows.',
+    // #5185: renamed, and its tip's "in the mode the preview shows" clause removed (owner, 2026-12-08).
+    'Page background fills': 'The page, its tiers and the inverse.',
     // #4193 decision 1: a lever's ⓘ shows its short tip where it has one.
     Gradients: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'gradients')),
   },
@@ -16309,7 +16320,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         }
         // BG1 A: Background fills' subgroups read exactly "Default" and "Inverse".
         if (place === 'color-fills') {
-          const bg = m.sections.find((x) => x.title === 'Background fills');
+          const bg = m.sections.find((x) => x.title === 'Page background fills');
           ok(JSON.stringify(bg?.subs) === JSON.stringify(BG1_SUBS), `BG1 A ${at}: Background fills' subgroups read exactly ${JSON.stringify(BG1_SUBS)} — read ${JSON.stringify(bg?.subs)}`);
           // HP5: Gradients' On switch is in the section's title row, at its far end, centered on the title's line.
           const gr = m.sections.find((x) => x.title === 'Gradients');
@@ -17666,7 +17677,7 @@ const RO_EXCEPTIONS = [
   'lever-info',
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
-  'fills-jump-link', 'interactive-jump-link',
+  'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
@@ -28949,6 +28960,135 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   } finally { await ctx.close(); }
 }
 } // 5134
+
+if (runs('5185')) {
+console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page background fills, the floor's copy, border.tertiary's grounds, underlined text buttons, Type's jump links\n${'='.repeat(78)}`);
+// The owner's 2026-12-08 decisions (#5185). EXPECTED is typed here: the removed line's words, the new heading, the floor's
+// two lines as drafted, the underline at a literal 5% thickness and 25% offset of the specimen button's 13px, the Type
+// sections' titles. ACTUAL is the DOM, and border.tertiary's worst ratio is measured from the committed emission's hexes.
+const MODE_LINE_5185 = /the mode the preview shows/;
+const FLOOR_LINE_5185 = 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
+const FLOOR_NOT_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
+const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
+const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+const where = '5185 web light 1280';
+try {
+  // 1. No "Editing <mode>, the mode the preview shows." line on any page that drew one, in Light or in Dark.
+  for (const place of ['color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion']) {
+    await goPlace(page, place);
+    for (const mode of ['light', 'dark']) {
+      await chooseMode(page, mode);
+      // Type's weights, line height and letter spacing blocks draw only under Show advanced, so Type is read with it on
+      // too, and left off for the jump links below.
+      for (const adv of place === 'type' ? [false, true] : [false]) {
+        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+        const lines = await page.evaluate((re) => [...document.querySelectorAll('[data-p3="levers-pane"] *')]
+          .filter((n) => n.children.length === 0 && new RegExp(re).test(n.textContent ?? '')).map((n) => n.textContent), MODE_LINE_5185.source);
+        // MUTATION: any one of the removed lines put back (e.g. Type's weights line, under Show advanced) → this arm, by name.
+        ok(lines.length === 0, `${where}: #5185 ${place} in ${mode}${adv ? ' with Show advanced on' : ''} draws no "the mode the preview shows" line — read ${JSON.stringify(lines)}`);
+        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+      }
+    }
+    await chooseMode(page, 'light');
+  }
+  // 2. The heading, on Surfaces & fills, and 3c. border.tertiary's picker rated on every ground it is held to.
+  await goPlace(page, 'color-fills');
+  const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
+  ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
+  const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), ft = EMITTED_AT('light', 'foreground.tertiary');
+  const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, ft));
+  const wantRatio = `${(Math.floor(worst * 100) / 100).toFixed(2)}:1`;
+  await hooks.click(page.locator('#p3-pick-border-tertiary'));
+  const pk = await page.evaluate(() => ({
+    hint: document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"] .p3-picker-hint')?.textContent ?? null,
+    ratio: document.querySelector('#p3-pick-border-tertiary .p3-pick-ratio')?.textContent ?? null,
+  }));
+  // MUTATION: the fill row's `also` dropped (`alsoGroundsOf` returning []) → this arm, by name.
+  ok(/and the surfaces it sits on/.test(pk.hint ?? '') && pk.ratio === wantRatio,
+    `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, foreground.tertiary ${contrastOf(bt, ft).toFixed(2)}) — read ${JSON.stringify(pk)}`);
+  await page.keyboard.press('Escape');
+  // #5186 (owner decision A): picking the step Auto already resolves to is a no-op, on a fill row and a background row
+  // alike: the label stays Auto, the stored brand is byte for byte the same, and Return to Auto stays disabled. A control
+  // first: another step on the same fill row does write an Override, so the no-op is not a picker that writes nothing.
+  const raw5186 = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
+  const label5186 = (sel) => page.evaluate((x) => document.querySelector(`${x} .p3-btn-label`)?.textContent ?? null, sel);
+  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Auto · danger 500'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Auto · neutral 100']];
+  await hooks.click(page.locator('#p3-pick-foreground-danger'));
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="600"]'));
+  await page.waitForFunction(() => /^Override/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const ctl5186 = await label5186('#p3-pick-foreground-danger');
+  ok(ctl5186 === 'Override · danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
+  await page.waitForFunction(() => /^Auto/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.keyboard.press('Escape');
+  for (const [role, sel, want] of AUTO_5186) {
+    const before = await raw5186();
+    const l0 = await label5186(sel);
+    await hooks.click(page.locator(`[data-p3="levers-pane"] ${sel}`));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][aria-pressed="true"]'));
+    await page.waitForTimeout(300);
+    const r = { label: await label5186(sel), same: (await raw5186()) === before, autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
+    // MUTATION: the picker's `autoNow` guard dropped (step-picker.ts) → this arm, by name, for both rows.
+    ok(l0 === want && r.label === want && r.same && r.autoOff === true,
+      `${where}: #5186 picking ${role}'s Auto step is a no-op: "${want}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+    await page.keyboard.press('Escape');
+  }
+  // 3a, 3b. The contrast floor's two lines.
+  await goPlace(page, 'color-contrast');
+  const fl = await page.evaluate(() => ({ line: document.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null, not: document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null }));
+  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every other border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  // #5186 A on the contrast floor too (the fix review's OQ1, option A): the floor follows its page tier as every Auto
+  // follows its derivation, so picking the step its Auto resolves to is the same no-op. THE ORACLE is literal: prism3
+  // light's Auto floor is neutral 050, the second page background. The label keeps "Auto · neutral 050", the stored
+  // brand is byte for byte the same (no `surfaces.light.floorStep`), and Return to Auto stays disabled.
+  {
+    const FLOOR_SEL = '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]', FLOOR_AUTO = 'Auto · neutral 050';
+    const before = await raw5186();
+    const l0 = await label5186(FLOOR_SEL);
+    await hooks.click(page.locator(FLOOR_SEL));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]'));
+    await page.waitForTimeout(300);
+    const after = await raw5186();
+    let floorStep = null;
+    try { floorStep = JSON.parse(after)?.input?.surfaces?.light?.floorStep ?? null; } catch { floorStep = 'unreadable'; }
+    const r = { label: await label5186(FLOOR_SEL), same: after === before, floorStep,
+      autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
+    // MUTATION: the floor's picker given back `pinsAuto: true` (124bc7c2's opt-out of the `autoNow` guard) → this arm, by name.
+    ok(l0 === FLOOR_AUTO && r.label === FLOOR_AUTO && r.same && r.floorStep === null && r.autoOff === true,
+      `${where}: #5186 picking the contrast floor's Auto step is a no-op: "${FLOOR_AUTO}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+    await page.keyboard.press('Escape');
+  }
+  // 5. Text buttons underlined, with the brand's thickness and offset; the outline row is not.
+  await page.evaluate(() => window.__prism3TestEdit('typography.underline', { thickness: 0.05, offset: 0.25 }));
+  await goPlace(page, 'color-interactive');
+  const deco = await page.evaluate(() => Object.fromEntries(['style-guide-text', 'style-guide-inverse-text', 'style-guide-outline'].map((hk) => [hk,
+    [...document.querySelectorAll(`[data-p3="interactive-style-guide"] [data-p3="${hk}"] [data-p3="style-guide-button"]`)].map((b) => { const c = getComputedStyle(b); return { line: c.textDecorationLine, thickness: c.textDecorationThickness, offset: c.textUnderlineOffset }; })])));
+  const textBtns = [...deco['style-guide-text'], ...deco['style-guide-inverse-text']];
+  // MUTATION: the Text rows' `underlined(...)` dropped (interactive.ts) → this arm, by name.
+  ok(textBtns.length >= 6 && textBtns.every((d) => JSON.stringify(d) === JSON.stringify(UNDERLINE_5185)),
+    `${where}: #5185 every text button in the preview is underlined at the brand's 5% thickness and 25% offset (${JSON.stringify(UNDERLINE_5185)}), as its label style draws it — read ${textBtns.length}: ${JSON.stringify([...new Set(textBtns.map((d) => JSON.stringify(d)))])}`);
+  ok(deco['style-guide-outline'].length >= 3 && deco['style-guide-outline'].every((d) => d.line === 'none'), `${where}: #5185 an outline button is not underlined — read ${JSON.stringify([...new Set(deco['style-guide-outline'].map((d) => d.line))])}`);
+  // 6. Type's jump links: one per section drawn, each to its section, which takes focus.
+  await goPlace(page, 'type');
+  const jumps = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-jump"] [data-p3="type-jump-link"]')].map((a) => [a.textContent, a.getAttribute('href')]));
+  const want = TYPE_JUMPS_5185.map((t, i) => [t, `#p3-lsec-type-${i}`]);
+  // MUTATION: `jumps()` left out of the Type intro → this arm, by name.
+  ok(JSON.stringify(jumps) === JSON.stringify(want), `${where}: #5185 Type's jump links name each section and point at it — read ${JSON.stringify(jumps)}`);
+  const titled = await page.evaluate((n) => [...Array(n).keys()].map((i) => document.querySelector(`#p3-lsec-type-${i} .p3-lsec-title`)?.textContent ?? null), TYPE_JUMPS_5185.length);
+  ok(JSON.stringify(titled) === JSON.stringify(TYPE_JUMPS_5185), `${where}: #5185 each jump link's target is the section of that title — read ${JSON.stringify(titled)}`);
+  await hooks.click(page.locator('[data-p3="type-jump-link"]', { hasText: 'Scale' }));
+  const focused = await page.evaluate(() => document.activeElement?.id ?? null);
+  ok(focused === 'p3-lsec-type-2', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
+  await hooks.click(page.locator('#p3-type-advanced'));
+  const adv = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-jump-link"]')].map((a) => a.textContent));
+  ok(JSON.stringify(adv) === JSON.stringify([...TYPE_JUMPS_5185, 'Every text type']),
+    `${where}: #5185 with Show advanced on, Every text type, drawn now, is linked too — read ${JSON.stringify(adv)}`);
+  ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+} catch (e) {
+  ok(false, `${where}: the case stopped — ${stopped(e)}`);
+} finally { await ctx.close(); }
+} // 5185
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
