@@ -3375,7 +3375,8 @@ const itemToggle = (page, k) => page.locator(`[data-key="remove-item=${k}"], [da
 /** #4992 S2: the Updates drawer stays open while its run goes (board B2), where the dialog it replaced closed as the run
  *  started (S1 kept that). A case written for that close collapses the drawer after Update file, by its collapse control,
  *  so what it reads next is read as before. Nothing to collapse, nothing pressed. */
-const updatesClosed = async (page) => { if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); };
+// #5198 slice 1: while a run goes the head's control minimizes it to the rail, so the drawer is closed outright by Escape.
+const updatesClosed = async (page) => { if (await page.locator('[data-p3="update-drawer"]').count()) await page.locator('[data-p3="update-drawer"]').press('Escape'); };
 /** #4992 S2: the drawer open, pressing the Updates button only while it is not (a press while open would close it). */
 const updatesOpen = async (page) => {
   if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -3893,7 +3894,7 @@ for (const host of ['web', 'figma']) {
         await openUpdate({ present: [], setUp: true });
         const u0 = await page.evaluate(() => ({ focusIn: !!document.activeElement?.closest('[data-p3="update-drawer"]'),
           modal: document.querySelector('[data-p3="update-drawer"]')?.getAttribute('aria-modal') }));
-        ok(u0.focusIn && u0.modal === null, `Update file ${where}: the drawer opens beside the page, not modal (#4992 S1), focus inside it (${JSON.stringify(u0)})`);
+        ok(u0.focusIn && u0.modal === 'true', `Update file ${where}: the drawer opens over a dimmed page, modal (#5198 slice 1), focus inside it (${JSON.stringify(u0)})`);
         // #3422 Q44 A: Theme opens ticked only when the badge's recount says the file differs from the brand. None has
         // answered yet, so Theme opens unticked, as the badge counts no Theme. Q44.2 A: nothing was compared, so no tag.
         // MUTATION: `defaultTicks` ticking Theme always → this arm, by name; the tag shown unmeasured → this arm, by name.
@@ -13951,15 +13952,15 @@ for (const { w, h } of WIDTHS) {
           await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
           await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'prune-result', ok: true, applied: false, count: 2, summary: 'Would remove 2 items: 2 variables.' } }, '*'));
           await hooks.need(page, '[data-p3="clean-prune-confirm"]');
-          // #4992 S1: the drawer sits beside the page and is not modal: Tab from its first control visits its stops in order,
-          // Clean up's Delete included, then leaves it for the page; focus comes back on the selected tab.
+          // #5198 slice 1: the drawer lies over a dimmed page and is modal: Tab from its first control visits its stops in
+          // order, Clean up's Delete included, then wraps to its first control, never leaving for the page.
           await page.locator('[data-p3="update-collapse"]').focus();
           const fwd = [];
           for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); fwd.push(await page.evaluate(() => (document.activeElement?.closest('[data-p3="update-drawer"]') ? document.activeElement.getAttribute('data-p3') : 'out'))); }
-          ok(JSON.stringify(fwd) === JSON.stringify(['update-tab-clean', 'clean-prune-confirm', 'out']), `${where}: drawer tab order: Tab from its collapse control visits the selected tab and Clean up's Delete, then leaves for the page (${fwd.join(' → ')})`);
+          ok(JSON.stringify(fwd) === JSON.stringify(['update-tab-clean', 'clean-prune-confirm', 'update-collapse']), `${where}: drawer tab order: Tab from its collapse control visits the selected tab and Clean up's Delete, then wraps to the collapse control (${fwd.join(' → ')})`);
           await page.locator('[data-p3="update-tab-clean"]').focus();
           const pm = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return { tag: d?.tagName.toLowerCase() ?? null, modal: d?.getAttribute('aria-modal') ?? null, inside: !!document.activeElement?.closest('[data-p3="update-drawer"]') }; });
-          ok(pm.tag === 'aside' && pm.modal === null && pm.inside, `${where}: drawer focus: Updates is a complementary landmark, not modal, with focus inside it (${JSON.stringify(pm)})`);
+          ok(pm.tag === 'div' && pm.modal === 'true' && pm.inside, `${where}: drawer focus: Updates is a modal dialog over the dimmed page, with focus inside it (${JSON.stringify(pm)})`);
           const mp = await measure(page, `${where} / Clean up`, host, w);
           check(mp, `${where} / Clean up`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]', '[data-p3="update-tab-clean"]'] });
           const pc = await page.evaluate(INK_PROBE, '[data-p3="clean-prune-summary"]');
@@ -21250,8 +21251,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
             inBody: !!sl.closest('[data-p3="update-body"]'), h: Math.round(sl.getBoundingClientRect().height * 10) / 10 } : null; })(),
         unrec: document.querySelector('[data-p3="update-unrecorded"]')?.textContent ?? null, saves: !!document.querySelector('[data-p3="update-saves"]'),
       }));
-      ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: 'Due · its settings changed' }, { id: 'select', on: 'true', why: 'Engine update: focus ring size' }]),
-        `${where}: Q2909.8 A, #3082 Q811 A: the due sets are listed first, ticked, each with why it is due, an engine update naming what moved (${JSON.stringify(ck.rows)})`);
+      // #5198 slice 1: why each set is listed is its status word: Button has hand edits, Select a Prism3 update.
+      ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: 'Hand-edited' }, { id: 'select', on: 'true', why: 'Prism3 update' }]),
+        `${where}: Q2909.8 A, #5198 slice 1: the due sets are listed, checked, each with its status word on the right (${JSON.stringify(ck.rows)})`);
       ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
       ok(JSON.stringify(ck.breaks) === JSON.stringify([['button', '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.']]), `${where}: #2831: a published set's consumer-breaking line sits under its row, and only under it (${JSON.stringify(ck.breaks)})`);
       ok(ck.hand?.value === 'keep', `${where}: Q2909.8 A: the update keeps hand edits by default (${JSON.stringify(ck.hand)})`);
@@ -21272,7 +21274,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(lib.summary === '1 change reaches files that use this library: 1 breaks their instances (Button).'
         && JSON.stringify(lib.show) === JSON.stringify({ text: 'Show the changes', expanded: 'false', controls: true }) && !lib.shown
         && JSON.stringify(lib.lines) === JSON.stringify(['Button · content/check · removed from 12 variants — breaks files that use this library: overrides on it are lost.'])
-        && lib.last && lib.go === 'Update, including 1 library change · 4 items',
+        && lib.last && lib.go === 'Update, including 1 library change',
         `${where}: #3711 Q-UF2 A, #4481: a callout above the button sums up the library change, its line held under Show the changes, and the button carries the count (${JSON.stringify(lib)})`);
       // #4481 (the owner's decision A, 2026-11-23: "that won't work", of a 12-change list that filled the dialog): A LONG
       // LIST NEVER TAKES OVER THE DIALOG. Twelve changes, 8 that break Button and 4 retired on Select (neutral fixture
@@ -21297,7 +21299,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           const body = document.querySelector('[data-p3="update-body"]'), call = document.querySelector('[data-p3="update-library"]'), list = call?.querySelector('[data-p3="update-library-list"]');
           const ctl = call ? parseFloat(getComputedStyle(call).getPropertyValue('--p3-ctl-h')) || 0 : 0;
           const b = body?.getBoundingClientRect();
-          const heads = [['theme', document.querySelector('[data-p3="update-item-theme"]')], ['components', document.querySelector('[data-p3="update-group-due"]')], ['guides', document.querySelector('[data-p3="update-group-docs"]')]]
+          const heads = [['theme', document.querySelector('[data-p3="update-item-theme"]')], ['components', document.querySelector('[data-p3="update-group-components"]')], ['guides', document.querySelector('[data-p3="update-group-docs"]')]]
             .map(([k, card]) => { const r = card?.firstElementChild?.getBoundingClientRect();
             return [k, !!r && !!b && r.height > 0 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && r.bottom <= innerHeight, r && b ? Math.round(r.bottom - b.bottom) : null]; });
           return { ctl, call: Math.round(call?.getBoundingClientRect().height ?? -1), heads, body: b ? { h: Math.round(b.height), scrolls: body.scrollHeight > body.clientHeight + 1 } : null, list: list && list.getClientRects().length ? { h: Math.round(list.getBoundingClientRect().height), scrolls: list.scrollHeight > list.clientHeight + 1, tab: list.tabIndex, lines: list.querySelectorAll('[data-p3="update-library-line"]').length } : null };
@@ -21361,7 +21363,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         const tg = await toggleTheme();
         const fs = tg.got.filter((m) => m.type === 'file-sets-request');
         const uc = tg.got.filter((m) => m.type === 'update-check-request');
-        ok(!tg.checking.blank && tg.checking.box === String(on) && tg.checking.focus === (on ? 'update-remove-item' : 'update-add-back') && JSON.stringify(tg.checking.rows) === '["button","select"]' && tg.checking.foot === 'Reading this file…' && tg.checking.go === true,
+        ok(!tg.checking.blank && tg.checking.box === String(on) && tg.checking.focus === 'update-pick' && JSON.stringify(tg.checking.rows) === '["button","select"]' && tg.checking.foot === 'Reading this file…' && tg.checking.go === true,
           `${where}: #3713 in place: Theme ${words}: the checklist reads the file again in place, the foot saying so, never blanking (${JSON.stringify(tg.checking)})`);
         ok(tg.box === String(on) && fs.length === 1 && fs.every(want(brand)) && uc.length === 1 && JSON.stringify(uc[0].defs) === JSON.stringify(['button', 'select']) && uc.every(want(brand)),
           `${where}: #3023 Q701 B: Theme ${words}: the checklist checks the file again, then the due sets, against that brand (${JSON.stringify({ box: tg.box, checking: tg.checking, fileSets: fs.map((m) => 'input' in m ? wireDiff(m.input, PANEL_BRAND) : 'none'), check: uc.map((m) => [m.defs, 'input' in m ? wireDiff(m.input, PANEL_BRAND) : 'none']) })})`);
@@ -21378,15 +21380,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => b.dataset.id),
         dueLine: null,
         title: document.querySelector('[data-p3="update-group-blocked"] .p3-upd-subtitle')?.textContent ?? null,
-        rows: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-due"]')?.textContent ?? null, r.querySelector('[data-p3="update-blocked-why"]')?.textContent ?? null]),
+        rows: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => [r.dataset.id, r.querySelector('.p3-upd-word')?.textContent ?? null, r.querySelector('[data-p3="update-blocked-why"]')?.textContent ?? null]),
         // #3712 (Q-UD2): each blocked row carries a lock where a due row has its box.
         locks: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => r.querySelector('svg[data-glyph="lock"]') ? 'lock' : null),
         boxes: document.querySelectorAll('[data-p3="update-group-blocked"] [role="checkbox"], [data-p3="update-group-blocked"] input').length,
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
       }));
       // #4992 S1: the out-of-date group has no count line of its own; the Queue tab and Update file carry the count.
-      ok(JSON.stringify(bl.due) === '["button"]' && bl.dueLine === null && bl.title === 'Can’t update yet'
-        && JSON.stringify(bl.rows) === JSON.stringify([['select', 'Engine update: focus ring size', 'It needs Icon, which this file doesn’t have. Add Icon on Components first.']]) && bl.boxes === 0 && bl.go === false && JSON.stringify(bl.locks) === '["lock"]',
+      ok(JSON.stringify(bl.due) === '["button"]' && bl.dueLine === null && bl.title === 'Can’t update (1)'
+        && JSON.stringify(bl.rows) === JSON.stringify([['select', 'Can’t update', 'It needs Icon, which this file doesn’t have. Add Icon on Components first.']]) && bl.boxes === 0 && bl.go === false && JSON.stringify(bl.locks) === '["lock"]',
         `${where}: #3713 blocked apart, #3712 Q-UD2 lock: a blocked set is listed under Can't update yet with its reason and no tick, and Due counts only the set that can run (${JSON.stringify(bl)})`);
       // #3713 (3 of 4): with every Due set blocked and nothing else ticked, Update file is disabled and says why beside
       // it, naming the sets, as its description; with a set to run (above) it says nothing. Literals, DRAFT copy.
@@ -21575,7 +21577,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const liveLanded = (await badgeNow()).text === null;
       const afterLive = await rowsOf();
       const askedLive = await page.evaluate(() => window.__ia2.map((m) => m.type));
-      ok(liveLanded && before.theme === 'false' && canon(afterLive) === canon(before) && JSON.stringify(before.rows) === JSON.stringify([['button', 'true', 'Due · its settings changed'], ['select', 'true', 'Engine update: focus ring size']]) && askedLive.length === 0,
+      ok(liveLanded && before.theme === 'false' && canon(afterLive) === canon(before) && JSON.stringify(before.rows) === JSON.stringify([['button', 'true', 'Hand-edited'], ['select', 'true', 'Prism3 update']]) && askedLive.length === 0,
         `${where}: #3028 Q701 B: with Theme unticked, a live answer landing while the checklist is open moves the badge (to none) but none of the checklist's rows or their Due tags, and asks nothing (${JSON.stringify({ landed: liveLanded, before, after: afterLive, asked: askedLive })})`);
       await hooks.click(page.locator('[data-p3="update-collapse"]'));
       // A run with Theme ticked: Apply Theme, then the update. The panel asks for the count after each verdict, and the
@@ -21754,18 +21756,20 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           const answered = await scrollNow();
           ok(answered.top !== null && Math.abs(answered.top - pre) <= 1 && answered.focus === 'add-item=guides',
             `${at}: #3082: a host answer's repaint keeps the body's scroll (${pre} → ${answered.top}) and focus (${JSON.stringify(answered)})`);
-          // #3129: Remove on a row mid-list: the row leaves, the scroll stays, and focus goes to the next row's Remove.
+          // #3129, #5198 slice 1: Remove from queue, in a row's ⋯, on a row mid-list: the row leaves, the scroll stays, and
+          // focus goes to the next row's checkbox.
           step = `Remove at ${vw}`;
           const mid = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="update-add-row"]')]; const r = rows[Math.floor(rows.length / 2)];
             r?.scrollIntoView({ block: 'center' }); return r ? { id: r.dataset.id, next: rows[Math.floor(rows.length / 2) + 1]?.dataset.id ?? null, top: document.querySelector('[data-p3="update-body"]').scrollTop } : null; });
           if (mid) {
+            await hooks.click(page.locator(`[data-p3="update-more"][data-key="more=${mid.id}"]`));
             await hooks.click(page.locator(`[data-p3="update-remove"][data-key="remove=${mid.id}"]`));
             await settle(page);
             const gone = { ...(await scrollNow()), still: await page.evaluate((id) => !!document.querySelector(`[data-p3="update-add-row"][data-id="${id}"]`), mid.id),
               posted: await page.evaluate(() => window.__ia2.filter((m) => m.type === 'add-queue').slice(-1)[0] ?? null) };
-            ok(!gone.still && gone.focus === `remove=${mid.next}` && gone.top !== null && Math.abs(gone.top - mid.top) <= 1
+            ok(!gone.still && gone.focus === `pick-add=${mid.next}` && gone.top !== null && Math.abs(gone.top - mid.top) <= 1
               && canon(gone.posted) === canon({ type: 'add-queue', ids: [mid.id], on: false }),
-              `${at}: #3129 Q3129.7 A: Remove takes the set out of the file's queue (one add-queue off), the row leaves, the body keeps its scroll and focus goes to the next row's Remove (${JSON.stringify({ ...gone, want: mid })})`);
+              `${at}: #3129 Q3129.7 A: Remove takes the set out of the file's queue (one add-queue off), the row leaves, the body keeps its scroll and focus goes to the next row's checkbox (${JSON.stringify({ ...gone, want: mid })})`);
           }
         }
         await page.keyboard.press('Escape');
@@ -21805,10 +21809,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const indentOf = () => page.evaluate(() => {
         // Where the text itself starts (its first line box), not the element's edge, which a padding indents from.
         const left = (n) => { if (!n) return null; const g = document.createRange(); g.selectNodeContents(n); const x = g.getClientRects()[0]; return x ? Math.round(x.left) : null; };
-        // #4992 S1: a group's title and its rows' names start at one edge; a due row's lines start where its name does.
-        const card = document.querySelector('[data-p3="update-group-due"]');
+        // #5198 slice 1: a group's title starts where its rows' checkboxes do; a due row's line starts where its name does.
+        const card = document.querySelector('[data-p3="update-group-components"]');
         const due = document.querySelector('[data-p3="update-due-row"]');
-        return { card: [left(card?.querySelector('.p3-upd-subtitle')), left(card?.querySelector('.p3-upd-setname'))],
+        const box = card?.querySelector('[role="checkbox"]')?.getBoundingClientRect();
+        return { card: [left(card?.querySelector('.p3-upd-subtitle')), box ? Math.round(box.left) : null],
           due: [left(due?.querySelector('.p3-upd-setname')), left(due?.querySelector('[data-p3="update-set-check"]'))] };
       });
       for (const [vw, vh] of [[640, 900], [380, 900]]) {
@@ -21832,39 +21837,21 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         await read('checking', ['update-check-progress']);
         await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
         await page.waitForFunction(() => !!document.querySelector('[data-p3="update-library"]'), null, { timeout: 5000 }).catch(() => {});
-        await read('a library change', ['update-check-summary', 'update-library']);
+        await read('a library change', ['update-count-line', 'update-library']);
         const ind = await indentOf();
         ok(ind.card[0] !== null && ind.card[0] === ind.card[1] && ind.due[0] !== null && ind.due[0] === ind.due[1],
-          `${at}: #3712 indent at ${vw}: a group's rows start where its title does, and a due set's line where its name does (${JSON.stringify(ind)})`);
-        // THE INSET ONE STEP LIGHTER (the owner, 2026-11-17: "make the grey that is used in the component containers a
-        // shade lighter … the white labels on top of it look strange"). A group's inset inside a card was `fill-1`
-        // (neutral 050 in light) with each status chip on a white `bg-page` pill. Now, in light, the inset is one ramp
-        // step lighter, neutral 025, and a chip takes the fill every other tag takes (`color.foreground.primary`), so no
-        // white pill sits on gray. Dark keeps its step, neutral 900: the step lighter, 850, puts `text-2` at 4.17:1, under
-        // the 4.5 floor. EXPECTED from the emission (`LEVERS_GRAY`, `EMITTED_AT`), never from `chrome.css` or
-        // `chrome/spec.mjs`; every text node's contrast on it is held by the chrome probe. DRAFT: the owner's call.
-        // MUTATIONS (each after a `wip:` commit): the inset back on `fill-1` → `inset one step lighter … inset`; the chips'
-        // white-pill rule restored → `inset one step lighter … chips`, by name.
+          `${at}: #3712, #5198 indent at ${vw}: a group's checkboxes start where its title does, and a due set's line where its name does (${JSON.stringify(ind)})`);
         const { changes: _c, ...plain } = sets[0];
         await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets: [plain, sets[1]] });
         await page.waitForFunction(() => !document.querySelector('[data-p3="update-library"]'), null, { timeout: 5000 }).catch(() => {});
-        await read('nothing to say', ['update-check-summary']);
+        await read('nothing to say', ['update-count-line']);
         // #3712's fold and its chip went with the dialog (#4992 S1): the Queue's groups never fold.
         await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets: sets.map((x) => ({ ...x, blocked: true, upToDate: false, reasons: ['fonts: Inter Bold will not load, so text could not be written'] })) });
         await page.waitForFunction(() => !!document.querySelector('[data-p3="update-go-why"]'), null, { timeout: 5000 }).catch(() => {});
-        await read('every set blocked', ['update-check-summary', 'update-go-why']);
-        if (vw === 640) {
-          const toHex = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c ?? ''); return m && (m[4] === undefined || Number(m[4]) === 1) ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}` : (c ?? null); };
-          const ins = await page.evaluate(() => ({ insets: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-inset')].map((n) => getComputedStyle(n).backgroundColor),
-            chips: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-inset .p3-sg-tag')].map((n) => getComputedStyle(n).backgroundColor) }));
-          const wantInset = theme === 'light' ? LEVERS_GRAY : EMITTED_AT('dark', 'foreground.primary');
-          const wantChip = EMITTED_AT(theme, 'foreground.primary');
-          const insets = ins.insets.map(toHex), chips = ins.chips.map(toHex);
-          ok(insets.length > 0 && insets.every((c) => c === wantInset),
-            `${at}: inset one step lighter: inset: each group's inset in Update file is ${theme === 'light' ? 'neutral 025, one step lighter than fill-1' : 'neutral 900, as before'} (${wantInset}) (read ${JSON.stringify(insets)})`);
-          ok(chips.length > 0 && chips.every((c) => c === wantChip),
-            `${at}: inset one step lighter: chips: each status chip in an inset takes the tag fill, color.foreground.primary (${wantChip}), not a white pill (read ${JSON.stringify(chips)})`);
-        }
+        // #5198 slice 1: with every set blocked no row carries a change to count, so the foot says only why.
+        await read('every set blocked', ['update-go-why']);
+        // #5198 slice 1: the Queue's insets (and the owner's 2026-11-17 "one step lighter" ground for them) went with
+        // the checkbox list: Can't update, Kept edits and Updates off are groups and rows of their own, on the drawer's ground.
         await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="update-tab-clean"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 5000 }).catch(() => {});
         // #4992 S1: Clean up with nothing to remove has no foot (the drawer's collapse control replaced Close).
@@ -22312,33 +22299,34 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         tab: document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null,
         rows: [...document.querySelectorAll('[data-p3="update-add-row"]')].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null]),
         removes: [...document.querySelectorAll('[data-p3="update-remove"]')].map((b) => b.getAttribute('aria-label')),
-        ticks: document.querySelectorAll('[data-p3="update-group-add"] [role="checkbox"]').length,
+        ticks: document.querySelectorAll('[data-p3="update-add-row"] > [role="checkbox"][aria-checked="true"]').length,
+        mores: [...document.querySelectorAll('[data-p3="update-add-row"] [data-p3="update-more"]')].map((b) => b.getAttribute('aria-label')),
         removeAll: document.querySelector('[data-p3="update-remove-all"]')?.textContent ?? null,
         line: document.querySelector('[data-p3="update-add-line"]')?.textContent ?? null,
         also: [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-add-also"], [data-p3="update-drawer"] [data-p3="update-add-needs"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
         due: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, b.querySelector('.p3-upd-setname')?.textContent ?? null, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false')]),
         dueLine: null,
         overflow: [...document.querySelectorAll('[data-p3="update-add-row"]')].filter((r) => r.scrollWidth > r.clientWidth + 1).length,
-        targets: [...document.querySelectorAll('[data-p3="update-remove"], [data-p3="update-remove-all"]')].map((b) => { const x = b.getBoundingClientRect(); return Math.min(x.width, x.height); }),
+        targets: [...document.querySelectorAll('[data-p3="update-add-row"] [data-p3="update-more"], [data-p3="update-add-row"] > [role="checkbox"], [data-p3="update-remove-all"]')].map((b) => { const x = b.getBoundingClientRect(); return Math.min(x.width, x.height); }),
       };
     });
-    // #4992 S1 (board B1) replaces R6's one Components section: the Queue's groups, in order, each titled at one level;
-    // Theme, matching here, is left out, last.
-    ok(JSON.stringify(u.groups) === JSON.stringify(['update-group-add', 'update-group-due', 'update-group-docs', 'update-group-left']) && u.level.length === 1
-      && JSON.stringify(u.subtitles) === JSON.stringify(['Components · added', 'Components · out of date', 'Docs · added', 'Not in this update']),
-      `${where}: #4992 S1: the Queue's groups: Components · added, Components · out of date, Docs · added, then Not in this update, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
+    // #5198 slice 1: the Queue's group labels, in order, each at one level: Theme (unchecked here), Components (the sets to
+    // add, then the due sets), Docs.
+    ok(JSON.stringify(u.groups) === JSON.stringify(['update-item-theme', 'update-group-components', 'update-group-docs']) && u.level.length === 1
+      && JSON.stringify(u.subtitles) === JSON.stringify(['Theme', 'Components', 'Docs']),
+      `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
     // Banner need Flush icon button Neutral, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
     ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button Neutral'], ['banner', '+ Link, Flush icon button Neutral']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
-    ok(u.ticks === 0 && JSON.stringify(u.removes) === JSON.stringify(S_ORDER.map(([, n]) => `Remove ${n}`)) && u.removeAll === 'Remove all',
-      `${where}: Q3129.7 A, Q3129.8 A, #4992 S1: a queued set has no tick, only Remove (✕), named "Remove {set}", and the group's head has Remove all (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, removeAll: u.removeAll })})`);
+    ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'Remove all',
+      `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; the group's head has Remove all (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll })})`);
     // #4992 S1: the groups carry no count lines; the Queue tab counts: 7 added, 3 out of date and Style guides, 11.
     ok(u.line === null && u.dueLine === null && u.tab === 'Queue · 11', `${where}: #4992 S1: no count line under a group, the Queue tab counting 11 (${JSON.stringify([u.line, u.dueLine, u.tab])})`);
     ok(JSON.stringify(u.due) === JSON.stringify([['button', 'Button', 'true'], ['text-field', 'Text field', 'true'], ['tag', 'Tag', 'true']]),
       `${where}: P5: Due names its sets as Components does, ticked (${JSON.stringify(u.due)})`);
-    ok(u.overflow === 0 && u.targets.every((t) => t >= 24), `${where}: no To add row overflows, and every Remove is a target of at least 24px (${u.overflow} overflowing, smallest ${Math.min(...u.targets)})`);
+    ok(u.overflow === 0 && u.targets.length === 2 * S_ORDER.length + 1 && u.targets.every((t) => t >= 24), `${where}: no To add row overflows, and every checkbox, ⋯ and Remove all is a target of at least 24px (${u.overflow} overflowing, smallest ${Math.min(...u.targets)})`);
     step = 'Remove all, one row';
     await postMsg(page, { ...S_FILE, queued: ['counter'] });
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-add-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
@@ -22351,12 +22339,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const ra = { post: await lastQ() };
     await postMsg(page, { ...S_FILE, queued: [] });
     await settle(page);
-    Object.assign(ra, await page.evaluate(() => ({ add: !!document.querySelector('[data-p3="update-group-add"], [data-p3="update-add-line"]')
+    Object.assign(ra, await page.evaluate(() => ({ add: !!document.querySelector('[data-p3="update-add-row"], [data-p3="update-add-line"]')
         || [...document.querySelectorAll('[data-p3="update-drawer"] button')].some((b) => b.textContent === 'Go to Components'),
-      comps: !!document.querySelector('[data-p3="update-group-due"]'), focus: document.activeElement?.dataset.key ?? null })));
+      comps: !!document.querySelector('[data-p3="update-due-row"]'), focus: document.activeElement?.dataset.key ?? null })));
     ok(canon(ra.post) === canon({ type: 'add-queue', ids: S_ORDER.map(([id]) => id), on: false }), `${where}: Remove all takes the queue out of the file in one write (${JSON.stringify(ra.post)})`);
-    hooks.absent(ok, { seen: u.groups.includes('update-group-add') && ra.comps, state: 'Components · added drawn, and Components · out of date still drawn' }, !ra.add && ra.focus === 'remove-due=button',
-      `${where}: R7: Remove all leaves no To add at all, no line and no Go to Components, and focus moves on to the first out-of-date set's Remove (${JSON.stringify(ra)})`);
+    hooks.absent(ok, { seen: u.rows.length > 0 && ra.comps, state: 'sets to add drawn, and the due sets still drawn' }, !ra.add && ra.focus === 'remove-due=button',
+      `${where}: R7: Remove all leaves no set to add, no line and no Go to Components, and focus moves on to the first due set's checkbox (${JSON.stringify(ra)})`);
     ok(!(await page.evaluate(() => !!document.querySelector('[data-p3="update-add-all"]'))), `${where}: Q3129.9 A: an empty queue on a set-up file offers no Add all`);
     // Reopened, so the opening's own ticks (the due sets ticked as it opened) start afresh from a file with nothing due.
     await page.keyboard.press('Escape');
@@ -22364,7 +22352,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { ...S_FILE, queued: [], due: Object.fromEntries(S_PRESENT.map((id) => [id, { state: 'current' }])) });
     await hooks.need(page, '[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]');
     await settle(page);
-    const none = await page.evaluate(() => ({ comps: !!document.querySelector('[data-p3="update-group-add"], [data-p3="update-group-due"]'), theme: !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]') }));
+    const none = await page.evaluate(() => ({ comps: !!document.querySelector('[data-p3="update-group-components"]'), theme: !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]') }));
     hooks.absent(ok, { seen: ra.comps && none.theme, state: 'the Components section drawn, and the checklist still drawn' }, !none.comps,
       `${where}: R7: with nothing to add and nothing due there is no Components group (${JSON.stringify(none)})`);
     await page.keyboard.press('Escape');
@@ -22378,12 +22366,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await openComps(page);
     await hooks.need(page, '[data-p3="update-add-all"]');
     const fr = await page.evaluate(() => ({ line: document.querySelector('[data-p3="update-add-line"]')?.textContent ?? null, all: document.querySelector('[data-p3="update-add-all"]')?.textContent ?? null,
-      under: !!document.querySelector('[data-p3="update-group-add"] [data-p3="update-add-all"]'),
+      under: !!document.querySelector('[data-p3="update-group-components"] [data-p3="update-add-all"]'),
       rows: document.querySelectorAll('[data-p3="update-add-row"]').length }));
     fr.items = await queueItems(page);
     ok(fr.rows === 0 && fr.under && fr.line === `Nothing chosen yet. This file holds none of the ${ENGINE_SETS.length} component sets.` && fr.all === `Add all ${ENGINE_SETS.length}`
       && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
-      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components · added, and lists in Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
+      `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components, and lists in Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
@@ -22470,13 +22458,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.need(page, '[data-p3="update-row-panels"]');
     const g = await page.evaluate(() => {
       const row = document.querySelector('[data-p3="update-row-panels"]');
-      const x = row?.querySelector('[data-p3="update-remove-item"]');
+      const x = row?.querySelector(':scope > [role="checkbox"]');
       const show = document.querySelector('[data-p3="update-panels-show"]');
       const list = document.querySelector('[data-p3="update-panels-sets"]');
       return {
         subgroups: [...document.querySelectorAll('[data-p3="update-body"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')),
         subtitles: [...document.querySelectorAll('[data-p3="update-body"] [data-p3="update-group-title"]')].map((n) => n.textContent),
-        tick: [row ? 'true' : null, [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('[data-p3="update-panels-count"]')?.textContent ?? null, x?.getAttribute('aria-label') ?? null].join(' | ')],
+        tick: [row ? 'true' : null, [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('[data-p3="update-panels-count"]')?.textContent ?? null, x?.getAttribute('aria-label') ?? null, x?.getAttribute('aria-checked') ?? null].join(' | ')],
         line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
         show: [show?.textContent ?? null, show?.getAttribute('aria-expanded') ?? null], listShown: !!list?.checkVisibility(),
         saves: !!document.querySelector('[data-p3="update-body"] > [data-p3="update-saves"]'),
@@ -22484,12 +22472,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
       };
     });
-    ok(JSON.stringify(g.subgroups) === '["update-group-docs","update-group-left"]' && JSON.stringify(g.subtitles) === '["Docs · added","Not in this update"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Remove Usage panels"]',
-      `${where}: Q3137.1 A, #4992 S1: Usage panels is one row under Docs · added, "8 sets", with its Remove (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
+    ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Usage panels | true"]',
+      `${where}: Q3137.1 A, #5198 slice 1: Usage panels is one row under Docs, "8 sets", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
     ok(g.line === 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.' && g.saves && g.go === false,
       `${where}: the all-missing line (DRAFT); the Queue closes on "Saves a version first…"; Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
     ok(JSON.stringify(g.show) === '["Show the 8 sets","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
-      `${where}: Q3137.5 A: past six, the names sit under "Show the 8 sets", closed; the Remove and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
+      `${where}: Q3137.5 A: past six, the names sit under "Show the 8 sets", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
     step = 'the disclosure, open';
     await hooks.click(page.locator('[data-p3="update-panels-show"]'));
     await settle(page);
@@ -22500,7 +22488,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(open8.exp === 'true' && open8.rows.length === 8 && P_SETS.every((id) => open8.rows.includes(id)) && open8.overflow === 0 && open8.focus === 'panels-show',
       `${where}: Q3137.5 A: opened, the eight names show, none overflowing, and focus stays on the disclosure (${JSON.stringify(open8)})`);
     const mu = await measure(page, `${where} / Usage panels`, 'figma', w);
-    check(mu, `${where} / Usage panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-remove-item"]'] });
+    check(mu, `${where} / Usage panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-row-panels"] [role="checkbox"]'] });
     await page.keyboard.press('Escape');
     step = 'a working file';
     await hooks.click(page.locator('[data-p3="update-file"]'));
@@ -22515,7 +22503,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       subgroups: [...document.querySelectorAll('[data-p3="update-body"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
-    ok(JSON.stringify(wk.subgroups) === '["update-group-due","update-group-docs","update-group-left"]' && wk.tick === '2 sets'
+    ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 sets'
       && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.'
       && wk.also === 0,
       `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
@@ -23048,8 +23036,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // The update alone: Style guides off too, so the run is one step.
     await leaveOut('guides');
     // #4992 S1: the Queue holds the two due sets alone; Theme and Style guides are left out.
-    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-qrow')].map((n) => `${n.dataset.id}=${n.getAttribute('data-p3') === 'update-left-row' ? 'false' : 'true'}`));
-    ok(JSON.stringify(ticks) === '["button=true","tag=true","theme=false","guides=false"]', `${where}: premise: only the two due sets are in the Queue (${JSON.stringify(ticks)})`);
+    // #5198 slice 1: held rows stay in their groups, in the Queue's order (Theme, Components, Docs); the closed Unchanged
+    // disclosure's rows are not shown.
+    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-qrow')].filter((n) => n.checkVisibility()).map((n) => `${n.dataset.id}=${n.getAttribute('data-p3') === 'update-left-row' ? 'false' : 'true'}`));
+    ok(JSON.stringify(ticks) === '["theme=false","button=true","tag=true","guides=false"]', `${where}: premise: only the two due sets are in the Queue (${JSON.stringify(ticks)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await settle(page);
@@ -26308,6 +26298,8 @@ if (runs('focus-audit')) {
       step = 'open Update file';
       await updatesOpen(page);
       await postMsg(page, sets({ button: { state: 'due', reason: 'definition' }, badge: { state: 'off', by: 'auto' } }));
+      // #5198 slice 1: Updates off is a closed disclosure at the Queue's end; opened, its rows hold Turn updates back on.
+      await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
       await hooks.need(page, '[data-key="turn-on=badge"]', WAIT);
       step = 'refused turn on';
       // Every error line inserted from here on, with its role: a live region speaks as an alert is inserted.
@@ -26335,6 +26327,8 @@ if (runs('focus-audit')) {
       ok(texts.includes('Turn updates back on: the set is locked.') && refused.inserted.length > texts.length && once && refused.describes && refused.focus,
         `#4218 ${where}: a refused turn back on is announced once (the first line drawn is an alert, a repaint's is not), describes its button, and focus stays on the button (${JSON.stringify(refused)})`);
       step = 'turn off';
+      // #5198 slice 1: Turn off updates is in the row's ⋯ menu.
+      await hooks.click(page.locator('[data-key="more=button"]'), WAIT);
       await page.locator('[data-key="turn-off=button"]').focus();
       await page.keyboard.press('Enter');
       await postMsg(page, { type: 'updates-off', def: 'button', off: true, ok: true });
@@ -27684,8 +27678,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, S2_FILE);
     await postMsg(page, S2_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
-    const q = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
-    ok(q === 'Update file · 3 items', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
+    // #5198 slice 1: Update file carries no count; the Queue tab counts what it checks out.
+    const q = await page.evaluate(() => document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null);
+    ok(q === 'Queue · 3', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
     // The recount now finds the file's variables differ from the brand. The Queue was read before it, so Theme stays left
     // out and this run skips a due Theme: its end reads the Queue again with the panel's brand.
     await postMsg(page, { type: 'file-due', seq: 1e6, present: S2_FILE.present, theme: true, due: {}, queued: ['badge'] });
@@ -27825,8 +27820,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => window.__s2.length > 0 || !!document.querySelector('[data-p3="update-go"]'), null, WAIT).catch(() => {});
     await postMsg(page, S2_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
-    const q2 = await page.evaluate(() => [document.querySelector('[data-p3="update-go"]')?.textContent ?? null, !!document.querySelector('[data-p3="update-left-row"][data-id="theme"]')]);
-    ok(JSON.stringify(q2) === '["Update file · 3 items",true]', `${where}: premise: the second run checks out the same 3 items, Theme left out (${JSON.stringify(q2)})`);
+    const q2 = await page.evaluate(() => [document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null, !!document.querySelector('[data-p3="update-left-row"][data-id="theme"]')]);
+    ok(JSON.stringify(q2) === '["Queue · 3",true]', `${where}: premise: the second run checks out the same 3 items, Theme left out (${JSON.stringify(q2)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
@@ -27919,8 +27914,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => window.__s2.length >= 0 && !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
     await postMsg(page, S2_MANY_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
-    const q4 = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
-    ok(q4 === 'Update file · 13 items', `${where}: premise: the fourth run checks out Theme and 12 out-of-date sets (${JSON.stringify(q4)})`);
+    const q4 = await page.evaluate(() => document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null);
+    ok(q4 === 'Queue · 13', `${where}: premise: the fourth run checks out Theme and 12 out-of-date sets (${JSON.stringify(q4)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await page.waitForFunction(() => window.__s2.includes('apply-theme'), null, WAIT).catch(() => {});
@@ -28637,7 +28632,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     await settle(page);
     const q = await page.evaluate(() => ({
-      go: document.querySelector('[data-p3="update-go"]')?.textContent ?? null,
+      go: document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null,
       tagPanel: [...document.querySelectorAll('[data-p3="update-due-row"][data-id="tag"] [data-p3="update-due-panel"]')].map((n) => n.textContent),
       buttonPanel: document.querySelectorAll('[data-p3="update-due-row"][data-id="button"] [data-p3="update-due-panel"]').length,
       blocked: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null, r.querySelector('[data-p3="update-blocked-why"]')?.textContent ?? null]),
@@ -28647,8 +28642,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(q.tagPanel) === '["+ usage panel"]' && q.buttonPanel === 0,
       `${where}: #5016: Tag is due and has no usage panel while Docs has them on, so its row says "+ usage panel"; Button, which has its panel, does not (${JSON.stringify([q.tagPanel, q.buttonPanel])})`);
     // MUTATION: the check's `refused` not read (`refusedBy` empty) → this arm, by name.
-    ok(JSON.stringify(q.blocked) === JSON.stringify([['popover', 'Popover', '2 sets in this file are named Popover. Rename or remove the extra one in Figma.']]) && !q.panelsRow && q.go === 'Update file · 3 items',
-      `${where}: #5011: Popover, which the check refuses (two sets of its name), is under Can't update yet with its reason, the Usage panels row is not listed, and Update file counts 3 items (${JSON.stringify([q.blocked, q.panelsRow, q.go])})`);
+    ok(JSON.stringify(q.blocked) === JSON.stringify([['popover', 'Popover', '2 sets in this file are named Popover. Rename or remove the extra one in Figma.']]) && !q.panelsRow && q.go === 'Queue · 3',
+      `${where}: #5011: Popover, which the check refuses (two sets of its name), is under Can't update with its reason, the Usage panels row is not listed, and the Queue counts 3 items (${JSON.stringify([q.blocked, q.panelsRow, q.go])})`);
     step = 'History, empty';
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
@@ -28901,8 +28896,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const e2 = await s5Read(page);
     // MUTATION: the line drawn over a Queue with items too (the `update-empty` test dropped from `updateBody`) → this arm, by name.
-    ok(e2.link === null && JSON.stringify(e2.go) === '["Update file · 1 item",false]',
-      `${where}: #4932 B7: once something is queued the drawer is not empty, so the link's line stays in History; Update file reads "Update file · 1 item" (${JSON.stringify([e2.link, e2.go])})`);
+    ok(e2.link === null && JSON.stringify(e2.go) === '["Update file",false]',
+      `${where}: #4932 B7: once something is queued the drawer is not empty, so the link's line stays in History; Update file reads "Update file" (#5198 slice 1: no count on it) (${JSON.stringify([e2.link, e2.go])})`);
     // ── B8: an agent's run never opens the drawer; the button carries its status ──
     step = 'an agent run, drawer closed';
     await page.locator('[data-p3="update-tab-queue"]').focus();
@@ -28929,7 +28924,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #4932 B8, B9: opened, the Queue is headed by "Running now": the agent's Update file, tagged Agent, Running, with Stop named "Stop the agent’s Update file" (${JSON.stringify([r0.group, r0.row, r0.stop, r0.line, r0.head])})`);
     // ── B10: the person's queue waits behind it ──
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
-    ok(JSON.stringify(r0.go) === '["Update file · 1 item",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
+    ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
       `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
     // Measured in light only: in dark the Agent switch's busy mark, drawn while any agent write runs, reads 4.16:1 (#5145).
     if (theme === 'light') {
@@ -28959,7 +28954,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const f0 = await s5Read(page);
     const after = await sent();
     // MUTATION: the queue left waiting after the agent's run ends (`agentWas` never cleared, the re-read never asked) → this arm, by name.
-    ok(f0.row === null && JSON.stringify(f0.go) === '["Update file · 1 item",false]' && f0.why === null && f0.busy !== 'true' && f0.focus === 'tab=queue' && asked.includes('file-sets-request'),
+    ok(f0.row === null && JSON.stringify(f0.go) === '["Update file",false]' && f0.why === null && f0.busy !== 'true' && f0.focus === 'tab=queue' && asked.includes('file-sets-request'),
       `${where}: #4932 B10: when the agent's run ends the row goes, focus moves to the Queue tab, the file is read again, and Update file is available for the queue that waited (${JSON.stringify([f0.row, f0.go, f0.why, f0.busy, f0.focus, asked])})`);
     ok(!after.some((x) => x === 'update-sets' || x === 'build-components'), `${where}: #4932 B10 (owner decision A): nothing runs by itself when the agent's run ends: no build and no update is sent (${JSON.stringify(after)})`);
     // ── B9: a style guide stops after its table; a run with no safe place to stop offers no Stop ──
@@ -29046,7 +29041,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       continue;
     }
     const tabGap = Math.max(Math.abs(g.tabs.top - g.modes.top), Math.abs(g.tabs.bottom - g.modes.bottom));
-    ok(g.modes && g.modes.right <= g.drawer.left && tabGap <= ALIGN_5134, `${where}: #5134 the drawer's tab row meets the modes bar beside it, top and bottom (tabs ${fmt(g.tabs)}, modes ${fmt(g.modes)}; ${tabGap}px apart, tolerance ${ALIGN_5134})`);
+    // #5198 slice 1: the drawer lies over the page now, so the modes bar runs on under it; the two rows still share one line.
+    ok(g.modes && tabGap <= ALIGN_5134, `${where}: #5134 the drawer's tab row meets the modes bar's line, top and bottom (tabs ${fmt(g.tabs)}, modes ${fmt(g.modes)}; ${tabGap}px apart, tolerance ${ALIGN_5134})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);

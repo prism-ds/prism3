@@ -738,6 +738,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  · out of date and one turned back on that is due joins it. */
     const setOff = (id: string, off: boolean): void => {
       announcedOff = null;
+      // #5198 slice 1: a set turned off lands in Updates off, so the disclosure opens for focus to follow it there (#4217).
+      if (off) offOpen = true;
       rechecking = true;
       asked = f;
       checkedFor = null;
@@ -913,7 +915,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const { grp, list } = group('update-item-setup', UPDATE_COPY.groupFile);
       const on = t.setup;
       counted.push(on);
-      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: 'layers', name: UPDATE_COPY.setup, line: sub, word: null, held: !on,
+      // Unchecked, it keeps its own line, which names what setup would build (#3467 Q3 A), rather than the held line.
+      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: 'layers', name: UPDATE_COPY.setup, line: sub, word: null,
         box: pick('update-pick', on ? 'remove-item=setup' : 'add-item=setup', UPDATE_COPY.setup, on, () => { ticks = { ...t, setup: !on }; }, on ? 'add-item=setup' : 'remove-item=setup') }));
       body.push(grp);
     }
@@ -942,7 +945,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (queue.length) {
       // Q3129.8 A: Remove all, a ghost button in the group's head, from two rows up.
       if (queue.length >= 2) comps.head.append(btn('p3-btn p3-btn-ghost p3-upd-removeall', 'update-remove-all', 'remove-all', UPDATE_COPY.removeAll, () => {
-        refocus = 'go';
+        refocus = afterRemove(`pick-add=${queue[queue.length - 1]}`);
         for (const id of queue) held0.delete(id);
         lend.queueSets(queue, false);
       }));
@@ -986,9 +989,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       counted.push(on);
       const name = nameOf(id);
       // The second line: the check's ("4 of 30 members change") once it has read the set; while it reads, "Checking…";
-      // before it, what an engine update moved, where the ledger printed it. Why it is due is the word on the right.
-      const text = shown ? UPDATE_COPY.checked(shown, t.theme, nameOf) : prog?.next === id ? UPDATE_COPY.checkingSet
-        : d?.state === 'due' && d.reason === 'engine' ? UPDATE_COPY.dueWhy(d) : '';
+      // before it, nothing (#3302 Q3302.2 A). Why it is due is the word on the right.
+      const text = shown ? UPDATE_COPY.checked(shown, t.theme, nameOf) : prog?.next === id ? UPDATE_COPY.checkingSet : '';
       const check = hook(h('p', 'p3-sub p3-upd-setline', text), 'update-set-check');
       check.dataset.state = shown ? 'checked' : prog?.next === id ? 'checking' : chk === 'pending' ? 'waiting' : 'none';
       if (shown && pendingLines.has(id)) armEnter(`update-line=${id}`);
