@@ -1,8 +1,9 @@
 # 49 — Studio as the hub: brand startup, Figma, the repo, and ejected code
 
-> **Status: vision draft for the owner, 2026-12-09. Nothing decided, nothing built.** Every product and
-> design call in this doc is the owner's: what Studio becomes, which surface ships first, how a brand
-> starts, what a pull request carries, and what ejection means. The doc sets out the idea while it is fresh, grounds it in
+> **Status: vision draft for the owner, 2026-12-09. The owner approved the direction on 2026-12-09;
+> Q-SA1 to Q-SA13 stay open, and nothing is built.** Every product and design call in this doc is the
+> owner's: what Studio becomes, which surface ships first, how a brand starts, what a pull request
+> carries, and what ejection means. The doc sets out the idea while it is fresh, grounds it in
 > what the repo already holds, and ends with questions, each with options.
 >
 > Facts about Prism3 come from `origin/main` at `63b7af2`, this PR's base. Facts about Figma and GitHub
@@ -95,10 +96,33 @@ The plugin stays the only writer to a Figma file. Two facts make this the only p
   the run guard, the as-built record and the hand-edit model behind it (`docs/18` §3, `docs/22` §4).
 
 So the Figma pillar is mostly what exists: the plugin's Update file and the agent link. What changes is
-who starts it. A Mac app could host the desktop bridge and drive the plugin through the agent link,
-which already exists (`docs/public/guides/agent-link.md`): `apply-theme` writes the theme, and
-`update-file` updates the out-of-date sets as a check followed by a confirm. The link is off until the
-designer turns it on, and a designer can stop an agent's run from the Updates drawer.
+who starts it.
+
+**The main path is the desktop bridge (owner, 2026-12-09).** An outside Mac app reads and writes the
+file through the Prism3 plugin over the local bridge (`tools/figma-bridge`), which exists today: the app
+talks to the bridge, and the bridge drives the plugin running in the open file through the agent link
+(`docs/public/guides/agent-link.md`). Every read and write runs inside the plugin, with the full plugin
+API, so the app needs no Enterprise-only REST. The app reaches that API through the plugin's named
+commands: a release build runs no free-form code (`run-code` stays in the dev build, Q3147.4 A), so
+anything new the app needs is a command the plugin adds. The link's commands already cover the theme:
+`apply-theme` writes it, and `update-file` updates the out-of-date sets as a check followed by a
+confirm. The link is off until the designer turns it on, and a designer can stop an agent's run from
+the Updates drawer.
+
+The path has three limits, and the app has to work within them:
+
+- **Figma must be open, with the plugin running in that file** and its Agent link on. With Figma or the
+  plugin closed, the app reaches nothing in Figma; the repo side still works. Only the network build,
+  "Prism3 Studio", has the bridge's socket; "Prism3 Studio Offline" offers the mailbox only.
+- **One file at a time, today.** One plugin holds the bridge (#3297): with the link on in two files, the
+  one that connected last holds it, and the other waits. Routing commands by file is a proposal (#3299,
+  in batch #5036).
+- **Pairing stays local-only, and the plugin approves the app.** Today the bridge listens on loopback
+  only, and a connection is not the plugin until it proves a pairing token: the first time, the
+  designer enters the server's one-time code in the plugin, which keeps the token in
+  `figma.clientStorage` (#3204). An app that hosts the bridge keeps both rules: no port that leaves the
+  machine, and nothing sent to a file until the plugin in it has paired.
+
 **Assumption:** a person would want to review the theme write before it lands; today `apply-theme` has
 no preview step, so a Studio-started theme write may need one.
 
@@ -240,8 +264,12 @@ side by side. How they interleave is the owner's call (Q-SA9).
    shows as a proposed `design.md` change in Studio.
 4. **Ejection tracking**, tokens first, components once the POC's packages exist.
 5. **The Mac app**: local files and a real git working copy, background drift checks with a nudge,
-   tokens in the Keychain, and the desktop bridge hosted in the app instead of a separate
-   `npx tsx tools/figma-bridge/server.ts`.
+   tokens in the Keychain, and the desktop bridge, the main path to Figma (§4.1), started by the app
+   instead of by hand with `npx tsx tools/figma-bridge/server.ts`.
+
+The Figma leg needs no new mechanism: the bridge and the agent link in §4.1 exist today, driven by an
+agent with the bridge started by hand. Phase 5 changes who starts the bridge, not how the file is
+reached.
 
 Phases 1–4 deliver the sync without an app. The app is what makes it ambient: it runs when Studio is
 closed, and it works on the repo the developer already has checked out.
@@ -269,7 +297,7 @@ bridge carries the MCP SDK.
 | | **Tauri** | **Electron** | **Native wrapper** (Swift, `WKWebView`) |
 |---|---|---|---|
 | Runs web Studio's UI | yes, in the system WebView | yes, in bundled Chromium | yes, in the system WebView |
-| Runs the bridge (Node today) | needs a Node sidecar, or a rewrite in Rust | in process, as is | needs a Node sidecar, or a rewrite in Swift |
+| Runs the bridge, the path to Figma (§4.1; Node today) | needs a Node sidecar, or a rewrite in Rust | in process, as is | needs a Node sidecar, or a rewrite in Swift |
 | Git and files | through Rust, or shelling out to `git` | Node, or shelling out to `git` | Swift, or shelling out to `git` |
 | Keychain | through a plugin | through Electron's `safeStorage` | direct, Keychain Services |
 | Bundle size | small | large | smallest |
@@ -279,8 +307,8 @@ bridge carries the MCP SDK.
 **Assumption:** the bundle size and Keychain rows are from general knowledge of each framework, not
 measured on this repo. A spike would measure an empty shell plus Studio for each.
 
-Brand startup adds one weight to the scale: the facts capture already runs through the bridge, which
-is Node today, so whichever option hosts the bridge hosts the capture.
+The bridge row weighs most. The bridge is the main path to Figma (§4.1), and the facts capture already
+runs through it, so whichever option hosts the bridge hosts both. It is Node today.
 
 **Leaning, for the owner to confirm or reject:** Electron is the shortest path, because the bridge and
 the Studio build are already TypeScript on Node and run unchanged; its cost is bundle size. Tauri is
@@ -296,10 +324,12 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
     GitHub Apps are preferred over OAuth apps." A *personal access token* is pasted by hand and lives
     as long as the user sets it. Recommendation: a GitHub App, so Studio can only touch the repos a team
     installs it on.
-  - **The token exchange needs a secret and a server.** GitHub's web flow requires the client secret
-    when the code is exchanged for a token, and its docs say "CORS pre-flight requests (OPTIONS) are not
-    supported at this time". So neither web Studio, a static site, nor the plugin iframe can finish
-    sign-in alone; each needs a small server that holds the secret. That is new infrastructure for a
+  - **The token exchange needs a secret and a server.** GitHub's web flow lists `client_secret` as
+    Required when the code is exchanged for a token (`POST https://github.com/login/oauth/access_token`).
+    A secret can't be kept in a static site or a plugin iframe, so neither web Studio nor the plugin can
+    finish sign-in alone; each needs a small server that holds the secret. (The same page also says
+    "CORS pre-flight requests (OPTIONS) are not supported at this time", under its first step, the
+    authorize request. The secret, not CORS, is the reason.) That is new infrastructure for a
     product that has no backend today.
   - **The Mac app can use the device flow**, which GitHub offers for apps without a browser. It must be
     turned on in the app's settings, and it needs no server.
