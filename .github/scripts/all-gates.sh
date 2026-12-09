@@ -21,7 +21,7 @@
 set -u
 
 EXEMPTION='DOCS-ONLY EXEMPTION (#3698 R4)'
-EXEMPT_JOBS="studio plugin chrome chrome-shards surfaces"
+EXEMPT_JOBS="studio plugin plugin-test chrome chrome-shards surfaces"
 
 if ! count=$(printf '%s' "${NEEDS:-}" | jq -e 'if type == "object" then length else error("not an object") end' 2>/dev/null); then
   echo "::error::NEEDS is not a JSON object of job results, so no gate job can be read: ${NEEDS:-<unset>}"

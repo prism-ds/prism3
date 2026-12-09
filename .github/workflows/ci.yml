@@ -70,17 +70,20 @@ jobs:
   # that also runs what it is after. The rest is wall time: `chrome` is alone because it is the long
   # pole, and every other job is sized to finish well inside it. Since #2898 `chrome` is a matrix of shards, and
   # the one gate after it that reads its output, `chrome-shards`, is its own job: it needs every shard's record,
-  # and an artifact is the only way one job reads another's (it reads a record, never a bundle).
+  # and an artifact is the only way one job reads another's (it reads a record, never a bundle). Since #3039 the plugin
+  # shim tests are a matrix too, `plugin-test`, beside `plugin`; the one `after:` they break, `plugin-roundtrip`'s, orders
+  # a diagnosis, not data (the comment on `plugin-test` says why).
   #   engine    the engine and doc gates, no build and no browser.
   #   studio    the web workspace: typecheck, unit tests, build, then the smoke suite.
-  #   plugin    the plugin workspace: shim tests, both builds, the bundle lints and its three browser suites.
+  #   plugin    the plugin workspace: both builds, the bundle lints and its three browser suites.
+  #   plugin-test  the plugin shim tests, in shards (#3039).
   #   chrome    the chrome suite, which drives both bundles, in shards (#2898).
   #   chrome-shards  every chrome section ran in exactly one shard, then the suite's end-of-run checks over them all.
   #   surfaces  what reads both bundles or TokenPress: export parity, the two exporters, and the two
   #             prose gates that scan both built bundles, so they run after both builds (CLAUDE.md, principle 4).
 
   # #3698 R4 (owner decision 2026-11-12) — THE DOCS-ONLY EXEMPTION, decided once. A pull request whose every changed
-  # file is docs skips the browser jobs (`studio`, `plugin`, `chrome`, `chrome-shards`, `surfaces`): each carries
+  # file is docs skips the browser jobs (`studio`, `plugin`, `plugin-test`, `chrome`, `chrome-shards`, `surfaces`): each carries
   # `if: needs.changes.outputs.docs_only != 'true'`. It is a NAMED exemption, never a bare skip: `gates` passes a
   # skipped browser job only when this job succeeded and said `true`, and records the exemption by name in its log
   # and the run summary (`all-gates.sh`). The engine job always runs. Which files count as docs, and why every doubt
@@ -132,8 +135,40 @@ jobs:
       # workspaces need esbuild + typescript. `tsx` is an EXACT root devDependency (#3698 R4), so `npm ci`
       # installs the one version the lockfile names and every `npx tsx` below runs it, and Node is the exact
       # version in `.node-version`. Before, steps named `tsx@4` and Node `22`, both floating.
+      # #4115: THE INSTALLED TREE, CACHED. `setup-node`'s `cache: npm` restores npm's download cache only, so `npm ci`
+      # still unpacked and linked every package in every job: 26-46 s, eight times a run. So `node_modules` itself (the
+      # root's, with the workspace links, and any workspace's own) is cached, keyed on everything `npm ci` reads to
+      # decide that tree: the Node version, the lockfile and every manifest. A manifest in the key is what keeps `npm ci`'s
+      # own check that each manifest agrees with the lockfile: a changed manifest misses, and `npm ci` runs and checks
+      # it. On an exact hit the tree is the one `npm ci` wrote for those inputs, so `npm ci` is skipped; on a miss it
+      # runs exactly as before, then the tree is saved AT ONCE, before any step can write into it (a save at the job's
+      # end would keep whatever a build or test left in `node_modules`). The install scripts in the lockfile (esbuild,
+      # @parcel/watcher, fsevents) write only inside `node_modules`, so nothing outside it is lost on a hit. The skip is
+      # in the step's shell, not a step `if:` (`lint-doc-gates.ts` arm 10 allows none on a `run:` step). Every job
+      # below installs through the same three steps.
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # ---- the gates, cheapest-first so a fast failure reports fast -------------------------
 
@@ -1093,8 +1128,8 @@ jobs:
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
+      # Full history, as in the `engine` job (#1039), and load-bearing here: `lint-shadcn-contrast.ts` compares each floor
+      # with the base's copy, read from git history, and CANNOT RUN without a merge base.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -1104,8 +1139,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # esbuild (and therefore the Vercel build) does not typecheck. These do.
       - name: Typecheck web
@@ -1254,8 +1310,8 @@ jobs:
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
+      # Full history, as in the `engine` job (#1039): the release build (`build:release`) counts the commits HEAD is behind
+      # `origin/main` (`git-stamp.mjs`, `behindStamp`), which a depth-1 clone cannot count.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -1265,8 +1321,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Two contexts, checked separately: the main thread (figma.*, no DOM) and the UI iframe (DOM,
       # no figma.*). CONTRIBUTING §3 documents both as a plugin gate; missing from this workflow's
@@ -1343,10 +1420,7 @@ jobs:
         timeout-minutes: 15
         run: bash .github/scripts/install-chromium.sh
 
-      # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
-      # since #3204: `test-agent-bridge.ts` opens a web page whose sandboxed iframe tries to pose as the plugin.
-      - name: Plugin shim tests
-        run: npm run -w @prism3/plugin test
+      # The plugin shim tests (`npm run -w @prism3/plugin test`) run beside this job, in `plugin-test`'s shards (#3039).
 
       # The panel's own browser suite (#870) — the SECOND step in this workflow that runs a browser,
       # and it has to be separate from the studio one below. A component build's verdict line is the
@@ -1460,6 +1534,91 @@ jobs:
       - name: Each plugin build reaches only what its manifest allows (#3138)
         run: npx tsx apps/plugin/lint-network-reach.ts
 
+  # #3039: THE PLUGIN SHIM TESTS IN SHARDS. Once chrome was sharded they were the critical path: on three main runs
+  # (2026-12-09) the `plugin` job took 1656-2391 s, and its `Plugin shim tests` step 1205-1782 s of that, behind which
+  # the verdict, round-trip and start suites waited. So the shim tests are their own job, one per shard, beside `plugin`:
+  # shard n runs the suites `apps/plugin/suite-shards.mjs` gives it (`run-suites.ts` under `SUITE_SHARD`), in
+  # `suites.json`'s order. A suite in no shard or in two fails every shard by name (`run-suites.ts`, `shardDefects`,
+  # whose expected list is `suites.json`, never the map); this matrix is held to the map's keys by `shardMapProblems`
+  # (`lint-doc-gates.ts`). `test-write-components.ts` alone is nearly all of the time, so the split is that file, then
+  # the rest; the file itself is not split here. `plugin-roundtrip` stays in `plugin`: `verify.ts` orders it after this
+  # gate for its diagnosis only ("a failure there explains a failure here"), with no data between them, so in CI the two
+  # run side by side and each reports. `fail-fast: false`, as for `chrome`.
+  plugin-test:
+    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
+    needs: [changes]
+    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      # Full history, as in the `engine` job (#1039), and here the depth is load-bearing: `test-loose-host.ts` reads the
+      # register at the merge base from git history, and CANNOT RUN without it.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+      - name: Install workspace deps
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
+
+      # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
+      - name: Resolve the Playwright version (#2323)
+        id: playwright
+        run: |
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser (#2323)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Cache Chromium's system packages (#2951)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/prism3-apt/*.deb
+          key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
+      - name: "Install Chromium for the browser gates (#2323)"
+        timeout-minutes: 15
+        run: bash .github/scripts/install-chromium.sh
+
+      # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
+      # since #3204: `test-agent-bridge.ts` opens a web page whose sandboxed iframe tries to pose as the plugin.
+      # #3039: in shard `SUITE_SHARD` (an `env:` value, not an argument, so the command is the one `verify.ts` runs).
+      - name: Plugin shim tests
+        env:
+          SUITE_SHARD: ${{ matrix.shard }}
+        run: npm run -w @prism3/plugin test
+
   # #2898: THE CHROME SUITE IN SHARDS. It was the whole critical path after Q503 A (about 24 minutes, against 12 or
   # less for every other job), so it runs as one job per shard, side by side: shard n runs the sections
   # `apps/studio/chrome-shards.mjs` gives it, balanced by measured time. Each shard sets up and builds for itself, as
@@ -1476,8 +1635,10 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
+      # Full history, as in the `engine` job (#1039). No gate here reads history, but the plugin build does: it runs
+      # `git fetch origin main` and counts the commits HEAD is behind (`git-stamp.mjs`, `behindCheck`, a warning that never
+      # fails the build). From a depth-1 clone that fetch brings main's history down anyway, so a shallow checkout would
+      # move the cost, not save it (#4115, measured by logging every git call this job's steps make).
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -1487,8 +1648,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # The two bundles this suite drives, built here: a build takes seconds (see the comment on `jobs:`).
       - name: Build web
@@ -1553,19 +1735,41 @@ jobs:
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
+      # #4115: a depth-1 checkout, the default, because nothing this job runs reads git history. Measured, not assumed:
+      # with a `git` first on PATH that logged every call, `test:chrome-shards` and the `test-chrome.mjs --list` it runs
+      # made none. Full history is load-bearing in `engine` (#1039), `studio`, `plugin` and `plugin-test`, whose comments
+      # name the reader, and kept in `chrome` and `surfaces` for the plugin build's fetch. A gate added here that reads
+      # history fails loudly at depth 1 (`docs/34` shape 9: each says CANNOT RUN), and the depth is raised then.
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       - name: Collect every shard's record (#2898)
         uses: actions/download-artifact@v8
@@ -1583,8 +1787,10 @@ jobs:
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
+      # Full history, as in the `engine` job (#1039). No gate here reads history, but the plugin build does: it runs
+      # `git fetch origin main` and counts the commits HEAD is behind (`git-stamp.mjs`, `behindCheck`, a warning that never
+      # fails the build). From a depth-1 clone that fetch brings main's history down anyway, so a shallow checkout would
+      # move the cost, not save it (#4115, measured by logging every git call this job's steps make).
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -1594,8 +1800,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Both bundles, built here: the gates below read both (see the comment on `jobs:`).
       - name: Build web
@@ -1721,14 +1948,15 @@ jobs:
   # THE ONE CHECK THE MERGE RULE READS, under the name it has always had. Before Q503 A the whole run was
   # one job with the id `gates`, so its check run was named `gates`; this job keeps that id, so branch
   # protection and anything reading the check run named `gates` read this one, and the five jobs above
-  # report beside it as `engine`, `studio`, `plugin`, `chrome` (one per shard since #2898), `chrome-shards` and `surfaces`.
+  # report beside it as `engine`, `studio`, `plugin`, `plugin-test` (one per shard since #3039), `chrome` (one per shard
+  # since #2898), `chrome-shards` and `surfaces`.
   #
   # `if: always()`, because a job whose `needs` failed is SKIPPED, and a required check reading `skipped`
   # lets the PR merge. The step decides instead: anything but `success` from any job fails it, by name
   # (`.github/scripts/all-gates.sh`, tested by `test-all-gates.sh` beside it). `needs` must list every
   # other job in this file; `lint-doc-gates.ts` fails when one is missing.
   gates:
-    needs: [changes, engine, studio, plugin, chrome, chrome-shards, surfaces]
+    needs: [changes, engine, studio, plugin, plugin-test, chrome, chrome-shards, surfaces]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

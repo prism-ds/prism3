@@ -180,7 +180,7 @@ prose tells you **why**, and a red gate is unfixable without the second.
 npm run verify              # every gate, in a declared and checked order, with a table
 npx tsx verify.ts --list    # the list and the exact commands, running nothing
 npx tsx verify.ts lint-paint lint-voice   # a named subset, labelled as a subset in the summary
-npx tsx verify.ts --unsharded             # the chrome suite as one run, not in shards
+npx tsx verify.ts --unsharded             # the chrome suite and the plugin shim tests each as one run, not in shards
 ```
 
 **The chrome suite runs in CI's shards, side by side (#3216).** It is the longest gate by far, and CI has
@@ -193,6 +193,14 @@ fails by name if the shards `verify.ts` runs and the `shard: [...]` matrix in `c
 dropped, doubled, or missing from the map. Parallel is the default because it measured faster in a
 cloud container with no change in the result (the numbers are in `verify.ts`); `--unsharded` runs the
 suite whole, the way it ran before, for a machine where three browsers at once contend.
+
+**The plugin shim tests run in shards the same way (#3039).** CI's `plugin-test` job is a matrix, one
+job per shard, each running `npm run -w @prism3/plugin test` with `SUITE_SHARD=<n>`; the shards are
+`apps/plugin/suite-shards.mjs` (`test-write-components.ts`, which is nearly all of the time, then every
+other suite). `verify.ts`'s `plugin-test` row runs them side by side, held to CI's matrix by the same
+check. Whole or sharded, `run-suites.ts` fails by name when a suite in `apps/plugin/suites.json` is in no
+shard or in two, so a new suite is placed in a shard in the same PR. A bare
+`npm run -w @prism3/plugin test` still runs every suite once.
 
 Five properties, each of them a defect that has actually shipped in this repo, and all five are
 stated in `verify.ts`'s header:
@@ -1460,8 +1468,8 @@ your diff looks engine-only. (Two PRs shipped with a gate silently broken becaus
 stopped before reaching it — see `00-progress.md`.)
 
 **The one exemption: a docs-only pull request skips the browser jobs (#3698 R4, owner decision
-2026-11-12).** When every file a PR changes is docs, CI skips `studio`, `plugin`, `chrome`,
-`chrome-shards` and `surfaces`. The `engine` job, with every engine and doc gate, still runs. It is a
+2026-11-12).** When every file a PR changes is docs, CI skips `studio`, `plugin`, `plugin-test`,
+`chrome`, `chrome-shards` and `surfaces`. The `engine` job, with every engine and doc gate, still runs. It is a
 **named** exemption, never a bare skip: the `changes` job decides it (`.github/scripts/docs-only.sh`),
 and `gates` passes a skipped browser job only when `changes` succeeded and said so. It then prints the
 job as `EXEMPT` and records `DOCS-ONLY EXEMPTION (#3698 R4)` in the run summary (`all-gates.sh`).
