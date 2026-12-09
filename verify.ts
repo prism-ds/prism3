@@ -133,7 +133,10 @@ const TSX = ['npx', 'tsx'];
 const engine = (file: string, ...args: string[]) => [...TSX, `packages/engine/${file}`, ...args];
 const ws = (workspace: string, script: string) => ['npm', 'run', '-w', workspace, script];
 
-export type GateOutcome = 'PASS' | 'FAIL' | 'SKIP' | 'ADVISORY';
+/** KILLED (#5151): the gate started and a signal ended it before it finished, by something other than this runner's own
+ *  time limit (an OOM kill, a container restart, a stray SIGTERM). Not a FAIL of the gate's check, not an unrun gate, and
+ *  never a pass. */
+export type GateOutcome = 'PASS' | 'FAIL' | 'SKIP' | 'ADVISORY' | 'KILLED';
 
 export type Gate = {
   /** Stable short key, used in the table and in `after` references. */
@@ -230,6 +233,9 @@ export type RunOutcome = {
   ms: number;
   timedOut: boolean;
   limitMs: number;
+  /** The signal that ended the process, when one did (#5151). `exit` reports it as its second argument, and `status`
+   *  is then `null`, the same as a gate that never launched. */
+  killedBy?: NodeJS.Signals | null;
 };
 
 /** Every pid below `root`, read from one snapshot of the process table. Linux reads `/proc`; elsewhere
@@ -301,6 +307,7 @@ export const runGateCommand = (
   let stdout = '';
   let stderr = '';
   let status: number | null = null;
+  let killedBy: NodeJS.Signals | null = null;
   let timedOut = false;
   let settled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -308,7 +315,7 @@ export const runGateCommand = (
     if (settled) return;
     settled = true;
     clearTimeout(timer);
-    resolveRun({ status, error, output: `${stdout}${stderr}`.trimEnd(), ms: Date.now() - t0, timedOut, limitMs: opts.timeoutMs });
+    resolveRun({ status, error, output: `${stdout}${stderr}`.trimEnd(), ms: Date.now() - t0, timedOut, limitMs: opts.timeoutMs, killedBy });
   };
   const child = spawn(cmd[0], cmd.slice(1), {
     cwd: opts.cwd, env: opts.env, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
@@ -316,7 +323,9 @@ export const runGateCommand = (
   child.stdout!.setEncoding('utf8').on('data', (s: string) => { stdout += s; });
   child.stderr!.setEncoding('utf8').on('data', (s: string) => { stderr += s; });
   child.on('error', (e) => finish(e));
-  child.on('exit', (code) => { status = code; });
+  // #5151: the signal, too. A process a signal ends has `code === null`, and without its name that run read as a gate
+  // that never launched (SKIP, with whatever it had printed as the "reason").
+  child.on('exit', (code, sig) => { status = code; killedBy = sig; });
   // After a time-out, `close` only marks the pipes done: the run settles when the kill sequence has
   // finished, so the SIGKILL pass can never be left pending behind the next gate or the runner's exit.
   let closed = false;
@@ -347,6 +356,21 @@ export const classifyRun = (run: RunOutcome, gate: Gate): { outcome: GateOutcome
         `just slow, set VERIFY_TIMEOUT_SCALE (see point 5 in verify.ts).`,
     };
   }
+  // #5151: a gate a signal ended. It STARTED, so it is not an unrun gate (SKIP), and its check did not finish, so it
+  // is not its check's FAIL either. Checked before the launch branch below, which also sees `status === null`.
+  if (!run.error && run.status === null && run.killedBy) {
+    const s = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+    return {
+      outcome: 'KILLED',
+      output: `${run.output || '(no output before it was killed)'}
+
+` +
+        `✗ ${gate.id} was killed by ${run.killedBy} after ${s(run.ms)}, before it finished. This runner did not send it ` +
+        `(a gate past its time limit reads as timed out, not killed), so something outside the run did: the system ` +
+        `running out of memory (SIGKILL), a container stopping (SIGTERM) or a stray signal. The output above is ` +
+        `everything it printed before then. Rerun it to get its verdict.`,
+    };
+  }
   // A gate that could not be LAUNCHED (spawn error, absent binary) has `status === null`. That is
   // not a failure of the gate and must never read as one — it is an unrun gate, which is a SKIP.
   if (run.error || run.status === null) {
@@ -356,9 +380,9 @@ export const classifyRun = (run: RunOutcome, gate: Gate): { outcome: GateOutcome
 };
 
 /** One table row. A timed-out gate's row says so, so the reason is on the line that names it. */
-export const rowOf = (r: Result, timedOut = false): string => {
-  const mark = { PASS: '✓', FAIL: '✗', SKIP: '⊘', ADVISORY: '⚠' }[r.outcome];
-  return `  ${mark} ${r.outcome.padEnd(8)} ${r.gate.id.padEnd(26)} ${(r.ms / 1000).toFixed(1)}s${timedOut ? '  timed out' : ''}`;
+export const rowOf = (r: Result, timedOut = false, killedBy?: string | null): string => {
+  const mark = { PASS: '✓', FAIL: '✗', SKIP: '⊘', ADVISORY: '⚠', KILLED: '✗' }[r.outcome];
+  return `  ${mark} ${r.outcome.padEnd(8)} ${r.gate.id.padEnd(26)} ${(r.ms / 1000).toFixed(1)}s${timedOut ? '  timed out' : ''}${killedBy ? `  killed by ${killedBy}` : ''}`;
 };
 
 /** What a sharded gate's FAIL says after its shards' output (#3227, owner decision Q-CI2 A). Plain, per
@@ -369,7 +393,7 @@ export const UNSHARDED_HINT = (id: string, n: number): string =>
   `more time instead, set VERIFY_TIMEOUT_SCALE (see point 5 in verify.ts).`;
 
 /** One shard's run, classified (#3216). */
-export type ShardRun = { id: string; outcome: GateOutcome; output: string; ms: number; timedOut: boolean };
+export type ShardRun = { id: string; outcome: GateOutcome; output: string; ms: number; timedOut: boolean; killedBy?: NodeJS.Signals | null };
 
 /**
  * A sharded gate's one table row, from its shards' runs (#3216). Point 4 one level in: the row is a PASS only when
@@ -381,13 +405,14 @@ export const combineShards = (gate: Gate, runs: ShardRun[]): { outcome: GateOutc
   const env = gate.shards?.env ?? 'SHARD';
   if (!runs.length) return { outcome: 'FAIL', output: `${gate.id} has no shards to run — its shard map is empty, so nothing ran` };
   const has = (o: GateOutcome) => runs.some((r) => r.outcome === o);
-  const outcome: GateOutcome = has('FAIL') ? 'FAIL' : has('SKIP') ? 'SKIP' : has('ADVISORY') ? 'ADVISORY' : 'PASS';
+  // #5151: a killed shard outranks a skipped one (it started) and never softens a FAIL.
+  const outcome: GateOutcome = has('FAIL') ? 'FAIL' : has('KILLED') ? 'KILLED' : has('SKIP') ? 'SKIP' : has('ADVISORY') ? 'ADVISORY' : 'PASS';
   const output = runs.map((r) =>
-    `── shard ${r.id} (${env}=${r.id}): ${r.outcome}${r.timedOut ? ', timed out' : ''}, ${(r.ms / 1000).toFixed(1)}s ──\n${r.output || '(no output)'}`,
+    `── shard ${r.id} (${env}=${r.id}): ${r.outcome}${r.timedOut ? ', timed out' : ''}${r.killedBy ? `, killed by ${r.killedBy}` : ''}, ${(r.ms / 1000).toFixed(1)}s ──\n${r.output || '(no output)'}`,
   ).join('\n\n');
   // Q-CI2 A (#3227): a shard's FAIL or time-out names the one-run alternative beside the time scale, since a machine
   // with few CPUs (2, say) is better served by `--unsharded` than by longer limits on shards that compete for them.
-  if (outcome === 'FAIL') return { outcome, output: `${output}\n\n${UNSHARDED_HINT(gate.id, runs.length)}` };
+  if (outcome === 'FAIL' || outcome === 'KILLED') return { outcome, output: `${output}\n\n${UNSHARDED_HINT(gate.id, runs.length)}` };
   return { outcome, output };
 };
 
@@ -1756,6 +1781,21 @@ if (!verdictOf([{ gate: GATES[0], outcome: 'PASS', output: '', ms: 1 }]).ok) {
   selfFails.push('a run where every gate passed is not reported as OK (false failure)');
 }
 if (verdictOf([{ gate: GATES[0], outcome: 'FAIL', output: '', ms: 1 }]).ok) selfFails.push('a FAILED gate is reported as OK');
+// #5151: a gate a signal killed is never a pass, and its run is classified KILLED, naming the signal, never a SKIP.
+if (verdictOf([{ gate: GATES[0], outcome: 'KILLED', output: '', ms: 1 }]).ok) selfFails.push('a KILLED gate is reported as OK — a gate a signal stopped is being counted as a pass (#5151)');
+{
+  const g: Gate = { id: 'k-fixture', ciStep: 'none', cmd: ['node'] };
+  const killed = classifyRun({ status: null, output: 'started', ms: 412_000, timedOut: false, limitMs: 900_000, killedBy: 'SIGKILL' }, g);
+  if (killed.outcome !== 'KILLED') selfFails.push(`a run a signal ended is classified ${killed.outcome}, not KILLED (#5151)`);
+  if (!killed.output.includes('✗ k-fixture was killed by SIGKILL after 412.0s')) selfFails.push('a KILLED run does not name its signal and elapsed time (#5151)');
+  const launch = classifyRun({ status: null, error: new Error('ENOENT'), output: '', ms: 1, timedOut: false, limitMs: 1, killedBy: null }, g);
+  if (launch.outcome !== 'SKIP') selfFails.push(`a gate that never launched is classified ${launch.outcome}, not SKIP (#5151 must not move it)`);
+  const sr = (id: string, outcome: GateOutcome): ShardRun => ({ id, outcome, output: '', ms: 1, timedOut: false, killedBy: outcome === 'KILLED' ? 'SIGKILL' : null });
+  if (combineShards(g, [sr('1', 'PASS'), sr('2', 'KILLED')]).outcome !== 'KILLED') selfFails.push('combineShards reads a killed shard as something other than KILLED (#5151)');
+  if (combineShards(g, [sr('1', 'SKIP'), sr('2', 'KILLED')]).outcome !== 'KILLED') selfFails.push('combineShards reads a killed shard as a skip (#5151)');
+  if (combineShards(g, [sr('1', 'FAIL'), sr('2', 'KILLED')]).outcome !== 'FAIL') selfFails.push('combineShards softens a FAILED shard into KILLED (#5151)');
+  if (!combineShards(g, [sr('1', 'PASS'), sr('2', 'KILLED')]).output.includes('── shard 2 (SHARD=2): KILLED, killed by SIGKILL')) selfFails.push('combineShards loses which shard was killed, and by what (#5151)');
+}
 if (!verdictOf([{ gate: GATES[0], outcome: 'PASS', output: '', ms: 1 }, { gate: GATES[1], outcome: 'ADVISORY', output: '', ms: 1 }]).ok) {
   selfFails.push('an ADVISORY failure is fatal — it is reported, never fatal, per #775');
 }
@@ -1778,7 +1818,9 @@ export function verdictOf(results: Result[], expected?: number): { ok: boolean; 
   const reasons: string[] = [];
   const failed = results.filter((r) => r.outcome === 'FAIL');
   const skipped = results.filter((r) => r.outcome === 'SKIP');
+  const killed = results.filter((r) => r.outcome === 'KILLED');
   if (failed.length) reasons.push(`${failed.length} gate(s) FAILED`);
+  if (killed.length) reasons.push(`${killed.length} gate(s) were KILLED by a signal before they finished — that is not a pass`);
   if (skipped.length) reasons.push(`${skipped.length} gate(s) did not run (SKIP) — that is not a pass`);
   if (expected !== undefined && results.length !== expected) {
     reasons.push(`${results.length} of ${expected} gate(s) reached the table — the run did not cover its own list`);
@@ -1801,6 +1843,28 @@ export function verdictOf(results: Result[], expected?: number): { ok: boolean; 
  * if the runner never returns, `OUTER_GUARD_MS` ends the wait, the failure is named, and the fixture's
  * pids are killed here so the check itself never hangs.
  */
+/**
+ * #5151'S SELF-CHECK: a gate a signal ends, other than this runner's own time limit, reads KILLED and names the signal.
+ * Real processes, each ending itself with a signal after printing a line, so the check runs the real `runGateCommand`
+ * and `classifyRun` the table uses (docs/34 shape 2). Every expected value is a literal.
+ */
+export const killedSelfCheck = async (): Promise<string[]> => {
+  const fails: string[] = [];
+  for (const sig of ['SIGKILL', 'SIGTERM'] as const) {
+    const gate: Gate = { id: 'kill-fixture', ciStep: 'none', cmd: [process.execPath, '-e', `console.log('kill-fixture: on step 2 of 3'); process.kill(process.pid, '${sig}'); setInterval(() => {}, 1e9);`] };
+    const run = await runGateCommand(gate.cmd!, { cwd: process.cwd(), env: process.env, timeoutMs: 15_000 });
+    const c = classifyRun(run, gate);
+    const row = rowOf({ gate, outcome: c.outcome, output: c.output, ms: run.ms }, run.timedOut, run.killedBy);
+    if (run.timedOut) { fails.push(`kill-fixture (${sig}): never ended, so nothing here tested a killed gate`); continue; }
+    if (run.killedBy !== sig) fails.push(`kill-fixture (${sig}): the runner recorded the end as ${JSON.stringify(run.killedBy ?? null)}, not ${sig} (#5151)`);
+    if (c.outcome !== 'KILLED') fails.push(`kill-fixture (${sig}): a gate a signal ended is reported ${c.outcome}, not KILLED (#5151)`);
+    if (!row.startsWith('  ✗ KILLED   kill-fixture') || !row.endsWith(`killed by ${sig}`)) fails.push(`kill-fixture (${sig}): the table row does not name the gate as KILLED by ${sig}: "${row}"`);
+    if (!c.output.includes(`✗ kill-fixture was killed by ${sig} after`)) fails.push(`kill-fixture (${sig}): the output does not say the gate was killed, by which signal (#5151)`);
+    if (!c.output.includes('kill-fixture: on step 2 of 3')) fails.push(`kill-fixture (${sig}): the output the gate printed before it was killed was lost`);
+  }
+  return fails;
+};
+
 export const timeoutSelfCheck = async (): Promise<string[]> => {
   const fails: string[] = [];
   const LIMIT_MS = 2500;
@@ -1949,7 +2013,7 @@ if (isMain) {
   let scale: number;
   try { scale = timeoutScale(); } catch (e) { console.error(`\n❌ ${(e as Error).message}`); process.exit(1); }
 
-  const timeoutFails = await timeoutSelfCheck();
+  const timeoutFails = [...await timeoutSelfCheck(), ...await killedSelfCheck()];
   if (timeoutFails.length) {
     console.error("\n❌ the gate runner's own checks are broken — a hung gate would not be stopped and named:\n");
     for (const f of timeoutFails) console.error(`    ✗ ${f}`);
@@ -2036,6 +2100,7 @@ if (isMain) {
     const t0 = Date.now();
     let result: Result;
     let timedOut = false;
+    let killedBy: NodeJS.Signals | null = null;
 
     const skip = gate.precondition?.();
     if (skip) {
@@ -2056,9 +2121,10 @@ if (isMain) {
         });
         if (pid !== undefined) running.delete(pid);
         const c = classifyRun(r, gate);
-        return { id, outcome: c.outcome, output: c.output, ms: r.ms, timedOut: r.timedOut };
+        return { id, outcome: c.outcome, output: c.output, ms: r.ms, timedOut: r.timedOut, killedBy: c.outcome === 'KILLED' ? r.killedBy : null };
       }));
       timedOut = runs.some((r) => r.timedOut);
+      killedBy = runs.find((r) => r.killedBy)?.killedBy ?? null;
       const c = combineShards(gate, runs);
       result = { gate, outcome: c.outcome, output: c.output, ms: Date.now() - t0 };
       shardRows.set(gate.id, runs);
@@ -2073,23 +2139,24 @@ if (isMain) {
       if (pid !== undefined) running.delete(pid);
       timedOut = r.timedOut;
       const c = classifyRun(r, gate);
+      if (c.outcome === 'KILLED') killedBy = r.killedBy ?? null;
       result = { gate, outcome: c.outcome, output: c.output, ms: Date.now() - t0 };
     }
 
     results.push(result);
     byId.set(gate.id, result);
     progress(`${' '.repeat(40)}\r`);
-    console.log(rowOf(result, timedOut));
+    console.log(rowOf(result, timedOut, killedBy));
     // Under a sharded gate's row, one line per shard, so the table says which shard was slow or red.
     for (const r of shardRows.get(gate.id) ?? []) {
-      console.log(`      ${`shard ${r.id}`.padEnd(10)} ${r.outcome.padEnd(8)} ${(r.ms / 1000).toFixed(1)}s${r.timedOut ? '  timed out' : ''}`);
+      console.log(`      ${`shard ${r.id}`.padEnd(10)} ${r.outcome.padEnd(8)} ${(r.ms / 1000).toFixed(1)}s${r.timedOut ? '  timed out' : ''}${r.killedBy ? `  killed by ${r.killedBy}` : ''}`);
     }
   }
 
   // POINT 2: the buffered output, printed only where it is wanted.
   for (const r of results) {
-    if (verbose || r.outcome === 'FAIL' || r.outcome === 'ADVISORY' || r.outcome === 'SKIP') {
-      const head = r.outcome === 'SKIP' ? `⊘ SKIPPED — ${r.gate.id}` : `${r.outcome === 'PASS' ? '✓' : r.outcome === 'ADVISORY' ? '⚠ ADVISORY' : '✗ FAILED'} — ${r.gate.id}`;
+    if (verbose || r.outcome === 'FAIL' || r.outcome === 'ADVISORY' || r.outcome === 'SKIP' || r.outcome === 'KILLED') {
+      const head = r.outcome === 'SKIP' ? `⊘ SKIPPED — ${r.gate.id}` : `${r.outcome === 'PASS' ? '✓' : r.outcome === 'ADVISORY' ? '⚠ ADVISORY' : r.outcome === 'KILLED' ? '✗ KILLED' : '✗ FAILED'} — ${r.gate.id}`;
       console.log(`\n${'─'.repeat(96)}\n${head}`);
       if (r.gate.cmd) console.log(`  $ ${r.gate.shards && !unsharded ? `${r.gate.shards.env}=<${r.gate.shards.ids.join('|')}> ` : ''}${r.gate.cmd.join(' ')}`);
       console.log(r.output || '(no output)');
@@ -2103,7 +2170,9 @@ if (isMain) {
   console.log(`\n${'═'.repeat(96)}`);
   console.log(
     `${results.length}/${selected.length} gates reached a verdict in ${((Date.now() - started) / 1000).toFixed(0)}s — ` +
-    `${tally('PASS')} PASS · ${tally('FAIL')} FAIL · ${tally('SKIP')} SKIP · ${tally('ADVISORY')} ADVISORY`
+    `${tally('PASS')} PASS · ${tally('FAIL')} FAIL · ${tally('SKIP')} SKIP · ${tally('ADVISORY')} ADVISORY` +
+    // #5151: shown only when a gate was killed, so a normal run's line reads as it always has.
+    (tally('KILLED') ? ` · ${tally('KILLED')} KILLED` : '')
   );
   if (only.length) console.log(`\n⚠ a SUBSET of ${GATES.length} gates ran. This run says nothing about the ones it skipped.`);
   if (verdict.ok) {
