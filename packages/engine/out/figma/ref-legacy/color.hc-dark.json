@@ -949,7 +949,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
         "r": 0.32156863808631897,
         "g": 0.5960784554481506,
@@ -970,7 +970,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
         "r": 0.729411780834198,
         "g": 0.4470588266849518,
@@ -991,7 +991,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
         "r": 0.8549019694328308,
         "g": 0.33725491166114807,
@@ -1012,16 +1012,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/500"
+        "name": "refds/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-info)"
