@@ -95,8 +95,12 @@
  *             is not in `GUIDE_ARTIFACTS` fails by name, since regen would never correct it, and a floor ("more than
  *             <n> component sets") fails by name, since the owner chose the exact number. This arm never imports the
  *             writer: a def added without a regen, or a hand-edited number, fails here whatever regen would write.
- *             At least one guide makes the claim, so the arm cannot pass by having nothing to check, and a SELF-CHECK
- *             plants a wrong count and a floor, each of which must fail by name, and the right count, which must pass.
+ *             Its detector is WIDER than the writer's (#5201): a count in any wording ("73 Figma component sets",
+ *             "component sets: 73", "73 component definitions") is read, and fails by name unless it is the writer's
+ *             "<n> component sets", since regen would leave any other wording stale. Every public guide git tracks
+ *             must have been read by this arm. At least one guide makes the claim, so the arm cannot pass by having
+ *             nothing to check, and a SELF-CHECK plants each wording, a floor and an approximation, each of which
+ *             must fail by name, and the right count and a usage ("one component set"), which must pass.
  *   COMMANDS (#3555 G11)  The agent-link guide's "What an agent can do" table has a row for every command in
  *             `AGENT_COMMANDS`, read as text from `apps/plugin/src/agent-protocol.ts`. CITE checks the rows that exist;
  *             this checks the ones that are missing (`panels-clean` shipped with none).
@@ -748,15 +752,42 @@ for (const f of FIXTURES) {
 const repo = readerOf({ tracked: (p) => tracked.has(p), read: (p) => readFileSync(join(ROOT, p), 'utf8') });
 const stats: CiteStats = { found: 0, cites: 0, unanchored: 0, fingerprinted: 0, ordered: 0 };
 let labels = 0;
-/** COUNT (#4517): each "<n> component sets" a guide states, and whether it is a floor ("more than <n> …"), which fails. */
-type CountClaim = { file: string; n: number; floor: boolean };
+/** COUNT (#4517, widened by #5201): each count of component sets a guide states, IN ANY WORDING, whether it is a floor
+ *  or an approximation, and whether it is in the one form the writer rewrites.
+ *
+ *  THE DETECTOR IS DELIBERATELY WIDER THAN THE WRITER'S (docs/34 shapes 2 and 9). `emit-guide-counts.ts` rewrites only
+ *  "<n> component sets". Before #5201 this arm matched the same phrase, so a count worded any other way ("73 Figma
+ *  component sets") was invisible to both, and passed while regen could never correct it. Here a count is any number
+ *  within four words before "component set(s)", "component definition(s)", "component def(s)" or "set(s) of
+ *  components", or right after one of them ("component sets: 73", "component sets (73)"). A count not in the writer's
+ *  form then fails by name, whatever its number, because regen would leave it stale. Do not route this through the
+ *  writer's regex, or share one with it: the second, wider expression IS the gate.
+ *
+ *  Its limit: digits only. A spelled-out number is not read, because "Builds one component set" is a usage, not a
+ *  count of the engine's sets, and no word list separates the two. */
+type CountClaim = { file: string; n: number; floor: boolean; text: string; canonical: boolean };
 const counts: CountClaim[] = [];
-const countClaims = (prose: string, file: string): CountClaim[] =>
-  [...prose.matchAll(/\b(more than )?(\d+) component sets\b/g)].map((m) => ({ file, n: Number(m[2]), floor: !!m[1] }));
+/** The guides COUNT actually read, held against the guides git tracks (#5201): every public guide is represented. */
+const countRead = new Set<string>();
+const COUNT_NOUN = String.raw`(?:component\s+(?:sets?|definitions?|defs?)|sets?\s+of\s+components?)`;
+const COUNT_BEFORE = new RegExp(String.raw`\b(\d+)(\+)?((?:\s+[^\s\d]+){0,4}?)\s+${COUNT_NOUN}\b`, 'gi');
+const COUNT_AFTER = new RegExp(String.raw`\b${COUNT_NOUN}\s*[(:]\s*(\d+)`, 'gi');
+/** A word before the number that makes it a floor or an approximation, which the owner ruled out (#4517). */
+const COUNT_HEDGE = /\b(?:more than|over|at least|nearly|almost|about|around|roughly|some|upwards of|~)\s*$/i;
+const countClaims = (prose: string, file: string): CountClaim[] => [
+  ...[...prose.matchAll(COUNT_BEFORE)].map((m) => {
+    const text = m[0];
+    const floor = !!m[2] || COUNT_HEDGE.test(prose.slice(0, m.index!));
+    return { file, n: Number(m[1]), floor, text, canonical: !floor && /^\d+ component sets$/.test(text) };
+  }),
+  ...[...prose.matchAll(COUNT_AFTER)].map((m) => ({ file, n: Number(m[1]), floor: false, text: m[0], canonical: false })),
+];
 /** The COUNT failures for `claims` against a set of `defs` defs: the guides and the SELF-CHECK run through this. */
-const countFailures = (claims: CountClaim[], defs: number): string[] => claims.flatMap((c) =>
-  c.floor ? [`${c.file}: says more than ${c.n} component sets, a floor; the guides state the exact count (#4517, owner decision 2026-12-09). Write "<n> component sets" and run regen.ts, which writes the number.`]
-  : c.n !== defs ? [`${c.file}: says ${c.n} component sets; componentDefs holds ${defs}. Run npx tsx packages/engine/regen.ts, which writes the count (#4517).`] : []);
+const countFailures = (claims: CountClaim[], defs: number): string[] => claims.flatMap((c) => [
+  ...(c.floor ? [`${c.file}: says "${c.text}", a floor or an approximation; the guides state the exact count (#4517, owner decision 2026-12-09). Write "<n> component sets" and run regen.ts, which writes the number.`] : []),
+  ...(!c.floor && !c.canonical ? [`${c.file}: states a component-set count as "${c.text}", which regen.ts does not write, so it goes stale when a def lands (#5201). Write it as "<n> component sets".`] : []),
+  ...(c.n !== defs ? [`${c.file}: says ${c.n} component sets; componentDefs holds ${defs}. Run npx tsx packages/engine/regen.ts, which writes the count (#4517).`] : []),
+]);
 
 for (const g of guideFiles) {
   const rel = `${GUIDES}/${g}`;
@@ -778,6 +809,7 @@ for (const g of guideFiles) {
     }
 
     // COUNT
+    countRead.add(g);
     const stated = countClaims(prose, at);
     if (stated.length && !GUIDE_ARTIFACTS.includes(g)) fail('COUNT', `${at}: states a component-set count, but ${g} is not in GUIDE_ARTIFACTS (regen.ts), so regen never writes the number. Add it there (#4517).`);
     counts.push(...stated);
@@ -811,12 +843,27 @@ if (CONVERT) console.log(`${TAG} --convert: rewrote ${rewrite(converts, '--conve
 const defs = componentDefs.length;
 if (!stats.ordered) fail('SCOPE', 'no guide lists two or more bold labels the ORDER arm could place in their cited lines, so it checked nothing.');
 if (!counts.length) fail('COUNT', `no guide says how many component sets the engine defines, so this arm checked nothing (componentDefs holds ${defs}).`);
+// SCOPE (#5201): every public guide git tracks was read by COUNT, so a guide the folder walk missed cannot hide a count.
+// The two lists come from different places: `readdirSync` above, `git ls-files` here.
+for (const t of tracked) {
+  const m = new RegExp(`^${GUIDES}/([^/]+\\.md)$`).exec(t);
+  if (m && !m[1].startsWith('_') && !countRead.has(m[1])) fail('SCOPE', `${t} is a public guide COUNT never read, so a component-set count in it would go unchecked (#5201).`);
+}
+if (!countRead.size) fail('SCOPE', `COUNT read no guide in ${GUIDES}.`);
 for (const f of countFailures(counts, defs)) fail('COUNT', f);
 // COUNT's SELF-CHECK: the detector is proven on planted prose every run, whatever the guides say today (docs/34 shape 9).
+// Each wording #5201 names, and the widened detector's edges: a count in another wording fails even at the right number.
 const COUNT_FIXTURES: { prose: string; defs: number; want: RegExp | null }[] = [
   { prose: 'The engine defines 74 component sets.', defs: 75, want: /says 74 component sets; componentDefs holds 75/ },
-  { prose: 'The engine defines more than 70 component sets.', defs: 74, want: /says more than 70 component sets, a floor/ },
+  { prose: 'The engine defines more than 70 component sets.', defs: 74, want: /says "70 component sets", a floor or an approximation/ },
   { prose: 'The engine defines 74 component sets.', defs: 74, want: null },
+  { prose: 'The engine defines 73 Figma component sets.', defs: 73, want: /states a component-set count as "73 Figma component sets", which regen\.ts does not write/ },
+  { prose: 'It ships 73 component definitions.', defs: 73, want: /as "73 component definitions"/ },
+  { prose: 'Component sets: 73.', defs: 73, want: /as "Component sets: 73"/ },
+  { prose: 'There are 73 sets of components.', defs: 73, want: /as "73 sets of components"/ },
+  { prose: 'The engine defines 70+ component sets.', defs: 74, want: /says "70\+ component sets", a floor/ },
+  { prose: 'About 74 component sets ship.', defs: 74, want: /says "74 component sets", a floor or an approximation/ },
+  { prose: 'The agent asks for an action, such as building one component set.', defs: 74, want: null },
 ];
 for (const f of COUNT_FIXTURES) {
   const got = countFailures(countClaims(f.prose, 'fixture'), f.defs);
