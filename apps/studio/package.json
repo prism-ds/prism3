@@ -10,7 +10,7 @@
     "build:site": "node build-site.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npx tsx ../../run-suites.ts",
-    "test:smoke": "node test-smoke.mjs && node test-site-headers.mjs",
+    "test:smoke": "node test-hooks-stall.mjs && node test-smoke.mjs && node test-site-headers.mjs",
     "test:chrome": "node test-chrome.mjs",
     "test:chrome-shards": "node test-chrome-shards.mjs",
     "test:export-parity": "node test-export-parity.mjs",
