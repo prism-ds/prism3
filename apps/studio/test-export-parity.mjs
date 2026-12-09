@@ -201,7 +201,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: src.chip }));
     } else {
       await hooks.need(page, '[data-p3="start-paste"]');
-      await page.fill('[data-p3="start-paste"]', src.text ?? readFileSync(join(EXAMPLES, src.paste), 'utf8'));
+      await hooks.fill(page.locator('[data-p3="start-paste"]'), src.text ?? readFileSync(join(EXAMPLES, src.paste), 'utf8'));
       await hooks.click(page.locator('[data-p3="start-import"]'));
     }
     await hooks.need(page, '[data-p3="frame"]');

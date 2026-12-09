@@ -340,12 +340,12 @@ const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<voi
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
-  await page.locator('[data-p3="motion-stage-preset"]').selectOption(preset, { timeout: 15000 });
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), preset, { timeout: 15000 });
   await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLSelectElement | null)?.value === p, preset, { timeout: 5000 });
 };
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
-  if (await sel.isVisible()) await sel.selectOption(mode);
+  if (await sel.isVisible()) await hooks.selectOption(sel, mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || (document.querySelector('[data-p3="mode-select"]') as HTMLSelectElement | null)?.value === m, mode, { timeout: 5000 });
@@ -530,7 +530,7 @@ try {
       if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
       else {
         await hooks.need(page, '[data-p3="start-paste"]');
-        await page.fill('[data-p3="start-paste"]', b.paste!);
+        await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
         await hooks.click(page.locator('[data-p3="start-import"]'));
       }
       await hooks.need(page, '[data-p3="frame"]');
