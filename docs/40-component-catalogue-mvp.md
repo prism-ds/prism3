@@ -45,7 +45,7 @@ against*, not *what a component is*.
 When this plan was written, three of the 45 had defs: `icon`, `button`, `text-field`. Many more
 have shipped since, so this file no longer states a count: the current set is `componentDefs` in
 `packages/engine/components/index.ts`, and the MCP's `list_components` prints it. The tranche
-table in §3 is still the August plan and has not been marked against it (#1696). `icon-button` derives from
+table in §3 is the August plan; the note under it marks it against `componentDefs` as of 2026-12-08. `icon-button` derives from
 `button.md`; `focus-ring`, `field-label` and `field-message` have no brief of their own — they were
 extracted from `button.md` and `text-field.md` while authoring those.
 
@@ -59,6 +59,11 @@ extracted from `button.md` and `text-field.md` while authoring those.
 | **4 — nav & overlay** | `link` · `tabs` · `dialog` · `menu` | Completes what a kit has to show to read as complete. `dialog` and `menu` are the two highest-behavior defs admitted, and that is deliberate — see §4. |
 
 Eighteen, plus the seven, is **25 named components**.
+
+**Status, 2026-12-08 (#1696):** seventeen of the eighteen have defs. `checkbox`, `radio` and `switch`
+each shipped as a control, a row and, for the first two, a group (`checkbox-control`, `checkbox-row`,
+`checkbox-group`, `radio-control`, `radio-row`, `radio-group`, `switch-control`, `switch-row`); the
+other fourteen kept their names, except `list`, which also has `list-item`. `card` has no def yet.
 
 The tranche order is dependency order, not preference. Tranche 1 needs only what exists plus the
 glyph set; tranche 3's `card` wants §5's `text` substrate; tranche 4's `menu` and `dialog` want

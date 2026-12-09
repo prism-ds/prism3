@@ -94,6 +94,11 @@ behind a `tip` is read by agents and developers (the lever manifest, the MCP too
 developer docs, and keeps the precise term. Teach vocabulary in usage guidance, not under a
 control. Reasoning: `29-tone-of-voice.md` §6.
 
+**A component set's Figma description is the length exception** (#4886, 2026-12-03). Its first line
+is the def's one-line summary, kept to the ~90-character register. Then come "Use when:" and "Avoid
+when:" lines, carried in full from the def, so an AI agent reading the canvas gets the guidance.
+Reasoning: `29-tone-of-voice.md` §4.2.
+
 **Why payload agents are a channel and not an exception.** Register changes per channel; voice
 does not. The payload reader is a model, its job is name resolution, and its failure mode is a
 confident invention of a token that does not exist — three differences that make it a channel on
