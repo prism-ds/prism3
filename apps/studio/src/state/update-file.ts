@@ -313,6 +313,21 @@ export const goWhyOf = (o: { readonly off: string | null; readonly waiting: bool
   readonly agent?: string | null }): string | null =>
   o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits(o.agent) : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
 
+/** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
+ *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
+export type StatusWord = 'settings' | 'engine' | 'description' | 'hand' | 'blocked';
+/** #5198 slice 1: a due set's status word. Hand edits name it first (the update keeps them, by default); else why it is
+ *  due: an engine, executor or usage-panel change is a Prism3 update, a description its own word, every other reason the
+ *  brand's settings. */
+export const statusWordOf = (d: SetDueView | undefined, handEdited: number): StatusWord | null => {
+  if (handEdited > 0) return 'hand';
+  if (d?.state !== 'due') return null;
+  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : 'settings';
+};
+/** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
+ *  off when none is, mixed between. No row: off. */
+export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0 && k === n ? 'on' : k > 0 ? 'mixed' : 'off');
+
 /** #4878: Clean up's rows, in their order. */
 export const CLEAN_KINDS = ['styles', 'variables', 'modes', 'collections', 'furniture', 'panels', 'tables'] as const;
 export type CleanKind = typeof CLEAN_KINDS[number];
@@ -463,10 +478,9 @@ export const UPDATE_COPY = {
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
   rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
-  /** #4992 S3 (boards B2, B3, B11). Owner-approved 2026-12-07: the foot's Collapse beside Stop while a run goes (B2's word),
-   *  which leaves the run in the right rail; the rail's Expand; the rail's line, the row running now (or what the step is
-   *  doing) and the run's clock; and the minimized strip's line, the button's words and the row running now. */
-  collapseRun: 'Collapse',
+  /** #4992 S3 (boards B3, B11). Owner-approved 2026-12-07: the rail's Expand; the rail's line, the row running now (or
+   *  what the step is doing) and the run's clock; and the minimized strip's line, the button's words and the row running
+   *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
   railCount: (done: number, of: number): string => `${done}/${of}`,
   railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
@@ -495,6 +509,21 @@ export const UPDATE_COPY = {
   agentCount: '· Agent',
   agentName: (title: string): string => `Updates, the agent is running ${title}`,
   agentWaits: (title: string): string => `The agent’s ${title} is writing this file. Update file is available when it ends.`,
+  /** #5198 slice 1 (the Queue as Figma's Publish dialog; the strings approved as drawn on the Q4 board, owner, 2026-12-09):
+   *  the master checkbox and its count, a held row's line, a component row's menu item, the foot's count and Cancel, the
+   *  groups' labels and counts, and the status words on each row's right. */
+  inUpdate: (k: number, n: number): string => `In this update (${k} of ${n})`,
+  held: 'Held · stays for a later update',
+  removeFromQueue: 'Remove from queue',
+  updatingOf: (k: number, n: number): string => `Updating ${k} of ${n} changes`,
+  cancel: 'Cancel',
+  groupDocsOnly: 'Docs',
+  groupCount: (label: string, n: number): string => `${label} (${n})`,
+  cantUpdate: 'Can’t update',
+  unchanged: 'Unchanged',
+  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  /** DRAFT (#5198 slice 1, not on the board): a component row's ⋯ button, named for its set. */
+  moreName: (name: string): string => `More actions for ${name}`,
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage panel',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,

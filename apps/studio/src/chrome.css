@@ -2079,7 +2079,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-grouphead > .p3-upd-removeall { min-height: var(--p3-ctl-h-xs); }
 .p3-upd-addrow { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); padding-left: var(--p3-space-100); }
 .p3-upd-where { flex: none; font-size: var(--p3-fs-12); }
-.p3-btn.p3-btn-icon.p3-upd-remove { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
 .p3-upd-addall { justify-self: start; margin-left: var(--p3-space-300); }
 /* #3137 Q3137.5 A: the Usage panels group's names past six, under a ghost disclosure whose chevron turns as Components'
    folds do; the list under it is hidden while it is closed. */
@@ -2108,17 +2107,17 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph { display: contents; }
 .p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-dot { inset-block-start: var(--p3-space-025); inset-inline-end: var(--p3-space-025); }
 .p3-upd-badge[hidden] { display: none; }
-/* #4992 S1: the Updates drawer, fixed to the window's right edge, beside the page: while it is open the frame gives up
-   its width, so the page reflows under it rather than behind it. Below a window wide enough for that (`COVER_BELOW`) it
-   lies over the page, under the dialogs' scrim. 320 wide: the inspect menu's width. */
+/* #4992 S1, #5198 slice 1 (owner, 2026-12-09): the Updates drawer, fixed to the window's right edge, over the page and a
+   scrim that dims it; the page no longer gives up its width. About 540 wide (4.25 dialog units, 544), never wider than the
+   window less the rail's width, so at the narrow tier it still covers the page. */
+.p3-upd-scrim { position: fixed; inset: 0; z-index: 44; background: var(--p3-scrim); }
 .p3-upd-layer { display: contents; }
 .p3-upd-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0;
-  width: calc(var(--p3-dlg-unit) * 2.5); max-width: calc(100% - var(--p3-rail-w));
+  width: calc(var(--p3-dlg-unit) * 4.25); max-width: calc(100% - var(--p3-rail-w));
   background: var(--p3-bg-page); border-left: var(--p3-bw-hairline) solid var(--p3-line-1);
   color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy);
 }
-.p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]):has(> .p3-upd-layer > .p3-upd-drawer[data-cover="false"]) { right: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-upd-drawer:focus { outline: none; }
 .p3-upd-head { flex: none; padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-100) var(--p3-space-200); }
 /* #5134 (the owner, 2026-12-07): the head is the top bar's height, so their bottom edges are one line; the tab row under
@@ -2140,11 +2139,33 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-qrow + .p3-upd-qrow { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-upd-qtext { display: grid; gap: var(--p3-space-025); flex: 1 1 auto; min-width: 0; padding-top: var(--p3-space-025); }
 .p3-upd-qtext > .p3-upd-setline { padding-left: 0; }
-.p3-upd-qtext > .p3-upd-turnoff, .p3-upd-qtext > .p3-upd-disclose { justify-self: start; margin-left: calc(-1 * var(--p3-space-100)); min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
+.p3-upd-qtext > .p3-upd-disclose { justify-self: start; margin-left: calc(-1 * var(--p3-space-100)); min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
+/* #5198 slice 1 (owner, 2026-12-09): the Queue as Figma's Publish dialog. Each row 40px at least: its checkbox, its group's
+   tile (a stand-in until slice 3's glyphs), its name (12px: the chrome's scale has no 13, the board's size) over an 11px
+   muted line, and a plain status word at its end. A
+   held row stays in its group, dimmed. Logical properties only, so a row mirrors under dir="rtl". */
+.p3-upd-pick { align-items: center; min-height: var(--p3-space-500); padding-block: var(--p3-space-050); gap: var(--p3-space-100); }
+.p3-upd-qrow.p3-upd-pick + .p3-upd-qrow.p3-upd-pick { border-top: 0; }
+.p3-btn.p3-check.p3-upd-box { flex: none; width: auto; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); padding: 0; justify-content: center; }
+.p3-upd-boxgap { flex: none; width: var(--p3-ctl-h-xs); }
+.p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
+  border-radius: var(--p3-radius-md); background: var(--p3-fill-1); color: var(--p3-icon-2); }
+.p3-upd-pick > .p3-upd-qtext { gap: 0; padding-top: 0; }
+.p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-14); line-height: var(--p3-lh-compact); color: var(--p3-text); }
+.p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); }
+.p3-upd-word { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
+.p3-upd-chev { flex: none; display: inline-flex; color: var(--p3-icon-2); }
+.p3-upd-pick[data-held="true"] > :is(.p3-upd-tile, .p3-upd-qtext, .p3-upd-word, .p3-upd-chev) { opacity: 0.5; }
+.p3-btn.p3-btn-icon.p3-upd-morebtn { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
+.p3-upd-more > .p3-upd-menu { inset-inline-end: 0; right: auto; z-index: 46; }
+.p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; width: calc(var(--p3-l-col) * 2.5); }
+.p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
+.p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; font-size: var(--p3-fs-14); }
+.p3-upd-endhead { justify-self: start; margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-upd-endhead[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
+.p3-upd-qend .p3-upd-qlist[hidden] { display: none; }
 .p3-upd-qtext > .p3-upd-sets { padding-left: 0; }
 .p3-upd-qtext > .p3-upd-sets[hidden] { display: none; }
-.p3-btn.p3-upd-addback { flex: none; min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
-.p3-upd-qgroup > .p3-upd-group.p3-upd-inset { margin-top: var(--p3-space-050); }
 .p3-upd-empty { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); }
 .p3-btn.p3-upd-again { justify-self: start; margin-top: var(--p3-space-050); }
 .p3-upd-foot .p3-upd-btns { flex: 1 1 auto; }
@@ -2191,7 +2212,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    rail's width and ground, mirrored on the right edge: Expand at the top, the ring with its count, the row running now and
    the clock written down the rail, Stop at the foot. The frame gives up only the rail's width, at every window width:
    the rail never lies over the page. The ring's arc starts at the top and fills clockwise. */
-.p3-upd-btns > .p3-btn.p3-upd-collapse-run { flex: none; }
 .p3-upd-rail {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; box-sizing: border-box; width: var(--p3-rail-w);
   display: flex; flex-direction: column; align-items: center; gap: var(--p3-space-150);
@@ -2219,7 +2239,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 /* #3083's hand-edits choice takes its own row above Update file: the drawer is 320 wide at every window width. */
 .p3-upd-drawer .p3-upd-handsel { flex-basis: 100%; }
-.p3-upd-setrow { display: grid; gap: 0; }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
 /* The hand-edits choice (#3083, the owner's Q3083.3 A, 2026-10-28): a compact select in the foot, just before Cancel and
    Update file, its label in the secondary ink on the window's ground; drawn only when the check finds hand edits. At 380
@@ -2258,32 +2277,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The owner (2026-11-17): the inset one step lighter, and no white chip on it. `levers-bg` is that step in both themes:
    neutral 025 in light (fill-1 is 050), and neutral 900 in dark, fill-1's own step, since 850 puts text-2 at 4.17:1.
    A chip in it keeps the tag's own fill (`.p3-sg-tag`), so no white pill sits on gray. DRAFT: the owner's call. */
-.p3-upd-inset { gap: var(--p3-space-075); padding: var(--p3-space-150); padding-top: var(--p3-space-150); margin-top: var(--p3-space-050); border-radius: var(--p3-radius-lg); background: var(--p3-levers-bg); }
-.p3-upd-inset .p3-upd-subtitle { padding: 0; color: var(--p3-text); }
-.p3-upd-inset .p3-upd-sub { padding: 0; }
-.p3-upd-inset .p3-upd-grouphead { min-height: var(--p3-ctl-h-xs); }
-.p3-upd-inset .p3-upd-sets { gap: 0; padding: 0; }
-.p3-upd-inset .p3-upd-sets > :is(.p3-upd-setrow, .p3-upd-addrow) { padding: var(--p3-space-075) 0; }
-.p3-upd-inset .p3-upd-sets > :not(.p3-upd-breaks) + :not(.p3-upd-breaks) { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
-.p3-upd-inset .p3-upd-sets > .p3-upd-breaks { padding-bottom: var(--p3-space-075); }
-.p3-upd-inset .p3-upd-setline { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
-.p3-upd-inset :is(.p3-upd-addall, .p3-upd-disclose) { margin-left: 0; }
-.p3-upd-locked > .p3-upd-setname { display: inline-flex; align-items: center; gap: var(--p3-space-075); }
-.p3-upd-locked > .p3-upd-setname > .p3-ico { flex: none; color: var(--p3-icon-2); }
-.p3-upd-locked + .p3-upd-setline, .p3-upd-krow .p3-upd-setline { padding-left: 0; }
 /* #2956: a Due row's "Turn off updates", a quiet ghost action under its line, set in from the box as the line is. */
-.p3-upd-setrow > .p3-upd-turnoff { justify-self: start; margin-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150) - var(--p3-space-100)); min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
-.p3-upd-krow { display: flex; align-items: center; gap: var(--p3-space-150); }
-.p3-upd-kname { display: grid; gap: var(--p3-space-025); flex: 1 1 auto; min-width: 0; }
-.p3-upd-kname > .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
-.p3-upd-kname > .p3-upd-will { color: var(--p3-text); }
-.p3-upd-krow > .p3-selwrap { flex: none; width: calc(var(--p3-l-col) * 2.5); }
-.p3-upd-krow .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-left: var(--p3-space-150); }
 .p3-upd-warn { align-items: flex-start; }
 .p3-upd-warn > .p3-ico, .p3-upd-libcall > .p3-ico { flex: none; }
 .p3-frame[data-w="narrow"] .p3-upd-card { padding-left: var(--p3-space-150); padding-right: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-upd-krow { flex-wrap: wrap; }
-.p3-frame[data-w="narrow"] .p3-upd-krow > .p3-selwrap { width: 100%; }
 /* The foot (the owner's Q-UD2 change): one treatment in every state. Each message (the check's progress, why the action
    is off, the library changes) is a full-width row above the buttons; the buttons keep one row and never stack, at 380
    or at 640. The hand-edits choice (#3083) sits before them on their row, and at 380 on a row of its own above them. */
