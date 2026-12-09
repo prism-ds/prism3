@@ -39976,6 +39976,22 @@ arm: {
   ok(applied.endsWith('.primary.700'), `#3072 (C) control: an override on interactive.primary.fill.rest is still applied (${applied})`);
 }
 
+// ---- #5185: AN OVERRIDE ON THE SLIDER THUMB'S HALO IS REFUSED, NOT DROPPED --------------------------------------------
+// The halo pair (`interactive.neutral.indicator.halo.{hover,pressed}`, owner Option A, 2026-12-09) is put after every mode
+// resolves (`settleIndicatorHalo`), from the disc's rest ink at an opacity step, so an override on one would be overwritten
+// with no word, as a subtle fill's was before #3072 (B). It is refused, pointing at the disc's rest ink.
+// ORACLES (docs/34): the role names and the message fragments are literals typed here, from the refusal's promise.
+// BY-NAME MUTATION: drop the halo refusal in modes.ts → this arm fails (`accepted`), once per state.
+{
+  const input = readExampleBrand('./examples/prism3.design.md');
+  for (const role of ['interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.halo.pressed']) {
+    let msg = '';
+    try { resolveAllModes(brandTheme({ ...input, overrides: { light: { [role]: { palette: 'neutral', step: '500' } } } } as BrandInput)); } catch (e) { msg = (e as Error).message; }
+    ok(msg.includes(`is the slider thumb's halo (#5185)`) && msg.includes(`Override 'interactive.neutral.indicator.rest'`),
+      `#5185 an override on the halo ${role} is refused, pointing at the disc's rest ink (${msg.slice(0, 120) || 'accepted'})`);
+  }
+}
+
 // ---- #3335: THE OUTLINE WASH'S OPACITY AND PER-SET SOLID FILLS (the owner's Q3335.3 A and Q3335.5 A) ------------------
 // Two new inputs: `outlineWash: { hover, pressed }` in place of the wash constants, and `outlineHoverFill.<mode>.sets` beside
 // the mode-wide pick. ORACLES (docs/34), none read off the subject: the defaults are LITERALS typed here from the owner's
