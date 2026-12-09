@@ -2737,6 +2737,60 @@
       }
     },
     {
+      "name": "pds3/color/interactive/neutral/indicator/halo/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/indicator/halo/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-pressed)"
+      }
+    },
+    {
       "name": "pds3/color/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [

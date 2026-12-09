@@ -25,9 +25,9 @@
  *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`; 22 / 28 / 36 since
  *      #5185 moved the switch's thumb, which the slider shares), track 2 / 4 /
  *      6px (`border-width.thick`, `heavy`, `x-heavy`, the last new for this). Medium first.
- *   f  A halo around the thumb in `color.border.primary`, 4px at hover and 8px pressed (pressed is a neutral see-through
- *      wash since #5185); focus-visible is the shared
- *      2px ring at a 2px offset; disabled dims the thumb and the selected part together.
+ *   f  A halo around the thumb, 4px at hover and 8px pressed (since #5185, owner Option A 2026-12-09, the disc's own
+ *      ink as a see-through wash, `color.interactive.neutral.indicator.halo.*`); focus-visible is the shared
+ *      2px ring at a 2px offset, with no halo; disabled dims the thumb and the selected part together.
  *
  * Owner rules this build follows (#2706, 2026-10-15/16): Rest carries While hovering and While pressing, Hover
  * carries While pressing (Q344, the plugin's reaction map, nothing to author here); a border never binds an icon or
@@ -59,9 +59,10 @@
  * milestones take `body` (`color.text.secondary`). None moves with hover or press: the state is on the thumb.
  * Thumb: the disc's `indicator` steps rest / hover / pressed on the neutral selection mark
  * (`color.interactive.neutral.indicator.*`, #3346), the bar's ink at rest; the inner halo is a 4px `border`
- * stroke at hover only, in `color.border.primary`, and the outer halo a `fill` at pressed only, in the neutral
- * see-through wash `color.interactive.neutral.overlay.pressed`. Pressed shows the wash alone, across both bands (#5185,
- * owner 2026-12-09: a neutral see-through wash, visibly different when pressed).
+ * stroke at hover only, in `color.interactive.neutral.indicator.halo.hover` (the disc's ink at 10%), and the outer
+ * halo a `fill` at pressed only, in `color.interactive.neutral.indicator.halo.pressed` (the disc's ink at 20%), across
+ * both bands (#5185, owner Option A 2026-12-09). Both are emitted for every brand and every outline method, so the
+ * halo never depends on an `overlay.*` wash a brand can turn off. Focus-visible shows the shared ring and no halo.
  * Disabled: the track `color.disabled.fill`; the bar and the disc together `color.disabled.icon`; text
  * `color.disabled.text`; no halo.
  */
@@ -101,11 +102,13 @@ export const sliderThumb: ComponentDef = {
     // at hover and 8px pressed.
     'halo-step': 'space.050',
     'halo-width': 'border-width.heavy',
-    // Hover: the inner band, a stroke. Pressed (#5185, owner 2026-12-09: "a neutral see-through wash, visibly different
-    // when pressed"): one translucent neutral fill across both bands and no stroke, the wash a pressed outline control
-    // takes. It was an opaque `border.primary`, which drew the same solid ring as the stroke it replaced.
-    'border.hover': 'color.border.primary',
-    'fill.pressed': 'color.interactive.neutral.overlay.pressed',
+    // THE HALO'S COLOR (#5185, owner Option A, 2026-12-09): the disc's own ink as a see-through wash, 10% at hover (the
+    // inner band, a stroke) and 20% pressed (one fill across both bands, no stroke). Its own role pair, emitted for
+    // every brand and outline method; never an `overlay.*`, which `none` drops. No `focus-visible` or `disabled` entry:
+    // the focus ring stands alone and a disabled thumb draws no halo. It replaces the `border.primary` hover ring and
+    // the `interactive.neutral.overlay.pressed` wash.
+    'border.hover': 'color.interactive.neutral.indicator.halo.hover',
+    'fill.pressed': 'color.interactive.neutral.indicator.halo.pressed',
     // THE DISC (Q550 a): the neutral selection mark (#3346), stepping at hover and press. It matches the label's
     // color, so a brand that quiets its outline edges never reaches the disc.
     'indicator': 'color.interactive.neutral.indicator.rest',
@@ -187,7 +190,7 @@ export const sliderThumb: ComponentDef = {
         class: 'visual-treatment',
         disposition: 'unsupported',
         description:
-          'The halo — a box-shadow on the disc, 0 0 0 4px at hover in color.border.primary and 0 0 0 8px while pressed in color.interactive.neutral.overlay.pressed, a see-through neutral wash. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped.',
+          'The halo — a box-shadow on the disc in its own ink as a see-through wash: 0 0 0 4px at hover in color.interactive.neutral.indicator.halo.hover (10%) and 0 0 0 8px while pressed in color.interactive.neutral.indicator.halo.pressed (20%). It is hidden while the thumb is :focus-visible, so the shared focus ring stands alone, and a disabled thumb draws none. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped.',
       },
       {
         class: 'keyboard-and-focus',
@@ -205,7 +208,7 @@ export const sliderThumb: ComponentDef = {
         class: 'forced-colors',
         disposition: 'unsupported',
         description:
-          'forced-colors — the disc keeps a system-color fill or border, so the thumb still shows; the focus ring is an outline.',
+          'forced-colors — the halo is dropped and the disc keeps a system-color fill, so the thumb still shows; on hover and press the disc goes to Highlight. The focus ring is an outline.',
       },
     ],
   },
@@ -276,6 +279,7 @@ export const sliderThumb: ComponentDef = {
       '2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.',
       '2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.',
       '2026-12-08 (#5185, owner; pressed decided 2026-12-09): the pressed halo is one fill with no stroke, in the neutral see-through wash color.interactive.neutral.overlay.pressed. The first build filled it with the opaque color.border.primary, which drew the same solid ring as before. The hover halo keeps its 4px color.border.primary stroke. The disc follows the switch\'s thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px); the owner accepted the shared size on 2026-12-09.',
+      '2026-12-09 (#5185, owner Option A, after field research across Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn and Ant): the halo draws in the disc\'s own ink as a see-through wash, 4px at 10% at hover and 8px at 20% pressed, in its own role pair, color.interactive.neutral.indicator.halo.{hover,pressed}, emitted for every brand and every outline method. It replaces the color.border.primary hover ring and the color.interactive.neutral.overlay.pressed wash, which a brand on outline interaction none never emitted, so its pressed thumb lost the halo. The halo is hidden under focus-visible, where the shared ring stands alone, which removes the hover and focus overlap and its 1.9 to 2.1:1 high-contrast reading. The disc was always visible on its own, so the halo is feedback only and has no WCAG floor.',
     ],
   },
 };

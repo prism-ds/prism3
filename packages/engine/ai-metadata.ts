@@ -399,6 +399,12 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   if (slot === 'border') {
     return { when_to_use: `The border of an outline ${c} interactive element${sc(state)}.`, avoid_when: `Do not use as ink (use ${q(`interactive.${c}.text.*`)}) or as a page divider (use ${q('border.primary')}).`, sits_on: ['background.primary'], tracks: [`interactive.${c}.text.${state ?? 'rest'}`] };
   }
+  // THE SLIDER HALO (#5185, owner Option A, 2026-12-09): the disc's own ink at an opacity step, a wash like the subtle
+  // fill, so its relations are `tracks` for the same reason: it follows its ink, and no legibility pair is gated on it.
+  if (slot === 'indicator-halo') {
+    const pressed = state === 'pressed';
+    return { when_to_use: `The halo around a slider thumb ${pressed ? 'while it is pressed, 8px wide' : 'at hover, 4px wide'}: the disc's own ink, ${q(`interactive.${c}.indicator.rest`)}, at ${pressed ? '20' : '10'}% over ${q('background.primary')}. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.`, avoid_when: `Do not use as an opaque fill or as ink, or as a hover or pressed wash on a button or field (use ${q(`interactive.${c}.overlay.*`)}).`, tracks: [`interactive.${c}.indicator.rest`, `interactive.${c}.indicator.${state ?? 'hover'}`] };
+  }
   // The selection mark (#3346): a shape, never ink, that equals the label as resolved. It names that ink under `tracks`
   // for the border's reason, and steers away from the edge, which a brand may quiet.
   if (slot === 'indicator') {
@@ -759,7 +765,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     };
     // interactive.<color>.<slot>.<state?> carries a 4th segment — describe it whole.
     const base = group === 'interactive'
-      ? describeInteractive(variant, state, pageKey.split('.')[3], ctx, inverse)
+      // The slider halo (#5185) is one segment deeper still, `indicator.halo.<state>`: its slot is the halo.
+      ? (state === 'indicator' && pageKey.split('.')[3] === 'halo'
+        ? describeInteractive(variant, 'indicator-halo', pageKey.split('.')[4], ctx, inverse)
+        : describeInteractive(variant, state, pageKey.split('.')[3], ctx, inverse))
       : group === 'glass' ? describeGlass(variant, theme.glassRoles, describe(group, variant, state, ctx))
       : describe(group, variant, state, ctx);
     const d = inverse

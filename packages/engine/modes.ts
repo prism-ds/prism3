@@ -2699,6 +2699,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const tint = /^((?:inverse\.)?interactive\.[^.]+\.)subtle-fill\./.exec(key);
     if (tint)
       throw new Error(`overrides[${mode}]: '${key}' is a subtle fill (#3072), the category's fill at an opacity step, set after this layer. It cannot be overridden on its own. Override '${tint[1]}fill.rest' and the tint follows it.`);
+    // The indicator halo (#5185) is put the same way, after every mode resolves, from the disc's rest ink.
+    if (/^interactive\.neutral\.indicator\.halo\./.test(key))
+      throw new Error(`overrides[${mode}]: '${key}' is the slider thumb's halo (#5185), the disc's ink at an opacity step, set after this layer. It cannot be overridden on its own. Override 'interactive.neutral.indicator.rest' and the halo follows it.`);
   }
   if (ov) {
     for (const [rolePath, ref] of Object.entries(ov)) {
@@ -3039,7 +3042,54 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
+  // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
+  settleIndicatorHalo(theme, results);
   return results;
+};
+
+/** The halo's opacity step per state (#5185, owner Option A, 2026-12-09): hover `opacity.10`, pressed `opacity.20`.
+ *  Literal steps on the existing scale (`OPACITY_STEPS`), never stepped: the halo is feedback only, with no floor. */
+export const HALO_OPACITY: Record<'hover' | 'pressed', number> = { hover: 10, pressed: 20 };
+
+/**
+ * THE INDICATOR HALO, `interactive.neutral.indicator.halo.{hover,pressed}` (#5185, owner Option A, 2026-12-09). The
+ * slider thumb's halo draws in the disc's own ink as a see-through wash: `interactive.neutral.indicator.rest` at
+ * `opacity.10` at hover and `opacity.20` pressed, composited over the page. It is the subtle-fill model (#1614), the
+ * existing role at an existing opacity step, carried as `tint`, so nothing is minted.
+ *
+ * EVERY BRAND, EVERY OUTLINE METHOD. It is put here, after the outline pass, and is not an `overlay.*` or a
+ * `subtle-fill.*`, so `none`, which drops every outline wash, keeps it, and no method rewrites it. The thumb was the
+ * only part that leaned on an outline wash, and a brand that turns off its button hover fills has not asked its slider
+ * to lose its press feedback.
+ *
+ * No floor. The disc carries the slider's 1.4.11 contrast on its own; the halo is pointer feedback (field research:
+ * Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn, Ant). `ratio` publishes the disc's
+ * ink in that state on the composite, the pair a reader would check, with `min: 0`.
+ */
+const settleIndicatorHalo = (theme: Theme, results: ModeResult[]): void => {
+  const inkKey = 'interactive.neutral.indicator.rest';
+  const groundKey = 'background.primary';
+  // Every mode must carry the ink and the page, or the role would be emitted in some modes only.
+  if (!results.every((m) => m.roles[inkKey] && m.roles[groundKey])) return;
+  for (const m of results) {
+    const ink = must(m.roles[inkKey], `${m.mode} ${inkKey}`);
+    const ground = hexToRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`).hex);
+    for (const st of ['hover', 'pressed'] as const) {
+      const step = HALO_OPACITY[st];
+      const discKey = `interactive.neutral.indicator.${st}`;
+      const disc = m.roles[discKey];
+      const over = composite(ground, hexToRgb(ink.hex), emittedAlpha(step / 100, theme.colorFormat));
+      m.roles[`interactive.neutral.indicator.halo.${st}`] = {
+        path: ink.path,
+        description: `neutral interactive indicator halo — ${st} (the disc's ink, ${inkKey}, at opacity.${step}; translucent, the ${st === 'hover' ? '4px' : '8px'} halo around a slider thumb while it is ${st === 'hover' ? 'hovered' : 'pressed'}. Feedback only, with no contrast floor: the disc carries the contrast)`,
+        ratio: disc ? contrast(hexToRgb(disc.hex), over) : 0,
+        against: groundKey, legibleFor: discKey, model: 'ink-on-composite',
+        min: 0,
+        hex: ink.hex, alpha: step / 100,
+        tint: { fill: inkKey, opacity: step },
+      };
+    }
+  }
 };
 
 /**

@@ -121,7 +121,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The layout grid\'s columns, gutter and margin per breakpoint: for consumers\' page layouts. No component lays out a page grid.' },
   { match: 'motion.**', count: 36,
     reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites of `pop` and `press` (their reduced slots are read since #4625: Spinner and the press bind them) and the composites and reduced slots of the exit halves: a pattern names a preset, not its slots one by one. Since #4146 the reduced-motion media overlay reads each reduced slot it re-points a duration to, so those left this count. Emitted whole for consumers\' own motion.' },
-  { match: 'opacity.*', count: 11,
+  { match: 'opacity.*', count: 10,
     reason: 'Steps of the opacity scale no component or role uses. Emitted whole for consumers.' },
   { match: 'radius.*', count: 2,
     reason: '`radius.3xl` and `radius.hairline`: the ends of the radius scale, emitted whole for consumers. No component rounds that far, or that little.' },

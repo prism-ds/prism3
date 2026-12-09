@@ -315,6 +315,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.hover | neutral.850 | — | — | · |
 | inverse.interactive.destructive.hover-fill.pressed | neutral.800 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.550 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.950 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.950 | — | — | · |
 
 ## ref-legacy — color mode: dark
 
@@ -621,6 +623,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.hover | neutral.050 | — | — | · |
 | inverse.interactive.destructive.hover-fill.pressed | neutral.100 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.500 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.025 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.025 | — | — | · |
 
 ## ref-legacy — color mode: hc-light
 
@@ -927,6 +931,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.hover | neutral.900 | — | — | · |
 | inverse.interactive.destructive.hover-fill.pressed | neutral.850 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.700 | — | — | · |
+| interactive.neutral.indicator.halo.hover | black | — | — | · |
+| interactive.neutral.indicator.halo.pressed | black | — | — | · |
 
 ## ref-legacy — color mode: hc-dark
 
@@ -1233,6 +1239,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.interactive.destructive.hover-fill.hover | neutral.050 | — | — | · |
 | inverse.interactive.destructive.hover-fill.pressed | neutral.100 | — | — | · |
 | interactive.primary.subtle-fill.selected | red.300 | — | — | · |
+| interactive.neutral.indicator.halo.hover | white | — | — | · |
+| interactive.neutral.indicator.halo.pressed | white | — | — | · |
 
 ## ref-legacy — dimension axis
 
@@ -1590,6 +1598,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.25 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.27 | 3 | ✅ |
 | inverse.border.focus | primary.450 | 5.03 | 3 | ✅ |
+| interactive.neutral.indicator.halo.hover | neutral.950 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.950 | — | — | · |
 
 ## prism3 — color mode: dark
 
@@ -1864,6 +1874,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.26 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.24 | 3 | ✅ |
 | inverse.border.focus | primary.600 | 7.30 | 3 | ✅ |
+| interactive.neutral.indicator.halo.hover | neutral.025 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.025 | — | — | · |
 
 ## prism3 — color mode: hc-light
 
@@ -2138,6 +2150,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.59 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.61 | 4.5 | ✅ |
 | inverse.border.focus | primary.350 | 7.57 | 4.5 | ✅ |
+| interactive.neutral.indicator.halo.hover | black | — | — | · |
+| interactive.neutral.indicator.halo.pressed | black | — | — | · |
 
 ## prism3 — color mode: hc-dark
 
@@ -2412,6 +2426,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.56 | 4.5 | ✅ |
 | inverse.border.info | info.500 | 4.54 | 4.5 | ✅ |
 | inverse.border.focus | primary.600 | 7.82 | 4.5 | ✅ |
+| interactive.neutral.indicator.halo.hover | white | — | — | · |
+| interactive.neutral.indicator.halo.pressed | white | — | — | · |
 
 ## prism3 — color mode: brand-b
 
@@ -2686,6 +2702,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.border.danger | danger.500 | 4.25 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.27 | 3 | ✅ |
 | inverse.border.focus | brand-b-primary.450 | 4.99 | 3 | ✅ |
+| interactive.neutral.indicator.halo.hover | neutral.950 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.950 | — | — | · |
 
 ## prism3 — dimension axis
 
@@ -3057,6 +3075,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.border.info | info.500 | 4.26 | 3 | ✅ |
 | inverse.border.focus | accent.450 | 4.87 | 3 | ✅ |
 | interactive.primary.subtle-fill.selected | accent.500 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.950 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.950 | — | — | · |
 
 ## aurora — color mode: dark
 
@@ -3350,6 +3370,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.border.info | info.500 | 4.25 | 3 | ✅ |
 | inverse.border.focus | accent.550 | 5.31 | 3 | ✅ |
 | interactive.primary.subtle-fill.selected | accent.500 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.025 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.025 | — | — | · |
 
 ## aurora — color mode: hc-light
 
@@ -3643,6 +3665,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.border.info | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.border.focus | accent.350 | 7.35 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.selected | accent.700 | — | — | · |
+| interactive.neutral.indicator.halo.hover | black | — | — | · |
+| interactive.neutral.indicator.halo.pressed | black | — | — | · |
 
 ## aurora — color mode: hc-dark
 
@@ -3936,6 +3960,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.border.info | info.500 | 4.55 | 4.5 | ✅ |
 | inverse.border.focus | accent.650 | 8.30 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.selected | accent.300 | — | — | · |
+| interactive.neutral.indicator.halo.hover | white | — | — | · |
+| interactive.neutral.indicator.halo.pressed | white | — | — | · |
 
 ## aurora — dimension axis
 
@@ -4306,6 +4332,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.border.info | info.500 | 4.25 | 3 | ✅ |
 | inverse.border.focus | primary.450 | 4.99 | 3 | ✅ |
 | interactive.primary.subtle-fill.selected | primary.600 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.950 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.950 | — | — | · |
 
 ## harbor — color mode: dark
 
@@ -4599,6 +4627,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.border.info | info.500 | 4.25 | 3 | ✅ |
 | inverse.border.focus | primary.600 | 6.33 | 3 | ✅ |
 | interactive.primary.subtle-fill.selected | primary.500 | — | — | · |
+| interactive.neutral.indicator.halo.hover | neutral.025 | — | — | · |
+| interactive.neutral.indicator.halo.pressed | neutral.025 | — | — | · |
 
 ## harbor — color mode: hc-light
 
@@ -4892,6 +4922,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.border.info | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.border.focus | primary.350 | 7.46 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.selected | primary.700 | — | — | · |
+| interactive.neutral.indicator.halo.hover | black | — | — | · |
+| interactive.neutral.indicator.halo.pressed | black | — | — | · |
 
 ## harbor — color mode: hc-dark
 
@@ -5185,6 +5217,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.border.info | info.500 | 4.55 | 4.5 | ✅ |
 | inverse.border.focus | primary.650 | 8.27 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.selected | primary.300 | — | — | · |
+| interactive.neutral.indicator.halo.hover | white | — | — | · |
+| interactive.neutral.indicator.halo.pressed | white | — | — | · |
 
 ## harbor — dimension axis
 

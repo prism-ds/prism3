@@ -151,14 +151,14 @@ Keyed by `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo/hoverHalo` | — | `color.border.primary` | — | — |
+| `frame/pressHalo/hoverHalo` | — | `color.interactive.neutral.indicator.halo.hover` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.hover` | — | — | — |
 
 **state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `frame/pressHalo` | `color.interactive.neutral.indicator.halo.pressed` | — | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 
 **state=focus-visible**

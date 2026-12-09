@@ -772,7 +772,13 @@ export const ENGINE_VERSION = '0.240.0';
  * `core.dimension.22` joins the guaranteed surface under it. The thumb and inset the switch held before are still fed
  * to the grid, so no primitive leaves (#1631). One added path; an added path cannot break a reference (727 guaranteed).
  */
-export const CONTRACT_VERSION = '17.1.0';
+/**
+ * 17.2.0 (#5185, owner Option A, 2026-12-09): MINOR. The slider thumb's halo gets its own role pair,
+ * `color.interactive.neutral.indicator.halo.{hover,pressed}`: the disc's ink at `opacity.10` and `opacity.20`, emitted
+ * for every brand and every outline method, so a brand on outline interaction `none` keeps its halo. Two added paths;
+ * nothing removed or retyped (729 guaranteed). One PR carries 17.1.0 and this, both added paths only.
+ */
+export const CONTRACT_VERSION = '17.2.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

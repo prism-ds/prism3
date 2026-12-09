@@ -62,7 +62,8 @@ const SEGMENT_ORDER: Record<string, string[][]> = {
   text: [INK_ROLES, LINK_STATES],
   icon: [INK_ROLES, LINK_STATES],
   border: [INK_ROLES],
-  interactive: [['primary', 'destructive', 'neutral'], INTERACTIVE_PARTS, INTERACTIVE_STATES],
+  // `halo` (#5185): the slider thumb's halo, `indicator.halo.{hover,pressed}`, after the indicator's own states.
+  interactive: [['primary', 'destructive', 'neutral'], INTERACTIVE_PARTS, [...INTERACTIVE_STATES, 'halo'], ['hover', 'pressed']],
   disabled: [['fill', 'on-fill', 'text', 'icon', 'border']],
   scrim: [['default']],
   glass: [['surface']],

@@ -3236,6 +3236,36 @@
               "$type": "color",
               "$value": "{refds.core.palette.neutral.750}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.0471,
+                    0.051,
+                    0.0588
+                  ],
+                  "alpha": 0.1,
+                  "hex": "#0c0d0f"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.0471,
+                    0.051,
+                    0.0588
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#0c0d0f"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
             }
           },
           "overlay": {

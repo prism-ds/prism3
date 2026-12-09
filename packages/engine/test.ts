@@ -3548,8 +3548,10 @@ for (const b of brands) {
         }
         ok(washCells === 18 * tintFiles.length && washBad.length === 0,
           `#1646 every tinted-wash variable aliases its fill variable at its opacity variable, in every mode (${washCells} mode-values${washBad.length ? ` — BAD: ${washBad.slice(0, 3).join('; ')}` : ''})`);
-        // Every other variable is untouched: no plain alias gains an opacity.
-        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/')).map((v: any) => v.name));
+        // Every other variable is untouched: no plain alias gains an opacity. The slider halo's pair (#5185 Option A) is the
+        // one other tinted wash, the disc's ink at an opacity step, held by the `#5185 Option A slider halo` arms.
+        const HALO_VAR = /\/color\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/;
+        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/') && !HALO_VAR.test(v.name)).map((v: any) => v.name));
         ok(strayOpacity.length === 0, `#1646 only the tinted washes carry an alias opacity (${strayOpacity.length} others)`);
       }
 
@@ -4991,11 +4993,12 @@ for (const b of brands) {
   // red rather than quiet, which is the only reason it is safe to write as a `find`.
   const bg = rows.find(([n]) => n === refLegacyVar('color/background/primary'));
   ok(!!bg && new Set(bg![1]).size > 1, 'materialise: background/primary binds a different palette step per mode (the collapse-guard probe)');
-  // A brand without `solid-tint` carries ONE tinted wash since 2026-09-29 — the selected primary subtle fill a
-  // selectable control binds — so exactly that row gains the opacity element, and no other (#1672).
+  // A brand without `solid-tint` carries ONE tinted subtle fill since 2026-09-29 — the selected primary subtle fill a
+  // selectable control binds — and, since #5185 (owner Option A, 2026-12-09), the slider halo's pair, the disc's ink
+  // at an opacity step. Exactly those three rows gain the opacity element, and no other (#1672).
   const withOpacity = rows.filter((r) => r.length !== 2).map(([n]) => n);
-  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected')]),
-    `materialise: an overlay-neutral brand carries alias opacity on exactly one row, the selected primary subtle fill (got ${JSON.stringify(withOpacity)})`);
+  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected'), refLegacyVar('color/interactive/neutral/indicator/halo/hover'), refLegacyVar('color/interactive/neutral/indicator/halo/pressed')]),
+    `materialise: an overlay-neutral brand carries alias opacity on exactly three rows, the selected primary subtle fill and the slider halo's two (got ${JSON.stringify(withOpacity)})`);
 }
 
 // #1672 — the paste path writes a TINTED WASH's alias opacity. `color-aliases` used to bind each
@@ -5052,7 +5055,8 @@ arm: {
   ok(cells === 18 * 4 && bad.length === 0 && res.misses.length === 0,
     `#1672 materialise color-aliases binds every tinted wash to its fill AND its opacity variable, in every mode (${cells} mode-values, ${res.misses.length} misses${bad.length ? ` — BAD: ${bad.slice(0, 3).join('; ')}` : ''})`);
   // Every other alias stays a plain alias — no opacity leaks onto a non-wash row.
-  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/'))
+  // The slider halo's pair (#5185 Option A) is a tinted wash too, the disc's ink at an opacity step.
+  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/') && !/\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/.test(v.name))
     .filter((v) => Object.values(v.values).some((x) => x && typeof x === 'object' && 'opacity' in x)).map((v) => v.name);
   const plain = byName.get(`${root}/color/background/primary`)?.values[`M:${plan.color.modes[0]}`] as { type?: string } | undefined;
   ok(leaked.length === 0 && plain?.type === 'VARIABLE_ALIAS', `#1672 materialise: only the washes carry an opacity; every other row binds a plain alias (${leaked.length} leaked)`);
@@ -5070,12 +5074,14 @@ arm: {
     const res2 = await new AsyncFn('figma', colorAliasesJs(plan))(shim2) as { bound: number; misses: string[] };
     const opMisses = res2.misses.filter((m) => m.includes(' opacity -> ') && m.endsWith(gone));
     const by2 = new Map(vars2.map((v) => [v.name, v]));
+    // Plus the slider's pressed halo (#5185 Option A), the disc's ink at opacity.20.
+    const haloAt20 = by2.get(`${root}/color/interactive/neutral/indicator/halo/pressed`);
     const opaque = at20.filter((k) => {
       const [pre, c, st] = k.startsWith('inverse.') ? ['inverse/', ...k.slice(8).split('.')] : ['', ...k.split('.')];
       const w = by2.get(`${root}/color/${pre}interactive/${c}/subtle-fill/${st}`);
       return !w || Object.values(w.values).some((x) => x !== undefined);
-    });
-    ok(at20.length > 0 && opMisses.length === at20.length * plan.color.modes.length && opaque.length === 0,
+    }).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
+    ok(at20.length > 0 && opMisses.length === (at20.length + 1) * plan.color.modes.length && opaque.length === 0,
       `#1672 materialise: a missing opacity variable is a named miss and its washes stay unbound, never an opaque alias (${opMisses.length} opacity misses for ${at20.length} washes × ${plan.color.modes.length} modes; ${opaque.length} bound anyway)`);
   }
 }
@@ -17009,7 +17015,8 @@ arm: {
     // (`interactive.primary.subtle-fill.selected`), so the corpus reaches this case; before, only a solid-tint theme did.
     const colorNames = new Set(color.flatMap((c) => c.variables.map((v) => v.name)));
     for (const c of color) for (const v of c.variables) {
-      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && /\/fill\/rest$/.test(v.alias.name);
+      // The slider halo (#5185 Option A) is the other tint shape: the disc's ink, `indicator/rest`, at an opacity.
+      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/rest$/.test(v.alias.name) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
       if (!tintOk && (!v.alias || !paletteNames.has(v.alias.name))) colorAliasBad.push(`${c.$mode}:${v.name} → ${v.alias?.name ?? '<none>'}`);
     }
     ok(colorAliasBad.length === 0, `figma generalise (${id}): every colour alias resolves to a real palette variable within THIS brand` + (colorAliasBad.length ? ` — ${colorAliasBad.slice(0, 3).join(', ')}` : ''));
@@ -20956,13 +20963,13 @@ arm: {
 
       // (4) Q550 a / b / e / f: the thumb. A frame exactly the disc's size (control/size/{sm,md,lg}/thumb), holding a
       // disc in neutral ink that steps rest → hover → pressed with no ring around it. The halo: the inner 4px band a
-      // border-width/heavy stroke in color/border/primary at hover only (#5185), the outer 4px band (space/050 padding) a
-      // fill only pressed, the neutral see-through wash color/interactive/neutral/overlay/pressed (#5185, owner 2026-12-09);
+      // border-width/heavy stroke at hover only, the outer 4px band (space/050 padding) a fill only pressed, both the disc's
+      // ink as a see-through wash, color/interactive/neutral/indicator/halo/{hover,pressed} (#5185, owner Option A 2026-12-09);
       // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/icon. The focus
       // ring at focus-visible only.
       // #3346 (owner Q1 revised A): the disc is the neutral selection mark, `interactive.neutral.indicator`.
       const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/icon' };
-      const HALO = 'color/border/primary', WASH = 'color/interactive/neutral/overlay/pressed';
+      const HALO = 'color/interactive/neutral/indicator/halo/hover', WASH = 'color/interactive/neutral/indicator/halo/pressed';
       const thumbOff = SIZES.flatMap((z) => STATES5.flatMap((s) => {
         const r = tOf(z, s)?.root;
         if (!r) return [`${z}/${s}: missing`];
@@ -20976,7 +20983,7 @@ arm: {
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
       }));
-      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/border/primary border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/overlay/pressed wash, no stroke, #5185), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
+      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
 
       // (5) Calls 4 A / 7 A, Q550 d, Q345: the panel. Lowercase names; label and value on; milestones, inputs and message
       // off (the message toggle is `message`, as on every field: #3554 Q-CC6 A). No end labels and no ticks: the milestones replace them.
@@ -21035,8 +21042,7 @@ arm: {
         ['the thumb at rest against the track', role(findIn(tOf('medium', 'rest')!.root, 'disc')?.paints?.fills), trackRole, 3],
         ['the thumb at hover', role(findIn(tOf('medium', 'hover')!.root, 'disc')?.paints?.fills), PAGE, 3],
         ['the thumb at press', role(findIn(tOf('medium', 'pressed')!.root, 'disc')?.paints?.fills), PAGE, 3],
-        ['the thumb at hover inside its halo', role(findIn(tOf('medium', 'hover')!.root, 'disc')?.paints?.fills), role(findIn(tOf('medium', 'hover')!.root, 'hoverHalo')?.paints?.strokes), 3],
-        // The pressed halo is a translucent wash since #5185, so it is measured composited, in its own block below.
+        // Both halos are translucent washes since #5185 (Option A), so the disc inside each is measured composited, below.
         ['the focus ring', ringRole, PAGE, 3],
         ['the value text', role(findIn(rest.root, 'valueRange')?.paints?.fills), PAGE, 4.5],
         ['the milestones', role(findIn(rest.root, 'minLabel')?.paints?.fills), PAGE, 4.5],
@@ -21055,46 +21061,83 @@ arm: {
           `#2669 slider contrast (${what}): ${ink} against ${ground} clears ${floor}:1 in all ${measured} of ${SLIDER_CELLS} brand × mode cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.join('; ')}` : ''}`);
       }
 
-      // (7) THE PRESSED HALO (#5185, owner 2026-12-09: "a neutral see-through wash, visibly different when pressed"). It
-      // binds the neutral wash, composited over the page at the wash's own alpha. Each cell's composite, its contrast with
-      // the page and the pressed disc's contrast inside it are LITERALS measured once from resolved hexes and typed here.
-      // The halo it replaced was the opaque border.primary: 1.38–1.66:1 against the page in light and dark and 4.54–4.63:1
-      // in high contrast, with the pressed disc at 2.52–2.58:1 inside it there. The wash reads 1.59–1.80:1 in every mode, a
-      // different color from the 4px border.primary hover ring (ΔE00 1.90–3.82 in light and dark, 23–27 in high contrast)
-      // at twice its width, and the pressed disc clears 5.98:1 inside it. A brand whose outline interaction is `none`
-      // (prism3) emits no wash, so its pressed halo paints nothing.
+      // (7) THE HALO (#5185, owner Option A, 2026-12-09, after field research across Material, MUI, Spectrum, Atlassian,
+      // Fluent, Carbon, Polaris, Radix, shadcn and Ant). The halo is the disc's own ink as a see-through wash, its own role
+      // pair `interactive.neutral.indicator.halo.{hover,pressed}`: `indicator.rest` at opacity.10 (4px, hover) and
+      // opacity.20 (8px, pressed), emitted for every brand under every outline method, never an `overlay.*` (which `none`
+      // drops: on the previous build prism3's pressed thumb lost its halo). Hidden under focus-visible, where the shared
+      // ring stands alone. Every expected value is a literal: the alphas and steps typed from the decision, and each cell's
+      // two composites over the page and their ΔE00 (hover vs page, pressed vs page, pressed vs hover) measured once from
+      // resolved hexes. The same values under all four methods. Feedback only, so no floor; pressed must read stronger.
       {
-        const HALO_PRESSED: Record<string, [string, number, number]> = {
-          'ref-legacy/light': ['#cccccc', 1.61, 7.36], 'ref-legacy/dark': ['#3d3d3f', 1.80, 5.98], 'ref-legacy/hc-light': ['#cccccc', 1.61, 7.36], 'ref-legacy/hc-dark': ['#333333', 1.66, 6.99],
-          'aurora/light': ['#cccccc', 1.61, 7.28], 'aurora/dark': ['#3d3d3e', 1.80, 6.00], 'aurora/hc-light': ['#cccccc', 1.61, 7.28], 'aurora/hc-dark': ['#333333', 1.66, 7.03],
-          'harbor/light': ['#bababa', 1.59, 6.13], 'harbor/dark': ['#3e3d3d', 1.80, 5.99], 'harbor/hc-light': ['#cccccc', 1.61, 7.38], 'harbor/hc-dark': ['#333333', 1.66, 7.02],
-          'ref-standard/light': ['#cccccc', 1.61, 7.32], 'ref-standard/dark': ['#3d3d3e', 1.80, 5.98], 'ref-standard/hc-light': ['#cccccc', 1.61, 7.32], 'ref-standard/hc-dark': ['#333333', 1.66, 7.01],
+        // [hover composite, pressed composite, ΔE00 hover↔page, ΔE00 pressed↔page, ΔE00 pressed↔hover]
+        const HALO_LIT: Record<string, [string, string, number, number, number]> = {
+          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52],
+          'ref-legacy/light': ['#e7e7e7',  '#cecfcf',  5.01,  10.52,  5.53], 'ref-legacy/dark': ['#232426',  '#3b3c3d',  6.67,  14.1,  7.48], 'ref-legacy/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-legacy/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'aurora/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'aurora/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'aurora/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'aurora/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'harbor/light': ['#d3d3d2',  '#bdbdbc',  4.95,  10.39,  5.46], 'harbor/dark': ['#252423',  '#3d3c3b',  6.69,  14.12,  7.48], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'ref-standard/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'ref-standard/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'ref-standard/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-standard/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
         };
-        const pressed = tOf('medium', 'pressed')!.root;
-        const washRole = role(findIn(pressed, 'pressHalo')?.paints?.fills);
-        const discRole = role(findIn(pressed, 'disc')?.paints?.fills);
+        const METHODS = ['none', 'overlay-neutral', 'solid-tint', 'opaque-fill'] as const;
+        const STEP = { hover: 10, pressed: 20 } as const;
         const toHex = (c: RGB) => '#' + [c.r, c.g, c.b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
-        const off: string[] = [];
-        let cells = 0;
-        for (const [brand, th] of sliderThemes) {
-          if (th.outlineInteraction === 'none') {
-            const nonePressed = figmaAnatomySet(applyOutlineInteraction(thumbDef, 'none'), {}).find((m) => sizeOf(m) === 'medium' && m.coord.state === 'pressed')!.root;
-            const f = findIn(nonePressed, 'pressHalo')?.paints?.fills;
-            if (f !== undefined) off.push(`${brand}: the pressed halo paints ${f} under 'none'`);
-            continue;
-          }
-          for (const m of resolveAllModes(th)) {
-            const key = `${brand}/${m.mode}`, want = HALO_PRESSED[key];
-            const w = m.roles[washRole], pageRgb = hexToRgb(m.roles[PAGE].hex);
-            if (!want || !w?.hex || w.alpha === undefined || w.alpha >= 1) { off.push(`${key}: ${!want ? 'no literal' : `${washRole} not a see-through wash (${w?.hex} @ ${w?.alpha})`}`); continue; }
-            cells++;
-            const comp = composite(pageRgb, hexToRgb(w.hex), w.alpha);
-            const got: [string, number, number] = [toHex(comp), Number(contrast(comp, pageRgb).toFixed(2)), Number(contrast(hexToRgb(m.roles[discRole].hex), comp).toFixed(2))];
-            if (JSON.stringify(got) !== JSON.stringify(want)) off.push(`${key}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+        const r2 = (x: number) => Number(x.toFixed(2));
+        // (7a) The binding: the def's two halo keys name the pair, and no halo key names an overlay or subtle fill.
+        const haloKeys = Object.entries(thumbDef.tokens).filter(([k]) => /^(border|fill)\./.test(k));
+        const washKeys = haloKeys.filter(([, v]) => /\.(overlay|subtle-fill|hover-fill)\./.test(String(v))).map(([k, v]) => `${k} → ${v}`);
+        ok(thumbDef.tokens['border.hover'] === 'color.interactive.neutral.indicator.halo.hover' && thumbDef.tokens['fill.pressed'] === 'color.interactive.neutral.indicator.halo.pressed' && haloKeys.length === 2 && washKeys.length === 0,
+          `#5185 Option A slider halo binds its own pair, color.interactive.neutral.indicator.halo.{hover,pressed}, never an overlay.* or subtle-fill wash an outline method can drop (${haloKeys.map(([k, v]) => `${k} → ${v}`).join(', ')}${washKeys.length ? ` — WASH: ${washKeys.join('; ')}` : ''})`);
+        // (7b) The literal alphas and steps, in every brand × mode × outline method, and the plan keeps both bands under each method.
+        const alphaOff: string[] = [];
+        let alphaCells = 0;
+        for (const method of METHODS) {
+          const set = figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {});
+          const at = (st: string) => set.find((m) => sizeOf(m) === 'medium' && m.coord.state === st)!.root;
+          if (findIn(at('hover'), 'hoverHalo')?.paints?.strokes !== HALO) alphaOff.push(`${method}: hover halo ${findIn(at('hover'), 'hoverHalo')?.paints?.strokes}`);
+          if (findIn(at('pressed'), 'pressHalo')?.paints?.fills !== WASH) alphaOff.push(`${method}: pressed halo ${findIn(at('pressed'), 'pressHalo')?.paints?.fills}`);
+          for (const [brand, th] of sliderThemes) for (const m of resolveAllModes({ ...th, outlineInteraction: method })) for (const st of ['hover', 'pressed'] as const) {
+            alphaCells++;
+            const h = m.roles[`interactive.neutral.indicator.halo.${st}`], ink = m.roles['interactive.neutral.indicator.rest'];
+            if (h?.alpha !== STEP[st] / 100 || h?.tint?.opacity !== STEP[st] || h?.tint?.fill !== 'interactive.neutral.indicator.rest' || h?.hex !== ink?.hex || h?.model !== 'ink-on-composite' || h?.min !== 0)
+              alphaOff.push(`${method}/${brand}/${m.mode} ${st}: ${h ? `${h.hex} @ ${h.alpha} (opacity.${h.tint?.opacity} of ${h.tint?.fill}, min ${h.min})` : 'absent'}`);
           }
         }
-        ok(washRole === 'interactive.neutral.overlay.pressed' && cells === 16 && off.length === 0,
-          `#5185 slider: the pressed halo is the neutral see-through wash (${washRole}), composited over the page to the measured literal in all ${cells} of 16 cells that emit it (1.59–1.80:1 against the page, the pressed disc 5.98:1 or more inside it), and paints nothing under 'none'${off.length ? ` — OFF: ${off.slice(0, 4).join('; ')}` : ''}`);
+        ok(alphaCells === 4 * SLIDER_CELLS * 2 && alphaOff.length === 0,
+          `#5185 Option A slider halo: hover is the disc's ink (indicator.rest) at opacity.10 and pressed at opacity.20, with no floor, in all ${alphaCells} brand × mode × outline-method × state cells, none, overlay-neutral, solid-tint and opaque-fill alike${alphaOff.length ? ` — OFF: ${alphaOff.slice(0, 4).join('; ')}` : ''}`);
+        // (7c) Pressed reads stronger than hover: the composites to the literal, pressed farther from the page than hover
+        // by ΔE00 ≥ 2.3, and ≥ 2.3 from the hover composite, in every example brand and mode.
+        const deOff: string[] = [];
+        let deCells = 0, minStep = Infinity, minDisc = Infinity;
+        for (const [brand, th] of sliderThemes) for (const m of resolveAllModes(th)) {
+          const key = `${brand}/${m.mode}`, want = HALO_LIT[key];
+          const page = hexToRgb(m.roles[PAGE].hex), h = m.roles['interactive.neutral.indicator.halo.hover'], pr = m.roles['interactive.neutral.indicator.halo.pressed'];
+          if (!want || !h?.alpha || !pr?.alpha) { deOff.push(`${key}: ${!want ? 'no literal' : 'halo absent'}`); continue; }
+          deCells++;
+          const ch = composite(page, hexToRgb(h.hex), h.alpha), cp = composite(page, hexToRgb(pr.hex), pr.alpha);
+          const got: [string, string, number, number, number] = [toHex(ch), toHex(cp), r2(deltaE2000(ch, page)), r2(deltaE2000(cp, page)), r2(deltaE2000(cp, ch))];
+          minStep = Math.min(minStep, got[3] - got[2], got[4]);
+          // The disc inside its halo still clears the 3:1 it holds on the page (hover over the 10%, pressed over the 20%).
+          const dh = contrast(hexToRgb(m.roles['interactive.neutral.indicator.hover'].hex), ch), dp = contrast(hexToRgb(m.roles['interactive.neutral.indicator.pressed'].hex), cp);
+          minDisc = Math.min(minDisc, dh, dp);
+          if (dh < 3 || dp < 3) deOff.push(`${key}: the disc inside its halo at ${r2(dh)} / ${r2(dp)}:1`);
+          if (JSON.stringify(got) !== JSON.stringify(want)) deOff.push(`${key}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+          if (!(got[3] - got[2] >= 2.3 && got[4] >= 2.3)) deOff.push(`${key}: pressed only ${r2(got[3] - got[2])} past hover against the page, ${got[4]} from it`);
+        }
+        ok(deCells === SLIDER_CELLS && deOff.length === 0,
+          `#5185 Option A slider halo: pressed is stronger than hover by ΔE00 ≥ 2.3 against the page and from the hover halo, to the measured literal, and the disc inside each halo clears 3:1, in all ${deCells} of ${SLIDER_CELLS} brand × mode cells (least ${r2(minStep)}; disc ${r2(minDisc)}:1 or more)${deOff.length ? ` — OFF: ${deOff.slice(0, 4).join('; ')}` : ''}`);
+        // (7d) No halo under focus-visible or disabled: the shared ring stands alone, in every size, under every method.
+        const focusOff: string[] = [];
+        for (const method of METHODS) for (const m of figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {})) {
+          if (m.coord.state !== 'focus-visible' && m.coord.state !== 'disabled') continue;
+          const outer = findIn(m.root, 'pressHalo'), inner = findIn(m.root, 'hoverHalo');
+          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || inner?.paints?.strokes !== undefined)
+            focusOff.push(`${method}/${sizeOf(m)}/${m.coord.state}: ${outer?.paints?.fills ?? inner?.paints?.strokes ?? inner?.paints?.fills}`);
+          if (m.coord.state === 'focus-visible' && findIn(m.root, 'focusRing')?.nestTarget !== 'focus-ring') focusOff.push(`${method}/${sizeOf(m)}: no focus ring`);
+        }
+        const visual = thumbDef.anatomy.codeOnly?.find((c) => c.class === 'visual-treatment')?.description ?? '';
+        const halosAtFocus = Object.keys(thumbDef.tokens).filter((k) => /^(border|fill)\.(focus-visible|disabled)$/.test(k));
+        ok(focusOff.length === 0 && halosAtFocus.length === 0 && visual.includes('hidden while the thumb is :focus-visible'),
+          `#5185 Option A slider halo: absent under focus-visible and disabled in every size and outline method, the shared focus ring alone at focus-visible, and the code treatment hides it under :focus-visible${focusOff.length || halosAtFocus.length ? ` — OFF: ${[...halosAtFocus, ...focusOff].slice(0, 4).join('; ')}` : ''}`);
       }
     }
 
@@ -24838,10 +24881,10 @@ arm: {
     // `toggle-button` and `toggle-icon-button` join (#4112): an unselected toggle's hover and pressed are Button.Neutral's
     // wash, and its selected tint is Tag's subtle fill, so a solid-tint or no-hover brand reaches them as it reaches a tag.
     // They stay out of the opaque fill below, on Tag's reason: a fill on an unselected toggle reads as selected.
-    // `_slider-thumb` joins (#5185, owner 2026-12-09): its pressed halo is the neutral see-through wash, so a solid-tint
-    // brand reaches it as the neutral tint and a no-hover brand drops it, as it does every wash.
-    ok(JSON.stringify(binders) === JSON.stringify(['_slider-thumb', 'button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
-      `#1608 the wash binders the lever reaches: the slider thumb (its pressed halo, #5185), button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
+    // `_slider-thumb` joined (#5185, 2026-12-09) and left the same day (owner Option A): its halo is its own role pair,
+    // `interactive.neutral.indicator.halo.*`, which no outline method reaches, so a no-hover brand keeps it.
+    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
+      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
     // #3071 (owner Q3071.4 A): the opaque fill reaches Button, Icon button and Flush icon button only. Tag, Segmented
     // control and Pagination keep the neutral wash: a fill on an unselected item reads as selected.
     const opaqueReach = componentDefs.filter((d) => applyOutlineInteraction(d, 'opaque-fill') !== d).map((d) => d.id).sort();

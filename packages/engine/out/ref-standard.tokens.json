@@ -11467,6 +11467,132 @@
                   }
                 }
               }
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": "#0d0d0e1a",
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "tint": {
+                      "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                      "opacity": "{rsds.opacity.10}"
+                    },
+                    "contrast": 12.81,
+                    "against": "background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "interactive.neutral.indicator.hover",
+                    "modes": {
+                      "dark": {
+                        "$value": "#f7f7f71a",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.10}"
+                        },
+                        "contrast": 11.08,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      },
+                      "hc-light": {
+                        "$value": "#0000001a",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.10}"
+                        },
+                        "contrast": 12.66,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      },
+                      "hc-dark": {
+                        "$value": "#ffffff1a",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.10}"
+                        },
+                        "contrast": 12.57,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "#0d0d0e33",
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "tint": {
+                      "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                      "opacity": "{rsds.opacity.20}"
+                    },
+                    "contrast": 7.51,
+                    "against": "background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "interactive.neutral.indicator.pressed",
+                    "modes": {
+                      "dark": {
+                        "$value": "#f7f7f733",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.20}"
+                        },
+                        "contrast": 6.13,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      },
+                      "hc-light": {
+                        "$value": "#00000033",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.20}"
+                        },
+                        "contrast": 7.31,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      },
+                      "hc-dark": {
+                        "$value": "#ffffff33",
+                        "tint": {
+                          "color": "{rsds.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{rsds.opacity.20}"
+                        },
+                        "contrast": 7,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              }
             }
           },
           "overlay": {

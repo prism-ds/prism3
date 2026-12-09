@@ -2983,6 +2983,60 @@
       }
     },
     {
+      "name": "refds/color/interactive/neutral/indicator/halo/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.9647058844566345,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 0.10000000149011612
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "refds/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-indicator-halo-hover)"
+      }
+    },
+    {
+      "name": "refds/color/interactive/neutral/indicator/halo/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.9647058844566345,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "refds/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-interactive-neutral-indicator-halo-pressed)"
+      }
+    },
+    {
       "name": "refds/color/interactive/neutral/overlay/hover",
       "resolvedType": "COLOR",
       "scopes": [

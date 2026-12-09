@@ -903,17 +903,7 @@
     },
     "_slider-thumb": {
       "members": 15,
-      "sha256": "5ad671780823a608418731c4edc7cfc842dd90b100f3aff8e88bd7fba53cbe7d",
-      "properties": []
-    },
-    "_slider-thumb@outline-solid-tint": {
-      "members": 15,
-      "sha256": "ec9533266ce718ec86a018ace636cd450156e5f7ed9d19c1921e6a5aa772e6e2",
-      "properties": []
-    },
-    "_slider-thumb@outline-none": {
-      "members": 15,
-      "sha256": "dd9926d0f9275f76a8319a3ea380287fdd5bf77bebdaff244f2af26b6483e8f3",
+      "sha256": "edf881996e358609f3c1b7d24c901a2810fbe706a811766ac541a1e4f3e769d5",
       "properties": []
     },
     "slider": {

@@ -7408,6 +7408,62 @@
         "interactive.primary.fill.rest",
         "interactive.primary.text.pressed"
       ]
+    },
+    "interactive.neutral.indicator.halo.hover": {
+      "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The halo around a slider thumb at hover, 4px wide: the disc's own ink, `interactive.neutral.indicator.rest`, at 10% over `background.primary`. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.",
+      "avoid_when": "Do not use as an opaque fill or as ink, or as a hover or pressed wash on a button or field (use `interactive.neutral.overlay.*`).",
+      "mode_overrides": {
+        "light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "hc-light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "hc-dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        }
+      },
+      "tracks": [
+        "interactive.neutral.indicator.rest",
+        "interactive.neutral.indicator.hover"
+      ]
+    },
+    "interactive.neutral.indicator.halo.pressed": {
+      "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The halo around a slider thumb while it is pressed, 8px wide: the disc's own ink, `interactive.neutral.indicator.rest`, at 20% over `background.primary`. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.",
+      "avoid_when": "Do not use as an opaque fill or as ink, or as a hover or pressed wash on a button or field (use `interactive.neutral.overlay.*`).",
+      "mode_overrides": {
+        "light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "hc-light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "hc-dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        }
+      },
+      "tracks": [
+        "interactive.neutral.indicator.rest",
+        "interactive.neutral.indicator.pressed"
+      ]
     }
   },
   "typography": {
