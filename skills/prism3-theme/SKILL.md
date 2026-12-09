@@ -15,7 +15,8 @@ documents: brandInput
 # fine-tuning knobs are studio work done after a theme exists, not things a brand brief states.
 omits: customModes, overrides, modeAnchors, modeLevers, modePalettes, roleColors, disabledMin, baseMd,
   actionAnchorStep, destructiveAnchorStep, linkStateRungs, accentPalette, interactivePalettes,
-  outlineInteraction, outlineHoverFill, outlineWash, neutralEmphasis, strictInteractiveContrast
+  outlineInteraction, outlineHoverFill, outlineWash, neutralEmphasis, strictInteractiveContrast,
+  subtleInks
 when_to_use: >-
   When creating or refining a Prism3 brand from a brief, brand guidelines, or an
   existing palette — producing the `design.md` that `packages/engine/cli.ts`

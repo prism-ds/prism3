@@ -71,6 +71,8 @@ export const setLinkPalette = (v: string | undefined): void => setLever('linkPal
 /** Strict interactive contrast: on writes `true`; off UNSETS the key (the engine's default is off), so a
  *  brand switched on and off again is byte-identical to one never touched. */
 export const setStrictInteractiveContrast = (on: boolean): void => setLever('strictInteractiveContrast', on ? true : undefined);
+/** Subtle inks (#5185 slice B): on writes `true`, off unsets the key, so a brand that never opts in stays byte-identical. */
+export const setSubtleInks = (on: boolean): void => setLever('subtleInks', on ? true : undefined);
 
 // ── fill anchors (legacy `renderInteractiveMatrix`'s `anchor()`) ────────────────────────────────────
 

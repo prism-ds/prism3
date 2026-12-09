@@ -260,15 +260,16 @@ for (const [key, page] of LEVER_HOME) {
 }
 /** #4804 (the owner's decision of 2026-12-02): the contrast controls live on Color › Contrast and nowhere else. The three
  *  levers by their manifest keys, literally; the floor, a setting inside `surfaces` with no key of its own, by its row. */
-for (const key of ['strictInteractiveContrast', 'disabledStrategy', 'disabledMin']) {
+for (const key of ['strictInteractiveContrast', 'subtleInks', 'disabledStrategy', 'disabledMin']) {
   const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
   ok(homes.length === 1 && homes[0] === 'color/contrast', `#4804: ${key}'s one home is Color › Contrast (homes: ${homes.join(', ') || 'none'})`);
 }
 const floorPages = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => r.ctl === 'floor'))).map((p) => p.key);
 ok(JSON.stringify(floorPages) === JSON.stringify(['color/contrast']), `#4804: the contrast floor's row is drawn on Color › Contrast only (rows on: ${floorPages.join(', ') || 'none'})`);
 const contrastPage = PAGES.find((p) => p.key === 'color/contrast');
-ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast background', 'Strict interactive contrast', 'Disabled']),
-  `#4804: Color › Contrast holds the floor, Strict interactive contrast and Disabled, in the owner's order (${contrastPage?.sections.map((sec) => sec.title).join(', ') ?? 'no page'})`);
+// #5185 slice B adds Subtle text and icons after Strict interactive contrast (its place is DRAFT for the owner).
+ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast background', 'Strict interactive contrast', 'Subtle text and icons', 'Disabled']),
+  `#4804: Color › Contrast holds the floor, Strict interactive contrast, Subtle text and icons and Disabled, in the owner's order (${contrastPage?.sections.map((sec) => sec.title).join(', ') ?? 'no page'})`);
 ok(contrastPage?.label === 'Contrast', `#4804: the tab is named "Contrast" (${JSON.stringify(contrastPage?.label)})`);
 
 /** Where each lever homed elsewhere shows its read-only line (Q2909.3 A), by the row that draws it, literally. */

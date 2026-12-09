@@ -74,7 +74,9 @@ const withoutBrandB = (b: BrandInput): BrandInput => {
 /** And without the owner's #4604 refinements (its light tint overrides, and Hover fill None), for the same reason:
  *  these fixtures compare the whole override map, so they start from none, on the default wash. */
 const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, ...rest } = b; return rest as BrandInput; };
-const prism3 = withoutRefinements(withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3));
+/** And opted in to subtle inks (#5185 slice B): they are off by default, and this file's rows include the twenty subtle-ink
+ *  rows, whose writes and icon locks it checks. The shipped Prism3 brand stays off; section 4 asserts that. */
+const prism3 = { ...withoutRefinements(withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3)), subtleInks: true } as BrandInput;
 const PRISTINE = JSON.stringify(prism3);
 const reset = (input: BrandInput = prism3): void => store.initSession(structuredClone(input), { kind: 'example', id: 'prism3' });
 const pristine = (): boolean => JSON.stringify(store.brandState) === PRISTINE;
@@ -299,6 +301,19 @@ const emittedFills: Array<{ role: string; light: string; dark: string }> = [];
 for (const fam of FILLS_FAMILIES) {
   leaves(tokens[ROOT].color[fam], [fam], emittedFills);
   leaves(tokens[ROOT].color.inverse?.[fam], ['inverse', fam], emittedFills);
+}
+/** The twenty subtle inks (#5185 slice B), literal: opt-in, so the shipped Prism3 emission carries none of them. Their
+ *  rows are drawn only for a brand that opts in (`row` returns null for a role the mode lacks), so their oracle is the
+ *  engine's own build of this file's opted-in fixture, read the same way, with the alias the DTCG tree would write. */
+const SUBTLE_INKS = ['', 'inverse.'].flatMap((g) => ['text', 'icon'].flatMap((f) => ['brand', 'success', 'warning', 'danger', 'info'].map((st) => `${g}${f}.${st}-subtle`)));
+const shippedSubtle = emittedFills.filter((e) => SUBTLE_INKS.includes(e.role)).map((e) => e.role);
+ok(SUBTLE_INKS.length === 20 && shippedSubtle.length === 0, `#5185 B: the shipped Prism3 emission carries no subtle ink (carries ${shippedSubtle.join(', ') || 'none'})`);
+{
+  const on = resolveAllModes(brandTheme(structuredClone(prism3)));
+  const at = (mode: string, role: string): string | undefined => (on.find((m) => m.mode === mode)?.roles as Record<string, { path?: string } | undefined>)?.[role]?.path;
+  const missing = SUBTLE_INKS.filter((r) => !at('light', r) || !at('dark', r));
+  ok(missing.length === 0, `#5185 B: opted in, the engine emits all twenty subtle inks in light and dark${missing.length ? ` — MISSING: ${missing.join(', ')}` : ''}`);
+  for (const role of SUBTLE_INKS) if (!missing.includes(role)) emittedFills.push({ role, light: `{${at('light', role)}}`, dark: `{${at('dark', role)}}` });
 }
 const fillsRoles = emittedFills.filter((e) => !INTERACTIVES.test(e.role));
 /** The six grounds, set by the Background fills controls, not by an override (the engine refuses one). The four
