@@ -817,7 +817,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
       readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
       readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[] }): HTMLElement => {
-      const row = hook(h('div', 'p3-upd-qrow p3-upd-pick'), o.held ? 'update-left-row' : o.role);
+      // A row whose box is unchecked is out of this run, held or not (Theme with no change measured): its hook says so.
+      const out = o.held || o.box?.getAttribute('aria-checked') === 'false';
+      const row = hook(h('div', 'p3-upd-qrow p3-upd-pick'), out ? 'update-left-row' : o.role);
       row.dataset.id = o.id;
       if (o.held) row.dataset.held = 'true';
       const lead = o.box ?? h('span', 'p3-upd-boxgap');
