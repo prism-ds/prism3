@@ -468,14 +468,14 @@
       ],
       "description": "Success text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.4117647111415863,
-        "b": 0.24705882370471954,
+        "r": 0.1411764770746231,
+        "g": 0.46666666865348816,
+        "b": 0.2862745225429535,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/600"
+        "name": "pds3/core/palette/success/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-success)"
@@ -489,14 +489,14 @@
       ],
       "description": "Warning text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5098039507865906,
-        "g": 0.3176470696926117,
+        "r": 0.5803921818733215,
+        "g": 0.364705890417099,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/600"
+        "name": "pds3/core/palette/warning/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-warning)"
@@ -510,14 +510,14 @@
       ],
       "description": "Danger text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.7411764860153198,
+        "g": 0.21960784494876862,
+        "b": 0.21960784494876862,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-danger)"
@@ -531,14 +531,14 @@
       ],
       "description": "Info text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.3921568691730499,
-        "b": 0.5215686559677124,
+        "r": 0.027450980618596077,
+        "g": 0.4431372582912445,
+        "b": 0.5882353186607361,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/600"
+        "name": "pds3/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-info)"
@@ -1145,14 +1145,14 @@
       ],
       "description": "Success icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.4117647111415863,
-        "b": 0.24705882370471954,
+        "r": 0.1411764770746231,
+        "g": 0.46666666865348816,
+        "b": 0.2862745225429535,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/600"
+        "name": "pds3/core/palette/success/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-success)"
@@ -1167,14 +1167,14 @@
       ],
       "description": "Warning icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5098039507865906,
-        "g": 0.3176470696926117,
+        "r": 0.5803921818733215,
+        "g": 0.364705890417099,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/600"
+        "name": "pds3/core/palette/warning/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-warning)"
@@ -1189,14 +1189,14 @@
       ],
       "description": "Danger icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.7411764860153198,
+        "g": 0.21960784494876862,
+        "b": 0.21960784494876862,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-danger)"
@@ -1211,14 +1211,14 @@
       ],
       "description": "Info icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.3921568691730499,
-        "b": 0.5215686559677124,
+        "r": 0.027450980618596077,
+        "g": 0.4431372582912445,
+        "b": 0.5882353186607361,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/600"
+        "name": "pds3/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-info)"

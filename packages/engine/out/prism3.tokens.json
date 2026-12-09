@@ -6773,13 +6773,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.success.600",
-              "contrast": 5.51,
+              "aliasOf": "pds3.core.palette.success.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6807,9 +6807,9 @@
                   "description": "success text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.success.600}",
-                  "aliasOf": "pds3.core.palette.success.600",
-                  "contrast": 5.51,
+                  "$value": "{pds3.core.palette.success.550}",
+                  "aliasOf": "pds3.core.palette.success.550",
+                  "contrast": 4.53,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -6829,13 +6829,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.warning.600",
-              "contrast": 5.53,
+              "aliasOf": "pds3.core.palette.warning.550",
+              "contrast": 4.52,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6863,9 +6863,9 @@
                   "description": "warning text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.warning.600}",
-                  "aliasOf": "pds3.core.palette.warning.600",
-                  "contrast": 5.53,
+                  "$value": "{pds3.core.palette.warning.550}",
+                  "aliasOf": "pds3.core.palette.warning.550",
+                  "contrast": 4.52,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -6885,13 +6885,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.danger.600",
-              "contrast": 5.58,
+              "aliasOf": "pds3.core.palette.danger.550",
+              "contrast": 4.56,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6919,9 +6919,9 @@
                   "description": "danger text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.danger.600}",
-                  "aliasOf": "pds3.core.palette.danger.600",
-                  "contrast": 5.58,
+                  "$value": "{pds3.core.palette.danger.550}",
+                  "aliasOf": "pds3.core.palette.danger.550",
+                  "contrast": 4.56,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -6941,13 +6941,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.info.600",
-              "contrast": 5.47,
+              "aliasOf": "pds3.core.palette.info.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6975,9 +6975,9 @@
                   "description": "info text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.info.600}",
-                  "aliasOf": "pds3.core.palette.info.600",
-                  "contrast": 5.47,
+                  "$value": "{pds3.core.palette.info.550}",
+                  "aliasOf": "pds3.core.palette.info.550",
+                  "contrast": 4.53,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -8551,13 +8551,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.success.600",
-              "contrast": 5.51,
+              "aliasOf": "pds3.core.palette.success.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -8585,9 +8585,9 @@
                   "description": "success icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.success.600}",
-                  "aliasOf": "pds3.core.palette.success.600",
-                  "contrast": 5.51,
+                  "$value": "{pds3.core.palette.success.550}",
+                  "aliasOf": "pds3.core.palette.success.550",
+                  "contrast": 4.53,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -8607,13 +8607,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.warning.600",
-              "contrast": 5.53,
+              "aliasOf": "pds3.core.palette.warning.550",
+              "contrast": 4.52,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -8641,9 +8641,9 @@
                   "description": "warning icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.warning.600}",
-                  "aliasOf": "pds3.core.palette.warning.600",
-                  "contrast": 5.53,
+                  "$value": "{pds3.core.palette.warning.550}",
+                  "aliasOf": "pds3.core.palette.warning.550",
+                  "contrast": 4.52,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -8663,13 +8663,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.danger.600",
-              "contrast": 5.58,
+              "aliasOf": "pds3.core.palette.danger.550",
+              "contrast": 4.56,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -8697,9 +8697,9 @@
                   "description": "danger icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.danger.600}",
-                  "aliasOf": "pds3.core.palette.danger.600",
-                  "contrast": 5.58,
+                  "$value": "{pds3.core.palette.danger.550}",
+                  "aliasOf": "pds3.core.palette.danger.550",
+                  "contrast": 4.56,
                   "against": "neutral.050",
                   "min": 4.5
                 }
@@ -8719,13 +8719,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.info.600",
-              "contrast": 5.47,
+              "aliasOf": "pds3.core.palette.info.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -8753,9 +8753,9 @@
                   "description": "info icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.info.600}",
-                  "aliasOf": "pds3.core.palette.info.600",
-                  "contrast": 5.47,
+                  "$value": "{pds3.core.palette.info.550}",
+                  "aliasOf": "pds3.core.palette.info.550",
+                  "contrast": 4.53,
                   "against": "neutral.050",
                   "min": 4.5
                 }

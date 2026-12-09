@@ -606,13 +606,13 @@
         {
           "token": "text.success",
           "min": "4.5:1",
-          "ratio": 5.61,
+          "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `text.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "icon.success",
           "min": "4.5:1",
-          "ratio": 5.61,
+          "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `icon.success` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -637,13 +637,13 @@
         {
           "token": "text.warning",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `text.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "icon.warning",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `icon.warning` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -668,13 +668,13 @@
         {
           "token": "text.danger",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `text.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "icon.danger",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `icon.danger` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -699,13 +699,13 @@
         {
           "token": "text.info",
           "min": "4.5:1",
-          "ratio": 5.48,
+          "ratio": 4.54,
           "requirement": "MUST clear 4.5:1 against `text.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "icon.info",
           "min": "4.5:1",
-          "ratio": 5.48,
+          "ratio": 4.54,
           "requirement": "MUST clear 4.5:1 against `icon.info` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4328,11 +4328,11 @@
       "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.success.600}",
+        "light": "{pds3.core.palette.success.550}",
         "dark": "{pds3.core.palette.success.450}",
         "hc-light": "{pds3.core.palette.success.700}",
         "hc-dark": "{pds3.core.palette.success.300}",
-        "brand-b": "{pds3.core.palette.success.600}"
+        "brand-b": "{pds3.core.palette.success.550}"
       },
       "sits_on": [
         "background.primary",
@@ -4343,13 +4343,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.51,
+          "ratio": 4.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 5.61,
+          "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4360,11 +4360,11 @@
       "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.warning.600}",
+        "light": "{pds3.core.palette.warning.550}",
         "dark": "{pds3.core.palette.warning.450}",
         "hc-light": "{pds3.core.palette.warning.700}",
         "hc-dark": "{pds3.core.palette.warning.300}",
-        "brand-b": "{pds3.core.palette.warning.600}"
+        "brand-b": "{pds3.core.palette.warning.550}"
       },
       "sits_on": [
         "background.primary",
@@ -4375,13 +4375,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4392,11 +4392,11 @@
       "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.danger.600}",
+        "light": "{pds3.core.palette.danger.550}",
         "dark": "{pds3.core.palette.danger.450}",
         "hc-light": "{pds3.core.palette.danger.700}",
         "hc-dark": "{pds3.core.palette.danger.300}",
-        "brand-b": "{pds3.core.palette.danger.600}"
+        "brand-b": "{pds3.core.palette.danger.550}"
       },
       "sits_on": [
         "background.primary",
@@ -4407,13 +4407,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4424,11 +4424,11 @@
       "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.info.600}",
+        "light": "{pds3.core.palette.info.550}",
         "dark": "{pds3.core.palette.info.450}",
         "hc-light": "{pds3.core.palette.info.700}",
         "hc-dark": "{pds3.core.palette.info.300}",
-        "brand-b": "{pds3.core.palette.info.600}"
+        "brand-b": "{pds3.core.palette.info.550}"
       },
       "sits_on": [
         "background.primary",
@@ -4439,13 +4439,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.47,
+          "ratio": 4.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 5.48,
+          "ratio": 4.54,
           "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5042,11 +5042,11 @@
       "when_to_use": "Success icons — e.g. the icon beside a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.success.600}",
+        "light": "{pds3.core.palette.success.550}",
         "dark": "{pds3.core.palette.success.450}",
         "hc-light": "{pds3.core.palette.success.700}",
         "hc-dark": "{pds3.core.palette.success.300}",
-        "brand-b": "{pds3.core.palette.success.600}"
+        "brand-b": "{pds3.core.palette.success.550}"
       },
       "sits_on": [
         "background.primary",
@@ -5057,13 +5057,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.51,
+          "ratio": 4.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 5.61,
+          "ratio": 4.62,
           "requirement": "MUST clear 4.5:1 against `foreground.success-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5074,11 +5074,11 @@
       "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.warning.600}",
+        "light": "{pds3.core.palette.warning.550}",
         "dark": "{pds3.core.palette.warning.450}",
         "hc-light": "{pds3.core.palette.warning.700}",
         "hc-dark": "{pds3.core.palette.warning.300}",
-        "brand-b": "{pds3.core.palette.warning.600}"
+        "brand-b": "{pds3.core.palette.warning.550}"
       },
       "sits_on": [
         "background.primary",
@@ -5089,13 +5089,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.52,
           "requirement": "MUST clear 4.5:1 against `foreground.warning-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5106,11 +5106,11 @@
       "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.danger.600}",
+        "light": "{pds3.core.palette.danger.550}",
         "dark": "{pds3.core.palette.danger.450}",
         "hc-light": "{pds3.core.palette.danger.700}",
         "hc-dark": "{pds3.core.palette.danger.300}",
-        "brand-b": "{pds3.core.palette.danger.600}"
+        "brand-b": "{pds3.core.palette.danger.550}"
       },
       "sits_on": [
         "background.primary",
@@ -5121,13 +5121,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `foreground.danger-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5138,11 +5138,11 @@
       "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.info.600}",
+        "light": "{pds3.core.palette.info.550}",
         "dark": "{pds3.core.palette.info.450}",
         "hc-light": "{pds3.core.palette.info.700}",
         "hc-dark": "{pds3.core.palette.info.300}",
-        "brand-b": "{pds3.core.palette.info.600}"
+        "brand-b": "{pds3.core.palette.info.550}"
       },
       "sits_on": [
         "background.primary",
@@ -5153,13 +5153,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.47,
+          "ratio": 4.53,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 5.48,
+          "ratio": 4.54,
           "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light, dark and brand-b modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -12313,8 +12313,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.success",
         "color.inverse.icon.success-subtle",
-        "color.inverse.text.success-subtle"
+        "color.inverse.text.success-subtle",
+        "color.text.success"
       ]
     },
     "core.palette.success.600": {
@@ -12324,10 +12326,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.success.650": {
@@ -12516,8 +12516,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.warning",
         "color.inverse.icon.warning-subtle",
-        "color.inverse.text.warning-subtle"
+        "color.inverse.text.warning-subtle",
+        "color.text.warning"
       ]
     },
     "core.palette.warning.600": {
@@ -12527,10 +12529,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.warning",
         "color.inverse.icon.warning",
-        "color.inverse.text.warning",
-        "color.text.warning"
+        "color.inverse.text.warning"
       ]
     },
     "core.palette.warning.650": {
@@ -12719,8 +12719,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.info",
         "color.inverse.icon.info-subtle",
-        "color.inverse.text.info-subtle"
+        "color.inverse.text.info-subtle",
+        "color.text.info"
       ]
     },
     "core.palette.info.600": {
@@ -12730,10 +12732,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.info",
         "color.inverse.icon.info",
-        "color.inverse.text.info",
-        "color.text.info"
+        "color.inverse.text.info"
       ]
     },
     "core.palette.info.650": {
@@ -12989,8 +12989,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.danger",
         "color.inverse.icon.danger-subtle",
-        "color.inverse.text.danger-subtle"
+        "color.inverse.text.danger-subtle",
+        "color.text.danger"
       ]
     },
     "core.palette.danger.600": {
@@ -13000,7 +13002,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -13011,8 +13012,7 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.text.rest",
-        "color.inverse.text.danger",
-        "color.text.danger"
+        "color.inverse.text.danger"
       ]
     },
     "core.palette.danger.650": {

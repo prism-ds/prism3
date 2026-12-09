@@ -1234,10 +1234,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // its anchor, because its ink is the brand colour itself where that clears, and status ICONS keep theirs,
   // because at the 3:1 icon bar the lowest clearing step is the muted icon's own step (aurora: 450 for both),
   // which erases the bold/muted distinction and drops the icon under 3:1 on `background.tertiary`.
-  const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum =>
-    lowest && r !== 'brand'
-      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, [g.tint(r).rgb])
-      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [g.tint(r).rgb]);
+  //
+  // THE TINT IS THE ONE THE BRAND SHIPS (#979): a `foreground.<r>-subtle` override is an input, so it is the
+  // second ground here, through `asGround`, exactly as `on-<r>` reads `foreground.<r>`. Under "lowest step that
+  // clears" the tint decides the value: Prism3 light ships its tints at 050, and its status text is 550 there,
+  // not the 600 the derived 100 tint would ask for (#5193 B1).
+  const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum => {
+    const tintRgb = asGround(g.tintRole(r), g.tint(r).rgb);
+    return lowest && r !== 'brand'
+      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, [tintRgb])
+      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [tintRgb]);
+  };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
   // fixed 4.5:1, 'reduced' clears the dialable `disabledMin` (3–4.5). The old ungated

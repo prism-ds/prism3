@@ -13802,8 +13802,11 @@ arm: {
 //       against the floor alone and shipped silent.
 //   (4) Every status and brand ink, text and icon, page and inverse, in every corpus brand and mode, carries its own
 //       tint as its second contracted pair.
+//   (5) The tint is the one the brand ships: Prism3 light and Brand B text.<status> is 550 against their 050 tints.
+//   (6) The inverse half: `inverse.text.<status>` takes the lowest clearing step on the inverse band too.
 // BY-NAME MUTATIONS: (a) `semanticInkOn` → `chromatic` for text → arm (1)'s text asserts fail (700, 300); (b) drop
-// the `alsoAgainst` assignment for page text → arms (3) and (4) fail.
+// the `alsoAgainst` assignment for page text → arms (3) and (4) fail; (c) the derived tint for the shipped one → arm (5)
+// fails (600); (d) `lowest` on the page ground only → arm (6) fails (300, 700).
 {
   const inp = { id: 't5185', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const t = brandTheme(inp as any);
@@ -13846,6 +13849,25 @@ arm: {
             if (mr.roles[k] && mr.roles[k]!.alsoAgainst?.against !== want) missing.push(`${id}/${mr.mode}/${k}`);
           }
   ok(missing.length === 0, `#5185: every status and brand ink (text and icon, page and inverse) carries its own tint as its second contracted pair in every brand and mode${missing.length ? ` — MISSING ${missing.slice(0, 5).join(', ')}` : ''}`);
+  // (5) THE TINT IS THE ONE THE BRAND SHIPS (#979; #5193 B1). Prism3 overrides its light and Brand B tints to 050, so its
+  //     status text is the lowest step clearing neutral.050 and the 050 tint: 550 for all four. Against the DERIVED 100
+  //     tint it would be 600. Mutation: `semanticInkOn` reads `g.tint(r).rgb` instead of `asGround(g.tintRole(r), …)`
+  //     → every row below fails by name with 600.
+  const p3 = Object.fromEntries(resolveAllModes(brandTheme(parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input)).map((m) => [m.mode, m.roles]));
+  for (const m of ['light', 'brand-b'])
+    for (const sem of ['success', 'warning', 'danger', 'info']) {
+      const got = p3[m]?.[`text.${sem}`]?.path.split('.').slice(-2).join('.'), tint = p3[m]?.[`foreground.${sem}-subtle`]?.path.split('.').slice(-2).join('.');
+      ok(tint === `${sem}.050` && got === `${sem}.550`,
+        `#5185: prism3 ${m} text.${sem} is ${sem}.550, the lowest step clearing its floor and the ${sem}.050 tint the brand ships, not the derived 100 tint (got text ${got}, tint ${tint})`);
+    }
+  // (6) THE INVERSE HALF (#5193 S1). The same deep anchors on the inverse band: light's band is dark, so the success
+  //     anchor at 300 already clears and inverse text drops to the lowest clearing step, 450; dark's band is light, so
+  //     the danger anchor at 700 clears and inverse text drops to 600. The inverse icons keep their anchors (300, 700).
+  //     Mutation M2: limit `lowest` to the page ground → both text asserts fail by name (300, 700).
+  ok(step('inverse.text.success', 'light') === 'success.450' && step('inverse.icon.success', 'light') === 'success.300',
+    `#5185: light inverse.text.success takes the lowest step clearing the inverse floor and tint (success.450), not its cleared 300 anchor; inverse.icon.success keeps the anchor (got text ${step('inverse.text.success', 'light')}, icon ${step('inverse.icon.success', 'light')})`);
+  ok(step('inverse.text.danger', 'dark') === 'danger.600' && step('inverse.icon.danger', 'dark') === 'danger.700',
+    `#5185: dark inverse.text.danger takes the lowest step clearing the inverse floor and tint (danger.600), not its cleared 700 anchor; inverse.icon.danger keeps the anchor (got text ${step('inverse.text.danger', 'dark')}, icon ${step('inverse.icon.danger', 'dark')})`);
 }
 // (10c) The general form of #63, across the WHOLE corpus and EVERY mode — the assertion whose absence
 // is what let the shortfall live behind a fixture waiver. `text.<sem>` and `icon.<sem>` are placed on

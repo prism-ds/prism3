@@ -3643,22 +3643,22 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
@@ -3809,22 +3809,22 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
