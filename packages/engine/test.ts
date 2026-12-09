@@ -420,8 +420,12 @@ const BRAND_ADDED_GLASS: Record<string, string[]> = { 'ref-legacy': ['color/glas
  *  hover fill, hover and pressed, on the page and the band, per built-in column. Spelled from the owner's decision
  *  (Q824 A: the reference brand), never read off the input, so the family appearing on any other brand fails. */
 /** The brands on `outlineInteraction: none`, which emit no wash family (`overlay`, `subtle-fill`). Spelled from the owner's
- *  #4604 entry 2 (Hover fill → None on the house brand), never read off the input. */
-const BRAND_NO_WASH = new Set(['prism3']);
+ *  decisions, never read off the input. Empty since #5185 slice E: the house brand was `none` from #4604 entry 2, and is
+ *  `solid-tint` now (below). Kept, so a brand moving to `none` is a deliberate entry here. */
+const BRAND_NO_WASH = new Set<string>([]);
+/** The brands on `outlineInteraction: solid-tint`, which emit `subtle-fill` and no `overlay`. Spelled from the owner's
+ *  decision (#5185, 2026-12-08: the house brand's outline buttons take a tinted wash), never read off the input. */
+const BRAND_SOLID_TINT = new Set(['prism3']);
 const BRAND_OPAQUE_FILL: Record<string, string[]> = {
   'ref-legacy': ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
@@ -1119,8 +1123,8 @@ arm: {
   ok(typeRefs.length >= 3 && unbound.length === 0,
     `#1296 prism3 emits every type style the preview spec binds (${typeRefs.join(', ')}${unbound.length ? `; MISSING ${unbound.join(', ')}` : ''})`);
   // The two owner-named facts about this brand, as literals: its root and its primary.
-  ok(p3.root === 'pds3' && hex(oklchToRgb((exampleBrands()['prism3'] as BrandInput).primary)) === '#1e1eff',
-    `#1296 prism3 roots at 'pds3' and its primary round-trips to #1e1eff (root ${p3.root})`);
+  ok(p3.root === 'pds3' && hex(oklchToRgb((exampleBrands()['prism3'] as BrandInput).primary)) === '#026dfd',
+    `#1296 prism3 roots at 'pds3' and its primary round-trips to #026dfd (#5185 slice E) (root ${p3.root})`);
 }
 
 
@@ -8639,11 +8643,13 @@ arm: {
   // which is what a person sees. The tint is also measured on the solid-tint lever, where it is the role the
   // owner named, with the brands rebuilt on that lever.
   const refStandardInput = standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input;
-  // Unlevered, each brand is measured at its own settings, with one exception: prism3 ships `outlineInteraction: none`
-  // since #4604, which has no tint and no wash to measure, so it is held on the default wash it carried before. The
-  // `none` tag (no tint; the outline and the check carry selection) is the tag def's decision J.
+  // Unlevered, each brand is measured at its own settings, with one exception: a brand that emits no `overlay` wash
+  // (`none`, or `solid-tint`, whose fill is `subtle-fill`) is held on the default wash, so these `overlay` arms have a
+  // ground in every cell. prism3 shipped `none` from #4604 and ships `solid-tint` since #5185 slice E; its tint is
+  // measured on `subtle-fill` by the solid-tint arms below. The `none` tag (no tint; the outline and the check carry
+  // selection) is the tag def's decision J.
   const tagThemes = (lever?: string): [string, any][] => {
-    const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : i.outlineInteraction === 'none' ? { outlineInteraction: 'overlay-neutral' } : {}) } as BrandInput));
+    const on = (id: string, i: any) => exampleTheme(lever ? `${id} (outlineInteraction ${lever})` : id, () => brandTheme({ ...i, ...(lever ? { outlineInteraction: lever } : i.outlineInteraction === 'none' || i.outlineInteraction === 'solid-tint' ? { outlineInteraction: 'overlay-neutral' } : {}) } as BrandInput));
     return loadedRows([
       ['ref-legacy', lever ? { ...refLegacyTheme(), outlineInteraction: lever } : refLegacyTheme()],
       ['aurora', on('aurora', exampleBrands()['aurora'])], ['harbor', on('harbor', exampleBrands()['harbor'])],
@@ -13855,17 +13861,16 @@ arm: {
             if (mr.roles[k] && mr.roles[k]!.alsoAgainst?.against !== want) missing.push(`${id}/${mr.mode}/${k}`);
           }
   ok(missing.length === 0, `#5185: every status and brand ink (text and icon, page and inverse) carries its own tint as its second contracted pair in every brand and mode${missing.length ? ` — MISSING ${missing.slice(0, 5).join(', ')}` : ''}`);
-  // (5) THE TINT IS THE ONE THE BRAND SHIPS (#979; #5193 B1). Prism3 overrides its light and Brand B tints to 050, so its
-  //     status text is the lowest step clearing neutral.050 and the 050 tint: 550 for all four. A tint overridden DARKER
-  //     than the derived one re-picks the text deeper. Mutation: `semanticInkOn` reads `g.tint(r).rgb` instead of
-  //     `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 450). Prism3's own rows hold either
-  //     way since rule 2: its derived tint is 025 now, and 550 clears that too.
+  // (5) THE TINT IS THE ONE THE BRAND SHIPS (#979; #5193 B1). Prism3's light and Brand B tints are derived since #5185
+  //     slice E (its 050 override is gone), so its status text is the lowest step clearing neutral.050 and the 025 tint:
+  //     550 for all four. A tint overridden DARKER than the derived one re-picks the text deeper. Mutation: `semanticInkOn`
+  //     reads `g.tint(r).rgb` instead of `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 450).
   const p3 = Object.fromEntries(resolveAllModes(brandTheme(parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input)).map((m) => [m.mode, m.roles]));
   for (const m of ['light', 'brand-b'])
     for (const sem of ['success', 'warning', 'danger', 'info']) {
       const got = p3[m]?.[`text.${sem}`]?.path.split('.').slice(-2).join('.'), tint = p3[m]?.[`foreground.${sem}-subtle`]?.path.split('.').slice(-2).join('.');
-      ok(tint === `${sem}.050` && got === `${sem}.550`,
-        `#5185: prism3 ${m} text.${sem} is ${sem}.550, the lowest step clearing its floor and the ${sem}.050 tint the brand ships (got text ${got}, tint ${tint})`);
+      ok(tint === `${sem}.025` && got === `${sem}.550`,
+        `#5185: prism3 ${m} text.${sem} is ${sem}.550, the lowest step clearing its floor and the ${sem}.025 tint the brand ships (got text ${got}, tint ${tint})`);
     }
   for (const [m, tintStep, want] of [['light', '150', 'success.650'], ['dark', '750', 'success.300']] as const) {
     const darker = resolveAllModes(brandTheme({ ...inp, overrides: { [m]: { 'foreground.success-subtle': { palette: 'success', step: tintStep } } } } as any)).find((x) => x.mode === m)!;
@@ -13886,7 +13891,7 @@ arm: {
   //       150); a 950 dark page 900 / 850 / 800; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
   //       → the White-page rows fail by name (050 / 100 / 150).
   //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
-  //       dark 900; Harbor's 050 page 100. A tint override still wins (Prism3 light keeps its 050). MUTATION: `tintStep`
+  //       dark 900; Harbor's 050 page 100. Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
   //   (9) Rule 4, status borders: the lowest step clearing 3:1 on every ground drawn on. `border.info` (the page alone):
   //       400 light, 550 dark. Prism3's field statuses: 450 light, 550 dark. The reference brand's field statuses stay on
@@ -13902,10 +13907,10 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '050']];
+    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '025'], ['prism3', 'brand-b', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
-    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}${b === 'prism3' ? ' (its override)' : ', the first step past its family\'s page'} (got ${got.join(', ')})`);
+    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its family\'s page (got ${got.join(', ')})`);
   }
   const BORDER: [string, string, string, string][] = [
     ['ref-legacy', 'light', 'info', '400'], ['ref-legacy', 'dark', 'info', '550'], ['aurora', 'light', 'info', '400'], ['aurora', 'dark', 'info', '550'],
@@ -21125,7 +21130,9 @@ arm: {
             try {
               // The ground stack: the first layer over the page, each later one over the last. A `none` brand (#4604) draws
               // no wash, so its segment hovers on the bare track: the wash layer is left out there, never measured missing.
-              const layers = BRAND_NO_WASH.has(brand) ? pr.ground.filter((ref) => !/^color\.interactive\.[^.]+\.overlay\./.test(ref)) : pr.ground;
+              // A `solid-tint` brand (#5185) draws its wash from `subtle-fill`, the family `applyOutlineInteraction` binds.
+              const layers = BRAND_NO_WASH.has(brand) ? pr.ground.filter((ref) => !/^color\.interactive\.[^.]+\.overlay\./.test(ref))
+                : BRAND_SOLID_TINT.has(brand) ? pr.ground.map((ref) => ref.replace(/^(color\.interactive\.[^.]+\.)overlay\./, '$1subtle-fill.')) : pr.ground;
               const ground = layers.reduce((bg, ref) => over(hex8(valueIn(tree, ref, mode)), bg), page);
               const ink = hex8(valueIn(tree, pr.ink, mode));
               if (ink.a !== 1) { cmiss.push(`${brand}/${mode} ${pr.what}: ink alpha ${ink.a}`); continue; }
@@ -38857,8 +38864,8 @@ arm: {
   if (!prism3) break arm;
 
   // (1) THE OWNER'S DEFECT, as literals. Ref Legacy master light: the off track is the light #DCDBDB, the on track
-  // the brand-neutral #0B0E10, and they sit 14.01:1 apart. prism3 light is the control: #DBDBDC / #1E1EFF,
-  // 5.65:1. (Before #1626 the on track was `fill.selected`'s own walked step — #34383D at 8.54:1 and
+  // the brand-neutral #0B0E10, and they sit 14.01:1 apart. prism3 light is the control: #DBDBDC / #026DFD,
+  // 3.29:1 (5.65:1 on #1E1EFF before #5185 slice E). (Before #1626 the on track was `fill.selected`'s own walked step — #34383D at 8.54:1 and
   // #0B008C at 10.90:1; since 2026-09-29 `fill.selected` takes the rest step, so the on track is the brand's
   // rest fill.) Rebinding `off.fill` to `interactive.neutral.fill.rest` puts the master's off track at
   // #2D2C2C, 1.18:1 from the on track, and fails the first arm by name.
@@ -38867,8 +38874,8 @@ arm: {
     `#1354 Ref Legacy master light: the off track is the light #dcdbdb and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
   ok(ratio(mOff, mOn) === 14.01, `#1354 Ref Legacy master light: off track vs on track is 14.01:1 (got ${ratio(mOff, mOn)}:1)`);
   const pOff = hexAt(prism3, 'light', 'off.fill'), pOn = hexAt(prism3, 'light', 'on.fill');
-  ok(pOff === '#dbdbdc' && pOn === '#1e1eff' && ratio(pOff, pOn) === 5.65,
-    `#1354 prism3 light: off track #dbdbdc vs on track #1e1eff at 5.65:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
+  ok(pOff === '#dbdbdc' && pOn === '#026dfd' && ratio(pOff, pOn) === 3.29,
+    `#1354 prism3 light: off track #dbdbdc vs on track #026dfd at 3.29:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
 
   // (2) THE LEVER DOES NOT REACH THE OFF TRACK. The same brand at `neutralEmphasis` subtle and strong
   // resolves the off track, its border and its thumb to the SAME hexes — while the neutral BUTTON fill
@@ -38925,7 +38932,7 @@ arm: {
   // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): ref-legacy, harbor,
   // ref-standard and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.58 };
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.61 };
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -38941,19 +38948,22 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.58:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.61:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29): when pure white and pure black both clear 4.5:1 on a
   // fill and sit within 0.05:1 of each other, a dark-family mode takes WHITE; otherwise the higher ratio wins,
   // and light modes are unchanged. (a) prism3 dark's primary label is white at 4.58:1 on `#3d68fc`, where black
-  // measures 4.584 against white's 4.581 — removing the rule paints it black and fails here by name. (b) The same
+  // measures 4.584 against white's 4.581 — removing the rule paints it black and fails here by name. Since #5185
+  // slice E prism3's primary is #026DFD, which is no tie (black 4.608, white 4.557), so the witness is prism3 on
+  // its former primary, #1E1EFF, the brand that produced this fill. (b) The same
   // near-tie fill in a LIGHT-family mode still takes the higher ratio, black. (c) A fill where white is under
   // 4.5:1 (`#7398f8`, white 2.83) still takes black in a dark-family mode — the rule never trades legibility.
   {
-    const pDark = resolveAllModes(prism3).find((m) => m.mode === 'dark')!;
+    const tieInput = { ...parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input, primary: { l: 0.4709, c: 0.3001, h: 266.75 } } as BrandInput;
+    const pDark = resolveAllModes(brandTheme(tieInput)).find((m) => m.mode === 'dark')!;
     const pInk = pDark.roles['interactive.primary.on-fill'], pFill = pDark.roles['interactive.primary.fill.rest'];
     ok(pInk.hex === '#ffffff' && pFill.hex === '#3d68fc' && ratio(pInk.hex, pFill.hex) === 4.58,
-      `#1773 tie rule: prism3 dark's primary label is white #ffffff at 4.58:1 on #3d68fc (got ${pInk.hex} on ${pFill.hex}, ${ratio(pInk.hex, pFill.hex)}:1)`);
+      `#1773 tie rule: prism3 (on its former #1e1eff primary) dark's primary label is white #ffffff at 4.58:1 on #3d68fc (got ${pInk.hex} on ${pFill.hex}, ${ratio(pInk.hex, pFill.hex)}:1)`);
     const tieFill = hexToRgb('#3d68fc'), lightFill = hexToRgb('#7398f8');
     ok(pureExtremeInk(tieFill, 'light', 4.5) === 'black',
       `#1773 tie rule: a near-tie in a LIGHT-family mode still takes the higher ratio (black 4.584 over white 4.581 on #3d68fc; got ${pureExtremeInk(tieFill, 'light', 4.5)})`);
@@ -38985,7 +38995,7 @@ arm: {
   {
     const STATUS_TIE: Array<[string, string, string, number]> = [
       ['ref-legacy', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
-      ['ref-standard', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'success', '#2e8554', 4.57],
+      ['ref-standard', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'danger', '#c94c44', 4.56],
     ];
     const byId = new Map<string, Theme>([...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]), ['prism3', prism3]]);
     const statusWrong: string[] = [];
@@ -39003,7 +39013,7 @@ arm: {
       }
     }
     ok(statusSeen === 12 && statusWrong.length === 0,
-      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (ref-legacy info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 success 4.57:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
+      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (ref-legacy info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 danger 4.56:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
   }
 
   // AN AUTHORED ANCHOR PIN THAT MISSES THE TERTIARY TIER IS REPORTED (review of #1773). A pin is `exact`
@@ -39039,7 +39049,8 @@ arm: {
     'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [4.24, 3.91, 3.5], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [8.72, 8.72, 8.72],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.05, 3.73, 3.32], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [9.19, 9.19, 9.19],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [3.91, 3.61, 3.22], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [8.44, 8.44, 8.44],
-    'prism3 light': [7.82, 6.44, 5.65], 'prism3 dark': [4.24, 3.91, 3.51], 'prism3 hc-light': [9.38, 9.38, 9.38], 'prism3 hc-dark': [8.88, 8.88, 8.88],
+    // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
+    'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.53], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
     'prism3 brand-b': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
@@ -39164,8 +39175,9 @@ arm: {
     // A `fill.rest` OVERRIDE CARRIES TO ITS FOCUSED / SELECTED TWINS (review of #1773). The override layer
     // rewrites one role, and `on-fill` re-picks against the overridden rest, so a rest override that left
     // the twins on the derived step read 3.28:1 on selected with no warning (prism3 dark, rest → primary.300,
-    // selected stuck at primary.550, on-fill → neutral.950). Literals: all three land on primary.300 #86a7f7
-    // and the ink clears 8.22:1 on them. Removing `withFillStateTwins` fails this by name.
+    // selected stuck at primary.550, on-fill → neutral.950). Literals: all three land on primary.300 #6ba1f8
+    // and the ink clears 7.47:1 on them (#86a7f7 and 8.22:1 on the #1E1EFF primary, before #5185 slice E).
+    // Removing `withFillStateTwins` fails this by name.
     carried: {
       const pIn = parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input as BrandInput;
       const pOv = exampleTheme('prism3 (dark fill.rest override)', () => brandTheme({ ...pIn, overrides: { ...((pIn as any).overrides ?? {}), dark: { ...(((pIn as any).overrides ?? {}).dark ?? {}), 'interactive.primary.fill.rest': { palette: 'primary', step: '300' } } } } as BrandInput));
@@ -39174,12 +39186,12 @@ arm: {
       const fh = (st: string) => dm.roles[`interactive.primary.fill.${st}`].hex;
       const inkHex = dm.roles['interactive.primary.on-fill'].hex;
       const twinsUnder = ['rest', 'focused', 'selected'].map((st) => `${st} ${fh(st)} ${ratio(inkHex, fh(st))}:1`).filter((x) => Number(x.split(' ')[2].slice(0, -2)) < ONFILL_FLOOR);
-      ok(fh('rest') === '#86a7f7' && fh('focused') === '#86a7f7' && fh('selected') === '#86a7f7' && twinsUnder.length === 0 && ratio(inkHex, fh('selected')) === 8.22,
-        `#1626 a fill.rest override carries to focused and selected: prism3 dark rest → primary.300 puts all three on #86a7f7 and on-fill clears 8.22:1 on each (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}, on-fill ${inkHex} on selected ${ratio(inkHex, fh('selected'))}:1${twinsUnder.length ? `; under: ${twinsUnder.join(', ')}` : ''})`);
+      ok(fh('rest') === '#6ba1f8' && fh('focused') === '#6ba1f8' && fh('selected') === '#6ba1f8' && twinsUnder.length === 0 && ratio(inkHex, fh('selected')) === 7.47,
+        `#1626 a fill.rest override carries to focused and selected: prism3 dark rest → primary.300 puts all three on #6ba1f8 and on-fill clears 7.47:1 on each (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}, on-fill ${inkHex} on selected ${ratio(inkHex, fh('selected'))}:1${twinsUnder.length ? `; under: ${twinsUnder.join(', ')}` : ''})`);
     }
     // AN EXPLICIT TWIN OVERRIDE BEATS THE CARRIED REST (review of #1773). Same brand and rest override, plus
-    // an explicit `fill.selected` → primary.600: rest and focused carry `#86a7f7`, selected stays on its own
-    // `#1e1eff`. Carrying the rest over an explicit twin fails here by name.
+    // an explicit `fill.selected` → primary.600: rest and focused carry `#6ba1f8`, selected stays on its own
+    // `#0054c8`. Carrying the rest over an explicit twin fails here by name.
     explicitTwin: {
       const pIn = parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input as BrandInput;
       const prev = ((pIn as any).overrides ?? {});
@@ -39187,8 +39199,8 @@ arm: {
       if (!pOv) break explicitTwin;
       const dm = resolveAllModes(pOv).find((m) => m.mode === 'dark')!;
       const fh = (st: string) => dm.roles[`interactive.primary.fill.${st}`].hex;
-      ok(fh('rest') === '#86a7f7' && fh('focused') === '#86a7f7' && fh('selected') === '#1e1eff',
-        `#1626 an explicit fill.selected override beats the carried fill.rest override: prism3 dark rest → primary.300, selected → primary.600 (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}; want #86a7f7, #86a7f7, #1e1eff)`);
+      ok(fh('rest') === '#6ba1f8' && fh('focused') === '#6ba1f8' && fh('selected') === '#0054c8',
+        `#1626 an explicit fill.selected override beats the carried fill.rest override: prism3 dark rest → primary.300, selected → primary.600 (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}; want #6ba1f8, #6ba1f8, #0054c8)`);
     }
     // THE PAGE `fill.selected` WORDING IS PAGE-ONLY (#1773). The owner's sentence ships on the page ground; the
     // inverse band's selected fill still steps off rest (#1456), so it keeps the shared lead. Literals for both,
@@ -41303,8 +41315,8 @@ arm: {
       `#2860 ${brand}: foreground lists danger with the statuses, ahead of the subtle tints (#2836)`);
     const inkParts = def.filter((k) => k.startsWith('interactive.primary.')).map((k) => k.split('.')[2]).filter((p, i, a) => a.indexOf(p) === i);
     // #3071: an opaque-fill brand's `hover-fill` sits beside the wash it replaces.
-    // #4604: a `none` brand emits neither wash family.
-    const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
+    // #4604: a `none` brand emits neither wash family. #5185: a `solid-tint` brand emits `subtle-fill` alone.
+    const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) || BRAND_SOLID_TINT.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
       ...(BRAND_OPAQUE_FILL[brand] ? ['hover-fill'] : []), ...(BRAND_NO_WASH.has(brand) ? [] : ['subtle-fill'])];
     ok(inkParts.join() === wantParts.join(),
       `#2860 ${brand}: interactive runs ${wantParts.join(', ')} (got ${inkParts.join(', ')})`);
@@ -49692,40 +49704,64 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     `#4571 motion isolation: a motion-only edit leaves every non-motion part of the emission byte-identical (${brands.length} brands × ${EDITS.length} edits, ${compared} artifacts compared${leaks.length ? `; LEAKS: ${leaks.slice(0, 6).join(' | ')}` : ''})`);
 }
 
-// ---- #4604 ENTRIES 1 AND 2: the owner's tweaks, kept in the house brand's input ------------------------------------
-// SUBJECT: `examples/prism3.design.md`, resolved by the engine. ORACLE: the owner's entries on #4604, typed here as literals
-// (the five roles and the ramp each moves to, step 050; Hover fill → None), never read off the input. Mutations: drop one
-// override line from the design.md → (1) fails by name for that role and mode; delete `outlineInteraction: none` → (2)
-// fails by name.
+// ---- #5185 SLICE E: the owner's 2026-12-08 design review, kept in the house brand's input ----------------------------
+// Supersedes #4604 entries 1 and 2 (the 050 tints and Hover fill → None). SUBJECT: `examples/prism3.design.md`, as parsed
+// and as resolved by the engine. ORACLE: the owner's decisions on #5185, typed here as literals, never read off the input.
+// Mutations: re-pin a subtle tint at 050 → (2) fails by name for that role and mode; put back `outlineInteraction: none`
+// → (3); put back a `status` pin → (1); drop the held `border.primary` override → (4).
 {
-  const input = readExampleBrand('./examples/prism3.design.md');
+  const input = readExampleBrand('./examples/prism3.design.md') as any;
   const th = exampleTheme('prism3', () => brandTheme(input));
   if (th) {
     const modes = resolveAllModes(th);
-    // (1) Entry 1 (2026-11-25): the five subtle tint surfaces on step 050 of their ramps, in light; and in Brand B
-    // (owner, 2026-11-29, Q1 A), whose brand tint is on its own primary, `brand-b-primary`.
-    const ENTRY1: Record<string, [string, string][]> = {
+    // (1) The input levers: primary #026DFD and accent #47C3FB, no status pins, headings upright, the button levers.
+    const accent = (input.brandColors ?? []).find((c: any) => c.name === 'accent');
+    const facts: [string, boolean][] = [
+      ['primary #026dfd', hex(oklchToRgb(input.primary)) === '#026dfd'],
+      ['accent #47c3fb', !!accent && hex(oklchToRgb(accent.oklch)) === '#47c3fb'],
+      ['no status pins', input.status === undefined],
+      ['headings upright (no italicDefault)', input.typography?.italicDefault === undefined],
+      ['display and title on Instrument Serif', input.typography?.families?.display === 'Instrument Serif' && input.typography?.families?.title === 'Instrument Serif'],
+      ['buttonIcons edges', input.buttonIcons === 'edges'],
+      ['buttonMinWidthMultiplier 1.75', input.buttonMinWidthMultiplier === 1.75],
+      ['buttonBorderWeight hairline', input.buttonBorderWeight === 'hairline'],
+      // Light's, and Brand B's snapshot of it (#1946): a white base and no secondary or tertiary pin.
+      ['default surfaces (base white only)', Object.keys(input.surfaces ?? {}).join() === 'light,brand-b'
+        && Object.values(input.surfaces ?? {}).every((v) => JSON.stringify(v) === JSON.stringify({ base: 'white' }))],
+    ];
+    for (const [what, held] of facts) ok(held, `#5185 slice E: prism3's input states ${what}`);
+    // (2) The five subtle tints are derived, on 025, in light and Brand B (the owner wanted 025; the 050 override is gone),
+    // and each status ink still clears its floor on its tint.
+    const TINTS: Record<string, [string, string][]> = {
       light: [['brand', 'primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
       'brand-b': [['brand', 'brand-b-primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
     };
-    for (const [mode, rows] of Object.entries(ENTRY1)) {
+    for (const [mode, rows] of Object.entries(TINTS)) {
       const m = modes.find((x) => x.mode === mode);
-      ok(!!m, `#4604 entry 1: prism3 emits the ${mode} mode`);
+      ok(!!m, `#5185 slice E: prism3 emits the ${mode} mode`);
       if (!m) continue;
       for (const [r, pal] of rows) {
         const role = m.roles[`foreground.${r}-subtle`];
-        ok(!!role && role.path.endsWith(`.${pal}.050`),
-          `#4604 entry 1: prism3 ${mode} foreground.${r}-subtle is ${pal} 050 (got ${role?.path ?? 'missing'})`);
-        // Its status ink is still measured on the lighter tint, and clears its floor there.
+        ok(!!role && role.path.endsWith(`.${pal}.025`),
+          `#5185 slice E: prism3 ${mode} foreground.${r}-subtle is ${pal} 025 (got ${role?.path ?? 'missing'})`);
         const ink = m.roles[`text.${r}`];
         const onTint = ink && role ? contrast(hexToRgb(ink.hex), hexToRgb(role.hex)) : 0;
-        ok(!!ink && onTint >= ink.min - 1e-9, `#4604 entry 1: prism3 ${mode} text.${r} clears ${ink?.min}:1 on its 050 tint (${onTint.toFixed(2)}:1)`);
+        ok(!!ink && onTint >= ink.min - 1e-9, `#5185 slice E: prism3 ${mode} text.${r} clears ${ink?.min}:1 on its 025 tint (${onTint.toFixed(2)}:1)`);
       }
     }
-    // (2) Entry 2 (2026-11-25): Hover fill → None, which writes `outlineInteraction: none`, so no mode emits a wash.
-    const washes = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.(?:overlay|subtle-fill)\./.test(k)).map((k) => `${m.mode} ${k}`));
-    ok(th.outlineInteraction === 'none' && washes.length === 0 && modes.length === 5,
-      `#4604 entry 2: prism3's Hover fill is None (outlineInteraction ${th.outlineInteraction}), and none of its ${modes.length} modes emits a wash${washes.length ? ` — got ${washes.slice(0, 3).join(', ')}` : ''}`);
+    // (3) Outline buttons take a tinted wash: `solid-tint`, so every mode emits `subtle-fill` and no `overlay`, and the
+    // primary column's hover and pressed fills sit at the owner's 10% and 20%.
+    const overlays = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.overlay\./.test(k)).map((k) => `${m.mode} ${k}`));
+    const light = modes.find((m) => m.mode === 'light');
+    const alphaOf = (k: string) => light?.roles[k]?.alpha;
+    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 5
+      && alphaOf('interactive.primary.subtle-fill.hover') === 0.1 && alphaOf('interactive.primary.subtle-fill.pressed') === 0.2,
+      `#5185 slice E: prism3's outline wash is solid-tint at 10% hover / 20% pressed, with no overlay in any of its ${modes.length} modes (outlineInteraction ${th.outlineInteraction}, hover ${alphaOf('interactive.primary.subtle-fill.hover')}, pressed ${alphaOf('interactive.primary.subtle-fill.pressed')}${overlays.length ? `, overlay: ${overlays.slice(0, 3).join(', ')}` : ''})`);
+    // (4) The one override held for the owner: border.primary on neutral 050 in light and Brand B (derived: 100).
+    for (const mode of ['light', 'brand-b']) {
+      const got = modes.find((m) => m.mode === mode)?.roles['border.primary']?.path;
+      ok(got === 'pds3.core.palette.neutral.050', `#5185 slice E: prism3 ${mode} border.primary is held on neutral 050 for the owner (got ${got})`);
+    }
   }
 }
 

@@ -30,9 +30,10 @@ const ok = (cond: boolean, label: string): void => {
   failed++;
   console.error(`  ✗ ${label}`);
 };
-/** The default theme without the owner's #4604 refinements (its light tint overrides, and Hover fill None): these
- *  fixtures compare the whole override map and drive the wash, so they start from no overrides on the default wash. */
-const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, ...rest } = structuredClone(b); return rest as BrandInput; };
+/** The default theme without the owner's overrides and outline wash (#4604, then #5185 slice E: its held border override,
+ *  and the solid-tint wash at 10 / 20): these fixtures compare the whole override map and drive the wash, so they start
+ *  from no overrides on the default wash. */
+const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, outlineWash: _w, ...rest } = structuredClone(b); return rest as BrandInput; };
 const prism3 = withoutRefinements((exampleBrands as Record<string, BrandInput>).prism3);
 const PRISTINE = JSON.stringify(prism3);
 const reset = (): void => store.initSession(structuredClone(prism3), { kind: 'example', id: 'prism3' });
@@ -145,8 +146,9 @@ console.log('\n4. Links: the rungs and the family pin');
 reset();
 // The derived walk, from the ENGINE: what the expected pins below are worked out from.
 const walk = (prefix: string, mode: string): string => ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => resolvedStep(`${prefix}.link.${s}`, mode)).join(' ');
-ok(walk('text', 'light') === '600 700 800 900 600', `prism3's Light text link walks 600 700 800 900, focused 600 (${walk('text', 'light')})`);
-ok(walk('text', 'dark') === '450 350 250 150 450', `prism3's Dark text link walks 450 350 250 150, focused 450 (${walk('text', 'dark')})`);
+// Re-measured on the #026DFD primary (#5185 slice E); on #1E1EFF the walks were 600 700 800 900 and 450 350 250 150.
+ok(walk('text', 'light') === '550 650 750 850 550', `prism3's Light text link walks 550 650 750 850, focused 550 (${walk('text', 'light')})`);
+ok(walk('text', 'dark') === '400 300 200 100 400', `prism3's Dark text link walks 400 300 200 100, focused 400 (${walk('text', 'dark')})`);
 const pins = (prefix: string, mode: string): string =>
   ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => { const o = store.brandState.overrides?.[mode]?.[`${prefix}.link.${s}`]; return o ? `${o.palette} ${o.step}` : '-'; }).join(', ');
 I.setLinkFamilyOverride('light', 'text', '500');
@@ -186,7 +188,7 @@ ok(I.baselineStepOf('interactive.primary.text.hover', 'light') !== '900' && I.ba
 reset();
 I.setAnchor('light', 'primary', 750);
 store.rebuild();
-ok(I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary') === '600', `baselineAnchorStepOf names the derived anchor (600), not the pin (${I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary')})`);
+ok(I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary') === '450', `baselineAnchorStepOf names the derived anchor (450), not the pin (${I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary')})`);
 
 console.log('\n6. The row registry (INTERACTIVE_ROWS)');
 const PRIMARY = [

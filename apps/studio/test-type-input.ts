@@ -225,16 +225,22 @@ reset();
 T.setLinkSizes('eyebrow', ['sm'], ['title.xs', 'body', 'caption']);
 ok(ty() === with3({ links: ['title.xs', 'body', 'caption', 'eyebrow.sm'] }) && takes(), `#112 a sized eyebrow keeps the sized title it was drawn with (${ty()})`);
 
-// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"] and
-// italicDefault ["display","title"], so each chip's write is a literal worked out from those two lists.
+// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"]; its
+// headings are upright since #5185 slice E, so this block's fixture puts back the italicDefault ["display","title"] it
+// loaded with before, keeping both lists in play. Each chip's write is a literal worked out from those two lists.
 {
+  const { italics: _i, responsive: _r, ...head } = P3;
+  const ITALIC_FIXTURE = { ...brands.prism3, typography: { ...head, italicDefault: ['display', 'title'], italics: P3.italics, responsive: P3.responsive } } as BrandInput;
+  const I3 = ITALIC_FIXTURE.typography as Record<string, unknown>;
+  const with3 = (patch: Record<string, unknown>): string => JSON.stringify({ ...I3, ...patch });
+  const reset = (): void => { store.initSession(structuredClone(ITALIC_FIXTURE), { kind: 'example', id: 'prism3' }); loaded = JSON.stringify(store.brandState); };
   const sets = (): [Set<string>, Set<string>] => {
     const t = engine();
     return [new Set(t.composites.filter((c) => c.italic).map((c) => c.group)), new Set(t.composites.filter((c) => c.italicDefault).map((c) => c.group))];
   };
   reset();
   ok(T.italicStyleOf('body', ...sets()) === 'both' && T.italicStyleOf('display', ...sets()) === 'only' && T.italicStyleOf('caption', ...sets()) === 'upright',
-    'italicStyleOf reads prism3 as loaded: body Upright + italic, display Italic only, caption Upright');
+    'italicStyleOf reads the fixture as loaded: body Upright + italic, display Italic only, caption Upright');
   T.setItalicStyle('caption', 'upright', ...sets());
   ok(pristine(), 'setItalicStyle(caption, upright) on an upright text type writes nothing');
   T.setItalicStyle('caption', 'both', ...sets());

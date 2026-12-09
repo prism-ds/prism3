@@ -8,7 +8,7 @@
  *     fail count, per mode and in all, on the default theme and on one seeded with a hand-picked step below its floor.
  *     The verdict's own module is the independent side: it counts by its own loop, not through this one.
  *   · ONE PAIR, BY HAND. `foreground.brand` on the contrast floor in Light, the default theme: its two hexes typed here
- *     (#1e1eff on #e9e9e9), its WCAG ratio computed by this file's own formula, against the pair's cell.
+ *     (#026dfd on #e9e9e9; #1e1eff before #5185 slice E), its WCAG ratio computed by this file's own formula, against the pair's cell.
  *   · THE ORDER. Rows run lowest margin first: each row's worst margin, recomputed here from its cells, never falls.
  *   · THE SEEDED MISS. Text secondary at neutral 300 in Light: the two roles it moves are below floor, first in the
  *     order, and the engine's own warnings name them.
@@ -78,9 +78,9 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
   const { pairs, all, hexOf } = build(base);
   const p = pairs.find((x) => x.role === 'foreground.brand')!;
   const c = p.byMode.light!;
-  const hand = wcag('#1e1eff', '#e9e9e9');
-  ok(c.against === 'neutral.050' && c.inkHex === '#1e1eff' && c.groundHex === '#e9e9e9', `#5095 by hand: foreground.brand is #1e1eff on the floor neutral.050, #e9e9e9 (${c.inkHex} on ${c.against} ${c.groundHex})`);
-  ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 6.44, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 6.44 shown (cell ${c.ratio.toFixed(3)})`);
+  const hand = wcag('#026dfd', '#e9e9e9');
+  ok(c.against === 'neutral.050' && c.inkHex === '#026dfd' && c.groundHex === '#e9e9e9', `#5095 by hand: foreground.brand is #026dfd on the floor neutral.050, #e9e9e9 (${c.inkHex} on ${c.against} ${c.groundHex})`);
+  ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 3.75, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 3.75 shown (cell ${c.ratio.toFixed(3)})`);
   ok(c.min === 3 && c.state === 'pass' && p.kind === 'non-text', `#5095 by hand: a non-text fill, floor 3, a pass (${c.min}, ${c.state}, ${p.kind})`);
   const light = all.find((m) => m.mode === 'light')!;
   const bands = bandsOf(pairs, light, hexOf);
@@ -101,12 +101,13 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // The near band, counted by hand: the default theme's counted roles, each its ratio less its floor under 0.25 (typed
   // here, not the module's constant), at or above the floor; 180 of 1115, measured when the owner set it (238 at 0.5).
   // 196 since #5185 slice A (#5193), measured on that tree: the default theme's light and Brand B status text and icons
-  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band.
+  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band. 197 of 1145 since #5185 slice E, measured
+  // on that tree: the new primary, the derived status colors and the solid-tint wash's 30 gated hover fills.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 196 && t.near === 196 && t.total === 1115, `#5095 near floor on the default theme is 196 of 1115, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 197 && t.near === 197 && t.total === 1145, `#5095 near floor on the default theme is 197 of 1145, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
