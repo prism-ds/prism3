@@ -178,6 +178,10 @@ export type ModeCfg = {
   // The neutral edge ladder's three targets (#2569): `borderTarget` is `border.primary`'s, the other two
   // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
+  // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
+  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 950 page: 900. High contrast takes its
+  // family's step. Optional only so a hand-built cfg keeps the old 100 / 900.
+  tintNum?: number;
 };
 
 // `ratio` is the RAW WCAG contrast (un-rounded) — compare it directly against `min`; round
@@ -380,13 +384,23 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       : { pal: neutralPalette, num: spec === 'white' ? 0 : spec === 'black' ? 1000 : spec };
   // Background ladder: base → +1 → +2 steps (50 each), in the mode's tonal direction, on `pal`.
   const bgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum), secondary: surfAtP(pal, baseNum + dir * 50), tertiary: surfAtP(pal, baseNum + dir * 100) });
-  // Foreground ladder: surfaces placed on the canvas — offset one step deeper than
-  // the page so a card reads against the default page, then stepping on.
-  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) });
+  // The ramp steps PAST `baseNum` in direction `dir`, nearest first, on `pal`'s own step list.
+  const stepsPast = (pal: string, baseNum: number, dir: number): number[] =>
+    (stepsByPalette.get(pal) ?? neutral).map((st) => st.num).filter((x) => dir * (x - baseNum) > 0).sort((a, b) => dir * (a - b));
+  // Foreground ladder (#5185 rule 1, owner #5194 2026-12-09): surfaces placed on the canvas start from the FIRST ramp
+  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 050 / 100
+  // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
+  // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
+  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
+    const past = stepsPast(pal, baseNum, dir);
+    return past.length >= 3
+      ? { primary: surfAtP(pal, past[0]), secondary: surfAtP(pal, past[1]), tertiary: surfAtP(pal, past[2]) }
+      : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
+  };
 
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB } => {
+  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
     const baseS = specToSurf(baseSpec);
@@ -456,6 +470,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) },
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
+      tintNum: stepsPast(neutralPalette, baseS.num, dir)[0] ?? (family === 'light' ? 100 : 900),
     };
   };
 
@@ -465,9 +480,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
   const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, ...mins });
-  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', ...mins });
+    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, ...mins });
+  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg =>
+    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', tintNum, ...mins });
 
   // Build the per-mode config table from the descriptor registry (B). Standard + wireframe modes use
   // their family's resolved surfaces (wireframe = light); HC restores the pure black/white extremes
@@ -479,7 +494,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   for (const d of descriptors) {
     const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -1024,11 +1039,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // instead of the anchor whenever the anchor happens to clear. With no step clearing every ground it falls back
   // to `anchorNum`, so `chromatic`'s fallback and the contrast sweep report the miss exactly as before. The pick
   // goes back through `chromatic` as an anchor that clears, so wireframe greyscales it at the same position.
-  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): RatedNum => {
-    const walk = [...ramps.get(palette)!].sort((a, b) => dirToContent * (a.num - b.num));
-    const first = walk.find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= min));
-    return chromatic(palette, first?.num ?? anchorNum, surf, min, false, alsoClear);
-  };
+  const lowestStep = (palette: string, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): number | undefined =>
+    [...ramps.get(palette)!].sort((a, b) => dirToContent * (a.num - b.num))
+      .find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= min))?.num;
+  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): RatedNum =>
+    chromatic(palette, lowestStep(palette, surf, min, dirToContent, alsoClear) ?? anchorNum, surf, min, false, alsoClear);
   // Interactive-state direction: hover/pressed step the fill toward MORE contrast with the
   // page it sits on — darker in a light mode (dir +1 = higher/darker step), lighter in a dark
   // mode (dir -1). As the user engages (rest → hover → pressed) the control grows more prominent
@@ -1198,7 +1213,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const guardFrom = (ratio: number, surf: RGB, min: number): { surf: RGB; min: number } | undefined =>
     ratio >= min ? { surf, min } : undefined;
   const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : 750);
-  const tintStep = cfg.family === 'light' ? 100 : 900;       // subtle semantic SURFACE tint
+  const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
@@ -1580,7 +1595,10 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
   const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
     const resting = [
-      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).map((r) => chromatic(r2p[r], 500, ground, cfg.nonTextMin).rgb),
+      // The page's non-field status borders sit where rule 4 puts them (#5185: the lowest step clearing the page, `brand`
+      // on its 500 anchor), so the ring avoids the step they actually take; the inverse band's keep their 500 anchor.
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette)
+        .map((r) => chromatic(r2p[r], ground === baseRgb && r !== 'brand' ? lowestStep(r2p[r], ground, cfg.nonTextMin, dir) ?? 500 : 500, ground, cfg.nonTextMin).rgb),
       ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
     ];
     return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
@@ -2567,9 +2585,15 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
   }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
+  // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09) take the LOWEST step that clears `nonTextMin` on every ground
+  // they are drawn on: the page, and for the three field statuses the field's grounds above. Walked from the end nearest
+  // the page, as status text is (`lowestStep`); the pick then goes through `chromatic` as an anchor that clears, so the
+  // focus-ring avoid (#1782) and wireframe's greyscale still apply. `border.brand` keeps its 500 anchor.
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
-    put(`border.${r}`, rated(chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin, false, field ? fieldStatusGrounds : [], field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+    const grounds = field ? fieldStatusGrounds : [];
+    const anchor = r === 'brand' ? 500 : lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir, grounds) ?? 500;
+    put(`border.${r}`, rated(chromatic(r2p[r], anchor, baseRgb, cfg.nonTextMin, false, grounds, field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
   }
   // The default ring adapts against the page in the STANDARD modes; in HC it keeps `actionRest` (#1336).
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar

@@ -2941,7 +2941,7 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.500}",
+          "$value": "{hds.core.palette.info.450}",
           "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {

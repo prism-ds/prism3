@@ -7113,8 +7113,8 @@
       "when_to_use": "Validation/state borders for info (e.g. invalid fields).",
       "avoid_when": "Do not use as info ink or fill — use `text.info` or `foreground.info`.",
       "mode_overrides": {
-        "light": "{hds.core.palette.info.500}",
-        "dark": "{hds.core.palette.info.500}",
+        "light": "{hds.core.palette.info.450}",
+        "dark": "{hds.core.palette.info.550}",
         "hc-light": "{hds.core.palette.info.500}",
         "hc-dark": "{hds.core.palette.info.500}"
       },
@@ -7122,7 +7122,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 3.75,
+          "ratio": 3.18,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -11805,6 +11805,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.info",
         "color.icon.info",
         "color.icon.info-subtle",
         "color.inverse.icon.info",
@@ -11837,6 +11838,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.info",
         "color.inverse.icon.info-subtle",
         "color.inverse.text.info-subtle"
       ]

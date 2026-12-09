@@ -275,14 +275,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.8196078538894653,
-        "b": 0.8117647171020508,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/100"
+        "name": "rsds/core/palette/primary/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-brand-subtle)"
@@ -297,14 +297,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.9254902005195618,
-        "b": 0.686274528503418,
+        "r": 0.95686274766922,
+        "g": 0.9725490212440491,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/success/100"
+        "name": "rsds/core/palette/success/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-success-subtle)"
@@ -319,14 +319,14 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9529411792755127,
-        "g": 0.8352941274642944,
-        "b": 0.7764706015586853,
+        "r": 0.9882352948188782,
+        "g": 0.9607843160629272,
+        "b": 0.9490196108818054,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/warning/100"
+        "name": "rsds/core/palette/warning/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-warning-subtle)"
@@ -341,14 +341,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9921568632125854,
+        "g": 0.9607843160629272,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/100"
+        "name": "rsds/core/palette/danger/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-danger-subtle)"
@@ -363,14 +363,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7960784435272217,
-        "g": 0.8705882430076599,
-        "b": 0.9372549057006836,
+        "r": 0.9529411792755127,
+        "g": 0.9686274528503418,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/100"
+        "name": "rsds/core/palette/info/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-info-subtle)"
@@ -447,14 +447,14 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.47843137383461,
+        "r": 0.5529412031173706,
         "g": 0,
-        "b": 0.08627451211214066,
+        "b": 0.10588235408067703,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/700"
+        "name": "rsds/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-brand)"
@@ -1123,14 +1123,14 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.47843137383461,
+        "r": 0.5529412031173706,
         "g": 0,
-        "b": 0.08627451211214066,
+        "b": 0.10588235408067703,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/700"
+        "name": "rsds/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-brand)"

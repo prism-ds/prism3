@@ -2111,20 +2111,20 @@
       }
     },
     {
-      "name": "refds/core/palette/neutral-050-alpha/70",
+      "name": "refds/core/palette/neutral-025-alpha/70",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Neutral 050 at 70% — a brand glass fill",
+      "description": "Neutral 025 at 70% — a brand glass fill",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.9137254953384399,
-        "b": 0.9176470637321472,
+        "r": 0.9647058844566345,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
         "a": 0.699999988079071
       },
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
-        "WEB": "var(--refds-core-palette-neutral-050-alpha-70)"
+        "WEB": "var(--refds-core-palette-neutral-025-alpha-70)"
       }
     },
     {

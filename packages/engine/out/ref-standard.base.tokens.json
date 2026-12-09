@@ -3235,22 +3235,22 @@
       "foreground": {
         "primary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.050}",
+          "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Default surface placed on the page — a card"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.100}",
+          "$value": "{rsds.core.palette.neutral.050}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.150}",
+          "$value": "{rsds.core.palette.neutral.100}",
           "$description": "A third surface step"
         },
         "raised": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.050}",
+          "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
         },
         "brand": {
@@ -3280,27 +3280,27 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.100}",
+          "$value": "{rsds.core.palette.primary.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.100}",
+          "$value": "{rsds.core.palette.success.025}",
           "$description": "Subtle success tint surface — banners, badges, selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.100}",
+          "$value": "{rsds.core.palette.warning.025}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.100}",
+          "$value": "{rsds.core.palette.danger.025}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.100}",
+          "$value": "{rsds.core.palette.info.025}",
           "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
@@ -3322,27 +3322,27 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.550}",
+          "$value": "{rsds.core.palette.primary.500}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.600}",
+          "$value": "{rsds.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.600}",
+          "$value": "{rsds.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.600}",
+          "$value": "{rsds.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.600}",
+          "$value": "{rsds.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
@@ -3398,27 +3398,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.650}",
+            "$value": "{rsds.core.palette.primary.600}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.850}",
+            "$value": "{rsds.core.palette.primary.800}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.750}",
+            "$value": "{rsds.core.palette.primary.700}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3436,7 +3436,7 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.550}",
+          "$value": "{rsds.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
         "brand": {
@@ -3461,12 +3461,12 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.500}",
+          "$value": "{rsds.core.palette.info.400}",
           "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.550}",
+          "$value": "{rsds.core.palette.info.500}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },
@@ -3488,27 +3488,27 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.550}",
+          "$value": "{rsds.core.palette.primary.500}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.600}",
+          "$value": "{rsds.core.palette.success.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.600}",
+          "$value": "{rsds.core.palette.warning.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.600}",
+          "$value": "{rsds.core.palette.danger.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.600}",
+          "$value": "{rsds.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
@@ -3564,27 +3564,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.650}",
+            "$value": "{rsds.core.palette.primary.600}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.850}",
+            "$value": "{rsds.core.palette.primary.800}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.750}",
+            "$value": "{rsds.core.palette.primary.700}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3626,68 +3626,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },

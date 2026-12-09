@@ -77,14 +77,14 @@
       ],
       "description": "Surface on the page — a card",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.9137254953384399,
-        "b": 0.9137254953384399,
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/050"
+        "name": "rsds/core/palette/neutral/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-primary)"
@@ -99,14 +99,14 @@
       ],
       "description": "Second surface — a panel or nested container",
       "value": {
-        "r": 0.8588235378265381,
-        "g": 0.8588235378265381,
-        "b": 0.8627451062202454,
+        "r": 0.9137254953384399,
+        "g": 0.9137254953384399,
+        "b": 0.9137254953384399,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/100"
+        "name": "rsds/core/palette/neutral/050"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-secondary)"
@@ -121,14 +121,14 @@
       ],
       "description": "Third surface step",
       "value": {
-        "r": 0.8078431487083435,
-        "g": 0.8078431487083435,
-        "b": 0.8117647171020508,
+        "r": 0.8588235378265381,
+        "g": 0.8588235378265381,
+        "b": 0.8627451062202454,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/150"
+        "name": "rsds/core/palette/neutral/100"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-tertiary)"
@@ -143,14 +143,14 @@
       ],
       "description": "Panel over the scrim — dialogs and sheets. A card uses foreground/primary",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.9137254953384399,
-        "b": 0.9137254953384399,
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/050"
+        "name": "rsds/core/palette/neutral/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-raised)"
@@ -275,14 +275,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.8196078538894653,
-        "b": 0.8117647171020508,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/100"
+        "name": "rsds/core/palette/primary/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-brand-subtle)"
@@ -297,14 +297,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.9254902005195618,
-        "b": 0.686274528503418,
+        "r": 0.95686274766922,
+        "g": 0.9725490212440491,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/success/100"
+        "name": "rsds/core/palette/success/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-success-subtle)"
@@ -319,14 +319,14 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9529411792755127,
-        "g": 0.8352941274642944,
-        "b": 0.7764706015586853,
+        "r": 0.9882352948188782,
+        "g": 0.9607843160629272,
+        "b": 0.9490196108818054,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/warning/100"
+        "name": "rsds/core/palette/warning/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-warning-subtle)"
@@ -341,14 +341,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9921568632125854,
+        "g": 0.9607843160629272,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/100"
+        "name": "rsds/core/palette/danger/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-danger-subtle)"
@@ -363,14 +363,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7960784435272217,
-        "g": 0.8705882430076599,
-        "b": 0.9372549057006836,
+        "r": 0.9529411792755127,
+        "g": 0.9686274528503418,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/100"
+        "name": "rsds/core/palette/info/025"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-foreground-info-subtle)"
@@ -447,14 +447,14 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-brand)"
@@ -468,14 +468,14 @@
       ],
       "description": "Success text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.20392157137393951,
-        "g": 0.40392157435417175,
-        "b": 0.1921568661928177,
+        "r": 0.24313725531101227,
+        "g": 0.4588235318660736,
+        "b": 0.23137255012989044,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/success/600"
+        "name": "rsds/core/palette/success/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-success)"
@@ -489,14 +489,14 @@
       ],
       "description": "Warning text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5764706134796143,
-        "g": 0.2705882489681244,
-        "b": 0.06666667014360428,
+        "r": 0.6470588445663452,
+        "g": 0.3137255012989044,
+        "b": 0.10196078568696976,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/warning/600"
+        "name": "rsds/core/palette/warning/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-warning)"
@@ -510,14 +510,14 @@
       ],
       "description": "Danger text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.6352941393852234,
-        "g": 0.2078431397676468,
-        "b": 0.2235294133424759,
+        "r": 0.7137255072593689,
+        "g": 0.24705882370471954,
+        "b": 0.26274511218070984,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-danger)"
@@ -531,14 +531,14 @@
       ],
       "description": "Info text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.3764705955982208,
-        "b": 0.5647059082984924,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/600"
+        "name": "rsds/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-info)"
@@ -762,14 +762,14 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-link-default)"
@@ -783,14 +783,14 @@
       ],
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-link-hover)"
@@ -804,14 +804,14 @@
       ],
       "description": "Link text, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.3333333432674408,
         "g": 0,
-        "b": 0.0313725508749485,
+        "b": 0.0470588244497776,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/850"
+        "name": "rsds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-link-visited)"
@@ -825,14 +825,14 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-link-focused)"
@@ -846,14 +846,14 @@
       ],
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-text-link-pressed)"
@@ -909,14 +909,14 @@
       ],
       "description": "Strongest border / divider — 3:1 on background/primary",
       "value": {
-        "r": 0.40392157435417175,
-        "g": 0.4117647111415863,
-        "b": 0.4156862795352936,
+        "r": 0.45490196347236633,
+        "g": 0.4588235318660736,
+        "b": 0.46666666865348816,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/550"
+        "name": "rsds/core/palette/neutral/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-tertiary)"
@@ -1014,14 +1014,14 @@
       ],
       "description": "Info border — 3:1 on background/primary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.25882354378700256,
+        "g": 0.5803921818733215,
+        "b": 0.8274509906768799,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/500"
+        "name": "rsds/core/palette/info/400"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-info)"
@@ -1035,14 +1035,14 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.1568627506494522,
-        "g": 0.4274509847164154,
-        "b": 0.6313725709915161,
+        "r": 0.1921568661928177,
+        "g": 0.48235294222831726,
+        "b": 0.6980392336845398,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/550"
+        "name": "rsds/core/palette/info/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-focus)"
@@ -1123,14 +1123,14 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-brand)"
@@ -1145,14 +1145,14 @@
       ],
       "description": "Success icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.20392157137393951,
-        "g": 0.40392157435417175,
-        "b": 0.1921568661928177,
+        "r": 0.24313725531101227,
+        "g": 0.4588235318660736,
+        "b": 0.23137255012989044,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/success/600"
+        "name": "rsds/core/palette/success/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-success)"
@@ -1167,14 +1167,14 @@
       ],
       "description": "Warning icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5764706134796143,
-        "g": 0.2705882489681244,
-        "b": 0.06666667014360428,
+        "r": 0.6470588445663452,
+        "g": 0.3137255012989044,
+        "b": 0.10196078568696976,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/warning/600"
+        "name": "rsds/core/palette/warning/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-warning)"
@@ -1189,14 +1189,14 @@
       ],
       "description": "Danger icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.6352941393852234,
-        "g": 0.2078431397676468,
-        "b": 0.2235294133424759,
+        "r": 0.7137255072593689,
+        "g": 0.24705882370471954,
+        "b": 0.26274511218070984,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/600"
+        "name": "rsds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-danger)"
@@ -1211,14 +1211,14 @@
       ],
       "description": "Info icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.3764705955982208,
-        "b": 0.5647059082984924,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/600"
+        "name": "rsds/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-info)"
@@ -1453,14 +1453,14 @@
       ],
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-link-default)"
@@ -1475,14 +1475,14 @@
       ],
       "description": "Link icon, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-link-hover)"
@@ -1497,14 +1497,14 @@
       ],
       "description": "Link icon, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.3333333432674408,
         "g": 0,
-        "b": 0.0313725508749485,
+        "b": 0.0470588244497776,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/850"
+        "name": "rsds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-link-visited)"
@@ -1519,14 +1519,14 @@
       ],
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-link-focused)"
@@ -1541,14 +1541,14 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-icon-link-pressed)"
@@ -1695,14 +1695,14 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-text-rest)"
@@ -1716,14 +1716,14 @@
       ],
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-text-hover)"
@@ -1737,14 +1737,14 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-text-pressed)"
@@ -1759,14 +1759,14 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-icon-rest)"
@@ -1781,14 +1781,14 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-icon-hover)"
@@ -1803,14 +1803,14 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-icon-pressed)"
@@ -1824,14 +1824,14 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-border-rest)"
@@ -1845,14 +1845,14 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-border-hover)"
@@ -1866,14 +1866,14 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-border-pressed)"
@@ -1889,14 +1889,14 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.0235294122248888,
-        "b": 0.15294118225574493,
+        "r": 0.7843137383460999,
+        "g": 0.062745101749897,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/550"
+        "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-indicator-rest)"
@@ -1912,14 +1912,14 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.5529412031173706,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.10588235408067703,
+        "b": 0.125490203499794,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/650"
+        "name": "rsds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-indicator-hover)"
@@ -1935,14 +1935,14 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.40392157435417175,
+        "r": 0.47843137383461,
         "g": 0,
-        "b": 0.06666667014360428,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/primary/750"
+        "name": "rsds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-indicator-pressed)"

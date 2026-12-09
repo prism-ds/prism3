@@ -6526,20 +6526,20 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.500}",
+          "$value": "{hds.core.palette.info.450}",
           "$description": "info border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.info.500",
-              "contrast": 3.75,
+              "aliasOf": "hds.core.palette.info.450",
+              "contrast": 3.18,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{hds.core.palette.info.500}",
-                  "aliasOf": "hds.core.palette.info.500",
-                  "contrast": 4.25,
+                  "$value": "{hds.core.palette.info.550}",
+                  "aliasOf": "hds.core.palette.info.550",
+                  "contrast": 3.5,
                   "against": "background.primary",
                   "min": 3
                 },
