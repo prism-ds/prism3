@@ -520,7 +520,8 @@ const REPO = resolve(HERE, '../..');
 const SHOTS_ARG = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SHOTS = SHOTS_ARG ? resolve(SHOTS_ARG) : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const hooks = hookGuard(import.meta.url);
+// #1888: this suite's non-click actions are still being routed through the guard, under #5219.
+const hooks = hookGuard(import.meta.url, { unroutedActions: '#5219' });
 
 let failed = 0;
 let executed = 0;
@@ -619,6 +620,8 @@ const ok = (cond, label) => {
   failed++;
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws outside a case fails by name, rather than ending the run on a bare stack.
+hooks.net({ ok });
 // Bounded inputs (#2550, shared with test-smoke.mjs in test-bounded.mjs): a stall fails one check by name and says what
 // the page was doing. A page that renders no frame, or a busy one whose input is still in flight (#2557 review), ends
 // its case with that named failure: `onDead` reports it and throws an error marked `reported`, so the case's own catch
@@ -9125,7 +9128,7 @@ for (const host of ['web', 'figma']) {
   ok(found.length === 0, `#4342 lint-chrome-bounds: test-chrome.mjs makes no evaluate the bound cannot reach${found.length ? ` — ${found.slice(0, 4).join('; ')}` : ''}`);
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
-    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
+    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
     'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts',
   ];
   const EXEMPT = {

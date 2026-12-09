@@ -178,22 +178,22 @@
         "success": {
           "$type": "color",
           "$value": "{pds3.core.palette.success.550}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
           "$value": "{pds3.core.palette.warning.550}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
           "$value": "{pds3.core.palette.danger.550}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
           "$value": "{pds3.core.palette.info.550}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",

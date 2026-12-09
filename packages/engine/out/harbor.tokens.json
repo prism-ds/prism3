@@ -6382,38 +6382,38 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.550}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{hds.core.palette.success.500}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.success.550",
-              "contrast": 4.52,
-              "against": "background.primary",
+              "aliasOf": "hds.core.palette.success.500",
+              "contrast": 3.33,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{hds.core.palette.success.450}",
-                  "aliasOf": "hds.core.palette.success.450",
-                  "contrast": 5.06,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.success.550}",
+                  "aliasOf": "hds.core.palette.success.550",
+                  "contrast": 3.25,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
                   "$value": "{hds.core.palette.success.600}",
                   "aliasOf": "hds.core.palette.success.600",
                   "contrast": 6.69,
-                  "against": "background.primary",
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.success.450}",
                   "aliasOf": "hds.core.palette.success.450",
                   "contrast": 5.47,
-                  "against": "background.primary",
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -6430,38 +6430,38 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.550}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{hds.core.palette.warning.500}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.warning.550",
-              "contrast": 4.58,
-              "against": "background.primary",
+              "aliasOf": "hds.core.palette.warning.500",
+              "contrast": 3.33,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{hds.core.palette.warning.450}",
-                  "aliasOf": "hds.core.palette.warning.450",
-                  "contrast": 5.01,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.warning.550}",
+                  "aliasOf": "hds.core.palette.warning.550",
+                  "contrast": 3.21,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
                   "$value": "{hds.core.palette.warning.600}",
                   "aliasOf": "hds.core.palette.warning.600",
                   "contrast": 6.71,
-                  "against": "background.primary",
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.400}",
-                  "aliasOf": "hds.core.palette.warning.400",
-                  "contrast": 6.34,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.warning.450}",
+                  "aliasOf": "hds.core.palette.warning.450",
+                  "contrast": 5.42,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -6478,38 +6478,38 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.550}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{hds.core.palette.danger.500}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.danger.550",
-              "contrast": 4.59,
-              "against": "background.primary",
+              "aliasOf": "hds.core.palette.danger.500",
+              "contrast": 3.3,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{hds.core.palette.danger.450}",
-                  "aliasOf": "hds.core.palette.danger.450",
-                  "contrast": 4.94,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.danger.550}",
+                  "aliasOf": "hds.core.palette.danger.550",
+                  "contrast": 3.2,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
                   "$value": "{hds.core.palette.danger.600}",
                   "aliasOf": "hds.core.palette.danger.600",
                   "contrast": 6.79,
-                  "against": "background.primary",
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.400}",
-                  "aliasOf": "hds.core.palette.danger.400",
-                  "contrast": 6.31,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.danger.450}",
+                  "aliasOf": "hds.core.palette.danger.450",
+                  "contrast": 5.34,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -6526,38 +6526,38 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.450}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{hds.core.palette.info.500}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.info.450",
-              "contrast": 3.18,
-              "against": "background.primary",
+              "aliasOf": "hds.core.palette.info.500",
+              "contrast": 3.29,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
                   "$value": "{hds.core.palette.info.550}",
                   "aliasOf": "hds.core.palette.info.550",
-                  "contrast": 3.5,
-                  "against": "background.primary",
+                  "contrast": 3.23,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.info.500}",
-                  "aliasOf": "hds.core.palette.info.500",
-                  "contrast": 4.55,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.info.600}",
+                  "aliasOf": "hds.core.palette.info.600",
+                  "contrast": 6.7,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.500}",
-                  "aliasOf": "hds.core.palette.info.500",
-                  "contrast": 4.6,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.info.450}",
+                  "aliasOf": "hds.core.palette.info.450",
+                  "contrast": 5.43,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {

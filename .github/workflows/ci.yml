@@ -132,8 +132,42 @@ jobs:
       # workspaces need esbuild + typescript. `tsx` is an EXACT root devDependency (#3698 R4), so `npm ci`
       # installs the one version the lockfile names and every `npx tsx` below runs it, and Node is the exact
       # version in `.node-version`. Before, steps named `tsx@4` and Node `22`, both floating.
+      # #4115: THE INSTALLED TREE, CACHED. `setup-node`'s `cache: npm` restores npm's download cache only, so `npm ci`
+      # still unpacks and links every package in every job. So `node_modules` itself (the root's, with the workspace
+      # links, and any workspace's own) is cached, keyed on everything `npm ci` reads to decide that tree: the Node
+      # version, the lockfile and every manifest. A manifest in the key keeps `npm ci`'s own check that each manifest
+      # agrees with the lockfile: a changed manifest misses, and `npm ci` runs and checks it. On an exact hit the tree is
+      # the one `npm ci` wrote for those inputs, so `npm ci` is skipped; on a miss it runs as before, then the tree is
+      # saved AT ONCE, before any step can write into it. The skip is in the step's shell, not a step `if:` (arm 10).
+      # WHAT IT SAVES, measured: little today. On the two main runs after #5203 (48299010202, 48304971169) `npm ci` took
+      # 2-6 s a job with the download cache warm, and the restore takes 1-4 s (#5222's run 48347784684), so a hit saves
+      # 0-3 s a job. It earns more when `npm ci` is slow: 26-48 s a job on the three main runs before #5203.
+      # ONE DEFINITION: every job installs through these three steps, with this key and these paths, and
+      # `lint-doc-gates.ts` arm 11 holds each job to them by name, so no job can drop an input from its key and restore a
+      # stale tree after the next lockfile change.
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # ---- the gates, cheapest-first so a fast failure reports fast -------------------------
 
@@ -1104,8 +1138,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # esbuild (and therefore the Vercel build) does not typecheck. These do.
       - name: Typecheck web
@@ -1265,8 +1320,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Two contexts, checked separately: the main thread (figma.*, no DOM) and the UI iframe (DOM,
       # no figma.*). CONTRIBUTING §3 documents both as a plugin gate; missing from this workflow's
@@ -1487,8 +1563,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # The two bundles this suite drives, built here: a build takes seconds (see the comment on `jobs:`).
       - name: Build web
@@ -1564,8 +1661,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       - name: Collect every shard's record (#2898)
         uses: actions/download-artifact@v8
@@ -1594,8 +1712,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Both bundles, built here: the gates below read both (see the comment on `jobs:`).
       - name: Build web

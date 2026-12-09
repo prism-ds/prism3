@@ -210,7 +210,9 @@ stated in `verify.ts`'s header:
    built bundle (run early they scan a stale one — #302, #310), the exporter gate executes TokenPress's
    real exporter, and the `node:`-builtin check reads the plugin's `dist/main.js`.
 4. **A gate that did not run is never printed as a pass** — SKIP is its own outcome, a skipped gate
-   makes the whole run non-green, and a table shorter than the list is itself a failure. Represented,
+   makes the whole run non-green, and a table shorter than the list is itself a failure. A gate a signal
+   ended from outside (an out-of-memory kill, a container stop) is **KILLED**, naming the signal, and is
+   never a pass or a SKIP either (#5151). Represented,
    not counted, the same discipline `lint-us-english.ts` applies to its own surfaces.
 5. **A gate that hangs fails at its time limit, by name (#2537).** A full run once sat in `smoke` for
    two hours. Each gate has a limit, a default plus longer ones for `chrome` (each shard gets it) and

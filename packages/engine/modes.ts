@@ -1596,10 +1596,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
     const resting = [
       // Every non-field status border in the mode, page and inverse, as each is derived below: the page's where rule 4 puts
-      // it (#5185: the lowest step clearing the page; `brand` on its 500 anchor), the inverse band's on its 500 anchor. Both
+      // it (#5185, #5212: the lowest step clearing the floor and the page; `brand` on its 500 anchor), the inverse band's on its 500 anchor. Both
       // grounds for either ring, because "a moved ring equals no resting border in its mode" (#4604) spans the band too.
       ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).flatMap((r) => [
-        chromatic(r2p[r], r !== 'brand' ? lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir) ?? 500 : 500, baseRgb, cfg.nonTextMin).rgb,
+        r === 'brand' ? chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin).rgb
+          : chromatic(r2p[r], lowestStep(r2p[r], floorRgb, cfg.nonTextMin, dir, [baseRgb]) ?? 500, floorRgb, cfg.nonTextMin, false, [baseRgb]).rgb,
         chromatic(r2p[r], 500, invRgb, cfg.nonTextMin).rgb,
       ]),
       ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
@@ -2527,47 +2528,25 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
   };
-  // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUNDS. `text-field`, `textarea` and
+  // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
-  // status, in EVERY non-disabled state — including hover, where the control fills with the translucent
-  // `interactive.neutral.overlay.hover` wash. So the border is drawn against more than the page: against
-  // `background.secondary` (the darkest permissible field ground, `field.border.rest`'s own ground since
-  // #1341) outside the control, and against the wash composited over either page ground inside it. Gated
-  // at the page alone, the 500 anchor measured 2.64–3.00:1 on the washed `background.secondary` (every
-  // washed brand's dark mode, all of harbor light, one or more light statuses elsewhere) — under SC 1.4.11.
+  // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
+  // `field.border.rest`'s own ground since #1341) as well as the page. The extra ground takes the role's OWN floor
+  // (`nonTextMin`: 3 in light/dark, 4.5 in HC), the same bar `field.border.*` holds on its ground; in HC that is an
+  // OWNER DECISION (2026-09-29), not a WCAG requirement.
   //
-  // THE EXISTING MECHANISM, NOT A NEW RULE: `pickBrand`'s `alsoClear` (the grounds a role placed on more
-  // than one surface must ALSO clear — the semantic-ink precedent). The anchor stays 500 wherever it clears
-  // every ground; otherwise the nearest step that does. The extra grounds take the role's OWN floor
-  // (`nonTextMin`: 3 in light/dark, 4.5 in HC), the same bar `field.border.*` holds on its ground, so in HC
-  // the step moves one or two rungs where the 500 measured 3.6–3.9:1 on the wash — above SC 1.4.11's 3:1, so
-  // the HC floor on the extra grounds is an OWNER DECISION (2026-09-29), not a WCAG requirement. The reported
-  // `ratio` and `against` stay the page's, as `alsoClear` documents. A brand that opts out of the overlay
-  // wash (`outlineInteraction` none / solid-tint) has no washed ground, so only `background.secondary` is
-  // added. `info` and `brand` are not field statuses and keep the page-only contract.
+  // THE HOVER WASH IS NOT A GROUND (#5212, owner 2026-12-09). #1782 also composited the field's hover wash
+  // (`interactive.neutral.overlay.hover`) over each ground and held the border to 3:1 there. Under SC 1.4.11 a text
+  // input's adjacent color is the background outside it, and a wash inside the field does not change that contrast
+  // (Understanding 1.4.11); fields have drawn no hover wash since #2926 in any case. So the field statuses are rated
+  // on the contrast floor like every other status border (rule 4 below), plus the inset here.
   //
-  // `test.ts` (#1782 block) gates the RESULT from the emitted hexes and the wash's emitted alpha, never
-  // from this list — the grounds are written there as literals, so dropping one here fails it by name.
+  // `test.ts` (#5212 block) gates the RESULT from literal steps, never from this list.
   const FIELD_STATUS_BORDERS: readonly Role[] = ['danger', 'warning', 'success'];
-  const fieldPageRgb = asGround('background.primary', baseRgb);
   const fieldInsetRgb = asGround('background.secondary', cfg.bg.secondary.rgb);
-  const fieldWash = roles['interactive.neutral.overlay.hover'];
-  const fieldWashRgb = fieldWash ? asGround('interactive.neutral.overlay.hover', rgbByRole.get('interactive.neutral.overlay.hover')!) : undefined;
-  // The alpha a renderer actually applies, not the nominal one, and it is the BRAND'S DIALECT that decides
-  // it (`emittedAlpha`, the rule `tree.ts` writes through). The hex dialect emits 8-digit hex
-  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and ref-standard light cleared
-  // 3:1 here and measured 2.99–3.00 in the emitted tokens. The rgb dialect (Ref Legacy) emits `rgba(0, 0, 0, 0.1)`
-  // and Figma `a: 0.1`, so compositing Ref Legacy at 0.102 held it to a wash darker than the one it ships (ref-legacy dark
-  // warning moved 500 → 450 on that difference alone). A contract has to hold on what ships, per dialect.
-  const fieldWashA = fieldWash?.alpha !== undefined ? emittedAlpha(fieldWash.alpha, theme.colorFormat) : undefined;
   // Under a 'page' interactive ground (#3339) a field never sits on the inset, so its status borders clear the page
-  // and the page under the hover wash only.
-  const fieldStatusGrounds: RGB[] = [
-    ...(pageControls ? [] : [fieldInsetRgb]),
-    ...(fieldWashRgb && fieldWashA !== undefined
-      ? [composite(fieldPageRgb, fieldWashRgb, fieldWashA), ...(pageControls ? [] : [composite(fieldInsetRgb, fieldWashRgb, fieldWashA)])]
-      : []),
-  ];
+  // only: `ctlFloorRgb()` is the page there.
+  const fieldStatusGrounds: RGB[] = pageControls ? [] : [fieldInsetRgb];
   // #1782 DECISION 2 (owner, 2026-09-29) — A STATUS BORDER NEVER TAKES THE FOCUS RING'S COLOUR. A field swaps
   // its border to `border.focus` when focused and to its status border when validated, on the same edge, so
   // the two must read as different states. Where the danger palette IS the action palette (Ref Legacy: `red` for
@@ -2588,15 +2567,29 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
   }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
-  // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09) take the LOWEST step that clears `nonTextMin` on every ground
-  // they are drawn on: the page, and for the three field statuses the field's grounds above. Walked from the end nearest
-  // the page, as status text is (`lowestStep`); the pick then goes through `chromatic` as an anchor that clears, so the
-  // focus-ring avoid (#1782) and wireframe's greyscale still apply. `border.brand` keeps its 500 anchor.
+  // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09; #5212, owner 2026-12-09) take the LOWEST step that clears
+  // `nonTextMin` on the CONTRAST FLOOR, the ground every ink is rated against (`semanticInkOn`), and on the page. #5193
+  // rated them on the page alone, which let light `border.info` land on 400: 3.28:1 on the page but 2.70 on
+  // `background.secondary`, where banners and badges also sit. A border that clears the floor clears the page and
+  // every lighter tier. The three field statuses rate on the control floor (`ctlFloorRgb`: the page under a 'page'
+  // interactive ground, #3339) and the field's inset (above). Walked from the end nearest the page (`lowestStep`); the
+  // pick then goes through `chromatic` as an anchor that clears, so the focus-ring avoid (#1782) and wireframe's
+  // greyscale still apply. `border.brand` keeps its 500 anchor, rated on the page as before.
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
-    const grounds = field ? fieldStatusGrounds : [];
-    const anchor = r === 'brand' ? 500 : lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir, grounds) ?? 500;
-    put(`border.${r}`, rated(chromatic(r2p[r], anchor, baseRgb, cfg.nonTextMin, false, grounds, field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+    if (r === 'brand') {
+      put('border.brand', rated(chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin), baseRgb), `brand border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+      continue;
+    }
+    const ground = field ? ctlFloorRgb() : floorRgb;
+    const grounds = field ? [baseRgb, ...fieldStatusGrounds] : [baseRgb];
+    const anchor = lowestStep(r2p[r], ground, cfg.nonTextMin, dir, grounds) ?? 500;
+    // Reported against the page TIER the floor sits on (a border's `against` names a role, which the floor's palette step
+    // is not), measured on that role's value. In light and dark the two are the same color; in HC the floor is the
+    // family's standard floor and the tier is HC's flat page, so the pick is stricter than the pair it reports.
+    const label = field ? ctlFloorLabel() : cfg.floorLabel;
+    put(`border.${r}`, rated(chromatic(r2p[r], anchor, ground, cfg.nonTextMin, false, grounds, field ? focusAvoid : []), asGround(label, rgbByRole.get(label)!)),
+      `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1 on ${label}`, label, cfg.nonTextMin);
   }
   // The default ring adapts against the page in the STANDARD modes; in HC it keeps `actionRest` (#1336).
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar

@@ -444,6 +444,8 @@ try {
   expect('Studio\'s suite list only is SKIPPED (#4921)', decide(step('apps/studio/suites.json', 'suites')), 0);
   expect('Studio\'s README only is SKIPPED (#4921)', decide(step('apps/studio/README.md', 'readme')), 0);
   expect('a Studio source file named test-* BUILDS — the glob reaches the top level only (#4921)', decide(step('apps/studio/src/test-x.ts', 'src test-named')), 1);
+  expect('the engine\'s README only is SKIPPED (#660)', decide(step('packages/engine/README.md', 'engine readme')), 0);
+  expect('an engine example brand\'s markdown BUILDS — the glob reaches the engine\'s top level only (#660)', decide(step('packages/engine/examples/x.design.md', 'example brand')), 1);
   expect('a studio change BUILDS', decide(step('apps/studio/src/main.ts', 'studio')), 1);
   expect('a plugin-only change is SKIPPED', decide(step('apps/plugin/src/x.ts', 'plugin')), 0);
   expect('a change to apps/plugin/src/causes.ts, which the web bundle reads, BUILDS (#3407)', decide(step('apps/plugin/src/causes.ts', 'causes')), 1);

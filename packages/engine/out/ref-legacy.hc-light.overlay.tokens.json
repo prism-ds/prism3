@@ -173,22 +173,22 @@
         "success": {
           "$type": "color",
           "$value": "{refds.core.palette.green.550}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
           "$value": "{refds.core.palette.amber.600}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.600}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{refds.core.palette.red.550}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{refds.core.palette.info.500}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{refds.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
