@@ -48814,7 +48814,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,
 // and `lint-advisory-expiry.ts` is what fails on that date. A row worded so the detector misses it would never come
-// due. EXPECTED is the owner decision's four advisories, written here; ACTUAL is the detector's own reading of the
+// due. EXPECTED is the owner decision's advisories (#3505's four, and #5209's three on the same packages), written here; ACTUAL is the detector's own reading of the
 // register, so each row must be a claim the gate sees, and under the section the decision put it in.
 // #4011 retired the esbuild row (GHSA-67mh-4wv8-2f99): esbuild moved to ^0.25.0. The check below reads the lockfile,
 // not the register, so a row deleted while a vulnerable esbuild is still installed fails here by name.
@@ -48828,6 +48828,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   for (const [ghsa, section] of [
     ['GHSA-gcqx-w48m-w2h4', '## Accepted'],
     ['GHSA-3g3m-2fjr-6pw4', '## Waiting on upstream'], ['GHSA-g3hv-75wg-m249', '## Waiting on upstream'],
+    // #5209: the three further advisories `npm audit --json` lists against the same two packages, which had no row.
+    ['GHSA-qxr8-q827-836c', '## Waiting on upstream'], ['GHSA-c6wh-w8c3-cv3g', '## Waiting on upstream'], ['GHSA-c859-jr93-m5j4', '## Waiting on upstream'],
   ] as const) {
     const i = lines.findIndex((l) => l.startsWith(`| ${ghsa} `));
     ok(i >= 0, `#3505 ${file} has a row for ${ghsa}`);
