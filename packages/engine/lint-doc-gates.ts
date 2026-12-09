@@ -1708,7 +1708,13 @@ jobs:
 `;
   const job = (name: string, body: string) => `  ${name}:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n${body}      - name: Sample gate\n        run: npx tsx sample.ts\n`;
   const T = `jobs:\n${job('engine', install)}${job('studio', install)}  gates:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Aggregate\n        run: bash all-gates.sh\n`;
-  const gaps = (yaml: string, def = INSTALL_STEPS) => installGaps(parseYamlSubset(yaml), def);
+  // The planted jobs are compared with a definition flattened from the planted steps themselves, so this tests the
+  // comparer and stays true when the real definition changes (a change `installDefinitionGaps` and the real file judge).
+  const flatten = (st: Record<string, YamlValue>): Record<string, string> => Object.fromEntries(Object.entries(st).flatMap(([k, v]) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v as Record<string, YamlValue>).map(([k2, v2]) => [`${k}.${k2}`, String(v2).trim()]) : [[k, String(v).trim()]]));
+  const sampleDef = ((parseYamlSubset(`jobs:\n  x:\n    steps:\n${install}`) as { jobs: { x: { steps: Record<string, YamlValue>[] } } }).jobs.x.steps).map(flatten);
+  const gaps = (yaml: string, def: readonly Readonly<Record<string, string>>[] = sampleDef) => installGaps(parseYamlSubset(yaml), def);
+  if (sampleDef.length !== 3 || !sampleDef[0]['with.key']?.startsWith('node-modules-')) selfFails.push('arm 11 self-check: the planted install does not flatten to its three steps');
   const clean = gaps(T);
   if (clean.problems.length) selfFails.push(`arm 11 flags two jobs that match the one install definition: ${clean.problems.join('; ')}`);
   if (clean.jobs.join(',') !== 'engine,studio') selfFails.push(`arm 11 checked ${clean.jobs.join(', ') || 'no job'}, not the two installing jobs (and not \`gates\`, which installs nothing)`);
