@@ -1065,9 +1065,10 @@ const offeredPlaces = async (page) => {
 // mutation, in that PR).
 const KNOWN_CONTRAST_GAPS = [
   // #5197: the ratio badge's pass mark, in the chrome's ok-icon color (Prism3 light `icon.success`, success.550 since #5193),
-  // on Harbor's light card (neutral.100): 3.99:1 against this sweep's 4.5:1 text bar. `badge-marks.ts` holds the mark
-  // to 3:1 as a non-text mark; which rule the glyph follows is the owner's call on #5197. Measured in light and hc-light.
-  { place: 'color-fills', cls: 'span.sg-ratio-mk', text: '✓', atLeast: 3.98, issue: 5197 },
+  // on Harbor's light card (neutral.100): 3.99:1 against this sweep's 4.5:1 text bar, and 3.97:1 since #5185 slice E
+  // derived the success color (owner, 2026-12-08). `badge-marks.ts` holds the mark to 3:1 as a non-text mark; which rule
+  // the glyph follows is the owner's call on #5197. Measured in light and hc-light.
+  { place: 'color-fills', cls: 'span.sg-ratio-mk', text: '✓', atLeast: 3.96, issue: 5197 },
 ];
 const knownGapOf = (place, r) => KNOWN_CONTRAST_GAPS.find((k) => k.place === place && k.cls === r.cls && k.text === r.text && r.ratio >= k.atLeast);
 const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 }]));
@@ -3269,9 +3270,13 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
-/** The start-screen brands whose Hover fill is None (#4604 entry 2: the default theme), typed from the owner's entry:
- *  they emit no wash, so the wash arms hold them to drawing none rather than judging one. */
+/** The start-screen brands that emit no OVERLAY wash, typed from the owner's decisions: the default theme, which was
+ *  Hover fill None from #4604 entry 2 and is the solid-tint wash since #5185 slice E (owner, 2026-12-08), whose fill is
+ *  `subtle-fill`, not `overlay`. The overlay-row arm holds them to drawing no overlay row rather than judging one. */
 const NO_WASH_BRANDS = new Set(['Prism3']);
+/** The start-screen brands whose Hover fill is None, so the style guide's Outline cell paints no wash at all (#1629).
+ *  Empty since #5185 slice E: the default theme's solid-tint wash is judged like every other brand's. */
+const HOVER_NONE_BRANDS = new Set([]);
 const OVERLAY_PAL = (() => {
   const m = /const overlayPal\s*=\s*cfg\.family === 'light' \? '([\w-]+)' : '([\w-]+)'/.exec(modesSrc);
   if (!m) throw new Error('the overlayPal polarity ternary not found in packages/engine/modes.ts — this suite\'s oracle reads the wash palettes from there');
@@ -3429,7 +3434,7 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
-    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: Hover fill None draws no overlay-wash row (${rows.length})`); continue; }
+    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: a brand with no overlay wash draws no overlay-wash row (${rows.length})`); continue; }
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
     ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
@@ -5261,7 +5266,7 @@ for (const brand of BRANDS) {
   };
   for (const st of ['hover', 'pressed']) {
     // Hover fill None (#4604): the Outline cell keeps its rest look, a transparent fill, on both grounds.
-    if (NO_WASH_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
+    if (HOVER_NONE_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
     const p = polarity(onPage[st]), b = polarity(onBand[st]);
     ok(p !== null && b !== null, `${where}/${st}: both grounds paint a translucent Outline wash — page ${onPage[st]}, band ${onBand[st]}`);
     ok(p !== null && b !== null && Math.sign(p) === -Math.sign(b) && p !== 0,

@@ -3024,7 +3024,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1115 pairs at or above floor';   // 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1145 pairs at or above floor';   // 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -5367,10 +5367,11 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 223 gated pairs per mode (Health's literal; 241 until #4604). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 229 gated pairs per mode (Health's literal; 223 until #5185 slice E, 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 446 pairs leave the contrast check (1115 becomes 669).';
+// 1145 since #5185 slice E (the solid-tint wash), 229 per mode.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 458 pairs leave the contrast check (1145 becomes 687).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
@@ -5557,12 +5558,12 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   await hooks.need(page, '[data-p3="custom-mode-confirm"]');
   const rmList = await page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-confirm"] li')].map((li) => li.textContent));
-  // Since #4604 light also carries the owner's five subtle tint overrides, which the copy took, so the confirm lists them
-  // first, in the confirm's own row format, typed here.
-  const RM_OVERRIDES = ['brand', 'success', 'warning', 'danger', 'info'].map((r) => `Role override: foreground.${r}-subtle`);
+  // Light also carries the owner's override, which the copy took, so the confirm lists it first, in the confirm's own row
+  // format, typed here: the five #4604 subtle tint overrides until #5185 slice E, the held `border.primary` since.
+  const RM_OVERRIDES = ['Role override: border.primary'];
   const rmSurfaces = rmList.filter((l) => !RM_OVERRIDES.includes(l));
   ok(RM_OVERRIDES.every((l) => rmList.includes(l)) && rmSurfaces.length > 0 && rmSurfaces.every((l) => l.startsWith('Surface: ')),
-    `#1946: removing custom-2 lists the copy of light's surface and its five #4604 tint overrides it drops (${JSON.stringify(rmList)})`);
+    `#1946: removing custom-2 lists the copy of light's surface and its held border.primary override it drops (${JSON.stringify(rmList)})`);
   await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
   // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
   // timing out into the catch and skipping the rest of the Brand case.
@@ -8633,7 +8634,7 @@ const TYPE_FACE_OF = (g) => {
   for (let i = 0; typeof v === 'string' && v.startsWith('{') && i < 8; i++) v = v.slice(1, -1).replace(`${OUT_ROOT}.`, '').split('.').reduce((n, k) => n?.[k], OUT[OUT_ROOT])?.$value;
   return v;
 };
-if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'Playfair Display', `the oracle resolves the default theme's faces from the emission (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
+if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'Instrument Serif', `the oracle resolves the default theme's faces from the emission (Instrument Serif since #5185 slice E) (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
 /** The preview's Faces copy. DRAFT, typed here. The levers drew it too (Q23) until TY1 A and HP2 (#2190, 2026-10-06) split
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
 const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
@@ -14180,7 +14181,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1115 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1145 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -16867,18 +16868,22 @@ const ITALIC_GROUPS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow'
 const ITALIC_WORDS = [['upright', 'Upright'], ['both', 'Upright + italic'], ['only', 'Italic only']];
 /** Each chip's hook. Literal. */
 const ITALIC_CHIP = { upright: '[data-p3="italic-choice-upright"]', both: '[data-p3="italic-choice-both"]', only: '[data-p3="italic-choice-only"]' };
-/** prism3 as loaded: display and title Italic only, body Upright + italic, the rest Upright. Literal. */
-const ITALIC_LOADED = { display: 'only', title: 'only', body: 'both', label: 'upright', caption: 'upright', eyebrow: 'upright', code: 'upright' };
+/** prism3 as loaded: body Upright + italic, the rest Upright. Literal. (Display and title were Italic only until #5185
+ *  slice E set the headings upright, owner 2026-12-08.) */
+const ITALIC_LOADED = { display: 'upright', title: 'upright', body: 'both', label: 'upright', caption: 'upright', eyebrow: 'upright', code: 'upright' };
 /** Each step: the text type, the chip, how it is pressed, and the two lists the saved brand must then hold (undefined:
- *  unset). Worked out by hand from the rule above; step 3 presses the pressed chip and must write nothing. */
+ *  unset). Worked out by hand from the rule above; step 3 presses the pressed chip and must write nothing. Re-worked for
+ *  #5185 slice E's loaded state (no italicDefault): steps 4 and 8 put a heading on Italic only, so Italic only → Upright
+ *  and Italic only → Upright + italic stay covered, and the last step leaves the same brand as before. */
 const ITALIC_STEPS = [
-  ['caption', 'both', 'key', ['body', 'caption'], ['display', 'title']],
-  ['body', 'only', 'click', ['caption'], ['display', 'title', 'body']],
-  ['body', 'only', 'click', ['caption'], ['display', 'title', 'body']],
-  ['display', 'upright', 'click', ['caption'], ['title', 'body']],
-  ['display', 'both', 'click', ['display', 'caption'], ['title', 'body']],
-  ['caption', 'upright', 'click', ['display'], ['title', 'body']],
-  ['body', 'upright', 'click', ['display'], ['title']],
+  ['caption', 'both', 'key', ['body', 'caption'], undefined],
+  ['body', 'only', 'click', ['caption'], ['body']],
+  ['body', 'only', 'click', ['caption'], ['body']],
+  ['display', 'only', 'click', ['caption'], ['display', 'body']],
+  ['display', 'both', 'click', ['display', 'caption'], ['body']],
+  ['caption', 'upright', 'click', ['display'], ['body']],
+  ['body', 'upright', 'click', ['display'], undefined],
+  ['title', 'only', 'click', ['display'], ['title']],
   ['title', 'upright', 'click', ['display'], undefined],
   ['display', 'upright', 'click', undefined, undefined],
   ['body', 'both', 'click', ['body'], undefined],
@@ -22814,15 +22819,15 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
 // =============================================================================================
 // §3138 — A BRAND FACE THE PREVIEW CAN'T SHOW, SAID (#3138, owner decisions Q1, Q3, Q4, Q5 A)
 // =============================================================================================
-// The type sample sets each line in its brand face. The example brand's display and title face, Playfair Display, is
-// on no CI device, and Google Fonts answers with nothing here (`test-web-fonts-stub.mjs`), so:
+// The type sample sets each line in its brand face. The example brand's display and title face, Instrument Serif (Playfair Display
+// until #5185 slice E), is on no CI device, and Google Fonts answers with nothing here (`test-web-fonts-stub.mjs`), so:
 //   · FALLBACK (both hosts): a line carries its note exactly when the face drawn is not the face asked for. The ORACLE is
 //     CDP's `CSS.getPlatformFontsForNode`, the face Chromium drew, never the UI's own canvas probe (docs/34).
-//   · THE FIGMA WORDS (plugin): with a font list planted as the main thread posts it, Playfair Display having only
+//   · THE FIGMA WORDS (plugin): with a font list planted as the main thread posts it, Instrument Serif having only
 //     Regular and Italic, the display line says Figma skips its 600 style, and the Type settings weight control names
 //     the two styles and the weights with no cut. The sentences are typed here (Q5 A's drafts).
-//   · A LOADED FACE (web): Google Fonts is served by `page.route` with a fixture, Playfair Display at 400 and 400 italic.
-//     The display line asks 600 italic: it draws the loaded face (CDP: a custom font), at 400, with `font-synthesis-weight:
+//   · A LOADED FACE (web): Google Fonts is served by `page.route` with a fixture, Instrument Serif at 400 and 400 italic.
+//     The display line asks 600 (upright since #5185 slice E): it draws the loaded face (CDP: a custom font), at 400, with `font-synthesis-weight:
 //     none`, and its note names the nearest cut. The request carries the family and no face the device already has.
 // Mutations, each after a `wip:` commit, each failing here by name: `fontAvailable` forced true in `faceDraw` → the
 // display and title `FALLBACK … carries its note` arms; `drawFace`'s `font-synthesis` line removed → `LOADED … draws …
@@ -22854,10 +22859,10 @@ const sampleLines = async (page) => {
   await cdp.detach();
   return lines;
 };
-const FALLBACK_WEB = "Playfair Display isn't installed on this device — shown in a fallback font.";
-const FIGMA_CUT = "Playfair Display can't load in this preview — shown in a fallback font. It has no 600 cut, so Apply skips this style in Figma.";
-const WEIGHT_NOTE = 'Playfair Display has 2 styles: Regular and Italic. 500 and 600 have no cut.';
-const LOADED_CUT = 'Playfair Display has no 600 cut — shown at 400, its nearest. Browsers fake 600 by thickening 400.';
+const FALLBACK_WEB = "Instrument Serif isn't installed on this device — shown in a fallback font.";
+const FIGMA_CUT = "Instrument Serif can't load in this preview — shown in a fallback font. It has no 600 cut, so Apply skips this style in Figma.";
+const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. 500 and 600 have no cut.';
+const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its nearest. Browsers fake 600 by thickening 400.';
 /** The brand families CDP saw the web host draw for real in the arm below, before any web font loaded: the device's own. */
 const deviceFaces = new Set();
 // The device must paint a brand family on every runner, or the LOADED arm's "never asked" compares against nothing
@@ -22876,9 +22881,9 @@ for (const host of ['web', 'figma']) {
   try {
     if (host === 'figma') {
       step = 'plant the font list';
-      // Inter and JetBrains Mono with every weight upright and italic, so only Playfair Display lacks a cut.
+      // Inter and JetBrains Mono with every weight upright and italic, so only Instrument Serif lacks a cut.
       const all = ['Thin', 'Extra Light', 'Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Black'].flatMap((w) => [w, w === 'Regular' ? 'Italic' : `${w} Italic`]);
-      await page.evaluate((all) => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'JetBrains Mono', 'Playfair Display'], styles: [18, 18, 2],
+      await page.evaluate((all) => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'JetBrains Mono', 'Instrument Serif'], styles: [18, 18, 2],
         styleNames: [all, all, ['Regular', 'Italic']] } }, '*'), all);
     }
     step = 'the Type page';
@@ -22895,7 +22900,7 @@ for (const host of ['web', 'figma']) {
     }
     if (host === 'web') ok(deviceFaces.has('Inter'), `${where}: FALLBACK the device paints Inter, registered before boot, so LOADED's "never asked" has a face to hold (device paints ${JSON.stringify([...deviceFaces])})`);
     const display = lines.find((l) => l.token === 'type.display.md.strong');
-    ok(!!display && display.asked === 'Playfair Display' && display.drawn !== 'Playfair Display', `${where}: FALLBACK the display line asks for Playfair Display and draws another face (${JSON.stringify(display)})`);
+    ok(!!display && display.asked === 'Instrument Serif' && display.drawn !== 'Instrument Serif', `${where}: FALLBACK the display line asks for Instrument Serif and draws another face (${JSON.stringify(display)})`);
     if (host === 'web') ok(display?.note === FALLBACK_WEB, `${where}: FALLBACK the display line says the face isn't installed (${JSON.stringify(display?.note)})`);
     else {
       ok(display?.note === FIGMA_CUT, `${where}: FIGMA the display line says it falls back and Figma skips its 600 style (${JSON.stringify(display?.note)})`);
@@ -22903,7 +22908,7 @@ for (const host of ['web', 'figma']) {
       await openTypeAdvanced(page);
       await hooks.need(page, '[data-p3="weight-cuts-note"]', { timeout: 10000 });
       const weightNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
-      ok(weightNotes.includes(WEIGHT_NOTE), `${where}: FIGMA the weight control names Playfair Display's two styles and the weights with no cut (${JSON.stringify(weightNotes)})`);
+      ok(weightNotes.includes(WEIGHT_NOTE), `${where}: FIGMA the weight control names Instrument Serif's two styles and the weights with no cut (${JSON.stringify(weightNotes)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -22911,7 +22916,7 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 {
-  // The web loader, against a fixture Google Fonts: the CSS reply declares Playfair Display at 400 and 400 italic, and
+  // The web loader, against a fixture Google Fonts: the CSS reply declares Instrument Serif at 400 and 400 italic, and
   // the face file is the chrome's own embedded Inter, renamed by the @font-face rule. Any other family is a 400.
   const where = '§3138 web light 1280 (Google Fonts fixture)';
   const asked = [];
@@ -22923,8 +22928,8 @@ for (const host of ['web', 'figma']) {
     await page.route(/^https:\/\/fonts\.googleapis\.com\//, (r) => {
       const url = r.request().url();
       asked.push(url);
-      if (!/family=Playfair\+Display:/.test(url)) return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '' });
-      const face = (style) => `@font-face{font-family:'Playfair Display';font-style:${style};font-weight:400;src:url(https://fonts.gstatic.com/p3-fixture.woff2) format('woff2');}`;
+      if (!/family=Instrument\+Serif:/.test(url)) return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '' });
+      const face = (style) => `@font-face{font-family:'Instrument Serif';font-style:${style};font-weight:400;src:url(https://fonts.gstatic.com/p3-fixture.woff2) format('woff2');}`;
       return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: `${face('normal')}\n${face('italic')}` });
     });
     await page.route(/^https:\/\/fonts\.gstatic\.com\//, (r) => r.fulfill({ status: 200, contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: woff2 }));
@@ -22939,7 +22944,7 @@ for (const host of ['web', 'figma']) {
     ok(!!display?.custom, `${where}: LOADED the display line draws the loaded web face (CDP: ${display?.drawn}, custom ${display?.custom})`);
     ok(display?.weight === '400' && display?.synthesis === 'none', `${where}: LOADED draws the display line at 400, its nearest cut, with no synthesized weight (weight ${display?.weight}, font-synthesis-weight ${display?.synthesis})`);
     ok(display?.note === LOADED_CUT, `${where}: LOADED the display line names the nearest cut (${JSON.stringify(display?.note)})`);
-    ok(asked.some((u) => /family=Playfair\+Display:/.test(u)), `${where}: LOADED the request names the family (${asked.length} request(s))`);
+    ok(asked.some((u) => /family=Instrument\+Serif:/.test(u)), `${where}: LOADED the request names the family (${asked.length} request(s))`);
     // A family the device paints (CDP, in the web arm above) is never asked for, and one it lacks may be. CI has no Inter
     // installed, and the chrome's own copy is registered under an alias (`tokens.mjs`), so `paintInter` registers one.
     const families = asked.map((u) => decodeURIComponent((/family=([^:&]+)/.exec(u)?.[1] ?? '').replace(/\+/g, ' ')));
