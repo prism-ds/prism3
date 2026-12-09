@@ -177,23 +177,23 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.600}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{rsds.core.palette.success.550}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.600}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{rsds.core.palette.warning.550}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.600}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{rsds.core.palette.danger.550}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.500}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{rsds.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",

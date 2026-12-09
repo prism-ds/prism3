@@ -7110,82 +7110,82 @@
       ]
     },
     "border.success": {
-      "$description": "success border — SC 1.4.11 non-text contrast, 3:1",
+      "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
       "meaning": "Success / positive signaling",
       "when_to_use": "Validation/state borders for success (e.g. invalid fields).",
       "avoid_when": "Do not use as success ink or fill — use `text.success` or `foreground.success`.",
       "mode_overrides": {
-        "light": "{ads.core.palette.success.500}",
-        "dark": "{ads.core.palette.success.450}",
-        "hc-light": "{ads.core.palette.success.600}",
+        "light": "{ads.core.palette.success.450}",
+        "dark": "{ads.core.palette.success.550}",
+        "hc-light": "{ads.core.palette.success.550}",
         "hc-dark": "{ads.core.palette.success.450}"
       },
       "contrast_with": [
         {
-          "token": "background.primary",
+          "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.58,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+          "ratio": 3.15,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "border.warning": {
-      "$description": "warning border — SC 1.4.11 non-text contrast, 3:1",
+      "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
       "meaning": "Warning / caution signaling",
       "when_to_use": "Validation/state borders for warning (e.g. invalid fields).",
       "avoid_when": "Do not use as warning ink or fill — use `text.warning` or `foreground.warning`.",
       "mode_overrides": {
-        "light": "{ads.core.palette.warning.500}",
-        "dark": "{ads.core.palette.warning.450}",
-        "hc-light": "{ads.core.palette.warning.600}",
-        "hc-dark": "{ads.core.palette.warning.400}"
+        "light": "{ads.core.palette.warning.450}",
+        "dark": "{ads.core.palette.warning.550}",
+        "hc-light": "{ads.core.palette.warning.550}",
+        "hc-dark": "{ads.core.palette.warning.450}"
       },
       "contrast_with": [
         {
-          "token": "background.primary",
+          "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.58,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+          "ratio": 3.2,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "border.danger": {
-      "$description": "danger border — SC 1.4.11 non-text contrast, 3:1",
+      "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
       "meaning": "Destructive / error signaling",
       "when_to_use": "Validation/state borders for danger (e.g. invalid fields).",
       "avoid_when": "Do not use as danger ink or fill — use `text.danger` or `foreground.danger`.",
       "mode_overrides": {
-        "light": "{ads.core.palette.danger.550}",
-        "dark": "{ads.core.palette.danger.450}",
-        "hc-light": "{ads.core.palette.danger.600}",
-        "hc-dark": "{ads.core.palette.danger.400}"
+        "light": "{ads.core.palette.danger.450}",
+        "dark": "{ads.core.palette.danger.550}",
+        "hc-light": "{ads.core.palette.danger.550}",
+        "hc-dark": "{ads.core.palette.danger.450}"
       },
       "contrast_with": [
         {
-          "token": "background.primary",
+          "token": "background.secondary",
           "min": "3:1",
-          "ratio": 5.55,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+          "ratio": 3.23,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "border.info": {
-      "$description": "info border — SC 1.4.11 non-text contrast, 3:1",
+      "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
       "meaning": "Informational signaling",
       "when_to_use": "Validation/state borders for info (e.g. invalid fields).",
       "avoid_when": "Do not use as info ink or fill — use `text.info` or `foreground.info`.",
       "mode_overrides": {
-        "light": "{ads.core.palette.info.400}",
+        "light": "{ads.core.palette.info.450}",
         "dark": "{ads.core.palette.info.550}",
-        "hc-light": "{ads.core.palette.info.500}",
-        "hc-dark": "{ads.core.palette.info.500}"
+        "hc-light": "{ads.core.palette.info.550}",
+        "hc-dark": "{ads.core.palette.info.450}"
       },
       "contrast_with": [
         {
-          "token": "background.primary",
+          "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.27,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+          "ratio": 3.18,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -11665,7 +11665,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.success",
         "color.foreground.success",
         "color.icon.success",
         "color.icon.success-subtle",
@@ -11684,6 +11683,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.success",
         "color.icon.success",
         "color.inverse.icon.success-subtle",
         "color.inverse.text.success-subtle",
@@ -11697,7 +11697,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.success",
         "color.inverse.icon.success",
         "color.inverse.text.success"
       ]
@@ -11842,10 +11841,7 @@
       "meaning": "warning ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.warning"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.warning.450": {
       "$description": "warning status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11870,7 +11866,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.warning",
         "color.foreground.warning",
         "color.icon.warning",
         "color.icon.warning-subtle",
@@ -11889,6 +11884,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.warning",
         "color.icon.warning",
         "color.inverse.icon.warning-subtle",
         "color.inverse.text.warning-subtle",
@@ -11902,7 +11898,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.warning",
         "color.inverse.icon.warning",
         "color.inverse.text.warning"
       ]
@@ -12047,10 +12042,7 @@
       "meaning": "info ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.info"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.info.450": {
       "$description": "info status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -12059,6 +12051,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.info",
         "color.icon.info",
         "color.icon.info-subtle",
         "color.inverse.icon.info",
@@ -12074,7 +12067,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.info",
         "color.foreground.info",
         "color.icon.info",
         "color.icon.info-subtle",
@@ -12306,7 +12298,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -12376,7 +12367,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
