@@ -692,9 +692,11 @@ const PRISM3_DISABLED = (() => {
  *  softer than the role's 900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
 const RAIL_R1 = {
   light: { rest: { fill: null, icon: '#67696b', label: '#67696b', weight: '400' }, hover: { fill: '#f7f7f7', icon: '#0d0d0e', label: '#0d0d0e', weight: '400' },
-    sel: { fill: '#e2eafb', icon: '#1e1eff', label: '#0d0d0e', weight: '600' }, line: '#dbdbdc' },
+    // Re-measured on #5185 slice E's brand: the tint is primary 025 (the derived subtle tint, was the 050 override), the
+    // icon primary 550 on #026DFD, and the divider `border.primary`, held on neutral 050 (#e9e9e9) for the owner.
+    sel: { fill: '#f2f7ff', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#02003b', icon: '#4f79fa', label: '#f7f7f7', weight: '600' }, line: '#37383a' },
+    sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -8569,7 +8571,9 @@ if (runs('3115')) {
   const PICKS_3115 = [
     ['solid', '[data-p3="outline-method-chips-solid"]', 'opaque-fill'],
     ['none', '[data-p3="outline-method-chips-none"]', 'none'],
-    ['wash', '[data-p3="outline-method-chips-wash"]', 'overlay-neutral'],
+    // Wash, from None, restores the brand's own wash color: Tinted, solid-tint, since #5185 slice E made it the default
+    // theme's (owner, 2026-12-08). It was Neutral, overlay-neutral, before.
+    ['wash', '[data-p3="outline-method-chips-wash"]', 'solid-tint'],
     ['tinted', '[data-p3="outline-wash-color-chips-tinted"]', 'solid-tint'],
     ['neutral', '[data-p3="outline-wash-color-chips-neutral"]', 'overlay-neutral'],
   ];
@@ -10811,8 +10815,8 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const restRows = tokenless.filter((n) => n.place === 'color-interactive' && n.role === null && n.label === 'Rest');
     const others = tokenless.filter((n) => !restRows.includes(n));
     // Under the default theme's Hover fill None (#4604) the group is its one line, with no Rest row.
-    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === (DEFAULT_WASH ? 3 : 0),
-      `QA-B2: ${where}: only the contrast floor row and the ${DEFAULT_WASH ? 3 : 0} Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
+    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 3 : 0),
+      `QA-B2: ${where}: only the contrast floor row and the ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 3 : 0} Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
     const tokened = names.filter((n) => n.token !== null);
     // #2217 (heading pass 2): Type's family and italic rows, stacked over their control, carry the token on the label's line,
     // after it (or under it, when the two don't fit); every other row keeps it under its label.
@@ -27881,7 +27885,8 @@ const lumOf = (hex) => {
   const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 };
-const HAND = (() => { const [a, b] = [lumOf('#1e1eff'), lumOf('#e9e9e9')].sort((x, y) => y - x); return Math.floor(((a + 0.05) / (b + 0.05)) * 100) / 100; })();
+// foreground.brand is #026dfd since #5185 slice E (#1e1eff before).
+const HAND = (() => { const [a, b] = [lumOf('#026dfd'), lumOf('#e9e9e9')].sort((x, y) => y - x); return Math.floor(((a + 0.05) / (b + 0.05)) * 100) / 100; })();
 const cvBar = (page) => page.evaluate(() => {
   const line = document.querySelector('[data-p3="verdict"]')?.dataset.line ?? '';
   const m = /^(\d+) of (\d+) below floor/.exec(line) ?? /^All (\d+) pairs/.exec(line);
