@@ -9,7 +9,8 @@
  * tests, and S4's fill rows are its first product mount. `test:chrome` drives it on a fixture page built
  * from this file, never from a shipped route.
  *
- * WHAT IT WRITES: nothing itself. A chosen step calls `onPick(palette, step)`, Return to Auto calls
+ * WHAT IT WRITES: nothing itself. A chosen step calls `onPick(palette, step)`, except the step Auto resolves to while
+ * the role is on Auto, which does nothing (#5186 A); Return to Auto calls
  * `onAuto()`, and the host writes the brand and repaints by store subscription, as every new control does.
  * Escape and Close call `onClose()`; the host returns focus to the control that opened it.
  *
@@ -117,7 +118,11 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
       const r = h('span', 'p3-step-ratio', ratio !== null ? fmtRatio(ratio) : '');
       if (below) r.append(glyph('x'));
       b.append(chip, key, r);
-      b.onclick = () => { if (!blocked) o.onPick(shown.palette, s.key); };
+      // #5186 (owner decision A): the step Auto already resolves to is a no-op while the role is on Auto. Picking it
+      // writes nothing, so the row stays Auto and Return to Auto stays disabled, in every picker alike (a fill row
+      // wrote an equal Override, a background row dropped its Auto label).
+      const autoNow = cur && !o.overridden;
+      b.onclick = () => { if (!blocked && !autoNow) o.onPick(shown.palette, s.key); };
       return b;
     });
     const start = buttons.find((b) => b.getAttribute('aria-pressed') === 'true') ?? buttons[0];

@@ -219,7 +219,7 @@ export const revealGroupAfterRepaint = (body: HTMLElement, palette: string): (()
 /** The preview section a lever section pairs with, where the owner renamed the lever's heading away from the
  *  preview's (see the header). Every other lever heading is its preview section's own (Q23). */
 export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
-  'Background fills': 'Background',
+  'Page background fills': 'Background',
   'Foreground fills': 'Foreground',
   // Type (TY1 A, #2190): the levers' Font families section became two, each titled by its lever; both reveal the
   // preview's Font families, which keeps its title.

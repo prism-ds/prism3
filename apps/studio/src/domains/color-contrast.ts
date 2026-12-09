@@ -25,7 +25,7 @@ import { normalizeDisabledStrategy } from '@prism3/engine';
 import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  SURFACE_TOKENS, clearFloorReset, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
+  SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
 } from '../state/fills-input';
 import { setLever, setStrictInteractiveContrast, setSubtleInks } from '../state/interactive-input';
@@ -46,9 +46,16 @@ export const FLOOR_COPY = {
   heading: FLOOR_HEADING,
   label: 'Measured on',
   sub: 'A setting, not a token',
-  line: (n: number): string => `The background ${n} text, icon and fill colors are checked against. A step further from the page moves them too. Auto is the second page background.`,
+  // #5185 (approved by the owner, 2026-12-09): the line counted the colors as if they were every text and icon color, and
+  // the next line named too few of the rest (field borders, button borders, the focus ring), when every border but the
+  // disabled one (in the Disabled group above) is measured on a page background.
+  line: (n: number): string => `The background the ${n} colors below are checked against. A step further from the page moves them too. Auto is the second page background.`,
   group: (label: string, n: number): string => `${label} (${n})`,
-  notChecked: 'Field borders, button borders and the focus ring are not checked against it.',
+  /** What the floor does not check, by the grounds the engine measures it on (`test-fills-input.ts` §12 holds it to
+   *  every brand mode). `subtle`: the mode has subtle inks (`text|icon.<status>-subtle`), which are opt-in. Approved by the
+   *  owner, 2026-12-09 (#5185). */
+  notChecked: (subtle: boolean): string =>
+    `Primary ${subtle ? 'and subtle ' : ''}text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.`,
 } as const;
 /** The contrast floor row's `data-role`: it sets a setting, not a token, so it names the setting. */
 const FLOOR_ROW = 'surfaces.floorStep';
@@ -92,7 +99,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     const nPal = theme.roleToPalette.neutral;
     const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
     flr.dataset.mode = m;
-    if (!isDerived(currentMode)) flr.append(editable ? subLine(`Editing ${modeLabel(currentMode)}, the mode the preview shows.`) : subLine('Custom modes keep the surfaces they were given when they were made.'));
+    if (!isDerived(currentMode) && !editable) flr.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
     const floorSteps = stepsOf(nPal);
     const floorGround = floorGroundSteps(m);
     const floorKey = cur?.floorStep == null ? null : floorSteps.find((s) => Number(s) === Number(cur.floorStep)) ?? String(cur.floorStep);
@@ -167,9 +174,10 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
       li.append(gs, h('span', undefined, FLOOR_COPY.group(g.label, g.roles.length)));
       list.append(li);
     }
-    what.append(list, hook(h('p', 'p3-sub', FLOOR_COPY.notChecked), 'surface-floor-not'));
+    const not = FLOOR_COPY.notChecked(hasSubtleInks(live));
+    what.append(list, hook(h('p', 'p3-sub', not), 'surface-floor-not'));
     flr.append(what);
-    const said = `${FLOOR_COPY.heading} ${FLOOR_COPY.label} ${FLOOR_COPY.sub} ${FLOOR_COPY.line(gov.total)} ${FLOOR_COPY.notChecked} floorstep`.toLowerCase();
+    const said = `${FLOOR_COPY.heading} ${FLOOR_COPY.label} ${FLOOR_COPY.sub} ${FLOOR_COPY.line(gov.total)} ${not} floorstep`.toLowerCase();
     return [{ el: flr, said, key: 'surfaces' }];
   };
 
