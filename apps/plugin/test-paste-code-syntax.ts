@@ -12,7 +12,9 @@
  * (`variablePlans`, the committed `out/figma/<brand>/` tree) into a second file.
  *
  * THE EXPECTED SIDE (`docs/34`).
- *   · The first arm is literal: the house brand's counts (876 variables, 834 with a shipped name since #5185 slice E's solid-tint wash added 18;
+ *   · The first arm is literal: the house brand's counts (864 variables, 834 with a shipped name since #5205 decision 3 left display and
+ *     title at one weight: 4 font cuts and 20 fluid sizes gone, 2 cuts and 10 sizes at `default` arrived; 876 and 834
+ *     since #5185 slice E's solid-tint wash added 18;
  *     858 and 816 since #4589 added the motion distance, the 42 without that
  *     #4667 measured and the owner left unnamed, Q1 A) and a handful of names, typed here. Neither writer is consulted.
  *   · The agreement arm reads its expected value from the PLUGIN's file, never from the paste path's payloads or plan
@@ -62,13 +64,14 @@ const main = async () => {
     try { reports = await paste(f, 'prism3'); } catch (e) { ok(false, `#4741 the prism3 variable payloads run — one THREW: ${(e as Error).message}`); }
     const web = webOf(f);
     const withWeb = [...web.values()].filter(Boolean).length;
-    ok(web.size === 876 && withWeb === 834 && web.size - withWeb === 42,
-      `#4741 prism3: the paste path leaves 876 variables, 834 with a WEB code syntax and the 42 without a shipped name with none (got ${web.size}, ${withWeb} with, ${web.size - withWeb} without)`);
-    // The 42, by family (#4667's progress note): the layout grid's 3, the 14 font cut names, the 21 fluid sizes, the 4 springs.
+    ok(web.size === 864 && withWeb === 834 && web.size - withWeb === 30,
+      `#4741 prism3: the paste path leaves 864 variables, 834 with a WEB code syntax and the 30 without a shipped name with none (got ${web.size}, ${withWeb} with, ${web.size - withWeb} without)`);
+    // The 30, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid sizes, the 4 springs
+    // (14 and 21 until #5205 decision 3).
     const none = [...web].filter(([, w]) => !w).map(([n]) => n);
     const fam = (re: RegExp) => none.filter((n) => re.test(n)).length;
-    ok(fam(/^pds3\/grid\//) === 3 && fam(/^pds3\/core\/font\/style\//) === 14 && fam(/^pds3\/font-fluid\//) === 21 && fam(/^pds3\/motion\/spring\//) === 4,
-      `#4741 prism3: the 42 without are 3 grid, 14 font style, 21 fluid font and 4 spring variables (got ${fam(/^pds3\/grid\//)}, ${fam(/^pds3\/core\/font\/style\//)}, ${fam(/^pds3\/font-fluid\//)}, ${fam(/^pds3\/motion\/spring\//)})`);
+    ok(fam(/^pds3\/grid\//) === 3 && fam(/^pds3\/core\/font\/style\//) === 12 && fam(/^pds3\/font-fluid\//) === 11 && fam(/^pds3\/motion\/spring\//) === 4,
+      `#4741 prism3: the 30 without are 3 grid, 12 font style, 11 fluid font and 4 spring variables (got ${fam(/^pds3\/grid\//)}, ${fam(/^pds3\/core\/font\/style\//)}, ${fam(/^pds3\/font-fluid\//)}, ${fam(/^pds3\/motion\/spring\//)})`);
     const NAMED: [string, string | null][] = [
       ['pds3/color/background/primary', 'var(--pds3-color-background-primary)'],   // color-create
       ['pds3/core/palette/white', 'var(--pds3-core-palette-white)'],               // palette
@@ -195,8 +198,8 @@ const main = async () => {
     ok(nearOff.length === 0, `#4784 the renamed rows' neighbors still hold their spelled-back names${nearOff.length ? ` — ${nearOff.join('; ')}` : ''}`);
     const reported = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(web.size === 876 && reported === 834 && misses.length === 0,
-      `#4784 the synthetic brand pastes 876 variables and reports 834 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
+    ok(web.size === 864 && reported === 834 && misses.length === 0,
+      `#4784 the synthetic brand pastes 864 variables and reports 834 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed — ${pass + fail} assertions executed`);
