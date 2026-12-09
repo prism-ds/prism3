@@ -23014,7 +23014,7 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(300);
     if (host === 'figma') await openTypeAdvanced(page);
     const p3Lines = await sampleLines(page);
-    const p3Display = p3Lines.find((l) => l.token === 'type.display.md.default');
+    const p3Display = p3Lines.find((l) => l.token === 'type.display.3xl.default');
     const p3Cut = await cutWords(page);
     ok(!!p3Display && p3Display.asked === 'Instrument Serif' && p3Cut.length === 0 && (host !== 'figma' || await page.locator('[data-p3="weight-cuts-note"]').count() === 0),
       `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line asks Instrument Serif at its one weight, and no line or weight control says "cut" (display ${JSON.stringify(p3Display)}; cut lines ${JSON.stringify(p3Cut)})`);
@@ -23073,9 +23073,9 @@ for (const host of ['web', 'figma']) {
   try {
     step = 'the Type page, on Prism3';
     await goPlace(page, 'type');
-    await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.md.default"]'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.3xl.default"]'), null, { timeout: 15000 });
     await page.waitForTimeout(500);
-    const p3 = (await sampleLines(page)).find((l) => l.token === 'type.display.md.default');
+    const p3 = (await sampleLines(page)).find((l) => l.token === 'type.display.3xl.default');
     ok(!!p3?.custom && p3?.weight === '400' && p3?.note === null && (await cutWords(page)).length === 0,
       `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line draws the loaded face at 400 with no note (${JSON.stringify(p3)})`);
     step = 'load the cut witness';

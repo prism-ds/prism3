@@ -168,11 +168,12 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"weights":{"strong"
 T.setWeightRole('dark', 'strong', undefined);
 ok(pristine(), 'setWeightRole(dark, strong, reset) prunes back to the brand as loaded');
 const ORDER = ['subtle', 'default', 'emphasis', 'strong', 'max'];
-T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['emphasis', 'strong']));
-ok(ty() === with3({ weights: { display: ['subtle', 'emphasis', 'strong'], title: ['emphasis', 'strong'] } }) && takes(),
+// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09).
+T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['default']));
+ok(ty() === with3({ weights: { display: ['subtle', 'default'], title: ['default'] } }) && takes(),
   `toggleCategoryWeight(display, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
 T.setCategoryWeights('display', []);
-ok(ty() === with3({ weights: { title: ['emphasis', 'strong'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
+ok(ty() === with3({ weights: { title: ['default'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
 const labelLock = T.categoryWeightLock('label', 'emphasis', new Set(['emphasis']));
 ok(!!labelLock && labelLock.startsWith('Label always ships emphasis — ') && labelLock.endsWith('.'),
   `categoryWeightLock(label, emphasis) refuses: label keeps emphasis (${labelLock})`);
@@ -630,12 +631,18 @@ ok(JSON.stringify(playfair) === '[400,500,600,700,800,900]', `knownWeightsOf("Pl
 }
 
 console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, Q76): display.md.strong, else the largest display style');
-// No corpus brand lacks `display.md.strong`, so the fallback is fed here: the prism3 typography with every
-// `display.md.*` style taken out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
+// Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships `default` only), so its
+// own sample opens on the fallback, `display.3xl.default`. The strong arm runs on Prism3 with display set back to
+// emphasis and strong, and the second fallback is fed here: that typography with every `display.md.*` style taken
+// out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
 // default theme's display ramp: 3xl is 160px, the largest, and `display.3xl.emphasis` is its first style at that
 // size. Then the same check against the largest size the remaining styles carry, read off them here.
 {
   reset();
+  const plain = engine();
+  ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.default',
+    `Prism3, display at default only, has no display.md.strong: the sample opens with the largest display style, display.3xl.default (drew ${typeSamplePicks(plain)[0]?.path})`);
+  T.setCategoryWeights('display', ['emphasis', 'strong']);
   const full = engine();
   ok(TYPE_SAMPLE_DISPLAY === 'display.md.strong' && typeSamplePicks(full)[0]?.path === 'display.md.strong',
     `with display.md.strong emitted, the sample opens with it (drew ${typeSamplePicks(full)[0]?.path})`);
@@ -646,6 +653,7 @@ console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, 
   ok(sizes.length >= 4, `the fixture keeps several display sizes once display.md is gone (${sizes.join(', ')}px)`);
   ok(pick?.path === 'display.3xl.emphasis' && pick.sizePx === 160 && pick.sizePx === Math.max(...sizes),
     `with no display.md.strong, the sample opens with the largest display style by size, display.3xl.emphasis at 160px — drew ${pick?.path} at ${pick?.sizePx}px`);
+  reset();
 }
 
 console.log('\n11. Caption sizes and the letter spacing pin (#3077, owner decisions 2026-10-27: caption A, tracking A)');

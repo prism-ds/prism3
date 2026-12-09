@@ -13,7 +13,7 @@
  * tint is written one key at a time, so a brand with no tint holds a partial `{ hue }`; a mode's slider that
  * lands exactly on the brand value clears the override and prunes the mode. Light's easing select at a role's
  * default curve unsets it (#2051; the defaults restated as literals below). The example brands' authored values are restated as literals (prism3's
- * tint is `{ hue: 266.75, amount: 0.35 }` and it authors no softness; harbor authors no shadow), so a corpus
+ * tint is `{ hue: 259.73, amount: 0.35 }` and it authors no softness; harbor authors no shadow), so a corpus
  * change fails here rather than moving the expectation with it. "The engine takes it" is the engine's own
  * `brandTheme`, and "it resolves to the edit" reads the engine's resolved shadow and motion axes. A cleared edit
  * is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
@@ -56,8 +56,8 @@ const mp = (): string => JSON.stringify(store.brandState.motionPersonality);
 
 console.log('\n0. The corpus as this file restates it (a corpus change fails here, not silently below)');
 reset('prism3');
-ok(sh() === '{"tint":{"hue":266.75,"amount":0.35}}' && mp() === '{"tempo":"standard"}' && store.brandState.modeLevers === undefined,
-  `prism3 authors tint {hue 266.75, amount 0.35}, no softness, tempo standard, no modeLevers (${sh()} ${mp()})`);
+ok(sh() === '{"tint":{"hue":259.73,"amount":0.35}}' && mp() === '{"tempo":"standard"}' && store.brandState.modeLevers === undefined,
+  `prism3 authors tint {hue 259.73, amount 0.35}, no softness, tempo standard, no modeLevers (${sh()} ${mp()})`);
 reset('harbor');
 ok(store.brandState.shadow === undefined && mp() === '{"tempo":"relaxed"}', `harbor authors no shadow and tempo relaxed (${sh()} ${mp()})`);
 
@@ -71,18 +71,18 @@ D.setShadowTint('light', 'amount', 0.5);
 ok(sh() === '{"tint":{"hue":200,"amount":0.5}}' && engine().shadow.tint.amount === 0.5, `then setShadowTint(light, amount, 0.5) adds the second key (${sh()})`);
 reset('prism3');
 const lightOv = D.setShadowSoftness('light', 1.5);
-ok(sh() === '{"tint":{"hue":266.75,"amount":0.35},"softness":1.5}' && store.brandState.modeLevers === undefined && lightOv === false && takes(),
+ok(sh() === '{"tint":{"hue":259.73,"amount":0.35},"softness":1.5}' && store.brandState.modeLevers === undefined && lightOv === false && takes(),
   `setShadowSoftness(light, 1.5) writes shadow.softness, appended after the tint, and no modeLevers (${sh()})`);
 ok(engine().shadow.softness === 1.5, 'the engine resolves softness 1.5');
 reset('prism3');
 D.setShadowSoftness('light', 1);
-ok(sh() === '{"tint":{"hue":266.75,"amount":0.35},"softness":1}', `Light writes even the default softness (no clear-on-landing in Light) (${sh()})`);
+ok(sh() === '{"tint":{"hue":259.73,"amount":0.35},"softness":1}', `Light writes even the default softness (no clear-on-landing in Light) (${sh()})`);
 
 console.log('\n2. Shadow in a mode: modeLevers[mode].shadow, CLEARED when it lands on the brand value');
 reset('prism3');
-ok(D.brandShadowValue('softness') === 1 && D.brandShadowValue('tint.hue') === 266.75 && D.brandShadowValue('tint.amount') === 0.35,
-  'the brand values a Dark slider is drawn against: softness 1 (the default), hue 266.75, amount 0.35');
-ok(D.setShadowSoftness('dark', 2, 1) === true && ml() === '{"dark":{"shadow":{"softness":2}}}' && sh() === '{"tint":{"hue":266.75,"amount":0.35}}' && takes(),
+ok(D.brandShadowValue('softness') === 1 && D.brandShadowValue('tint.hue') === 259.73 && D.brandShadowValue('tint.amount') === 0.35,
+  'the brand values a Dark slider is drawn against: softness 1 (the default), hue 259.73, amount 0.35');
+ok(D.setShadowSoftness('dark', 2, 1) === true && ml() === '{"dark":{"shadow":{"softness":2}}}' && sh() === '{"tint":{"hue":259.73,"amount":0.35}}' && takes(),
   `setShadowSoftness(dark, 2) writes modeLevers.dark.shadow.softness and not the brand value (${ml()})`);
 ok(engine().shadow.shadowByMode?.dark?.softness === 2, 'the engine resolves Dark softness 2');
 ok(D.shadowOverride('dark', 'softness') === 2, 'shadowOverride(dark, softness) reads 2');
@@ -92,20 +92,20 @@ reset('prism3');
 D.setShadowSoftness('dark', 0.5);
 ok(D.setShadowSoftness('dark', 1) === false && pristine(), 'with no brand value passed, it lands against the resolved brand value (1) and clears');
 reset('prism3');
-D.setShadowTint('dark', 'hue', 120, 266.75);
+D.setShadowTint('dark', 'hue', 120, 259.73);
 D.setShadowTint('dark', 'amount', 0.8, 0.35);
 ok(ml() === '{"dark":{"shadow":{"tint":{"hue":120,"amount":0.8}}}}' && takes(), `Dark tint hue 120 and amount 0.8 write modeLevers.dark.shadow.tint (${ml()})`);
 D.setShadowTint('dark', 'amount', 0.35, 0.35);
 ok(ml() === '{"dark":{"shadow":{"tint":{"hue":120}}}}' && takes(), `Dark tint amount landing on 0.35 clears that key and keeps the hue (a partial mode tint) (${ml()})`);
 ok(engine().shadow.shadowByMode?.dark?.tint.hue === 120, 'the engine resolves the Dark tint hue 120');
-D.setShadowTint('dark', 'hue', 266.75, 266.75);
-ok(pristine(), 'and the hue landing on 266.75 prunes the mode and modeLevers: byte-identical to the brand as loaded');
+D.setShadowTint('dark', 'hue', 259.73, 259.73);
+ok(pristine(), 'and the hue landing on 259.73 prunes the mode and modeLevers: byte-identical to the brand as loaded');
 reset('prism3');
 D.setShadowSoftness('dark', 2, 1);
-D.setShadowTint('dark', 'hue', 10, 266.75);
+D.setShadowTint('dark', 'hue', 10, 259.73);
 ok(D.setShadowSoftness('dark', undefined, 1) === false && ml() === '{"dark":{"shadow":{"tint":{"hue":10}}}}',
   `the Auto reset (undefined) clears softness only (${ml()})`);
-D.setShadowTint('dark', 'hue', undefined, 266.75);
+D.setShadowTint('dark', 'hue', undefined, 259.73);
 ok(pristine(), 'and the hue\'s Auto reset leaves the brand as loaded');
 
 console.log('\n3. Tempo: Light writes motionPersonality.tempo, a mode modeLevers[mode].tempo; Auto clears');

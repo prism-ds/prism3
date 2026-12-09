@@ -1173,15 +1173,16 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
   // The surfaces print through it (docs/34: the formatter's own literals cannot see a call site that stopped calling it).
   // Boundary arms on the real surfaces, driven end to end, each at a pair whose rounded and floored forms disagree.
   // The plugin's override, through `planOverride` → `overrideVerdict` on the prism3 example brand: a refusal line
-  // (raw 2.4077…, rounds to 2.41) and an Activity line (raw 5.5099…, rounds to 5.51). The plan's `ratio` fields stay
+  // (raw 2.4077…, rounds to 2.41) and an Activity line (raw 6.7075…, rounds to 6.71; it was `text.secondary` on neutral 600,
+  // raw 5.5099…, until item 6 on #5205 moved the neutral hue and that pair off the boundary). The plan's `ratio` fields stay
   // rounded for `data`; the lines must print the raw ratio, not the rounded one through the floor.
   const p3Brand = exampleBrands()['prism3'] as BrandInput;
   const refusedLine = overrideVerdict(planOverride(p3Brand, [{ mode: 'light', role: 'interactive.primary.border.rest', palette: 'neutral', step: '300' }]), false).lines.join(' | ');
   ok(refusedLine === 'Light · interactive.primary.border.rest → neutral 300: 2.40:1 against background.primary — below the 3:1 minimum.',
     `#3697 L3 set-override's refusal line, planned, floors a 2.4077 pair to 2.40:1 (got "${refusedLine}")`);
-  const activityLine = overrideVerdict(planOverride(p3Brand, [{ mode: 'light', role: 'text.secondary', palette: 'neutral', step: '600' }]), false).lines.join(' | ');
-  ok(activityLine === 'Light · text.secondary: neutral 550 → neutral 600 (4.54:1 → 5.50:1)',
-    `#3697 L3 set-override's Activity line, planned, floors a 5.5099 pair to 5.50:1 (got "${activityLine}")`);
+  const activityLine = overrideVerdict(planOverride(p3Brand, [{ mode: 'light', role: 'border.tertiary', palette: 'neutral', step: '600' }]), false).lines.join(' | ');
+  ok(activityLine === 'Light · border.tertiary: neutral 500 → neutral 600 (4.56:1 → 6.70:1)',
+    `#3697 L3 set-override's Activity line, planned, floors a 6.7075 pair to 6.70:1 (got "${activityLine}")`);
   // The studio's step picker: its exported `fmtRatio` feeds every picker and the preview kit, so it is held by value.
   ok(stepPickerRatio(4.496) === '4.49:1' && stepPickerRatio(4.4999) === '4.49:1',
     `#3697 L3 step-picker's fmtRatio floors 4.496 and 4.4999 to 4.49:1 (got ${stepPickerRatio(4.496)}, ${stepPickerRatio(4.4999)})`);
@@ -39069,7 +39070,7 @@ arm: {
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.05, 3.73, 3.32], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [9.19, 9.19, 9.19],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [3.91, 3.61, 3.22], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [8.44, 8.44, 8.44],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
-    'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.53], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
+    'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.5], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
     'prism3 brand-b': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
@@ -42991,10 +42992,14 @@ arm: {
     const m = typeof fs === 'string' ? /\.size\.(\d+)\}$/.exec(fs) : null;
     return m ? Number(m[1]) : undefined;
   };
+  // The size is the same at every weight of a size, so it is read off the style the def names or, where the brand does
+  // not ship that weight, off the same size at `default`: prism3's title ships `default` only since the owner's decision
+  // 3 on #5205, and the plugin repoints the def's bold intent to it before projecting.
+  const sizeOf = (style: string): number | undefined => fontPx(style) ?? fontPx(style.replace(/\/[a-z]+$/, '/default'));
   const typeOff = SIZES.filter((s) => {
     const d = findIn(cellAt(s, 'filled')!.root, 'digit');
-    return d?.textStyle !== STYLE[s] || fontPx(STYLE[s]) !== PX[s];
-  }).map((s) => `${s}: ${String(findIn(cellAt(s, 'filled')!.root, 'digit')?.textStyle)} at ${String(fontPx(STYLE[s]))}px`);
+    return d?.textStyle !== STYLE[s] || sizeOf(STYLE[s]) !== PX[s];
+  }).map((s) => `${s}: ${String(findIn(cellAt(s, 'filled')!.root, 'digit')?.textStyle)} at ${String(sizeOf(STYLE[s]))}px`);
   const digitAt = CELL_STATES.filter((st) => !!findIn(cellAt('medium', st)!.root, 'digit'));
   const digitAtError = CELL_STATES.filter((st) => !!findIn(cellAt('medium', st, 'error')!.root, 'digit'));
   ok(typeOff.length === 0 && JSON.stringify(digitAt) === JSON.stringify(['filled', 'focus-visible-filled']) && JSON.stringify(digitAtError) === JSON.stringify(digitAt),
@@ -49377,6 +49382,18 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const fellWith = judgeBelowFloor(key, 3.505, {}, at(3.5), base(3.77));
   ok(fellWith.verdict === 'failing' && fellWith.note.includes("FLOOR LOWERED PENDING: floor 3.5, the base's floor 3.77"),
     `#4587 a KNOWN_PENDING floor edited down to follow its falling ratio fails as FLOOR LOWERED by name, with no slack (got ${fellWith.verdict}${fellWith.note})`);
+  // #5205 (owner decision 2, 2026-12-09): a floor the owner lowered carries `lowered.from`, the base's floor it replaces.
+  // It passes FLOOR LOWERED for exactly that step and no other, and BELOW ACCEPTED still holds the new floor.
+  // BY-NAME MUTATION: drop the `lowered` clause from the FLOOR LOWERED condition → the `owner lowered` arm fails.
+  const ownerAt = (floor: number, from: number) => ({ [key]: { floor, why: 'fixture', lowered: { from, decision: 'fixture' } } });
+  const owned = judgeBelowFloor(key, 3.915, ownerAt(3.91, 3.97), {}, base(3.97));
+  ok(owned.verdict === 'known', `#5205 a KNOWN floor the owner lowered from the base's 3.97 to 3.91, recorded in \`lowered\`, passes at 3.91 (got ${owned.verdict}${owned.note})`);
+  const notFromBase = judgeBelowFloor(key, 3.915, ownerAt(3.91, 4.0), {}, base(3.97));
+  ok(notFromBase.verdict === 'failing' && notFromBase.note.includes("FLOOR LOWERED KNOWN: floor 3.91, the base's floor 3.97"),
+    `#5205 a \`lowered\` record whose \`from\` is not the base's floor still fails as FLOOR LOWERED by name (got ${notFromBase.verdict}${notFromBase.note})`);
+  const under = judgeBelowFloor(key, 3.905, ownerAt(3.91, 3.97), {}, base(3.97));
+  ok(under.verdict === 'failing' && under.note.includes('BELOW ACCEPTED 3.91'),
+    `#5205 the owner's lowered floor is still a floor: a pair at 3.90 fails as BELOW ACCEPTED 3.91 by name (got ${under.verdict}${under.note})`);
   const improved = judgeBelowFloor(key, 4.105, at(3.97), {}, base(3.97));
   ok(improved.verdict === 'known' && improved.note === '' &&
     improved.warning === `WARNING ${key}: measured 4.1, floor 3.97 — the pair improved; record 4.1 as its floor in KNOWN`,
