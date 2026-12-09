@@ -297,6 +297,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'interactiveGround', value: input.interactiveGround, options: INTERACTIVE_GROUND_VALUES },
     { path: 'radioDot', value: input.radioDot, options: RADIO_DOT_SHARES },
   ];
+  if (input.subtleInks !== undefined && typeof input.subtleInks !== 'boolean')
+    throw new Error(`subtleInks: ${JSON.stringify(input.subtleInks)} is invalid — must be true or false`);
   for (const { path, value, options } of enumLevers) {
     if (value !== undefined && !(options as readonly unknown[]).includes(value))
       throw new Error(`${path}: ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
@@ -1107,6 +1109,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const strictInteractiveContrast = input.strictInteractiveContrast ?? false;
   notes.push(`strict interactive contrast: ${strictInteractiveContrast ? 'on — text on inverse primary and destructive fills is the neutral extreme, clearing AA in every state.' : 'off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.'}`);
 
+  // Subtle inks (#5185 slice B, owner 2026-12-08): opt-in, off by default.
+  const subtleInks = input.subtleInks ?? false;
+  notes.push(`subtle inks: ${subtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
+
   return {
     id: input.id, root, namespace: `${root}.${CORE_TIER}.palette`, colorFormat: 'hex', modes: modesAll, palettes, roleToPalette, notes,
     ...(customModes.length ? { customModes } : {}),
@@ -1124,7 +1130,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     outlineInteraction: input.outlineInteraction ?? 'overlay-neutral',
     ...(outlineHoverFill ? { outlineHoverFill } : {}),
     ...(outlineWash ? { outlineWash } : {}),
-    neutralEmphasis, strictInteractiveContrast, interactivePalettes,
+    neutralEmphasis, strictInteractiveContrast, subtleInks, interactivePalettes,
     ...(input.raisedSurface ? { raisedSurface: input.raisedSurface } : {}),
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),

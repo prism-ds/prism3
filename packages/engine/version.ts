@@ -766,7 +766,15 @@ export const ENGINE_VERSION = '0.240.0';
  * removal with no migration, so MAJOR (726 guaranteed). The 7.0.0 `DEPRECATIONS` entries that point at the two paths stay:
  * their targets still exist, conditionally, and the gate reports them as conditional migrations.
  */
-export const CONTRACT_VERSION = '17.0.0';
+/**
+ * 18.0.0 (#5185 slice B, owner decision 2026-12-08): MAJOR. Subtle inks are opt-in, off by default. The twenty
+ * `text.<status>-subtle` and `icon.<status>-subtle` roles and their `inverse.` forms (status: brand, success, warning,
+ * danger, info) are emitted only by a brand that sets `subtleInks: true`; no component reads them. Every corpus member
+ * but the reference brand leaves it off, so the twenty leave the guaranteed surface and are demoted to
+ * `brandDependent`. The `foreground.<status>-subtle` tints are fills, not inks, and stay guaranteed. A guaranteed
+ * removal with no migration, so MAJOR. No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no one path to point at.
+ */
+export const CONTRACT_VERSION = '18.0.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

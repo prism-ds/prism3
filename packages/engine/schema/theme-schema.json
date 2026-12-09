@@ -344,6 +344,11 @@
       "default": false,
       "description": "OPTIONAL, OPT-IN (off by default). Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption). `true` swaps it to the neutral high-contrast extreme so every state clears AA. Inverse primary on-fill only. Full note in the lever manifest."
     },
+    "subtleInks": {
+      "type": "boolean",
+      "default": false,
+      "description": "OPTIONAL, OPT-IN (off by default). On emits the muted status and brand inks, `text.<status>-subtle` and `icon.<status>-subtle` and their `inverse.` forms, at 3:1 on the page. Off emits none of them: no component reads them. The `foreground.<status>-subtle` tints are emitted either way. An override aimed at a subtle ink while off is refused. Full note in the lever manifest."
+    },
     "accentPalette": {
       "type": "string",
       "description": "OPTIONAL. Opt-in accent interactive color (docs/20 §3) — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set)."

@@ -59,7 +59,7 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
     // The reference brand's outline and text hover fill (#3071, owner Q824 A): `neutral.050` on the light page, pressed
     // the next step (`neutral.100`). Not 025, which is the card ground: on a card the hover would disappear.
     outlineInteraction: 'opaque-fill', outlineHoverFill: { light: { hover: 'neutral.050' } },
-    neutralEmphasis: 'subtle', strictInteractiveContrast: false, interactivePalettes: [],
+    neutralEmphasis: 'subtle', strictInteractiveContrast: false, subtleInks: true, interactivePalettes: [],
     // The reference brand's own designs put dialogs on white (#3049, owner Q3049.4), not on its card surface.
     raisedSurface: 'white',
     // The reference brand's designs put a heavy black backdrop behind its dialogs (#3050, owner Q825 B): the strong scrim.

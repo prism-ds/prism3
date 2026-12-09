@@ -4704,208 +4704,6 @@
         }
       ]
     },
-    "text.brand-subtle": {
-      "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Brand identity (low-emphasis)",
-      "when_to_use": "Low-emphasis brand text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.brand` (4.5:1). For safety-critical brand messaging use the bold `text.brand`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.primary.450}",
-        "dark": "{rsds.core.palette.primary.350}",
-        "hc-light": "{rsds.core.palette.primary.450}",
-        "hc-dark": "{rsds.core.palette.primary.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "background.tertiary",
-        "foreground.primary",
-        "foreground.secondary",
-        "foreground.tertiary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.brand"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 4.79,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "text.success-subtle": {
-      "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Success / positive signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis success text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.success` (4.5:1). For safety-critical success messaging use the bold `text.success`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.success.450}",
-        "dark": "{rsds.core.palette.success.350}",
-        "hc-light": "{rsds.core.palette.success.500}",
-        "hc-dark": "{rsds.core.palette.success.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.success"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.84,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "text.warning-subtle": {
-      "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Warning / caution signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis warning text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.warning` (4.5:1). For safety-critical warning messaging use the bold `text.warning`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.warning.450}",
-        "dark": "{rsds.core.palette.warning.350}",
-        "hc-light": "{rsds.core.palette.warning.500}",
-        "hc-dark": "{rsds.core.palette.warning.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.warning"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.91,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "text.danger-subtle": {
-      "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Destructive / error signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis danger text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.danger` (4.5:1). For safety-critical danger messaging use the bold `text.danger`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.danger.450}",
-        "dark": "{rsds.core.palette.danger.350}",
-        "hc-light": "{rsds.core.palette.danger.500}",
-        "hc-dark": "{rsds.core.palette.danger.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.danger"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.92,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "text.info-subtle": {
-      "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Informational signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis info text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.info` (4.5:1). For safety-critical info messaging use the bold `text.info`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.info.450}",
-        "dark": "{rsds.core.palette.info.350}",
-        "hc-light": "{rsds.core.palette.info.500}",
-        "hc-dark": "{rsds.core.palette.info.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.info"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.86,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
     "text.on-brand": {
       "$description": "Text on a solid brand fill — 4.5:1",
       "meaning": "Legible content on brand identity fills",
@@ -5399,208 +5197,6 @@
           "min": "4.5:1",
           "ratio": 5.14,
           "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "icon.brand-subtle": {
-      "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`",
-      "meaning": "Brand identity (low-emphasis)",
-      "when_to_use": "Low-emphasis brand icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.brand` (4.5:1). For safety-critical brand messaging use the bold `icon.brand`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.primary.450}",
-        "dark": "{rsds.core.palette.primary.350}",
-        "hc-light": "{rsds.core.palette.primary.450}",
-        "hc-dark": "{rsds.core.palette.primary.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "background.tertiary",
-        "foreground.primary",
-        "foreground.secondary",
-        "foreground.tertiary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.brand"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 4.79,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "icon.success-subtle": {
-      "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`",
-      "meaning": "Success / positive signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis success icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.success` (4.5:1). For safety-critical success messaging use the bold `icon.success`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.success.450}",
-        "dark": "{rsds.core.palette.success.350}",
-        "hc-light": "{rsds.core.palette.success.500}",
-        "hc-dark": "{rsds.core.palette.success.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.success"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.84,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "icon.warning-subtle": {
-      "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`",
-      "meaning": "Warning / caution signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis warning icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.warning` (4.5:1). For safety-critical warning messaging use the bold `icon.warning`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.warning.450}",
-        "dark": "{rsds.core.palette.warning.350}",
-        "hc-light": "{rsds.core.palette.warning.500}",
-        "hc-dark": "{rsds.core.palette.warning.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.warning"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.91,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "icon.danger-subtle": {
-      "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`",
-      "meaning": "Destructive / error signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis danger icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.danger` (4.5:1). For safety-critical danger messaging use the bold `icon.danger`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.danger.450}",
-        "dark": "{rsds.core.palette.danger.350}",
-        "hc-light": "{rsds.core.palette.danger.500}",
-        "hc-dark": "{rsds.core.palette.danger.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.danger"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.92,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "icon.info-subtle": {
-      "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`",
-      "meaning": "Informational signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis info icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.info` (4.5:1). For safety-critical info messaging use the bold `icon.info`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.info.450}",
-        "dark": "{rsds.core.palette.info.350}",
-        "hc-light": "{rsds.core.palette.info.500}",
-        "hc-dark": "{rsds.core.palette.info.350}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.info"
-      },
-      "contrast_with": [
-        {
-          "token": "background.primary",
-          "min": "3:1",
-          "ratio": 3.86,
-          "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6106,201 +5702,6 @@
         }
       ]
     },
-    "inverse.text.brand-subtle": {
-      "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Brand identity (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis brand text and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `text.brand-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.brand` (4.5:1). For safety-critical brand messaging use the bold `inverse.text.brand`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.primary.500}",
-        "dark": "{rsds.core.palette.primary.650}",
-        "hc-light": "{rsds.core.palette.primary.400}",
-        "hc-dark": "{rsds.core.palette.primary.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.brand"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.3,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.success-subtle": {
-      "$description": "Muted success text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Success / positive signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis success text and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `text.success-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.success` (4.5:1). For safety-critical success messaging use the bold `inverse.text.success`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.success.550}",
-        "dark": "{rsds.core.palette.success.650}",
-        "hc-light": "{rsds.core.palette.success.500}",
-        "hc-dark": "{rsds.core.palette.success.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.success"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.52,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.warning-subtle": {
-      "$description": "Muted warning text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Warning / caution signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis warning text and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `text.warning-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.warning` (4.5:1). For safety-critical warning messaging use the bold `inverse.text.warning`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.warning.550}",
-        "dark": "{rsds.core.palette.warning.650}",
-        "hc-light": "{rsds.core.palette.warning.500}",
-        "hc-dark": "{rsds.core.palette.warning.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.warning"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.48,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.danger-subtle": {
-      "$description": "Muted danger text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Destructive / error signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis danger text and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `text.danger-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.danger` (4.5:1). For safety-critical danger messaging use the bold `inverse.text.danger`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.danger.550}",
-        "dark": "{rsds.core.palette.danger.650}",
-        "hc-light": "{rsds.core.palette.danger.500}",
-        "hc-dark": "{rsds.core.palette.danger.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.danger"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.49,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.info-subtle": {
-      "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Informational signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis info text and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `text.info-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.info` (4.5:1). For safety-critical info messaging use the bold `inverse.text.info`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.info.550}",
-        "dark": "{rsds.core.palette.info.650}",
-        "hc-light": "{rsds.core.palette.info.500}",
-        "hc-dark": "{rsds.core.palette.info.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.info"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.5,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
     "inverse.text.link.default": {
       "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
       "meaning": "Interactivity / navigation (inverse ground)",
@@ -6679,201 +6080,6 @@
           "min": "4.5:1",
           "ratio": 4.61,
           "requirement": "MUST clear 4.5:1 against `inverse.foreground.info-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.icon.brand-subtle": {
-      "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`",
-      "meaning": "Brand identity (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis brand icons and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `icon.brand-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.brand` (4.5:1). For safety-critical brand messaging use the bold `inverse.icon.brand`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.primary.500}",
-        "dark": "{rsds.core.palette.primary.650}",
-        "hc-light": "{rsds.core.palette.primary.400}",
-        "hc-dark": "{rsds.core.palette.primary.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.brand"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.3,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.icon.success-subtle": {
-      "$description": "Muted success icon — low-emphasis accent, 3:1 on `inverse.background.primary`",
-      "meaning": "Success / positive signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis success icons and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `icon.success-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.success` (4.5:1). For safety-critical success messaging use the bold `inverse.icon.success`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.success.550}",
-        "dark": "{rsds.core.palette.success.650}",
-        "hc-light": "{rsds.core.palette.success.500}",
-        "hc-dark": "{rsds.core.palette.success.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.success"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.52,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.icon.warning-subtle": {
-      "$description": "Muted warning icon — low-emphasis accent, 3:1 on `inverse.background.primary`",
-      "meaning": "Warning / caution signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis warning icons and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `icon.warning-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.warning` (4.5:1). For safety-critical warning messaging use the bold `inverse.icon.warning`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.warning.550}",
-        "dark": "{rsds.core.palette.warning.650}",
-        "hc-light": "{rsds.core.palette.warning.500}",
-        "hc-dark": "{rsds.core.palette.warning.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.warning"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.48,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.icon.danger-subtle": {
-      "$description": "Muted danger icon — low-emphasis accent, 3:1 on `inverse.background.primary`",
-      "meaning": "Destructive / error signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis danger icons and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `icon.danger-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.danger` (4.5:1). For safety-critical danger messaging use the bold `inverse.icon.danger`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.danger.550}",
-        "dark": "{rsds.core.palette.danger.650}",
-        "hc-light": "{rsds.core.palette.danger.500}",
-        "hc-dark": "{rsds.core.palette.danger.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.danger"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.49,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.icon.info-subtle": {
-      "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`",
-      "meaning": "Informational signaling (low-emphasis) (inverse ground)",
-      "when_to_use": "Low-emphasis info icons and quiet accents. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page ground; that is `icon.info-subtle`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.info` (4.5:1). For safety-critical info messaging use the bold `inverse.icon.info`.",
-      "mode_overrides": {
-        "light": "{rsds.core.palette.info.550}",
-        "dark": "{rsds.core.palette.info.650}",
-        "hc-light": "{rsds.core.palette.info.500}",
-        "hc-dark": "{rsds.core.palette.info.650}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.info"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.primary",
-          "min": "3:1",
-          "ratio": 3.5,
-          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -10656,9 +9862,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.brand-subtle",
-        "color.interactive.primary.fill.hover",
-        "color.text.brand-subtle"
+        "color.interactive.primary.fill.hover"
       ]
     },
     "core.palette.primary.400": {
@@ -10678,7 +9882,6 @@
         "color.interactive.primary.text.rest",
         "color.inverse.border.brand",
         "color.inverse.icon.brand",
-        "color.inverse.icon.brand-subtle",
         "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.interactive.primary.border.rest",
@@ -10686,7 +9889,6 @@
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
-        "color.inverse.text.brand-subtle",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.text.brand",
@@ -10701,11 +9903,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.brand-subtle",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
-        "color.interactive.primary.fill.selected",
-        "color.text.brand-subtle"
+        "color.interactive.primary.fill.selected"
       ]
     },
     "core.palette.primary.500": {
@@ -10729,14 +9929,12 @@
         "color.interactive.primary.text.rest",
         "color.inverse.border.brand",
         "color.inverse.foreground.brand",
-        "color.inverse.icon.brand-subtle",
         "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.brand-subtle",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.text.brand",
@@ -10805,8 +10003,6 @@
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
-        "color.inverse.icon.brand-subtle",
-        "color.inverse.text.brand-subtle",
         "color.text.brand",
         "color.text.link.default",
         "color.text.link.focused"
@@ -11669,9 +10865,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.success-subtle",
-        "color.inverse.foreground.success",
-        "color.text.success-subtle"
+        "color.inverse.foreground.success"
       ]
     },
     "core.palette.success.400": {
@@ -11690,11 +10884,9 @@
       "aliased_by": [
         "color.border.success",
         "color.icon.success",
-        "color.icon.success-subtle",
         "color.inverse.icon.success",
         "color.inverse.text.success",
-        "color.text.success",
-        "color.text.success-subtle"
+        "color.text.success"
       ]
     },
     "core.palette.success.500": {
@@ -11705,12 +10897,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.foreground.success",
-        "color.icon.success-subtle",
         "color.inverse.border.success",
-        "color.inverse.foreground.success",
-        "color.inverse.icon.success-subtle",
-        "color.inverse.text.success-subtle",
-        "color.text.success-subtle"
+        "color.inverse.foreground.success"
       ]
     },
     "core.palette.success.550": {
@@ -11722,8 +10910,6 @@
       "aliased_by": [
         "color.border.success",
         "color.icon.success",
-        "color.inverse.icon.success-subtle",
-        "color.inverse.text.success-subtle",
         "color.text.success"
       ]
     },
@@ -11746,9 +10932,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.foreground.success",
-        "color.inverse.icon.success-subtle",
-        "color.inverse.text.success-subtle"
+        "color.inverse.foreground.success"
       ]
     },
     "core.palette.success.700": {
@@ -11873,9 +11057,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.warning-subtle",
-        "color.inverse.foreground.warning",
-        "color.text.warning-subtle"
+        "color.inverse.foreground.warning"
       ]
     },
     "core.palette.warning.400": {
@@ -11897,11 +11079,9 @@
       "aliased_by": [
         "color.border.warning",
         "color.icon.warning",
-        "color.icon.warning-subtle",
         "color.inverse.icon.warning",
         "color.inverse.text.warning",
-        "color.text.warning",
-        "color.text.warning-subtle"
+        "color.text.warning"
       ]
     },
     "core.palette.warning.500": {
@@ -11913,12 +11093,8 @@
       "aliased_by": [
         "color.border.warning",
         "color.foreground.warning",
-        "color.icon.warning-subtle",
         "color.inverse.border.warning",
-        "color.inverse.foreground.warning",
-        "color.inverse.icon.warning-subtle",
-        "color.inverse.text.warning-subtle",
-        "color.text.warning-subtle"
+        "color.inverse.foreground.warning"
       ]
     },
     "core.palette.warning.550": {
@@ -11929,8 +11105,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.warning",
-        "color.inverse.icon.warning-subtle",
-        "color.inverse.text.warning-subtle",
         "color.text.warning"
       ]
     },
@@ -11953,9 +11127,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.foreground.warning",
-        "color.inverse.icon.warning-subtle",
-        "color.inverse.text.warning-subtle"
+        "color.inverse.foreground.warning"
       ]
     },
     "core.palette.warning.700": {
@@ -12081,10 +11253,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.focus",
-        "color.icon.info-subtle",
         "color.inverse.border.focus",
-        "color.inverse.foreground.info",
-        "color.text.info-subtle"
+        "color.inverse.foreground.info"
       ]
     },
     "core.palette.info.400": {
@@ -12106,12 +11276,10 @@
       "aliased_by": [
         "color.border.focus",
         "color.icon.info",
-        "color.icon.info-subtle",
         "color.inverse.border.focus",
         "color.inverse.icon.info",
         "color.inverse.text.info",
-        "color.text.info",
-        "color.text.info-subtle"
+        "color.text.info"
       ]
     },
     "core.palette.info.500": {
@@ -12123,12 +11291,8 @@
       "aliased_by": [
         "color.border.info",
         "color.foreground.info",
-        "color.icon.info-subtle",
         "color.inverse.border.info",
-        "color.inverse.foreground.info",
-        "color.inverse.icon.info-subtle",
-        "color.inverse.text.info-subtle",
-        "color.text.info-subtle"
+        "color.inverse.foreground.info"
       ]
     },
     "core.palette.info.550": {
@@ -12141,8 +11305,6 @@
         "color.border.focus",
         "color.border.info",
         "color.icon.info",
-        "color.inverse.icon.info-subtle",
-        "color.inverse.text.info-subtle",
         "color.text.info"
       ]
     },
@@ -12167,9 +11329,7 @@
       "aliased_by": [
         "color.border.focus",
         "color.inverse.border.focus",
-        "color.inverse.foreground.info",
-        "color.inverse.icon.info-subtle",
-        "color.inverse.text.info-subtle"
+        "color.inverse.foreground.info"
       ]
     },
     "core.palette.info.700": {
@@ -12338,7 +11498,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.danger-subtle",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
@@ -12348,8 +11507,7 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.text.rest",
-        "color.text.danger-subtle"
+        "color.inverse.interactive.destructive.text.rest"
       ]
     },
     "core.palette.danger.400": {
@@ -12380,11 +11538,9 @@
       "aliased_by": [
         "color.border.danger",
         "color.icon.danger",
-        "color.icon.danger-subtle",
         "color.inverse.icon.danger",
         "color.inverse.text.danger",
-        "color.text.danger",
-        "color.text.danger-subtle"
+        "color.text.danger"
       ]
     },
     "core.palette.danger.500": {
@@ -12396,15 +11552,11 @@
       "aliased_by": [
         "color.border.danger",
         "color.foreground.danger",
-        "color.icon.danger-subtle",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected",
         "color.inverse.border.danger",
-        "color.inverse.foreground.danger",
-        "color.inverse.icon.danger-subtle",
-        "color.inverse.text.danger-subtle",
-        "color.text.danger-subtle"
+        "color.inverse.foreground.danger"
       ]
     },
     "core.palette.danger.550": {
@@ -12415,8 +11567,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.danger",
-        "color.inverse.icon.danger-subtle",
-        "color.inverse.text.danger-subtle",
         "color.text.danger"
       ]
     },
@@ -12453,13 +11603,11 @@
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest",
         "color.inverse.foreground.danger",
-        "color.inverse.icon.danger-subtle",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.text.rest",
-        "color.inverse.text.danger-subtle"
+        "color.inverse.interactive.destructive.text.rest"
       ]
     },
     "core.palette.danger.700": {
