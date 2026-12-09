@@ -19,8 +19,8 @@ counts as emitted, but it reaches the app untyped.
 
 ## Answer
 
-- **Minimum version that needs no preset: 5.5.0.** Every version measured from 5.5.0 to 5.8.0 carries all 4477 base tokens to all 6 platforms with this config. 3.9.2 reads none of them (0 of 4477): 3.x has no `usesDtcg` and reads only `value`, so the few variables it does write come from `value` keys inside `$extensions`.
-- **The verdicts differ on 5.5.0, 5.6.0.** Where the verdict matches, the counts match too.
+- **Minimum version that needs no preset: 5.4.0.** Every version measured from 5.4.0 to 5.5.0 (the lockfile's) carries all 4477 base tokens to all 6 platforms with 5.5.0's per-type verdicts, the ones `check-platforms.mjs` pins. Measured just below it, 5.3.3: it carries every token, but 6 per-type verdict(s) differ from 5.5.0's: css / dimension broken, css / shadow broken, scss / dimension broken, scss / shadow broken, js / dimension emitted, js / typography emitted. 3.9.2 reads none of them (0 of 4477): 3.x has no `usesDtcg` and reads only `value`, so the few variables it does write come from `value` keys inside `$extensions`.
+- **The verdicts differ from 5.8.0's (the latest measured) on 5.3.3, 5.4.0, 5.5.0, 5.6.0.** Where the verdict matches, the counts match too.
 - **css** on 5.8.0: broken or lost: gradient.
 - **scss** on 5.8.0: broken or lost: gradient.
 - **js** on 5.8.0: every type usable.
@@ -37,6 +37,8 @@ counts as emitted, but it reaches the app untyped.
 | 4.0.0 | 93 ok, 63 threw | yes — 3 of 6 platforms carry all 4477 base tokens | yes | `ios: undefined`; `android: undefined`; `compose: undefined` |
 | 4.4.0 | 93 ok, 63 threw | yes — 3 of 6 platforms carry all 4477 base tokens | yes | `ios: undefined`; `android: undefined`; `compose: undefined` |
 | 5.0.0 | 156 ok | yes — 3 of 6 platforms carry all 4477 base tokens | yes | none |
+| 5.3.3 | 156 ok | yes — 6 of 6 platforms carry all 4477 base tokens | yes | none |
+| 5.4.0 | 156 ok | yes — 6 of 6 platforms carry all 4477 base tokens | yes | none |
 | 5.5.0 | 156 ok | yes — 6 of 6 platforms carry all 4477 base tokens | yes | none |
 | 5.6.0 | 156 ok | yes — 6 of 6 platforms carry all 4477 base tokens | yes | none |
 | 5.8.0 | 156 ok | yes — 6 of 6 platforms carry all 4477 base tokens | yes | none |
@@ -231,6 +233,102 @@ One example per broken or lost cell:
 - compose / cubicBezier: aurora: ads.motion.easing.linear: `0,0,1,1` does not compile
 - compose / transition: aurora: ads.motion.preset.state.transition: [object Object]
 - compose / typography: aurora: ads.type.display.sm.strong
+- compose / shadow: aurora: ads.shadow.xs: [object Object],[object Object]
+- compose / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- compose / strokeStyle: aurora: ads.focus.ring.style: `solid` does not compile
+- compose / fontFamily: aurora: ads.core.font.typeface.clash-display: `Clash Display` does not compile
+
+## Style Dictionary 5.3.3
+
+| type | css | scss | js | ios | android | compose |
+|---|---|---|---|---|---|---|
+| color | transformed (1430 emitted, 826 transformed) | transformed (1430 emitted, 826 transformed) | transformed (2256 transformed) | transformed (2256 transformed) | transformed (2256 transformed) | transformed (2256 transformed) |
+| dimension | **broken** (401 emitted, 443 broken) | **broken** (401 emitted, 443 broken) | emitted (844 emitted) | **broken** (844 broken) | **broken** (844 broken) | **broken** (844 broken) |
+| duration | emitted (487 emitted) | emitted (487 emitted) | emitted (487 emitted) | **broken** (487 broken) | emitted (487 emitted) | **broken** (487 broken) |
+| cubicBezier | transformed (105 emitted, 30 transformed) | transformed (105 emitted, 30 transformed) | emitted (135 emitted) | **broken** (135 broken) | emitted (135 emitted) | **broken** (135 broken) |
+| transition | transformed (85 transformed) | transformed (85 transformed) | emitted (85 emitted) | **broken** (85 broken) | **broken** (85 broken) | **broken** (85 broken) |
+| typography | transformed (284 transformed) | transformed (284 transformed) | emitted (284 emitted) | **broken** (284 broken) | **broken** (284 broken) | **broken** (284 broken) |
+| shadow | **broken** (35 broken) | **broken** (35 broken) | emitted (35 emitted) | **broken** (35 broken) | **broken** (35 broken) | **broken** (35 broken) |
+| gradient | **broken** (4 broken) | **broken** (4 broken) | transformed (4 transformed) | **broken** (4 broken) | **broken** (4 broken) | **broken** (4 broken) |
+| strokeStyle | emitted (5 emitted) | emitted (5 emitted) | emitted (5 emitted) | **broken** (5 broken) | emitted (5 emitted) | **broken** (5 broken) |
+| number | emitted (248 emitted) | emitted (248 emitted) | emitted (248 emitted) | emitted (248 emitted) | **broken** (46 emitted, 202 broken) | emitted (248 emitted) |
+| fontFamily | transformed (38 emitted, 5 transformed) | transformed (38 emitted, 5 transformed) | emitted (43 emitted) | **broken** (43 broken) | emitted (43 emitted) | **broken** (43 broken) |
+| fontWeight | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) |
+
+One example per broken or lost cell:
+
+- css / dimension: aurora: ads.core.dimension.0: [object Object]
+- css / shadow: aurora: ads.shadow.xs: [object Object] [object Object] [object 
+- css / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- scss / dimension: aurora: ads.core.dimension.0: [object Object]
+- scss / shadow: aurora: ads.shadow.xs: [object Object] [object Object] [object 
+- scss / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- ios / dimension: aurora: ads.core.dimension.0: [object Object]
+- ios / duration: aurora: ads.motion.duration-ms.0: `0ms` does not compile
+- ios / cubicBezier: aurora: ads.motion.easing.linear: `0,0,1,1` does not compile
+- ios / transition: aurora: ads.motion.preset.state.transition: [object Object]
+- ios / typography: aurora: ads.type.display.sm.strong: [object Object]
+- ios / shadow: aurora: ads.shadow.xs: [object Object],[object Object]
+- ios / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- ios / strokeStyle: aurora: ads.focus.ring.style: `solid` does not compile
+- ios / fontFamily: aurora: ads.core.font.typeface.clash-display: `Clash Display` does not compile
+- android / dimension: aurora: ads.core.dimension.0: <dimen>[object Object]
+- android / transition: aurora: ads.motion.preset.state.transition: <string>[object Object]
+- android / typography: aurora: ads.type.display.sm.strong: <string>[object Object]
+- android / shadow: aurora: ads.shadow.xs: <string>[object Object],[object Object]
+- android / gradient: aurora: ads.gradient.brand: <string>[object Object],[object Object]
+- android / number: aurora: ads.core.font.line-height.105: <integer>1.05</integer> is not an integer
+- compose / dimension: aurora: ads.core.dimension.0: [object Object]
+- compose / duration: aurora: ads.motion.duration-ms.0: `0ms` does not compile
+- compose / cubicBezier: aurora: ads.motion.easing.linear: `0,0,1,1` does not compile
+- compose / transition: aurora: ads.motion.preset.state.transition: [object Object]
+- compose / typography: aurora: ads.type.display.sm.strong: [object Object]
+- compose / shadow: aurora: ads.shadow.xs: [object Object],[object Object]
+- compose / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- compose / strokeStyle: aurora: ads.focus.ring.style: `solid` does not compile
+- compose / fontFamily: aurora: ads.core.font.typeface.clash-display: `Clash Display` does not compile
+
+## Style Dictionary 5.4.0
+
+| type | css | scss | js | ios | android | compose |
+|---|---|---|---|---|---|---|
+| color | transformed (1430 emitted, 826 transformed) | transformed (1430 emitted, 826 transformed) | transformed (2256 transformed) | transformed (2256 transformed) | transformed (2256 transformed) | transformed (2256 transformed) |
+| dimension | transformed (401 emitted, 443 transformed) | transformed (401 emitted, 443 transformed) | transformed (844 transformed) | **broken** (844 broken) | **broken** (844 broken) | **broken** (844 broken) |
+| duration | emitted (487 emitted) | emitted (487 emitted) | emitted (487 emitted) | **broken** (487 broken) | emitted (487 emitted) | **broken** (487 broken) |
+| cubicBezier | transformed (105 emitted, 30 transformed) | transformed (105 emitted, 30 transformed) | emitted (135 emitted) | **broken** (135 broken) | emitted (135 emitted) | **broken** (135 broken) |
+| transition | transformed (85 transformed) | transformed (85 transformed) | emitted (85 emitted) | **broken** (85 broken) | **broken** (85 broken) | **broken** (85 broken) |
+| typography | transformed (284 transformed) | transformed (284 transformed) | transformed (284 transformed) | **broken** (284 broken) | **broken** (284 broken) | **broken** (284 broken) |
+| shadow | transformed (35 transformed) | transformed (35 transformed) | emitted (35 emitted) | **broken** (35 broken) | **broken** (35 broken) | **broken** (35 broken) |
+| gradient | **broken** (4 broken) | **broken** (4 broken) | transformed (4 transformed) | **broken** (4 broken) | **broken** (4 broken) | **broken** (4 broken) |
+| strokeStyle | emitted (5 emitted) | emitted (5 emitted) | emitted (5 emitted) | **broken** (5 broken) | emitted (5 emitted) | **broken** (5 broken) |
+| number | emitted (248 emitted) | emitted (248 emitted) | emitted (248 emitted) | emitted (248 emitted) | **broken** (46 emitted, 202 broken) | emitted (248 emitted) |
+| fontFamily | transformed (38 emitted, 5 transformed) | transformed (38 emitted, 5 transformed) | emitted (43 emitted) | **broken** (43 broken) | emitted (43 emitted) | **broken** (43 broken) |
+| fontWeight | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) | emitted (51 emitted) |
+
+One example per broken or lost cell:
+
+- css / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- scss / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- ios / dimension: aurora: ads.core.dimension.0: [object Object] has no absolute size, written as 0.00
+- ios / duration: aurora: ads.motion.duration-ms.0: `0ms` does not compile
+- ios / cubicBezier: aurora: ads.motion.easing.linear: `0,0,1,1` does not compile
+- ios / transition: aurora: ads.motion.preset.state.transition: [object Object]
+- ios / typography: aurora: ads.type.display.sm.strong: [object Object]
+- ios / shadow: aurora: ads.shadow.xs: [object Object],[object Object]
+- ios / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
+- ios / strokeStyle: aurora: ads.focus.ring.style: `solid` does not compile
+- ios / fontFamily: aurora: ads.core.font.typeface.clash-display: `Clash Display` does not compile
+- android / dimension: aurora: ads.core.dimension.0: [object Object] has no absolute size, written as 0
+- android / transition: aurora: ads.motion.preset.state.transition: <string>[object Object]
+- android / typography: aurora: ads.type.display.sm.strong: <string>[object Object]
+- android / shadow: aurora: ads.shadow.xs: <string>[object Object],[object Object]
+- android / gradient: aurora: ads.gradient.brand: <string>[object Object],[object Object]
+- android / number: aurora: ads.core.font.line-height.105: <integer>1.05</integer> is not an integer
+- compose / dimension: aurora: ads.core.dimension.0: [object Object] has no absolute size, written as 0.00
+- compose / duration: aurora: ads.motion.duration-ms.0: `0ms` does not compile
+- compose / cubicBezier: aurora: ads.motion.easing.linear: `0,0,1,1` does not compile
+- compose / transition: aurora: ads.motion.preset.state.transition: [object Object]
+- compose / typography: aurora: ads.type.display.sm.strong: [object Object]
 - compose / shadow: aurora: ads.shadow.xs: [object Object],[object Object]
 - compose / gradient: aurora: ads.gradient.brand: [object Object],[object Object]
 - compose / strokeStyle: aurora: ads.focus.ring.style: `solid` does not compile
