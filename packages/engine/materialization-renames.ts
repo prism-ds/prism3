@@ -384,7 +384,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     since: '{{ENGINE_VERSION}}',
     why:
       'Subtle inks are opt-in, off by default (#5185 slice B, owner decision 2026-12-08). No component reads '
-      + '`text.<status>-subtle` or `icon.<status>-subtle`, so a brand that does not set `subtleInks` drops the twenty '
+      + '`text.<status>-subtle` or `icon.<status>-subtle`, so a brand that does not set `statusSubtleInks` drops the twenty '
       + 'variables, page and inverse. Nothing replaces them. CONTRACT 18.0.0 records the same change on the token side, '
       + 'as a demotion to brand-dependent. The reference brand opts in and keeps them, so the domain excludes its root.',
     domain: (collection, name) => collection === 'color'

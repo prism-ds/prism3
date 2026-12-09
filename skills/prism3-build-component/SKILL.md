@@ -776,7 +776,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `interactiveGround` | value | interactive role values move: the fills, disabled text and icon, field borders, the destructive outline and the field status borders are measured on the page instead of the contrast floor, in light and dark; no binding or name changes |
 | `glassRoles` | value | adds brand-dependent `color.glass.<name>` fills; a def binds `glass.surface`, never a brand's own glass role |
 | `strictInteractiveContrast` | value | swaps the inverse label ink token |
-| `subtleInks` | value | adds or removes the twenty brand-dependent subtle inks, `color.(inverse.)text\|icon.<status>-subtle`; a def binds none of them |
+| `statusSubtleInks` | value | adds or removes the twenty brand-dependent subtle inks, `color.(inverse.)text\|icon.<status>-subtle`; a def binds none of them |
 | `linkStateRungs` | value |  |
 | `radiusScale` | value |  |
 | `density` | value |  |

@@ -260,7 +260,7 @@ for (const [key, page] of LEVER_HOME) {
 }
 /** #4804 (the owner's decision of 2026-12-02): the contrast controls live on Color › Contrast and nowhere else. The three
  *  levers by their manifest keys, literally; the floor, a setting inside `surfaces` with no key of its own, by its row. */
-for (const key of ['strictInteractiveContrast', 'subtleInks', 'disabledStrategy', 'disabledMin']) {
+for (const key of ['strictInteractiveContrast', 'statusSubtleInks', 'disabledStrategy', 'disabledMin']) {
   const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
   ok(homes.length === 1 && homes[0] === 'color/contrast', `#4804: ${key}'s one home is Color › Contrast (homes: ${homes.join(', ') || 'none'})`);
 }

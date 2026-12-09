@@ -769,7 +769,7 @@ export const ENGINE_VERSION = '0.240.0';
 /**
  * 18.0.0 (#5185 slice B, owner decision 2026-12-08): MAJOR. Subtle inks are opt-in, off by default. The twenty
  * `text.<status>-subtle` and `icon.<status>-subtle` roles and their `inverse.` forms (status: brand, success, warning,
- * danger, info) are emitted only by a brand that sets `subtleInks: true`; no component reads them. Every corpus member
+ * danger, info) are emitted only by a brand that sets `statusSubtleInks: true`; no component reads them. Every corpus member
  * but the reference brand leaves it off, so the twenty leave the guaranteed surface and are demoted to
  * `brandDependent`. The `foreground.<status>-subtle` tints are fills, not inks, and stay guaranteed. A guaranteed
  * removal with no migration, so MAJOR. No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no one path to point at.

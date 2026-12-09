@@ -16,7 +16,7 @@ documents: brandInput
 omits: customModes, overrides, modeAnchors, modeLevers, modePalettes, roleColors, disabledMin, baseMd,
   actionAnchorStep, destructiveAnchorStep, linkStateRungs, accentPalette, interactivePalettes,
   outlineInteraction, outlineHoverFill, outlineWash, neutralEmphasis, strictInteractiveContrast,
-  subtleInks
+  statusSubtleInks
 when_to_use: >-
   When creating or refining a Prism3 brand from a brief, brand guidelines, or an
   existing palette — producing the `design.md` that `packages/engine/cli.ts`

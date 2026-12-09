@@ -7701,10 +7701,10 @@ for (const host of ['web', 'plugin']) {
     ok(s1 === true && s2 && !('strictInteractiveContrast' in s2), `contrast: the strict switch writes true, and off unsets the key (${s1}, then ${JSON.stringify(s2?.strictInteractiveContrast)})`);
     // #5185 slice B: the subtle inks switch, the same way: on writes true, off unsets the key.
     await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
-    const u1 = (await persisted(page))?.subtleInks;
+    const u1 = (await persisted(page))?.statusSubtleInks;
     await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
     const u2 = await persisted(page);
-    ok(u1 === true && u2 && !('subtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.subtleInks)})`);
+    ok(u1 === true && u2 && !('statusSubtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.statusSubtleInks)})`);
     await goPlace(page, 'color-interactive');
     // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
@@ -7751,7 +7751,7 @@ const EXPECT_CONTRAST_SECTIONS = [
   ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
 const EXPECT_CONTRAST_PREVIEW = ['Foreground', 'Interactive', 'Disabled'];
-const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['subtleInks', 'Subtle text and icons'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
+const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['statusSubtleInks', 'Subtle text and icons'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
 /** #4804: the three contrast controls, by hook: each is drawn on Color › Contrast, once, and on no other Color page. */
 const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch'];
 const EVERY_SET = 'Every button set is shown, including ones you added.';

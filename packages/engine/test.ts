@@ -426,7 +426,7 @@ const BRAND_OPAQUE_FILL: Record<string, string[]> = {
   'ref-legacy': ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
 /** The twenty subtle inks (#5185 slice B, owner 2026-12-08), root stripped: `(inverse/)text|icon/<status>-subtle`. They are
- *  emitted only for a brand that sets `subtleInks: true`. Spelled here, never read off the engine's own pattern. */
+ *  emitted only for a brand that sets `statusSubtleInks: true`. Spelled here, never read off the engine's own pattern. */
 const SUBTLE_INK_TAILS = ['', 'inverse/'].flatMap((g) => ['text', 'icon'].flatMap((f) =>
   ['brand', 'success', 'warning', 'danger', 'info'].map((st) => `color/${g}${f}/${st}-subtle`)));
 /** The brands that opt in to subtle inks, by name: the reference brand, whose frozen Figma export carries them. Spelled
@@ -2101,8 +2101,8 @@ for (const b of brands) {
 // The block is labeled so a failed precondition ends it, reported by name, rather than crashing the suite on the first
 // missing role below and hiding every later arm (#5185 slice B's on-side mutation found that).
 it03: {
-  // `subtleInks: true` (#5185 slice B): the twelve include the subtle inks, which are opt-in.
-  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1', subtleInks: true };
+  // `statusSubtleInks: true` (#5185 slice B): the twelve include the subtle inks, which are opt-in.
+  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1', statusSubtleInks: true };
   type IRole = { hex: string };
   const SEVEN: Array<[string, string]> = [
     ['icon.primary', 'text.primary'], ['inverse.icon.primary', 'inverse.text.primary'],
@@ -11462,24 +11462,24 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
 // ------------------------------------------- #5185 slice B: subtle inks are opt-in, off by default
 //
 // The owner's decision (2026-12-08): the twenty subtle inks, `(inverse.)text|icon.<status>-subtle`, are emitted only for
-// a brand that sets `subtleInks: true`. The names below are LITERALS, spelled here, never read off the engine's own
+// a brand that sets `statusSubtleInks: true`. The names below are LITERALS, spelled here, never read off the engine's own
 // pattern (`SUBTLE_INK` in modes.ts), so a gate cannot agree with a subject that changed both.
 //   (a) OFF, by default: none of the twenty is in any mode's roles, in the DTCG tree, in the Figma color emission, in the
 //       `.ai.json`, or in the shipped CSS. The tints (`foreground.<status>-subtle`) are still there.
 //   (b) ON: every one of the twenty is in every mode, and every OTHER role is byte-identical to the off build — on is
 //       off plus the twenty, nothing else. Pinned to today's values on the Prism3 brand (main at 42703a1).
 //   (c) An override aimed at a subtle ink while off is refused, naming the setting; on, it applies.
-//   (d) `subtleInks` takes a boolean only.
-// BY-NAME MUTATIONS: the gate in modes.ts removed (`if (theme.subtleInks)` → `if (true)`) → `(a) … off emits no subtle
+//   (d) `statusSubtleInks` takes a boolean only.
+// BY-NAME MUTATIONS: the gate in modes.ts removed (`if (theme.statusSubtleInks)` → `if (true)`) → `(a) … off emits no subtle
 // ink`; the gate inverted → `(b) … on emits all twenty`; the refusal removed → `(c) … refused while off`.
 {
   const STATUSES_B = ['brand', 'success', 'warning', 'danger', 'info'];
   const TWENTY = ['', 'inverse.'].flatMap((g) => ['text', 'icon'].flatMap((f) => STATUSES_B.map((st) => `${g}${f}.${st}-subtle`)));
   const inpB = { id: 'subtle-b', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
-  const offT = brandTheme(inpB as any), onT = brandTheme({ ...inpB, subtleInks: true } as any);
+  const offT = brandTheme(inpB as any), onT = brandTheme({ ...inpB, statusSubtleInks: true } as any);
   const offModes = resolveAllModes(offT), onModes = resolveAllModes(onT);
-  ok(TWENTY.length === 20 && offT.subtleInks === false && onT.subtleInks === true,
-    `#5185 B: the twenty subtle inks are spelled, and the default resolves off (off ${offT.subtleInks}, on ${onT.subtleInks})`);
+  ok(TWENTY.length === 20 && offT.statusSubtleInks === false && onT.statusSubtleInks === true,
+    `#5185 B: the twenty subtle inks are spelled, and the default resolves off (off ${offT.statusSubtleInks}, on ${onT.statusSubtleInks})`);
   // (a) resolved modes
   const offLeaks = offModes.flatMap((m) => TWENTY.filter((k) => k in (m.roles as any)).map((k) => `${m.mode} ${k}`));
   const tints = offModes.every((m) => STATUSES_B.every((st) => `foreground.${st}-subtle` in (m.roles as any) && `inverse.foreground.${st}-subtle` in (m.roles as any)));
@@ -11523,7 +11523,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   }
   ok(moved.length === 0, `#5185 B (b): on is off plus the twenty — every other role is byte-identical in every mode${moved.length ? ` — MOVED: ${moved.slice(0, 4).join(', ')}` : ''}`);
   // (b) today's values, on the Prism3 brand opted in (read from main's committed emission before this change).
-  const p3on = exampleTheme('prism3, subtle inks on (#5185 B)', () => brandTheme({ ...readExampleBrand('./examples/prism3.design.md'), subtleInks: true } as any));
+  const p3on = exampleTheme('prism3, subtle inks on (#5185 B)', () => brandTheme({ ...readExampleBrand('./examples/prism3.design.md'), statusSubtleInks: true } as any));
   if (p3on) {
     const R = Object.fromEntries(resolveAllModes(p3on).map((m) => [m.mode, m.roles as Record<string, any>]));
     const got = [R.light?.['text.danger-subtle']?.path, R.dark?.['text.danger-subtle']?.path, R.light?.['icon.danger-subtle']?.path, R.light?.['inverse.text.info-subtle']?.path, R.dark?.['inverse.text.info-subtle']?.path];
@@ -11535,15 +11535,15 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const ovB = { light: { 'text.danger-subtle': { palette: 'neutral', step: '600' } } };
   let refused = '';
   try { resolveAllModes(brandTheme({ ...inpB, overrides: ovB } as any)); } catch (e) { refused = String((e as Error).message); }
-  ok(/text\.danger-subtle/.test(refused) && /subtleInks: true/.test(refused),
-    `#5185 B (c): an override of text.danger-subtle is refused while off, naming \`subtleInks: true\` (got ${refused || 'no refusal'})`);
-  const applied = resolveAllModes(brandTheme({ ...inpB, subtleInks: true, overrides: ovB } as any)).find((m) => m.mode === 'light')!.roles as Record<string, any>;
+  ok(/text\.danger-subtle/.test(refused) && /statusSubtleInks: true/.test(refused),
+    `#5185 B (c): an override of text.danger-subtle is refused while off, naming \`statusSubtleInks: true\` (got ${refused || 'no refusal'})`);
+  const applied = resolveAllModes(brandTheme({ ...inpB, statusSubtleInks: true, overrides: ovB } as any)).find((m) => m.mode === 'light')!.roles as Record<string, any>;
   ok(/neutral\.600$/.test(applied['text.danger-subtle']?.path ?? ''),
     `#5185 B (c): on, the same override applies (text.danger-subtle → ${applied['text.danger-subtle']?.path})`);
   // (d) validation
   let bad = '';
-  try { brandTheme({ ...inpB, subtleInks: 'yes' } as any); } catch (e) { bad = String((e as Error).message); }
-  ok(/^subtleInks: "yes" is invalid/.test(bad), `#5185 B (d): subtleInks takes a boolean only (got ${bad || 'accepted'})`);
+  try { brandTheme({ ...inpB, statusSubtleInks: 'yes' } as any); } catch (e) { bad = String((e as Error).message); }
+  ok(/^statusSubtleInks: "yes" is invalid/.test(bad), `#5185 B (d): statusSubtleInks takes a boolean only (got ${bad || 'accepted'})`);
 }
 
 // ------------------------------------------- surface/content model invariants

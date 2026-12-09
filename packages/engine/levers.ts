@@ -154,7 +154,7 @@ export const leverManifest: Lever[] = [
     description: 'Opt-in (off by default). The inverse filled button steps its fill per state; the primary and destructive labels’ colored ink clears AA at rest but dips on the transient hover/pressed steps. On swaps both inverse labels to the neutral high-contrast ink so every state clears AA over brand color.' },
   // #5185 slice B (owner 2026-12-08): subtle inks are opt-in, off by default. The key, label, tip and description are a
   // DRAFT for the owner (on the build PR). It adds or removes token names, the twenty `(inverse.)text|icon.<status>-subtle`.
-  { key: 'subtleInks', group: 'color', kind: 'value', label: 'Subtle text and icons', control: 'toggle', advanced: true, default: false,
+  { key: 'statusSubtleInks', group: 'color', kind: 'value', label: 'Subtle text and icons', control: 'toggle', advanced: true, default: false,
     tip: 'Adds a quieter text and icon color for each status and the brand, at 3:1.',
     description: 'Opt-in (off by default). Adds a quieter text and icon color for each status and the brand, on the page and on the inverse band, held to 3:1: large text and icons only. No component uses them, so off they are not emitted. The subtle status fills are emitted either way.' },
   { key: 'linkStateRungs', group: 'color', kind: 'value', label: 'Link states', control: 'object', advanced: true,

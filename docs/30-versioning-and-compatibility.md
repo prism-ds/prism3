@@ -378,6 +378,13 @@ clamped along their own ramp where they miss their floor on the fill. An engine 
 `applyOutlineInteraction` rebinds it on Button, Icon button and Flush icon button only, so no def binds a
 `hover-fill` name directly. `test.ts` ("#3071 (E)") holds the guaranteed set free of the family.
 
+#### Decided (2026-12-08, #5185 slice B): `statusSubtleInks` removes the subtle inks, and they are brand-dependent
+
+The same shape as `outlineInteraction` and `typography.displayCeiling` above: a lever whose off setting removes paths.
+The twenty exist only for a brand that sets `statusSubtleInks: true`, so setting or unsetting it never moves
+`CONTRACT_VERSION` after 18.0.0. The reference brand sets it; its twenty paths are listed in the baseline's
+`brandDependent`. No engine def binds a subtle ink, so no component changes with the input.
+
 ### The spacing tokens leave the size tier (14.0.0, the spacing model)
 
 The owner's spacing model (`docs/28` §5.4, 2026-09-29) removes the shared size scale's spacing:
@@ -498,6 +505,28 @@ typography family and text styles the brand never uses.
   `--font-mono`, so the consumer's own default applies (`OPTIONAL_FONT_ROWS` in `web-themes.ts`). The plugin's usage
   panels draw code spans in a system monospace that belongs to the plugin (`TOOL_MONO` in `apps/plugin/src/doc-block.ts`),
   never a token.
+
+### Subtle inks are opt-in (18.0.0, #5185 slice B)
+
+Owner decision, 2026-12-08 (#5185 slice B), with the input named `statusSubtleInks` on 2026-12-09: the muted status and
+brand inks are off by default, so no client developer receives twenty colors no component reads.
+
+- A new brand input, `statusSubtleInks`, emits the twenty: `color.text.<status>-subtle` and `color.icon.<status>-subtle`,
+  and their `color.inverse.text|icon.<status>-subtle` forms (status: brand, success, warning, danger, info). Off, the
+  default, the engine emits none of them in any output: DTCG, the Figma variables, the CSS, `.ai.json` and the MCP. On,
+  the output is unchanged. The `color.foreground.<status>-subtle` tints are fills, not inks, are emitted either way, and
+  stay guaranteed. The reference brand opts in, because its own Figma export carries all twenty.
+- Every corpus member but the reference brand leaves it off, so the twenty leave the guaranteed surface (726 → 706)
+  and are demoted to `brandDependent`, not deleted: a brand that sets the input still emits them. A demotion is a
+  guaranteed removal with no migration, so MAJOR: `CONTRACT_VERSION` 17.0.0 → 18.0.0, accepted with
+  `token-contract.ts --accept` after the bump.
+- No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no one path to point at, since what a consumer binds instead
+  depends on what the ink was for. The 40 entries that point at the twenty (from 6.0.0, 8.0.0 and 9.0.0) stay: their
+  targets still exist, conditionally, and the gate reports them as conditional migrations.
+- The consumer migration is one of two. A brand that wants the muted inks sets `statusSubtleInks: true` and keeps every
+  binding. A consumer of a brand that leaves them off binds the bold status ink, `text|icon.<status>`, where the
+  color carries meaning, or `text.tertiary` where it only needs to recede. An override aimed at a subtle ink while the
+  input is off is refused rather than dropped, so a brand cannot lose one without a word.
 
 ## Deprecations
 

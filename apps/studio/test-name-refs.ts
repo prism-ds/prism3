@@ -116,7 +116,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
     // The inverse head of the same path names the column too, and the row rewrites both heads.
     { heldOnRemove: true, heldOnColumnRemove: true, seed: (b) => { b.glassRoles = { card: { role: 'inverse.interactive.acc.fill.rest', alpha: 60 } }; } },
   ],
-  radioDot: 'an enum', strictInteractiveContrast: 'a flag', subtleInks: 'a flag',
+  radioDot: 'an enum', strictInteractiveContrast: 'a flag', statusSubtleInks: 'a flag',
   accentPalette: { confirms: 1, seed: (b) => { b.accentPalette = 'acc'; delete b.interactivePalettes; b.modeAnchors = { dark: { accent: 400 } } as BrandInput['modeAnchors']; } },
   interactivePalettes: [
     { seed: () => {} },   // the fixture's unnamed `acc` column

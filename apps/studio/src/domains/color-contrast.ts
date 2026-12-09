@@ -28,7 +28,7 @@ import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
 } from '../state/fills-input';
-import { setLever, setStrictInteractiveContrast, setSubtleInks } from '../state/interactive-input';
+import { setLever, setStrictInteractiveContrast, setStatusSubtleInks } from '../state/interactive-input';
 import { floorNoneText } from '../state/floor-refusal';
 import { DOMAINS, FLOOR_HEADING, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
@@ -193,15 +193,15 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
   };
 
   // ── Subtle text and icons (#5185 slice B): the opt-in for the twenty subtle inks, off by default ────────────
-  const subtleInks = (): Item[] => {
-    const L = leverOf('subtleInks')!;
-    const b = leverBlock('subtleInks', { forId: 'p3-subtle-inks-switch' });
+  const statusSubtleInks = (): Item[] => {
+    const L = leverOf('statusSubtleInks')!;
+    const b = leverBlock('statusSubtleInks', { forId: 'p3-subtle-inks-switch' });
     const sw = switchButton('p3-subtle-inks-switch', L.label, 'subtle-inks-switch',
-      (v) => edit('subtleInks', () => setSubtleInks(v)));
-    sw.set(!!brandState.subtleInks);
+      (v) => edit('statusSubtleInks', () => setStatusSubtleInks(v)));
+    sw.set(!!brandState.statusSubtleInks);
     // No caption: the ⓘ already carries the lever's tip (#4193 decision 1), so a caption would say it twice.
     b.ctl.append(sw.el);
-    return [{ el: b.el, said: b.said.toLowerCase(), key: 'subtleInks', block: b }];
+    return [{ el: b.el, said: b.said.toLowerCase(), key: 'statusSubtleInks', block: b }];
   };
 
   // ── Disabled: the "Full contrast" switch, and the floor as four chips while it is off (QA-I8, Q37; moved, #4804) ──
@@ -230,7 +230,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     return [{ el: b.el, said: b.said, key: 'disabledMin', block: b }];
   };
 
-  const ROWS: Record<string, () => Item[]> = { floor, toggle: strict, subtleInks, disabledSwitch, disabledMin };
+  const ROWS: Record<string, () => Item[]> = { floor, toggle: strict, statusSubtleInks, disabledSwitch, disabledMin };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
   const section = (s: Section, i: number): { el: HTMLElement; items: Item[] } => {
