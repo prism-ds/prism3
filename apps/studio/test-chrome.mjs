@@ -21849,13 +21849,16 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           `${at}: #3712 indent at ${vw}: a group's rows start where its title does, and a due set's line where its name does (${JSON.stringify(ind)})`);
         // THE INSET ONE STEP LIGHTER (the owner, 2026-11-17: "make the grey that is used in the component containers a
         // shade lighter … the white labels on top of it look strange"). A group's inset inside a card was `fill-1`
-        // (neutral 050 in light) with each status chip on a white `bg-page` pill. Now, in light, the inset is one ramp
+        // (neutral 050 in light) with each status chip on a white `bg-page` pill. Then, in light, the inset went one ramp
         // step lighter, neutral 025, and a chip takes the fill every other tag takes (`color.foreground.primary`), so no
-        // white pill sits on gray. Dark keeps its step, neutral 900: the step lighter, 850, puts `text-2` at 4.17:1, under
-        // the 4.5 floor. EXPECTED from the emission (`LEVERS_GRAY`, `EMITTED_AT`), never from `chrome.css` or
-        // `chrome/spec.mjs`; every text node's contrast on it is held by the chrome probe. DRAFT: the owner's call.
-        // MUTATIONS (each after a `wip:` commit): the inset back on `fill-1` → `inset one step lighter … inset`; the chips'
-        // white-pill rule restored → `inset one step lighter … chips`, by name.
+        // white pill sits on gray. #5185 rule 1 moved that fill, the light card, to neutral 025 too, so the owner's option
+        // A on #5199 (2026-12-09) moves the inset in light to the page, `color.background.primary`, keeping it lighter
+        // than `fill-1` while the chrome follows the brand. Dark keeps its step, neutral 900: the step lighter, 850, puts
+        // `text-2` at 4.17:1, under the 4.5 floor. EXPECTED from the emission (`EMITTED_AT`), never from `chrome.css` or
+        // `chrome/spec.mjs`; and the order itself is asserted on the MEASURED colors, the inset against the chips, which
+        // are drawn in `fill-1`. Every text node's contrast on it is held by the chrome probe.
+        // MUTATIONS (each after a `wip:` commit): the inset back on `fill-1` → `inset one step lighter … inset` and
+        // `… lighter than fill-1`; the chips' white-pill rule restored → `inset one step lighter … chips`, by name.
         const { changes: _c, ...plain } = sets[0];
         await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets: [plain, sets[1]] });
         await page.waitForFunction(() => !document.querySelector('[data-p3="update-library"]'), null, { timeout: 5000 }).catch(() => {});
@@ -21868,11 +21871,17 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           const toHex = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c ?? ''); return m && (m[4] === undefined || Number(m[4]) === 1) ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}` : (c ?? null); };
           const ins = await page.evaluate(() => ({ insets: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-inset')].map((n) => getComputedStyle(n).backgroundColor),
             chips: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-inset .p3-sg-tag')].map((n) => getComputedStyle(n).backgroundColor) }));
-          const wantInset = theme === 'light' ? LEVERS_GRAY : EMITTED_AT('dark', 'foreground.primary');
+          const wantInset = theme === 'light' ? EMITTED_AT('light', 'background.primary') : EMITTED_AT('dark', 'foreground.primary');
           const wantChip = EMITTED_AT(theme, 'foreground.primary');
           const insets = ins.insets.map(toHex), chips = ins.chips.map(toHex);
           ok(insets.length > 0 && insets.every((c) => c === wantInset),
-            `${at}: inset one step lighter: inset: each group's inset in Update file is ${theme === 'light' ? 'neutral 025, one step lighter than fill-1' : 'neutral 900, as before'} (${wantInset}) (read ${JSON.stringify(insets)})`);
+            `${at}: inset one step lighter: inset: each group's inset in Update file is ${theme === 'light' ? 'the page, background.primary, one step lighter than fill-1 (#5199 A)' : 'neutral 900, as before'} (${wantInset}) (read ${JSON.stringify(insets)})`);
+          // #5199 A: in light, measured, every inset is lighter than every chip in it (the chips are `fill-1`).
+          if (theme === 'light') {
+            const hex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c);
+            ok(insets.length > 0 && chips.length > 0 && [...insets, ...chips].every(hex) && insets.every((i) => chips.every((c) => relLum(i) > relLum(c))),
+              `${at}: inset one step lighter: lighter than fill-1: in light each group's inset (read ${JSON.stringify(insets)}) is lighter than the fill-1 chips drawn on it (read ${JSON.stringify(chips)}) (#5199 A)`);
+          }
           ok(chips.length > 0 && chips.every((c) => c === wantChip),
             `${at}: inset one step lighter: chips: each status chip in an inset takes the tag fill, color.foreground.primary (${wantChip}), not a white pill (read ${JSON.stringify(chips)})`);
         }
