@@ -20,11 +20,17 @@
  * (488/488 — 122 checked roles × 4 modes); the overlay just surfaces them per pair.
  */
 
+import type { WeightIntent } from './component-schema';
+
 /** A component element's token bindings: UI prop → root-relative token path. */
 export type PreviewBindings = Record<string, string>;
 /** A foreground/background pair whose contrast the overlay reports (fg on bg ≥ min). */
 export type ContractPair = { fg: string; bg: string; min: number; label?: string };
-export type PreviewVariant = { name: string; bindings: PreviewBindings; contracts?: ContractPair[] };
+/** `weights` (#5205, owner decision A): a heading binding resolved by weight INTENT, not by name. Binding key → intent
+ *  (`bold`). The authored role is the default brand's resolution (`strong`); `resolvePreview` repoints its role tail to
+ *  the brand's resolution of the intent (`resolveWeightIntent`, the rule `code-input`'s `typeWeight` uses), so a brand
+ *  that ships display or title at one weight binds that weight rather than naming a style it never makes. */
+export type PreviewVariant = { name: string; bindings: PreviewBindings; contracts?: ContractPair[]; weights?: Record<string, WeightIntent> };
 export type PreviewComponent = { id: string; label: string; description: string; variants: PreviewVariant[] };
 export type PreviewSpec = { components: PreviewComponent[] };
 
@@ -126,6 +132,7 @@ export const previewSpec: PreviewSpec = {
       variants: [{
         name: 'default',
         bindings: { bg: surface.bg, border: surface.border, title: 'type.title.md.strong', titleText: 'color.text.primary', body: 'type.body.md.default', bodyText: 'color.text.secondary', radius: 'radius.lg', shadow: 'shadow.sm', pad: 'space.300' },
+        weights: { title: 'bold' },
         contracts: [{ fg: 'color.text.primary', bg: 'color.foreground.primary', min: TEXT, label: 'title on card' }, { fg: 'color.text.secondary', bg: 'color.foreground.primary', min: TEXT, label: 'body on card' }],
       }],
     },
@@ -161,8 +168,8 @@ export const previewSpec: PreviewSpec = {
     {
       id: 'typography', label: 'Type specimen', description: 'The reading hierarchy — display, title, body, secondary, and a link.',
       variants: [
-        { name: 'display', bindings: { type: 'type.display.lg.strong', text: 'color.text.primary' }, contracts: [{ fg: 'color.text.primary', bg: 'color.background.primary', min: UI, label: 'display (large)' }] },
-        { name: 'title', bindings: { type: 'type.title.lg.strong', text: 'color.text.primary' }, contracts: [{ fg: 'color.text.primary', bg: 'color.background.primary', min: TEXT, label: 'title on page' }] },
+        { name: 'display', bindings: { type: 'type.display.lg.strong', text: 'color.text.primary' }, weights: { type: 'bold' }, contracts: [{ fg: 'color.text.primary', bg: 'color.background.primary', min: UI, label: 'display (large)' }] },
+        { name: 'title', bindings: { type: 'type.title.lg.strong', text: 'color.text.primary' }, weights: { type: 'bold' }, contracts: [{ fg: 'color.text.primary', bg: 'color.background.primary', min: TEXT, label: 'title on page' }] },
         { name: 'body', bindings: { type: 'type.body.md.default', text: 'color.text.primary' }, contracts: [{ fg: 'color.text.primary', bg: 'color.background.primary', min: TEXT, label: 'body on page' }] },
         { name: 'secondary', bindings: { type: 'type.body.md.default', text: 'color.text.secondary' }, contracts: [{ fg: 'color.text.secondary', bg: 'color.background.primary', min: TEXT, label: 'secondary on page' }] },
         { name: 'link', bindings: { type: 'type.body.md.default', text: 'color.text.link.default' }, contracts: [{ fg: 'color.text.link.default', bg: 'color.background.primary', min: TEXT, label: 'link on page' }] },

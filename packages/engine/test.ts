@@ -33,7 +33,7 @@ import { classifyColors } from './classify-colors';
 import { SLIDER_STOPS, TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './vocabulary';
 import { leverManifest, leverGroups, buildLeverManifest, identityFields } from './levers';
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
-import { resolvePreview } from './resolve-preview';
+import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
 import { exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
@@ -1118,7 +1118,8 @@ arm: {
   }
   const tree = buildTree(p3).tree as any;
   const data = tree[Object.keys(tree)[0]];
-  const typeRefs = previewTokenRefs().filter((r) => r.startsWith('type.'));
+  // The spec as prism3 binds it (#5205, owner decision A): its headings by weight intent, so `default` in display and title.
+  const typeRefs = previewTokenRefs(previewSpecFor(p3)).filter((r) => r.startsWith('type.'));
   const unbound = typeRefs.filter((r) => at(data, r)?.$type !== 'typography');
   ok(typeRefs.length >= 3 && unbound.length === 0,
     `#1296 prism3 emits every type style the preview spec binds (${typeRefs.join(', ')}${unbound.length ? `; MISSING ${unbound.join(', ')}` : ''})`);
@@ -13450,9 +13451,10 @@ arm: {
 }
 // (10a) #1720 — a type binding the brand does not emit is NAMED, never resolved to a default. The read
 // was `node?.$value ?? {}`, and every accessor after it fell through to its own default, so a missing
-// style came back as `sans-serif / 0 / 0px` with no error. The spec binds three `*.strong` styles by
-// name, and two legal inputs drop them: declining `strong` in display/title (#1632), and
+// style came back as `sans-serif / 0 / 0px` with no error. The spec bound three `*.strong` styles by
+// name, and two legal inputs dropped them: declining `strong` in display/title (#1632), and
 // `typography.displayCeiling: 'sm' | 'md'`, which drops `display.lg` (a lever the studio exposes).
+// Since #5205 (owner decision A) the headings bind by weight intent, so only the ceiling still reaches it.
 //
 // The expected keys are LITERALS, not derived from `previewSpec` or from the tree: deriving them would
 // make this agree with whatever the resolver happens to return (docs/34). If the spec's bindings move,
@@ -13460,23 +13462,47 @@ arm: {
 arm: {
   const hinput = parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input;
   if (!exampleTheme('harbor', () => brandTheme(hinput))) break arm;
+  // #5205 (owner decision A, 2026-12-09): THE PREVIEW'S HEADINGS BIND BY WEIGHT INTENT, the rule `code-input` uses:
+  // `bold` is the heaviest role the category ships at or above `default`. Three brands, three answers, as literals:
+  // harbor ships display and title at 400/500/600 and binds `strong`; a brand declining `strong` there binds
+  // `emphasis`, its heaviest; prism3 ships Instrument Serif at 400 only (decision 3) and binds `default`, at 400.
+  // Mutations that fail here BY NAME: the spec binding by its old name (`previewSpecFor` leaving `weights` unread)
+  // → the prism3 and declined rows; the lightest role picked instead of the heaviest → the harbor and declined rows.
+  weightIntent: {
+    const HEADINGS = (rp: ReturnType<typeof resolvePreview>): string[] => rp.spec.components.flatMap((c) => c.variants
+      .filter((v) => v.weights).flatMap((v) => Object.keys(v.weights!).map((k) => `${c.id}/${v.name}.${k}=${v.bindings[k]}`)));
+    const harborRp = resolvePreview(brandTheme(hinput));
+    const wantHarbor = ['card/default.title=type.title.md.strong', 'typography/display.type=type.display.lg.strong', 'typography/title.type=type.title.lg.strong'];
+    ok(JSON.stringify(HEADINGS(harborRp)) === JSON.stringify(wantHarbor) && harborRp.unresolvedType.length === 0,
+      `#5205 a brand shipping display and title at 500/600 still binds strong (want ${wantHarbor.join(', ')}; got ${HEADINGS(harborRp).join(', ')}; unresolved ${harborRp.unresolvedType.join(', ') || 'none'})`);
+    const p3Theme = exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
+    if (!p3Theme) break weightIntent;
+    const p3Rp = resolvePreview(p3Theme);
+    const wantP3 = ['card/default.title=type.title.md.default', 'typography/display.type=type.display.lg.default', 'typography/title.type=type.title.lg.default'];
+    const p3Weights = ['type.display.lg.default', 'type.title.lg.default', 'type.title.md.default'].map((k) => p3Rp.type[k]?.fontWeight ?? null);
+    ok(JSON.stringify(HEADINGS(p3Rp)) === JSON.stringify(wantP3) && p3Rp.unresolvedType.length === 0 && p3Weights.every((w) => w === 400),
+      `#5205 prism3 binds its 400: display and title ship one weight, so the headings bind default (want ${wantP3.join(', ')} at 400; got ${HEADINGS(p3Rp).join(', ')} at ${p3Weights.join('/')}; unresolved ${p3Rp.unresolvedType.join(', ') || 'none'})`);
+    ok(previewSpec.components.flatMap((c) => c.variants).filter((v) => v.weights).length === 3 && JSON.stringify(previewSpecFor(brandTheme(hinput))) === JSON.stringify(previewSpec),
+      `#5205 the authored spec is the default brand's resolution: three heading bindings carry an intent, and harbor binds the spec unchanged`);
+  }
   declinedStrong: {
     const declined = { ...hinput, typography: { ...hinput.typography, weights: { ...hinput.typography?.weights, display: ['emphasis'], title: ['emphasis'] } } } as BrandInput;
     const declinedTheme = exampleTheme('harbor (display and title decline strong)', () => brandTheme(declined));
     if (!declinedTheme) break declinedStrong;
     const rp = resolvePreview(declinedTheme);
-    const expected = ['type.display.lg.strong', 'type.title.lg.strong', 'type.title.md.strong'];
-    ok(JSON.stringify(rp.unresolvedType) === JSON.stringify(expected),
-      `#1720 a brand declining strong in display/title names each unbound preview type style (want ${expected.join(', ')}; got ${rp.unresolvedType.join(', ') || 'none'})`);
-    const fabricated = expected.filter((k) => k in rp.type).map((k) => `${k}=${rp.type[k]?.fontFamily}/${rp.type[k]?.fontWeight}/${rp.type[k]?.fontSizePx}px`);
-    ok(fabricated.length === 0, `#1720 an unbound type style gets no entry in rp.type (no fabricated composite)` + (fabricated.length ? ` — GOT ${fabricated.join(', ')}` : ''));
+    const expected = ['type.display.lg.emphasis', 'type.title.lg.emphasis', 'type.title.md.emphasis'];
+    const bound = expected.filter((k) => (rp.type[k]?.fontSizePx ?? 0) > 0);
+    ok(rp.unresolvedType.length === 0 && bound.length === expected.length,
+      `#5205 a brand declining strong in display/title binds its heaviest, emphasis, and names no unbound style (want ${expected.join(', ')} resolved; got ${bound.join(', ') || 'none'}; unresolved ${rp.unresolvedType.join(', ') || 'none'})`);
+    const fabricated = ['type.display.lg.strong', 'type.title.lg.strong', 'type.title.md.strong'].filter((k) => k in rp.type);
+    ok(fabricated.length === 0, `#1720 a style the brand does not emit gets no entry in rp.type (no fabricated composite)` + (fabricated.length ? ` — GOT ${fabricated.join(', ')}` : ''));
     // The styles the brand still emits resolve as before: the miss is per binding, not per brand.
     const body = rp.type['type.body.md.default'];
     ok(!!body && !!body.fontFamily && body.fontSizePx > 0 && body.fontWeight > 0,
       `#1720 a brand declining strong still resolves type.body.md.default (got ${body ? `${body.fontFamily}/${body.fontWeight}/${body.fontSizePx}px` : 'nothing'})`);
   }
 
-  // The second legal route: `displayCeiling: 'md'` keeps display.sm and display.md only, so the one
+  // The route that remains: `displayCeiling: 'md'` keeps display.sm and display.md only, so the one
   // display binding goes missing while both title bindings (which keep `strong`) still resolve.
   ceilingMd: {
     const ceiling = { ...hinput, typography: { ...hinput.typography, displayCeiling: 'md' } } as BrandInput;

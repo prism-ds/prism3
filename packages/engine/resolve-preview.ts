@@ -18,7 +18,8 @@
  * read-model, not a committed contract.
  */
 import { contrast, hexToRgb } from './color';
-import { Theme } from './theme';
+import { Theme, weightAvailability } from './theme';
+import { resolveWeightIntent } from './anatomy-figma';
 import { resolveAllModes, ModeName } from './modes';
 import { previewSpec, PreviewSpec } from './preview';
 import { buildTree, at, subNode, pxOf, numOf, remPxOf, familyOf, deref } from './tree';
@@ -53,11 +54,15 @@ export type ResolvedPreview = {
    *  `unresolvedType` — so a reader has to guard, and cannot paint a fabricated value (#1720). */
   type: Partial<Record<string, ResolvedType>>;
   /** Type bindings the spec names that this theme's tree does not carry, sorted. Empty for a brand
-   *  that emits every bound style. Reachable from a legal input by two routes: a brand may decline
-   *  `strong` in display/title (#1632), and `typography.displayCeiling: 'sm' | 'md'` drops `display.lg`
-   *  (a studio lever). The spec binds `type.display.lg.strong` / `type.title.*.strong` by name. It used
-   *  to resolve to `sans-serif / 0 / 0px` in `type` with no error (#1720). */
+   *  that emits every bound style. Reachable from a legal input: `typography.displayCeiling: 'sm' | 'md'`
+   *  drops `display.lg` (a studio lever). A brand that declines `strong` in display/title (#1632) no longer
+   *  reaches it: the headings bind by weight intent since #5205 (`spec`). It used to resolve to
+   *  `sans-serif / 0 / 0px` in `type` with no error (#1720). */
   unresolvedType: string[];
+  /** The spec as this brand binds it (`previewSpecFor`): each heading binding a variant marks with a weight intent
+   *  (`weights`) names the brand's resolution of it. `type`, `unresolvedType` and every reader that paints from the
+   *  bindings read this, not the authored spec. */
+  spec: PreviewSpec;
   /** every shadow in the ramp (`shadow.xs`…`shadow.2xl`, `shadow.inset`) → per-mode CSS
    *  `box-shadow` string (the whole ramp, so the elevation specimen can show it; bound
    *  refs like `shadow.sm` are a subset). Mode-aware: dark is the reduced lift-primary
@@ -72,9 +77,43 @@ const cssBoxShadow = (layers: Array<Record<string, any>>): string =>
 
 const strip = (p: string) => p.replace(/^color\./, '');
 
+/**
+ * THE SPEC AS A BRAND BINDS IT (#5205, owner decision A, 2026-12-09). A variant's `weights` names a binding by weight
+ * intent: its role tail is repointed to `resolveWeightIntent(intent, the roles the brand ships for that category)`,
+ * the rule `code-input`'s `typeWeight` uses (`applyTypeWeight`). `bold` is the brand's heaviest role at or above
+ * `default`: `strong` for a brand that ships it, `emphasis` where that is the heaviest, and `default` for a category
+ * that ships one weight (Prism3's Instrument Serif display and title, decision 3). Identity for a variant without
+ * `weights`, and for a brand whose resolution is the authored role. A category the brand ships no roles for keeps the
+ * authored name, so `unresolvedType` still names it.
+ */
+export const previewSpecFor = (theme: Theme, spec: PreviewSpec = previewSpec): PreviewSpec => {
+  const avail = weightAvailability(theme.typography);
+  return {
+    ...spec,
+    components: spec.components.map((c) => ({
+      ...c,
+      variants: c.variants.map((v) => {
+        if (!v.weights) return v;
+        const bindings = { ...v.bindings };
+        for (const [key, intent] of Object.entries(v.weights)) {
+          const ref = bindings[key];
+          if (!ref?.startsWith('type.')) throw new Error(`preview spec: ${c.id}/${v.name} weights.${key} names no type binding (got ${ref ?? 'nothing'})`);
+          const segs = ref.split('.');
+          const roles = avail[segs[1] as keyof typeof avail];
+          if (!roles?.length) continue;
+          segs[segs.length - 1] = resolveWeightIntent(intent, roles);
+          bindings[key] = segs.join('.');
+        }
+        return { ...v, bindings };
+      }),
+    })),
+  };
+};
+
 /** `modes` defaults to resolving `theme`. A caller that already holds them (the studio's per-theme cache, #4234) passes
  *  them, so one edit resolves every mode once. */
-export const resolvePreview = (theme: Theme, spec: PreviewSpec = previewSpec, modes: ReturnType<typeof resolveAllModes> = resolveAllModes(theme)): ResolvedPreview => {
+export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec, modes: ReturnType<typeof resolveAllModes> = resolveAllModes(theme)): ResolvedPreview => {
+  const spec = previewSpecFor(theme, authored);
   const hexOf = (rolePath: string, i: number): string | undefined => modes[i].roles[strip(rolePath)]?.hex;
   // Renderable colour: for a TRANSLUCENT role (overlay washes) fold the alpha into an 8-digit
   // hex so the preview composites the real wash over its surface; opaque roles pass through.
@@ -152,9 +191,9 @@ export const resolvePreview = (theme: Theme, spec: PreviewSpec = previewSpec, mo
     // `node?.$value ?? {}`, and every accessor below then fell through to its own default, so a
     // missing style resolved to `sans-serif / 0 / 0px` with no error anywhere.
     //
-    // Reported rather than thrown, because the miss is reachable from a LEGAL input by two routes (a
-    // brand may decline `strong` in display/title since #1632, and `displayCeiling: 'sm' | 'md'` drops
-    // `display.lg`, a lever the studio exposes), and the studio calls this on every edit (its
+    // Reported rather than thrown, because the miss is reachable from a LEGAL input (`displayCeiling:
+    // 'sm' | 'md'` drops `display.lg`, a lever the studio exposes; a brand declining `strong` in
+    // display/title, #1632, reached it too until the headings bound by weight intent, #5205), and the studio calls this on every edit (its
     // `rebuild()` treats a throw as a rejected edit, and its boot call is uncaught). A throw would
     // make the studio refuse a valid brand over a value it never paints. The shadow read below throws
     // instead, and the difference is deliberate: an unreadable mode entry can only be an engine bug.
@@ -209,5 +248,5 @@ export const resolvePreview = (theme: Theme, spec: PreviewSpec = previewSpec, mo
     shadows[ref] = byMode;
   }
 
-  return { modes: modes.map((m) => m.mode), colors, contracts, dims, dimOverrides, type, unresolvedType, shadows };
+  return { modes: modes.map((m) => m.mode), colors, contracts, dims, dimOverrides, type, unresolvedType, spec, shadows };
 };

@@ -16511,10 +16511,11 @@ console.log(`  headings per page (web light): ${Object.entries(headingCounts).ma
 // line space-050 under it; the clash warning grouped with Release pinned sizes; then the missing-styles warning in a group of
 // its own, inside the lever (it was a sibling after it). space-100 inside a group, space-150 between groups. The state that
 // shows all three is the prism3 example with title xs set to 18px (a real pinned-size clash: at the compact scale title sm
-// resolves to 18px too, which the engine refuses) and strong declined in display and title (so the preview's
-// display.lg.strong, title.lg.strong and title.md.strong are not made). THE ORACLE is the DOM's order and its measured gaps
-// against the emitted space tokens.
-const TS1_STATE = { typography: { sizes: { title: { xs: 18 } }, weights: { display: ['emphasis'], title: ['emphasis'] } } };
+// resolves to 18px too, which the engine refuses) and a display ceiling of md (so the preview's display.lg is not made).
+// Until #5205 the state declined strong in display and title instead; the preview's headings now bind by weight intent
+// (owner decision A, 2026-12-09), so a declined weight binds the heaviest the brand ships and raises no warning, and the
+// ceiling is the route that still does. THE ORACLE is the DOM's order and its measured gaps against the emitted space tokens.
+const TS1_STATE = { typography: { sizes: { title: { xs: 18 } }, displayCeiling: 'md' } };
 const TS1_ORDER = ['type-scale', 'type-sizes-count', 'type-scale-clash', 'type-scale-unresolved'];
 const ts1Input = (() => {
   const doc = JSON.parse(JSON.stringify(BOOT_INPUT));
