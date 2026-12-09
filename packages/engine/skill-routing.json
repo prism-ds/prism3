@@ -1,0 +1,45 @@
+{
+  "why": [
+    "SKILL ROUTING CASES (#5226). The shipped skills' scopes overlap, and an agent picks one by its `description` and `when_to_use` front matter. Each case below is a prompt a person might type, the skill it should start (the key it sits under), the words in the prompt that should route it there (`terms`), and the skills it must not start (`not`). The prompts that should NOT start a skill S are every case whose `not` names S; the key that case sits under names the right skill.",
+    "`lint-skills.ts` (check 11) holds the skills' front matter to these cases, with no model call: every term must be in its own prompt, in the right skill's description or `when_to_use`, and in none of the `not` skills' descriptions. A `Not for …` sentence is a pointer away from a skill, so a term that a skill names only there does not count as that skill's. Every skill must be the right answer for at least two cases and a wrong one for at least two.",
+    "A term is a phrase a person would type, never a word lifted from a description to make a case pass: it must be in the prompt. When a case fails, decide which side is wrong. Either the description no longer says what the skill is for, or the case expects a routing the skills do not promise."
+  ],
+  "cases": {
+    "prism3-theme": [
+      { "prompt": "Here are our brand guidelines and the hex palette. Turn them into a Prism3 brand.", "terms": ["brand guidelines", "palette"], "not": ["prism3-build-ui", "prism3-build-screens"] },
+      { "prompt": "Write the design.md for a new brand from this brief and make it compile clean.", "terms": ["compile"], "not": ["prism3-build-component", "prism3-motion"] },
+      { "prompt": "Our hero color is #2f6b4f. Pin it in OKLCH as the brand's anchor.", "terms": ["OKLCH", "anchor"], "not": ["prism3-build-ui"] }
+    ],
+    "prism3-build-ui": [
+      { "prompt": "Write the React component code for a settings card against our Prism3 tokens.", "terms": ["component code"], "not": ["prism3-theme", "prism3-build-component"] },
+      { "prompt": "Which semantic role do I bind for a subtle success background?", "terms": ["semantic role"], "not": ["prism3-theme", "prism3-build-component", "prism3-motion"] },
+      { "prompt": "Dark mode looks wrong. Should I hardcode the hex, or let modes resolve?", "terms": ["modes resolve"], "not": ["prism3-theme", "prism3-motion"] }
+    ],
+    "prism3-motion": [
+      { "prompt": "Add an animation when the dialog opens, and handle reduced motion.", "terms": ["animation", "reduced motion", "dialog"], "not": ["prism3-build-ui", "prism3-build-component"] },
+      { "prompt": "Which easing and duration should the toast use?", "terms": ["easing", "duration", "toast"], "not": ["prism3-build-ui", "prism3-theme"] },
+      { "prompt": "Make the switch settle with a spring when it flips.", "terms": ["spring", "switch"], "not": ["prism3-build-component", "prism3-build-ui"] },
+      { "prompt": "Write the motion field for the new accordion def.", "terms": ["motion field", "accordion"], "not": ["prism3-build-component"] }
+    ],
+    "prism3-rebind": [
+      { "prompt": "Move our product's screens off the legacy library and onto Prism3 in Figma.", "terms": ["legacy library", "onto Prism3"], "not": ["prism3-build-screens", "prism3-build-ui"] },
+      { "prompt": "How much does this file still depend on the legacy library? Audit it.", "terms": ["legacy library"], "not": ["prism3-build-ui", "prism3-bridge"] },
+      { "prompt": "Someone made a rebuild of these screens. Audit and repair it.", "terms": ["rebuild", "repair"], "not": ["prism3-build-screens", "prism3-bridge"] },
+      { "prompt": "Migrate this Figma file to Prism3 without having to detach anything.", "terms": ["migrate", "detach"], "not": ["prism3-build-component"] }
+    ],
+    "prism3-build-component": [
+      { "prompt": "Add a new Rating component definition to the engine.", "terms": ["component definition"], "not": ["prism3-build-ui", "prism3-theme"] },
+      { "prompt": "Start from the KB brief and write the ComponentDef for a slider.", "terms": ["KB", "ComponentDef"], "not": ["prism3-build-ui", "prism3-build-screens"] },
+      { "prompt": "Add a new part kind to the tabs def in packages/engine/components/.", "terms": ["part kind", "packages/engine/components/"], "not": ["prism3-motion"] }
+    ],
+    "prism3-build-screens": [
+      { "prompt": "Build a sign-up page in React with shadcn/ui and Tailwind for our brand.", "terms": ["shadcn/ui", "Tailwind"], "not": ["prism3-build-ui", "prism3-theme"] },
+      { "prompt": "Take this prototype toward production screens.", "terms": ["prototype", "production"], "not": ["prism3-build-component", "prism3-build-ui"] },
+      { "prompt": "Lay out the checkout flow as instances on the Figma canvas.", "terms": ["flow", "Figma canvas"], "not": ["prism3-rebind"] }
+    ],
+    "prism3-bridge": [
+      { "prompt": "In this Figma file, which command do I run first?", "terms": ["command", "run first"], "not": ["prism3-rebind", "prism3-build-screens"] },
+      { "prompt": "My long command timed out. How do I get its result without sending it again?", "terms": ["result", "sending it again"], "not": ["prism3-rebind"] }
+    ]
+  }
+}
