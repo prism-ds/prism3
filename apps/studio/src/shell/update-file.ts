@@ -8,22 +8,26 @@
  * closes the drawer, and says so (`aria-expanded`, drawn pressed while open). While a run is out it is busy and still
  * opens the drawer, which shows the step running and Stop, as the dialog did.
  *
- * THE DRAWER. A complementary landmark named "Updates", beside the page: the frame gives up its width (`chrome.css`), so
- * the page reflows and keeps working, and there is no scrim and no focus trap. Below a window wide enough for the page's
- * narrow tier beside it, the drawer lies over the page instead (`data-cover`, `COVER_BELOW`). Focus moves into it as it
- * opens (to the selected tab) and back to the button as it closes, by any path; Escape and the collapse control close
- * it. A repaint keeps focus on the same control (`data-key`) only while focus was in the drawer, so a host answer never
- * takes focus from the page, and keeps the body's scroll position on the same tab (#3082).
+ * THE DRAWER (#5198 slice 1, owner 2026-12-09: reverses S1's "beside the page"). An overlay about 540 wide on the window's
+ * right edge, over a scrim that dims the page; the page is no longer pushed. Below 604px it is the window less the left
+ * rail, so it still covers the page at the narrow tier. The page under the scrim takes no pointer and no focus, so the
+ * drawer is a modal dialog named "Updates": Tab stays in it, and Escape, a press on the scrim, Cancel and the head's
+ * sidebar control close it. Focus moves into it as it opens (to the selected tab) and back to the button as it closes.
+ * A repaint keeps focus on the same control (`data-key`) and the body's scroll position on the same tab (#3082).
  *
- * QUEUE: what Update file will write, in groups: File (Set up file), Theme, Components · added (the file's add queue,
- * #3129), Components · out of date (the due sets, Q2909.8 A), and Docs · added (the Usage panels group, #3137, and the
- * Style guides row, #4762). Each row has a Remove (✕) in place of the checklist's untick: an added set's ✕ is a queue
- * write, as Components' boxes are, so a teammate sees it; every other ✕ leaves the item out of this opening's run, and
- * the item moves to "Not in this update", where Add returns it. Remove all stays where the dialog had it (To add,
- * from two rows up). Every rule the checklist had holds (`state/update-file.ts`): the first read and the scoped check as
- * the drawer opens, a Theme removal or Add reading the file again in place (#3023 Q701 B, #3713), the blocked sets
- * (#3713), Kept edits (#3421), Updates off (#2956), the hand-edit choice (#3083) and the library callout (#3711, #4481).
- * The foot is sticky: the check's one-line summary, then Update file with the number of items it writes.
+ * QUEUE (#5198 slice 1: Figma's Publish dialog). A master checkbox, "In this update (12 of 15)", mixed between; then
+ * small group labels and 40px rows, each a checkbox, its group's tile (a stand-in until slice 3's glyphs), the name, one
+ * muted line and a plain status word on the right. "Can't update (n)" heads the list (the sets the check blocks, #3713,
+ * #5011, each with its reason); then File (Set up file), Theme (its chevron a placeholder for slice 2's slide-over),
+ * Components (the add queue, #3129; the due sets, Q2909.8 A; Kept edits with their choice, #3421; the sets not checked
+ * yet) and Docs (the Usage panels group, #3137; the Style guides row, #4762). "Unchanged (n)" and "Updates off (n)"
+ * (#2956) are closed disclosures at the end. Unchecking a row holds it: it stays in its group, dimmed, as "Held · stays
+ * for a later update", and this run leaves it. A queued set held stays in the file's queue; Remove from queue, in a
+ * component row's ⋯, writes the queue without it, as Components' boxes do. A due row's ⋯ holds Turn off updates (#2956).
+ * Theme and Docs rows have no ⋯. Every rule the checklist had holds (`state/update-file.ts`): the first read and the
+ * scoped check as the drawer opens, a Theme check reading the file again in place (#3023 Q701 B, #3713), the hand-edit
+ * choice (#3083) and the library callout (#3711, #4481). The foot is sticky: "Updating 12 of 15 changes", then Cancel
+ * and Update file.
  *
  * EMPTY (board B6): "Nothing queued", where items come from, then the last check: Theme's state, the sets up to date or
  * out of date, anything left out, and Check again, which reads the file again. Update file is disabled; the button keeps
@@ -36,12 +40,13 @@
  * each row as it starts, while the drawer is open (Activity says the run's start and end, #4219). When the run ends the
  * Queue is read afresh; History says how it went (S4).
  *
- * THE RAIL (#4992 S3, boards B3 and B11): while a run goes, Collapse beside Stop (B2) folds the drawer into a narrow rail
+ * THE RAIL (#4992 S3, boards B3 and B11): while a run goes, the head's sidebar control (#5198 slice 1; the foot's Collapse
+ * is gone, Stop is alone there) folds the drawer into a narrow rail
  * on the same edge, the left rail's width, and the page takes back the rest. The rail is a region named "Updates": Expand
  * (the collapse control's mirror) at its top, a ring filled by the rows done with the count inside it, the row running
  * now and the run's clock written down the rail, and Stop (the run's own, as in the foot) at its foot. Its own polite line
  * names each row as it starts, never the row already said in the drawer; only one of the two lines exists at a time.
- * Focus goes to Expand as the drawer collapses, and to Collapse as Expand opens it again. The run's end takes the rail
+ * Focus goes to Expand as the drawer collapses, and to the head's sidebar control as Expand opens it again. The run's end takes the rail
  * away (the receipt is S4), and focus in it goes to the Updates button. Hide updates, Escape and the button still close
  * the drawer outright, as before; the button opens it from the rail. The minimized strip (#2949, `agent-link-ui.ts`)
  * shows the same status as the button, plus the row running now (`watchUpdateRun`).

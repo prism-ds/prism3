@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, masterOf, statusWordOf, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -590,6 +590,23 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     '#4878 boundary: a preview\'s items by kind kept, a malformed one dropped whole');
   const s1 = reduce(initialHostSession, { kind: 'prune-result', ok: true, applied: false, count: 3, summary: 'x', previewHash: 'h', groups });
   ok(same(s1.prunePreview?.groups, groups), '#4878 host session: a preview keeps its items by kind');
+}
+
+// #5198 slice 1 (owner, 2026-12-09): each Queue row's status word, and the master checkbox's state. Literals from the
+// decision: Brand settings, Prism3 update, Description, Hand-edited. Mutations that fail here by name: hand edits not
+// named first → `#5198 status word: hand edits name the row first …`; `masterOf` never mixed → `#5198 master: …`.
+{
+  ok(statusWordOf({ state: 'due', reason: 'definition' }, 0) === 'settings' && statusWordOf({ state: 'due', reason: 'engine' }, 0) === 'engine'
+    && statusWordOf({ state: 'due', reason: 'executor' }, 0) === 'engine' && statusWordOf({ state: 'due', reason: 'panel' }, 0) === 'engine'
+    && statusWordOf({ state: 'due', reason: 'description' }, 0) === 'description' && statusWordOf({ state: 'current' }, 0) === null,
+  '#5198 status word: a setting reads Brand settings, an engine, executor or panel change Prism3 update, a description its own word; a current set none');
+  ok(statusWordOf({ state: 'due', reason: 'description' }, 2) === 'hand' && statusWordOf({ state: 'current' }, 1) === 'hand',
+    '#5198 status word: hand edits name the row first, Hand-edited, whatever made it due');
+  ok(masterOf(3, 3) === 'on' && masterOf(2, 3) === 'mixed' && masterOf(0, 3) === 'off' && masterOf(0, 0) === 'off',
+    '#5198 master: on with every row in, mixed between, off with none (and with no row)');
+  ok(UPDATE_COPY.inUpdate(12, 15) === 'In this update (12 of 15)' && UPDATE_COPY.updatingOf(12, 15) === 'Updating 12 of 15 changes'
+    && UPDATE_COPY.held === 'Held · stays for a later update' && UPDATE_COPY.removeFromQueue === 'Remove from queue',
+    '#5198 words: the master, the foot, the held line and the menu item read as approved on the Q4 board');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

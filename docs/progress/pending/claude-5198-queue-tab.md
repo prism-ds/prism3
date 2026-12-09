@@ -1,0 +1,34 @@
+## (2026-12-09) — The Updates Queue becomes Figma's Publish dialog, over a dimmed page (#5198 slice 1)
+
+The first of #5198's five slices, built to the owner's decisions of 2026-12-09 (wireframe rounds Q3–Q5).
+
+### What changed
+- **The drawer is an overlay.** About 540 wide (4.25 dialog units, 544) on the right edge, over a scrim that dims the
+  page, which it no longer pushes. At the narrow tier it is the window less the left rail, so it still covers the page.
+  The page under the scrim takes no pointer, so the drawer is now a modal dialog (`aria-modal`, Tab kept inside);
+  Escape, a press on the scrim, Cancel and the head's sidebar control close it.
+- **The Queue is a checkbox list.** A master "In this update (12 of 15)", mixed between; small group labels (Can't
+  update, File, Theme, Components, Docs); rows of checkbox, the group's tile (stand-ins until slice 3's glyphs), the
+  name, one muted line and a status word (Brand settings, Prism3 update, Description, Hand-edited, Can't update).
+- **Holding is not removing.** Unchecking a row holds it in place, dimmed, "Held · stays for a later update". A held
+  queued set stays in the file's queue and the run does not build it (`runQueue`); Remove from queue is in the row's ⋯
+  and writes the queue, as before. "Not in this update" and its Add are gone.
+- **The groups.** "Can't update (n)" heads the list; "Unchanged (n)" and "Updates off (n)" are closed disclosures at
+  the end. Kept edits keep their choice, in the status word's place.
+- **The foot.** "Updating 12 of 15 changes", Cancel, Update file. While a run goes, Stop alone: the foot's Collapse is
+  gone, and the head's sidebar control minimizes the run to the rail (reverses the S3 approval of 2026-12-07).
+
+### Choices the owner has not seen yet
+- A due set's ⋯ holds Turn off updates (#2956's action, which had sat under the row). Remove from queue is offered only on
+  a queued set: a due set is not in the queue, and holding it already leaves it out of this run.
+- Can't update's reason sits on the row's second line, with "Can't update" on the right: the reasons are sentences and
+  do not fit the right-hand column.
+- The name is 12px, not the board's 13: the chrome's type scale has no 13. The second line takes 11px, a new chrome
+  token (`fs-11` → `core.font.size.11`).
+- One DRAFT string, the ⋯ button's accessible name, "More actions for <set>".
+
+### Gates
+`test:chrome` section 4992 is rewritten for the new Queue (hierarchy, holds, the master's mixed state, the ⋯ menu, the
+end disclosures, Can't update, the overlay's geometry and the scrim, Tab kept inside); section 4992-S3 asserts Stop alone
+and drives the rail from the head's control. `lint:live-css` covers `styles.css` only, so the drawer's removed
+`chrome.css` rules need no accept.

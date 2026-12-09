@@ -2160,8 +2160,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-more > .p3-upd-menu { inset-inline-end: 0; right: auto; z-index: 46; }
 .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; width: calc(var(--p3-l-col) * 2.5); }
 .p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
-.p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; font-size: var(--p3-fs-14); }
-.p3-upd-endhead { justify-self: start; margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; gap: var(--p3-space-100); font-size: var(--p3-fs-14); }
+/* The master's box sits in the rows' box column, so every box lines up. */
+.p3-upd-master > .p3-check-box { margin-inline: calc((var(--p3-ctl-h-xs) - var(--p3-space-200)) / 2); }
+.p3-btn.p3-upd-disclose.p3-upd-endhead { justify-self: start; margin-inline-start: calc(-1 * var(--p3-space-100)); }
 .p3-upd-endhead[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-qend .p3-upd-qlist[hidden] { display: none; }
 .p3-upd-qtext > .p3-upd-sets { padding-left: 0; }
