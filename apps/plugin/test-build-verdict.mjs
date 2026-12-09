@@ -167,6 +167,8 @@ const ok = (cond, label) => {
   failures.push(label);
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -1276,7 +1278,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 {
   const fresh = await openPanel();
   await hooks.click(fresh.page.locator('[data-p3="search-open"]'));
-  await fresh.page.locator('[data-p3="search-input"]').fill('neutral');
+  await hooks.fill(fresh.page.locator('[data-p3="search-input"]'), 'neutral');
   await fresh.page.waitForFunction(() => document.querySelectorAll('[data-p3="cp-member"]').length >= 3, null, { timeout: 4000 }).catch(() => {});
   const opened = await fresh.page.evaluate(() => ({
     folds: [...document.querySelectorAll('[data-p3="cp-fold"]')].map((f) => `${f.dataset.key.slice(5)}:${f.getAttribute('aria-expanded')}`),
@@ -2570,7 +2572,7 @@ for (const w of [1280, 380]) {
   const narrow = w === 380;
   await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="rail-theme"]'));
-  if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
   else await hooks.click(page.locator('[data-p3="tab-motion"]'));
   await hooks.need(page, '[data-p3="motion-levers"]');
   // A preset slot, from its picker.
@@ -2579,17 +2581,17 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
   await page.waitForFunction(() => (document.querySelector('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]')?.textContent ?? '').startsWith('duration.slow'), null, { timeout: 5000 }).catch(() => {});
   // A brand curve, from the add row.
-  await page.fill('[data-p3="curve-add-name"]', 'brisk');
+  await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
   // A track override, from the stage's timeline: toast enter's transform slides 32px.
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   await hooks.need(page, '[data-p3="motion-stage-preset"]');
-  await page.locator('[data-p3="motion-stage-preset"]').selectOption('fade');
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
   await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
   await hooks.need(page, '[data-p3="motion-track-distance"]');
-  await page.locator('[data-p3="motion-track-distance"]').selectOption('space.400');
+  await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
   await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
   // Update file, Theme ticked, run.
   await openUpdate(page);
@@ -2697,7 +2699,10 @@ for (const w of [1280, 380]) {
 
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. */
+async function finish() {
 hooks.report(ok);
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${executed - failed} of ${executed} assertions pass`);
@@ -2713,3 +2718,4 @@ if (executed < MIN_ASSERTIONS) {
   process.exit(1);
 }
 process.exit(failed === 0 ? 0 : 1);
+}

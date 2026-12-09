@@ -67,6 +67,8 @@ const ok = (cond, label) => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
+// #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 let html;
 try {
@@ -850,7 +852,7 @@ console.log('\n5. each path lands in the editor');
   await waitStart(page, true);
   // The owner's specific want: a real design.md, uploaded through the plugin's own file input.
   const md = resolve(REPO, 'packages/engine/examples/harbor.design.md');
-  await page.setInputFiles('[data-p3="start-file"]', md);
+  await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), md);
   ok(await waitStart(page, false), 'a design.md upload enters the editor — reachable in the plugin for the first time');
   const s = await readStart(page);
   ok((s.brandSel ?? '').toLowerCase().includes('harbor'), `and the uploaded brand is the working brand ("${s.brandSel}")`);
@@ -909,7 +911,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await reopenStart(page);
-    await page.setInputFiles('[data-p3="start-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="start-close"]'));
     await release(page);
@@ -923,7 +925,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await reopenStart(page);
-    await page.setInputFiles('[data-p3="start-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
     await release(page);
     const b = await brandNow(page);
@@ -934,7 +936,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
     await release(page);
@@ -948,7 +950,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await release(page);
     const b = await brandNow(page);
@@ -975,7 +977,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   const edit = async (page) => {
     await hooks.click(page.locator('[data-p3="tab-brand"]'));
     await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
-    await page.fill('[data-p3="brand-name"]', 'edited-brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-brand');
     await page.press('[data-p3="brand-name"]', 'Tab');
     await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
   };
@@ -984,9 +986,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     const { page, errors } = await booted();
     await edit(page);
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
-    await page.fill('[data-p3="import-text"]', AURORA_MD);
+    await hooks.fill(page.locator('[data-p3="import-text"]'), AURORA_MD);
     await hooks.click(page.locator('[data-p3="import-load"]'));
     await hooks.need(page, '[data-p3="overwrite-confirm"]');
     const before = await confirmText(page);
@@ -1005,7 +1007,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     const { page } = await booted();
     await edit(page);
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-menu-example"]').filter({ hasText: 'aurora' }));
     await hooks.need(page, '[data-p3="overwrite-confirm"]');
@@ -1020,9 +1022,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
-    await page.fill('[data-p3="import-text"]', 'not a design.md');
+    await hooks.fill(page.locator('[data-p3="import-text"]'), 'not a design.md');
     await hooks.click(page.locator('[data-p3="import-load"]'));
     await hooks.need(page, '[data-p3="import-error"]');
     await release(page);
@@ -1058,7 +1060,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
     await openImport(page);
@@ -1074,9 +1076,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held1 = await heldOne(page);
-    await page.setInputFiles('[data-p3="import-file"]', AURORA_FILE);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), AURORA_FILE);
     const held2 = await page.waitForFunction(() => window.__held.length === 2, null, { timeout: 4000 }).then(() => true, () => false);
     await releaseOne(page, 0, 1);
     const b1 = await brandNow(page);
@@ -1090,7 +1092,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await page.focus('[data-p3="brand-menu-import"]');
     await page.keyboard.press('Escape');
@@ -1105,7 +1107,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="levers-pane"]'), { position: { x: 2, y: 2 } });
     const closed = await page.evaluate(() => !document.querySelector('[data-p3="import-file"]:not([data-leaving="true"] *)'));   // #3207: a leaving menu reads as closed
@@ -1642,7 +1644,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
     await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-import"]'));
     await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
     // Typed into, so the field measures glyphs that are on screen rather than an empty field.
-    await page.fill('[data-p3="brand-menu"] [data-p3="import-text"]', 'plugin-brand');
+    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'plugin-brand');
     const m = await measure(page, where);
     const seen = new Set(m.fields.map((f) => f.hook));
     for (const want of BRANDMENU_CONTROLS) ok(seen.has(want), `${where}: the "${want}" control is mounted and was measured`);
@@ -1655,7 +1657,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
     await hooks.click(page.locator('[data-p3="tab-brand"]'));
     await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
     await hooks.need(page, '[data-p3="brand-style-guide"] [data-p3="specimen"]');
-    await page.fill('[data-p3="brand-name"]', 'plugin-brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'plugin-brand');
     const m = await measure(page, where);
     const seen = new Set(m.fields.map((f) => f.hook));
     for (const want of BRAND_CONTROLS) ok(seen.has(want), `${where}: the "${want}" control is mounted and was measured`);
@@ -2028,7 +2030,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(await waitStart(page, false), `${at}: a file holding motion edits opens in the editor`);
     const narrow = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
     ok(narrow === (vp.width < 560), `${at}: the frame is at the ${vp.width < 560 ? 'narrow' : 'wide'} tier`);
-    if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+    if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
     else await hooks.click(page.locator('[data-p3="tab-motion"]'));
     await hooks.need(page, '[data-p3="motion-levers"]');
     // (1) the file's edits, as the levers draw them.
@@ -2066,7 +2068,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     // The preview: the stage on toast enter, whose transform the file plays on pop.
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"]');
-    await page.locator('[data-p3="motion-stage-preset"]').selectOption('pop');
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
     const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
@@ -2082,7 +2084,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     // The track panel, and its question.
     await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
     await hooks.need(page, '[data-p3="motion-track-panel"]');
-    await page.locator('[data-p3="motion-track-preset"]').selectOption('pop');
+    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-only"], [data-p3="motion-track-everywhere"], [data-p3="motion-track-cancel"]')].map((b) => b.textContent));
     ok(JSON.stringify(ask) === '["toast · opacity only","fade everywhere · 8 patterns","Cancel"]', `${at}: the track panel asks this element or everywhere, in the approved words — ${JSON.stringify(ask)}`);
@@ -2115,8 +2117,12 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
 
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. */
+async function finish() {
 hooks.report(ok);
 
 console.log(failed ? `\n❌ ${failed} FAILED` : '\n✅ ALL PASS');
 process.exit(failed ? 1 : 0);
+}
