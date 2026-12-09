@@ -11,7 +11,7 @@
  * every state the page reaches is read.
  *
  * This runs the REAL pipeline: the gate's own `parse()` turns a three-rule fixture stylesheet into the sweep's keys and
- * fingerprint, exactly as `--accept` does, and `test-live-css-sweep-fixture.mjs` runs under `--import
+ * fingerprint, exactly as `--accept` does, and `fixture-live-css-sweep.mjs` runs under `--import
  * live-css-sweep.mjs`. That page mutates every 10 ms and holds one element for a single task.
  *
  * INDEPENDENCE (docs/34). EXPECTED is typed here: the steady rule and the one-task rule are live, and the rule nothing
@@ -46,7 +46,7 @@ try {
   const verdicts = [];
   for (let i = 1; i <= RUNS; i++) {
     const out = join(dir, `run-${i}.json`);
-    const r = spawnSync(process.execPath, ['--import', join(HERE, 'live-css-sweep.mjs'), join(HERE, 'test-live-css-sweep-fixture.mjs'), cssFile], {
+    const r = spawnSync(process.execPath, ['--import', join(HERE, 'live-css-sweep.mjs'), join(HERE, 'fixture-live-css-sweep.mjs'), cssFile], {
       cwd: HERE, encoding: 'utf8', timeout: 120_000,
       env: { ...process.env, LIVE_CSS_KEYS: keyFile, LIVE_CSS_OUT: out, LIVE_CSS_SUITE: 'sweep-fixture', LIVE_CSS_HOST: 'web' },
     });

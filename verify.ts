@@ -52,8 +52,8 @@
  *
  * 4. IT REFUSES TO PRINT A PASS FOR A GATE THAT DID NOT RUN — represented, not counted. A runner's
  *    worst failure mode is the shape `lint-us-english.ts` guards against with `REQUIRED_SURFACES`:
- *    coverage silently shrinking while the report stays green. So the table has FOUR outcomes, not
- *    two — PASS, FAIL, SKIP and ADVISORY — a skip is never a pass, the summary line refuses to say
+ *    coverage silently shrinking while the report stays green. So the table has FIVE outcomes, not
+ *    two — PASS, FAIL, SKIP, ADVISORY and KILLED (a gate a signal ended, #5151) — a skip is never a pass, the summary line refuses to say
  *    "all gates pass" while any gate is unrun, and the exit status is non-zero if any gate did not
  *    reach a verdict. Every entry in `GATES` appears in the table in every run, including the ones
  *    that were skipped, so a gate that stopped running is visible rather than absent.

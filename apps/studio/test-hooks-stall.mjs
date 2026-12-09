@@ -1,7 +1,7 @@
 /**
  * A STALL FAILS BY NAME, NEVER AS A CRASH (#2229, #1888), measured on a real browser.
  *
- * `test-hooks-stall-fixture.mjs` runs as a child process: a small suite whose steps stall on purpose (a click on a
+ * `fixture-hooks-stall.mjs` runs as a child process: a small suite whose steps stall on purpose (a click on a
  * covered button, a `fill` on a disabled field), inside arms and once outside any. This holds its output and its exit
  * status to what the hook guard promises:
  *   · a stalled arm fails by its own name, with where it threw and why the element never became actionable, and the
@@ -38,7 +38,7 @@ const ok = (cond, label) => {
 
 // ---- the fixture's real run ----------------------------------------------------------------------------------------
 console.log('\nA stalled step fails by name, and the run still reports (#2229, #1888)');
-const run = spawnSync(process.execPath, [join(HERE, 'test-hooks-stall-fixture.mjs')], { cwd: HERE, encoding: 'utf8', timeout: 120_000 });
+const run = spawnSync(process.execPath, [join(HERE, 'fixture-hooks-stall.mjs')], { cwd: HERE, encoding: 'utf8', timeout: 120_000 });
 const out = `${run.stdout ?? ''}${run.stderr ?? ''}`;
 const has = (s) => out.includes(s);
 const line = (re) => out.split('\n').find((l) => re.test(l)) ?? '';
@@ -47,18 +47,18 @@ const WHY = 'why it never became actionable:';
 ok(run.error === undefined && run.signal === null, `the fixture ran to its own exit (${run.error ? run.error.message : run.signal ? `killed by ${run.signal}` : 'ok'})`);
 ok(run.status === 1, `the fixture exits 1, as a run with failures does (exit ${run.status})`);
 
-const arm1 = line(/✗ fixture arm 1 \(at test-hooks-stall-fixture\.mjs:\d+\): the arm stopped at a step that threw, so the rest of it did not run/);
+const arm1 = line(/✗ fixture arm 1 \(at fixture-hooks-stall\.mjs:\d+\): the arm stopped at a step that threw, so the rest of it did not run/);
 ok(arm1 !== '' && arm1.includes('locator.click') && arm1.includes(WHY),
   `a stalled click fails its arm by name, with where it threw and why the button never became actionable (${arm1.trim().slice(0, 220) || 'no such line'})`);
 ok(!has('MARKER: arm 1 ran past its stall'), 'the stalled arm does not run on past its stall');
 ok(has('MARKER: arm 2 ran'), 'the arm after a stalled one still runs, so one stall does not end the suite');
 
-const arm3 = line(/✗ fixture arm 3 \(at test-hooks-stall-fixture\.mjs:\d+\): the arm stopped at a step that threw/);
+const arm3 = line(/✗ fixture arm 3 \(at fixture-hooks-stall\.mjs:\d+\): the arm stopped at a step that threw/);
 ok(arm3 !== '' && arm3.includes('locator.fill') && arm3.includes(WHY),
   `a routed fill on a disabled field fails its arm by name, with why it never became actionable (${arm3.trim().slice(0, 220) || 'no such line'})`);
 ok(!has('MARKER: arm 3 ran past its stall'), 'the stalled fill does not run on past its stall');
 
-const top = line(/✗ test-hooks-stall-fixture\.mjs \(at line \d+\): the run stopped at a step that threw outside any arm, so every check after it did not run/);
+const top = line(/✗ fixture-hooks-stall\.mjs \(at line \d+\): the run stopped at a step that threw outside any arm, so every check after it did not run/);
 ok(top !== '' && top.includes('locator.click') && top.includes(WHY),
   `a stall outside any arm is caught by the net, by name (${top.trim().slice(0, 220) || 'no such line'})`);
 ok(!has('MARKER: the top-level step ran past its stall'), 'the run does not go on past a stall outside any arm');
