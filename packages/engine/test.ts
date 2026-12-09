@@ -9628,6 +9628,7 @@ arm: {
     'ref-standard': { xl: 8, '2xl': 12, '3xl': 16 }, minimal: { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-levers': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-bp2': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weights': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-compact': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weight-swap': { xl: 8, '2xl': 12, '3xl': 16 },
+    'minimal-solid-tint': { xl: 8, '2xl': 12, '3xl': 16 },
     prism3: { xl: 8, '2xl': 12, '3xl': 16 },
   };
   const brands1852 = [
@@ -33940,7 +33941,10 @@ arm: {
   // would go unseen (theme.ts's grid feed relies on compact being a corpus density).
   // TEN since #1639, which added `minimal-weight-swap` — eyebrow and code each replace their single
   // default weight. Without it their default composites would stay guaranteed on "nobody swapped it".
-  ok(live.corpus.length === 10, `contract: the corpus spans both dialects, the legacy fixture, the minimal input, the minimal input with the suppressing levers pulled, the minimal input with a two-breakpoint layout, the minimal input with narrowed weight sets, the minimal input at compact density, and the minimal input with eyebrow and code swapping their single weight (${live.corpus.length} brands)`);
+  // ELEVEN since #5208, which added `minimal-solid-tint` — the sparse input on the tinted outline wash. Until the
+  // house brand moved to `solid-tint` (#5185 slice E) no brand set it, so its `subtle-fill.hover|pressed` family was
+  // in no member's emission and was no contract name at all, and the Button spec supplement could not name it.
+  ok(live.corpus.length === 11, `contract: the corpus spans both dialects, the legacy fixture, the minimal input, the minimal input with the suppressing levers pulled, the minimal input with a two-breakpoint layout, the minimal input with narrowed weight sets, the minimal input at compact density, the minimal input with eyebrow and code swapping their single weight, and the minimal input on the tinted outline wash (${live.corpus.length} brands)`);
   for (const { id, theme } of corpus()) {
     const paths = pathsOf(theme);
     const missing = Object.keys(live.guaranteed).filter((p) => !paths.has(p));
@@ -33948,6 +33952,21 @@ arm: {
   }
   ok(classify(committed, live.guaranteed).level === 'none',
     'contract: the COMMITTED baseline still matches the engine (run token-contract.ts --accept after reviewing the diff)');
+  // #5208: every value of `outlineInteraction` emits only contract names. The lever's values are a literal list here,
+  // not read from `levers.ts`, and the names are the COMMITTED baseline's, which only `--accept` writes. Without this,
+  // dropping the corpus member that pulls a value and re-accepting the baseline passes `token-contract --check`: the
+  // value's paths leave the contract with nothing to say they were ever promised to a brand that sets it.
+  {
+    const contractNames = new Set([...Object.keys(committed.guaranteed), ...committed.brandDependent]);
+    const unnamed: string[] = [];
+    for (const value of ['overlay-neutral', 'solid-tint', 'opaque-fill', 'none']) {
+      const paths = [...pathsOf(brandTheme({ ...MINIMAL_BRAND, outlineInteraction: value } as BrandInput)).keys()];
+      if (paths.length < 800) unnamed.push(`${value}: only ${paths.length} paths emitted`);
+      for (const p of paths) if (!contractNames.has(p)) unnamed.push(`${value}: ${p}`);
+    }
+    ok(unnamed.length === 0,
+      `#5208 contract: every outlineInteraction value (overlay-neutral, solid-tint, opaque-fill, none) emits only guaranteed or brand-dependent contract names${unnamed.length ? ` — NOT IN THE CONTRACT: ${unnamed.slice(0, 6).join('; ')}${unnamed.length > 6 ? ` (+${unnamed.length - 6} more)` : ''}` : ''}`);
+  }
   ok(committed.contractVersion === CONTRACT_VERSION,
     `contract: the baseline's stamped version tracks CONTRACT_VERSION (${committed.contractVersion} vs ${CONTRACT_VERSION})`);
   // #1807: no engine version in the baseline, so no ENGINE bump can move it. Both key lists are literals:
@@ -36173,7 +36192,7 @@ arm: {
       const ext = (leaf?.$extensions as { prism3?: { px?: number } } | undefined)?.prism3?.px;
       return { brand: id.split(' ')[0], px: ext };
     });
-    ok(px.length === 10 && px.every((b) => b.px === 16),
+    ok(px.length === 11 && px.every((b) => b.px === 16),
       `#1010 the status glyph's artboard is 16px in EVERY corpus brand — '${ref}' is on the fixed grid, not the density-scaled control ladder (${px.map((b) => `${b.brand} ${b.px}`).join(', ')})`);
   }
   ok(fmSet.every((p) => p.size === undefined) && !fmSet.some((p) => /(^|, )size=/.test(planComponentName(p))),
@@ -39337,13 +39356,13 @@ arm: {
   // icon-slot fills (96), icon-button ×3 at 2 × 2 × 2 × 3 sizes × 2 shapes (48). Half on each surface.
   const MEMBERS = 3 * 96 + 3 * 48;
   // The measured CELLS (member × mode × ink) per family × surface × ink kind × state, across the 3 methods
-  // that paint a fill (`opaque-fill` joined with #3071). 41 brand-modes: 10 corpus brands × 4 modes, plus the Ref Legacy
-  // master's 1. A button family has 24 quiet members per surface per state, each with one label (24 × 41 × 3 =
-  // 2,952 text cells) and, over its 4 icon-slot fills, 24 glyphs between them (2,952 glyph cells). An icon-button
-  // family has 12 per surface per state, each one glyph and no label (1,476). Literal, so a family, a surface or an
+  // that paint a fill (`opaque-fill` joined with #3071). 45 brand-modes: 11 corpus brands × 4 modes, plus the Ref Legacy
+  // master's 1 (#5208 added `minimal-solid-tint`, the 11th). A button family has 24 quiet members per surface per state, each with one label (24 × 45 × 3 =
+  // 3,240 text cells) and, over its 4 icon-slot fills, 24 glyphs between them (3,240 glyph cells). An icon-button
+  // family has 12 per surface per state, each one glyph and no label (1,620). Literal, so a family, a surface or an
   // ink kind that stops projecting fails here by name rather than shrinking a total that is still above zero.
-  const BUTTON_CELLS = 2952;
-  const ICON_BUTTON_GLYPH_CELLS = 1476;
+  const BUTTON_CELLS = 3240;
+  const ICON_BUTTON_GLYPH_CELLS = 1620;
   // Every held pressed cell: `brand method mode fill-role kind` → its exact ratio, 2 dp.
   const HELD_PRESSED: Record<string, number> = {
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
@@ -39358,6 +39377,11 @@ arm: {
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    // #5208: `minimal-solid-tint` is `minimal` with the lever this sweep sets anyway, so its cells are `minimal`'s.
+    'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
+    'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
@@ -39399,6 +39423,8 @@ arm: {
     'harbor solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
     'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
+    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
+    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
     'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal-compact solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
@@ -39603,8 +39629,8 @@ arm: {
     }
   }
   const unseen = [...expected].filter((k) => !seen.has(k));
-  ok(rows3071.length === 11 && unseen.length === 0 && low.length === 0,
-    `#3071 (A) every outline/text label and icon clears its own floor on its opaque hover and pressed fill — ${rows3071.length} brands (10 corpus + the redesign seed), every mode, page and band, ${pairs} pairs${unseen.length ? ` — NOT REPRESENTED: ${unseen.slice(0, 4).join('; ')}` : ''}${low.length ? ` — BELOW (${low.length}): ${low.slice(0, 4).join('; ')}` : ''}`);
+  ok(rows3071.length === 12 && unseen.length === 0 && low.length === 0,
+    `#3071 (A) every outline/text label and icon clears its own floor on its opaque hover and pressed fill — ${rows3071.length} brands (11 corpus + the redesign seed), every mode, page and band, ${pairs} pairs${unseen.length ? ` — NOT REPRESENTED: ${unseen.slice(0, 4).join('; ')}` : ''}${low.length ? ` — BELOW (${low.length}): ${low.slice(0, 4).join('; ')}` : ''}`);
 
   // (B) A pick the derived ink cannot clear: the first neutral step, walking darker on the light page, on which the
   // default resolution's primary hover label misses its floor. Found HERE from the default resolution.
@@ -48828,6 +48854,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // and `lint-advisory-expiry.ts` is what fails on that date. A row worded so the detector misses it would never come
 // due. EXPECTED is the owner decision's four advisories, written here; ACTUAL is the detector's own reading of the
 // register, so each row must be a claim the gate sees, and under the section the decision put it in.
+// #4011 retired the esbuild row (GHSA-67mh-4wv8-2f99): esbuild moved to ^0.25.0. The check below reads the lockfile,
+// not the register, so a row deleted while a vulnerable esbuild is still installed fails here by name.
 {
   const { claimsIn } = await import('./lint-advisory-expiry.ts');
   const file = 'docs/dependency-advisories.md';
@@ -48836,7 +48864,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const claimLines = new Set(claimsIn(file, src).map((c) => c.line));
   const sectionOf = (i: number) => lines.slice(0, i).filter((l) => l.startsWith('## ')).at(-1) ?? '';
   for (const [ghsa, section] of [
-    ['GHSA-gcqx-w48m-w2h4', '## Accepted'], ['GHSA-67mh-4wv8-2f99', '## Accepted'],
+    ['GHSA-gcqx-w48m-w2h4', '## Accepted'],
     ['GHSA-3g3m-2fjr-6pw4', '## Waiting on upstream'], ['GHSA-g3hv-75wg-m249', '## Waiting on upstream'],
   ] as const) {
     const i = lines.findIndex((l) => l.startsWith(`| ${ghsa} `));
@@ -48845,6 +48873,14 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(sectionOf(i).startsWith(section), `#3505 ${ghsa} is under "${section}" in ${file} (got ${JSON.stringify(sectionOf(i))})`);
     ok(claimLines.has(i + 1), `#3505 lint-advisory-expiry reads a review date on ${ghsa}'s row (${file}:${i + 1}), so the row comes due`);
   }
+  // #4011: GHSA-67mh-4wv8-2f99 covers esbuild <= 0.24.2 (its dev server answers any origin). With no register row,
+  // every esbuild the lockfile installs, hoisted or nested, must be 0.25.0 or later.
+  const lock = JSON.parse(readFileSync(resolve(HERE, '..', '..', 'package-lock.json'), 'utf8')) as { packages: Record<string, { version?: string }> };
+  const esbuilds = Object.entries(lock.packages).filter(([k]) => /(^|\/)node_modules\/esbuild$/.test(k));
+  ok(esbuilds.length > 0, '#4011 package-lock.json installs esbuild somewhere (the scan found none, so it checked nothing)');
+  const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
+  ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+  ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
 }
 
 // #3284 (owner decision A, 2026-11-18) — the action note told an unset lever from an explicit `primary` by the
@@ -49828,9 +49864,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     }
   }
   // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
-  // 100 = two rings × (the corpus's 10 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
-  const expected = 100;
-  ok(committed === 12 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
+  // 108 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
+  // #5208 added the 11th corpus member, `minimal-solid-tint`.
+  const expected = 108;
+  ok(committed === 13 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
     `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
 

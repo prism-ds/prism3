@@ -938,7 +938,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // The Disabled and Interactive sections, shared since UI redesign S5.1 (`preview/sections/`), each on the
   // chosen ground. Interactive reads the brand's outline method and whether that ground is the inverse band.
   host.append(ground(disabledSection(c)));
-  host.append(ground(interactiveSection(c, { method: theme.outlineInteraction, surface: surf.key })));
+  host.append(ground(interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: surf.key })));
 };
 
 

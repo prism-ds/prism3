@@ -27,7 +27,7 @@ import { isDerived } from '../state/verdict';
 import { authoredTint, brandShadowValue, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
 import { modeLabel } from '../shell/preview';
 import { h, hook } from '../shell/dom';
-import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, subLine, type LeverBlock } from '../ui/lever-kit';
+import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type LeverBlock } from '../ui/lever-kit';
 
 /** The shadow levers' own copy. APPROVED (owner, 2026-10-04) unless marked DRAFT; the DRAFT strings are in the S9.2
  *  fragment's "Copy for owner approval" block. */
@@ -35,7 +35,6 @@ export const DEPTH_COPY = {
   /** A per-mode control's Auto, previewing another mode (Q22, APPROVED; Type's wording). */
   autoLight: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
-  editing: (m: string): string => `Editing ${m}, the mode the preview shows.`,
   /** DRAFT: the tint info text, in D16's plain words. */
   tintTip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
   /** The two tint sliders' names (the legacy page's). */
@@ -66,8 +65,6 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
   const drawnBrand: Partial<Record<ShadowKey, number | null>> = {};
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
-  /** Q22: a per-mode control says which mode it edits, previewing another editable mode. */
-  const editing = (b: LeverBlock): void => { if (!light() && !derived()) b.ctl.append(hook(subLine(DEPTH_COPY.editing(modeLabel(currentMode))), 'depth-editing')); };
   /** Auto and Return to Auto, both drawn and one shown, so the line flips in place while a slider is dragged. */
   const autoPair = (role: string, onReset: () => void): { el: HTMLElement; auto: HTMLElement; reset: HTMLButtonElement } => {
     const el = h('div', 'p3-autorow');
@@ -130,7 +127,6 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
   };
   const softness = (): ShadowItem => {
     const b = leverBlock('shadow.softness', { forId: 'p3-shadow-softness' });
-    editing(b);
     b.ctl.append(shadowSlider('softness', 'shadow-softness', null, b));
     return { el: b.el, said: b.said, key: 'shadow.softness', block: b };
   };
@@ -138,7 +134,6 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
    *  title (the page promotes it, BG1 A) and draws no description line of its own. */
   const tint = (): ShadowItem => {
     const b = leverBlock('shadow.tint', { label: 'Shadow tint', desc: DEPTH_COPY.tintTip, group: true });
-    editing(b);
     b.ctl.append(
       shadowSlider('tint.hue', 'shadow-tint-hue', DEPTH_COPY.hue, b, { id: 'hue', min: 0, max: 360, step: 1, unit: '°' }),
       shadowSlider('tint.amount', 'shadow-tint-amount', DEPTH_COPY.amount, b, { id: 'amount', min: 0, max: 1, step: 0.05 }),
