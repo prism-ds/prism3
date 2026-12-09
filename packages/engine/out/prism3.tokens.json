@@ -7883,13 +7883,13 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.150}",
+          "$value": "{pds3.core.palette.neutral.250}",
           "$description": "Stronger border / divider — decorative, ~2:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.neutral.150",
-              "contrast": 1.57,
+              "aliasOf": "pds3.core.palette.neutral.250",
+              "contrast": 2.07,
               "against": "background.primary",
               "modes": {
                 "dark": {
@@ -7914,9 +7914,9 @@
                   "description": "Stronger border / divider — ~9.9:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.neutral.150}",
-                  "aliasOf": "pds3.core.palette.neutral.150",
-                  "contrast": 1.57,
+                  "$value": "{pds3.core.palette.neutral.250}",
+                  "aliasOf": "pds3.core.palette.neutral.250",
+                  "contrast": 2.07,
                   "against": "background.primary"
                 }
               },
@@ -8047,13 +8047,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.400}",
+          "$value": "{pds3.core.palette.success.450}",
           "$description": "success border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.success.400",
-              "contrast": 3.22,
+              "aliasOf": "pds3.core.palette.success.450",
+              "contrast": 3.82,
               "against": "background.primary",
               "min": 3,
               "modes": {
@@ -8081,9 +8081,9 @@
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.success.400}",
-                  "aliasOf": "pds3.core.palette.success.400",
-                  "contrast": 3.22,
+                  "$value": "{pds3.core.palette.success.450}",
+                  "aliasOf": "pds3.core.palette.success.450",
+                  "contrast": 3.82,
                   "against": "background.primary",
                   "min": 3
                 }
@@ -8103,13 +8103,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.400}",
+          "$value": "{pds3.core.palette.warning.450}",
           "$description": "warning border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.warning.400",
-              "contrast": 3.29,
+              "aliasOf": "pds3.core.palette.warning.450",
+              "contrast": 3.89,
               "against": "background.primary",
               "min": 3,
               "modes": {
@@ -8137,9 +8137,9 @@
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.warning.400}",
-                  "aliasOf": "pds3.core.palette.warning.400",
-                  "contrast": 3.29,
+                  "$value": "{pds3.core.palette.warning.450}",
+                  "aliasOf": "pds3.core.palette.warning.450",
+                  "contrast": 3.89,
                   "against": "background.primary",
                   "min": 3
                 }
@@ -8159,13 +8159,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.400}",
+          "$value": "{pds3.core.palette.danger.450}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "pds3.core.palette.danger.400",
-              "contrast": 3.3,
+              "aliasOf": "pds3.core.palette.danger.450",
+              "contrast": 3.92,
               "against": "background.primary",
               "min": 3,
               "modes": {
@@ -8193,9 +8193,9 @@
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "brand-b": {
-                  "$value": "{pds3.core.palette.danger.400}",
-                  "aliasOf": "pds3.core.palette.danger.400",
-                  "contrast": 3.3,
+                  "$value": "{pds3.core.palette.danger.450}",
+                  "aliasOf": "pds3.core.palette.danger.450",
+                  "contrast": 3.92,
                   "against": "background.primary",
                   "min": 3
                 }

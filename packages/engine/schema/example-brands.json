@@ -82,44 +82,12 @@
         "border.primary": {
           "palette": "neutral",
           "step": "050"
-        },
-        "border.secondary": {
-          "palette": "neutral",
-          "step": "150"
-        },
-        "border.success": {
-          "palette": "success",
-          "step": "400"
-        },
-        "border.warning": {
-          "palette": "warning",
-          "step": "400"
-        },
-        "border.danger": {
-          "palette": "danger",
-          "step": "400"
         }
       },
       "brand-b": {
         "border.primary": {
           "palette": "neutral",
           "step": "050"
-        },
-        "border.secondary": {
-          "palette": "neutral",
-          "step": "150"
-        },
-        "border.success": {
-          "palette": "success",
-          "step": "400"
-        },
-        "border.warning": {
-          "palette": "warning",
-          "step": "400"
-        },
-        "border.danger": {
-          "palette": "danger",
-          "step": "400"
         }
       }
     },

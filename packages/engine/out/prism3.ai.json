@@ -6842,11 +6842,11 @@
       "when_to_use": "Dividers and outlines that need more presence than a hairline but carry no meaning on their own — decorative, with no contrast minimum.",
       "avoid_when": "Do not use where the boundary has to be perceived (SC 1.4.11, 3:1) — use `border.tertiary`. For a faint hairline use `border.primary`.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.neutral.150}",
+        "light": "{pds3.core.palette.neutral.250}",
         "dark": "{pds3.core.palette.neutral.650}",
         "hc-light": "{pds3.core.palette.neutral.700}",
         "hc-dark": "{pds3.core.palette.neutral.250}",
-        "brand-b": "{pds3.core.palette.neutral.150}"
+        "brand-b": "{pds3.core.palette.neutral.250}"
       }
     },
     "border.tertiary": {
@@ -6903,17 +6903,17 @@
       "when_to_use": "Validation/state borders for success (e.g. invalid fields).",
       "avoid_when": "Do not use as success ink or fill — use `text.success` or `foreground.success`.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.success.400}",
+        "light": "{pds3.core.palette.success.450}",
         "dark": "{pds3.core.palette.success.550}",
         "hc-light": "{pds3.core.palette.success.500}",
         "hc-dark": "{pds3.core.palette.success.500}",
-        "brand-b": "{pds3.core.palette.success.400}"
+        "brand-b": "{pds3.core.palette.success.450}"
       },
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 3.22,
+          "ratio": 3.82,
           "requirement": "MUST clear 3:1 against `background.primary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6924,17 +6924,17 @@
       "when_to_use": "Validation/state borders for warning (e.g. invalid fields).",
       "avoid_when": "Do not use as warning ink or fill — use `text.warning` or `foreground.warning`.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.warning.400}",
+        "light": "{pds3.core.palette.warning.450}",
         "dark": "{pds3.core.palette.warning.550}",
         "hc-light": "{pds3.core.palette.warning.500}",
         "hc-dark": "{pds3.core.palette.warning.500}",
-        "brand-b": "{pds3.core.palette.warning.400}"
+        "brand-b": "{pds3.core.palette.warning.450}"
       },
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 3.29,
+          "ratio": 3.89,
           "requirement": "MUST clear 3:1 against `background.primary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6945,17 +6945,17 @@
       "when_to_use": "Validation/state borders for danger (e.g. invalid fields).",
       "avoid_when": "Do not use as danger ink or fill — use `text.danger` or `foreground.danger`.",
       "mode_overrides": {
-        "light": "{pds3.core.palette.danger.400}",
+        "light": "{pds3.core.palette.danger.450}",
         "dark": "{pds3.core.palette.danger.550}",
         "hc-light": "{pds3.core.palette.danger.500}",
         "hc-dark": "{pds3.core.palette.danger.500}",
-        "brand-b": "{pds3.core.palette.danger.400}"
+        "brand-b": "{pds3.core.palette.danger.450}"
       },
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 3.3,
+          "ratio": 3.92,
           "requirement": "MUST clear 3:1 against `background.primary` in light, dark and brand-b modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -11966,7 +11966,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.secondary",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
         "color.interactive.neutral.fill.selected",
@@ -12913,10 +12912,7 @@
       "meaning": "success ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.success"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.success.450": {
       "$description": "success status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -12925,6 +12921,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.success",
         "color.icon.success",
         "color.icon.success-subtle",
         "color.inverse.icon.success",
@@ -13119,10 +13116,7 @@
       "meaning": "warning ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.warning"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.warning.450": {
       "$description": "warning status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -13131,6 +13125,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.warning",
         "color.icon.warning",
         "color.icon.warning-subtle",
         "color.inverse.icon.warning",
@@ -13586,7 +13581,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -13605,6 +13599,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.danger",
         "color.icon.danger",
         "color.icon.danger-subtle",
         "color.inverse.icon.danger",

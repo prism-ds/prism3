@@ -86,30 +86,22 @@ buttonBorderWeight: hairline
 # ── HELD FOR THE OWNER (#5185 slice E) ───────────────────────────────────────────────────
 # The owner's hand overrides from the 2026-12-08 review. Every one the engine now derives is gone
 # (the card ladder 025 / 050 / 100, the five subtle tints at 025, status text at 550,
-# foreground.success at 500 and border.info at 400). The ones below still differ from what the engine
-# derives, so they stay as the owner set them until the owner decides. Each line gives the derived
-# step and both ratios. Brand B restates them, because a custom mode reads only its own overrides
-# (#1946), and it shares light's decisions (owner, 2026-11-29, Q1 A).
+# foreground.success at 500 and border.info at 400). One still differs from what the engine derives
+# and stays as the owner set it until the owner decides:
 #   · border.primary 050: derived 100. 1.21:1 against 1.38:1 on the page; decorative, no floor.
-#   · border.secondary 150: derived 250. 1.57:1 against 2.07:1 on the page; decorative, no floor.
-#   · border.success / warning / danger 400: derived 450. On the page 3.22 / 3.30 / 3.31:1 (450: 3.82 /
-#     3.89 / 3.92:1); on the field's inset, background.secondary, 2.65 / 2.72 / 2.72:1, below the 3:1
-#     floor (450: 3.15 / 3.20 / 3.23:1).
-# Not held: border.tertiary 400 (derived 500) is 2.37:1 on background.tertiary, which fails its mode
-# contrast contract, so it would fail the build. It stays on the derived step.
+# Brand B restates it, because a custom mode reads only its own overrides (#1946), and it shares
+# light's decisions (owner, 2026-11-29, Q1 A).
+#
+# Not held, because each would fail the build. They stay on the derived step, for the owner to decide:
+#   · border.secondary 150 (derived 250): 1.57:1 on the page, below the decorative rung's ~2:1 (#2569).
+#   · border.tertiary 400 (derived 500): 2.37:1 on background.tertiary, which fails its mode contract.
+#   · border.success / warning / danger 400 (derived 450): 2.65 / 2.72 / 2.72:1 on the field's inset,
+#     background.secondary, below SC 1.4.11's 3:1 (#1782, #1710, #2751); 450 gives 3.15 / 3.20 / 3.23:1.
 overrides:
   light:
     border.primary: { palette: neutral, step: "050" }
-    border.secondary: { palette: neutral, step: "150" }
-    border.success: { palette: success, step: "400" }
-    border.warning: { palette: warning, step: "400" }
-    border.danger: { palette: danger, step: "400" }
   brand-b:
     border.primary: { palette: neutral, step: "050" }
-    border.secondary: { palette: neutral, step: "150" }
-    border.success: { palette: success, step: "400" }
-    border.warning: { palette: warning, step: "400" }
-    border.danger: { palette: danger, step: "400" }
 
 # Standard tempo: neither snappy (aurora) nor relaxed (harbor).
 motionPersonality: { tempo: standard }

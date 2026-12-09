@@ -352,9 +352,11 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'variables, on the page and the inverse band, and `interactive.primary.subtle-fill.selected` leave the color '
       + 'collection. Nothing replaces them: under None the components that bound them drop the binding '
       + '(`applyOutlineInteraction`) and keep their rest paint. The token contract is unmoved: the `minimal-levers` '
-      + 'corpus member already holds these names brand-dependent (#957).',
+      + 'corpus member already holds these names brand-dependent (#957). Narrowed by #5185 slice E: the brand moved to '
+      + '`solid-tint` (owner, 2026-12-08), which emits `interactive.primary.subtle-fill.selected` again, so only the 18 '
+      + '`overlay` variables are still gone and the domain names only them.',
     domain: (collection, name) => collection === 'color'
-      && /^pds3\/color\/(?:(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)|interactive\/primary\/subtle-fill\/selected)$/.test(name),
+      && /^pds3\/color\/(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)$/.test(name),
   },
   {
     id: 'code-family-off-by-default-4806',

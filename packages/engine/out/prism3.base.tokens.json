@@ -3713,7 +3713,7 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.150}",
+          "$value": "{pds3.core.palette.neutral.250}",
           "$description": "Stronger border / divider — decorative, ~2:1"
         },
         "tertiary": {
@@ -3728,17 +3728,17 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.400}",
+          "$value": "{pds3.core.palette.success.450}",
           "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.400}",
+          "$value": "{pds3.core.palette.warning.450}",
           "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.400}",
+          "$value": "{pds3.core.palette.danger.450}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
         },
         "info": {
