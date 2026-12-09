@@ -1,4 +1,4 @@
-## (2026-12-09) — CI speed: the plugin shim tests in shards, the installed tree cached, three jobs at depth 1 (#5032)
+## (2026-12-09) — CI speed: the plugin shim tests in shards, the installed tree cached, chrome-shards at depth 1 (#5032)
 
 The CI-speed PR of batch #5032: #3039 and #4115 fixed, #660 scoped, #4108 held.
 
@@ -6,21 +6,28 @@ The CI-speed PR of batch #5032: #3039 and #4115 fixed, #660 scoped, #4108 held.
 
 Five main push runs (2026-12-09) took 28-40 minutes of wall clock, and the `plugin` job set every one of them:
 1656-2391 s against 1126-1520 s for the slowest chrome shard. Queue time was 2-4 s per hop in all five, so #4108's
-re-entries cost nothing in today's quiet regime. Inside `plugin`, the `Plugin shim tests` step took 1205-1782 s, and
-one file took 1177-1738 s of it: `test-write-components.ts`, read off the step log's line times. Locally the same file
-takes 125 s (116 s of CPU, 1.6 GB peak), and it still takes 126 s with CI's environment variables set. On CI it doubled
-between 2026-11-20 (796 s for the step) and 2026-11-28 (1547 s). That gap is not a CI-config question; it is #5221,
-under #5032, rather than chased here.
+re-entries cost nothing in today's quiet regime. Inside `plugin`, the `Plugin shim tests` step took 1205-1782 s.
+
+**A trap for whoever re-measures this.** The step log's line times seemed to give 1177-1738 s of it to
+`test-write-components.ts`, and this PR's first draft sharded on that. It was wrong. The suites' output reaches the log
+in bursts: the `▶` lines of `test-stroke-in-layout.ts`, `test-update-components.ts` and `test-update-apply.ts` were
+stamped in the same millisecond, so the whole gap read as the first suite's. The first sharded CI run (48320263731) said
+what each suite takes on its own: `test-write-components.ts` 131 s, and `test-update-apply.ts` **1509 s** of the other
+shard's 1565 s. Time a suite by running it alone, never by subtracting log stamps.
+
+`test-update-apply.ts` takes 126 s locally (90 s of CPU), so it runs about 12 times slower on CI. The step doubled
+between 2026-11-20 (796 s) and 2026-11-28 (1547 s). That gap is not a CI-config question; it is #5221, under #5032.
 
 ### What changed
 
 - **#3039: `plugin-test`, a matrix job beside `plugin`.** `run-suites.ts` reads `SUITE_SHARD` and an app's
-  `suite-shards.mjs`: shard 1 is `test-write-components.ts`, shard 2 every other suite. `shardDefects` holds the map to
-  `suites.json`, the chain `test` runs (never the map's own union), on every run whole or sharded, and fails by name on a
-  suite in no shard, in two, or a shard naming a file that is not a suite. `verify.ts` runs the shards side by side, as
-  it does chrome's, so `shardMapProblems` holds CI's matrix to the map. A bare `npm run -w @prism3/plugin test` still
-  runs every suite once. The file is not split: it is one 6,463-line top-level script, and splitting it stops paying once
-  the slowest chrome shard is the next-longest job.
+  `suite-shards.json`: shard 1 is `test-update-apply.ts`, shard 2 every other suite (about 3 minutes on CI). `shardDefects`
+  holds the map to `suites.json`, the chain `test` runs (never the map's own union), on every run whole or sharded, and
+  fails by name on a suite in no shard, in two, or a shard naming a file that is not a suite. `verify.ts` runs the shards
+  side by side, as it does chrome's, so `shardMapProblems` holds CI's matrix to the map. A bare
+  `npm run -w @prism3/plugin test` still runs every suite once. The map is JSON, read synchronously: `test.ts`'s #4197
+  arm runs a copy of `run-suites.ts` where it loads as CommonJS, and the first draft's `await import` of a `.mjs` map
+  failed it there. The slow file itself is not split; #5221 is the lever.
 - **#4115: `node_modules` cached** (`actions/cache/restore` and `save`), keyed on the Node version, the lockfile and every
   manifest, so a manifest edit misses and `npm ci` still checks it against the lockfile. Saved straight after `npm ci`,
   before anything can write into the tree. The skip lives in the step's shell, because `lint-doc-gates` arm 10 allows no

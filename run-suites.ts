@@ -20,7 +20,7 @@
  *   4. every `test-*.ts` file is REPRESENTED — listed as a suite, or listed under `elsewhere` with the
  *      place it runs instead — and every listed file exists. A suite dropped from the chain used to
  *      vanish silently; now it fails by name.
- *   5. (#3039) when the app keeps a shard map (`suite-shards.mjs`), every suite in the table is in exactly one shard,
+ *   5. (#3039) when the app keeps a shard map (`suite-shards.json`), every suite in the table is in exactly one shard,
  *      and every file a shard names is a suite: checked on every run, whole or sharded. `SUITE_SHARD=<n>` runs only
  *      shard n's suites, in the table's order. Which shards CI runs is held to the map by `verify.ts`'s
  *      `shardMapProblems`, so together no suite runs in no CI job or in two.
@@ -44,7 +44,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 export interface SuiteTable {
   /** In run order. `floor` is the minimum executed-assertion count the suite must report. */
@@ -81,7 +80,7 @@ export const tableDefects = (table: SuiteTable, files: readonly string[]): strin
   return out;
 };
 
-/** An app's shard map (#3039), kept beside its table as `suite-shards.mjs`: shard id → the suite files it runs. */
+/** An app's shard map (#3039), kept beside its table as `suite-shards.json`: shard id → the suite files it runs. */
 export type ShardMap = Readonly<Record<string, readonly string[]>>;
 
 /** #3039: every suite in the table runs in exactly one shard, and every file a shard names is a suite in the table.
@@ -100,7 +99,7 @@ export const shardDefects = (table: SuiteTable, shards: ShardMap): string[] => {
   }
   for (const f of suites) {
     const ids = where.get(f) ?? [];
-    if (!ids.length) out.push(`${f}: in no shard, so CI's sharded run never runs it — add it to a shard in suite-shards.mjs`);
+    if (!ids.length) out.push(`${f}: in no shard, so CI's sharded run never runs it — add it to a shard in suite-shards.json`);
     else if (ids.length > 1) out.push(`${f}: in ${ids.length} shards (${ids.join(', ')}), so CI runs it more than once`);
   }
   return out;
@@ -160,14 +159,16 @@ for (const f of Object.keys(table.elsewhere)) {
 }
 // #3039: a sharded app keeps a shard map beside its table, checked on EVERY run, whole or sharded, so a local run
 // catches a suite CI's shards would miss. `SUITE_SHARD=<n>` (CI's matrix, and `verify.ts`) runs shard n's suites only.
-const shardPath = join(dir, 'suite-shards.mjs');
-const shards: ShardMap | null = existsSync(shardPath) ? ((await import(pathToFileURL(shardPath).href)) as { SHARDS: ShardMap }).SHARDS : null;
+// Read synchronously, never `await import`: `packages/engine/test.ts` (#4197) runs a copy of this file where it loads as
+// CommonJS, and a top-level await does not parse there.
+const shardPath = join(dir, 'suite-shards.json');
+const shards: ShardMap | null = existsSync(shardPath) ? (JSON.parse(readFileSync(shardPath, 'utf8')) as { shards: ShardMap }).shards : null;
 const shard = process.env.SUITE_SHARD;
 let toRun = table.suites;
 if (shards) failures.push(...shardDefects(table, shards));
 if (shard) {
-  if (!shards) failures.push(`SUITE_SHARD=${shard} is set, and ${dir} has no suite-shards.mjs to read it from`);
-  else if (!Object.hasOwn(shards, shard)) failures.push(`SUITE_SHARD=${shard}: suite-shards.mjs has no such shard (it has ${Object.keys(shards).join(', ')})`);
+  if (!shards) failures.push(`SUITE_SHARD=${shard} is set, and ${dir} has no suite-shards.json to read it from`);
+  else if (!Object.hasOwn(shards, shard)) failures.push(`SUITE_SHARD=${shard}: suite-shards.json has no such shard (it has ${Object.keys(shards).join(', ')})`);
   toRun = table.suites.filter((s) => shards?.[shard]?.includes(s.file));
   console.log(`▷ shard ${shard} of ${Object.keys(shards ?? {}).length}: ${toRun.length} of ${table.suites.length} suites`);
 }
