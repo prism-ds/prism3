@@ -781,6 +781,71 @@ export const neuteredStepGaps = (tree: YamlValue): string[] => {
   return problems;
 };
 
+/** ARM 11 (#4115, #5222 review S2): THE INSTALL, ONE DEFINITION. Every job that runs `npm ci` installs through the same
+ *  three steps (restore the cached `node_modules`, `npm ci` only on a miss, save at once), with the same key and paths.
+ *  The key is copied into each job, so one job could drop an input (the lockfile, say), save its own entry, and after
+ *  the next lockfile change restore a stale tree with every check green. The definition is typed here, not read from
+ *  ci.yml (docs/34): each installing job is compared with it field by field, and `INSTALL_KEY_INPUTS` holds the key
+ *  itself to everything `npm ci` reads, so the definition cannot lose the lockfile either without this list saying so.
+ *  WHAT IT CANNOT SEE: an input `npm ci` starts to read that nobody adds to `INSTALL_KEY_INPUTS` (an `.npmrc`, say). */
+export const INSTALL_KEY_INPUTS: readonly string[] = ['.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json'];
+const INSTALL_PATHS = 'node_modules\napps/*/node_modules\npackages/*/node_modules';
+export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
+  {
+    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore@v6', 'with.path': INSTALL_PATHS,
+    'with.key': "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}",
+  },
+  {
+    name: 'Install workspace deps', 'env.RESTORED': '${{ steps.node-modules.outputs.cache-hit }}',
+    run: 'if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi',
+  },
+  {
+    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save@v6',
+    'with.path': INSTALL_PATHS, 'with.key': '${{ steps.node-modules.outputs.cache-primary-key }}',
+  },
+];
+/** What the one install definition's key leaves out of what `npm ci` reads. Empty when it hashes every input. */
+export const installDefinitionGaps = (def: readonly Readonly<Record<string, string>>[] = INSTALL_STEPS): string[] =>
+  INSTALL_KEY_INPUTS.filter((input) => !(def[0]?.['with.key'] ?? '').includes(`'${input}'`))
+    .map((input) => `the one install definition's key (INSTALL_STEPS) does not hash \`${input}\`, which \`npm ci\` reads, so a change to it restores a stale \`node_modules\``);
+/** What differs from the one install definition, by job, step and field, and the jobs it checked, so a scope that read
+ *  nothing is visible. Empty `problems` when every installing job matches. */
+export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<string, string>>[] = INSTALL_STEPS): { problems: string[]; jobs: string[] } => {
+  const jobs = (tree as { jobs?: Record<string, { steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
+  const problems: string[] = [];
+  const checked: string[] = [];
+  const field = (st: Record<string, YamlValue>, f: string): string | undefined => {
+    const [a, b] = f.split('.');
+    const v = b === undefined ? st[a] : (st[a] as Record<string, YamlValue> | undefined)?.[b];
+    return v === undefined ? undefined : String(v).trim();
+  };
+  const withOf = (st: Record<string, YamlValue>) => (st.with ?? {}) as Record<string, YamlValue>;
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j?.steps ?? [];
+    const runsNpmCi = steps.some((st) => typeof st.run === 'string' && /\bnpm ci\b/.test(st.run));
+    const cachesModules = steps.some((st) => /node_modules/.test(String(withOf(st).path ?? '')) || /^node-modules-/.test(String(withOf(st).key ?? '')));
+    if (!runsNpmCi && !cachesModules) continue;
+    checked.push(k);
+    const at = steps.findIndex((st) => st.name === def[0].name);
+    if (at < 0) { problems.push(`job \`${k}\` installs without the step "${def[0].name}", so it does not install through the one definition`); continue; }
+    def.forEach((d, i) => {
+      const st = steps[at + i];
+      if (!st || st.name !== d.name) { problems.push(`job \`${k}\`: step ${i + 1} of the install is ${st ? `"${String(st.name)}"` : 'missing'}, not "${d.name}"`); return; }
+      for (const [f, want] of Object.entries(d)) {
+        if (f === 'name') continue;
+        const got = field(st, f);
+        if (got !== want.trim()) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
+      }
+      const extra = Object.keys(st).filter((f) => !(f in d) && !Object.keys(d).some((g) => g.startsWith(`${f}.`)));
+      if (extra.length) problems.push(`job \`${k}\`, "${d.name}": carries ${extra.map((f) => `\`${f}\``).join(', ')}, which the one install definition does not`);
+    });
+    steps.forEach((st, i) => {
+      if ((i < at || i >= at + def.length) && typeof st.run === 'string' && /\bnpm ci\b/.test(st.run)) problems.push(`job \`${k}\`: "${String(st.name)}" runs \`npm ci\` outside the one install definition`);
+    });
+  }
+  return { problems, jobs: checked };
+};
+
 /** Parse ci.yml's flat step list: `- name: <name>` (quoted or bare — a bare name containing a colon,
  *  e.g. "Plugin main.js has 0 node: builtins", is exactly the trap #298's original edit hit, so a
  *  quoted name must have its quotes stripped without truncating at an interior colon) followed by
@@ -1613,6 +1678,62 @@ jobs:
   if (!gaps(T.replace('jobs:', 'defaults:\n  run:\n    shell: true {0}\njobs:')).some((p) => p.includes('the workflow') && p.includes('defaults.run.shell'))) selfFails.push('arm 10 misses a workflow-level `defaults.run.shell: true {0}` over gate steps');
 }
 
+
+// ARM 11 (#4115, #5222 review S2) — the install, one definition: a job that matches is clean, and each way a job can
+// drift from it, or the definition from what `npm ci` reads, is named.
+{
+  const install = `      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+      - name: Install workspace deps
+        env:
+          RESTORED: \${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: \${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: \${{ steps.node-modules.outputs.cache-primary-key }}
+`;
+  const job = (name: string, body: string) => `  ${name}:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n${body}      - name: Sample gate\n        run: npx tsx sample.ts\n`;
+  const T = `jobs:\n${job('engine', install)}${job('studio', install)}  gates:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Aggregate\n        run: bash all-gates.sh\n`;
+  // The planted jobs are compared with a definition flattened from the planted steps themselves, so this tests the
+  // comparer and stays true when the real definition changes (a change `installDefinitionGaps` and the real file judge).
+  const flatten = (st: Record<string, YamlValue>): Record<string, string> => Object.fromEntries(Object.entries(st).flatMap(([k, v]) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v as Record<string, YamlValue>).map(([k2, v2]) => [`${k}.${k2}`, String(v2).trim()]) : [[k, String(v).trim()]]));
+  const sampleDef = ((parseYamlSubset(`jobs:\n  x:\n    steps:\n${install}`) as { jobs: { x: { steps: Record<string, YamlValue>[] } } }).jobs.x.steps).map(flatten);
+  const gaps = (yaml: string, def: readonly Readonly<Record<string, string>>[] = sampleDef) => installGaps(parseYamlSubset(yaml), def);
+  if (sampleDef.length !== 3 || !sampleDef[0]['with.key']?.startsWith('node-modules-')) selfFails.push('arm 11 self-check: the planted install does not flatten to its three steps');
+  const clean = gaps(T);
+  if (clean.problems.length) selfFails.push(`arm 11 flags two jobs that match the one install definition: ${clean.problems.join('; ')}`);
+  if (clean.jobs.join(',') !== 'engine,studio') selfFails.push(`arm 11 checked ${clean.jobs.join(', ') || 'no job'}, not the two installing jobs (and not \`gates\`, which installs nothing)`);
+  // The review's mutation, planted: one job's key loses the lockfile.
+  const noLock = T.replace(`'.node-version', 'package-lock.json', 'package.json'`, `'.node-version', 'package.json'`);
+  if (!gaps(noLock).problems.some((p) => p.includes('job `engine`') && p.includes('with.key'))) selfFails.push("arm 11 misses one job's cache key without the lockfile");
+  if (gaps(noLock).problems.some((p) => p.includes('job `studio`'))) selfFails.push('arm 11 blames a job whose install still matches');
+  const onePath = T.replace('            apps/*/node_modules\n', '');
+  if (!gaps(onePath).problems.some((p) => p.includes('with.path'))) selfFails.push("arm 11 misses a job caching fewer paths");
+  const bare = T.replace(install, '      - name: Install workspace deps\n        run: npm ci\n');
+  if (!gaps(bare).problems.some((p) => p.includes('job `engine`') && p.includes('installs without'))) selfFails.push('arm 11 misses a job that runs a bare `npm ci`');
+  const stray = T.replace('        run: npx tsx sample.ts\n', '        run: npm ci && npx tsx sample.ts\n');
+  if (!gaps(stray).problems.some((p) => p.includes('outside the one install definition'))) selfFails.push('arm 11 misses a second `npm ci` outside the definition');
+  const extraKey = T.replace("        uses: actions/cache/restore@v6\n", "        uses: actions/cache/restore@v6\n        continue-on-error: true\n");
+  if (!gaps(extraKey).problems.some((p) => p.includes('`continue-on-error`'))) selfFails.push('arm 11 misses a key the definition does not carry');
+  const loseDef = INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': d['with.key'].replace(", 'package-lock.json'", '') } : d));
+  if (!installDefinitionGaps(loseDef).some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
+  if (installDefinitionGaps(INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': "x-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}" } : d))).length) selfFails.push('arm 11 flags a definition whose key hashes every input');
+}
 // 7. ARM 6 — a retired gate's token is found in a place, and a place without it is clean.
 {
   const R = [{ token: 'audit:Sample', retired: 'the sample audit' }];
@@ -1826,6 +1947,20 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     for (const p of problems) console.error(`    ${p}`);
     console.error('\n  The gate is still listed, documented and run by verify.ts, so every check here agrees while CI stays green');
     console.error('  whatever it says. Remove the key. A step that must not block a merge goes in its own non-required job (#888).');
+    process.exit(1);
+  }
+}
+// ARM 11 (#4115), on the real file: every job that installs does it through the one definition.
+{
+  const { problems: jobProblems, jobs } = installGaps(ciTree);
+  const problems = [...installDefinitionGaps(), ...jobProblems];
+  console.log(`    install: ${jobs.length} job(s) checked against the one install definition (${jobs.join(', ') || 'none'})`);
+  if (!jobs.length) problems.push('no job in ci.yml installs through `npm ci` or caches `node_modules`, so arm 11 read nothing; the scope is lost, not clean');
+  if (problems.length) {
+    console.error(`\n❌ ${problems.length} install(s) in ci.yml differ from the one definition (#4115):\n`);
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  A job whose cache key drops an input saves its own entry, and after that input changes it restores a stale');
+    console.error('  node_modules with every check green. Install through the three steps typed in INSTALL_STEPS, or change them there.');
     process.exit(1);
   }
 }
