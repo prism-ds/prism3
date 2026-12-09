@@ -22,10 +22,13 @@ skill had learned the hard way. `lint-skills.ts` gains two checks.
   start. The check needs no model call. Each term must be in its own prompt, in the right skill's `description` or
   `when_to_use`, and in no wrong skill's. Every skill must be the right answer for two cases and a wrong one for two.
 
-### Two choices worth knowing
+### Three choices worth knowing
 
 - **A term must be in its prompt.** Without that, a case could pass on a word lifted from the description it tests.
   That would make the gate derived from its subject (docs/34).
+- **A term must start at a word boundary.** The first version matched a raw substring, and review showed what that
+  cost. `prism3-build-screens` says "a workflow", so its "flow" case kept passing after "a flow" was deleted from its
+  `when_to_use`. Nothing is required after the term, so a plural still counts: "anchor" in "anchors".
 - **A `Not for …` sentence is cut before matching.** `prism3-build-screens` says it is not for "moving an existing
   Figma file onto Prism3". That sentence points the case to `prism3-rebind`; it doesn't claim the case. The
   "onto Prism3" case exercises this cut on the real skills. Backticks are dropped too, so "the `motion` field" matches

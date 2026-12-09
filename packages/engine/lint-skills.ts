@@ -1527,8 +1527,10 @@ const OWNER_RULES: OwnerRule[] = [
 // founding rule of each of the others.
 //
 // Independence (docs/34): the phrases are literals here, the subject is the skill text. A phrase is the rule's own
-// load-bearing words, not a heading, so rewording the rule away fails even when its section survives; each is held to
-// its section, so a rule moved out of the place that gives it force fails too.
+// load-bearing words, not a heading, so rewording the rule away fails even when its section survives. Each rule that
+// sits in a `## ` section is held to it, so a rule moved out of the place that gives it force fails too. Two sit above
+// `prism3-build-component`'s first section (token names, never values; wireframe before you build), so they pass
+// `undefined` and are held to the file: moving either elsewhere in the file passes (#5235 review, nit 1).
 //
 // WHAT IT CANNOT SEE: a rule nobody registered, and whether a kept phrase still says the rule. It holds the words, not
 // the advice.
@@ -1875,6 +1877,9 @@ type RoutingCase = { prompt: string; terms: string[]; not: string[] };
 const ROUTING_MIN = 2;
 /** Folded to what a person types: one space, lower case, and no code-span backticks ("the `motion` field"). */
 const flat = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** Does folded `text` say `term` as words: starting at a word boundary, so "flow" is not found inside "workflow" (#5235 review)?
+ *  No boundary is required after it, so a plural still counts ("anchor" in "anchors"). */
+export const says = (text: string, term: string): boolean => new RegExp(`(?:^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
 /** A skill's routing text: its `description` and `when_to_use` values, folded, with each `Not for …` sentence cut. */
 export const routingText = (md: string): string => {
   const front = md.split(/^---\s*$/m)[1] ?? '';
@@ -1909,8 +1914,8 @@ export const routingFindings = (cases: Record<string, RoutingCase[]>, texts: Rec
       for (const t of c.terms) {
         const term = flat(t);
         if (!flat(c.prompt).includes(term)) out.push({ file, kind: 'routing', detail: `"${c.prompt}": the term "${t}" is not in the prompt; a term is words a person types` });
-        if (!texts[skill].includes(term)) out.push({ file: `skills/${skill}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, but its description and when_to_use never say "${t}"` });
-        for (const w of c.not) if (w in texts && texts[w].includes(term)) out.push({ file: `skills/${w}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, not \`${w}\`, but \`${w}\`'s description or when_to_use says "${t}"` });
+        if (!says(texts[skill], term)) out.push({ file: `skills/${skill}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, but its description and when_to_use never say "${t}"` });
+        for (const w of c.not) if (w in texts && says(texts[w], term)) out.push({ file: `skills/${w}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, not \`${w}\`, but \`${w}\`'s description or when_to_use says "${t}"` });
       }
     }
   }
@@ -1938,6 +1943,9 @@ let routingSelfRuns = 0;
   const edit = (f: (c: Record<string, RoutingCase[]>) => void) => { const c = JSON.parse(JSON.stringify(good)); f(c); return c; };
   const checks: [string, Finding[], number][] = [
     ['a clean pair (and a Not-for sentence cut)', routingFindings(good, texts), 0],
+    // #5235 review: a term found only inside a longer word is not said. Right skill: a finding. Wrong skill: none.
+    ['a term only inside a longer word of the right skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a flow.'; c.a[0].terms = ['flow']; }), { ...texts, a: `${texts.a} a workflow.` }), 1],
+    ['a term only inside a longer word of a wrong skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a flow.'; c.a[0].terms = ['flow']; }), { a: `${texts.a} a flow.`, b: `${texts.b} a workflow.` }), 0],
     ['a term missing from the right skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a tween.'; c.a[0].terms = ['tween']; }), texts), 1],
     ['a term in the wrong skill', routingFindings(good, { ...texts, b: texts.b + ' a spring' }), 1],
     ['a term not in its prompt', routingFindings(edit((c) => { c.a[0].prompt = 'Make it bounce.'; }), texts), 1],
