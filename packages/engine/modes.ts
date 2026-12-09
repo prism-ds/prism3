@@ -392,9 +392,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
   // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
   const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
-    const past = stepsPast(pal, baseNum, dir);
-    return past.length >= 3
-      ? { primary: surfAtP(pal, past[0]), secondary: surfAtP(pal, past[1]), tertiary: surfAtP(pal, past[2]) }
+    const [p1, p2, p3] = stepsPast(pal, baseNum, dir);
+    return p1 !== undefined && p2 !== undefined && p3 !== undefined
+      ? { primary: surfAtP(pal, p1), secondary: surfAtP(pal, p2), tertiary: surfAtP(pal, p3) }
       : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
   };
 
