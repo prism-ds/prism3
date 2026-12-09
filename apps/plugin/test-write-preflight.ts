@@ -349,7 +349,7 @@ for (const [id, theme] of themes) {
 // literals for the `prism3` example brand — names, counts and the verdict text are written out here, not
 // read off the plan, so a plan or summary that moves fails by name instead of agreeing with itself.
 const PRISM3 = (exampleBrands as Record<string, BrandInput>).prism3;
-const STYLE_COUNT = 109;         // prism3: 22 effect (21 shadow: light, dark and hc-dark's 7 each, #4131, + glass, #2869) + 2 paint + 5 grid + 80 text (63 + body/xs's 8, #2266, + the 3 underlined labels, #2324, + the 6 default-weight labels and their underlined twins, Q226 A)
+const STYLE_COUNT = 97;          // prism3 since decision 3 on #5205 (display and title ship `default` only: 109 before): 22 effect (21 shadow: light, dark and hc-dark's 7 each, #4131, + glass, #2869) + 2 paint + 5 grid + 68 text (80 before; 63 + body/xs's 8, #2266, + the 3 underlined labels, #2324, + the 6 default-weight labels and their underlined twins, Q226 A)
 const COLLECTION_COUNT = 15;     // core, color, space, radius, size, icon, control, border-width, focus, opacity, blur (#2869), text-spacing (#2423), layout, motion (#2394), type-sets
 const apply = async (f: FileShim) => {
   try { return (await runApplyTheme(PRISM3, f as any)).guarded; }
@@ -645,9 +645,10 @@ for (const c of ['skip', 'rename'] as const) {
 // first apply made cleared, so only the second apply could bind them again. Names are literals.
 {
   const BLUR = 'pds3/blur/glass';
-  const SIZE = 'pds3/font-fluid/display/3xl/emphasis';
+  // Display ships `default` only since decision 3 on #5205 (`emphasis` and `strong` before).
+  const SIZE = 'pds3/font-fluid/display/3xl/default';
   const FAMILY = 'pds3/core/font/family/display';
-  const STYLE = 'pds3/core/font/style/display/emphasis';
+  const STYLE = 'pds3/core/font/style/display/default';
   const f = new FileShim();
   await apply(f);
   const retyped = [BLUR, SIZE, FAMILY, STYLE].map((n) => f.vars.find((v) => v.name === n));
@@ -664,17 +665,17 @@ for (const c of ['skip', 'rename'] as const) {
   const blurBound = (glass?.effects ?? []).filter((e: any) => e.boundVariables?.radius);
   ok(!!glass && glass.effects.length > 0 && blurBound.length === 0,
     `Q112 skip blur radius: the glass style keeps its literal radius, bound to nothing (${JSON.stringify(blurBound.map((e: any) => e.boundVariables))})`);
-  const hero = f.styles.text.find((x) => x.name === 'display/3xl/emphasis');
+  const hero = f.styles.text.find((x) => x.name === 'display/3xl/default');
   ok(!!hero && hero.bound.fontSize === undefined,
-    `Q112 skip text fontSize: display/3xl/emphasis binds no font size (${hero?.bound.fontSize ?? 'none'})`);
+    `Q112 skip text fontSize: display/3xl/default binds no font size (${hero?.bound.fontSize ?? 'none'})`);
   ok(!!hero && hero.bound.fontFamily === undefined,
-    `Q112 skip text fontFamily: display/3xl/emphasis binds no font family (${hero?.bound.fontFamily ?? 'none'})`);
+    `Q112 skip text fontFamily: display/3xl/default binds no font family (${hero?.bound.fontFamily ?? 'none'})`);
   ok(!!hero && hero.bound.fontStyle === undefined,
-    `Q112 skip text fontStyle: display/3xl/emphasis binds no font style (${hero?.bound.fontStyle ?? 'none'})`);
+    `Q112 skip text fontStyle: display/3xl/default binds no font style (${hero?.bound.fontStyle ?? 'none'})`);
   // The control: a text style none of the four is bound to still binds, so the arms above are not blind.
-  const other = f.styles.text.find((x) => x.name === 'display/3xl/strong');
-  ok(!!other && other.bound.fontSize === 'pds3/font-fluid/display/3xl/strong',
-    `Q112 skip references (control): display/3xl/strong still binds its own font size (${other?.bound.fontSize ?? 'none'})`);
+  const other = f.styles.text.find((x) => x.name === 'display/2xl/default');
+  ok(!!other && other.bound.fontSize === 'pds3/font-fluid/display/2xl/default',
+    `Q112 skip references (control): display/2xl/default still binds its own font size (${other?.bound.fontSize ?? 'none'})`);
 }
 
 // ── PRUNE AFTER A RENAME (#3558) ──
@@ -733,16 +734,16 @@ for (const c of ['skip', 'rename'] as const) {
 // ── A SKIPPED SIZE KEEPS THE STYLE'S SIZE (#3557) ──
 // A text style whose size variable is skipped binds nothing for its size, so it must carry the size as a literal, never
 // the host's default 12. A hand-made `type-sets` collection, skipped whole: every fluid size is skipped. The expected
-// size is a literal: type-sets' modes are desktop then mobile, and display/3xl/emphasis is 160 on desktop and 48 on
+// size is a literal: type-sets' modes are desktop then mobile, and display/3xl/default is 160 on desktop and 48 on
 // mobile. The first mode is the collection's default, what the binding resolved to by default, so 160.
 {
   const f = new FileShim();
   f.addCollection('type-sets');
   f.writes = [];
   const { guarded: g } = await applyWith(f, { 'collection:type-sets': 'skip' });
-  const hero = f.styles.text.find((x) => x.name === 'display/3xl/emphasis');
+  const hero = f.styles.text.find((x) => x.name === 'display/3xl/default');
   ok(g.ok && !!hero && hero.bound.fontSize === undefined && hero.fontSize === 160,
-    `#3557 skip type-sets: display/3xl/emphasis binds no size and keeps 160, the size its variable resolved to in the first mode (${g.ok ? `${hero?.fontSize} bound to ${hero?.bound.fontSize ?? 'nothing'}` : 'refused'})`);
+    `#3557 skip type-sets: display/3xl/default binds no size and keeps 160, the size its variable resolved to in the first mode (${g.ok ? `${hero?.fontSize} bound to ${hero?.bound.fontSize ?? 'nothing'}` : 'refused'})`);
   const stranded = f.styles.text.filter((x) => x.bound.fontSize === undefined && (x.fontSize === undefined || x.fontSize === 12));
   ok(g.ok && f.styles.text.length > 0 && stranded.length === 0,
     `#3557 skip type-sets: no text style is left with no size binding at the host default 12 (${stranded.length} of ${f.styles.text.length}: ${stranded.slice(0, 3).map((x) => x.name).join(', ') || 'none'})`);

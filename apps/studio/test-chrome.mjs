@@ -19509,8 +19509,9 @@ for (const host of ['web', 'figma']) {
       await goPlace(page, 'type');
       await shot('type');
       await openTypeAdvanced(page);
-      // #3079: the weights each text type ships are a card's row of checks now.
-      selected(await page.evaluate(FC_LOOK, '[data-p3="weights-row"] [role="checkbox"][aria-checked="true"]'),
+      // #3079: the weights each text type ships are a card's row of checks now. The selected one read is a live check:
+      // since #5205 (decision 3) the first row, display, ships one weight, and its last check is locked (aria-disabled).
+      selected(await page.evaluate(FC_LOOK, '[data-p3="weights-row"] [role="checkbox"][aria-checked="true"]:not([aria-disabled="true"])'),
         await page.evaluate(FC_LOOK, '[data-p3="weights-row"] [role="checkbox"][aria-checked="false"]'), 'a weights matrix check');
       ran.add('weights check');
       step = 'Type, the weight picker';

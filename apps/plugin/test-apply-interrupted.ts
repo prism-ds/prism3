@@ -77,7 +77,7 @@ console.log('\n#1728 — the cut variable is resolved before the variable stage 
 {
   // Since #5185 slice E the house brand's headings are upright Instrument Serif, so this runs on a fixture: prism3 with its
   // pre-#5185 Playfair Display italic headings, the case the block was written for.
-  const P = { ...brands.prism3, typography: { ...brands.prism3.typography, families: { ...brands.prism3.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'] } } as BrandInput;
+  const P = { ...brands.prism3, typography: { ...brands.prism3.typography, families: { ...brands.prism3.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'], weights: { ...brands.prism3.typography?.weights, display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
   const plans = themePlans(P);
   const f2 = new FileShim();
   const hostFaces = new Map<string, { family: string; style: string }>();

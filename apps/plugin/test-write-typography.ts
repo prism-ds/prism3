@@ -710,9 +710,10 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
 // LITERALS, never derived from `resolveFontStyle` — a test asking the resolver what the resolver says
 // would pass with the reconciliation deleted (docs/34 shape 1).
 // Since #5185 slice E the house brand sets its headings upright in Instrument Serif (one weight, 400), so these blocks
-// keep the case they were written for on a fixture: Prism3 with its pre-#5185 Playfair Display italic headings.
+// keep the case they were written for on a fixture: Prism3 with its pre-#5185 Playfair Display italic headings, at the
+// 500/600 heading weights it shipped until decision 3 on #5205 (2026-12-09).
 const p3Input = exampleBrands()['prism3'] as BrandInput;
-const PLAYFAIR_P3 = { ...p3Input, typography: { ...p3Input.typography, families: { ...p3Input.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'] } } as BrandInput;
+const PLAYFAIR_P3 = { ...p3Input, typography: { ...p3Input.typography, families: { ...p3Input.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'], weights: { ...p3Input.typography?.weights, display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
 {
   const PLAYFAIR = ['Regular', 'Italic', 'Medium', 'Medium Italic', 'SemiBold', 'SemiBold Italic', 'Bold', 'Bold Italic',
     'ExtraBold', 'ExtraBold Italic', 'Black', 'Black Italic'];
