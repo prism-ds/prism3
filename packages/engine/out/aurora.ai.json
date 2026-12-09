@@ -100,6 +100,14 @@
       "tracks": [
         "foreground.primary",
         "border.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "border.tertiary",
+          "min": "3:1",
+          "ratio": 3.28,
+          "requirement": "MUST clear 3:1 against `border.tertiary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.background.primary": {
@@ -288,7 +296,7 @@
       "when_to_use": "Cards — the default surface placed on the page.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.050}",
+        "light": "{ads.core.palette.neutral.025}",
         "dark": "{ads.core.palette.neutral.900}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -306,7 +314,7 @@
       "when_to_use": "Panels / nested containers.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.100}",
+        "light": "{ads.core.palette.neutral.050}",
         "dark": "{ads.core.palette.neutral.850}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -324,7 +332,7 @@
       "when_to_use": "A third surface step.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.150}",
+        "light": "{ads.core.palette.neutral.100}",
         "dark": "{ads.core.palette.neutral.800}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -334,14 +342,6 @@
       ],
       "tracks": [
         "border.primary"
-      ],
-      "contrast_with": [
-        {
-          "token": "border.tertiary",
-          "min": "3:1",
-          "ratio": 3.52,
-          "requirement": "MUST clear 3:1 against `border.tertiary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
       ]
     },
     "foreground.raised": {
@@ -350,7 +350,7 @@
       "when_to_use": "The panel over the scrim — a dialog, bottom sheet, full-screen panel or end drawer. It is the card surface unless the brand sets it to the page or to white in light modes; in dark modes it is always the card surface, so the panel keeps its lift.",
       "avoid_when": "Do not use for a card, sheet or panel that is not over the scrim (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.050}",
+        "light": "{ads.core.palette.neutral.025}",
         "dark": "{ads.core.palette.neutral.900}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -533,14 +533,28 @@
       "when_to_use": "Low-emphasis brand surfaces — banners, badges, selected rows.",
       "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.primary.100}",
+        "light": "{ads.core.palette.primary.025}",
         "dark": "{ads.core.palette.primary.900}",
-        "hc-light": "{ads.core.palette.primary.100}",
+        "hc-light": "{ads.core.palette.primary.025}",
         "hc-dark": "{ads.core.palette.primary.900}"
       },
       "carries": [
         "text.brand",
         "icon.brand"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.brand",
+          "min": "4.5:1",
+          "ratio": 5.96,
+          "requirement": "MUST clear 4.5:1 against `text.brand` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.brand",
+          "min": "3:1",
+          "ratio": 5.96,
+          "requirement": "MUST clear 3:1 against `icon.brand` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.success-subtle": {
@@ -549,14 +563,28 @@
       "when_to_use": "Low-emphasis success surfaces — banners, badges, selected rows.",
       "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.success.100}",
+        "light": "{ads.core.palette.success.025}",
         "dark": "{ads.core.palette.success.900}",
-        "hc-light": "{ads.core.palette.success.100}",
+        "hc-light": "{ads.core.palette.success.025}",
         "hc-dark": "{ads.core.palette.success.900}"
       },
       "carries": [
         "text.success",
         "icon.success"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.success",
+          "min": "4.5:1",
+          "ratio": 5.1,
+          "requirement": "MUST clear 4.5:1 against `text.success` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.success",
+          "min": "3:1",
+          "ratio": 4.27,
+          "requirement": "MUST clear 3:1 against `icon.success` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.warning-subtle": {
@@ -565,14 +593,28 @@
       "when_to_use": "Low-emphasis warning surfaces — banners, badges, selected rows.",
       "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.warning.100}",
+        "light": "{ads.core.palette.warning.025}",
         "dark": "{ads.core.palette.warning.900}",
-        "hc-light": "{ads.core.palette.warning.100}",
+        "hc-light": "{ads.core.palette.warning.025}",
         "hc-dark": "{ads.core.palette.warning.900}"
       },
       "carries": [
         "text.warning",
         "icon.warning"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.warning",
+          "min": "4.5:1",
+          "ratio": 5.15,
+          "requirement": "MUST clear 4.5:1 against `text.warning` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.warning",
+          "min": "3:1",
+          "ratio": 4.26,
+          "requirement": "MUST clear 3:1 against `icon.warning` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.danger-subtle": {
@@ -581,14 +623,28 @@
       "when_to_use": "Low-emphasis danger surfaces — banners, badges, selected rows.",
       "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.danger.100}",
+        "light": "{ads.core.palette.danger.025}",
         "dark": "{ads.core.palette.danger.900}",
-        "hc-light": "{ads.core.palette.danger.100}",
+        "hc-light": "{ads.core.palette.danger.025}",
         "hc-dark": "{ads.core.palette.danger.900}"
       },
       "carries": [
         "text.danger",
         "icon.danger"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.danger",
+          "min": "4.5:1",
+          "ratio": 5.15,
+          "requirement": "MUST clear 4.5:1 against `text.danger` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.danger",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `icon.danger` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.info-subtle": {
@@ -597,14 +653,28 @@
       "when_to_use": "Low-emphasis info surfaces — banners, badges, selected rows.",
       "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.info.100}",
+        "light": "{ads.core.palette.info.025}",
         "dark": "{ads.core.palette.info.900}",
-        "hc-light": "{ads.core.palette.info.100}",
+        "hc-light": "{ads.core.palette.info.025}",
         "hc-dark": "{ads.core.palette.info.900}"
       },
       "carries": [
         "text.info",
         "icon.info"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.info",
+          "min": "4.5:1",
+          "ratio": 5.14,
+          "requirement": "MUST clear 4.5:1 against `text.info` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "icon.info",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `icon.info` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.brand": {
@@ -721,6 +791,20 @@
       "carries": [
         "inverse.text.brand",
         "inverse.icon.brand"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.brand",
+          "min": "4.5:1",
+          "ratio": 4.73,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.brand` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.brand",
+          "min": "3:1",
+          "ratio": 4.02,
+          "requirement": "MUST clear 3:1 against `inverse.icon.brand` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.success-subtle": {
@@ -737,6 +821,20 @@
       "carries": [
         "inverse.text.success",
         "inverse.icon.success"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.success",
+          "min": "4.5:1",
+          "ratio": 4.62,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.success` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.success",
+          "min": "3:1",
+          "ratio": 3.85,
+          "requirement": "MUST clear 3:1 against `inverse.icon.success` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.warning-subtle": {
@@ -753,6 +851,20 @@
       "carries": [
         "inverse.text.warning",
         "inverse.icon.warning"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.warning",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.warning` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.warning",
+          "min": "3:1",
+          "ratio": 3.9,
+          "requirement": "MUST clear 3:1 against `inverse.icon.warning` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.danger-subtle": {
@@ -769,6 +881,20 @@
       "carries": [
         "inverse.text.danger",
         "inverse.icon.danger"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.danger",
+          "min": "4.5:1",
+          "ratio": 4.64,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.danger` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.danger",
+          "min": "3:1",
+          "ratio": 3.99,
+          "requirement": "MUST clear 3:1 against `inverse.icon.danger` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "inverse.foreground.info-subtle": {
@@ -785,6 +911,20 @@
       "carries": [
         "inverse.text.info",
         "inverse.icon.info"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.info",
+          "min": "4.5:1",
+          "ratio": 4.61,
+          "requirement": "MUST clear 4.5:1 against `inverse.text.info` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.icon.info",
+          "min": "3:1",
+          "ratio": 3.91,
+          "requirement": "MUST clear 3:1 against `inverse.icon.info` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
       ]
     },
     "foreground.danger": {
@@ -940,10 +1080,10 @@
     "interactive.primary.text.rest": {
       "$description": "primary interactive ink — rest (outline / text appearance)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
@@ -951,7 +1091,6 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "background.tertiary",
         "foreground.primary",
         "foreground.secondary"
       ],
@@ -959,7 +1098,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 6.85,
+          "ratio": 5.69,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -967,10 +1106,10 @@
     "interactive.primary.icon.rest": {
       "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
@@ -978,7 +1117,6 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "background.tertiary",
         "foreground.primary",
         "foreground.secondary"
       ],
@@ -986,7 +1124,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 6.85,
+          "ratio": 5.69,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -997,7 +1135,7 @@
       "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it) on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.700}",
+        "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
@@ -1014,7 +1152,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 10.03,
+          "ratio": 8.3,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1025,7 +1163,7 @@
       "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it) on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.700}",
+        "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
@@ -1042,7 +1180,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 10.03,
+          "ratio": 8.3,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1053,7 +1191,7 @@
       "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it) while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.800}",
+        "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.200}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
@@ -1070,7 +1208,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 13.91,
+          "ratio": 11.95,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1081,7 +1219,7 @@
       "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it) while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.800}",
+        "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.200}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
@@ -1098,7 +1236,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 13.91,
+          "ratio": 11.95,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1109,7 +1247,7 @@
       "when_to_use": "The border of an outline primary interactive element.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
@@ -1124,7 +1262,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 6.85,
+          "ratio": 5.69,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1135,7 +1273,7 @@
       "when_to_use": "The border of an outline primary interactive element on pointer hover.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.700}",
+        "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
@@ -1150,7 +1288,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 10.03,
+          "ratio": 8.3,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1161,7 +1299,7 @@
       "when_to_use": "The border of an outline primary interactive element while pressed.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.800}",
+        "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.200}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
@@ -1176,7 +1314,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 13.91,
+          "ratio": 11.95,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1187,7 +1325,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
@@ -1202,7 +1340,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 6.85,
+          "ratio": 5.69,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1213,7 +1351,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control on pointer hover: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.700}",
+        "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
@@ -1228,7 +1366,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 10.03,
+          "ratio": 8.3,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1239,7 +1377,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control while pressed: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.800}",
+        "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.200}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
@@ -1254,7 +1392,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 13.91,
+          "ratio": 11.95,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4417,7 +4555,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.primary.550}",
         "dark": "{ads.core.palette.primary.450}",
-        "hc-light": "{ads.core.palette.primary.700}",
+        "hc-light": "{ads.core.palette.primary.650}",
         "hc-dark": "{ads.core.palette.primary.300}"
       },
       "sits_on": [
@@ -4431,6 +4569,12 @@
           "min": "4.5:1",
           "ratio": 5.29,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 5.96,
+          "requirement": "MUST clear 4.5:1 against `foreground.brand-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4440,7 +4584,7 @@
       "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.success.600}",
+        "light": "{ads.core.palette.success.550}",
         "dark": "{ads.core.palette.success.450}",
         "hc-light": "{ads.core.palette.success.700}",
         "hc-dark": "{ads.core.palette.success.300}"
@@ -4454,8 +4598,14 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.49,
+          "ratio": 4.51,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 5.1,
+          "requirement": "MUST clear 4.5:1 against `foreground.success-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4465,7 +4615,7 @@
       "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.warning.600}",
+        "light": "{ads.core.palette.warning.550}",
         "dark": "{ads.core.palette.warning.450}",
         "hc-light": "{ads.core.palette.warning.700}",
         "hc-dark": "{ads.core.palette.warning.300}"
@@ -4479,8 +4629,14 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.53,
+          "ratio": 4.57,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 5.15,
+          "requirement": "MUST clear 4.5:1 against `foreground.warning-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4490,7 +4646,7 @@
       "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.danger.600}",
+        "light": "{ads.core.palette.danger.550}",
         "dark": "{ads.core.palette.danger.450}",
         "hc-light": "{ads.core.palette.danger.700}",
         "hc-dark": "{ads.core.palette.danger.300}"
@@ -4504,8 +4660,14 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.57,
+          "ratio": 4.57,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 5.15,
+          "requirement": "MUST clear 4.5:1 against `foreground.danger-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -4515,7 +4677,7 @@
       "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.info.600}",
+        "light": "{ads.core.palette.info.550}",
         "dark": "{ads.core.palette.info.450}",
         "hc-light": "{ads.core.palette.info.700}",
         "hc-dark": "{ads.core.palette.info.300}"
@@ -4529,15 +4691,21 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.52,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 5.14,
+          "requirement": "MUST clear 4.5:1 against `foreground.info-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "text.brand-subtle": {
       "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Brand identity (low-emphasis)",
-      "when_to_use": "Low-emphasis brand text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis brand text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.brand` (4.5:1). For safety-critical brand messaging use the bold `text.brand`.",
       "mode_overrides": {
         "light": "{ads.core.palette.primary.450}",
@@ -4548,7 +4716,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -4576,7 +4745,7 @@
     "text.success-subtle": {
       "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Success / positive signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis success text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis success text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.success` (4.5:1). For safety-critical success messaging use the bold `text.success`.",
       "mode_overrides": {
         "light": "{ads.core.palette.success.450}",
@@ -4587,7 +4756,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -4615,7 +4785,7 @@
     "text.warning-subtle": {
       "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Warning / caution signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis warning text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis warning text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.warning` (4.5:1). For safety-critical warning messaging use the bold `text.warning`.",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.450}",
@@ -4626,7 +4796,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -4654,7 +4825,7 @@
     "text.danger-subtle": {
       "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Destructive / error signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis danger text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis danger text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.danger` (4.5:1). For safety-critical danger messaging use the bold `text.danger`.",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.450}",
@@ -4665,7 +4836,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -4693,7 +4865,7 @@
     "text.info-subtle": {
       "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Informational signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis info text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis info text and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.info` (4.5:1). For safety-critical info messaging use the bold `text.info`.",
       "mode_overrides": {
         "light": "{ads.core.palette.info.450}",
@@ -4704,7 +4876,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -4847,10 +5020,10 @@
     "text.link.default": {
       "$description": "Link text — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.300}"
@@ -4858,7 +5031,6 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "background.tertiary",
         "foreground.primary",
         "foreground.secondary"
       ],
@@ -4866,7 +5038,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.64,
+          "ratio": 4.69,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4877,7 +5049,7 @@
       "when_to_use": "Hyperlinks and interactive text on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.700}",
+        "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.800}",
         "hc-dark": "{ads.core.palette.accent.200}"
@@ -4894,7 +5066,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 8.26,
+          "ratio": 6.84,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4905,7 +5077,7 @@
       "when_to_use": "Hyperlinks and interactive text after it has been visited. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.900}",
+        "light": "{ads.core.palette.accent.850}",
         "dark": "{ads.core.palette.accent.100}",
         "hc-light": "{ads.core.palette.accent.950}",
         "hc-dark": "{ads.core.palette.accent.025}"
@@ -4922,7 +5094,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 14.79,
+          "ratio": 13.25,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4930,10 +5102,10 @@
     "text.link.focused": {
       "$description": "Link text — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.600}",
+        "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.300}"
@@ -4941,7 +5113,6 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "background.tertiary",
         "foreground.primary",
         "foreground.secondary"
       ],
@@ -4949,7 +5120,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 5.64,
+          "ratio": 4.69,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4960,7 +5131,7 @@
       "when_to_use": "Hyperlinks and interactive text while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
-        "light": "{ads.core.palette.accent.800}",
+        "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.200}",
         "hc-light": "{ads.core.palette.accent.900}",
         "hc-dark": "{ads.core.palette.accent.100}"
@@ -4977,7 +5148,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 11.47,
+          "ratio": 9.85,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5099,18 +5270,24 @@
           "min": "3:1",
           "ratio": 5.29,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.brand-subtle",
+          "min": "3:1",
+          "ratio": 5.96,
+          "requirement": "MUST clear 3:1 against `foreground.brand-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "icon.success": {
       "$description": "success icon — 3:1 on `background.secondary` and on its own tint",
       "meaning": "Success / positive signaling",
-      "when_to_use": "Success icons — e.g. the icon beside a success confirmation. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Success icons — e.g. the icon beside a success confirmation. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.success.500}",
         "dark": "{ads.core.palette.success.500}",
-        "hc-light": "{ads.core.palette.success.600}",
+        "hc-light": "{ads.core.palette.success.550}",
         "hc-dark": "{ads.core.palette.success.450}"
       },
       "sits_on": [
@@ -5118,7 +5295,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5126,18 +5304,24 @@
           "min": "3:1",
           "ratio": 3.78,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.success-subtle",
+          "min": "3:1",
+          "ratio": 4.27,
+          "requirement": "MUST clear 3:1 against `foreground.success-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "icon.warning": {
       "$description": "warning icon — 3:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.500}",
         "dark": "{ads.core.palette.warning.500}",
-        "hc-light": "{ads.core.palette.warning.600}",
+        "hc-light": "{ads.core.palette.warning.550}",
         "hc-dark": "{ads.core.palette.warning.450}"
       },
       "sits_on": [
@@ -5145,7 +5329,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5153,18 +5338,24 @@
           "min": "3:1",
           "ratio": 3.78,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.warning-subtle",
+          "min": "3:1",
+          "ratio": 4.26,
+          "requirement": "MUST clear 3:1 against `foreground.warning-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "icon.danger": {
       "$description": "danger icon — 3:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.500}",
-        "hc-light": "{ads.core.palette.danger.600}",
+        "hc-light": "{ads.core.palette.danger.550}",
         "hc-dark": "{ads.core.palette.danger.450}"
       },
       "sits_on": [
@@ -5172,7 +5363,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5180,18 +5372,24 @@
           "min": "3:1",
           "ratio": 3.76,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.danger-subtle",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `foreground.danger-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "icon.info": {
       "$description": "info icon — 3:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.info.500}",
         "dark": "{ads.core.palette.info.500}",
-        "hc-light": "{ads.core.palette.info.600}",
+        "hc-light": "{ads.core.palette.info.550}",
         "hc-dark": "{ads.core.palette.info.450}"
       },
       "sits_on": [
@@ -5199,7 +5397,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5207,13 +5406,19 @@
           "min": "3:1",
           "ratio": 3.75,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "foreground.info-subtle",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `foreground.info-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
     "icon.brand-subtle": {
       "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`",
       "meaning": "Brand identity (low-emphasis)",
-      "when_to_use": "Low-emphasis brand icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis brand icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.brand` (4.5:1). For safety-critical brand messaging use the bold `icon.brand`.",
       "mode_overrides": {
         "light": "{ads.core.palette.primary.450}",
@@ -5224,7 +5429,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -5252,7 +5458,7 @@
     "icon.success-subtle": {
       "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`",
       "meaning": "Success / positive signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis success icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis success icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.success` (4.5:1). For safety-critical success messaging use the bold `icon.success`.",
       "mode_overrides": {
         "light": "{ads.core.palette.success.450}",
@@ -5263,7 +5469,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -5291,7 +5498,7 @@
     "icon.warning-subtle": {
       "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`",
       "meaning": "Warning / caution signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis warning icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis warning icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.warning` (4.5:1). For safety-critical warning messaging use the bold `icon.warning`.",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.450}",
@@ -5302,7 +5509,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -5330,7 +5538,7 @@
     "icon.danger-subtle": {
       "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`",
       "meaning": "Destructive / error signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis danger icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis danger icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.danger` (4.5:1). For safety-critical danger messaging use the bold `icon.danger`.",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.450}",
@@ -5341,7 +5549,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -5369,7 +5578,7 @@
     "icon.info-subtle": {
       "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`",
       "meaning": "Informational signaling (low-emphasis)",
-      "when_to_use": "Low-emphasis info icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Low-emphasis info icons and quiet accents. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.info` (4.5:1). For safety-critical info messaging use the bold `icon.info`.",
       "mode_overrides": {
         "light": "{ads.core.palette.info.450}",
@@ -5380,7 +5589,8 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "usage_limit": {
         "use_for": [
@@ -5523,12 +5733,12 @@
     "icon.link.default": {
       "$description": "Link icon — default, 3:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Hyperlinks and interactive icon. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
-        "hc-light": "{ads.core.palette.accent.600}",
+        "hc-light": "{ads.core.palette.accent.550}",
         "hc-dark": "{ads.core.palette.accent.400}"
       },
       "sits_on": [
@@ -5536,7 +5746,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5555,7 +5766,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.600}",
         "dark": "{ads.core.palette.accent.400}",
-        "hc-light": "{ads.core.palette.accent.700}",
+        "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.300}"
       },
       "sits_on": [
@@ -5583,7 +5794,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.800}",
         "dark": "{ads.core.palette.accent.200}",
-        "hc-light": "{ads.core.palette.accent.900}",
+        "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.100}"
       },
       "sits_on": [
@@ -5606,12 +5817,12 @@
     "icon.link.focused": {
       "$description": "Link icon — focused, 3:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit deeper than the contrast floor. For ink there, move the floor (the brand's `surfaces.<mode>.floorStep` setting) and every floor-gated ink re-derives to clear it.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
-        "hc-light": "{ads.core.palette.accent.600}",
+        "hc-light": "{ads.core.palette.accent.550}",
         "hc-dark": "{ads.core.palette.accent.400}"
       },
       "sits_on": [
@@ -5619,7 +5830,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -5638,7 +5850,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.700}",
         "dark": "{ads.core.palette.accent.300}",
-        "hc-light": "{ads.core.palette.accent.800}",
+        "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.200}"
       },
       "sits_on": [
@@ -5778,6 +5990,12 @@
           "min": "4.5:1",
           "ratio": 4.6,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.brand-subtle",
+          "min": "4.5:1",
+          "ratio": 4.73,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.brand-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5803,6 +6021,12 @@
           "min": "4.5:1",
           "ratio": 4.67,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.success-subtle",
+          "min": "4.5:1",
+          "ratio": 4.62,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.success-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5828,6 +6052,12 @@
           "min": "4.5:1",
           "ratio": 4.6,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.warning-subtle",
+          "min": "4.5:1",
+          "ratio": 4.6,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.warning-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5853,6 +6083,12 @@
           "min": "4.5:1",
           "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.danger-subtle",
+          "min": "4.5:1",
+          "ratio": 4.64,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.danger-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -5878,6 +6114,12 @@
           "min": "4.5:1",
           "ratio": 4.63,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.info-subtle",
+          "min": "4.5:1",
+          "ratio": 4.61,
+          "requirement": "MUST clear 4.5:1 against `inverse.foreground.info-subtle` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6325,6 +6567,12 @@
           "min": "3:1",
           "ratio": 3.91,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.brand-subtle",
+          "min": "3:1",
+          "ratio": 4.02,
+          "requirement": "MUST clear 3:1 against `inverse.foreground.brand-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6352,6 +6600,12 @@
           "min": "3:1",
           "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.success-subtle",
+          "min": "3:1",
+          "ratio": 3.85,
+          "requirement": "MUST clear 3:1 against `inverse.foreground.success-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6379,6 +6633,12 @@
           "min": "3:1",
           "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.warning-subtle",
+          "min": "3:1",
+          "ratio": 3.9,
+          "requirement": "MUST clear 3:1 against `inverse.foreground.warning-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6406,6 +6666,12 @@
           "min": "3:1",
           "ratio": 3.92,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.danger-subtle",
+          "min": "3:1",
+          "ratio": 3.99,
+          "requirement": "MUST clear 3:1 against `inverse.foreground.danger-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6433,6 +6699,12 @@
           "min": "3:1",
           "ratio": 3.92,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "inverse.foreground.info-subtle",
+          "min": "3:1",
+          "ratio": 3.91,
+          "requirement": "MUST clear 3:1 against `inverse.foreground.info-subtle` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6797,7 +7069,7 @@
       "when_to_use": "The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use as a hairline (use `border.primary`) or as a focus ring (use `border.focus`) — the ring has its own hue so focus reads apart from every resting border.",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.550}",
+        "light": "{ads.core.palette.neutral.500}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.950}",
         "hc-dark": "{ads.core.palette.neutral.025}"
@@ -6806,14 +7078,14 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 5.54,
+          "ratio": 4.53,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         },
         {
-          "token": "foreground.tertiary",
+          "token": "background.tertiary",
           "min": "3:1",
-          "ratio": 3.52,
-          "requirement": "MUST clear 3:1 against `foreground.tertiary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+          "ratio": 3.28,
+          "requirement": "MUST clear 3:1 against `background.tertiary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6903,8 +7175,8 @@
       "when_to_use": "Validation/state borders for info (e.g. invalid fields).",
       "avoid_when": "Do not use as info ink or fill — use `text.info` or `foreground.info`.",
       "mode_overrides": {
-        "light": "{ads.core.palette.info.500}",
-        "dark": "{ads.core.palette.info.500}",
+        "light": "{ads.core.palette.info.400}",
+        "dark": "{ads.core.palette.info.550}",
         "hc-light": "{ads.core.palette.info.500}",
         "hc-dark": "{ads.core.palette.info.500}"
       },
@@ -6912,7 +7184,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 4.55,
+          "ratio": 3.27,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6920,7 +7192,7 @@
     "border.focus": {
       "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`",
       "meaning": "Keyboard focus indication",
-      "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The keyboard-focus indicator on interactive elements. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use as a decorative divider (use `border.primary`). On an inverse band, use `inverse.border.focus`.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
@@ -6933,7 +7205,8 @@
         "background.secondary",
         "background.tertiary",
         "foreground.primary",
-        "foreground.secondary"
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -10350,7 +10623,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.brand-subtle",
         "color.inverse.foreground.brand-subtle"
       ]
     },
@@ -10477,7 +10749,8 @@
       "aliased_by": [
         "color.foreground.brand",
         "color.inverse.icon.brand-subtle",
-        "color.inverse.text.brand-subtle"
+        "color.inverse.text.brand-subtle",
+        "color.text.brand"
       ]
     },
     "core.palette.primary.700": {
@@ -10487,8 +10760,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.text.brand",
-        "color.text.brand"
+        "color.inverse.text.brand"
       ]
     },
     "core.palette.primary.750": {
@@ -10535,7 +10807,10 @@
       "meaning": "primary ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.brand-subtle"
+      ]
     },
     "core.palette.primary.050": {
       "$description": "Brand primary 050 — Highlight band (near-white tints, steps 025–050)",
@@ -10553,7 +10828,7 @@
       "aliased_by": [
         "color.background.tertiary",
         "color.border.primary",
-        "color.foreground.secondary",
+        "color.foreground.tertiary",
         "color.interactive.neutral.border.hover",
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.indicator.hover",
@@ -10579,7 +10854,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.tertiary",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
         "color.interactive.neutral.fill.selected",
@@ -10718,7 +10992,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.tertiary",
         "color.disabled.border",
         "color.disabled.icon",
         "color.disabled.on-fill",
@@ -10902,6 +11175,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.tertiary",
+        "color.foreground.primary",
+        "color.foreground.raised",
         "color.icon.primary",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
@@ -10928,8 +11203,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.background.secondary",
-        "color.foreground.primary",
-        "color.foreground.raised",
+        "color.foreground.secondary",
         "color.inverse.background.secondary",
         "color.inverse.foreground.primary"
       ]
@@ -11121,13 +11395,21 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.default",
+        "color.icon.link.focused",
+        "color.interactive.primary.border.rest",
+        "color.interactive.primary.icon.rest",
+        "color.interactive.primary.indicator.rest",
+        "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
-        "color.inverse.text.link.focused"
+        "color.inverse.text.link.focused",
+        "color.text.link.default",
+        "color.text.link.focused"
       ]
     },
     "core.palette.accent.600": {
@@ -11137,17 +11419,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.default",
-        "color.icon.link.focused",
         "color.icon.link.hover",
-        "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.hover",
-        "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.rest",
-        "color.inverse.icon.link.hover",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.inverse.icon.link.hover"
       ]
     },
     "core.palette.accent.650": {
@@ -11157,9 +11431,14 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.hover",
+        "color.interactive.primary.border.hover",
         "color.interactive.primary.border.rest",
+        "color.interactive.primary.icon.hover",
         "color.interactive.primary.icon.rest",
+        "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.rest",
+        "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.interactive.primary.border.hover",
@@ -11173,7 +11452,8 @@
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
-        "color.inverse.text.link.hover"
+        "color.inverse.text.link.hover",
+        "color.text.link.hover"
       ]
     },
     "core.palette.accent.700": {
@@ -11184,20 +11464,14 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.focus",
-        "color.icon.link.hover",
         "color.icon.link.pressed",
-        "color.interactive.primary.border.hover",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.pressed",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
-        "color.interactive.primary.icon.hover",
-        "color.interactive.primary.indicator.hover",
-        "color.interactive.primary.text.hover",
         "color.inverse.icon.link.pressed",
         "color.text.link.default",
         "color.text.link.focused",
-        "color.text.link.hover",
         "gradient.glow"
       ]
     },
@@ -11208,10 +11482,15 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.pressed",
         "color.interactive.primary.border.hover",
+        "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.hover",
+        "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.hover",
+        "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.text.hover",
+        "color.interactive.primary.text.pressed",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.hover",
@@ -11221,7 +11500,8 @@
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.hover",
-        "color.inverse.text.link.pressed"
+        "color.inverse.text.link.pressed",
+        "color.text.link.pressed"
       ]
     },
     "core.palette.accent.800": {
@@ -11231,16 +11511,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.pressed",
         "color.icon.link.visited",
-        "color.interactive.primary.border.pressed",
         "color.interactive.primary.fill.hover",
-        "color.interactive.primary.icon.pressed",
-        "color.interactive.primary.indicator.pressed",
-        "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.visited",
-        "color.text.link.hover",
-        "color.text.link.pressed"
+        "color.text.link.hover"
       ]
     },
     "core.palette.accent.850": {
@@ -11250,6 +11524,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.visited",
         "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.pressed",
@@ -11259,7 +11534,8 @@
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.pressed",
-        "color.inverse.text.link.visited"
+        "color.inverse.text.link.visited",
+        "color.text.link.visited"
       ]
     },
     "core.palette.accent.900": {
@@ -11269,10 +11545,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.visited",
         "color.interactive.primary.fill.pressed",
-        "color.text.link.pressed",
-        "color.text.link.visited"
+        "color.text.link.pressed"
       ]
     },
     "core.palette.accent.950": {
@@ -11313,7 +11587,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.success-subtle",
         "color.inverse.foreground.success-subtle"
       ]
     },
@@ -11411,8 +11684,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.success",
         "color.inverse.icon.success-subtle",
-        "color.inverse.text.success-subtle"
+        "color.inverse.text.success-subtle",
+        "color.text.success"
       ]
     },
     "core.palette.success.600": {
@@ -11423,10 +11698,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.success",
-        "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.success.650": {
@@ -11497,7 +11770,10 @@
       "meaning": "success ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.success-subtle"
+      ]
     },
     "core.palette.success.050": {
       "$description": "success status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11513,7 +11789,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.warning-subtle",
         "color.inverse.foreground.warning-subtle"
       ]
     },
@@ -11614,8 +11889,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.warning",
         "color.inverse.icon.warning-subtle",
-        "color.inverse.text.warning-subtle"
+        "color.inverse.text.warning-subtle",
+        "color.text.warning"
       ]
     },
     "core.palette.warning.600": {
@@ -11626,10 +11903,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.warning",
-        "color.icon.warning",
         "color.inverse.icon.warning",
-        "color.inverse.text.warning",
-        "color.text.warning"
+        "color.inverse.text.warning"
       ]
     },
     "core.palette.warning.650": {
@@ -11700,7 +11975,10 @@
       "meaning": "warning ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.warning-subtle"
+      ]
     },
     "core.palette.warning.050": {
       "$description": "warning status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11716,7 +11994,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.info-subtle",
         "color.inverse.foreground.info-subtle"
       ]
     },
@@ -11770,7 +12047,10 @@
       "meaning": "info ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.border.info"
+      ]
     },
     "core.palette.info.450": {
       "$description": "info status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11813,8 +12093,11 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.info",
+        "color.icon.info",
         "color.inverse.icon.info-subtle",
-        "color.inverse.text.info-subtle"
+        "color.inverse.text.info-subtle",
+        "color.text.info"
       ]
     },
     "core.palette.info.600": {
@@ -11824,10 +12107,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.info",
         "color.inverse.icon.info",
-        "color.inverse.text.info",
-        "color.text.info"
+        "color.inverse.text.info"
       ]
     },
     "core.palette.info.650": {
@@ -11898,7 +12179,10 @@
       "meaning": "info ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.info-subtle"
+      ]
     },
     "core.palette.info.050": {
       "$description": "info status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11914,7 +12198,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.danger-subtle",
         "color.interactive.destructive.fill.pressed",
         "color.inverse.foreground.danger-subtle"
       ]
@@ -12080,8 +12363,10 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
+        "color.icon.danger",
         "color.inverse.icon.danger-subtle",
-        "color.inverse.text.danger-subtle"
+        "color.inverse.text.danger-subtle",
+        "color.text.danger"
       ]
     },
     "core.palette.danger.600": {
@@ -12092,7 +12377,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
-        "color.icon.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -12103,8 +12387,7 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.text.rest",
-        "color.inverse.text.danger",
-        "color.text.danger"
+        "color.inverse.text.danger"
       ]
     },
     "core.palette.danger.650": {
@@ -12228,7 +12511,10 @@
       "meaning": "danger ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.danger-subtle"
+      ]
     },
     "core.palette.danger.050": {
       "$description": "danger status 050 — Highlight band (near-white tints, steps 025–050)",

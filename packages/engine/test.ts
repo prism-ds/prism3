@@ -1998,7 +1998,9 @@ for (const b of brands) {
 // override → arm (6) fails, and IT-01 (3) with it; (d) gate the interactive pairs on `'text'` too → arm (5)
 // fails.
 {
-  const inp = { id: 'it02', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  // l 0.6 (#5185): at l 0.5 the anchor clears 4.5:1 on the floor and, since rule 2 lightened the tint to 025, on the tint
+  // too, so text and icon both sat on it and the precondition below had no icon-only value to hold.
+  const inp = { id: 'it02', primary: { l: 0.6, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   type IRole = { hex: string; path?: string; ratio: number; min: number; against: string };
   const lightOf = (t: ReturnType<typeof brandTheme>) =>
     resolveAllModes(t).find((x) => x.mode === 'light')!.roles as Record<string, IRole>;
@@ -2295,13 +2297,14 @@ for (const b of brands) {
   // Literals were measured on this tree. BY-NAME MUTATION: `const linkAnchor = theme.linkAnchorStep;` in modes.ts →
   // deep lands on 850 in light and hc-light, pale on 050 in dark and hc-dark, and both asserts below fail.
   // #2817: from that anchor the link then steps as far as it must to clear every surface it is placed on, so
-  // light deep (550 → 600) sits one notch deeper than the anchor; dark pale and HC already cleared.
+  // light deep (550 → 600) sat one notch deeper than the anchor; dark pale and HC already cleared. Since #5185 rule 2 the
+  // light tints sit at 025, where the 550 anchor clears every surface, so light deep is the anchor again.
   const stepsOf = (t: ReturnType<typeof brandTheme>): Record<string, string | undefined> =>
     Object.fromEntries(linkByMode(t).map((r) => [r.mode, r.link?.path.split('.').slice(-2).join('.')]));
   const DEEP = [{ name: 'deep', oklch: { l: 0.25, c: 0.08, h: 30 } }], PALE = [{ name: 'pale', oklch: { l: 0.92, c: 0.06, h: 95 } }];
   const deep = stepsOf(build({ brandColors: DEEP, roleColors: { action: 'deep' }, actionAnchorStep: 550 }));
-  ok(deep.light === 'deep.600' && deep['hc-light'] === 'deep.700',
-    `#1895: a dark rebased action color (deep, l 0.25, pinned at 550) anchors the link where the action fill anchors — light deep.600 (anchor 550, #2817), hc-light deep.700 (got ${JSON.stringify(deep)})`);
+  ok(deep.light === 'deep.550' && deep['hc-light'] === 'deep.700',
+    `#1895: a dark rebased action color (deep, l 0.25, pinned at 550) anchors the link where the action fill anchors — light deep.550 (the anchor, clearing every surface since #5185), hc-light deep.700 (got ${JSON.stringify(deep)})`);
   const pale = stepsOf(build({ brandColors: PALE, roleColors: { action: 'pale' }, actionAnchorStep: 500 }));
   ok(pale.dark === 'pale.450' && pale['hc-dark'] === 'pale.300',
     `#1895: a pale rebased action color (pale, l 0.92, pinned at 500) anchors the link where the action fill anchors — dark pale.450, hc-dark pale.300 (got ${JSON.stringify(pale)})`);
@@ -13789,6 +13792,133 @@ arm: {
     ok(r >= 4.5, `#63 (closed): ref-legacy light text.${sem} clears AA on foreground.${sem}-subtle (${r.toFixed(2)} >= 4.5)`);
   }
 }
+// #5185 slice A (owner, 2026-12-08) — STATUS TEXT IS THE LOWEST STEP THAT CLEARS ITS FLOOR AND ITS OWN TINT, and an
+// override of it is re-rated against BOTH grounds. Literal steps, measured on this tree; every ratio below is read
+// from the emitted hexes and the theme's own ramp, never from the engine's pick lists (docs/34).
+//   (1) A status anchor that already clears both grounds no longer holds the text: pinned deep (light danger 700,
+//       dark success 300), `text.<status>` drops to the lowest clearing step (550 light on its 025 tint, 450 dark) while the icon,
+//       outside the rule, keeps its anchor (700, 300). `text.brand` keeps its anchor too (a brand decision).
+//   (2) "Lowest": each such text step clears 4.5:1 on the floor and on its tint, and the ramp step one rung toward
+//       the page misses at least one of them.
+//   (3) An override of `text.success` to success.550 clears the floor (neutral.050) and misses its tint, overridden to
+//       success.100 (~4.09:1). It is warned, and the warning names the tint. Before #5185 it was re-rated
+//       against the floor alone and shipped silent. (The tint is overridden because rule 2's derived 025 tint is
+//       lighter than the floor, so no ink that clears the floor can miss it.)
+//   (4) Every status and brand ink, text and icon, page and inverse, in every corpus brand and mode, carries its own
+//       tint as its second contracted pair.
+//   (5) The tint is the one the brand ships: Prism3 light and Brand B text.<status> is 550 against their 050 tints, and
+//       a tint overridden DARKER than the derived one re-picks the text deeper (light success.150 → text 650; dark
+//       success.750 → text 300), where the derived tint would leave it at 550 / 450.
+//   (6) The inverse half: `inverse.text.<status>` takes the lowest clearing step on the inverse band too.
+// BY-NAME MUTATIONS: (a) `semanticInkOn` → `chromatic` for text → arm (1)'s text asserts fail (700, 300); (b) drop
+// the `alsoAgainst` assignment for page text → arms (3) and (4) fail; (c) the derived tint for the shipped one → arm (5)
+// fails (600); (d) `lowest` on the page ground only → arm (6) fails (300, 700).
+{
+  const inp = { id: 't5185', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const t = brandTheme(inp as any);
+  const deep: Theme = { ...t, roleAnchorStep: { ...t.roleAnchorStep, danger: 700, success: 300 } };
+  const byMode = Object.fromEntries(resolveAllModes(deep).map((m) => [m.mode, m.roles]));
+  const step = (k: string, m: string) => byMode[m]?.[k]?.path.split('.').slice(-2).join('.');
+  ok(step('text.danger', 'light') === 'danger.550' && step('icon.danger', 'light') === 'danger.700',
+    `#5185: light text.danger takes the lowest step clearing floor and tint (danger.550), not its cleared 700 anchor; icon.danger keeps the anchor (got text ${step('text.danger', 'light')}, icon ${step('icon.danger', 'light')})`);
+  ok(step('text.success', 'dark') === 'success.450' && step('icon.success', 'dark') === 'success.300',
+    `#5185: dark text.success takes the lowest step clearing floor and tint (success.450), not its cleared 300 anchor; icon.success keeps the anchor (got text ${step('text.success', 'dark')}, icon ${step('icon.success', 'dark')})`);
+  ok(step('text.brand', 'light') === step('icon.brand', 'light'),
+    `#5185: text.brand is outside the status rule and keeps the anchor icon.brand keeps (got text ${step('text.brand', 'light')}, icon ${step('icon.brand', 'light')})`);
+  const rampOf = (pal: string) => t.palettes.find((p) => p.palette === pal)!.steps;
+  for (const [m, sem] of [['light', 'danger'], ['dark', 'success']] as const) {
+    const roles = byMode[m]!, ink = roles[`text.${sem}`]!, tint = roles[`foreground.${sem}-subtle`]!;
+    const [fpal, fkey] = [ink.against.slice(0, ink.against.lastIndexOf('.')), ink.against.slice(ink.against.lastIndexOf('.') + 1)];
+    const floor = rampOf(fpal).find((s) => s.key === fkey)!.rgb, tintRgb = hexToRgb(tint.hex);
+    const ramp = rampOf(ink.path.split('.').slice(-2)[0]);
+    const i = ramp.findIndex((s) => hex(s.rgb).toLowerCase() === ink.hex.toLowerCase());
+    const quieter = ramp[m === 'light' ? i - 1 : i + 1];
+    const clears = (c: RGB) => contrast(c, floor) >= 4.5 && contrast(c, tintRgb) >= 4.5;
+    ok(i >= 0 && clears(hexToRgb(ink.hex)) && !!quieter && !clears(quieter.rgb),
+      `#5185: ${m} text.${sem} is the LOWEST clearing step — it clears 4.5:1 on its floor and its tint, and the next step toward the page (${quieter?.key}) does not`);
+  }
+  const ov = brandTheme({ ...inp, overrides: { light: { 'text.success': { palette: 'success', step: '550' }, 'foreground.success-subtle': { palette: 'success', step: '100' } } } } as any);
+  const L = resolveAllModes(ov).find((m) => m.mode === 'light')!;
+  const ink = L.roles['text.success']!, tint = L.roles['foreground.success-subtle']!;
+  const onTint = contrast(hexToRgb(ink.hex), hexToRgb(tint.hex));
+  ok(ink.path.endsWith('success.550') && ink.ratio >= 4.5 && onTint < 4.5
+     && (L.warnings ?? []).some((w) => w.role === 'text.success' && w.against === 'foreground.success-subtle' && Math.abs(w.ratio - onTint) < 1e-9)
+     && !(L.warnings ?? []).some((w) => w.role === 'text.success' && w.against === undefined),
+    `#5185: an override of text.success to success.550 (${ink.ratio.toFixed(2)}:1 on its floor, ${onTint.toFixed(2)}:1 on its tint) is re-rated on both grounds and warned against foreground.success-subtle (warnings: ${JSON.stringify((L.warnings ?? []).filter((w) => w.role === 'text.success'))})`);
+  const missing: string[] = [];
+  for (const { id, theme } of [{ id: 'ref-legacy', theme: refLegacyTheme() }, ...['prism3', 'aurora', 'harbor'].map((b) => ({ id: b, theme: brandTheme(parseDesignMd(readFileSync(resolve(HERE, `examples/${b}.design.md`), 'utf8')).input) }))])
+    for (const mr of resolveAllModes(theme))
+      for (const pre of ['', 'inverse.'])
+        for (const fam of ['text', 'icon'])
+          for (const sem of ['brand', 'success', 'warning', 'danger', 'info']) {
+            const k = `${pre}${fam}.${sem}`, want = `${pre}foreground.${sem}-subtle`;
+            if (mr.roles[k] && mr.roles[k]!.alsoAgainst?.against !== want) missing.push(`${id}/${mr.mode}/${k}`);
+          }
+  ok(missing.length === 0, `#5185: every status and brand ink (text and icon, page and inverse) carries its own tint as its second contracted pair in every brand and mode${missing.length ? ` — MISSING ${missing.slice(0, 5).join(', ')}` : ''}`);
+  // (5) THE TINT IS THE ONE THE BRAND SHIPS (#979; #5193 B1). Prism3 overrides its light and Brand B tints to 050, so its
+  //     status text is the lowest step clearing neutral.050 and the 050 tint: 550 for all four. A tint overridden DARKER
+  //     than the derived one re-picks the text deeper. Mutation: `semanticInkOn` reads `g.tint(r).rgb` instead of
+  //     `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 450). Prism3's own rows hold either
+  //     way since rule 2: its derived tint is 025 now, and 550 clears that too.
+  const p3 = Object.fromEntries(resolveAllModes(brandTheme(parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input)).map((m) => [m.mode, m.roles]));
+  for (const m of ['light', 'brand-b'])
+    for (const sem of ['success', 'warning', 'danger', 'info']) {
+      const got = p3[m]?.[`text.${sem}`]?.path.split('.').slice(-2).join('.'), tint = p3[m]?.[`foreground.${sem}-subtle`]?.path.split('.').slice(-2).join('.');
+      ok(tint === `${sem}.050` && got === `${sem}.550`,
+        `#5185: prism3 ${m} text.${sem} is ${sem}.550, the lowest step clearing its floor and the ${sem}.050 tint the brand ships (got text ${got}, tint ${tint})`);
+    }
+  for (const [m, tintStep, want] of [['light', '150', 'success.650'], ['dark', '750', 'success.300']] as const) {
+    const darker = resolveAllModes(brandTheme({ ...inp, overrides: { [m]: { 'foreground.success-subtle': { palette: 'success', step: tintStep } } } } as any)).find((x) => x.mode === m)!;
+    const got = darker.roles['text.success']?.path.split('.').slice(-2).join('.');
+    ok(got === want, `#5185: a ${m} success tint overridden to success.${tintStep} re-picks text.success against THAT tint, to ${want} (got ${got})`);
+  }
+  // (6) THE INVERSE HALF (#5193 S1). The same deep anchors on the inverse band: light's band is dark, so the success
+  //     anchor at 300 already clears and inverse text drops to the lowest clearing step, 450; dark's band is light, so
+  //     the danger anchor at 700 clears and inverse text drops to 600. The inverse icons keep their anchors (300, 700).
+  //     Mutation M2: limit `lowest` to the page ground → both text asserts fail by name (300, 700).
+  ok(step('inverse.text.success', 'light') === 'success.450' && step('inverse.icon.success', 'light') === 'success.300',
+    `#5185: light inverse.text.success takes the lowest step clearing the inverse floor and tint (success.450), not its cleared 300 anchor; inverse.icon.success keeps the anchor (got text ${step('inverse.text.success', 'light')}, icon ${step('inverse.icon.success', 'light')})`);
+  ok(step('inverse.text.danger', 'dark') === 'danger.600' && step('inverse.icon.danger', 'dark') === 'danger.700',
+    `#5185: dark inverse.text.danger takes the lowest step clearing the inverse floor and tint (danger.600), not its cleared 700 anchor; inverse.icon.danger keeps the anchor (got text ${step('inverse.text.danger', 'dark')}, icon ${step('inverse.icon.danger', 'dark')})`);
+  // RULES 1, 2 AND 4 (owner decision on #5194, 2026-12-09: every brand, the reference brand included). Literal steps,
+  // measured on this tree and matching #5194's tables; read from the resolved roles, never from the engine's step lists.
+  //   (7) Rule 1, the card ladder: the first three ramp steps past the page. White page 025 / 050 / 100 (was 050 / 100 /
+  //       150); a 950 dark page 900 / 850 / 800; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
+  //       → the White-page rows fail by name (050 / 100 / 150).
+  //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
+  //       dark 900; Harbor's 050 page 100. A tint override still wins (Prism3 light keeps its 050). MUTATION: `tintStep`
+  //       back to 100 / 900 → the 025 rows fail by name (100).
+  //   (9) Rule 4, status borders: the lowest step clearing 3:1 on every ground drawn on. `border.info` (the page alone):
+  //       400 light, 550 dark. Prism3's field statuses: 450 light, 550 dark. The reference brand's field statuses stay on
+  //       500 / 550 / 500 in light, the lowest that clear its inset and hover wash too. `border.brand` keeps 500.
+  //       MUTATION: the border anchor back to 500 → the info and Prism3 rows fail by name (500).
+  const ex = (b: string) => Object.fromEntries(resolveAllModes(b === 'ref-legacy' ? refLegacyTheme() : brandTheme(parseDesignMd(readFileSync(resolve(HERE, `examples/${b}.design.md`), 'utf8')).input)).map((m) => [m.mode, m.roles]));
+  const corpus5185: Record<string, Record<string, Record<string, { path: string } | undefined>>> = { 'ref-legacy': ex('ref-legacy'), prism3: p3 as any, aurora: ex('aurora'), harbor: ex('harbor') };
+  const key = (b: string, m: string, r: string) => corpus5185[b]?.[m]?.[r]?.path.split('.').slice(-1)[0];
+  const LADDER: [string, string, string][] = [['ref-legacy', 'light', '025/050/100'], ['aurora', 'light', '025/050/100'], ['prism3', 'light', '025/050/100'],
+    ['ref-legacy', 'dark', '900/850/800'], ['aurora', 'dark', '900/850/800'], ['harbor', 'light', '100/150/200'], ['harbor', 'dark', '900/850/800']];
+  for (const [b, m, want] of LADDER) {
+    const got = ['primary', 'secondary', 'tertiary'].map((t) => key(b, m, `foreground.${t}`)).join('/');
+    ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
+  }
+  const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
+    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '050']];
+  for (const [b, m, want] of TINT) {
+    const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
+    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}${b === 'prism3' ? ' (its override)' : ', the first step past its family\'s page'} (got ${got.join(', ')})`);
+  }
+  const BORDER: [string, string, string, string][] = [
+    ['ref-legacy', 'light', 'info', '400'], ['ref-legacy', 'dark', 'info', '550'], ['aurora', 'light', 'info', '400'], ['aurora', 'dark', 'info', '550'],
+    ['harbor', 'light', 'info', '450'], ['harbor', 'dark', 'info', '550'],
+    ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'], ['prism3', 'light', 'info', '400'],
+    ['prism3', 'dark', 'success', '550'], ['prism3', 'dark', 'warning', '550'], ['prism3', 'dark', 'danger', '550'], ['prism3', 'dark', 'info', '550'],
+    ['ref-legacy', 'light', 'success', '500'], ['ref-legacy', 'light', 'warning', '550'], ['ref-legacy', 'light', 'danger', '500'],
+    ['prism3', 'light', 'brand', '500'], ['prism3', 'dark', 'brand', '500'], ['ref-legacy', 'light', 'brand', '500']];
+  for (const [b, m, sem, want] of BORDER) {
+    const got = key(b, m, `border.${sem}`);
+    ok(got === want, `#5185 rule 4: ${b} ${m} border.${sem} is ${want}${sem === 'brand' ? ', its anchor' : ', the lowest step clearing 3:1 on every ground it is drawn on'} (got ${got})`);
+  }
+}
 // (10c) The general form of #63, across the WHOLE corpus and EVERY mode — the assertion whose absence
 // is what let the shortfall live behind a fixture waiver. `text.<sem>` and `icon.<sem>` are placed on
 // their own `-subtle` tint by the alert/banner and subtle-badge patterns, so the pairing must clear the
@@ -14503,14 +14633,6 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'light', name: 'color/foreground/success', nb: 'palette/green/550', engine: 'palette/green/500' },
   { mode: 'light', name: 'color/foreground/warning', nb: 'palette/amber/600', engine: 'palette/amber/500' },
   { mode: 'light', name: 'color/foreground/info', nb: 'palette/info/550', engine: 'palette/info/500' },
-  { mode: 'light', name: 'color/text/brand', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/text/success', nb: 'palette/green/550', engine: 'palette/green/600' },
-  { mode: 'light', name: 'color/text/danger', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/text/info', nb: 'palette/info/550', engine: 'palette/info/600' },
-  { mode: 'light', name: 'color/icon/brand', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/icon/success', nb: 'palette/green/550', engine: 'palette/green/600' },
-  { mode: 'light', name: 'color/icon/danger', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/icon/info', nb: 'palette/info/550', engine: 'palette/info/600' },
   { mode: 'dark', name: 'color/foreground/brand', nb: 'palette/red/450', engine: 'palette/red/550' },
   { mode: 'dark', name: 'color/foreground/success', nb: 'palette/green/400', engine: 'palette/green/500' },
   { mode: 'dark', name: 'color/foreground/warning', nb: 'palette/amber/450', engine: 'palette/amber/500' },
@@ -14567,14 +14689,12 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   // with `focused`, its colour twin): the link now clears 4.5:1 on every surface a component places it on, and the
   // fixture's authored base measured 4.02:1 on the success tint in light. The base steps 550 → 600 and the engaged
   // states walk from it. Dark and HC rows are unchanged: the authored base already cleared there.
-  { mode: 'light', name: 'color/text/link/default', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/text/link/focused', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/text/link/hover', nb: 'palette/red/600', engine: 'palette/red/700' },
-  { mode: 'light', name: 'color/text/link/visited', nb: 'palette/red/650', engine: 'palette/red/900' },
-  { mode: 'light', name: 'color/icon/link/default', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/icon/link/focused', nb: 'palette/red/550', engine: 'palette/red/600' },
-  { mode: 'light', name: 'color/icon/link/hover', nb: 'palette/red/600', engine: 'palette/red/700' },
-  { mode: 'light', name: 'color/icon/link/visited', nb: 'palette/red/650', engine: 'palette/red/900' },
+  // #5185 rule 2 (owner #5194, 2026-12-09) put the light tints at 025, where the authored 550 clears every tint again, so
+  // the light base and `focused` match the fixture once more and their rows are gone; hover and visited walk from 550.
+  { mode: 'light', name: 'color/text/link/hover', nb: 'palette/red/600', engine: 'palette/red/650' },
+  { mode: 'light', name: 'color/text/link/visited', nb: 'palette/red/650', engine: 'palette/red/850' },
+  { mode: 'light', name: 'color/icon/link/hover', nb: 'palette/red/600', engine: 'palette/red/650' },
+  { mode: 'light', name: 'color/icon/link/visited', nb: 'palette/red/650', engine: 'palette/red/850' },
   { mode: 'dark', name: 'color/text/link/hover', nb: 'palette/red/400', engine: 'palette/red/350' },
   { mode: 'dark', name: 'color/text/link/visited', nb: 'palette/red/350', engine: 'palette/red/150' },
   { mode: 'dark', name: 'color/icon/link/hover', nb: 'palette/red/400', engine: 'palette/red/350' },
@@ -14636,6 +14756,33 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'dark', name: 'color/scrim/default', nb: 'palette/black-alpha/60', engine: 'palette/black-alpha/80' },
   { mode: 'hc-light', name: 'color/scrim/default', nb: 'palette/black-alpha/60', engine: 'palette/black-alpha/90' },
   { mode: 'hc-dark', name: 'color/scrim/default', nb: 'palette/black-alpha/70', engine: 'palette/black-alpha/90' },
+  // TENTH group (#5185 slice A, owner decision on #5194, 2026-12-09: "apply to all brands, the reference brand included").
+  // Three derivation rules replace hand-built steps, the same stance as #352's bold fills:
+  //   Rule 1 — the light card ladder starts from the FIRST step past the White page: 025 / 050 / 100 (1.07 / 1.22 / 1.38 on
+  //            white), not 050 / 100 / 150. Dark is absent: on a 950 page the first steps past it ARE 900 / 850 / 800.
+  //   Rule 2 — a subtle status tint sits on that same first step past the page: 025 in light and in hc-light (high
+  //            contrast takes its family's step). Dark and hc-dark are absent: 900 is already the first step past 950.
+  //            Its consequence CLOSES twelve rows of the first and sixth groups: the authored 550 status, brand and link
+  //            inks clear a 025 tint, so light `text|icon.{brand,success,danger,info}` and `link.{default,focused}` match.
+  //   Rule 4 — a status border is the lowest step clearing 3:1 on every ground it is drawn on. `border.info` is drawn on the
+  //            page alone: 400 (3.28) in light, 550 (3.51) in dark. The field statuses are drawn on the inset and its
+  //            hover wash too, where the authored steps (and the seventh group's) are already the lowest that clear, so
+  //            they are absent. HC is absent: its 4.5:1 floor lands on the authored 500.
+  { mode: 'light', name: 'color/foreground/primary', nb: 'palette/neutral/050', engine: 'palette/neutral/025' },
+  { mode: 'light', name: 'color/foreground/secondary', nb: 'palette/neutral/100', engine: 'palette/neutral/050' },
+  { mode: 'light', name: 'color/foreground/tertiary', nb: 'palette/neutral/150', engine: 'palette/neutral/100' },
+  { mode: 'light', name: 'color/foreground/brand-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
+  { mode: 'light', name: 'color/foreground/success-subtle', nb: 'palette/green/100', engine: 'palette/green/025' },
+  { mode: 'light', name: 'color/foreground/warning-subtle', nb: 'palette/amber/100', engine: 'palette/amber/025' },
+  { mode: 'light', name: 'color/foreground/danger-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
+  { mode: 'light', name: 'color/foreground/info-subtle', nb: 'palette/info/100', engine: 'palette/info/025' },
+  { mode: 'hc-light', name: 'color/foreground/brand-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
+  { mode: 'hc-light', name: 'color/foreground/success-subtle', nb: 'palette/green/100', engine: 'palette/green/025' },
+  { mode: 'hc-light', name: 'color/foreground/warning-subtle', nb: 'palette/amber/100', engine: 'palette/amber/025' },
+  { mode: 'hc-light', name: 'color/foreground/danger-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
+  { mode: 'hc-light', name: 'color/foreground/info-subtle', nb: 'palette/info/100', engine: 'palette/info/025' },
+  { mode: 'light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/400' },
+  { mode: 'dark', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/550' },
 ];
 
 // Figma SCOPES the engine intentionally emits DIFFERENTLY from the frozen real-Ref Legacy export (#1484).
@@ -14842,9 +14989,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const ENGINE_ADDED_VARS = [
       // #3049 — the panel over the scrim, Dialog's own surface. An exact name in `foreground`, a family Ref Legacy exports.
       'color/foreground/raised',
-      // #3073 — the reference brand's card glass: alpha steps of its card ground (light neutral.050, dark neutral.900).
-      // Exact names, not a `palette/` prefix: Ref Legacy exports that family, and only the steps a glass role reads are minted.
-      'palette/neutral-050-alpha/70', 'palette/neutral-900-alpha/70',
+      // #3073 — the reference brand's card glass: alpha steps of its card ground (light neutral.025 since #5185 rule 1, dark
+      // neutral.900). Exact names, not a `palette/` prefix: Ref Legacy exports that family, and only the steps a glass role reads are minted.
+      'palette/neutral-025-alpha/70', 'palette/neutral-900-alpha/70',
       // #1140 — the third rung of the neutral edge ladder, on both grounds. `border` was the only
       // surface/ink category stopping at secondary. Two exact names rather than any prefix: `border` is
       // a family Ref Legacy fully defines, so the whole value of pinning it is that a spurious sibling fails.
@@ -40041,7 +40188,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and

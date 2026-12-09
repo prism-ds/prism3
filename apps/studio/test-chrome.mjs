@@ -28152,11 +28152,12 @@ for (const w of [1280, 380]) {
     ok(JSON.stringify(tok) === JSON.stringify({ area: 'rail-tokens', row: 'text.secondary', focus: true, tier: 'true', cat: 'color' }),
       `#5095 S2 ${where}: a token link opens the Tokens area on that token's row, focused, Semantics, color (${JSON.stringify(tok)})`);
     // #5095 S2 (the owner's S3, 2026-12-08): the row a Contrast link opened takes the selected fill the other lists use,
-    // `fill-1`, in the card's pinned light theme: #e9e9e9, typed here from the light chrome's map, never read from
+    // `fill-1`, in the card's pinned light theme: #f7f7f7 (neutral.025, the light card since #5185 rule 1; #e9e9e9 before),
+    // typed here from the light chrome's map, never read from
     // `chrome.css`. It is a mark, not a focus ring, so it stays after a mouse click on the row and another on the page's
     // heading, and a row the link did not name draws no fill. MUTATION: the `.tok-target` fill rule dropped from
     // `chrome.css` → this arm, by name.
-    const TOK_MARK = 'rgb(233, 233, 233)';
+    const TOK_MARK = 'rgb(247, 247, 247)';
     const fillOf = () => page.evaluate(() => {
       const r = document.querySelector('[data-p3="token-list"] [data-p3="token-row-target"]');
       const other = r?.parentElement?.querySelector('tr:not([data-p3="token-row-target"]) td') ?? null;
