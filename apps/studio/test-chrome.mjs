@@ -740,7 +740,7 @@ const HELD_HEX = {
   // The edge is `border.secondary` since #5205 item 1 (the owner, 2026-12-09). It was `border.primary`, which the Prism3
   // file holds on neutral 050 (#e9e9e9), the light track's own step, so the edge vanished against the track.
   light: { held: '#cececf', edge: '#b3b4b5', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
-  dark: { held: '#2c2c2e', edge: '#4e5052', ink: '#f7f7f7', track: '#212123', fill: '#0d0d0e' },
+  dark: { held: '#2c2c2e', edge: '#4e5052', ink: '#f7f7f7', track: '#212223', fill: '#0d0d0e' },   // track #212123 until item 6's hue (#5205)
 };
 /** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
  *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
