@@ -163,6 +163,8 @@ export const TILE_VARS = [
   // the status counter) at 10px, a step under `fs-12`; its UI-face text stays 12. Its leading is the drawer's own
   // unitless `lh-normal`, so it scales with the size.
   ['fs-10', 'core.font.size.10', D],
+  // #5198 slice 1 (owner, 2026-12-09): the Updates Queue's muted second line, a step under its 12px name.
+  ['fs-11', 'core.font.size.11', D],
   ['fw-default', 'core.font.weight-role.default', N], ['fw-emphasis', 'core.font.weight-role.emphasis', N],
   ['fw-strong', 'core.font.weight-role.strong', N],
   ['lh-compact', 'core.font.line-height-role.compact', N],
