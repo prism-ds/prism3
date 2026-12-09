@@ -17,7 +17,7 @@
     "test:plays-the-data": "npx tsx test-plays-the-data.ts",
     "test:site-headers": "node test-site-headers.mjs",
     "lint:contrast": "node lint-contrast.mjs",
-    "lint:live-css": "node lint-live-css.mjs && node test-live-css.mjs && node test-shipped-css.mjs",
+    "lint:live-css": "node lint-live-css.mjs && node test-live-css.mjs && node test-live-css-sweep.mjs && node test-shipped-css.mjs",
     "check:live-css-accept": "node lint-live-css.mjs --accept --dry-run --suites test:smoke,test:verdict,test:start",
     "check:ignore": "node vercel-ignore-check.mjs"
   },
