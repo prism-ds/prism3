@@ -5492,7 +5492,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 3);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 669 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 687 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -7200,8 +7200,9 @@ for (const theme of ['light', 'dark']) {
     const pk = document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]');
     return { underRow: pk?.closest('.p3-fillrow-wrap')?.querySelector('.p3-fillrow')?.getAttribute('data-p3'), focus: document.activeElement?.dataset.step ?? null, pressed: pk?.querySelector('[aria-pressed="true"]')?.dataset.step ?? null };
   });
-  ok(opened.underRow === 'fill-row-foreground-brand' && opened.pressed === '600' && opened.focus === '600',
-    `fills: the brand row's picker opens under the row on its current step, primary 600, focused (${JSON.stringify(opened)}; button read "${label0}")`);
+  // The default theme's brand fill is primary 450 since #5185 slice E (#026DFD); it was 600 on #1E1EFF.
+  ok(opened.underRow === 'fill-row-foreground-brand' && opened.pressed === '450' && opened.focus === '450',
+    `fills: the brand row's picker opens under the row on its current step, primary 450, focused (${JSON.stringify(opened)}; button read "${label0}")`);
   const card = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="surfaces-style-guide"] .sg-card[data-sg-role="foreground.brand"]')).backgroundColor);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="700"]'));
   await page.waitForFunction(() => /Override/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -7211,7 +7212,7 @@ for (const theme of ['light', 'dark']) {
   ok(await card() === rgbOf(palHex('primary', '700')), `fills: the preview's brand fill repaints to the emission's primary 700 ${palHex('primary', '700')} (${await card()})`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
   await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
-  ok(await card() === rgbOf(palHex('primary', '600')), `fills: Return to Auto puts the brand fill back on the emission's primary 600 (${await card()})`);
+  ok(await card() === rgbOf(palHex('primary', '450')), `fills: Return to Auto puts the brand fill back on the emission's primary 450 (${await card()})`);
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
   ok(!closed.open && closed.focus === 'fill-pick' && closed.role === 'foreground.brand', `fills: Escape closes the picker to its button (${JSON.stringify(closed)})`);
@@ -7284,17 +7285,23 @@ const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineW
  *  rows' hover wash are not drawn, and the literals below drop them; a section whose subject is the wash UI puts the
  *  page on the default wash first (`onWash`). */
 const DEFAULT_WASH = false;
+/** Whether the default theme's outline wash is the solid-tint `subtle-fill` family: true since #5185 slice E (owner,
+ *  2026-12-08: outline buttons take a tinted wash, `outlineInteraction: solid-tint`). Typed from that decision, never
+ *  read off the brand. It draws each column's `subtle-fill` hover and pressed rows and the Wash opacity lever, and the
+ *  text buttons hover and press on it; it has no overlay rows. */
+const DEFAULT_SUBTLE_FILL = true;
 /** The columns the default theme ships, in the owner's order (Q33): Primary, Neutral, Destructive. */
 const INTERACTIVE_COLUMNS = [['primary', 'Primary'], ['neutral', 'Neutral'], ['destructive', 'Destructive']];
 /** Every row a column draws under the default theme's outline hover (overlay-neutral: the overlay wash, no
  *  subtle tint), typed out per family and state; then the four link families' resting link. Literal (Q33). */
 const COLUMN_ROWS = (c) => [
   ...['fill', 'text', 'border'].flatMap((f) => [`interactive.${c}.${f}`, `inverse.interactive.${c}.${f}`]).flatMap((p) => [`${p}.rest`, `${p}.hover`, `${p}.pressed`]),
-  ...(DEFAULT_WASH ? [`interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`] : []), `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
+  ...(DEFAULT_WASH ? [`interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`] : DEFAULT_SUBTLE_FILL ? [`interactive.${c}.subtle-fill.hover`, `interactive.${c}.subtle-fill.pressed`] : []),
+  `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
 ];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
   'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
-if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH ? 22 : 20}, and 4 link families)`);
+if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20}, and 4 link families)`);
 /** THE ORACLE for a role in a mode, from the committed emission, never from the page: its hex (an 8-digit hex
  *  for a wash), the contrast the engine measured, and what it measured it against. */
 const EMIT = (() => {
@@ -7313,7 +7320,9 @@ const EMIT = (() => {
     const x = leaf?.$extensions?.prism3;
     const at = mode === 'light' ? x : x?.modes?.[mode];
     if (!at) return null;
-    return { hex: at.aliasOf ? hexOf(at.aliasOf) : (leaf.$value ?? '').toLowerCase(), contrast: at.contrast, against: at.against, min: at.min };
+    // A role with no alias in a mode (a wash: an 8-digit hex) carries its own value per mode, so a mode reads its own
+    // `$value`, never the base's. Until #5185 slice E no default-theme wash reached a non-light mode here.
+    return { hex: at.aliasOf ? hexOf(at.aliasOf) : ((mode === 'light' ? leaf.$value : at.$value) ?? '').toLowerCase(), contrast: at.contrast, against: at.against, min: at.min };
   };
 })();
 if (runs('19')) ok(/^#[0-9a-f]{6}$/.test(EMIT('dark', 'interactive.primary.text.hover')?.hex ?? '') && (DEFAULT_WASH ? /^#[0-9a-f]{8}$/.test(EMIT('light', 'interactive.primary.overlay.hover')?.hex ?? '') : EMIT('light', 'interactive.primary.overlay.hover') === null),
@@ -7407,7 +7416,7 @@ for (const host of ['web', 'figma']) {
     }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), INTERACTIVE_ROW_ROLES]);
     for (const [key, hk] of INTERACTIVE_LEVERS) {
       // Wash opacity is drawn only under a wash: under the default theme's Hover fill None (#4604) it is not drawn at all.
-      if (key === 'outlineWash.hover' && !DEFAULT_WASH) { ok(!c.levers[hk], `${host}: Interactive lever ${key} is not drawn under Hover fill None — rendered ${c.levers[hk]}`); continue; }
+      if (key === 'outlineWash.hover' && !DEFAULT_WASH && !DEFAULT_SUBTLE_FILL) { ok(!c.levers[hk], `${host}: Interactive lever ${key} is not drawn under Hover fill None — rendered ${c.levers[hk]}`); continue; }
       ok(c.levers[hk] === 1 && c.visible[hk], `${host}: Interactive lever ${key} renders its hook ${hooks.role(hk)} once, shown — rendered ${c.levers[hk]}, shown ${c.visible[hk]}`);
     }
     const missing = INTERACTIVE_ROW_ROLES.filter((r) => c.rows[r] !== 1);
@@ -7497,7 +7506,7 @@ for (const host of ['web', 'figma']) {
             const x = specs.find((y) => y.row === row && y.st === s);
             const b = Object.fromEntries(x?.binds ?? []);
             const want = { ink: `inverse.interactive.${col}.text.${s}`, edge: row === 'Inverse outline' ? `inverse.interactive.${col}.border.${s}` : undefined,
-              fill: s === 'rest' || !DEFAULT_WASH ? undefined : `inverse.interactive.${col}.overlay.${s}` };
+              fill: s === 'rest' || !(DEFAULT_WASH || DEFAULT_SUBTLE_FILL) ? undefined : `inverse.interactive.${col}.${DEFAULT_SUBTLE_FILL ? 'subtle-fill' : 'overlay'}.${s}` };
             const exp = (k) => (want[k] ? sixHex(EMIT(mode, want[k])?.hex ?? null) : null);
             const got = { ink: sixHex(cssHex(x?.ink)), edge: sixHex(cssHex(x?.edge)), fill: sixHex(cssHex(x?.fill)) };
             const clear = (h) => h === null || /^#[0-9a-f]{6}00$/.test(h);
@@ -7546,11 +7555,13 @@ for (const host of ['web', 'figma']) {
             ok(cssHex(b.ink) === ink, `text button ${label} ${col}/${st} (${host}, ${mode}): ink ${cssHex(b.ink)}, emitted interactive.${col}.text.${st} ${ink}`);
             const edge = cssHex(b.bc);
             ok(parseFloat(b.bw) === 0 || (edge?.length === 9 && edge.endsWith('00')), `text button ${label} ${col}/${st} (${host}, ${mode}): draws no edge${parseFloat(b.bw) === 0 || edge?.endsWith('00') ? '' : ` — text button ${col}/${st} draws an edge (${b.bw} ${edge})`}`);
-            const wash = st === 'rest' ? null : EMIT(mode, `interactive.${col}.overlay.${st}`)?.hex;
+            // The wash is the overlay, or under the default theme's solid-tint (#5185 slice E) the `subtle-fill`.
+            const washRole = DEFAULT_SUBTLE_FILL ? 'subtle-fill' : 'overlay';
+            const wash = st === 'rest' ? null : EMIT(mode, `interactive.${col}.${washRole}.${st}`)?.hex;
             const got = cssHex(b.bg);
             const drawn = got ? overHex(got.length === 7 ? `${got}ff` : got, page0) : null;
             const want = wash ? overHex(wash, page0) : page0;
-            ok(drawn === want, `text button ${label} ${col}/${st} (${host}, ${mode}): its ground over the page is ${drawn}; the emitted ${wash ? `interactive.${col}.overlay.${st} ${wash}` : 'page (no wash at rest)'} over ${page0} is ${want}`);
+            ok(drawn === want, `text button ${label} ${col}/${st} (${host}, ${mode}): its ground over the page is ${drawn}; the emitted ${wash ? `interactive.${col}.${washRole}.${st} ${wash}` : 'page (no wash at rest)'} over ${page0} is ${want}`);
           });
         }
         if (place !== 'color-interactive') continue;
@@ -7633,7 +7644,8 @@ for (const host of ['web', 'plugin']) {
     await hooks.click(pick('interactive.primary.fill.rest'));
     await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
     const o = await page.evaluate(() => { const pk = document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'); return { under: pk?.closest('.p3-fillrow-wrap')?.querySelector('.p3-fillrow')?.dataset.role, focus: document.activeElement?.dataset.step ?? null, pressed: pk?.querySelector('[aria-pressed="true"]')?.dataset.step ?? null }; });
-    ok(o.under === 'interactive.primary.fill.rest' && o.pressed === '600' && o.focus === '600', `interactive: the primary fill's picker opens under its row on its step, primary 600, focused (${JSON.stringify(o)})`);
+    // Primary 450 since #5185 slice E (#026DFD); 600 on #1E1EFF.
+    ok(o.under === 'interactive.primary.fill.rest' && o.pressed === '450' && o.focus === '450', `interactive: the primary fill's picker opens under its row on its step, primary 450, focused (${JSON.stringify(o)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="700"]'));
     await page.waitForFunction(() => /Override/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const p1 = await persisted(page);
@@ -7642,7 +7654,7 @@ for (const host of ['web', 'plugin']) {
     ok(await filledRest() === rgbOf(palHex('primary', '700')), `interactive: the preview's primary Filled rest repaints to the emission's primary 700 ${palHex('primary', '700')} (${await filledRest()})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
     await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
-    ok((await persisted(page))?.actionAnchorStep === undefined && await filledRest() === rgbOf(palHex('primary', '600')), `interactive: Return to Auto clears the anchor and the fill is the emission's primary 600 again (${await filledRest()})`);
+    ok((await persisted(page))?.actionAnchorStep === undefined && await filledRest() === rgbOf(palHex('primary', '450')), `interactive: Return to Auto clears the anchor and the fill is the emission's primary 450 again (${await filledRest()})`);
     await page.keyboard.press('Escape');
     const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
     ok(!closed.open && closed.focus === 'int-pick' && closed.role === 'interactive.primary.fill.rest', `interactive: Escape closes the picker to its button (${JSON.stringify(closed)})`);
