@@ -13464,17 +13464,23 @@ arm: {
   if (!exampleTheme('harbor', () => brandTheme(hinput))) break arm;
   // #5205 (owner decision A, 2026-12-09): THE PREVIEW'S HEADINGS BIND BY WEIGHT INTENT, the rule `code-input` uses:
   // `bold` is the heaviest role the category ships at or above `default`. Three brands, three answers, as literals:
-  // harbor ships display and title at 400/500/600 and binds `strong`; a brand declining `strong` there binds
-  // `emphasis`, its heaviest; prism3 ships Instrument Serif at 400 only (decision 3) and binds `default`, at 400.
+  // harbor with display and title at 400/500/600 (`[default, emphasis, strong]`) binds `strong`; a brand declining
+  // `strong` there (`[default, emphasis]`) binds `emphasis`, its heaviest; prism3 ships Instrument Serif at 400 only
+  // (decision 3) and binds `default`, at 400. Harbor as shipped makes display and title in `strong` alone, so it binds
+  // the spec unchanged.
   // Mutations that fail here BY NAME: the spec binding by its old name (`previewSpecFor` leaving `weights` unread)
   // → the prism3 and declined rows; the lightest role picked instead of the heaviest → the harbor and declined rows.
   weightIntent: {
     const HEADINGS = (rp: ReturnType<typeof resolvePreview>): string[] => rp.spec.components.flatMap((c) => c.variants
       .filter((v) => v.weights).flatMap((v) => Object.keys(v.weights!).map((k) => `${c.id}/${v.name}.${k}=${v.bindings[k]}`)));
-    const harborRp = resolvePreview(brandTheme(hinput));
+    const three = { ...hinput, typography: { ...hinput.typography, weightRoles: { emphasis: 500, strong: 600 }, weights: { ...hinput.typography?.weights, display: ['default', 'emphasis', 'strong'], title: ['default', 'emphasis', 'strong'] } } } as BrandInput;
+    const threeTheme = exampleTheme('harbor (display and title at 400/500/600)', () => brandTheme(three));
+    if (!threeTheme) break weightIntent;
+    const harborRp = resolvePreview(threeTheme);
     const wantHarbor = ['card/default.title=type.title.md.strong', 'typography/display.type=type.display.lg.strong', 'typography/title.type=type.title.lg.strong'];
-    ok(JSON.stringify(HEADINGS(harborRp)) === JSON.stringify(wantHarbor) && harborRp.unresolvedType.length === 0,
-      `#5205 a brand shipping display and title at 500/600 still binds strong (want ${wantHarbor.join(', ')}; got ${HEADINGS(harborRp).join(', ')}; unresolved ${harborRp.unresolvedType.join(', ') || 'none'})`);
+    const threeWeights = ['type.display.lg.strong', 'type.title.lg.strong', 'type.title.md.strong'].map((k) => harborRp.type[k]?.fontWeight ?? null);
+    ok(JSON.stringify(HEADINGS(harborRp)) === JSON.stringify(wantHarbor) && harborRp.unresolvedType.length === 0 && threeWeights.every((w) => w === 600),
+      `#5205 a brand shipping display and title at 400/500/600 still binds strong, at 600 (want ${wantHarbor.join(', ')}; got ${HEADINGS(harborRp).join(', ')} at ${threeWeights.join('/')}; unresolved ${harborRp.unresolvedType.join(', ') || 'none'})`);
     const p3Theme = exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
     if (!p3Theme) break weightIntent;
     const p3Rp = resolvePreview(p3Theme);
@@ -13486,7 +13492,7 @@ arm: {
       `#5205 the authored spec is the default brand's resolution: three heading bindings carry an intent, and harbor binds the spec unchanged`);
   }
   declinedStrong: {
-    const declined = { ...hinput, typography: { ...hinput.typography, weights: { ...hinput.typography?.weights, display: ['emphasis'], title: ['emphasis'] } } } as BrandInput;
+    const declined = { ...hinput, typography: { ...hinput.typography, weights: { ...hinput.typography?.weights, display: ['default', 'emphasis'], title: ['default', 'emphasis'] } } } as BrandInput;
     const declinedTheme = exampleTheme('harbor (display and title decline strong)', () => brandTheme(declined));
     if (!declinedTheme) break declinedStrong;
     const rp = resolvePreview(declinedTheme);
