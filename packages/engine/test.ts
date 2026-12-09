@@ -3330,7 +3330,9 @@ for (const b of brands) {
       for (const m of tintRoles(t)) {
         for (const [prefix, groundKey] of [['', 'background.primary'], ['inverse.', 'inverse.background.primary']] as const) {
           const ground = m.roles[groundKey];
-          for (const c of ['primary', 'neutral', 'destructive']) for (const st of ['hover', 'pressed', 'selected']) {
+          // Hover and pressed only: selected is a literal `opacity.10` with no visibility step-up (#5185, owner
+          // 2026-12-09), and is never a selected control's only cue; the `#5185 selected fill` arm holds it.
+          for (const c of ['primary', 'neutral', 'destructive']) for (const st of ['hover', 'pressed']) {
             const tint = m.roles[`${prefix}interactive.${c}.subtle-fill.${st}`];
             const fill = m.roles[`${prefix}interactive.${c}.fill.rest`];
             if (!tint || !fill || !ground) { invisible.push(`${id}/${m.mode}/${prefix}${c}.${st} missing`); continue; }
@@ -3341,7 +3343,7 @@ for (const b of brands) {
         }
       }
     }
-    ok(deJudged > 0 && invisible.length === 0, `#288/#1614 every subtle-fill, composited over its own ground, is perceptibly different from it (ΔE00 ≥ 2.3; ${deJudged} judged, page + band, none held)`
+    ok(deJudged > 0 && invisible.length === 0, `#288/#1614 every subtle-fill hover and pressed, composited over its own ground, is perceptibly different from it (ΔE00 ≥ 2.3; ${deJudged} judged, page + band, none held)`
       + (invisible.length ? ` — INVISIBLE: ${invisible.slice(0, 4).join(', ')}` : ''));
 
     // ---- #1613: THE INVERSE TWIN — `solid-tint` means the same thing on the band ----------------------
@@ -3387,7 +3389,8 @@ for (const b of brands) {
     // ---- #1614: THE TINT IS THE EXISTING FILL AT AN EXISTING OPACITY STEP ------------------------------
     // Owner decision (revised + amended): each subtle fill is `[inverse.]interactive.<c>.fill.rest` at
     // `opacity.20` (hover) / `opacity.30` (pressed) / `opacity.10` (selected, #5185), translucent. The hover steps DOWN the scale
-    // until its label clears its bar on the composite; any state steps UP until the composite is visible;
+    // until its label clears its bar on the composite; hover and pressed step UP until the composite is visible
+    // (selected does not: a literal 10, owner 2026-12-09);
     // pressed sits at least one step above hover; ONE step per role across every mode (a Figma paint's
     // opacity cannot vary by mode). No new color primitive, no new opacity token.
     //
@@ -3405,10 +3408,8 @@ for (const b of brands) {
         else while (!visible('hover', SCALE[h]) && h + 1 < SCALE.length && legible('hover', SCALE[h + 1])) h++;
         let p = Math.max(SCALE.indexOf(30), h + 1);
         while (!visible('pressed', SCALE[p]) && p + 1 < SCALE.length) p++;
-        // #5185 (owner, 2026-12-08): selected starts at `opacity.10`, on its own, and steps up only until visible.
-        let sel = SCALE.indexOf(10);
-        while (!visible('selected', SCALE[sel]) && sel + 1 < SCALE.length) sel++;
-        return { hover: SCALE[h], pressed: SCALE[p], selected: SCALE[sel] };
+        // #5185 (owner, 2026-12-08, made literal 2026-12-09): selected is `opacity.10`, on its own, never stepped up.
+        return { hover: SCALE[h], pressed: SCALE[p], selected: 10 };
       };
       const wrong: string[] = [];
       let judged = 0;
@@ -3559,10 +3560,10 @@ for (const b of brands) {
       // aliased the wrong opacity token, fails here by name. Per-mode tuning is #1646's later decision; until
       // the owner makes it, every mode must carry the same value.
       {
-        // #5185 (owner, 2026-12-08): every selected wash moved on purpose, from pressed's step to its own `opacity.10`
-        // start, stepped up only until visible. The neutral page wash is the one that steps up, to 50 (its light-gray
-        // fill is not visible at 10, 20, 30 or 40); it was 60, pressed's step. Hover and pressed did not move.
-        const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 10, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 50, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 10, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 10, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 10 } as Record<string, number>;
+        // #5185 (owner, 2026-12-08): every selected wash moved on purpose, from pressed's step to a literal
+        // `opacity.10`. The neutral page wash, 60 before (pressed's step), is 10 too: the owner set 10% everywhere
+        // with no 50% exception and no visibility step-up (2026-12-09). Hover and pressed did not move.
+        const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 10, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 10, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 10, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 10, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 10 } as Record<string, number>;
         // `interactive.primary.hover` was 10 until #2817 deepened the primary hover ink, which then clears the
         // standard 20 (the only wash that moved, and the step rule's own answer, not an emitter change).
         const REF_LEGACY_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
@@ -5011,8 +5012,8 @@ arm: {
   const fig = buildFigmaColor(t);
   const plan = buildWritePlan(fig);
   const root = t.root;
-  // Selected at its own `opacity.10` start since #5185; the neutral page wash steps up to 50 to be visible.
-  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 10, 'neutral.hover': 50, 'neutral.pressed': 60, 'neutral.selected': 50, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 10, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 10, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 10, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 10 };
+  // Selected is a literal `opacity.10` in every column since #5185, the neutral page wash included (owner, 2026-12-09).
+  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 10, 'neutral.hover': 50, 'neutral.pressed': 60, 'neutral.selected': 10, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 10, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 10, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 10, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 10 };
   // The shim: every variable the palette, color-create and dims-create passes would have made, by name.
   type ShimVar = { id: string; name: string; variableCollectionId: string; values: Record<string, unknown>; setValueForMode: (m: string, v: unknown) => void };
   const shimVars: ShimVar[] = [];
@@ -38925,13 +38926,14 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   // default for every brand, `TINT_NOMINAL.selected` 10, that does NOT follow the brand's `outlineWash` (the wash
   // moves hover and pressed only). Tag, Toggle button and Nav item select with it. Every expected step below is a
   // literal: under the default `overlay-neutral` the one leaf, primary, at 10; under `solid-tint` the whole family,
-  // where the light-gray neutral page wash steps up to 50, the first step visible on the page (#1621), and every
-  // other column sits at 10. The same steps under every `outlineWash`, including a pressed of 40 that a selected
-  // tied to the wash would follow.
+  // every column at 10. The light-gray neutral page wash too: the owner set a literal 10% everywhere with no 50%
+  // exception (2026-12-09), so the #1621 visibility step-up does not reach selected; the tint is never the only
+  // selected cue. The same steps under every `outlineWash`, including a pressed of 40 that a selected tied to the
+  // wash would follow.
   const tagSel = tag.tokens['selected.overlay'];
   const SEL_WANT: Record<string, Record<string, number>> = {
     'overlay-neutral': { primary: 0.1 },
-    'solid-tint': { primary: 0.1, neutral: 0.5, destructive: 0.1, 'inverse.primary': 0.1, 'inverse.neutral': 0.1, 'inverse.destructive': 0.1 },
+    'solid-tint': { primary: 0.1, neutral: 0.1, destructive: 0.1, 'inverse.primary': 0.1, 'inverse.neutral': 0.1, 'inverse.destructive': 0.1 },
   };
   const WASHES: Array<{ hover?: number; pressed?: number } | undefined> = [undefined, { hover: 10, pressed: 20 }, { hover: 30, pressed: 40 }, { hover: 5, pressed: 10 }, { hover: 20 }];
   const selOff: string[] = [];
@@ -38952,7 +38954,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     }
   }
   ok(tagSel === 'color.interactive.primary.subtle-fill.selected' && selCells >= 3 * 5 * 4 * 7 && selOff.length === 0,
-    `#5185 selected fill: Tag binds color.interactive.primary.subtle-fill.selected, and the selected fill sits at opacity.10 (the solid-tint neutral page wash at 50, to be visible) in every mode of ref-legacy, aurora and harbor, under overlay-neutral and solid-tint, whatever the brand's outlineWash (${selCells} cells${selOff.length ? ` — OFF: ${selOff.slice(0, 4).join('; ')}` : ''})`);
+    `#5185 selected fill: Tag binds color.interactive.primary.subtle-fill.selected, and the selected fill sits at opacity.10, with no visibility step-up in any column, in every mode of ref-legacy, aurora and harbor, under overlay-neutral and solid-tint, whatever the brand's outlineWash (${selCells} cells${selOff.length ? ` — OFF: ${selOff.slice(0, 4).join('; ')}` : ''})`);
 
   // Tag: the leading icon is off by default, and the trailing side holds only the check (select) or the × slot
   // (dismissible): no other part sits after the label.
@@ -39003,9 +39005,11 @@ arm: {
   ok(mOff === '#e9e9e9' && mOn === '#0b0e10' && mOff !== mOn,
     `#1354 Ref Legacy master light: the off track is the light #e9e9e9 and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
   ok(ratio(mOff, mOn) === 15.95, `#1354 Ref Legacy master light: off track vs on track is 15.95:1 (got ${ratio(mOff, mOn)}:1)`);
+  // #5185 slice A (#5193) moved prism3's light card ladder from 050 / 100 / 150 to 025 / 050 / 100, so its
+  // `foreground.secondary` off track went #dbdbdc → #e9e9e9 (5.65 → 6.44:1 from the on track; 14.04 → 16:1 under the thumb).
   const pOff = hexAt(prism3, 'light', 'off.fill'), pOn = hexAt(prism3, 'light', 'on.fill');
-  ok(pOff === '#dbdbdc' && pOn === '#1e1eff' && ratio(pOff, pOn) === 5.65,
-    `#1354 prism3 light: off track #dbdbdc vs on track #1e1eff at 5.65:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
+  ok(pOff === '#e9e9e9' && pOn === '#1e1eff' && ratio(pOff, pOn) === 6.44,
+    `#1354 prism3 light: off track #e9e9e9 vs on track #1e1eff at 6.44:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
 
   // (2) THE LEVER DOES NOT REACH THE OFF TRACK. The same brand at `neutralEmphasis` subtle and strong
   // resolves the off track, its border and its thumb to the SAME hexes — while the neutral BUTTON fill
@@ -39030,8 +39034,8 @@ arm: {
   ok(ratio(mThumb, mOff) === 15.99, `#1354 Ref Legacy master light: off thumb vs off track is 15.99:1 (got ${ratio(mThumb, mOff)}:1)`);
   ok(mGlyph === '#e9e9e9' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 15.99,
     `#1354 Ref Legacy master light: the off glyph (the X) is the light #e9e9e9 on the dark thumb, 15.99:1 (glyph=${mGlyph}, thumb=${mThumb})`);
-  ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 14.04,
-    `#1354 prism3 light: off thumb #0d0d0e on the off track at 14.04:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
+  ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 16,
+    `#1354 prism3 light: off thumb #0d0d0e on the off track at 16:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
 
   // (4) THE CONTRAST CONTRACTS, every mode of every corpus brand + prism3 + the Ref Legacy master, recomputed from
   // resolved hexes. The on-thumb pair is held in EVERY mode, `dark` included. Until #1626/#1763 (owner,

@@ -3050,9 +3050,9 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  */
 export const OPACITY_STEPS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 /** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed `opacity.30`. Selected
- *  starts at `opacity.10` (owner, 2026-12-08, #5185: the shared selected fill "much subtler, about 10%", a fixed engine
- *  default for every brand). It was pressed's step, and is now chosen on its own (`settleSolidTint`): the brand's
- *  `outlineWash` moves hover and pressed, never selected (owner, 2026-12-09). */
+ *  IS `opacity.10` (owner, 2026-12-08, #5185: the shared selected fill "much subtler, about 10%", a fixed engine
+ *  default for every brand). It was pressed's step, and is now set on its own (`settleSolidTint`): the brand's
+ *  `outlineWash` moves hover and pressed, never selected, and no visibility guard steps it up (owner, 2026-12-09). */
 export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 10 };
 /** ΔE00 below which a hover reads as no hover at all — the #305 just-noticeable bar the #288 arms assert. */
 const TINT_VISIBLE_DE = 2.3;
@@ -3090,8 +3090,11 @@ const TINT_VISIBLE_DE = 2.3;
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its
  *     ground in some mode (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
  *     the minimum step visible in every mode, capped by the hover's text bar. Pressed steps up the same way,
- *     and always sits at least one step above hover so it still reads as coming forward. Selected starts at
- *     its own `opacity.10` and steps up only until visible (#5185).
+ *     and always sits at least one step above hover so it still reads as coming forward. Selected is exempt:
+ *     it is a literal `opacity.10` in every column, never stepped up (#5185, owner 2026-12-09). The tint is
+ *     never a selected control's only cue (Tag has an outline and a check, Toggle button an outline, Nav item
+ *     an edge and a bold label), so a column where 10% reads faintly, the light-gray neutral page wash, still
+ *     shows its selection.
  * PRESSED/SELECTED ARE UNGATED for text (#1281): `min: 0`, the ratio still computed and published.
  *
  * READS THE SETTLED ROLES. Fill, ground and ink are read off each mode's final roles, so an override on the
@@ -3103,7 +3106,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const steps = OPACITY_STEPS.filter((s) => s > 0);
   const hexRgb = (r: ResolvedRole) => hexToRgb(r.hex);
   // `only` (owner, 2026-09-29): one leaf on the page ground — the overlay-neutral brand's selected tint. The step
-  // is still chosen by the full rule below (selected from its own nominal, stepped up until visible), so the value is
+  // is still chosen by the rule below (selected is its literal `opacity.10`, #5185 owner 2026-12-09), so the value is
   // the one a solid-tint brand would carry.
   const columns = only ? [only.color] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
   const grounds = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
@@ -3140,10 +3143,10 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
       // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
       let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
       while (!visible('pressed', stepAt(p)) && p + 1 < steps.length) p++;
-      // selected (#5185): its own nominal, `opacity.10`, stepped up only until it is visible. Not tied to pressed: a
-      // selected control rests in that state, and a resting tint reads quieter than a press (owner, 2026-12-08).
-      let sel = steps.indexOf(nominalOf('selected'));
-      while (!visible('selected', stepAt(sel)) && sel + 1 < steps.length) sel++;
+      // selected (#5185): a literal `opacity.10` in every column, with no visibility step-up and no 50% exception
+      // for the neutral page column (owner, 2026-12-09). Not tied to pressed: a selected control rests in that state, and a
+      // resting tint reads quieter than a press (owner, 2026-12-08). The tint is never the only selected cue.
+      const sel = steps.indexOf(nominalOf('selected'));
 
       for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
         if (only && st !== only.state) continue;
