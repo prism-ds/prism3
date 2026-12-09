@@ -14,9 +14,14 @@ the count before this export's own copy arrived, and the set came back stale.
 - **A refused download is named in `why`.**
 - **Its limit, in the header:** an earlier export whose own anchors are still being clicked after the reset would read
   as this one's. The flake #4487 measured is a late delivery, not a late click.
-- **The self-check:** a fixture page served from a local server exports twice. The first export's overlay is held 800ms
-  by the server, and the second's is clicked 1500ms after its base. Put back the name-only collection, and the set
-  returns the first export's overlay (`"fx.dark.overlay.tokens.json":1`) and the check fails by name.
+- **The self-check:** a fixture page served from a local server exports twice, both through `downloadSet`. The first
+  call asks for one file, so it returns on its base and leaves its overlay in flight with that overlay's anchor
+  recorded: the server holds it 800ms. The second export's overlay is clicked 1500ms after its base. Each of these
+  fails the check by name:
+  - putting back the name-only collection: the set returns the first export's overlay (`"fx.dark.overlay.tokens.json":1`);
+  - dropping the record's reset between calls: the second call takes the first's recorded overlay URL as its own.
+  The review of this PR found that the reset went untested while the first export was a plain click, which installs
+  no recorder.
 
 **#2629, a stalled settle says where the page stopped.** All three CI occurrences since 2026-11-18 read the bare
 "previewMode light: the page rendered no frame within 15000ms, so it is treated as dead". That line came from

@@ -236,7 +236,9 @@ const LEGIBILITY_PROBE = async (rootSel) => {
    *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
    *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
    *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
-   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. */
+   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  activations run one after another, so a change that lands more than two frames after its click would be read as
+   *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
   const activateOffs = [];
   const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
     !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
@@ -970,13 +972,16 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   return { ctx, page, drain };
 };
 
-// #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, as a caller
-// that exports twice would. The first export's overlay is served late (its response held 800ms), so its download
-// arrives inside the second export's wait, under the same name as the second's overlay, which the page clicks 1500ms
-// after its base (as an export that loads a chunk first does). Every file but the late one is an object-URL anchor, as
-// `download` in main.ts writes them. EXPECTED: both files of the second export, and the late overlay named as refused.
-// MUTATION: keep every download by name, whatever started it (the code before #4503) → the late overlay fills the
-// count at 800ms and the set returns it, and this check fails by name.
+// #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, both
+// through `downloadSet`, as a caller that exports twice does. The first call asks for one file, so it returns on its
+// base and leaves its overlay in flight with that overlay's anchor RECORDED: the overlay is served late (its response
+// held 800ms), so it arrives inside the second call's wait, under the same name as the second export's overlay, which
+// the page clicks 1500ms after its base (as an export that loads a chunk first does). Every file but the late one is an
+// object-URL anchor, as `download` in main.ts writes them. EXPECTED: the first call returns its own base (generation 1),
+// the second both of its own files, and the late overlay is named as refused. MUTATIONS, each failing this check by
+// name: keep every download by name, whatever started it (the code before #4503) → the late overlay fills the count at
+// 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
+// call's recorded overlay URL as its own, and returns it.
 {
   const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
       const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
@@ -1000,11 +1005,13 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(`${FX}/`);
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));   // the first export, left arriving
+  const first = await downloadSet(page, 'fx', 1);   // the first export: its base back, its overlay left arriving
   const set = await downloadSet(page, 'fx', 2);
-  const gens = Object.fromEntries(Object.entries(set).map(([k, v]) => [k, v?.gen]));
-  ok(gens['fx.base.tokens.json'] === 2 && gens['fx.dark.overlay.tokens.json'] === 2 && /refused \d+ downloads? this click did not start \([^)]*fx\.dark\.overlay\.tokens\.json/.test(set.why),
-    `#4503 downloadSet keeps only the files its own click started: a second export on the same page returns its own base and overlay (generation 2), and refuses the first export's late overlay by name — got ${JSON.stringify(gens)}; ${set.why}`);
+  const gensOf = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v?.gen]));
+  const gens = gensOf(set);
+  ok(JSON.stringify(gensOf(first)) === JSON.stringify({ 'fx.base.tokens.json': 1 })
+    && gens['fx.base.tokens.json'] === 2 && gens['fx.dark.overlay.tokens.json'] === 2 && /refused \d+ downloads? this click did not start \([^)]*fx\.dark\.overlay\.tokens\.json/.test(set.why),
+    `#4503 downloadSet keeps only the files its own click started: of two exports on one page, both through downloadSet, the first returns its own base (generation 1) and the second its own base and overlay (generation 2), refusing the first export's late overlay by name — first ${JSON.stringify(gensOf(first))}; second ${JSON.stringify(gens)}; ${set.why}`);
   await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
   fx.close();
 }
