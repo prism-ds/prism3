@@ -23,12 +23,12 @@ The first of #5198's five slices, built to the owner's decisions of 2026-12-09 (
   a queued set: a due set is not in the queue, and holding it already leaves it out of this run.
 - Can't update's reason sits on the row's second line, with "Can't update" on the right: the reasons are sentences and
   do not fit the right-hand column.
-- The name is 13px, as #5198 asks. The core scale has no 13, so it is drawn midway between the chrome's 12 and 14
-  steps. The second line takes 11px, a new chrome token (`fs-11` → `core.font.size.11`).
+- The name was 13px, as #5198 asks, drawn midway between the chrome's 12 and 14 steps (now 14px, below). The
+  second line takes 11px, a new chrome token (`fs-11` → `core.font.size.11`).
 - A Kept edits row has no checkbox: its choice is its in or out. On Overwrite or Accept as baseline it counts for the
   master and the foot, as the tab and the run count it; on Keep it is not counted. Holding every row with the master
   puts each Kept edits set back on Keep.
-- One DRAFT string, the ⋯ button's accessible name, "More actions for <set>".
+- The ⋯ button's accessible name, "More actions for <set>" (approved by the owner, 2026-12-09).
 
 ### Review fixes (#5200 review)
 - The ⋯ menu opened off the drawer's end at every width (`right: auto` overrode its anchor). It now hangs inward from
@@ -44,3 +44,13 @@ The first of #5198's five slices, built to the owner's decisions of 2026-12-09 (
 end disclosures, Can't update, the overlay's geometry and the scrim, Tab kept inside); section 4992-S3 asserts Stop alone
 and drives the rail from the head's control. `lint:live-css` covers `styles.css` only, so the drawer's removed
 `chrome.css` rules need no accept.
+
+### Owner decisions (2026-12-09), applied
+- Names are 14px, the chrome's 14 step (`fs-16`); the 13px midpoint is gone.
+- A `space-050` gap under each name, so descenders clear the second line.
+- A Kept edits row: "Hand-edited" is a quiet badge right after the name (the bar's hairline pill); the Keep / Overwrite /
+  Accept as baseline choice stands alone in the right-hand column, named "Hand edits on <set>", and the second line runs
+  the row's full width. At 380 the choice wraps under the text, as before.
+- The master is its own row above every group, with a hairline under it. Groups have no checkbox.
+- Remove all is in a ⋯ menu on the Components label (two or more queued), named "More actions for Components".
+- "More actions for <set>" is approved, so it is no longer DRAFT.

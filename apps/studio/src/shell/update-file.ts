@@ -269,6 +269,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  run); the component row whose ⋯ menu is open; and whether the Unchanged and Updates off disclosures are open. */
   const heldAdd = new Set<string>();
   let menuFor: string | null = null;
+  /** The Components label's own ⋯ (Remove all, owner 2026-12-09): its `menuFor`, which no set id can be (ids are kebab-case). */
+  const COMPONENTS_MENU = 'group:components';
   let unchangedOpen = false;
   let offOpen = false;
   /** #4878: Clean up's rows opened in this opening. */
@@ -833,7 +835,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  the box's room, so every name starts on one line. `held`: dimmed, and the held line replaces its own. */
     const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
       readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
-      readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[] }): HTMLElement => {
+      readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[]; readonly badge?: HTMLElement | null }): HTMLElement => {
       // A row whose box is unchecked is out of this run, held or not (Theme with no change measured): its hook says so.
       const out = o.held || o.box?.getAttribute('aria-checked') === 'false';
       const row = hook(h('div', 'p3-upd-qrow p3-upd-pick'), out ? 'update-left-row' : o.role);
@@ -844,7 +846,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       tile.setAttribute('aria-hidden', 'true');
       tile.append(glyph(o.tile));
       const text = h('div', 'p3-upd-qtext');
-      text.append(h('span', 'p3-upd-setname', o.name));
+      // A badge (a Kept edits row's "Hand-edited", owner 2026-12-09) sits right after the name, on the name's line.
+      if (o.badge) {
+        const nl = h('span', 'p3-upd-nameline');
+        nl.append(h('span', 'p3-upd-setname', o.name), o.badge);
+        text.append(nl);
+      } else text.append(h('span', 'p3-upd-setname', o.name));
       const second = o.held ? hook(h('p', 'p3-sub p3-upd-setline p3-upd-heldline', UPDATE_COPY.held), 'update-held-line') : o.line;
       if (second) text.append(second);
       if (!o.held && o.extra) text.append(...o.extra);
@@ -857,7 +864,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open, each item its words over its
      *  second line (the Q4 board's). Escape closes it, focus back on ⋯; ArrowDown, ArrowUp, Home and End move along its
      *  items, wrapping; a press outside it closes it (the drawer's `mousedown`). */
-    const more = (id: string, name: string, items: readonly { readonly role: string; readonly key: string; readonly label: string; readonly desc: string; readonly act: () => void }[]): HTMLElement => {
+    const more = (id: string, name: string, items: readonly { readonly role: string; readonly key: string; readonly label: string; readonly desc?: string; readonly act: () => void }[]): HTMLElement => {
       const wrap = h('div', 'p3-popwrap p3-upd-more');
       const b = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-morebtn'), 'update-more');
       b.type = 'button';
@@ -877,16 +884,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           mi.type = 'button';
           mi.dataset.key = it.key;
           mi.setAttribute('role', 'menuitem');
-          // Named by its words, described by its second line, so a screen reader says the two apart.
+          // Named by its words, described by its second line, so a screen reader says the two apart. An item with no
+          // second line (Components' Remove all) is its words alone.
           const lab = h('span', 'p3-menu-label', it.label);
           lab.id = `p3-upd-mi-${it.key}`;
-          const desc = hook(h('span', 'p3-menu-desc', it.desc), 'update-more-desc');
-          desc.id = `p3-upd-mid-${it.key}`;
           const two = h('span', 'p3-menu-twoline');
-          two.append(lab, desc);
+          two.append(lab);
+          if (it.desc) {
+            const desc = hook(h('span', 'p3-menu-desc', it.desc), 'update-more-desc');
+            desc.id = `p3-upd-mid-${it.key}`;
+            two.append(desc);
+            mi.setAttribute('aria-describedby', desc.id);
+          }
           mi.append(two);
           mi.setAttribute('aria-labelledby', lab.id);
-          mi.setAttribute('aria-describedby', desc.id);
           // Focus waits on ⋯ while the action's answer is out (an act that moves focus itself sets its own).
           mi.onclick = () => { menuFor = null; refocus = `more=${id}`; it.act(); paint(); };
           m.append(mi);
@@ -977,12 +988,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // Components: the add queue (#3129), then the due sets (Q2909.8 A), then Kept edits (#3421) and the sets not checked yet.
     const comps = group('update-group-components', UPDATE_COPY.components);
     if (queue.length) {
-      // Q3129.8 A: Remove all, a ghost button in the group's head, from two rows up.
-      if (queue.length >= 2) comps.head.append(btn('p3-btn p3-btn-ghost p3-upd-removeall', 'update-remove-all', 'remove-all', UPDATE_COPY.removeAll, () => {
+      // Q3129.8 A, from two rows up; since the owner's decision of 2026-12-09 (#5200), Remove all is in a ⋯ menu on the
+      // Components label, as each added row's Remove from queue is: holds stay in checkboxes, removals in menus.
+      if (queue.length >= 2) comps.head.append(more(COMPONENTS_MENU, UPDATE_COPY.components, [{ role: 'update-remove-all', key: 'remove-all', label: UPDATE_COPY.removeAll, act: () => {
         refocus = afterRemove(`pick-add=${queue[queue.length - 1]}`);
         for (const id of queue) held0.delete(id);
         lend.queueSets(queue, false);
-      }));
+      } }]));
       const rowsAll = groupsOf(r.catalog).flatMap((sec) => sec.rows);
       for (const id of queue) {
         const name = nameOf(id);
@@ -1081,9 +1093,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
       if ((t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
+      // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
+      // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
+      // the bar's "Library file" one (a hairline pill): the Style guide's tag fills with `fill-1`, the drawer's own ground.
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, end: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
-        word: word('update-row-word', UPDATE_COPY.word.hand),
+        word: null, badge: hook(h('span', 'p3-homename-badge p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge'),
         extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check')] : [] }));
     }
     if (unrec.length && !unrec.every((id) => t.update.has(id) || checkOf(id))) {
@@ -1182,6 +1197,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       bx.setAttribute('aria-hidden', 'true');
       bx.append(glyph(state === 'mixed' ? 'dash' : 'check'));
       m.append(bx, hook(h('span', 'p3-upd-mastertext', UPDATE_COPY.inUpdate(k, n)), 'update-master-text'));
+      // The owner (2026-12-09, #5200): the master is its own row above every group, ruled off from them, so it reads as
+      // covering Theme, Components and Docs, not as Theme's checkbox. Groups have no checkbox of their own.
+      const mrow = hook(h('div', 'p3-upd-masterrow'), 'update-master-row');
+      mrow.append(m);
       m.onclick = () => {
         const on = state !== 'on';
         const themeChanges = fresh || themeDueOf(liveAtOpen);
@@ -1208,7 +1227,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // "Can't update (n)", which heads the Queue above it (#5198: like Figma's Invalid group, the Q4 board).
       const blockedAt = body.findIndex((b) => b.dataset.p3 === 'update-group-blocked');
       const at = blockedAt >= 0 ? blockedAt + 1 : body.findIndex((b) => !['update-stopped', 'update-reading'].includes(b.dataset.p3 ?? '') && !b.classList.contains('p3-upd-lead'));
-      body.splice(at < 0 ? body.length : at, 0, m);
+      body.splice(at < 0 ? body.length : at, 0, mrow);
     }
     const empty = n === 0 && items === 0;
     if (empty) {

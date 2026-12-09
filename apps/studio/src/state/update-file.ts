@@ -526,7 +526,7 @@ export const UPDATE_COPY = {
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
   word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
-  /** DRAFT (#5198 slice 1, not on the board): a component row's ⋯ button, named for its set. */
+  /** #5198 slice 1 (approved by the owner, 2026-12-09): a ⋯ button's accessible name, for its set or for Components. */
   moreName: (name: string): string => `More actions for ${name}`,
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage panel',
