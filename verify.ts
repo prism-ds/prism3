@@ -122,9 +122,6 @@ import { isEntry } from './packages/engine/entry-point';
 // The chrome suite's shard map (#2898, #3216): the file CI's shards read through `test-chrome.mjs`. Read here, not
 // copied, so a local run and CI run the same shards; `shardMapProblems` holds it to CI's matrix.
 import { SHARDS as CHROME_SHARDS } from './apps/studio/chrome-shards.mjs';
-// The plugin shim tests' shard map (#3039), read by `run-suites.ts` under `SUITE_SHARD`, held to CI's matrix the same way.
-// JSON, which `run-suites.ts` reads synchronously (the file's own `why` says why), read here the same way.
-const PLUGIN_SUITE_SHARDS = (JSON.parse(readFileSync(new URL('./apps/plugin/suite-shards.json', import.meta.url), 'utf8')) as { shards: Record<string, string[]> }).shards;
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = here;
@@ -441,7 +438,7 @@ export const shardMapProblems = (gates: Gate[], ciText: string, maps: Record<str
 };
 
 /** The shard maps `shardMapProblems` holds each sharded gate to, by gate id. */
-export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_SHARDS, 'plugin-test': PLUGIN_SUITE_SHARDS };
+export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_SHARDS };
 
 /**
  * `regen.ts --check` compares the generated output against WHAT IS ON DISK. That is a statement about
@@ -827,10 +824,6 @@ export const GATES: Gate[] = [
     // the timeout was raised rather than split: a new suite needs a new CI step. The cost is that a machine with no
     // Chromium skips the suite's non-browser cases too; a SKIP is not a pass (point 4), so it still cannot read green.
     precondition: chromiumPrecondition,
-    // #3039: CI's `plugin-test` shards, side by side (`apps/plugin/suite-shards.json`: two, balanced by each
-    // suite's own time), as `chrome`'s are. Every suite still runs, each in one shard; `--unsharded` runs the
-    // chain once, whole. The limit stays per shard, so it only grows more generous.
-    shards: { env: 'SUITE_SHARD', ids: Object.keys(PLUGIN_SUITE_SHARDS) },
   },
   {
     id: 'build-plugin',
