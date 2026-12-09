@@ -1,8 +1,8 @@
-# 49 — Studio as the hub: Figma, the repo, and ejected code
+# 49 — Studio as the hub: brand startup, Figma, the repo, and ejected code
 
 > **Status: vision draft for the owner, 2026-12-09. Nothing decided, nothing built.** Every product and
-> design call in this doc is the owner's: what Studio becomes, which surface ships first, what a pull
-> request carries, and what ejection means. The doc sets out the idea while it is fresh, grounds it in
+> design call in this doc is the owner's: what Studio becomes, which surface ships first, how a brand
+> starts, what a pull request carries, and what ejection means. The doc sets out the idea while it is fresh, grounds it in
 > what the repo already holds, and ends with questions, each with options.
 >
 > Facts about Prism3 come from `origin/main` at `63b7af2`, this PR's base. Facts about Figma and GitHub
@@ -15,13 +15,20 @@
 
 On 2026-12-09 the owner asked whether Studio could become a Mac app: one that still connects to and
 manages Figma as today, but also connects to a GitHub repo, and manages ejection and syncing updates
-across design and dev. The owner added that some of it may be doable from the plugin.
+across design and dev. The owner added that some of it may be doable from the plugin. The same day the
+owner added a fourth pillar, and a major one: **brand startup**, a full section of Studio for starting
+a brand from whatever already exists, with a Mac app as its natural home.
 
 **The thesis.** Studio already edits the one small input that generates everything: the brand's
 `design.md`. Today the outputs reach their two destinations by hand. Figma gets them through the
 plugin's Update file; code gets them when someone exports tokens and commits them. The opportunity is
 for Studio to own both legs, so one brand change flows to each side, and each side reviews it in the
 way it already reviews work: a designer in the Updates drawer, a developer in a pull request.
+
+Brand startup is the same thesis one step upstream. Before there is a `design.md`, there are Figma
+files, web pages, guideline PDFs, tone-of-voice PDFs and repos, or nothing at all. Studio reads them,
+maps every value to a lever with where it came from, and asks a person to confirm. The confirmed
+result is the `design.md` everything else flows from.
 
 ## 2. The problem today
 
@@ -37,16 +44,26 @@ way it already reviews work: a designer in the Updates drawer, a developer in a 
   file's variables back to DTCG, and the plugin's read-back parity test shows that export matches the
   emission by path (#2351). Code drift has no reader yet; mapping hard-coded values back to tokens is
   #5227, ready but not built.
+- **No way in without a `design.md`.** The engine compiles a brand input, but nothing in a shipped
+  surface builds one from what a client already has. The pieces exist for Figma files only, and only
+  for maintainers: the facts scan, the seed and the bridge capture (§4.4). Web pages, PDFs and repos
+  have no reader (epic #2852), and an author with no brand yet has no way in (#5225).
 - **Ejection cuts the cord.** `docs/19` §2 defines eject as "copy the self-contained package + the
   brand's tokens into the client's repo and cut the cord". A team that ejects has no way to learn what
   moved upstream (#3411 names this gap), and no way to take a fix without re-copying over its own edits.
 
 ## 3. The vision
 
-Studio becomes the place a brand lives and the place its changes leave from. A brand change is made
-once, in Studio, as a `design.md` edit. From there:
+Studio becomes the place a brand starts, the place it lives, and the place its changes leave from. A
+brand starts from its sources, or from nothing, and ends in one review screen. After that, a brand
+change is made once, in Studio, as a `design.md` edit. From there:
 
 ```
+     Figma files · web pages · guideline PDFs · tone-of-voice PDFs · repos · no brand yet
+                                  │
+                one review screen: every value → a lever, with provenance;
+                   conflicts start open, with a proposal preselected
+                                  │
                         design.md (edited in Studio)
                                   │
                          engine (pure, in Studio)
@@ -63,7 +80,7 @@ once, in Studio, as a `design.md` edit. From there:
 `design.md` change, never written straight from one leg to the other. That keeps `docs/07` §2's
 exclusion intact: no code→Figma round trip.
 
-## 4. The three pillars
+## 4. The four pillars
 
 ### 4.1 Figma: plugin-first, as today
 
@@ -125,6 +142,65 @@ Node sidecar, is unmeasured.
 (`docs/19` §10.1). What ships today is the token CSS (#3408 S1). So ejection tracking can start with
 tokens and add components when the POC reports.
 
+### 4.4 Brand startup: from whatever exists to a confirmed `design.md`
+
+A full section of Studio for starting a brand. It is the largest pillar, because every other pillar
+assumes a `design.md` already exists.
+
+**The sources.**
+- **An existing Figma file**, bound to another library or to none: scanned, then a theme inferred from
+  the scan (#2853, the third file state of #1145).
+- **Web pages, brand-guideline PDFs, tone-of-voice PDFs and repos:** epic #2852's source adapters,
+  planned for later. None is built.
+- **No brand yet:** the intake #5225 plans for the `prism3-theme` skill, ready work but not built. It asks three words the brand
+  should feel like and two it must never be, its competitors and its languages, then proposes two or
+  three starting color and font pairings. Whether it moves into Studio is the owner's call (#5225).
+
+**One review screen for every source.** Each source ends in the same screen, the mapping and review
+screen #2075 left for later. The owner's Q-FS2 A (on #2852) says the web and PDF adapters feed that
+same screen, so it is source-agnostic. On it:
+- every value is mapped to a lever, with its provenance: the source, the evidence and a confidence;
+- every conflict, such as a 10px spacing that snaps to 8px, starts open with a proposal preselected,
+  and the draft cannot be used until each is confirmed; an explicit "accept all" is allowed (#2853 Q6 A);
+- values with no lever to land on are listed as having no home, never dropped.
+
+The confirmed result is a `design.md` the engine compiles, which then enters the three pillars above.
+
+**What exists, at `origin/main`.**
+
+| Piece | What it does | Status |
+|---|---|---|
+| File facts report (#3685) | `packages/engine/file-facts.ts`: a deterministic, read-only scan of one Figma file into a JSON evidence report: variables and alias chains, styles, and raw usage of colors, fonts, sizes, radii and spacing, each marked bound or raw. It proposes nothing. | built |
+| Scope and inventory (#4633) | format 0.2: a scan reads the selection, the current page, or named pages and layers, and lists the top-level frames with their backgrounds and modes | built |
+| Resumable capture (#4700, #4718) | the scan runs page by page in byte-bounded slices; through the desktop bridge, the plugin keeps the run in memory between calls, and the agent pastes nothing | built, in the plugin's **dev build only** (`scan-facts`) |
+| Seed from a facts report (#3936) | `packages/engine/file-seed.ts`: proposes a primary, an accent, families, density, radius and the action palette, each with a confidence and evidence, and writes a `design.md` | built; 26 of 28 checks on the four repo rows, which are training rows |
+| Theme-inference spike (#4618) | [`docs/superpowers/theme-inference-spike.md`](superpowers/theme-inference-spike.md): every lever's evidence, the draft and sidecar shape, the review flow in words | research; the owner answered Q1–Q10 all A on #2853 (2026-11-27) |
+| Theme quality (#3022) | accuracy beyond color, a provenance ledger (authored, derived, defaulted, adjusted) and a fidelity corpus | open |
+
+**What the owner has already decided** (#2853, Q1–Q10, all A, 2026-11-27). The ones that shape this
+pillar:
+- **The draft** is an engine-native `design.md` with a provenance comment on each value, plus a JSON
+  sidecar holding the evidence and the conflicts (Q4).
+- **The entry point** is an agent-run report first. A plugin start option comes only after the
+  corpus is scored, and shows only on files with no Prism3 theme (Q7). The external corpus rows are
+  still pending (`docs/superpowers/2075-seed-comparison-findings.md`), so no Studio or plugin screen is
+  due yet.
+- **The scope** is the selection, or the current page when nothing is selected (Q1).
+- **The file's own dark** sets the modes from the pairs found; departures are reported, not written (Q9).
+- **No copy is read**, and status colors on files with no variables stay hue-only (Q10).
+
+**Why a Mac app is the natural home.**
+- **Local files.** A designer drops in PDFs, a folder of brand assets, or a repo checkout. A web page or
+  a plugin iframe can take a single file, but not a folder or a working copy.
+- **Long scans.** A large file's capture runs page by page over many calls. In the app it runs in the
+  background and outlives the plugin window; today a maintainer drives it from a terminal.
+- **The bridge.** The facts capture already runs through the desktop bridge (#4718). An app that hosts
+  the bridge hosts the capture with it.
+
+**Assumption:** the web, PDF and repo adapters can run locally, in the app. Reading a PDF's text and
+images, or a web page as rendered, may need a model or a browser engine. Which parts need a network
+call, and whether a client's documents may leave the machine for one, is unsettled (Q-SA12).
+
 ## 5. What exists now that this builds on
 
 | Piece | Where | What it gives this vision |
@@ -142,8 +218,16 @@ tokens and add components when the POC reports.
 | Eject boundary | [`docs/41`](41-internal-and-ejected.md), [`docs/19`](19-code-library-and-dx.md) §2 | what crosses into a client repo |
 | Consumer change log | #3411 | what a tracked ejection reports to a team |
 | Code-to-token mapping | #5227 | the code drift reader |
+| File facts, seed and bridge capture | #3685, #4633, #4700, #4718, #3936 | the Figma source for brand startup (§4.4) |
+| Theme inference and its decisions | #2853, [spike](superpowers/theme-inference-spike.md) | the review screen's shape: draft, sidecar, conflicts |
+| Brand from existing sources | #2852, #3022, #5225 | the other sources, provenance, and the no-brand path |
 
 ## 6. Sequencing: each phase ships alone
+
+Two tracks. They share the app at the end but nothing before it, so they can run in either order or
+side by side. How they interleave is the owner's call (Q-SA9).
+
+**The sync track (pillars 4.1–4.3).**
 
 1. **Plugin: open a pull request after Update file.** The plugin's UI iframe can call any domain its
    manifest lists (`docs/18` §2), so adding `https://api.github.com` would let it commit the brand's
@@ -161,6 +245,20 @@ tokens and add components when the POC reports.
 
 Phases 1–4 deliver the sync without an app. The app is what makes it ambient: it runs when Studio is
 closed, and it works on the repo the developer already has checked out.
+
+**The brand-startup track (pillar 4.4).**
+
+1. **Finish what #2853 decided, with no new surface:** score the external corpus rows, extend the seed
+   lever by lever, write the draft and sidecar with its conflict list, and produce the agent-run report
+   (the spike's §8 steps 2–4). This is the gate Q7 A set before any screen.
+2. **The review screen, in Studio and the plugin.** One source-agnostic screen, first fed by the Figma
+   scan, plus the plugin's start option on files with no Prism3 theme (Q7 A). The plugin's scan
+   command is in the dev build only today (#4718), so shipping it in the release build is part of this
+   phase (Q-SA11). The no-brand intake can join here if the owner moves it into Studio (#5225).
+3. **Source adapters**, each feeding the same screen: web page, guideline PDF, tone-of-voice PDF, repo
+   (#2852). Their order is the owner's (Q-SA12).
+4. **In the Mac app:** drop in files, folders and repos, and run long scans in the background through
+   the bridge the app hosts. This shares phase 5 of the sync track.
 
 ## 7. Architecture options for the app
 
@@ -180,6 +278,9 @@ bridge carries the MCP SDK.
 
 **Assumption:** the bundle size and Keychain rows are from general knowledge of each framework, not
 measured on this repo. A spike would measure an empty shell plus Studio for each.
+
+Brand startup adds one weight to the scale: the facts capture already runs through the bridge, which
+is Node today, so whichever option hosts the bridge hosts the capture.
 
 **Leaning, for the owner to confirm or reject:** Electron is the shortest path, because the bridge and
 the Studio build are already TypeScript on Node and run unchanged; its cost is bundle size. Tauri is
@@ -212,6 +313,10 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
   - *Web Studio:* a server-held session, or nothing kept between visits.
   - *The bridge's pairing secret* is a user-only file today (mode 0600, `tools/figma-bridge/README.md`).
     The app could move it to the Keychain.
+- **Client source material.** Brand startup reads a client's PDFs, files and repos. The facts report
+  already carries no file name, file key or timestamp (#3685), and the spike keeps corpus ids in the
+  private capture. The same rule applies to every adapter: sources stay on the machine unless the owner
+  decides otherwise (Q-SA12), and nothing from them lands in this public repo.
 - **Write scope.** Studio opens pull requests and never pushes to a default branch. Merge stays with the
   repo's own review and CI.
 
@@ -227,10 +332,17 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
 - **A backend.** Web sign-in brings hosting, secrets, uptime and a privacy statement to a product that
   has none of those today.
 - **Generated component code does not exist yet.** The ejection pillar waits on the POC (#3408).
+- **Inference is unmeasured where it matters most.** The seed's scores are on training rows, and a file
+  with no variables has never been scored (`docs/superpowers/2075-seed-comparison-findings.md`). A review
+  screen built before the corpus is scored would ask designers to trust picks nobody has measured.
+- **No lever for some of what a file says.** The spacing base is a fixed 8px and there is no free type
+  ratio (spike §0), so some brands arrive with many snaps to confirm. If the corpus shows that is
+  common, it is a lever question, not a screen question (#2853 Q2 A).
 
 ## 10. Questions for the owner
 
-Each answers with one letter. Recommendations are marked; every one is yours to change.
+Each answers with one letter. Recommendations are marked; every one is yours to change. Q-SA9 to
+Q-SA13 are about brand startup and how it is sequenced against the sync pillars.
 
 - **Q-SA1. What Studio becomes.** A) stays web and plugin; sync arrives there only. B) web and plugin
   first, a Mac app later (**recommended**: phases 1–4 ship value with no app). C) the Mac app first.
@@ -251,6 +363,23 @@ Each answers with one letter. Recommendations are marked; every one is yours to 
   both, chosen per team at eject.
 - **Q-SA8. The app's framework, if Q-SA1 is B or C.** A) Electron. B) Tauri. C) a native wrapper. D)
   a spike measuring all three first (**recommended**).
+- **Q-SA9. Brand startup against sync: which goes first.** A) brand startup first, since every other
+  pillar needs a `design.md` and #2853 is already under way (**recommended**). B) sync first, since it
+  serves brands that already exist. C) side by side, one lane each.
+- **Q-SA10. Where the review screen lives first.** A) Studio's web and plugin builds together, as one
+  shared screen (**recommended**: the one-UI rule, `docs/22` §1). B) the plugin first, as #2853 Q7 A
+  describes, and web Studio later. C) wait for the Mac app.
+- **Q-SA11. The scan in the released plugin.** A) ship `scan-facts` in "Prism3 Studio" and the offline
+  plugin when the review screen ships (**recommended**: it reads the open file and makes no network
+  call; it added 45,039 bytes to the dev build's `main.js`, #4718). B) keep it in the dev build, so only the app and maintainers run scans. C) ship it in the
+  network build only.
+- **Q-SA12. The other sources: order, and where they run.** A) guideline PDF first, then web page, then
+  tone-of-voice PDF, then repo, all run on the machine (**recommended**, on an assumption not yet
+  measured: a guideline PDF states more levers than a web page does). B) web page first. C) allow a network call where local reading falls short, with the
+  owner deciding per adapter whether a client's document may leave the machine.
+- **Q-SA13. A brand-startup section in Studio before the Mac app.** A) yes: a Start area beside
+  Theme, Components, Docs and Export, with sources added as they ship (**recommended**). B) no: brand
+  startup waits for the app, which can take folders and run long scans.
 
 ## Sources
 
