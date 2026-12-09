@@ -277,6 +277,9 @@
             "shadow": "shadow.sm",
             "pad": "space.300"
           },
+          "weights": {
+            "title": "bold"
+          },
           "contracts": [
             {
               "fg": "color.text.primary",
@@ -509,6 +512,9 @@
             "type": "type.display.lg.strong",
             "text": "color.text.primary"
           },
+          "weights": {
+            "type": "bold"
+          },
           "contracts": [
             {
               "fg": "color.text.primary",
@@ -523,6 +529,9 @@
           "bindings": {
             "type": "type.title.lg.strong",
             "text": "color.text.primary"
+          },
+          "weights": {
+            "type": "bold"
           },
           "contracts": [
             {
