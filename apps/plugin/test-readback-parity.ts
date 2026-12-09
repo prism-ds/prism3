@@ -486,8 +486,11 @@ for (const brand of GATED) {
     const byName = new Map(file.vars.map((v: any) => [v.name, v]));
     const colName = (v: any) => file.collections.find((c: any) => c.id === v.variableCollectionId)?.name ?? '?';
     const diffs = diffExports(actual, expected);
-    ok(NO_WASH.has(brand) ? washes.length === 0 : washes.length >= MIN_WASHES,
-      `${brand} washes (#2365): the emission plans ${washes.length} wash leaves (${NO_WASH.has(brand) ? 'none: Hover fill None, #4604' : `at least ${MIN_WASHES}`})`);
+    // A Hover fill None brand plans no outline wash (#4604), but every brand plans the slider halo's pair (#5185 Option A),
+    // the disc's ink at an opacity, in each of its modes. Those are its only washes.
+    const halos = washes.filter((w) => /\/color\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/.test(w.name));
+    ok(NO_WASH.has(brand) ? washes.length === halos.length && halos.length >= 8 : washes.length >= MIN_WASHES && halos.length >= 8,
+      `${brand} washes (#2365): the emission plans ${washes.length} wash leaves, ${halos.length} of them the slider halo's (${NO_WASH.has(brand) ? 'the halo only: Hover fill None, #4604' : `at least ${MIN_WASHES}`})`);
     const offValue: string[] = [];
     for (const w of washes) {
       const leaf = actual.get(washKey(w, byName.has(w.name) ? colName(byName.get(w.name)) : '?'));

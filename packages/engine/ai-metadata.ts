@@ -403,7 +403,7 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   // fill, so its relations are `tracks` for the same reason: it follows its ink, and no legibility pair is gated on it.
   if (slot === 'indicator-halo') {
     const pressed = state === 'pressed';
-    return { when_to_use: `The halo around a slider thumb ${pressed ? 'while it is pressed, 8px wide' : 'at hover, 4px wide'}: the disc's own ink, ${q(`interactive.${c}.indicator.rest`)}, at ${pressed ? '20' : '10'}% over ${q('background.primary')}. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.`, avoid_when: `Do not use as an opaque fill or as ink, or as a hover or pressed wash on a button or field (use ${q(`interactive.${c}.overlay.*`)}).`, tracks: [`interactive.${c}.indicator.rest`, `interactive.${c}.indicator.${state ?? 'hover'}`] };
+    return { when_to_use: `The halo around a slider thumb ${pressed ? 'while it is pressed, 8px wide' : 'at hover, 4px wide'}: the disc's own ink, ${q(`interactive.${c}.indicator.rest`)}, at ${pressed ? '20' : '10'}% over ${q('background.primary')}. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.`, avoid_when: 'Do not use as an opaque fill or as ink, or as the hover or pressed wash of a button, tag or field: those follow the brand\'s outline interaction.', tracks: [`interactive.${c}.indicator.rest`, `interactive.${c}.indicator.${state ?? 'hover'}`] };
   }
   // The selection mark (#3346): a shape, never ink, that equals the label as resolved. It names that ink under `tracks`
   // for the border's reason, and steers away from the edge, which a brand may quiet.
