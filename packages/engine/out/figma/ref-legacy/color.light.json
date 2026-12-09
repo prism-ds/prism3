@@ -77,14 +77,14 @@
       ],
       "description": "Surface on the page — a card",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.9137254953384399,
-        "b": 0.9176470637321472,
+        "r": 0.9647058844566345,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/050"
+        "name": "refds/core/palette/neutral/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-primary)"
@@ -99,14 +99,14 @@
       ],
       "description": "Second surface — a panel or nested container",
       "value": {
-        "r": 0.8549019694328308,
-        "g": 0.8627451062202454,
-        "b": 0.8666666746139526,
+        "r": 0.9098039269447327,
+        "g": 0.9137254953384399,
+        "b": 0.9176470637321472,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/100"
+        "name": "refds/core/palette/neutral/050"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-secondary)"
@@ -121,14 +121,14 @@
       ],
       "description": "Third surface step",
       "value": {
-        "r": 0.800000011920929,
-        "g": 0.8078431487083435,
-        "b": 0.8196078538894653,
+        "r": 0.8549019694328308,
+        "g": 0.8627451062202454,
+        "b": 0.8666666746139526,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/150"
+        "name": "refds/core/palette/neutral/100"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-tertiary)"
@@ -275,14 +275,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.9529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/100"
+        "name": "refds/core/palette/red/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-brand-subtle)"
@@ -297,14 +297,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8117647171020508,
-        "g": 0.8705882430076599,
-        "b": 0.8235294222831726,
+        "r": 0.95686274766922,
+        "g": 0.9725490212440491,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/100"
+        "name": "refds/core/palette/green/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-success-subtle)"
@@ -319,14 +319,14 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.8509804010391235,
-        "b": 0.8078431487083435,
+        "r": 0.9803921580314636,
+        "g": 0.9647058844566345,
+        "b": 0.9490196108818054,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/amber/100"
+        "name": "refds/core/palette/amber/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-warning-subtle)"
@@ -341,14 +341,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.9529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/100"
+        "name": "refds/core/palette/red/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-danger-subtle)"
@@ -363,14 +363,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7960784435272217,
-        "g": 0.8705882430076599,
-        "b": 0.9372549057006836,
+        "r": 0.9529411792755127,
+        "g": 0.9686274528503418,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/100"
+        "name": "refds/core/palette/info/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-info-subtle)"
@@ -447,14 +447,14 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-brand)"
@@ -468,14 +468,14 @@
       ],
       "description": "Success text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.40392157435417175,
-        "b": 0.19607843458652496,
+        "r": 0.019607843831181526,
+        "g": 0.45490196347236633,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/600"
+        "name": "refds/core/palette/green/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-success)"
@@ -510,14 +510,14 @@
       ],
       "description": "Danger text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-danger)"
@@ -531,14 +531,14 @@
       ],
       "description": "Info text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.3764705955982208,
-        "b": 0.5647059082984924,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/600"
+        "name": "refds/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-info)"
@@ -762,14 +762,14 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-link-default)"
@@ -783,14 +783,14 @@
       ],
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-link-hover)"
@@ -804,14 +804,14 @@
       ],
       "description": "Link text, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.2078431397676468,
+        "r": 0.2862745225429535,
         "g": 0,
-        "b": 0.01568627543747425,
+        "b": 0.0313725508749485,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/900"
+        "name": "refds/core/palette/red/850"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-link-visited)"
@@ -825,14 +825,14 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-link-focused)"
@@ -846,14 +846,14 @@
       ],
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-link-pressed)"
@@ -909,14 +909,14 @@
       ],
       "description": "Strongest border / divider — 3:1 on background/primary",
       "value": {
-        "r": 0.38823530077934265,
-        "g": 0.4156862795352936,
-        "b": 0.43529412150382996,
+        "r": 0.43921568989753723,
+        "g": 0.4627451002597809,
+        "b": 0.48627451062202454,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/550"
+        "name": "refds/core/palette/neutral/500"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-tertiary)"
@@ -1014,14 +1014,14 @@
       ],
       "description": "Info border — 3:1 on background/primary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.25882354378700256,
+        "g": 0.5803921818733215,
+        "b": 0.8274509906768799,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/500"
+        "name": "refds/core/palette/info/400"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-info)"
@@ -1123,14 +1123,14 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-brand)"
@@ -1145,14 +1145,14 @@
       ],
       "description": "Success icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.40392157435417175,
-        "b": 0.19607843458652496,
+        "r": 0.019607843831181526,
+        "g": 0.45490196347236633,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/600"
+        "name": "refds/core/palette/green/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-success)"
@@ -1189,14 +1189,14 @@
       ],
       "description": "Danger icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-danger)"
@@ -1211,14 +1211,14 @@
       ],
       "description": "Info icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.3764705955982208,
-        "b": 0.5647059082984924,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/600"
+        "name": "refds/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-info)"
@@ -1453,14 +1453,14 @@
       ],
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-link-default)"
@@ -1475,14 +1475,14 @@
       ],
       "description": "Link icon, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-link-hover)"
@@ -1497,14 +1497,14 @@
       ],
       "description": "Link icon, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.2078431397676468,
+        "r": 0.2862745225429535,
         "g": 0,
-        "b": 0.01568627543747425,
+        "b": 0.0313725508749485,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/900"
+        "name": "refds/core/palette/red/850"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-link-visited)"
@@ -1519,14 +1519,14 @@
       ],
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-link-focused)"
@@ -1541,14 +1541,14 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-link-pressed)"
@@ -1695,14 +1695,14 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-text-rest)"
@@ -1716,14 +1716,14 @@
       ],
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-text-hover)"
@@ -1737,14 +1737,14 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-text-pressed)"
@@ -1759,14 +1759,14 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-icon-rest)"
@@ -1781,14 +1781,14 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-icon-hover)"
@@ -1803,14 +1803,14 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-icon-pressed)"
@@ -1824,14 +1824,14 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-border-rest)"
@@ -1845,14 +1845,14 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-border-hover)"
@@ -1866,14 +1866,14 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-border-pressed)"
@@ -1889,14 +1889,14 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0,
-        "b": 0.1411764770746231,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/600"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-indicator-rest)"
@@ -1912,14 +1912,14 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.5411764979362488,
+        "r": 0.6313725709915161,
         "g": 0,
-        "b": 0.0941176488995552,
+        "b": 0.11764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/700"
+        "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-indicator-hover)"
@@ -1935,14 +1935,14 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.3686274588108063,
+        "r": 0.45098039507865906,
         "g": 0,
-        "b": 0.05098039284348488,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/800"
+        "name": "refds/core/palette/red/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-indicator-pressed)"
@@ -3254,14 +3254,14 @@
       ],
       "description": "Brand glass fill behind the glass blur — 70%",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.9137254953384399,
-        "b": 0.9176470637321472,
+        "r": 0.9647058844566345,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
         "a": 0.699999988079071
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral-050-alpha/70"
+        "name": "refds/core/palette/neutral-025-alpha/70"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-glass-card)"

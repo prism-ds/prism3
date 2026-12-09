@@ -368,6 +368,18 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => collection === 'core'
       && /^(?:refds|hds|rsds)\/core\/font\/(?:family\/code|style\/code\/[a-z-]+)$/.test(name),
   },
+  {
+    id: 'ref-legacy-card-glass-025-5185',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'The light card ladder starts from the first step past the White page (#5185 rule 1, owner decision on #5194, '
+      + '2026-12-09: every brand, the reference brand included), so the reference brand\'s light card is neutral.025, not '
+      + 'neutral.050. Its card glass is minted as alpha steps of the card ground (#3073), so the 70% step of neutral.050 '
+      + 'has nothing left to alias it and the 70% step of neutral.025 arrives in its place. A different color, not a '
+      + 'rename: the glass role keeps its name and re-points. The token contract records the primitive as '
+      + 'brand-dependent, so it is unmoved.',
+    domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-050-alpha/70',
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------

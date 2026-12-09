@@ -275,14 +275,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8156862854957581,
-        "g": 0.8627451062202454,
-        "b": 0.9764705896377563,
+        "r": 0.9529411792755127,
+        "g": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/025"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-brand-subtle)"
@@ -297,14 +297,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.6039215922355652,
-        "g": 0.9490196108818054,
-        "b": 0.7254902124404907,
+        "r": 0.9529411792755127,
+        "g": 0.9725490212440491,
+        "b": 0.9607843160629272,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/100"
+        "name": "pds3/core/palette/success/025"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-success-subtle)"
@@ -319,14 +319,14 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9647058844566345,
-        "g": 0.8392156958580017,
-        "b": 0.6980392336845398,
+        "r": 0.9803921580314636,
+        "g": 0.9647058844566345,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/100"
+        "name": "pds3/core/palette/warning/025"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-warning-subtle)"
@@ -341,14 +341,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.95686274766922,
-        "g": 0.8352941274642944,
-        "b": 0.8196078538894653,
+        "r": 0.9921568632125854,
+        "g": 0.95686274766922,
+        "b": 0.9529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/100"
+        "name": "pds3/core/palette/danger/025"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-danger-subtle)"
@@ -363,14 +363,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7529411911964417,
-        "g": 0.8823529481887817,
-        "b": 0.9490196108818054,
+        "r": 0.9529411792755127,
+        "g": 0.9725490212440491,
+        "b": 0.9803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/100"
+        "name": "pds3/core/palette/info/025"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-info-subtle)"
@@ -447,14 +447,14 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0.09803921729326248,
+        "g": 0.0784313753247261,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-brand)"
@@ -1123,14 +1123,14 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0.09803921729326248,
+        "g": 0.0784313753247261,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-brand)"

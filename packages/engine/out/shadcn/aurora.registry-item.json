@@ -54,7 +54,7 @@
       "foreground": "oklch(0.1595 0.0021 286.16)",
       "card": "oklch(1 0 0)",
       "card-foreground": "oklch(0.1595 0.0021 286.16)",
-      "popover": "oklch(0.9343 0.0013 286.37)",
+      "popover": "oklch(0.9761 0 0)",
       "popover-foreground": "oklch(0.1595 0.0021 286.16)",
       "primary": "oklch(0.5614 0.1326 241.74)",
       "primary-foreground": "oklch(1 0 0)",

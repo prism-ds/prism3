@@ -200,6 +200,11 @@
           "$value": "{hds.core.palette.danger.450}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
         },
+        "info": {
+          "$type": "color",
+          "$value": "{hds.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+        },
         "focus": {
           "$type": "color",
           "$value": "{hds.core.palette.primary.450}",

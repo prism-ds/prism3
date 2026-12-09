@@ -5320,12 +5320,12 @@
       "foreground": {
         "primary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.050}",
+          "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Default surface placed on the page — a card",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.050",
+              "aliasOf": "rsds.core.palette.neutral.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5362,12 +5362,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.100}",
+          "$value": "{rsds.core.palette.neutral.050}",
           "$description": "A second surface — a panel / nested container",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.100",
+              "aliasOf": "rsds.core.palette.neutral.050",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5404,12 +5404,12 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.150}",
+          "$value": "{rsds.core.palette.neutral.100}",
           "$description": "A third surface step",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.150",
+              "aliasOf": "rsds.core.palette.neutral.100",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5446,12 +5446,12 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.050}",
+          "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.050",
+              "aliasOf": "rsds.core.palette.neutral.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5728,12 +5728,12 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.100}",
+          "$value": "{rsds.core.palette.primary.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.primary.100",
+              "aliasOf": "rsds.core.palette.primary.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5744,8 +5744,8 @@
                   "against": "self"
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.primary.100}",
-                  "aliasOf": "rsds.core.palette.primary.100",
+                  "$value": "{rsds.core.palette.primary.025}",
+                  "aliasOf": "rsds.core.palette.primary.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5770,12 +5770,12 @@
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.100}",
+          "$value": "{rsds.core.palette.success.025}",
           "$description": "Subtle success tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.success.100",
+              "aliasOf": "rsds.core.palette.success.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5786,8 +5786,8 @@
                   "against": "self"
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.success.100}",
-                  "aliasOf": "rsds.core.palette.success.100",
+                  "$value": "{rsds.core.palette.success.025}",
+                  "aliasOf": "rsds.core.palette.success.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5812,12 +5812,12 @@
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.100}",
+          "$value": "{rsds.core.palette.warning.025}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.warning.100",
+              "aliasOf": "rsds.core.palette.warning.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5828,8 +5828,8 @@
                   "against": "self"
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.warning.100}",
-                  "aliasOf": "rsds.core.palette.warning.100",
+                  "$value": "{rsds.core.palette.warning.025}",
+                  "aliasOf": "rsds.core.palette.warning.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5854,12 +5854,12 @@
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.100}",
+          "$value": "{rsds.core.palette.danger.025}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.danger.100",
+              "aliasOf": "rsds.core.palette.danger.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5870,8 +5870,8 @@
                   "against": "self"
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.danger.100}",
-                  "aliasOf": "rsds.core.palette.danger.100",
+                  "$value": "{rsds.core.palette.danger.025}",
+                  "aliasOf": "rsds.core.palette.danger.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5896,12 +5896,12 @@
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.100}",
+          "$value": "{rsds.core.palette.info.025}",
           "$description": "Subtle info tint surface — banners, badges, selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.info.100",
+              "aliasOf": "rsds.core.palette.info.025",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5912,8 +5912,8 @@
                   "against": "self"
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.info.100}",
-                  "aliasOf": "rsds.core.palette.info.100",
+                  "$value": "{rsds.core.palette.info.025}",
+                  "aliasOf": "rsds.core.palette.info.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -6082,13 +6082,13 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.550}",
+          "$value": "{rsds.core.palette.primary.500}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.primary.550",
-              "contrast": 5.72,
+              "aliasOf": "rsds.core.palette.primary.500",
+              "contrast": 4.84,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6100,9 +6100,9 @@
                   "min": 4.5
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.primary.700}",
-                  "aliasOf": "rsds.core.palette.primary.700",
-                  "contrast": 9.4,
+                  "$value": "{rsds.core.palette.primary.650}",
+                  "aliasOf": "rsds.core.palette.primary.650",
+                  "contrast": 8.05,
                   "against": "neutral.050",
                   "min": 7,
                   "description": "brand text — 7:1 on `background.secondary` and on its own tint"
@@ -6130,13 +6130,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.600}",
+          "$value": "{rsds.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.success.600",
-              "contrast": 5.52,
+              "aliasOf": "rsds.core.palette.success.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6178,13 +6178,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.600}",
+          "$value": "{rsds.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.warning.600",
-              "contrast": 5.57,
+              "aliasOf": "rsds.core.palette.warning.550",
+              "contrast": 4.59,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6226,13 +6226,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.600}",
+          "$value": "{rsds.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.danger.600",
-              "contrast": 5.57,
+              "aliasOf": "rsds.core.palette.danger.550",
+              "contrast": 4.57,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6274,13 +6274,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.600}",
+          "$value": "{rsds.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.info.600",
-              "contrast": 5.51,
+              "aliasOf": "rsds.core.palette.info.550",
+              "contrast": 4.56,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -6793,13 +6793,13 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.550",
-                "contrast": 5.72,
+                "aliasOf": "rsds.core.palette.primary.500",
+                "contrast": 4.84,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -6841,13 +6841,13 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.650}",
+            "$value": "{rsds.core.palette.primary.600}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.650",
-                "contrast": 8.05,
+                "aliasOf": "rsds.core.palette.primary.600",
+                "contrast": 6.81,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -6889,13 +6889,13 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.850}",
+            "$value": "{rsds.core.palette.primary.800}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.850",
-                "contrast": 13.92,
+                "aliasOf": "rsds.core.palette.primary.800",
+                "contrast": 12.42,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -6937,13 +6937,13 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.550",
-                "contrast": 5.72,
+                "aliasOf": "rsds.core.palette.primary.500",
+                "contrast": 4.84,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -6985,13 +6985,13 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.750}",
+            "$value": "{rsds.core.palette.primary.700}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.750",
-                "contrast": 10.91,
+                "aliasOf": "rsds.core.palette.primary.700",
+                "contrast": 9.4,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -7126,13 +7126,13 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.550}",
+          "$value": "{rsds.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.550",
-              "contrast": 5.51,
+              "aliasOf": "rsds.core.palette.neutral.500",
+              "contrast": 4.61,
               "against": "background.primary",
               "min": 3,
               "modes": {
@@ -7366,20 +7366,20 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.500}",
+          "$value": "{rsds.core.palette.info.400}",
           "$description": "info border — SC 1.4.11 non-text contrast, 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.info.500",
-              "contrast": 4.55,
+              "aliasOf": "rsds.core.palette.info.400",
+              "contrast": 3.27,
               "against": "background.primary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.info.500}",
-                  "aliasOf": "rsds.core.palette.info.500",
-                  "contrast": 4.26,
+                  "$value": "{rsds.core.palette.info.550}",
+                  "aliasOf": "rsds.core.palette.info.550",
+                  "contrast": 3.5,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -7606,13 +7606,13 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.550}",
+          "$value": "{rsds.core.palette.primary.500}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.primary.550",
-              "contrast": 5.72,
+              "aliasOf": "rsds.core.palette.primary.500",
+              "contrast": 4.84,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -7624,9 +7624,9 @@
                   "min": 4.5
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.primary.700}",
-                  "aliasOf": "rsds.core.palette.primary.700",
-                  "contrast": 9.4,
+                  "$value": "{rsds.core.palette.primary.650}",
+                  "aliasOf": "rsds.core.palette.primary.650",
+                  "contrast": 8.05,
                   "against": "neutral.050",
                   "min": 7,
                   "description": "brand icon — 7:1 on `background.secondary` and on its own tint"
@@ -7654,13 +7654,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.600}",
+          "$value": "{rsds.core.palette.success.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.success.600",
-              "contrast": 5.52,
+              "aliasOf": "rsds.core.palette.success.550",
+              "contrast": 4.53,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -7702,13 +7702,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.600}",
+          "$value": "{rsds.core.palette.warning.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.warning.600",
-              "contrast": 5.57,
+              "aliasOf": "rsds.core.palette.warning.550",
+              "contrast": 4.59,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -7750,13 +7750,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.600}",
+          "$value": "{rsds.core.palette.danger.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.danger.600",
-              "contrast": 5.57,
+              "aliasOf": "rsds.core.palette.danger.550",
+              "contrast": 4.57,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -7798,13 +7798,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.600}",
+          "$value": "{rsds.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.info.600",
-              "contrast": 5.51,
+              "aliasOf": "rsds.core.palette.info.550",
+              "contrast": 4.56,
               "against": "neutral.050",
               "min": 4.5,
               "modes": {
@@ -8317,13 +8317,13 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.550",
-                "contrast": 5.72,
+                "aliasOf": "rsds.core.palette.primary.500",
+                "contrast": 4.84,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -8365,13 +8365,13 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.650}",
+            "$value": "{rsds.core.palette.primary.600}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.650",
-                "contrast": 8.05,
+                "aliasOf": "rsds.core.palette.primary.600",
+                "contrast": 6.81,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -8413,13 +8413,13 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.850}",
+            "$value": "{rsds.core.palette.primary.800}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.850",
-                "contrast": 13.92,
+                "aliasOf": "rsds.core.palette.primary.800",
+                "contrast": 12.42,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -8461,13 +8461,13 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.550}",
+            "$value": "{rsds.core.palette.primary.500}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.550",
-                "contrast": 5.72,
+                "aliasOf": "rsds.core.palette.primary.500",
+                "contrast": 4.84,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -8509,13 +8509,13 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.750}",
+            "$value": "{rsds.core.palette.primary.700}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.primary.750",
-                "contrast": 10.91,
+                "aliasOf": "rsds.core.palette.primary.700",
+                "contrast": 9.4,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
@@ -8850,13 +8850,13 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive ink — rest (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.550",
-                  "contrast": 6.95,
+                  "aliasOf": "rsds.core.palette.primary.500",
+                  "contrast": 5.88,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -8896,13 +8896,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive ink — hover (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.650",
-                  "contrast": 9.77,
+                  "aliasOf": "rsds.core.palette.primary.600",
+                  "contrast": 8.27,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -8942,13 +8942,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive ink — pressed (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.750",
-                  "contrast": 13.25,
+                  "aliasOf": "rsds.core.palette.primary.700",
+                  "contrast": 11.41,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -8990,13 +8990,13 @@
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.550",
-                  "contrast": 6.95,
+                  "aliasOf": "rsds.core.palette.primary.500",
+                  "contrast": 5.88,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -9036,13 +9036,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.650",
-                  "contrast": 9.77,
+                  "aliasOf": "rsds.core.palette.primary.600",
+                  "contrast": 8.27,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -9082,13 +9082,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.750",
-                  "contrast": 13.25,
+                  "aliasOf": "rsds.core.palette.primary.700",
+                  "contrast": 11.41,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -9130,13 +9130,13 @@
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.550",
-                  "contrast": 6.95,
+                  "aliasOf": "rsds.core.palette.primary.500",
+                  "contrast": 5.88,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9176,13 +9176,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.650",
-                  "contrast": 9.77,
+                  "aliasOf": "rsds.core.palette.primary.600",
+                  "contrast": 8.27,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9222,13 +9222,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.750",
-                  "contrast": 13.25,
+                  "aliasOf": "rsds.core.palette.primary.700",
+                  "contrast": 11.41,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9270,13 +9270,13 @@
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.550}",
+              "$value": "{rsds.core.palette.primary.500}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.550",
-                  "contrast": 6.95,
+                  "aliasOf": "rsds.core.palette.primary.500",
+                  "contrast": 5.88,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9316,13 +9316,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.650}",
+              "$value": "{rsds.core.palette.primary.600}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.650",
-                  "contrast": 9.77,
+                  "aliasOf": "rsds.core.palette.primary.600",
+                  "contrast": 8.27,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9362,13 +9362,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.750}",
+              "$value": "{rsds.core.palette.primary.700}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "rsds.core.palette.primary.750",
-                  "contrast": 13.25,
+                  "aliasOf": "rsds.core.palette.primary.700",
+                  "contrast": 11.41,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -9583,7 +9583,7 @@
                     "color": "{rsds.color.interactive.primary.fill.rest}",
                     "opacity": "{rsds.opacity.10}"
                   },
-                  "contrast": 11.11,
+                  "contrast": 9.57,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.primary.text.pressed",
@@ -14457,9 +14457,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.info.550}",
-                    "aliasOf": "rsds.core.palette.info.550",
-                    "contrast": 5.16,
+                    "$value": "{rsds.core.palette.info.600}",
+                    "aliasOf": "rsds.core.palette.info.600",
+                    "contrast": 6.25,
                     "against": "inverse.background.primary",
                     "min": 3
                   },

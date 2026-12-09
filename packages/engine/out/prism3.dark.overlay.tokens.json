@@ -190,10 +190,25 @@
           "$value": "{pds3.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
         },
-        "tertiary": {
+        "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.500}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
+          "$value": "{pds3.core.palette.success.550}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+        },
+        "warning": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.warning.550}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.danger.550}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {
           "$type": "color",

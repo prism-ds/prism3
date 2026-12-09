@@ -1059,11 +1059,16 @@ const offeredPlaces = async (page) => {
  * it. Its node only draws where the brand's faces are missing from the device (CI, a bare container), so a run that
  * never draws it says so by name rather than calling the row stale.
  */
-// EMPTY since #2091 closed its one row (the Type preview's font status, inked with the ground's text color). The
-// mechanism stays: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
+// EMPTY from #2091, which closed its one row (the Type preview's font status, inked with the ground's text color), to
+// #5197. The mechanism: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
 // as STALE once that node clears its bar (both re-proven by planting the #2091 row against the fix and against its
 // mutation, in that PR).
-const KNOWN_CONTRAST_GAPS = [];
+const KNOWN_CONTRAST_GAPS = [
+  // #5197: the ratio badge's pass mark, in the chrome's ok-icon color (Prism3 light `icon.success`, success.550 since #5193),
+  // on Harbor's light card (neutral.100): 3.99:1 against this sweep's 4.5:1 text bar. `badge-marks.ts` holds the mark
+  // to 3:1 as a non-text mark; which rule the glyph follows is the owner's call on #5197. Measured in light and hc-light.
+  { place: 'color-fills', cls: 'span.sg-ratio-mk', text: '✓', atLeast: 3.98, issue: 5197 },
+];
 const knownGapOf = (place, r) => KNOWN_CONTRAST_GAPS.find((k) => k.place === place && k.cls === r.cls && k.text === r.text && r.ratio >= k.atLeast);
 const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 }]));
 /**

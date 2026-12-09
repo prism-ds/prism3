@@ -275,14 +275,14 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.9529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/100"
+        "name": "refds/core/palette/red/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-brand-subtle)"
@@ -297,14 +297,14 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8117647171020508,
-        "g": 0.8705882430076599,
-        "b": 0.8235294222831726,
+        "r": 0.95686274766922,
+        "g": 0.9725490212440491,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/100"
+        "name": "refds/core/palette/green/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-success-subtle)"
@@ -319,14 +319,14 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.8509804010391235,
-        "b": 0.8078431487083435,
+        "r": 0.9803921580314636,
+        "g": 0.9647058844566345,
+        "b": 0.9490196108818054,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/amber/100"
+        "name": "refds/core/palette/amber/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-warning-subtle)"
@@ -341,14 +341,14 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8274509906768799,
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.9529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/100"
+        "name": "refds/core/palette/red/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-danger-subtle)"
@@ -363,14 +363,14 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7960784435272217,
-        "g": 0.8705882430076599,
-        "b": 0.9372549057006836,
+        "r": 0.9529411792755127,
+        "g": 0.9686274528503418,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/100"
+        "name": "refds/core/palette/info/025"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-foreground-info-subtle)"

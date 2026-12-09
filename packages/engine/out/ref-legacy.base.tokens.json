@@ -1650,20 +1650,20 @@
             "$description": "White alpha 90% — alpha, composites over any surface"
           }
         },
-        "neutral-050-alpha": {
+        "neutral-025-alpha": {
           "70": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9098,
-                0.9137,
-                0.9176
+                0.9647,
+                0.9686,
+                0.9686
               ],
               "alpha": 0.7,
-              "hex": "#e8e9ea"
+              "hex": "#f6f7f7"
             },
-            "$description": "neutral.050 at 70% — alpha, a glass fill the brand adds"
+            "$description": "neutral.025 at 70% — alpha, a glass fill the brand adds"
           }
         },
         "neutral-900-alpha": {
@@ -2504,17 +2504,17 @@
       "foreground": {
         "primary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.050}",
+          "$value": "{refds.core.palette.neutral.025}",
           "$description": "Default surface placed on the page — a card"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.100}",
+          "$value": "{refds.core.palette.neutral.050}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.150}",
+          "$value": "{refds.core.palette.neutral.100}",
           "$description": "A third surface step"
         },
         "raised": {
@@ -2549,27 +2549,27 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.100}",
+          "$value": "{refds.core.palette.red.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{refds.core.palette.green.100}",
+          "$value": "{refds.core.palette.green.025}",
           "$description": "Subtle success tint surface — banners, badges, selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.100}",
+          "$value": "{refds.core.palette.amber.025}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.100}",
+          "$value": "{refds.core.palette.red.025}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{refds.core.palette.info.100}",
+          "$value": "{refds.core.palette.info.025}",
           "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
@@ -2591,12 +2591,12 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.600}",
+          "$value": "{refds.core.palette.red.550}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{refds.core.palette.green.600}",
+          "$value": "{refds.core.palette.green.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
@@ -2606,12 +2606,12 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.600}",
+          "$value": "{refds.core.palette.red.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{refds.core.palette.info.600}",
+          "$value": "{refds.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
@@ -2667,27 +2667,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.600}",
+            "$value": "{refds.core.palette.red.550}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.700}",
+            "$value": "{refds.core.palette.red.650}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.900}",
+            "$value": "{refds.core.palette.red.850}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.600}",
+            "$value": "{refds.core.palette.red.550}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.800}",
+            "$value": "{refds.core.palette.red.750}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -2705,7 +2705,7 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.550}",
+          "$value": "{refds.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
         "brand": {
@@ -2730,7 +2730,7 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{refds.core.palette.info.500}",
+          "$value": "{refds.core.palette.info.400}",
           "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {
@@ -2757,12 +2757,12 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.600}",
+          "$value": "{refds.core.palette.red.550}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{refds.core.palette.green.600}",
+          "$value": "{refds.core.palette.green.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
@@ -2772,12 +2772,12 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{refds.core.palette.red.600}",
+          "$value": "{refds.core.palette.red.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{refds.core.palette.info.600}",
+          "$value": "{refds.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "brand-subtle": {
@@ -2833,27 +2833,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.600}",
+            "$value": "{refds.core.palette.red.550}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.700}",
+            "$value": "{refds.core.palette.red.650}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.900}",
+            "$value": "{refds.core.palette.red.850}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.600}",
+            "$value": "{refds.core.palette.red.550}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{refds.core.palette.red.800}",
+            "$value": "{refds.core.palette.red.750}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -2895,68 +2895,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.600}",
+              "$value": "{refds.core.palette.red.550}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.700}",
+              "$value": "{refds.core.palette.red.650}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.800}",
+              "$value": "{refds.core.palette.red.750}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.600}",
+              "$value": "{refds.core.palette.red.550}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.700}",
+              "$value": "{refds.core.palette.red.650}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.800}",
+              "$value": "{refds.core.palette.red.750}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.600}",
+              "$value": "{refds.core.palette.red.550}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.700}",
+              "$value": "{refds.core.palette.red.650}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.800}",
+              "$value": "{refds.core.palette.red.750}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.600}",
+              "$value": "{refds.core.palette.red.550}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.700}",
+              "$value": "{refds.core.palette.red.650}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.800}",
+              "$value": "{refds.core.palette.red.750}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -3311,7 +3311,7 @@
         },
         "card": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral-050-alpha.70}",
+          "$value": "{refds.core.palette.neutral-025-alpha.70}",
           "$description": "Glass card — `foreground.primary`'s color at 70% behind the glass background blur, a glass fill this brand adds"
         }
       },

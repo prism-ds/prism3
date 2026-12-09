@@ -1014,14 +1014,14 @@
       ],
       "description": "Info border — 3:1 on background/primary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/palette/info/500"
+        "name": "ads/core/palette/info/550"
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-info)"

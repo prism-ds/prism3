@@ -178,6 +178,10 @@ export type ModeCfg = {
   // The neutral edge ladder's three targets (#2569): `borderTarget` is `border.primary`'s, the other two
   // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
+  // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
+  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 950 page: 900. High contrast takes its
+  // family's step. Optional only so a hand-built cfg keeps the old 100 / 900.
+  tintNum?: number;
 };
 
 // `ratio` is the RAW WCAG contrast (un-rounded) — compare it directly against `min`; round
@@ -380,13 +384,23 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       : { pal: neutralPalette, num: spec === 'white' ? 0 : spec === 'black' ? 1000 : spec };
   // Background ladder: base → +1 → +2 steps (50 each), in the mode's tonal direction, on `pal`.
   const bgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum), secondary: surfAtP(pal, baseNum + dir * 50), tertiary: surfAtP(pal, baseNum + dir * 100) });
-  // Foreground ladder: surfaces placed on the canvas — offset one step deeper than
-  // the page so a card reads against the default page, then stepping on.
-  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) });
+  // The ramp steps PAST `baseNum` in direction `dir`, nearest first, on `pal`'s own step list.
+  const stepsPast = (pal: string, baseNum: number, dir: number): number[] =>
+    (stepsByPalette.get(pal) ?? neutral).map((st) => st.num).filter((x) => dir * (x - baseNum) > 0).sort((a, b) => dir * (a - b));
+  // Foreground ladder (#5185 rule 1, owner #5194 2026-12-09): surfaces placed on the canvas start from the FIRST ramp
+  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 050 / 100
+  // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
+  // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
+  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
+    const [p1, p2, p3] = stepsPast(pal, baseNum, dir);
+    return p1 !== undefined && p2 !== undefined && p3 !== undefined
+      ? { primary: surfAtP(pal, p1), secondary: surfAtP(pal, p2), tertiary: surfAtP(pal, p3) }
+      : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
+  };
 
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB } => {
+  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
     const baseS = specToSurf(baseSpec);
@@ -456,6 +470,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) },
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
+      tintNum: stepsPast(neutralPalette, baseS.num, dir)[0] ?? (family === 'light' ? 100 : 900),
     };
   };
 
@@ -465,9 +480,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
   const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, ...mins });
-  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', ...mins });
+    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, ...mins });
+  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg =>
+    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', tintNum, ...mins });
 
   // Build the per-mode config table from the descriptor registry (B). Standard + wireframe modes use
   // their family's resolved surfaces (wireframe = light); HC restores the pure black/white extremes
@@ -479,7 +494,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   for (const d of descriptors) {
     const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -1018,6 +1033,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   };
   const paletteRole = (r: Role, surf: RGB, min: number): RatedNum =>
     chromatic(r2p[r], theme.roleAnchorStep[r], surf, min);
+  // THE LOWEST STEP THAT CLEARS (#5185, owner 2026-12-08): walk `palette` from the end nearest the page
+  // (`dirToContent` +1, a light ground: from 025 up; -1, a dark ground: from 950 down) and take the first step
+  // that clears `min` on `surf` and on every `alsoClear` ground: the quietest step that keeps its contract,
+  // instead of the anchor whenever the anchor happens to clear. With no step clearing every ground it falls back
+  // to `anchorNum`, so `chromatic`'s fallback and the contrast sweep report the miss exactly as before. The pick
+  // goes back through `chromatic` as an anchor that clears, so wireframe greyscales it at the same position.
+  const lowestStep = (palette: string, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): number | undefined =>
+    [...ramps.get(palette)!].sort((a, b) => dirToContent * (a.num - b.num))
+      .find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= min))?.num;
+  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): RatedNum =>
+    chromatic(palette, lowestStep(palette, surf, min, dirToContent, alsoClear) ?? anchorNum, surf, min, false, alsoClear);
   // Interactive-state direction: hover/pressed step the fill toward MORE contrast with the
   // page it sits on — darker in a light mode (dir +1 = higher/darker step), lighter in a dark
   // mode (dir -1). As the user engages (rest → hover → pressed) the control grows more prominent
@@ -1187,7 +1213,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const guardFrom = (ratio: number, surf: RGB, min: number): { surf: RGB; min: number } | undefined =>
     ratio >= min ? { surf, min } : undefined;
   const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : 750);
-  const tintStep = cfg.family === 'light' ? 100 : 900;       // subtle semantic SURFACE tint
+  const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
@@ -1208,6 +1234,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     secondary: { rgb: RGB; name: string; label: string };
     dir: number;                      // which way a stronger neutral steps here
     tint: (r: Role) => Cand;          // the subtle tint a status ink is ALSO gated against
+    tintRole: (r: Role) => string;    // that tint's role name, the ink's second contracted pair (#5185)
     mutedStep: number;                // the muted-ink palette step
     page: boolean;                    // the `on-*` pairs exist only on the page — see the call site
   };
@@ -1216,8 +1243,23 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // rather than duplicated: a status ink is gated against the floor AND against its own tint, so an
   // inverse ink derived by a hand-written near-copy would quietly gate on one ground while its page
   // sibling gates on two.
-  const semanticInkOn = (r: Role, min: number, g: Ground): RatedNum =>
-    chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [g.tint(r).rgb]);
+  //
+  // STATUS TEXT (#5185, owner 2026-12-08) is the LOWEST step that clears both grounds — the quietest one
+  // nearest the page — rather than its anchor whenever the anchor clears. Text only (`lowest`): `brand` keeps
+  // its anchor, because its ink is the brand colour itself where that clears, and status ICONS keep theirs,
+  // because at the 3:1 icon bar the lowest clearing step is the muted icon's own step (aurora: 450 for both),
+  // which erases the bold/muted distinction and drops the icon under 3:1 on `background.tertiary`.
+  //
+  // THE TINT IS THE ONE THE BRAND SHIPS (#979): a `foreground.<r>-subtle` override is an input, so it is the
+  // second ground here, through `asGround`, exactly as `on-<r>` reads `foreground.<r>`. Under "lowest step that
+  // clears" the tint decides the value: Prism3 light ships its tints at 050, and its status text is 550 there,
+  // not the 600 the derived 100 tint would ask for (#5193 B1).
+  const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum => {
+    const tintRgb = asGround(g.tintRole(r), g.tint(r).rgb);
+    return lowest && r !== 'brand'
+      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, [tintRgb])
+      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [tintRgb]);
+  };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
   // fixed 4.5:1, 'reduced' clears the dialable `disabledMin` (3–4.5). The old ungated
@@ -1553,7 +1595,13 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
   const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
     const resting = [
-      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).map((r) => chromatic(r2p[r], 500, ground, cfg.nonTextMin).rgb),
+      // Every non-field status border in the mode, page and inverse, as each is derived below: the page's where rule 4 puts
+      // it (#5185: the lowest step clearing the page; `brand` on its 500 anchor), the inverse band's on its 500 anchor. Both
+      // grounds for either ring, because "a moved ring equals no resting border in its mode" (#4604) spans the band too.
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).flatMap((r) => [
+        chromatic(r2p[r], r !== 'brand' ? lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir) ?? 500 : 500, baseRgb, cfg.nonTextMin).rgb,
+        chromatic(r2p[r], 500, invRgb, cfg.nonTextMin).rgb,
+      ]),
       ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
     ];
     return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
@@ -2229,7 +2277,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Ink. Built from a floor PROFILE so `text` (4.5:1) and `icon` can diverge: with
   // iconContrast '3:1' icons resolve against the WCAG 1.4.11 non-text floor for
   // secondary/tertiary/semantic — `primary` stays strong either way.
-  type Spec = { key: string; r: Rated; desc: string; against: string; min: number };
+  type Spec = { key: string; r: Rated; desc: string; against: string; min: number; also?: AlsoAgainst };
   type Profile = { label: string; secondaryMin: number; tertiaryMin: number; semanticMin: number };
   const buildContent = (p: Profile, g: Ground): Spec[] => {
     const out: Spec[] = [];
@@ -2262,8 +2310,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // because its warm off-white canvas held the floor high. Costs exactly one rung (550 -> 600),
     // light mode only; dark modes already cleared both. The ink also gets MORE legible on the page,
     // so nothing regresses. Contract-safe: this moves values, not names.
+    // The tint is the ink's SECOND contracted pair (`alsoAgainst`, #5185), not only a constraint on the pick:
+    // the sweep at the end of `resolveMode` measures it from the FINAL colours, so an override of the ink, or
+    // of its tint, is re-rated on both grounds and warns on either. Before, an override was re-rated against
+    // the floor alone, and an ink overridden under its tint shipped with no warning.
     for (const r of SEMANTICS)
-      T(r, semanticInkOn(r, p.semanticMin, g), `${r} ${p.label} — ${p.semanticMin}:1 on ${g.floorLabel} and on its own tint`, g.floorName, p.semanticMin);
+      out.push({ key: r, r: semanticInkOn(r, p.semanticMin, g, p.label === 'text'), desc: `${r} ${p.label} — ${p.semanticMin}:1 on ${g.floorLabel} and on its own tint`, against: g.floorName, min: p.semanticMin, also: { against: g.tintRole(r), min: p.semanticMin } });
     // Muted semantic ink (the "quiet" variant) — GATED at the large-text / non-text bar
     // (`tertiaryMin`: 3:1 standard, 4.5:1 in HC), rated against the page it sits on.
     //
@@ -2423,11 +2475,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Both passes run for every brand. The second used to be gated by the `inverse` lever; #895 removed
   // it, so the inverse content set is now as unconditional as the page one.
   // `pageSecondary` (the ground `text.secondary` is fitted on) is defined above `field.placeholder`, which shares it.
-  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTint, mutedStep, page: true };
-  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: subtleTintInverse, mutedStep: 1000 - mutedStep, page: false };
+  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTint, tintRole: (r) => `foreground.${r}-subtle`, mutedStep, page: true };
+  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: subtleTintInverse, tintRole: (r) => `inverse.foreground.${r}-subtle`, mutedStep: 1000 - mutedStep, page: false };
 
-  for (const s of buildContent(textProfile, pageGround)) put(`text.${s.key}`, s.r, s.desc, s.against, s.min);
-  for (const s of buildContent(iconProfile, pageGround)) put(`icon.${s.key}`, s.r, s.desc, s.against, s.min);
+  for (const s of buildContent(textProfile, pageGround)) { put(`text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`text.${s.key}`).alsoAgainst = s.also; }
+  for (const s of buildContent(iconProfile, pageGround)) { put(`icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`icon.${s.key}`).alsoAgainst = s.also; }
 
   // The inverse content set — 17 roles per family, `inverse.` + the page name (Rule 1).
   //
@@ -2443,8 +2495,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // `on-` is left meaning ink-on-a-ground exclusively (Rule 2). (#1140)
   //
   // The value does not move — same `pickMostExtreme` against the same ground — only the path.
-  for (const s of buildContent(textProfile, inverseGround)) put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min);
-  for (const s of buildContent(iconProfile, inverseGround)) put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min);
+  for (const s of buildContent(textProfile, inverseGround)) { put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.text.${s.key}`).alsoAgainst = s.also; }
+  for (const s of buildContent(iconProfile, inverseGround)) { put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.icon.${s.key}`).alsoAgainst = s.also; }
 
   // ------------------------------------------------------------------- borders
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
@@ -2539,9 +2591,15 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
   }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
+  // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09) take the LOWEST step that clears `nonTextMin` on every ground
+  // they are drawn on: the page, and for the three field statuses the field's grounds above. Walked from the end nearest
+  // the page, as status text is (`lowestStep`); the pick then goes through `chromatic` as an anchor that clears, so the
+  // focus-ring avoid (#1782) and wireframe's greyscale still apply. `border.brand` keeps its 500 anchor.
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
-    put(`border.${r}`, rated(chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin, false, field ? fieldStatusGrounds : [], field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+    const grounds = field ? fieldStatusGrounds : [];
+    const anchor = r === 'brand' ? 500 : lowestStep(r2p[r], baseRgb, cfg.nonTextMin, dir, grounds) ?? 500;
+    put(`border.${r}`, rated(chromatic(r2p[r], anchor, baseRgb, cfg.nonTextMin, false, grounds, field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
   }
   // The default ring adapts against the page in the STANDARD modes; in HC it keeps `actionRest` (#1336).
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar

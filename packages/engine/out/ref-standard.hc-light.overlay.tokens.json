@@ -78,7 +78,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.700}",
+          "$value": "{rsds.core.palette.primary.650}",
           "$description": "brand text — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {
@@ -219,7 +219,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.700}",
+          "$value": "{rsds.core.palette.primary.650}",
           "$description": "brand icon — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {

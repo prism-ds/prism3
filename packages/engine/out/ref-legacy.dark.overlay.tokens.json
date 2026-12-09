@@ -190,11 +190,6 @@
           "$value": "{refds.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{refds.core.palette.neutral.500}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
-        },
         "success": {
           "$type": "color",
           "$value": "{refds.core.palette.green.450}",
@@ -209,6 +204,11 @@
           "$type": "color",
           "$value": "{refds.core.palette.red.450}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "{refds.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
         },
         "focus": {
           "$type": "color",
@@ -961,7 +961,7 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{refds.core.palette.info.550}",
+            "$value": "{refds.core.palette.info.600}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `inverse.background.primary`"
           }
         },
