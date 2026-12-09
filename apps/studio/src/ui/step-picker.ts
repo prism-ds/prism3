@@ -41,9 +41,6 @@ export type StepPickerOpts = {
   readonly overridden: boolean;
   /** False for a control with no Auto to return to (the page surface, Q21 and Q45): no Return to Auto. */
   readonly auto?: boolean;
-  /** True where picking the step Auto resolves to is a distinct choice, a pin that stops following (the contrast floor,
-   *  a setting whose Auto follows a page tier, #2228, Q69). Elsewhere that pick is a no-op (#5186 A). */
-  readonly pinsAuto?: boolean;
   readonly onPick: (palette: string, step: string) => void;
   readonly onAuto: () => void;
   readonly onClose: () => void;
@@ -124,7 +121,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
       // #5186 (owner decision A): the step Auto already resolves to is a no-op while the role is on Auto. Picking it
       // writes nothing, so the row stays Auto and Return to Auto stays disabled, in every picker alike (a fill row
       // wrote an equal Override, a background row dropped its Auto label).
-      const autoNow = cur && !o.overridden && !o.pinsAuto;
+      const autoNow = cur && !o.overridden;
       b.onclick = () => { if (!blocked && !autoNow) o.onPick(shown.palette, s.key); };
       return b;
     });

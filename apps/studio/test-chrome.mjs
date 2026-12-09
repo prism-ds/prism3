@@ -7150,23 +7150,25 @@ for (const theme of ['light', 'dark']) {
     await pick('surface-base-pick', 'white');
     await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-none"]`).count() === 0, '#2250: Primary back to White: the empty-picker line goes');
-    await pick('surface-floor-pick', '050');
+    // #5186 (owner decision A, the floor included): neutral 050 is the step the floor resolves to on Auto (the second page
+    // background), so picking it is a no-op; neutral 100, Tertiary's step, is a real pin, and Tertiary moving off it resets it.
+    await pick('surface-floor-pick', '100');
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: picking a floor shows no reset notice');
-    const WANT_PICKED = 'Contrast background, Light: neutral 050. Pick a step';
+    const WANT_PICKED = 'Contrast background, Light: neutral 100. Pick a step';
     const picked = await floorName();
-    ok(picked === WANT_PICKED, `#2228: floor picked at neutral 050: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
+    ok(picked === WANT_PICKED, `#2228: floor picked at neutral 100: its computed accessible name is ${JSON.stringify(WANT_PICKED)}, the step and no "Auto" or "follows" — read ${JSON.stringify(picked)}`);
     await fills();
-    await pick('surface-secondary-pick', '200');
+    await pick('surface-tertiary-pick', '200');
     await floorPage();
-    const WANT_RESET = 'The contrast floor is back on Auto — neutral 050 is no longer a page background in Light.';
+    const WANT_RESET = 'The contrast floor is back on Auto — neutral 100 is no longer a page background in Light.';
     const reset = await text(`${PANE} [data-p3="surface-floor-reset"]`);
-    ok(reset === WANT_RESET, `#2250: floor 050, then Secondary to neutral 200: the notice reads "${WANT_RESET}" — read ${JSON.stringify(reset)}`);
+    ok(reset === WANT_RESET, `#2250: floor 100, then Tertiary to neutral 200: the notice reads "${WANT_RESET}" — read ${JSON.stringify(reset)}`);
     const floorNow = await text(`${PANE} [data-p3="surface-floor-pick"]`);
     ok(/^Auto\b/.test(floorNow ?? ''), `#2250: and the floor row reads Auto — read ${JSON.stringify(floorNow)}`);
     const b1 = await bar();
     ok(b1 === '', `#2250: and the error bar stays quiet${b1 ? ` — read ${JSON.stringify(b1)}` : ''}`);
     await fills();
-    await pick('surface-secondary-pick', '100');
+    await pick('surface-tertiary-pick', '100');
     await floorPage();
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: the next edit clears the reset notice');
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
@@ -8409,7 +8411,9 @@ if (runs('19')) {
       'the contrast floor': async () => {
         await hooks.click(page.locator(`${PANE} [data-p3="surface-floor-pick"]`));
         await hooks.need(page, `${PANE} [data-p3="step-picker"]`);
-        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]`));
+        // #5186 (owner decision A, the floor included): neutral 050 is the step prism3 light's floor resolves to on Auto,
+        // so picking it is a no-op now; neutral 100 is a real choice, an edit that reveals.
+        await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="100"]`));
       },
       'Strict interactive contrast': () => hooks.click(page.locator(`${PANE} [data-p3="strict-contrast-switch"]`)),
     };
@@ -29033,6 +29037,27 @@ try {
   await goPlace(page, 'color-contrast');
   const fl = await page.evaluate(() => ({ line: document.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null, not: document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null }));
   ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every other border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  // #5186 A on the contrast floor too (the fix review's OQ1, option A): the floor follows its page tier as every Auto
+  // follows its derivation, so picking the step its Auto resolves to is the same no-op. THE ORACLE is literal: prism3
+  // light's Auto floor is neutral 050, the second page background. The label keeps "Auto · neutral 050", the stored
+  // brand is byte for byte the same (no `surfaces.light.floorStep`), and Return to Auto stays disabled.
+  {
+    const FLOOR_SEL = '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]', FLOOR_AUTO = 'Auto · neutral 050';
+    const before = await raw5186();
+    const l0 = await label5186(FLOOR_SEL);
+    await hooks.click(page.locator(FLOOR_SEL));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="050"]'));
+    await page.waitForTimeout(300);
+    const after = await raw5186();
+    let floorStep = null;
+    try { floorStep = JSON.parse(after)?.input?.surfaces?.light?.floorStep ?? null; } catch { floorStep = 'unreadable'; }
+    const r = { label: await label5186(FLOOR_SEL), same: after === before, floorStep,
+      autoOff: await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker-auto"]')?.disabled ?? null) };
+    // MUTATION: the floor's picker given back `pinsAuto: true` (124bc7c2's opt-out of the `autoNow` guard) → this arm, by name.
+    ok(l0 === FLOOR_AUTO && r.label === FLOOR_AUTO && r.same && r.floorStep === null && r.autoOff === true,
+      `${where}: #5186 picking the contrast floor's Auto step is a no-op: "${FLOOR_AUTO}" before and after, nothing stored, Return to Auto disabled — read ${JSON.stringify({ before: l0, ...r })}`);
+    await page.keyboard.press('Escape');
+  }
   // 5. Text buttons underlined, with the brand's thickness and offset; the outline row is not.
   await page.evaluate(() => window.__prism3TestEdit('typography.underline', { thickness: 0.05, offset: 0.25 }));
   await goPlace(page, 'color-interactive');
