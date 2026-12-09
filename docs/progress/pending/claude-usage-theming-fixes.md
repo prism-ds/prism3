@@ -11,6 +11,7 @@ Two bugs in the usage panel's Theming section, from the owner's draw of a templa
   - A provider's colors don't follow it. Wallet button's default, Apple Pay's `any` style, is the black logo on no ground, and Sign-in button's is the black Apple button.
   - Each mode's example is now picked by measurement (`groundExample`). A member whose visible paint is all literal is judged by the fill of its largest painted layer against the stage's ground in that mode, read from the file's `color/background/secondary` with its aliases followed, at 3:1 (WCAG 1.4.11).
   - Under that floor, it takes the first one-axis sibling, the value sharing most of the default's, that clears it.
+  - A mode that shows another member names its style in its caption, `Dark · White` (`groundCaption`, owner decision B on #5244). A mode showing the default keeps the mode alone.
   - A member with any bound color keeps its default. That includes `surface=inverse`, which is a ground within one mode: picking it for dark would draw the reverse of this bug.
   - ProviderLogo is emitted as separate components, with no set and so no panel. A provider added to a set is judged the day it lands, since nothing is listed by def.
 - **`PANEL_FORMAT` 9 → 10, not `EXECUTOR_REVISION`.** The usage panel is outside the component executor: `lint-executor-revision` walks `write-components.ts` and what it imports, which doesn't reach `doc-panel.ts`, and reads revision 80 unchanged. Raising it would make every set due for a member re-apply that changes nothing, with an `executor-reach.json` entry naming sets no drawing moved. `PANEL_FORMAT` is the panel's own counter: raising it makes every drawn panel due once.
@@ -20,6 +21,7 @@ Two bugs in the usage panel's Theming section, from the owner's draw of a templa
   - `theming/ground` builds Wallet button and Sign-in button with the real executor, their provider marks first, against typed grounds. It types which style each mode shows, and reads the contrast with its own rule: the root's fill, else every glyph fill.
     - Every mode given the default reads `a glyph fill 1.23:1`.
     - Button must show its own default member in both modes. Reading a bound color as a literal one swaps it.
+    - Each mode's caption is typed. Left as the mode alone, the dark caption reads `"Dark"` for both provider sets.
 - **Traps for the next lane.**
   - **The shim numbers each one's nodes from 1, and a doc-panel swap looks a member up by id on every page.** A section that builds through `prebuildDependencies` must rename every node on its page, not just the set's. Otherwise a later section's specimen copies the wrong member: it moved `width/room`'s panel from 644 to 1056.
   - **The shim gives a bound paint a white placeholder color.** A test that relies on a bound member's color has to give it one.

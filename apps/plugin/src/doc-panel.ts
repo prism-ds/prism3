@@ -150,7 +150,7 @@ const SIZE: DocBlockSize = 'sm';
  *  edge, and no brackets (#3773, owner decision B). 9: each anatomy entry's number drawn as its marker's disc, not
  *  as text in its label (#2927, owner decision Q2927-R1 A). 10: every frame the panel makes hugs its height, so
  *  Theming's row of modes no longer clips a member taller than 100px (#5241); and each mode's example is a member that
- *  reads on that mode's ground, so a provider's black mark is no longer drawn on the dark one (#5242).
+ *  reads on that mode's ground, so a provider's black mark is no longer drawn on the dark one (#5242), and its caption names the style it shows (`Dark · White`) when that is not the default.
  *  The as-built ledger records it per set (`panel`, `main.ts` `ledgerNow`), so a raise
  *  makes a lead set due in Update file's check even when its set is current (#3205, the format-due credit). */
 export const PANEL_FORMAT = 10;
@@ -687,6 +687,15 @@ export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: s
 };
 /** The member to show on `ground` (above): the default when it reads there or follows the mode, else its nearest
  *  one-axis sibling that does; `null` when the default does not read and no sibling does. */
+/** A mode's caption when its example is not the default member (#5242, owner decision B on #5244): the mode, then
+ *  each value the shown member changes, as `Dark · White`. A mode that shows the default keeps its caption. */
+export const groundCaption = (caption: string, member: PNode | undefined, shown: PNode | undefined): string => {
+  if (!member || !shown || shown === member) return caption;
+  const was = variantValues(member.name);
+  const now = variantValues(shown.name);
+  const moved = Object.keys(now).filter((k) => now[k] !== was[k]).map((k) => sentence(now[k]));
+  return moved.length ? [caption, ...moved].join(' \u00b7 ') : caption;
+};
 export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | null => {
   const ink = fixedInk(member);
   if (!ink || contrast(ink, ground) >= NON_TEXT_FLOOR) return member;
@@ -1619,10 +1628,12 @@ export const drawDocPanel = async (
         }
         break;
       }
-      case 'Specimen':
-        await showSpecimen(i, exampleFor(b.mode), b.mode, b.caption);
+      case 'Specimen': {
+        const shown = exampleFor(b.mode);
+        await showSpecimen(i, shown, b.mode, b.caption && b.mode ? groundCaption(b.caption, member, shown) : b.caption);
         if (b.marks?.length) await markSpecimens(into, i, b.marks);
         break;
+      }
     }
   };
 

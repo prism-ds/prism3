@@ -109,7 +109,9 @@
  *                   this file's own rule (the root's fill, else every glyph fill); Button, whose colors are bound, shows
  *                   its default member itself in both. Mutations: every mode given the default → `theming/ground
  *                   wallet-button`, `sign-in-button`; a bound color read as a literal one → `theming/ground button: both
- *                   modes show the set's own default member`.
+ *                   modes show the set's own default member`. Each mode's caption is typed: `Dark · White` where the dark
+                   example is not the default, the mode alone where it is (owner decision B on #5244). Mutation: the
+                   caption left as the mode → `theming/ground wallet-button: each mode's caption names the style`.
  *   collapse/…      (#3205) every lead's examples, in this host: none narrower than the width its member is built at
  *                   (`placementWidth`) or its literal floor (`minWidth`), read off the projection's root kept on each member,
  *                   and no wrapping text box under 4em that does not hold its text on one line. `collapse/hug read`: Dialog's
@@ -979,10 +981,12 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     { id: 'V:gray-900', name: 'zz/gray/900', variableCollectionId: 'VC:primitives', valuesByMode: { 'M:primitive': DARK } },
   ];
   // What each mode shows, typed: the default where it reads, its light-ground sibling where it does not.
-  const WANT: Record<string, { light: string; dark: string }> = {
-    'wallet-button': { light: 'style=any', dark: 'style=white' },
-    'sign-in-button': { light: 'style=black', dark: 'style=white' },
-    button: { light: 'surface=default', dark: 'surface=default' },
+  // And each mode's caption, typed (owner decision B on #5244): a mode showing another member names its style after the
+  // mode; a mode showing the default keeps the mode alone.
+  const WANT: Record<string, { light: string; dark: string; captions: [string, string] }> = {
+    'wallet-button': { light: 'style=any', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
+    'sign-in-button': { light: 'style=black', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
+    button: { light: 'surface=default', dark: 'surface=default', captions: ['Light', 'Dark'] },
   };
   const paints = (n: N) => ((n.fills ?? []) as { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number }; boundVariables?: unknown }[])
     .filter((f) => f.type === 'SOLID' && f.visible !== false && (f.opacity ?? 1) > 0 && f.color);
@@ -1034,6 +1038,10 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     const has = (m: N | undefined, v: string) => !!m && String(m.name).split(', ').includes(v);
     ok(r.drawn && specs.length === 2 && has(light, WANT[id].light) && has(dark, WANT[id].dark),
       `theming/ground ${id}: light shows ${WANT[id].light}, dark ${WANT[id].dark}`, `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
+    // The caption beside each example, as drawn: the block's own caption text, in the modes' order.
+    const captions = specs.map((sp) => { let b: N | undefined = sp; while (b && b !== theming && !(b.children ?? []).some((c) => c.name === 'caption')) b = b.parent as N | undefined; return String((b?.children ?? []).find((c) => c.name === 'caption')?.characters ?? ''); });
+    ok(JSON.stringify(captions) === JSON.stringify(WANT[id].captions),
+      `theming/ground ${id}: each mode's caption names the style it shows when that is not the default (${WANT[id].captions.join(' | ')})`, `got ${captions.map((c) => JSON.stringify(c)).join(' | ')}`);
     // A member that follows the theme is the default itself in every mode, not merely another default-surface member.
     if (id === 'button') ok(light === set.children[0] && dark === set.children[0], 'theming/ground button: both modes show the set\'s own default member, its colors following the mode',
       `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
