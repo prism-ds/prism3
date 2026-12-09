@@ -904,7 +904,7 @@ jobs:
       # are the SUBJECT, the code the ORACLE: every **bold** UI label is a whole string literal (or HTML text) in
       # apps/studio/src, apps/plugin/src or apps/tokenpress/src, comments not counted; every `<!-- src: path@"…".."…" -->`
       # names a git-tracked file and lines in it by their text, never their numbers (#4455), and the cited lines still hold one of the quoted strings, code
-      # spans or labels of the claim it backs; every "<n> component sets" equals componentDefs; and every guide the
+      # spans or labels of the claim it backs; every "<n> component sets" equals componentDefs, written by regen into a GUIDE_ARTIFACTS guide, and a floor fails (#4517); and every guide the
       # index lists is read and cites something, each source tree yields literals.
       - name: The designer guides still describe the app (#3264)
         run: npx tsx packages/engine/lint-guide-claims.ts

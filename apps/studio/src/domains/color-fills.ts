@@ -44,7 +44,7 @@ import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
   iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageKeyOf, pageSteps, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
   setBandPalette, setBandStep, setCenter, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
-  SCRIM_ROLE, SURFACE_TOKENS, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
+  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
 import { GLASS_NAME_HINT, GLASS_SOURCES, addGlassRole, glassLabel, glassNameRefusal, readGlassRoles, removeGlassRole, setGlassAlpha, setGlassSource, sourceOf } from '../state/glass-input';
@@ -56,7 +56,7 @@ import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, selectField, setText, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
-import { fmtRatio, stepPicker, type StepPickerOpts } from '../ui/step-picker';
+import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
 /** The page the Continue button opens: the next Color sub-page, by the store's page key. */
@@ -119,8 +119,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // title says it once (BG1 A, `promoteLever`), as Gradients' does. Its info text is the owner's (approved 2026-10-02), for this page
     // only: the manifest's description is the engine's, shared with MCP and the emission, and stays as it is.
     const b = leverBlock('surfaces', {
-      label: 'Background fills',
-      desc: 'The page, its tiers and the inverse, in the mode the preview shows.',
+      label: 'Page background fills',
+      desc: 'The page, its tiers and the inverse.',
     });
     const { source: m, family, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);
@@ -213,7 +213,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     };
     const grp = hook(h('div', 'p3-modegroup'), 'surfaces-group');
     grp.dataset.mode = m;
-    if (!isDerived(currentMode)) grp.append(editable ? editingLine() : subLine('Custom modes keep the surfaces they were given when they were made.'));
+    if (!isDerived(currentMode) && !editable) grp.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
 
     // ── Default (BG1 A, approved copy: the section title already says "background fills") ──
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');
@@ -537,12 +537,16 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const transparent = !!tf && ov === undefined;
     const groundHex = roles[tf?.ground ?? 'background.primary']?.hex ?? '#ffffff';
     // What the role is measured against, and its floor. A field fill is judged by its value ink on it.
+    // A role held to its floor on more grounds than its own (`border.tertiary`, #5185) passes them as `also`, so the
+    // picker rates each step at its worst across all of them and says so, and the row's ratio is that worst too.
+    const also = tf ? [] : alsoGroundsOf(res, roles);
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
-        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min! }
+        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
         : null;
-    const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number' ? res.ratio : null;
+    const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number'
+      ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
     const below = ratio !== null && (res.min ?? 0) > 0 && ratio + 1e-9 < res.min!;
 
     const el = hook(h('div', 'p3-fillrow'), rowHook(r.role));
@@ -602,8 +606,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return { el: wrap, said: `${r.label} ${r.role}`.toLowerCase(), key: `row:${r.role}`, refmark };
   };
 
-  const editingLine = (): HTMLElement => subLine(`Editing ${modeLabel(currentMode)}, the mode the preview shows.`);
-
   /** A focus ring, read-only until #1966: a fill row's swatch, name and role, and in place of the picker the step
    *  it resolves to in the previewed mode. */
   const focusRow = (role: string, label: string): Item | null => {
@@ -627,8 +629,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], tail: (sub: string | undefined) => Item[] = () => []): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), `${key === 'fills' ? 'fill' : key === 'fields' ? 'field' : key}-rows`);
     const out: Item[] = [];
-    // A derived mode edits nothing here, so no line names a mode; the frame's line says why (N-3 A).
-    if (!isDerived(currentMode)) box.append(editingLine());
     box.append(...lead);
     let sub: string | undefined;
     const close = (): void => { for (const it of tail(sub)) { box.append(it.el); out.push(it); } };

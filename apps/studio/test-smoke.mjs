@@ -1722,7 +1722,7 @@ const MUST_PAINT = ['background.primary', 'inverse.background.primary', 'foregro
 const MUST_PAINT_FIELDS = ['field.border.rest', 'field.border.hover', 'field.placeholder', 'inverse.field.border.rest', 'inverse.field.border.hover', 'inverse.field.placeholder'];
 /** Q23 on Surfaces & fills: each levers section and the preview section it is described as, by title. Background fills
  *  and Foreground fills are the owner's renames (Q26, Q44); Scrim and Fields are S4f's. Literal. */
-const FILLS_Q23 = [['Background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
+const FILLS_Q23 = [['Page background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
 /** A palette step's emitted hex (`neutral.050` → `core.palette.neutral.050`), for an `against` that names one. */
 const emittedPalette = async (brand) => {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -2354,6 +2354,18 @@ const surfPage = async (page, k) => {
   await hooks.click(page.locator(sub));
   await hooks.need(page, levers);
 };
+/** #5186 (owner decision A): in a picker on Auto, the step Auto resolves to is a no-op, so an arm that means to write
+ *  takes `want` unless it is that step, and then the next step along (the one before, at the end). The earlier edits
+ *  in this arm re-derive the theme, so which step is Auto is read off the open picker, never typed. */
+const notAutoStep = (page, want) => page.evaluate((w) => {
+  const pane = '[data-p3="levers-pane"] [data-p3="step-picker"]';
+  const keys = [...document.querySelectorAll(`${pane} [data-p3="step-picker-step"]`)].map((n) => n.dataset.step);
+  const onAuto = document.querySelector(`${pane} [data-p3="step-picker-auto"]`)?.disabled !== false;
+  const isAuto = onAuto && document.querySelector(`${pane} [data-p3="step-picker-step"][data-step="${w}"]`)?.getAttribute('aria-pressed') === 'true';
+  if (!isAuto) return w;
+  const i = keys.indexOf(w);
+  return keys[i + 1] ?? keys[i - 1] ?? w;
+}, want);
 s4cArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
@@ -2378,7 +2390,7 @@ s4cArm: for (const brand of BRANDS) {
         if (!await bounded(page, `${at} opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         if (!await drawn(page, '[data-p3="levers-pane"] [data-p3="step-picker"]', `${at} draws its steps`)) continue;
         const keys = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"]').evaluateAll((ns) => ns.map((n) => n.dataset.step));
-        v = keys[Math.min(pick, keys.length - 1)];
+        v = await notAutoStep(page, keys[Math.min(pick, keys.length - 1)]);
         if (!await bounded(page, `${at} takes its ${v} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${v}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         // Bounded: a control that wrote the wrong key redraws on its old value, and the check below says so.
         await page.waitForFunction((vv) => document.querySelector(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${vv}"]`)?.getAttribute('aria-pressed') === 'true', v, { timeout: 5000 }).catch(() => {});
@@ -2422,13 +2434,14 @@ s4cArm: for (const brand of BRANDS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4cArm; continue; }
     for (const [i, role] of ALL_FIELD_ROLES.entries()) {
       fieldEdits++;
-      const step = FIELD_STEPS[m][i];
+      let step = FIELD_STEPS[m][i];
       const before = (await inputAt(page))?.overrides ?? {};
       const rawBefore = await brandRaw(page);
       const row = `[data-p3="levers-pane"] [data-p3="field-rows"] .p3-fillrow[data-role="${role}"]`;
       // Every input bounded (#2589): a stall fails this row by name and the arm goes on, or skips a dead page.
       const at = `S4c ${brand}: previewing ${m}, the Fields row ${role}`;
       if (!await bounded(page, `${at}: its picker opens`, () => hooks.click(page.locator(`${row} [data-p3="fill-pick"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
+      step = await notAutoStep(page, step);
       if (!await bounded(page, `${at}: the ${step} step is taken`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${step}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
       // Bounded: an edit that writes nothing leaves the brand as it was, and the check below says so.
       await page.waitForFunction((was) => { try { return localStorage.getItem('prism3:brandInput') !== was; } catch { return false; } }, rawBefore, { timeout: 5000 }).catch(() => {});
