@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+The usage panel's Theming section fits its examples and shows each one on a ground it reads on (#5241, #5242). The row of light and dark examples hugs its height, as every frame the panel draws now does, so a member taller than 100px, or a text field with its stage and caption, is no longer cut off at the foot. Each mode's example is the set's default member unless that member's colors are the provider's own and reach under 3:1 on that mode's ground. Then it is the nearest member that differs on one axis and does reach 3:1. So Wallet button's dark example shows Apple Pay's white style, not its black logo, and Sign-in button's the white Apple button. A component whose colors follow the theme keeps its default member in both modes. `PANEL_FORMAT` is 10, so every drawn panel is due once on the next Update. Plugin only; no committed artifact moves.
