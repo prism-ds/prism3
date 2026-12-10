@@ -56,7 +56,7 @@
       "description": "Page surface, third tier",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -100,7 +100,7 @@
       "description": "Second surface — a panel or nested container",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -165,14 +165,14 @@
       ],
       "description": "Bold brand fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.16078431904315948,
-        "g": 0.2980392277240753,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
         "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/core/palette/primary/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-brand)"
@@ -187,9 +187,9 @@
       ],
       "description": "Bold success fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.18039216101169586,
-        "g": 0.5215686559677124,
-        "b": 0.3294117748737335,
+        "r": 0.26274511218070984,
+        "g": 0.5137255191802979,
+        "b": 0.27843138575553894,
         "a": 1
       },
       "alias": {
@@ -209,8 +209,8 @@
       ],
       "description": "Bold warning fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.6470588445663452,
-        "g": 0.4117647111415863,
+        "r": 0.6235294342041016,
+        "g": 0.41960784792900085,
         "b": 0,
         "a": 1
       },
@@ -231,9 +231,9 @@
       ],
       "description": "Bold danger fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -253,9 +253,9 @@
       ],
       "description": "Bold info fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.08235294371843338,
-        "g": 0.49803921580314636,
-        "b": 0.6509804129600525,
+        "r": 0.1921568661928177,
+        "g": 0.48235294222831726,
+        "b": 0.6980392336845398,
         "a": 1
       },
       "alias": {
@@ -275,9 +275,9 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.01568627543747425,
-        "g": 0,
-        "b": 0.3294117748737335,
+        "r": 0,
+        "g": 0.0784313753247261,
+        "b": 0.239215686917305,
         "a": 1
       },
       "alias": {
@@ -298,8 +298,8 @@
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
         "r": 0,
-        "g": 0.11372549086809158,
-        "b": 0.0470588244497776,
+        "g": 0.11764705926179886,
+        "b": 0.0117647061124444,
         "a": 1
       },
       "alias": {
@@ -319,8 +319,8 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.1411764770746231,
-        "g": 0.07450980693101883,
+        "r": 0.13725490868091583,
+        "g": 0.0784313753247261,
         "b": 0,
         "a": 1
       },
@@ -343,7 +343,7 @@
       "value": {
         "r": 0.2078431397676468,
         "g": 0,
-        "b": 0.0117647061124444,
+        "b": 0.003921568859368563,
         "a": 1
       },
       "alias": {
@@ -364,8 +364,8 @@
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
         "r": 0,
-        "g": 0.10196078568696976,
-        "b": 0.14901961386203766,
+        "g": 0.09803921729326248,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
@@ -447,14 +447,14 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-brand)"
@@ -468,9 +468,9 @@
       ],
       "description": "Success text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.21960784494876862,
-        "g": 0.572549045085907,
-        "b": 0.3686274588108063,
+        "r": 0.3019607961177826,
+        "g": 0.5686274766921997,
+        "b": 0.3176470696926117,
         "a": 1
       },
       "alias": {
@@ -489,9 +489,9 @@
       ],
       "description": "Warning text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.45098039507865906,
-        "b": 0,
+        "r": 0.6823529601097107,
+        "g": 0.4627451002597809,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -510,9 +510,9 @@
       ],
       "description": "Danger text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.8901960849761963,
-        "g": 0.29411765933036804,
-        "b": 0.2862745225429535,
+        "r": 0.8509804010391235,
+        "g": 0.3333333432674408,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
@@ -531,9 +531,9 @@
       ],
       "description": "Info text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.5490196347236633,
-        "b": 0.7098039388656616,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
@@ -552,9 +552,9 @@
       ],
       "description": "Muted brand text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
-        "b": 0.9725490212440491,
+        "r": 0.3176470696926117,
+        "g": 0.5686274766921997,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
@@ -573,9 +573,9 @@
       ],
       "description": "Muted success text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.29411765933036804,
-        "g": 0.6823529601097107,
-        "b": 0.45490196347236633,
+        "r": 0.3803921639919281,
+        "g": 0.6784313917160034,
+        "b": 0.3960784375667572,
         "a": 1
       },
       "alias": {
@@ -594,9 +594,9 @@
       ],
       "description": "Muted warning text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.8352941274642944,
-        "g": 0.5372549295425415,
-        "b": 0.06666667014360428,
+        "r": 0.800000011920929,
+        "g": 0.5529412031173706,
+        "b": 0.13333334028720856,
         "a": 1
       },
       "alias": {
@@ -615,9 +615,9 @@
       ],
       "description": "Muted danger text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.9176470637321472,
-        "g": 0.47058823704719543,
-        "b": 0.4431372582912445,
+        "r": 0.8901960849761963,
+        "g": 0.4901960790157318,
+        "b": 0.4470588266849518,
         "a": 1
       },
       "alias": {
@@ -636,9 +636,9 @@
       ],
       "description": "Muted info text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.19607843458652496,
-        "g": 0.6509804129600525,
-        "b": 0.8352941274642944,
+        "r": 0.29411765933036804,
+        "g": 0.6313725709915161,
+        "b": 0.8941176533699036,
         "a": 1
       },
       "alias": {
@@ -657,14 +657,14 @@
       ],
       "description": "Text on a solid brand fill — 4.5:1 on foreground/brand",
       "value": {
-        "r": 0.9686274528503418,
-        "g": 0.9686274528503418,
-        "b": 0.9686274528503418,
+        "r": 0,
+        "g": 0,
+        "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/core/palette/black"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-brand)"
@@ -699,14 +699,14 @@
       ],
       "description": "Text on a solid warning fill — 4.5:1 on foreground/warning",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-warning)"
@@ -741,14 +741,14 @@
       ],
       "description": "Text on a solid info fill — 4.5:1 on foreground/info",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-info)"
@@ -762,14 +762,14 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-default)"
@@ -783,14 +783,14 @@
       ],
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-hover)"
@@ -804,14 +804,14 @@
       ],
       "description": "Link text, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7450980544090271,
-        "g": 0.8117647171020508,
-        "b": 0.9686274528503418,
+        "r": 0.7882353067398071,
+        "g": 0.8588235378265381,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/150"
+        "name": "pds3/core/palette/primary/100"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-visited)"
@@ -825,14 +825,14 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-focused)"
@@ -846,14 +846,14 @@
       ],
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-pressed)"
@@ -930,8 +930,8 @@
       ],
       "description": "Brand border — 3:1 on background/primary",
       "value": {
-        "r": 0.239215686917305,
-        "g": 0.40784314274787903,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
         "b": 0.9882352948188782,
         "a": 1
       },
@@ -951,9 +951,9 @@
       ],
       "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.1411764770746231,
-        "g": 0.46666666865348816,
-        "b": 0.2862745225429535,
+        "r": 0.2235294133424759,
+        "g": 0.4627451002597809,
+        "b": 0.239215686917305,
         "a": 1
       },
       "alias": {
@@ -972,8 +972,8 @@
       ],
       "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.5803921818733215,
-        "g": 0.364705890417099,
+        "r": 0.5568627715110779,
+        "g": 0.37254902720451355,
         "b": 0,
         "a": 1
       },
@@ -993,9 +993,9 @@
       ],
       "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7411764860153198,
-        "g": 0.21960784494876862,
-        "b": 0.21960784494876862,
+        "r": 0.7098039388656616,
+        "g": 0.2549019753932953,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
@@ -1014,9 +1014,9 @@
       ],
       "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.027450980618596077,
-        "g": 0.4431372582912445,
-        "b": 0.5882353186607361,
+        "r": 0.1568627506494522,
+        "g": 0.4274509847164154,
+        "b": 0.6313725709915161,
         "a": 1
       },
       "alias": {
@@ -1035,14 +1035,14 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-focus)"
@@ -1123,14 +1123,14 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-brand)"
@@ -1145,9 +1145,9 @@
       ],
       "description": "Success icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.21960784494876862,
-        "g": 0.572549045085907,
-        "b": 0.3686274588108063,
+        "r": 0.3019607961177826,
+        "g": 0.5686274766921997,
+        "b": 0.3176470696926117,
         "a": 1
       },
       "alias": {
@@ -1167,9 +1167,9 @@
       ],
       "description": "Warning icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.45098039507865906,
-        "b": 0,
+        "r": 0.6823529601097107,
+        "g": 0.4627451002597809,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -1189,9 +1189,9 @@
       ],
       "description": "Danger icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.8901960849761963,
-        "g": 0.29411765933036804,
-        "b": 0.2862745225429535,
+        "r": 0.8509804010391235,
+        "g": 0.3333333432674408,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
@@ -1211,9 +1211,9 @@
       ],
       "description": "Info icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.5490196347236633,
-        "b": 0.7098039388656616,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
@@ -1233,9 +1233,9 @@
       ],
       "description": "Muted brand icon — 3:1 on background/primary",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
-        "b": 0.9725490212440491,
+        "r": 0.3176470696926117,
+        "g": 0.5686274766921997,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
@@ -1255,9 +1255,9 @@
       ],
       "description": "Muted success icon — 3:1 on background/primary",
       "value": {
-        "r": 0.29411765933036804,
-        "g": 0.6823529601097107,
-        "b": 0.45490196347236633,
+        "r": 0.3803921639919281,
+        "g": 0.6784313917160034,
+        "b": 0.3960784375667572,
         "a": 1
       },
       "alias": {
@@ -1277,9 +1277,9 @@
       ],
       "description": "Muted warning icon — 3:1 on background/primary",
       "value": {
-        "r": 0.8352941274642944,
-        "g": 0.5372549295425415,
-        "b": 0.06666667014360428,
+        "r": 0.800000011920929,
+        "g": 0.5529412031173706,
+        "b": 0.13333334028720856,
         "a": 1
       },
       "alias": {
@@ -1299,9 +1299,9 @@
       ],
       "description": "Muted danger icon — 3:1 on background/primary",
       "value": {
-        "r": 0.9176470637321472,
-        "g": 0.47058823704719543,
-        "b": 0.4431372582912445,
+        "r": 0.8901960849761963,
+        "g": 0.4901960790157318,
+        "b": 0.4470588266849518,
         "a": 1
       },
       "alias": {
@@ -1321,9 +1321,9 @@
       ],
       "description": "Muted info icon — 3:1 on background/primary",
       "value": {
-        "r": 0.19607843458652496,
-        "g": 0.6509804129600525,
-        "b": 0.8352941274642944,
+        "r": 0.29411765933036804,
+        "g": 0.6313725709915161,
+        "b": 0.8941176533699036,
         "a": 1
       },
       "alias": {
@@ -1343,14 +1343,14 @@
       ],
       "description": "Icon on a solid brand fill — 4.5:1 on foreground/brand",
       "value": {
-        "r": 0.9686274528503418,
-        "g": 0.9686274528503418,
-        "b": 0.9686274528503418,
+        "r": 0,
+        "g": 0,
+        "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/core/palette/black"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-brand)"
@@ -1387,14 +1387,14 @@
       ],
       "description": "Icon on a solid warning fill — 4.5:1 on foreground/warning",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-warning)"
@@ -1431,14 +1431,14 @@
       ],
       "description": "Icon on a solid info fill — 4.5:1 on foreground/info",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-info)"
@@ -1453,14 +1453,14 @@
       ],
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-default)"
@@ -1475,14 +1475,14 @@
       ],
       "description": "Link icon, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-hover)"
@@ -1497,14 +1497,14 @@
       ],
       "description": "Link icon, visited — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7450980544090271,
-        "g": 0.8117647171020508,
-        "b": 0.9686274528503418,
+        "r": 0.7882353067398071,
+        "g": 0.8588235378265381,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/150"
+        "name": "pds3/core/palette/primary/100"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-visited)"
@@ -1519,14 +1519,14 @@
       ],
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-focused)"
@@ -1541,14 +1541,14 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-pressed)"
@@ -1563,14 +1563,14 @@
       ],
       "description": "Primary fill, rest — 3:1 on background/secondary",
       "value": {
-        "r": 0.239215686917305,
-        "g": 0.40784314274787903,
-        "b": 0.9882352948188782,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/core/palette/primary/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-rest)"
@@ -1585,14 +1585,14 @@
       ],
       "description": "Primary fill, hover — 3:1 on background/secondary",
       "value": {
-        "r": 0.3803921639919281,
-        "g": 0.5372549295425415,
+        "r": 0.3176470696926117,
+        "g": 0.5686274766921997,
         "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/core/palette/primary/350"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-hover)"
@@ -1607,14 +1607,14 @@
       ],
       "description": "Primary fill, pressed — 3:1 on background/secondary",
       "value": {
-        "r": 0.5254902243614197,
-        "g": 0.6549019813537598,
+        "r": 0.5176470875740051,
+        "g": 0.6901960968971252,
         "b": 0.9686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/250"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-pressed)"
@@ -1629,14 +1629,14 @@
       ],
       "description": "Primary fill, focused — 3:1 on background/secondary",
       "value": {
-        "r": 0.239215686917305,
-        "g": 0.40784314274787903,
-        "b": 0.9882352948188782,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/core/palette/primary/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-focused)"
@@ -1651,14 +1651,14 @@
       ],
       "description": "Primary fill, selected — 3:1 on background/secondary",
       "value": {
-        "r": 0.239215686917305,
-        "g": 0.40784314274787903,
-        "b": 0.9882352948188782,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/core/palette/primary/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-selected)"
@@ -1674,14 +1674,14 @@
       ],
       "description": "Label on the primary fill — 4.5:1 at rest",
       "value": {
-        "r": 1,
-        "g": 1,
-        "b": 1,
+        "r": 0,
+        "g": 0,
+        "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/core/palette/black"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-on-fill)"
@@ -1695,14 +1695,14 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-rest)"
@@ -1716,14 +1716,14 @@
       ],
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-hover)"
@@ -1737,14 +1737,14 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-pressed)"
@@ -1759,14 +1759,14 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-rest)"
@@ -1781,14 +1781,14 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-hover)"
@@ -1803,14 +1803,14 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-pressed)"
@@ -1824,14 +1824,14 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-rest)"
@@ -1845,14 +1845,14 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-hover)"
@@ -1866,14 +1866,14 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-pressed)"
@@ -1889,14 +1889,14 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.30980393290519714,
-        "g": 0.4745098054409027,
-        "b": 0.9803921580314636,
+        "r": 0.20000000298023224,
+        "g": 0.501960813999176,
+        "b": 0.9843137264251709,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/core/palette/primary/400"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-rest)"
@@ -1912,14 +1912,14 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-hover)"
@@ -1935,17 +1935,95 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.6000000238418579,
-        "g": 0.7058823704719543,
-        "b": 0.9686274528503418,
+        "r": 0.6117647290229797,
+        "g": 0.7450980544090271,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/200"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/primary/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary hover tinted wash — the primary fill at 10% over the page",
+      "value": {
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/primary/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary pressed tinted wash — the primary fill at 20% over the page",
+      "value": {
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/primary/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected tinted wash — the primary fill at 10% over the page",
+      "value": {
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-primary-subtle-fill-selected)"
       }
     },
     {
@@ -1957,9 +2035,9 @@
       ],
       "description": "Destructive fill, rest — 3:1 on background/secondary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -1979,9 +2057,9 @@
       ],
       "description": "Destructive fill, hover — 3:1 on background/secondary",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.3843137323856354,
-        "b": 0.364705890417099,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2001,9 +2079,9 @@
       ],
       "description": "Destructive fill, pressed — 3:1 on background/secondary",
       "value": {
-        "r": 0.929411768913269,
-        "g": 0.5529412031173706,
-        "b": 0.5215686559677124,
+        "r": 0.9019607901573181,
+        "g": 0.5647059082984924,
+        "b": 0.5254902243614197,
         "a": 1
       },
       "alias": {
@@ -2023,9 +2101,9 @@
       ],
       "description": "Destructive fill, focused — 3:1 on background/secondary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -2045,9 +2123,9 @@
       ],
       "description": "Destructive fill, selected — 3:1 on background/secondary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -2089,9 +2167,9 @@
       ],
       "description": "Destructive label, rest — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.3843137323856354,
-        "b": 0.364705890417099,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2110,9 +2188,9 @@
       ],
       "description": "Destructive label, hover — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.929411768913269,
-        "g": 0.5529412031173706,
-        "b": 0.5215686559677124,
+        "r": 0.9019607901573181,
+        "g": 0.5647059082984924,
+        "b": 0.5254902243614197,
         "a": 1
       },
       "alias": {
@@ -2131,8 +2209,8 @@
       ],
       "description": "Destructive label, pressed — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.6980392336845398,
+        "r": 0.9254902005195618,
+        "g": 0.7058823704719543,
         "b": 0.6745098233222961,
         "a": 1
       },
@@ -2153,9 +2231,9 @@
       ],
       "description": "Destructive icon, rest — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.3843137323856354,
-        "b": 0.364705890417099,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2175,9 +2253,9 @@
       ],
       "description": "Destructive icon, hover — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.929411768913269,
-        "g": 0.5529412031173706,
-        "b": 0.5215686559677124,
+        "r": 0.9019607901573181,
+        "g": 0.5647059082984924,
+        "b": 0.5254902243614197,
         "a": 1
       },
       "alias": {
@@ -2197,8 +2275,8 @@
       ],
       "description": "Destructive icon, pressed — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.6980392336845398,
+        "r": 0.9254902005195618,
+        "g": 0.7058823704719543,
         "b": 0.6745098233222961,
         "a": 1
       },
@@ -2218,9 +2296,9 @@
       ],
       "description": "Destructive outline edge, rest — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.3843137323856354,
-        "b": 0.364705890417099,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2239,9 +2317,9 @@
       ],
       "description": "Destructive outline edge, hover — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.929411768913269,
-        "g": 0.5529412031173706,
-        "b": 0.5215686559677124,
+        "r": 0.9019607901573181,
+        "g": 0.5647059082984924,
+        "b": 0.5254902243614197,
         "a": 1
       },
       "alias": {
@@ -2260,8 +2338,8 @@
       ],
       "description": "Destructive outline edge, pressed — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.6980392336845398,
+        "r": 0.9254902005195618,
+        "g": 0.7058823704719543,
         "b": 0.6745098233222961,
         "a": 1
       },
@@ -2283,9 +2361,9 @@
       ],
       "description": "Destructive selection mark, rest — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.9098039269447327,
-        "g": 0.3843137323856354,
-        "b": 0.364705890417099,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2306,9 +2384,9 @@
       ],
       "description": "Destructive selection mark, hover — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.929411768913269,
-        "g": 0.5529412031173706,
-        "b": 0.5215686559677124,
+        "r": 0.9019607901573181,
+        "g": 0.5647059082984924,
+        "b": 0.5254902243614197,
         "a": 1
       },
       "alias": {
@@ -2329,8 +2407,8 @@
       ],
       "description": "Destructive selection mark, pressed — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.9411764740943909,
-        "g": 0.6980392336845398,
+        "r": 0.9254902005195618,
+        "g": 0.7058823704719543,
         "b": 0.6745098233222961,
         "a": 1
       },
@@ -2343,6 +2421,84 @@
       }
     },
     {
+      "name": "pds3/color/interactive/destructive/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive hover tinted wash — the destructive fill at 10% over the page",
+      "value": {
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/destructive/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive pressed tinted wash — the destructive fill at 20% over the page",
+      "value": {
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/destructive/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected tinted wash — the destructive fill at 10% over the page",
+      "value": {
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-destructive-subtle-fill-selected)"
+      }
+    },
+    {
       "name": "pds3/color/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -2352,7 +2508,7 @@
       "description": "Neutral fill, rest",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2418,7 +2574,7 @@
       "description": "Neutral fill, focused",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2440,7 +2596,7 @@
       "description": "Neutral fill, selected",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -2788,6 +2944,84 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover tinted wash — the neutral fill at 50% over the page",
+      "value": {
+        "r": 0.12941177189350128,
+        "g": 0.13333334028720856,
+        "b": 0.13725490868091583,
+        "a": 0.501960813999176
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 50,
+        "name": "pds3/opacity/50"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed tinted wash — the neutral fill at 60% over the page",
+      "value": {
+        "r": 0.12941177189350128,
+        "g": 0.13333334028720856,
+        "b": 0.13725490868091583,
+        "a": 0.6000000238418579
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 60,
+        "name": "pds3/opacity/60"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected tinted wash — the neutral fill at 10% over the page",
+      "value": {
+        "r": 0.12941177189350128,
+        "g": 0.13333334028720856,
+        "b": 0.13725490868091583,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-selected)"
       }
     },
     {
@@ -3345,14 +3579,14 @@
       ],
       "description": "Bold brand fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-brand)"
@@ -3367,9 +3601,9 @@
       ],
       "description": "Bold success fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.18039216101169586,
-        "g": 0.5215686559677124,
-        "b": 0.3294117748737335,
+        "r": 0.26274511218070984,
+        "g": 0.5137255191802979,
+        "b": 0.27843138575553894,
         "a": 1
       },
       "alias": {
@@ -3389,8 +3623,8 @@
       ],
       "description": "Bold warning fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.6470588445663452,
-        "g": 0.4117647111415863,
+        "r": 0.6235294342041016,
+        "g": 0.41960784792900085,
         "b": 0,
         "a": 1
       },
@@ -3411,9 +3645,9 @@
       ],
       "description": "Bold danger fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -3433,9 +3667,9 @@
       ],
       "description": "Bold info fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.08235294371843338,
-        "g": 0.49803921580314636,
-        "b": 0.6509804129600525,
+        "r": 0.1921568661928177,
+        "g": 0.48235294222831726,
+        "b": 0.6980392336845398,
         "a": 1
       },
       "alias": {
@@ -3455,9 +3689,9 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8156862854957581,
-        "g": 0.8627451062202454,
-        "b": 0.9764705896377563,
+        "r": 0.7882353067398071,
+        "g": 0.8588235378265381,
+        "b": 0.9647058844566345,
         "a": 1
       },
       "alias": {
@@ -3477,9 +3711,9 @@
       ],
       "description": "Subtle success tint — banners, badges, selected rows",
       "value": {
-        "r": 0.6039215922355652,
-        "g": 0.9490196108818054,
-        "b": 0.7254902124404907,
+        "r": 0.6705882549285889,
+        "g": 0.9372549057006836,
+        "b": 0.6745098233222961,
         "a": 1
       },
       "alias": {
@@ -3499,9 +3733,9 @@
       ],
       "description": "Subtle warning tint — banners, badges, selected rows",
       "value": {
-        "r": 0.9647058844566345,
-        "g": 0.8392156958580017,
-        "b": 0.6980392336845398,
+        "r": 0.95686274766922,
+        "g": 0.843137264251709,
+        "b": 0.6901960968971252,
         "a": 1
       },
       "alias": {
@@ -3521,9 +3755,9 @@
       ],
       "description": "Subtle danger tint — banners, badges, selected rows",
       "value": {
-        "r": 0.95686274766922,
+        "r": 0.9490196108818054,
         "g": 0.8352941274642944,
-        "b": 0.8196078538894653,
+        "b": 0.8235294222831726,
         "a": 1
       },
       "alias": {
@@ -3543,9 +3777,9 @@
       ],
       "description": "Subtle info tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7529411911964417,
-        "g": 0.8823529481887817,
-        "b": 0.9490196108818054,
+        "r": 0.7960784435272217,
+        "g": 0.8705882430076599,
+        "b": 0.9372549057006836,
         "a": 1
       },
       "alias": {
@@ -3627,9 +3861,9 @@
       ],
       "description": "Brand text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3294117748737335,
+        "b": 0.7843137383460999,
         "a": 1
       },
       "alias": {
@@ -3648,9 +3882,9 @@
       ],
       "description": "Success text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.4117647111415863,
-        "b": 0.24705882370471954,
+        "r": 0.18431372940540314,
+        "g": 0.40784314274787903,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
@@ -3669,8 +3903,8 @@
       ],
       "description": "Warning text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.5098039507865906,
-        "g": 0.3176470696926117,
+        "r": 0.4941176474094391,
+        "g": 0.32549020648002625,
         "b": 0,
         "a": 1
       },
@@ -3690,9 +3924,9 @@
       ],
       "description": "Danger text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -3711,9 +3945,9 @@
       ],
       "description": "Info text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.3921568691730499,
-        "b": 0.5215686559677124,
+        "r": 0.12156862765550613,
+        "g": 0.3764705955982208,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
@@ -3732,9 +3966,9 @@
       ],
       "description": "Muted brand text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.0784313753247261,
-        "b": 0.886274516582489,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
@@ -3753,9 +3987,9 @@
       ],
       "description": "Muted success text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.05098039284348488,
-        "g": 0.3607843220233917,
-        "b": 0.20392157137393951,
+        "r": 0.14509804546833038,
+        "g": 0.35686275362968445,
+        "b": 0.16078431904315948,
         "a": 1
       },
       "alias": {
@@ -3774,8 +4008,8 @@
       ],
       "description": "Muted warning text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.4431372582912445,
-        "g": 0.27450981736183167,
+        "r": 0.4274509847164154,
+        "g": 0.2823529541492462,
         "b": 0,
         "a": 1
       },
@@ -3795,9 +4029,9 @@
       ],
       "description": "Muted danger text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.5803921818733215,
-        "g": 0.1411764770746231,
-        "b": 0.14509804546833038,
+        "r": 0.5568627715110779,
+        "g": 0.1764705926179886,
+        "b": 0.15294118225574493,
         "a": 1
       },
       "alias": {
@@ -3816,9 +4050,9 @@
       ],
       "description": "Muted info text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0,
-        "g": 0.33725491166114807,
-        "b": 0.45490196347236633,
+        "r": 0.08627451211214066,
+        "g": 0.32549020648002625,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
@@ -3837,14 +4071,14 @@
       ],
       "description": "Link text, default — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-default)"
@@ -3858,14 +4092,14 @@
       ],
       "description": "Link text, hover — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-hover)"
@@ -3879,14 +4113,14 @@
       ],
       "description": "Link text, visited — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.01568627543747425,
-        "g": 0,
-        "b": 0.3294117748737335,
+        "r": 0,
+        "g": 0.11764705926179886,
+        "b": 0.32156863808631897,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/900"
+        "name": "pds3/core/palette/primary/850"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-visited)"
@@ -3900,14 +4134,14 @@
       ],
       "description": "Link text, focused — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-focused)"
@@ -3921,14 +4155,14 @@
       ],
       "description": "Link text, pressed — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-pressed)"
@@ -4005,8 +4239,8 @@
       ],
       "description": "Brand border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.239215686917305,
-        "g": 0.40784314274787903,
+        "r": 0.007843137718737125,
+        "g": 0.4274509847164154,
         "b": 0.9882352948188782,
         "a": 1
       },
@@ -4026,9 +4260,9 @@
       ],
       "description": "Success border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.18039216101169586,
-        "g": 0.5215686559677124,
-        "b": 0.3294117748737335,
+        "r": 0.26274511218070984,
+        "g": 0.5137255191802979,
+        "b": 0.27843138575553894,
         "a": 1
       },
       "alias": {
@@ -4047,8 +4281,8 @@
       ],
       "description": "Warning border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.6470588445663452,
-        "g": 0.4117647111415863,
+        "r": 0.6235294342041016,
+        "g": 0.41960784792900085,
         "b": 0,
         "a": 1
       },
@@ -4068,9 +4302,9 @@
       ],
       "description": "Danger border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.8235294222831726,
-        "g": 0.25882354378700256,
-        "b": 0.2549019753932953,
+        "r": 0.7882353067398071,
+        "g": 0.2980392277240753,
+        "b": 0.2666666805744171,
         "a": 1
       },
       "alias": {
@@ -4089,9 +4323,9 @@
       ],
       "description": "Info border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.08235294371843338,
-        "g": 0.49803921580314636,
-        "b": 0.6509804129600525,
+        "r": 0.1921568661928177,
+        "g": 0.48235294222831726,
+        "b": 0.6980392336845398,
         "a": 1
       },
       "alias": {
@@ -4110,14 +4344,14 @@
       ],
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-focus)"
@@ -4198,9 +4432,9 @@
       ],
       "description": "Brand icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3294117748737335,
+        "b": 0.7843137383460999,
         "a": 1
       },
       "alias": {
@@ -4220,9 +4454,9 @@
       ],
       "description": "Success icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.4117647111415863,
-        "b": 0.24705882370471954,
+        "r": 0.18431372940540314,
+        "g": 0.40784314274787903,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
@@ -4242,8 +4476,8 @@
       ],
       "description": "Warning icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.5098039507865906,
-        "g": 0.3176470696926117,
+        "r": 0.4941176474094391,
+        "g": 0.32549020648002625,
         "b": 0,
         "a": 1
       },
@@ -4264,9 +4498,9 @@
       ],
       "description": "Danger icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -4286,9 +4520,9 @@
       ],
       "description": "Info icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0,
-        "g": 0.3921568691730499,
-        "b": 0.5215686559677124,
+        "r": 0.12156862765550613,
+        "g": 0.3764705955982208,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
@@ -4308,9 +4542,9 @@
       ],
       "description": "Muted brand icon — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.09803921729326248,
-        "g": 0.0784313753247261,
-        "b": 0.886274516582489,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
@@ -4330,9 +4564,9 @@
       ],
       "description": "Muted success icon — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.05098039284348488,
-        "g": 0.3607843220233917,
-        "b": 0.20392157137393951,
+        "r": 0.14509804546833038,
+        "g": 0.35686275362968445,
+        "b": 0.16078431904315948,
         "a": 1
       },
       "alias": {
@@ -4352,8 +4586,8 @@
       ],
       "description": "Muted warning icon — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.4431372582912445,
-        "g": 0.27450981736183167,
+        "r": 0.4274509847164154,
+        "g": 0.2823529541492462,
         "b": 0,
         "a": 1
       },
@@ -4374,9 +4608,9 @@
       ],
       "description": "Muted danger icon — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.5803921818733215,
-        "g": 0.1411764770746231,
-        "b": 0.14509804546833038,
+        "r": 0.5568627715110779,
+        "g": 0.1764705926179886,
+        "b": 0.15294118225574493,
         "a": 1
       },
       "alias": {
@@ -4396,9 +4630,9 @@
       ],
       "description": "Muted info icon — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0,
-        "g": 0.33725491166114807,
-        "b": 0.45490196347236633,
+        "r": 0.08627451211214066,
+        "g": 0.32549020648002625,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
@@ -4418,14 +4652,14 @@
       ],
       "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-default)"
@@ -4440,14 +4674,14 @@
       ],
       "description": "Link icon, hover — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-hover)"
@@ -4462,14 +4696,14 @@
       ],
       "description": "Link icon, visited — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.01568627543747425,
-        "g": 0,
-        "b": 0.3294117748737335,
+        "r": 0,
+        "g": 0.11764705926179886,
+        "b": 0.32156863808631897,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/900"
+        "name": "pds3/core/palette/primary/850"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-visited)"
@@ -4484,14 +4718,14 @@
       ],
       "description": "Link icon, focused — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-focused)"
@@ -4506,14 +4740,14 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-pressed)"
@@ -4639,14 +4873,14 @@
       ],
       "description": "Label on the primary inverse fill — 4.5:1 at rest",
       "value": {
-        "r": 0.45098039507865906,
-        "g": 0.5960784554481506,
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
         "b": 0.9725490212440491,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/300"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-on-fill)"
@@ -4660,14 +4894,14 @@
       ],
       "description": "Primary label, rest — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-rest)"
@@ -4681,14 +4915,14 @@
       ],
       "description": "Primary label, hover — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-hover)"
@@ -4702,14 +4936,14 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-pressed)"
@@ -4724,14 +4958,14 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-rest)"
@@ -4746,14 +4980,14 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-hover)"
@@ -4768,14 +5002,14 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-pressed)"
@@ -4789,14 +5023,14 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-rest)"
@@ -4810,14 +5044,14 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-hover)"
@@ -4831,14 +5065,14 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-pressed)"
@@ -4854,14 +5088,14 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.11764705926179886,
-        "g": 0.11764705926179886,
-        "b": 1,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-rest)"
@@ -4877,14 +5111,14 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.0784313753247261,
-        "g": 0.0313725508749485,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/700"
+        "name": "pds3/core/palette/primary/650"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-hover)"
@@ -4900,17 +5134,95 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.04313725605607033,
-        "g": 0,
-        "b": 0.5490196347236633,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/800"
+        "name": "pds3/core/palette/primary/750"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/primary/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary hover tinted wash on inverse — the primary inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/primary/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary pressed tinted wash on inverse — the primary inverse fill at 20%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/primary/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected tinted wash on inverse — the primary inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/primary/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-primary-subtle-fill-selected)"
       }
     },
     {
@@ -5033,9 +5345,9 @@
       ],
       "description": "Label on the destructive inverse fill — 4.5:1 at rest",
       "value": {
-        "r": 0.9176470637321472,
-        "g": 0.47058823704719543,
-        "b": 0.4431372582912445,
+        "r": 0.8901960849761963,
+        "g": 0.4901960790157318,
+        "b": 0.4470588266849518,
         "a": 1
       },
       "alias": {
@@ -5054,9 +5366,9 @@
       ],
       "description": "Destructive label, rest — 4.5:1 on inverse/background/tertiary (outline, text)",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -5075,9 +5387,9 @@
       ],
       "description": "Destructive label, hover — 4.5:1 on inverse/background/tertiary (outline, text)",
       "value": {
-        "r": 0.5058823823928833,
-        "g": 0.10196078568696976,
-        "b": 0.11372549086809158,
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
         "a": 1
       },
       "alias": {
@@ -5096,9 +5408,9 @@
       ],
       "description": "Destructive label, pressed — 4.5:1 on inverse/background/tertiary (outline, text)",
       "value": {
-        "r": 0.3607843220233917,
-        "g": 0.019607843831181526,
-        "b": 0.04313725605607033,
+        "r": 0.34117648005485535,
+        "g": 0.05882352963089943,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -5118,9 +5430,9 @@
       ],
       "description": "Destructive icon, rest — 4.5:1 on inverse/background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -5140,9 +5452,9 @@
       ],
       "description": "Destructive icon, hover — 4.5:1 on inverse/background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.5058823823928833,
-        "g": 0.10196078568696976,
-        "b": 0.11372549086809158,
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
         "a": 1
       },
       "alias": {
@@ -5162,9 +5474,9 @@
       ],
       "description": "Destructive icon, pressed — 4.5:1 on inverse/background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.3607843220233917,
-        "g": 0.019607843831181526,
-        "b": 0.04313725605607033,
+        "r": 0.34117648005485535,
+        "g": 0.05882352963089943,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -5183,9 +5495,9 @@
       ],
       "description": "Destructive outline edge, rest — 3:1 on inverse/background/tertiary, follows the label",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -5204,9 +5516,9 @@
       ],
       "description": "Destructive outline edge, hover — 3:1 on inverse/background/tertiary, follows the label",
       "value": {
-        "r": 0.5058823823928833,
-        "g": 0.10196078568696976,
-        "b": 0.11372549086809158,
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
         "a": 1
       },
       "alias": {
@@ -5225,9 +5537,9 @@
       ],
       "description": "Destructive outline edge, pressed — 3:1 on inverse/background/tertiary, follows the label",
       "value": {
-        "r": 0.3607843220233917,
-        "g": 0.019607843831181526,
-        "b": 0.04313725605607033,
+        "r": 0.34117648005485535,
+        "g": 0.05882352963089943,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -5248,9 +5560,9 @@
       ],
       "description": "Destructive selection mark, rest — 3:1 on inverse/background/tertiary, matches the label",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.18039216101169586,
-        "b": 0.18039216101169586,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
@@ -5271,9 +5583,9 @@
       ],
       "description": "Destructive selection mark, hover — 3:1 on inverse/background/tertiary, matches the label",
       "value": {
-        "r": 0.5058823823928833,
-        "g": 0.10196078568696976,
-        "b": 0.11372549086809158,
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
         "a": 1
       },
       "alias": {
@@ -5294,9 +5606,9 @@
       ],
       "description": "Destructive selection mark, pressed — 3:1 on inverse/background/tertiary, matches the label",
       "value": {
-        "r": 0.3607843220233917,
-        "g": 0.019607843831181526,
-        "b": 0.04313725605607033,
+        "r": 0.34117648005485535,
+        "g": 0.05882352963089943,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -5305,6 +5617,84 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/destructive/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive hover tinted wash on inverse — the destructive inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/destructive/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive pressed tinted wash on inverse — the destructive inverse fill at 20%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/destructive/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected tinted wash on inverse — the destructive inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/destructive/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-destructive-subtle-fill-selected)"
       }
     },
     {
@@ -5470,7 +5860,7 @@
       "description": "Neutral label, hover — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5535,7 +5925,7 @@
       "description": "Neutral icon, hover — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5599,7 +5989,7 @@
       "description": "Neutral outline edge, hover — 3:1 on inverse/background/primary, follows the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5666,7 +6056,7 @@
       "description": "Neutral selection mark, hover — 3:1 on inverse/background/primary, matches the label",
       "value": {
         "r": 0.12941177189350128,
-        "g": 0.12941177189350128,
+        "g": 0.13333334028720856,
         "b": 0.13725490868091583,
         "a": 1
       },
@@ -5702,6 +6092,84 @@
       }
     },
     {
+      "name": "pds3/color/inverse/interactive/neutral/subtle-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover tinted wash on inverse — the neutral inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed tinted wash on inverse — the neutral inverse fill at 20%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-subtle-fill-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/subtle-fill/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected tinted wash on inverse — the neutral inverse fill at 10%",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/inverse/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-subtle-fill-selected)"
+      }
+    },
+    {
       "name": "pds3/color/inverse/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [
@@ -5733,7 +6201,7 @@
       ],
       "description": "Label / icon on a disabled fill — muted, 3:1",
       "value": {
-        "r": 0.35686275362968445,
+        "r": 0.3529411852359772,
         "g": 0.3607843220233917,
         "b": 0.37254902720451355,
         "a": 1

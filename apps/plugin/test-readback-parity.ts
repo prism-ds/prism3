@@ -145,9 +145,10 @@ const MIN_BRANDS = 3;
 /** Each gated brand plans its tinted washes in every color mode: today one wash in 4 modes. A floor, so an emission that
  *  stopped planning them cannot leave the wash arms passing over nothing (docs/34 shape 9). */
 const MIN_WASHES = 4;
-/** The brands whose Hover fill is None, so their emission plans no wash at all: the house brand since #4604 entry 2.
- *  Typed here from the owner's entry, never read off the input; each is held to exactly 0. */
-const NO_WASH = new Set(['prism3']);
+/** The brands whose Hover fill is None, so their emission plans no wash at all. Typed here from the owner's decisions,
+ *  never read off the input; each is held to exactly 0. Empty since #5185 slice E: the house brand was None from #4604
+ *  entry 2 and takes the solid-tint wash now (owner, 2026-12-08), so it is held to the floor like every other brand. */
+const NO_WASH = new Set<string>([]);
 /** Half an 8-bit step: the largest channel difference that cannot change the color a designer sees. */
 const COLOR_TOL = 0.5 / 255;
 /** How many differences of each kind to print before summarizing. */

@@ -159,9 +159,10 @@ export const PRODUCT_VARS = [
   // #2144 (owner decision FR1 A, 2026-10-05): every chrome focus ring draws in Prism3's focus color. It resolves
   // through `core.palette.primary`, so `brandLeaks` lets it through by this name only (BRAND_ALLOW, `tokens.mjs`).
   ['focus-ring', 'color.border.focus', 'color.border.focus', C, 'every chrome focus ring (#2144)'],
-  // #4810 (the owner's option B, 2026-12-03): the tool's own accent, Prism3's violet, a step per theme: `accent.600` in
+  // #4810 (the owner's option B, 2026-12-03): the tool's own accent, a step per theme of Prism3's accent: `accent.600` in
   // light, `accent.300` in dark. Read from the default theme the chrome is built from, never the loaded brand, so the
-  // tool's color does not move with the brand beside it. It reads the accent palette, so `brandLeaks` lets it through
+  // tool's color does not move with the brand beside it. It follows Prism3's own accent (owner decision 7, 2026-12-09,
+  // #5205): violet until #5185 slice E moved that accent to sky, teal on these two steps since. It reads the accent palette, so `brandLeaks` lets it through
   // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). One rule reads it, the top tab row's
   // selected underline, until the owner reviews the next use: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two
   // paths and that rule.
@@ -216,18 +217,26 @@ export const PRODUCT_VARS = [
   // page (neutral 950), 1.39:1 off the page, 1.15:1 off the track, `line-1` (neutral 750) at 1.19:1. Only the held
   // selected segment's rule may read it: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and that rule.
   ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', C, 'a held segmented control\'s selected segment (#4803)'],
+  // #5205 item 1 (owner, 2026-12-09): the held selected segment's edge reads `color.border.secondary`, an existing role,
+  // not the hairline `line-1` (`border.primary`). The Prism3 file holds `border.primary` on neutral 050 for the owner, the
+  // track's own step in light, so a hairline edge vanished against the track. The secondary border sits past both the
+  // track and the held fill whatever a brand pins its hairline to: 1.50:1 or more on either track ground in every example
+  // brand and mode, measured by `test:chrome` from the emission.
+  ['held-edge', 'color.border.secondary', 'color.border.secondary', C, 'a held segmented control\'s selected segment\'s edge (#4803, #5205)'],
   // #5135 (the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the rail's current tile, a soft blue tint behind a
   // blue icon, Prism3's default primary from the default theme the chrome is built from, never the loaded brand. It
   // replaces Q2909.24 A's `fill-2` selected fill. Both read brand roles, so `brandLeaks` lets each through by name, on
   // these paths per theme, only (BRAND_ALLOW, `tokens.mjs`), and SCOPED_ALLOW (`esbuild-plugin.mjs`) binds each to the
   // rail's selected-tile rule.
   // The ink is `color.icon.brand` in both themes (primary 600 in light, 450 in dark), the steps the focus ring draws.
-  // The tint is `color.foreground.brand-subtle` in light (primary 050). In dark that role is primary 900, a saturated
+  // The tint is primary 050 in light, read off the ramp (owner, item 8 on #5205, 2026-12-09): `color.foreground.brand-subtle`
+  // derives to primary 025 since #5185 slice E, 1.08:1 off the page, fainter than R1's boards; 050 is about 1.22:1, and no
+  // light role sits at 050, so the row names the step, as the dark side does. In dark that role is primary 900, a saturated
   // navy that reads heavier than "soft", so the dark tint is primary 950 instead, owner-approved 2026-12-07 (a softer
   // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
   // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
-  ['rail-sel-fill', 'color.foreground.brand-subtle', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
+  ['rail-sel-fill', 'core.palette.primary.050', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads
@@ -244,6 +253,11 @@ export const PRODUCT_PAIRS = [
   ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
   // #4803: the held selected segment keeps the live ink, so its label clears the text floor on its gray, in both themes.
   ['text', 'held-fill', 4.5, 'the held selected segment\'s label on its gray (#4803)'],
+  // #5205 item 1: the held selected segment's edge shows against the control's track and against its own gray. The floor
+  // is #4803's "still visible" bar for an edge (`HELD_FLOOR.edge` in `test-chrome.mjs`), not a WCAG floor: a held control
+  // is inactive (SC 1.4.11 exempts it), and the selection still reads by its fill and weight.
+  ['held-edge', 'bar-bg', 1.1, 'the held selected segment\'s edge against the control\'s track (#5205)'],
+  ['held-edge', 'held-fill', 1.1, 'the held selected segment\'s edge against its gray (#5205)'],
   // #5135 R1: the rail's current tile's blue icon on its blue tint, a graphic, in both themes; and a tile's full-ink
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
@@ -312,6 +326,8 @@ export const SHELL_VARS = [
   'rhythm-label', 'rhythm-hint', 'rhythm-row', 'rhythm-group', 'rhythm-section',
   // #4803: the held selected segment's gray, read by that one rule only (SCOPED_ALLOW, `esbuild-plugin.mjs`).
   'held-fill',
+  // #5205 item 1: the held selected segment's edge, on `color.border.secondary`.
+  'held-edge',
   // #5135 R1: the rail's current tile's tint and icon, each read by its one rule only (SCOPED_ALLOW).
   'rail-sel-fill', 'rail-sel-ink',
 ];

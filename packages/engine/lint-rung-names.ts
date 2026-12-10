@@ -185,6 +185,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { componentDefs } from './components/index';
 import type { ComponentDef } from './component-schema';
+import { applyWeightIntent, type WeightAvailability } from './anatomy-figma';
+import { WEIGHT_ROLE_ORDER, type WeightRoleName } from './theme';
 
 const OUT = join(import.meta.dirname, 'out');
 
@@ -720,10 +722,21 @@ let arm2Repeats = 0;
 /** `def|family` for each RUNG_REPEATS entry a repeat used, for the stale check. */
 const repeatsUsed = new Set<string>();
 
-const trees = brands.map((b) => ({
-  brand: b,
-  paths: tierPaths(JSON.parse(readFileSync(join(OUT, `${b}.tokens.json`), 'utf8')) as Record<string, unknown>),
-}));
+/** The weight roles a brand's tree ships per type category, read off its `type.<group>.<size>.<role>` paths (#5205):
+ *  what the plugin resolves a def's weight intent against before it projects (`applyWeightIntent`). */
+const weightsOf = (paths: Set<string>): WeightAvailability => {
+  const out: Record<string, Set<WeightRoleName>> = {};
+  for (const p of paths) {
+    const seg = p.split('.');
+    if (seg[0] !== 'type' || seg.length !== 4 || !(WEIGHT_ROLE_ORDER as readonly string[]).includes(seg[3])) continue;
+    (out[seg[1]] ??= new Set()).add(seg[3] as WeightRoleName);
+  }
+  return Object.fromEntries(Object.entries(out).map(([g, r]) => [g, WEIGHT_ROLE_ORDER.filter((x) => r.has(x))])) as WeightAvailability;
+};
+const trees = brands.map((b) => {
+  const paths = tierPaths(JSON.parse(readFileSync(join(OUT, `${b}.tokens.json`), 'utf8')) as Record<string, unknown>);
+  return { brand: b, paths, weights: weightsOf(paths) };
+});
 
 for (const def of componentDefs) {
   const { values, default: dflt, variants } = enumOf(def);
@@ -821,11 +834,18 @@ for (const def of componentDefs) {
   // The enum value is the COMPONENT's vocabulary (`small`), the tier's is the ENGINE's (`sm`), so the
   // path checked is the one the def's own binding points at — read from `tokens`, never rebuilt from
   // the enum value, which would assume the very mapping arm 2 exists to verify.
-  for (const { brand, paths } of trees) {
+  //
+  // A def that binds a type style by weight INTENT (`typeWeight`, `weightIntent`) is read as the brand binds it: its
+  // role tail resolved against the roles that brand's tree ships, as the plugin does before it projects (#5205:
+  // code-input's `title.*.strong` is `title.*.default` in Prism3, whose title ships one weight). A key the
+  // resolution folds away (a weight axis that collapses) is checked as authored.
+  for (const { brand, paths, weights } of trees) {
+    const asBound = def.typeWeight || def.weightIntent ? applyWeightIntent(def, weights).tokens : def.tokens;
     for (const b of parsed) {
       arm1Checks++;
-      if (!paths.has(b.ref))
-        failures.push(`${def.id} (brand '${brand}'): binding '${b.key}' points at '${b.ref}', which is not an emitted token path. The enum value '${b.value}' therefore resolves to nothing at that key.`);
+      const ref = String(asBound?.[b.key] ?? b.ref);
+      if (!paths.has(ref))
+        failures.push(`${def.id} (brand '${brand}'): binding '${b.key}' points at '${ref}', which is not an emitted token path. The enum value '${b.value}' therefore resolves to nothing at that key.`);
     }
   }
 
