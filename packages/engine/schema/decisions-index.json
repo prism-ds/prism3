@@ -509,6 +509,13 @@
       "title": "a component set's Figma description carries its guidance",
       "doc": "docs/29-tone-of-voice.md",
       "section": "4.2"
+    },
+    {
+      "date": "2026-12-10",
+      "issue": 5254,
+      "title": "the owner's answers to Q-SA1 to Q-SA13",
+      "doc": "docs/49-studio-app-and-repo-sync.md",
+      "section": "10.1"
     }
   ]
 }
