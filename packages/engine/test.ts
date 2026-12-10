@@ -48532,7 +48532,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(valued.length === 0, `#2853 scorer rows: a committed pending row carries a kind and nothing else, no value (valued: ${valued.join(', ') || 'none'})`);
 
   const facts = JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())));
-  const keyRow = (h: number) => ({ primary: { l: 0.55, c: 0.18, h }, accent: { value: null }, families: { display: 'Synthetic Display', body: 'Synthetic Body' },
+  // A private kind the table must never print: the committed kind wins the merge.
+  const keyRow = (h: number) => ({ kind: 'PRIVATE-KIND', primary: { l: 0.55, c: 0.18, h }, accent: { value: null }, families: { display: 'Synthetic Display', body: 'Synthetic Body' },
     density: { value: 'comfortable' }, radiusScale: { bucket: 'standard' }, actionPalette: { value: 'primary' } });
   const runExternal = (rows: Record<string, unknown>, reports: string[]) => {
     const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-sc3-'));
@@ -48550,7 +48551,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   for (const letter of CORPUS) {
     const got = rows.find((r) => r.row === letter);
     ok(all.status === 0 && !!got?.engine?.score?.primary?.verdict && got.kind === committed[letter].kind,
-      `#2853 scorer rows: a private row named ${letter} is scored, not ignored (exit ${all.status}, got ${JSON.stringify(got)?.slice(0, 160)}${all.stderr ? `, stderr ${all.stderr.trim().slice(0, 200)}` : ''})`);
+      `#2853 scorer rows: a private row named ${letter} is scored, not ignored, and keeps the committed kind (exit ${all.status}, got ${JSON.stringify(got)?.slice(0, 160)}${all.stderr ? `, stderr ${all.stderr.trim().slice(0, 200)}` : ''})`);
   }
 
   // A private row that names no pending slot stops the run, by name: an unknown letter, an old slot name, a repo row,
