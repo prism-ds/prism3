@@ -27643,6 +27643,8 @@ const uRead = (page) => page.evaluate(() => {
           let g = bg.parentElement; while (g && /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(getComputedStyle(g).backgroundColor)) g = g.parentElement;
           const ground = g ? getComputedStyle(g).backgroundColor : null;
           return { ink: c.color, ground, groundOf: g ? (g.dataset.p3 ?? g.className) : null, border: parseFloat(c.borderTopWidth), fill: c.backgroundColor,
+            // #5245: the badge's size as drawn, computed (never read from chrome.css).
+            fontSize: c.fontSize, padding: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft],
             edge: parseFloat(c.borderTopWidth) >= 1 || (!/^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(c.backgroundColor) && c.backgroundColor !== ground) }; })(),
         sel: bx(sel?.closest('.p3-selwrap')), selName: sel?.getAttribute('aria-label') ?? null, line: bx(r.querySelector('[data-p3="update-kept-held"]')),
         words: r.querySelectorAll('.p3-upd-word').length, labels: [...r.querySelectorAll('label, .p3-sub:not(.p3-upd-setline)')].map(txt) }; }),
@@ -27956,6 +27958,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const cr = inkHex && groundHex ? (Math.max(relLum(inkHex), relLum(groundHex)) + 0.05) / (Math.min(relLum(inkHex), relLum(groundHex)) + 0.05) : null;
     ok(/^#[0-9a-f]{6}$/.test(wantInk ?? '') && inkHex === wantInk && cr !== null && cr >= 4.5,
       `${where}: Kept edits: the "Hand-edited" badge is inked in the muted secondary color, color.text.secondary (${wantInk}), and clears 4.5:1 on its ground (#5200 option B) (ink ${inkHex}, ground ${groundHex}, ${cr?.toFixed(2)}:1)`);
+    // The owner's decision B (2026-12-10, #5245): the badge is one type role down, 11px, with 6px inline padding and none
+    // above or below. The numbers are the decision's, typed here, never read from chrome.css: a computed size that moves
+    // with the stylesheet would agree with any change to it (docs/34). MUTATION (after a `wip:` commit): the badge back
+    // to `fs-12` → `… the "Hand-edited" badge is set at 11px …`, by name.
+    const BADGE_PAD = ['0px', '6px', '0px', '6px'];
+    ok(bi?.fontSize === '11px' && JSON.stringify(bi?.padding) === JSON.stringify(BADGE_PAD),
+      `${where}: Kept edits: the "Hand-edited" badge is set at 11px with 0 6px padding (#5245 decision B) (font ${bi?.fontSize}, padding ${JSON.stringify(bi?.padding)})`);
     await page.locator('[data-key="kept=icon"]').selectOption('overwrite');
     await postMsg(page, U_KEPT_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
