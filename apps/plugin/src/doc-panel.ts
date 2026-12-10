@@ -82,7 +82,7 @@ import { readTag } from './canvas-furniture';
 import { readSpecTag } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
-import { contrast, type RGB } from '@prism3/engine';
+import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
 export const DOC_PANEL_NS = 'prism3';
 export const DOC_PANEL_KEY = 'docPanel';
@@ -606,6 +606,9 @@ export interface PanelOutcome {
   marked?: number;
   /** Text a font kept from being written, a part the specimen does not name, a variable or member not found. */
   misses: string[];
+  /** A mode whose example stays the default though it reads under the floor there (#5242): each is its own clause,
+   *  since that example was written, not missed. The wording is the owner's (2026-12-10 on #5244), not DRAFT. */
+  grounds?: string[];
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -645,12 +648,12 @@ export const docPanelReaches = (api: Pick<PanelApi, 'root'>): PanelReach => (fin
  *   · a member whose visible paint is all literal (`fixedInk`) is judged by its dominant color, the fill of its largest
  *     painted layer, against the stage's ground in that mode (`groundIn`), at WCAG's non-text floor (`NON_TEXT_FLOOR`);
  *   · under it, the example is the first member, in the set's order, that differs from the default on one axis only,
- *     the value sharing most of the default's (`button/apple-pay-black` before `button/google-pay-white`), and clears it;
+ *     never `state` alone (an example shows a member at rest), the value sharing most of the default's (`button/apple-pay-black` before `button/google-pay-white`), and clears it;
  *   · a member with any bound color follows the mode, and stays as it is, `surface=inverse` included: that is a ground
  *     inside one mode, not the dark mode itself, so picking it there would draw the reverse of this bug.
  *
  * Measured off the members as the file holds them, never listed by def, so a provider added to a set is judged the day
- * it lands. A mode with no member that clears the floor keeps the default, and says so in the run.
+ * it lands. A mode with no member that clears the floor keeps the default, and says so in the run, in its own clause.
  */
 export const NON_TEXT_FLOOR = 3;
 type Paint = { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number }; boundVariables?: { color?: unknown } };
@@ -685,8 +688,6 @@ export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: s
   }
   return null;
 };
-/** The member to show on `ground` (above): the default when it reads there or follows the mode, else its nearest
- *  one-axis sibling that does; `null` when the default does not read and no sibling does. */
 /** A mode's caption when its example is not the default member (#5242, owner decision B on #5244): the mode, then
  *  each value the shown member changes, as `Dark · White`. A mode that shows the default keeps its caption. */
 export const groundCaption = (caption: string, member: PNode | undefined, shown: PNode | undefined): string => {
@@ -696,6 +697,8 @@ export const groundCaption = (caption: string, member: PNode | undefined, shown:
   const moved = Object.keys(now).filter((k) => now[k] !== was[k]).map((k) => sentence(now[k]));
   return moved.length ? [caption, ...moved].join(' \u00b7 ') : caption;
 };
+/** The member to show on `ground` (above): the default when it reads there or follows the mode, else its nearest
+ *  one-axis sibling that does, never one that differs only by `state` (an example is a member at rest); `null` when the default does not read and no sibling does. */
 export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | null => {
   const ink = fixedInk(member);
   if (!ink || contrast(ink, ground) >= NON_TEXT_FLOOR) return member;
@@ -706,7 +709,7 @@ export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | n
     const now = variantValues(m.name);
     const keys = new Set([...Object.keys(was), ...Object.keys(now)]);
     const diff = [...keys].filter((k) => was[k] !== now[k]);
-    return diff.length === 1 ? [{ m, order, score: shared(was[diff[0]] ?? '', now[diff[0]] ?? '') }] : [];
+    return diff.length === 1 && diff[0] !== 'state' ? [{ m, order, score: shared(was[diff[0]] ?? '', now[diff[0]] ?? '') }] : [];
   }).sort((a, b) => b.score - a.score || a.order - b.order);
   return near.find(({ m }) => { const k = fixedInk(m); return !!k && contrast(k, ground) >= NON_TEXT_FLOOR; })?.m ?? null;
 };
@@ -1280,7 +1283,7 @@ export const drawDocPanel = async (
   def: ComponentDef,
   opts: { names?: (id: string) => string; releases?: PanelReleases } = {},
 ): Promise<PanelOutcome> => {
-  const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
+  const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
@@ -1307,7 +1310,8 @@ export const drawDocPanel = async (
     const ground = mode ? grounds.get(mode) : undefined;
     if (!member || !ground) return member;
     const m = groundExample(set, member, ground);
-    if (!m) out.misses.push(`the ${mode} example of ${def.id} reads under ${NON_TEXT_FLOOR}:1 on its ground, and no member of its set reads better, so it shows the default`);
+    const ink = m ? null : fixedInk(member);
+    if (ink) out.grounds!.push(`The ${mode} example of ${def.id} is drawn at ${formatRatio(contrast(ink, ground))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no member of its set clears it, so it shows the default`);
     return m ?? member;
   };
   const paint = (tail: string): unknown[] => {
@@ -1899,7 +1903,7 @@ export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unkno
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
-  const parts = [...o.skipped];
+  const parts = [...o.skipped, ...(o.grounds ?? [])];
   for (const k of o.kept) parts.push(`The usage panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the panel`);
   if (o.drawn && o.misses.length) parts.push(`Parts of the usage panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;

@@ -10,7 +10,8 @@ Two bugs in the usage panel's Theming section, from the owner's draw of a templa
   - Theming showed the default member in every mode. That's right for a member whose colors are bound: they follow the mode.
   - A provider's colors don't follow it. Wallet button's default, Apple Pay's `any` style, is the black logo on no ground, and Sign-in button's is the black Apple button.
   - Each mode's example is now picked by measurement (`groundExample`). A member whose visible paint is all literal is judged by the fill of its largest painted layer against the stage's ground in that mode, read from the file's `color/background/secondary` with its aliases followed, at 3:1 (WCAG 1.4.11).
-  - Under that floor, it takes the first one-axis sibling, the value sharing most of the default's, that clears it.
+  - Under that floor, it takes the first one-axis sibling, the value sharing most of the default's, that clears it. A sibling that differs only by `state` is never one: an example shows a member at rest.
+  - When no member clears it, the default stays, and the run says so in its own clause, not among the parts not written, since that example was written: "The dark example of wallet-button is drawn at 1.23:1 on its ground, under the 3:1 floor for a non-text mark; no member of its set clears it, so it shows the default" (the owner's wording, 2026-12-10).
   - A mode that shows another member names its style in its caption, `Dark · White` (`groundCaption`, owner decision B on #5244). A mode showing the default keeps the mode alone.
   - A member with any bound color keeps its default. That includes `surface=inverse`, which is a ground within one mode: picking it for dark would draw the reverse of this bug.
   - ProviderLogo is emitted as separate components, with no set and so no panel. A provider added to a set is judged the day it lands, since nothing is listed by def.
@@ -21,6 +22,7 @@ Two bugs in the usage panel's Theming section, from the owner's draw of a templa
   - `theming/ground` builds Wallet button and Sign-in button with the real executor, their provider marks first, against typed grounds. It types which style each mode shows, and reads the contrast with its own rule: the root's fill, else every glyph fill.
     - Every mode given the default reads `a glyph fill 1.23:1`.
     - Button must show its own default member in both modes. Reading a bound color as a literal one swaps it.
+    - A darkened Wallet button set, where no member clears 3:1, shows the default and gives the owner's clause; listed among the misses instead, it fails by name. A planted set pins the pick to one axis and never `state`: the reviewer's `diff.length >= 1` and a `state` sibling each fail `theming/ground planted`.
     - Each mode's caption is typed. Left as the mode alone, the dark caption reads `"Dark"` for both provider sets.
 - **Traps for the next lane.**
   - **The shim numbers each one's nodes from 1, and a doc-panel swap looks a member up by id on every page.** A section that builds through `prebuildDependencies` must rename every node on its page, not just the set's. Otherwise a later section's specimen copies the wrong member: it moved `width/room`'s panel from 644 to 1056.

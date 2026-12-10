@@ -112,6 +112,10 @@
  *                   modes show the set's own default member`. Each mode's caption is typed: `Dark · White` where the dark
                    example is not the default, the mode alone where it is (owner decision B on #5244). Mutation: the
                    caption left as the mode → `theming/ground wallet-button: each mode's caption names the style`.
+                   Wallet button with every member but the default darkened: both modes show the default, and the run
+                   says so in its own clause, the owner's wording typed here. Mutation: that clause listed among the
+                   misses → `theming/ground wallet-button#none: …`. A planted set pins the pick to one axis, never
+                   `state`. Mutations: `diff.length >= 1`, or `state` let back in → `theming/ground planted: …`.
  *   collapse/…      (#3205) every lead's examples, in this host: none narrower than the width its member is built at
  *                   (`placementWidth`) or its literal floor (`minWidth`), read off the projection's root kept on each member,
  *                   and no wrapping text box under 4em that does not hold its text on one line. `collapse/hug read`: Dialog's
@@ -246,7 +250,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, lastChangedKey, leadsPanel, planDocPanel, panelItems, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';
@@ -987,7 +991,11 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     'wallet-button': { light: 'style=any', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
     'sign-in-button': { light: 'style=black', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
     button: { light: 'surface=default', dark: 'surface=default', captions: ['Light', 'Dark'] },
+    // Wallet button with every member but the default darkened (#5242 review): none clears 3:1 on the dark ground, so
+    // both modes show the default and the run says why, in its own clause (owner-approved wording, 2026-12-10).
+    'wallet-button#none': { light: 'style=any', dark: 'style=any', captions: ['Light', 'Dark'] },
   };
+  const NO_MEMBER_CLEARS = 'The dark example of wallet-button is drawn at 1.23:1 on its ground, under the 3:1 floor for a non-text mark; no member of its set clears it, so it shows the default';
   const paints = (n: N) => ((n.fills ?? []) as { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number }; boundVariables?: unknown }[])
     .filter((f) => f.type === 'SOLID' && f.visible !== false && (f.opacity ?? 1) > 0 && f.color);
   const reads = (m: N, ground: { r: number; g: number; b: number }): string[] => {
@@ -997,8 +1005,10 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     if (!glyph.length) return ['no fill to read'];
     return glyph.flatMap((f) => (ratio(rgb(f.color!), ground) >= 3 ? [] : [`a glyph fill ${ratio(rgb(f.color!), ground).toFixed(2)}:1`]));
   };
-  for (const id of Object.keys(WANT)) {
-    const p = page(`↳ ground ${id}`);
+  for (const key of Object.keys(WANT)) {
+    const id = key.split('#')[0];
+    const none = key.endsWith('#none');
+    const p = page(`↳ ground ${key}`);
     const d = componentDefs.find((x) => x.id === id)!;
     const plans = figmaAnatomySet(d, { swapTarget: SWAP_TARGET });
     const shim = makeShim({
@@ -1014,7 +1024,7 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     const set = p.children.filter((c) => c.type === 'COMPONENT_SET').slice(-1)[0];
     // Every node on the page renamed, the prebuilt marks too: a later section's swap finds a member by id on any page, and
     // a shim numbers its nodes from 1, so a bare id here would be found in place of that section's own member.
-    for (const c of p.children.flatMap(walk)) Object.defineProperty(c, 'id', { value: `ground-${id}/${String(c.id)}`, configurable: true, writable: true });
+    for (const c of p.children.flatMap(walk)) Object.defineProperty(c, 'id', { value: `ground-${key}/${String(c.id)}`, configurable: true, writable: true });
     // AN INSTANCE HOLDS ITS MAIN'S LAYERS, as on the host: the shim's nested mark names its main and holds none, so its
     // main's vectors, as the executor drew them from the mark's file, are copied in.
     const mains = new Map(p.children.filter((c) => c.type === 'COMPONENT').map((c) => [String(c.name), c]));
@@ -1027,6 +1037,7 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     // shim leaves a bound paint its placeholder white, so Button's default is given that dark here; a pick that read the
     // color and not the binding would then trade it for `surface=inverse` on the dark frame, the reverse of the bug.
     if (id === 'button') for (const c of walk(set.children[0])) c.fills = ((c.fills ?? []) as { boundVariables?: { color?: unknown } }[]).map((f) => (f.boundVariables?.color ? { ...f, color: { r: 0.05, g: 0.05, b: 0.08 } } : f));
+    if (none) for (const mem of set.children.slice(1)) for (const c of walk(mem)) c.fills = ((c.fills ?? []) as { color?: unknown; boundVariables?: { color?: unknown } }[]).map((f) => (f.color && !f.boundVariables?.color ? { ...f, color: { r: 0, g: 0, b: 0 } } : f));
     const base = host([p]);
     const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => groundVars } } as unknown as PanelApi;
     const r = await drawDocPanel(api, set, d, { names });
@@ -1036,22 +1047,41 @@ section('theming/ground — each mode\'s example reads on its ground, a provider
     const shown = specs.map((s) => byId.get(String(s.swapped)));
     const [light, dark] = shown;
     const has = (m: N | undefined, v: string) => !!m && String(m.name).split(', ').includes(v);
-    ok(r.drawn && specs.length === 2 && has(light, WANT[id].light) && has(dark, WANT[id].dark),
-      `theming/ground ${id}: light shows ${WANT[id].light}, dark ${WANT[id].dark}`, `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
+    ok(r.drawn && specs.length === 2 && has(light, WANT[key].light) && has(dark, WANT[key].dark),
+      `theming/ground ${key}: light shows ${WANT[key].light}, dark ${WANT[key].dark}`, `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
     // The caption beside each example, as drawn: the block's own caption text, in the modes' order.
     const captions = specs.map((sp) => { let b: N | undefined = sp; while (b && b !== theming && !(b.children ?? []).some((c) => c.name === 'caption')) b = b.parent as N | undefined; return String((b?.children ?? []).find((c) => c.name === 'caption')?.characters ?? ''); });
-    ok(JSON.stringify(captions) === JSON.stringify(WANT[id].captions),
-      `theming/ground ${id}: each mode's caption names the style it shows when that is not the default (${WANT[id].captions.join(' | ')})`, `got ${captions.map((c) => JSON.stringify(c)).join(' | ')}`);
+    ok(JSON.stringify(captions) === JSON.stringify(WANT[key].captions),
+      `theming/ground ${key}: each mode's caption names the style it shows when that is not the default (${WANT[key].captions.join(' | ')})`, `got ${captions.map((c) => JSON.stringify(c)).join(' | ')}`);
     // A member that follows the theme is the default itself in every mode, not merely another default-surface member.
     if (id === 'button') ok(light === set.children[0] && dark === set.children[0], 'theming/ground button: both modes show the set\'s own default member, its colors following the mode',
       `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
-    if (id !== 'button') {
+    if (id !== 'button' && !none) {
       const why = dark ? reads(dark, rgb(DARK)) : ['no dark example'];
-      ok(!why.length, `theming/ground ${id}: the dark example's mark contrasts 3:1 or more with its dark frame`, why.slice(0, 3).join('; '));
+      ok(!why.length, `theming/ground ${key}: the dark example's mark contrasts 3:1 or more with its dark frame`, why.slice(0, 3).join('; '));
       const why2 = light ? reads(light, rgb(LIGHT)) : ['no light example'];
-      ok(!why2.length, `theming/ground ${id}: the light example's mark contrasts 3:1 or more with its light frame`, why2.slice(0, 3).join('; '));
+      ok(!why2.length, `theming/ground ${key}: the light example's mark contrasts 3:1 or more with its light frame`, why2.slice(0, 3).join('; '));
     }
-    ok(!r.misses.some((m) => m.includes('reads under')), `theming/ground ${id}: no mode is left without a member that reads on it`, r.misses.filter((m) => m.includes('reads under')).join('; '));
+    const items = panelItems(r);
+    const floorLines = items.filter((t) => t.includes('floor for a non-text mark'));
+    if (none) {
+      ok(dark === set.children[0] && floorLines.length === 1 && floorLines[0] === NO_MEMBER_CLEARS,
+        `theming/ground ${key}: with no member clearing 3:1 on the dark ground, the dark example is the default, and the run says so in its own clause`, `got ${dark?.name ?? 'none'}; ${items.join(' | ') || 'no clauses'}`);
+      ok(!r.misses.some((m) => m.includes('floor')), `theming/ground ${key}: that example was written, so it is not listed among the parts not written`, r.misses.join('; '));
+    } else ok(!floorLines.length, `theming/ground ${key}: no mode is left without a member that reads on it`, floorLines.join('; '));
+  }
+  // ONE AXIS ONLY, AND NEVER STATE (#5242 review). Planted: the default reads under 3:1 on the dark ground, and three
+  // siblings clear it. In the set's order a `state` sibling and a two-axis one (another provider) come first; the
+  // example must be the one-axis `style=white`. Mutations: the one-axis rule loosened, or `state` let back in, picks
+  // an earlier one → `theming/ground planted: …`.
+  {
+    const P = (name: string, c: { r: number; g: number; b: number }) => ({ name, visible: true, width: 10, height: 10, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: c }], children: [] }) as unknown as PNode;
+    const [BLACK, WHITE] = [{ r: 0, g: 0, b: 0 }, { r: 1, g: 1, b: 1 }];
+    const def0 = P('provider=a, style=black, state=rest', BLACK);
+    const want = P('provider=a, style=white, state=rest', WHITE);
+    const plantedSet = { name: 'planted', children: [def0, P('provider=a, style=black, state=hover', WHITE), P('provider=other, style=white, state=rest', WHITE), want] } as unknown as PNode;
+    const got = groundExample(plantedSet, def0, rgb(DARK));
+    ok(got === want, 'theming/ground planted: the dark example is the one-axis sibling style=white, never a two-axis sibling or a state', `got ${String(got?.name ?? 'none')}`);
   }
 }
 
