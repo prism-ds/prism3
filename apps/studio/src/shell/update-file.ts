@@ -84,7 +84,7 @@ import type { StripView } from '../state/status-strip';
 import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups } from '../../../plugin/src/messages';
-import { armEnter, entering, glyph, h, hook, pendingLabel, setBusy, trapTab } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, trapTab } from './dom';
 
 export type UpdateFileLend = {
   readonly read: () => {
@@ -354,16 +354,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #5198 slice 1: the page under the scrim, inert while the drawer is open, so a screen reader's virtual cursor cannot
    *  reach it either (Tab is kept in by `trapTab`). It is what the frame draws before the layer; what it draws after (the
-   *  report and collisions windows, which open over the drawer) stays live. Each node's own inert state comes back. */
-  let behind: { readonly node: HTMLElement; readonly was: boolean }[] | null = null;
+   *  report and collisions windows, and the start window's layer, which open over the drawer) stays live. It is a hold
+   *  (`holdInert`), so a start window that closes while the drawer is open leaves the page inert, and each node's own
+   *  inert state comes back with the last hold (#5210). */
+  let release: (() => void) | null = null;
   const setBehind = (on: boolean): void => {
-    if (on && !behind) {
-      behind = [];
-      for (let n = layer.previousElementSibling; n; n = n.previousElementSibling) if (n instanceof HTMLElement) behind.push({ node: n, was: n.inert });
-      for (const b of behind) b.node.inert = true;
-    } else if (!on && behind) {
-      for (const b of behind) b.node.inert = b.was;
-      behind = null;
+    if (on && !release) {
+      const behind: HTMLElement[] = [];
+      for (let n = layer.previousElementSibling; n; n = n.previousElementSibling) if (n instanceof HTMLElement) behind.push(n);
+      release = holdInert(behind);
+    } else if (!on && release) {
+      release();
+      release = null;
     }
   };
   cleanups.push(() => setBehind(false));

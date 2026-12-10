@@ -27,7 +27,7 @@ import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
   type GuardText,
 } from '../state/start-input';
-import { focusables, glyph, h, hook, leave, trapTab } from './dom';
+import { focusables, glyph, h, holdInert, hook, leave, trapTab } from './dom';
 import type { Host } from './pages';
 
 /** A start choice: the brand it loads and where that brand came from. */
@@ -97,10 +97,10 @@ const errLine = (role: string, id: string): HTMLParagraphElement => {
 };
 
 export const openStart = (layer: HTMLElement, lend: StartLend): StartWindow => {
-  // Everything else the frame draws sits behind the window and takes no focus or clicks.
+  // Everything else the frame draws sits behind the window and takes no focus or clicks: a hold, not a saved state,
+  // since the Updates drawer can open (and hold the page) while this window is up, and either can close first (#5210).
   const behind = [...(layer.parentElement?.children ?? [])].filter((c): c is HTMLElement => c !== layer && c instanceof HTMLElement);
-  const wasInert = behind.map((c) => c.inert);
-  for (const c of behind) c.inert = true;
+  const release = holdInert(behind);
 
   const { scrim, dlg } = windowShell('p3-dialog p3-start', 'start-screen', 'p3-start-title');
   const head = h('div', 'p3-dialog-head');
@@ -291,8 +291,11 @@ export const openStart = (layer: HTMLElement, lend: StartLend): StartWindow => {
       readGen++;   // a read still in flight loads nothing into a closed window
       closeGuard(false);
       leave(scrim);   // #3207: it leaves through its exit
-      behind.forEach((c, i) => { c.inert = wasInert[i]; });
-      to?.focus();
+      release();
+      // #5210: the control to return to can lie under a window still open (the drawer the host opened over the first
+      // run): focus that window then, which keeps its own Tab and Escape, rather than an inert control and so the body.
+      const over = to?.closest('[inert]') ? [...(layer.parentElement?.querySelectorAll<HTMLElement>('[aria-modal="true"]') ?? [])].find((d) => !d.closest('[inert]')) ?? null : to;
+      over?.focus();
     },
   };
 };

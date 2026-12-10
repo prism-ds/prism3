@@ -257,6 +257,30 @@ export const linkTile = (role: string, label: string | null, href: string): { re
   return tileParts(btn, role, label);
 };
 
+/** #5210, ONE HOLD PER WINDOW ON WHAT LIES BEHIND IT. A modal window makes what it covers `inert`. Two can be open at
+ *  once (the first run's start window when the host opens the Updates drawer), and either may close first, so neither
+ *  may simply put back the `inert` it read as it opened: the one that closes first would wake what the other still
+ *  covers, or leave behind it inert for good. Each window takes a hold on each node instead; a node is inert while any
+ *  hold is on it, and its own state comes back with the last hold's release. The release is idempotent. */
+const inertHolds = new WeakMap<HTMLElement, { readonly own: boolean; readonly by: Set<object> }>();
+export const holdInert = (nodes: readonly HTMLElement[]): (() => void) => {
+  const by = {};
+  for (const n of nodes) {
+    let held = inertHolds.get(n);
+    if (!held) { held = { own: n.inert, by: new Set() }; inertHolds.set(n, held); }
+    held.by.add(by);
+    n.inert = true;
+  }
+  return () => {
+    for (const n of nodes) {
+      const held = inertHolds.get(n);
+      if (!held || !held.by.delete(by) || held.by.size) continue;
+      inertHolds.delete(n);
+      n.inert = held.own;
+    }
+  };
+};
+
 /** The controls Tab can reach inside `root`, in order: drawn, not inert. Shared by every modal window (S12's start
  *  window and its guard, S13.1's export and prune dialogs). */
 const FOCUSABLE = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
