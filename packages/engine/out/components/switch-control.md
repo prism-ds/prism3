@@ -151,33 +151,33 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.interactive.neutral.border.rest` | — | — |
+| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.rest` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.interactive.neutral.border.hover` | — | — |
+| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.hover` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.interactive.neutral.border.pressed` | — | — |
+| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.pressed` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.interactive.neutral.border.rest` | — | — |
+| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.rest` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=disabled**
 
@@ -191,33 +191,33 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.border.danger` | — | — |
+| `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.border.danger` | — | — |
+| `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.border.danger` | — | — |
+| `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.background.tertiary` | `color.border.danger` | — | — |
+| `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `track/thumb/offGlyph` | — | — | — | `color.background.tertiary` |
+| `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=disabled**
 

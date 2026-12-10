@@ -2674,12 +2674,12 @@
           "THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.",
           "THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910's #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).",
           "THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331's refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.",
-          "THE OFF TRACK IS A LIGHT SURFACE STEP (`background.tertiary`) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).",
-          "OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than `background.tertiary`, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.",
+          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).",
+          "OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.",
           "THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb's `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb's color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1."
         ],
         "unverified": [
-          "THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb` = 0.75 × the track (Prism 2's 24-in-32, #1425), its own tier field rather than radio's `dot`. In every corpus brand the thumb is 18px at `small` and 24px at `medium`, so its ~71%-inset glyph is ~12.7px and ~17px. The smallest case is compact density `small`, a 16px track with a 12px thumb and a ~8.5px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.",
+          "THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio's `dot`. In every corpus brand the thumb is 22px at `small` and 28px at `medium`, so its ~71%-inset glyph is ~15.6px and ~20px. The smallest case is compact density `small`, a 16px track with a 14px thumb and a ~10px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.",
           "THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2's TREATMENT — light filled off track, bordered off state, darker handle, glyph in thumb — through semantic tokens rather than its literal values.",
           "READ-ONLY AND PENDING BIND NOTHING here and are not even states of the atom — they are the Row's (a lock affordance; a spinner swap). Recorded so nobody reads their absence as an oversight.",
           "THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track."
@@ -2687,7 +2687,8 @@
         "evolution": [
           "2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.",
           "THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom keeps the glyph ON by default (the `state icon` boolean; `showStateLabel` in code), matching Prism 2, and treats it as a legibility aid — never the state signal.",
-          "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role."
+          "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.",
+          "2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner's 1px small and 2px medium, so the thumb grows to 22 and 28px."
         ],
         "projection": [
           "The Figma set carries `showStateLabel` as the `state icon` boolean, default on, so both surfaces start from the same default. (Moved from props.showStateLabel.description, #2411.)"
@@ -3425,7 +3426,8 @@
           "Built from the proposal (#4110) with every owner decision at its recommendation (OD-A1 to OD-A8, all A, 2026-11-19): Avatar only, circle and square, five sizes on the icon ladder plus one minted 64px step, one initial below medium, one neutral backdrop, person and organization glyphs, a nested Badge dot for presence, and a required name with a decorative flag.",
           "Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button's words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.xs`, `xs`, `sm`, `md`, `xl`).",
           "Owner decision (2026-11-20): the Figma text is one default, \"JD\", at every size, since a set-level text property holds one default; the one-letter rule at x-small and small is applied in code. Avatar has its own page under Components, beside Badge. The person and organization glyphs are approved as drawn, on the 24px grid. The presence-dot, badge-dot and shape descriptions are approved as written.",
-          "The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type."
+          "The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type.",
+          "2026-12-08 (#5185, owner): the backdrop binds color.foreground.tertiary, a surface step, off the page ladder (it was color.background.tertiary). One step deeper, so it shows against the page and a card (1.39–1.58:1 against the page in light and dark); the initials on it clear 10.79:1 or more in every brand and mode (harbor light the lowest). In both high-contrast modes the backdrop is the page color, as before."
         ],
         "projection": []
       },
@@ -3601,7 +3603,8 @@
           "The brief's `Token` alias is not carried as a bare alias: in this repo \"token\" means a design token, and an agent asked for one would land here. \"recipient token\" is kept as a trigger phrase.",
           "The glyph rung moved one below the control rung, as Button's did (#1350): 16 / 20 / 24px, where the 1:1 rung was 20 / 24 / 32px (owner Q337 A, #2725). The one rung sizes the leading icon, the check and the ×, so all three step down together; the × keeps its 44px slot at medium (owner Q356 A).",
           "Owner, 2026-10-22 (#2945, Q585 A, from QA on a real library file): under Tag style Underline the tag hugs its content. It was held at the rung height (44px at medium), which left 18px of empty frame above a 26px tag. It is now the label row plus the inset, 20 / 26 / 32px at small / medium / large, and the 24px target moves to code, as Link's does. The × slot keeps the rung height as its width and hugs its height, and the minimum width stays 1.5 times the rung height. The pill is unchanged.",
-          "Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand's master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line's color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. \"Button label weight\" became \"Control label weight\" and reaches tag labels in both styles. The pill is unchanged."
+          "Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand's master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line's color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. \"Button label weight\" became \"Control label weight\" and reaches tag labels in both styles. The pill is unchanged.",
+          "2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine's shared `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step: a fixed engine default for every brand that does not follow the brand's `outlineWash` (owner, 2026-12-09). Toggle button and Nav item, which reuse the same fill, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`."
         ],
         "projection": []
       },
@@ -4572,12 +4575,13 @@
         "contested": [],
         "unverified": [
           "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor); not yet seen by the owner on a rendered high-contrast file.",
-          "In the dark modes the page surface is darker than the track, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
+          "In the dark modes the first surface step is darker than the second, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
         ],
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A: view behavior by default, a value control not contained tabs, bold when selected with the width held plus tint and 2px outline, the neutral hover wash (provisional), track radius.md and indicator radius.sm (provisional), grow on a nested instance for equal widths, the names and its own page after Tabs, 2–5 segments with 3 shown.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built option: the hover wash kept (Q269.4 no longer provisional); the shape kept as built, track radius.md and indicator radius.sm 4px inside, corners non-concentric with no derived radius token; the default label \"Option\"; a standalone option built at 120 so the indicator has a width to fill, while inside the control it takes its equal share.",
-          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged."
+          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged.",
+          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor."
         ],
         "projection": []
       },
@@ -4683,7 +4687,8 @@
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A. Two defs, Segment (30 members) nested in the control (3); view behavior by default; bold selected label with its width held; neutral hover wash and radius.md / radius.sm, both provisional; grow on a nested instance for equal widths; Segment 3 on, 4 and 5 off.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built control: hover and shape kept; built at 320, which fits three options at every size (with all five shown at large the options can run narrower than their labels until a designer widens the control); no track padding or gap, each option carrying its own 4px inset; the page sorts alphabetically, between Radio and Select.",
-          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A: the track is filled with color.background.secondary and loses its 1px outline; the selected option is a flat pill in color.background.primary. They supersede the outlined track Q278 kept and Q269.3's tint and outline."
+          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A: the track is filled with color.background.secondary and loses its 1px outline; the selected option is a flat pill in color.background.primary. They supersede the outlined track Q278 kept and Q269.3's tint and outline.",
+          "2026-12-08 (#5185, owner): the track fills with color.foreground.secondary, a surface step, off the page ladder (it was color.background.secondary)."
         ],
         "projection": []
       },
@@ -6157,7 +6162,8 @@
           "FIELD (brief §13.4): reduced motion reduces the indeterminate animation and never removes it.",
           "FIELD (brief §13.5): Material 3's stop indicator (December 2023), the 4dp end dot for SC 1.4.11, which this def's stop dot follows.",
           "2026-10-16 (owner QA on the build): the complete members read \"100%\" through their own text and a Figma-only \"complete value text\" property, after one property showed \"50%\" on every member.",
-          "2026-10-22 (owner QA, Q535 / Q544 / Q545): the header's label and value align on their baseline; the small ring's band goes from 2px to 3px; an indeterminate ring joins at both sizes, with no value."
+          "2026-10-22 (owner QA, Q535 / Q544 / Q545): the header's label and value align on their baseline; the small ring's band goes from 2px to 3px; an indeterminate ring joins at both sizes, with no value.",
+          "2026-12-08 (#5185, owner): the track binds color.foreground.secondary, a surface step, off the page ladder (it was color.background.tertiary, the same value in every example brand). The deeper step, foreground.tertiary, was measured and refused: the fill fell to 2.90:1 against it (aurora light), under the 3:1 the track holds it to."
         ],
         "projection": []
       },
@@ -6536,7 +6542,8 @@
           "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton.Neutral with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
           "#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root's `minWidth`; in code clamped to the host.",
           "Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6's two actions; the full width made visibly different (Q533.4).",
-          "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role."
+          "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.",
+          "2026-12-08 (#5185, owner): the neutral tone fills with color.foreground.primary, the first surface step, off the page ladder (it was color.background.secondary). The status tones keep their foreground.<tone>-subtle tints; no neutral tint exists, so the neutral tone takes the surface step at the same depth. The next step, foreground.secondary, was measured and refused: the inline link and the primary action fell to 4.06:1 on it (ref-standard dark). On foreground.primary they clear 4.56:1 or more in every brand and mode, as before, and the contract that holds them moved to that ground."
         ],
         "projection": []
       },
@@ -6588,12 +6595,12 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible disc is 18, 24 or 30px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 18px disc relies on it most."
+          "description": "touch-target-expansion — the visible disc is 22, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 22px disc relies on it most."
         },
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The halo — a box-shadow on the disc, 0 0 0 4px at hover and 0 0 0 8px while pressed, in color.border.primary. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
+          "description": "The halo — a box-shadow on the disc in its own ink as a see-through wash: 0 0 0 4px at hover in color.interactive.neutral.indicator.halo.hover (10%) and 0 0 0 8px while pressed in color.interactive.neutral.indicator.halo.pressed (20%). It is hidden while the thumb is :focus-visible, so the shared focus ring stands alone, and a disabled thumb draws none. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
         },
         {
           "class": "keyboard-and-focus",
@@ -6608,7 +6615,7 @@
         {
           "class": "forced-colors",
           "disposition": "UNSUPPORTED",
-          "description": "forced-colors — the disc keeps a system-color fill or border, so the thumb still shows; the focus ring is an outline."
+          "description": "forced-colors — the halo is dropped and the disc keeps a system-color fill, so the thumb still shows; on hover and press the disc goes to Highlight. The focus ring is an outline."
         }
       ],
       "notes": {
@@ -6619,7 +6626,9 @@
         "evolution": [
           "2026-10-16 (#2669): built with the Slider to the approved proposal (all calls A). A nested component, not a part of the Slider, so the minimum thumb of a range can stay at rest while the maximum thumb shows the state (Q349 `_` prefix).",
           "2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.",
-          "2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.*`."
+          "2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.",
+          "2026-12-08 (#5185, owner; pressed decided 2026-12-09): the pressed halo is one fill with no stroke, in the neutral see-through wash color.interactive.neutral.overlay.pressed. The first build filled it with the opaque color.border.primary, which drew the same solid ring as before. The hover halo keeps its 4px color.border.primary stroke. The disc follows the switch's thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px); the owner accepted the shared size on 2026-12-09.",
+          "2026-12-09 (#5185, owner Option A, after field research across Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn and Ant): the halo draws in the disc's own ink as a see-through wash, 4px at 10% at hover and 8px at 20% pressed, in its own role pair, color.interactive.neutral.indicator.halo.{hover,pressed}, emitted for every brand and every outline method. It replaces the color.border.primary hover ring and the color.interactive.neutral.overlay.pressed wash, which a brand on outline interaction none never emitted, so its pressed thumb lost the halo. The halo is hidden under focus-visible, where the shared ring stands alone, which removes the hover and focus overlap and its 1.9 to 2.1:1 high-contrast reading. The disc was always visible on its own, so the halo is feedback only and has no WCAG floor."
         ],
         "projection": []
       },
@@ -6686,7 +6695,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 18, 24, 30px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 18px thumb keeps a target well over 24×24px."
+          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 22, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px."
         },
         {
           "class": "runtime-behavior",
@@ -6775,7 +6784,8 @@
         "evolution": [
           "2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.",
           "2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.",
-          "2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb's selection mark, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`."
+          "2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb's selection mark, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.",
+          "2026-12-08 (#5185, owner: one end treatment for range and single handles): a single bar rounds its start, where it begins the track, so its start matches the track's round end and a range's; every bar end that meets a thumb stays square. The rounded treatment was the owner's default; the def gave no reason for the square one. Built with `radiusEdges` start and end."
         ],
         "projection": [
           "The range text key (#2967) — the Figma text property range text is keyed to defaultValue only because a texts key must be a declared prop and the two readouts need different placeholders. It is mechanical, not a prop mapping: range text is the readout of the current range, and defaultValue is only the starting value, so a Code Connect projection does not map defaultValue to it."
@@ -7328,7 +7338,7 @@
       "notes": {
         "contested": [
           "THE PULSE IS NOT CAPPED at a number of cycles (the skill's R8, and SC 2.2.2's five seconds). It runs while the content loads and ends when the content arrives, the functional-loop rule; a load past about five seconds should move to a spinner or a progress bar in the region. Stated as intent in `accessibility.wcag`.",
-          "THE FILL IS `background.tertiary` (OD-S4 A), one step darker than the Image placeholder's `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11."
+          "THE FILL IS `foreground.tertiary` (OD-S4 A, moved off the page ladder by #5185), two steps darker than the Image placeholder's `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11."
         ],
         "unverified": [
           "The brief was read through the proposal's quotation and paraphrase (#4109), not from a knowledge-base checkout. Sections the proposal did not quote (field evolution, §13; the external version numbers, §14) are not carried here.",
@@ -7337,7 +7347,8 @@
         "evolution": [
           "BUILT 2026-11-19 from the #4109 proposal, all seven owner decisions at A: no `ghost` alias, one primitive with a shape axis, pulse by default on `motion.duration.sweep`, the `background.tertiary` fill, a two-thirds bar, a four-member set, and a Skeleton that never speaks.",
           "REDUCED MOTION STOPS THE PULSE (OD-S3 A), where the motion skill slows Spinner and the Progress sweep: the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. It was contested while the skill named only the spinner and the sweep; since #4328 the skill's R7 names the skeleton as the exception, and R8 counts its pulse among the functional loops.",
-          "ACCEPTED 2026-11-20 (Q-R1 A): in both high-contrast modes the shapes draw nothing. `background.tertiary` resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives."
+          "ACCEPTED 2026-11-20 (Q-R1 A), restored 2026-12-09 (#5185, owner): in both high-contrast modes the shapes draw nothing. The fill, `foreground.tertiary` since #5185 (`background.tertiary` before), resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.",
+          "2026-12-08 (#5185, owner; edge decided 2026-12-09): the fill binds color.foreground.tertiary, a surface step, where it bound the page ladder's background.tertiary. The fill shows 1.39–1.58:1 against the page in light and dark. No edge: a hairline that showed the shapes in high contrast was built and removed on the owner's word, because a skeleton is decoration with no contrast requirement and field practice draws no border on one. Q-R1 A stands: in both high-contrast modes the shapes draw nothing and hold their space."
         ],
         "projection": []
       },

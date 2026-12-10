@@ -3336,7 +3336,9 @@ for (const b of brands) {
       for (const m of tintRoles(t)) {
         for (const [prefix, groundKey] of [['', 'background.primary'], ['inverse.', 'inverse.background.primary']] as const) {
           const ground = m.roles[groundKey];
-          for (const c of ['primary', 'neutral', 'destructive']) for (const st of ['hover', 'pressed', 'selected']) {
+          // Hover and pressed only: selected is a literal `opacity.10` with no visibility step-up (#5185, owner
+          // 2026-12-09), and is never a selected control's only cue; the `#5185 selected fill` arm holds it.
+          for (const c of ['primary', 'neutral', 'destructive']) for (const st of ['hover', 'pressed']) {
             const tint = m.roles[`${prefix}interactive.${c}.subtle-fill.${st}`];
             const fill = m.roles[`${prefix}interactive.${c}.fill.rest`];
             if (!tint || !fill || !ground) { invisible.push(`${id}/${m.mode}/${prefix}${c}.${st} missing`); continue; }
@@ -3347,7 +3349,7 @@ for (const b of brands) {
         }
       }
     }
-    ok(deJudged > 0 && invisible.length === 0, `#288/#1614 every subtle-fill, composited over its own ground, is perceptibly different from it (ΔE00 ≥ 2.3; ${deJudged} judged, page + band, none held)`
+    ok(deJudged > 0 && invisible.length === 0, `#288/#1614 every subtle-fill hover and pressed, composited over its own ground, is perceptibly different from it (ΔE00 ≥ 2.3; ${deJudged} judged, page + band, none held)`
       + (invisible.length ? ` — INVISIBLE: ${invisible.slice(0, 4).join(', ')}` : ''));
 
     // ---- #1613: THE INVERSE TWIN — `solid-tint` means the same thing on the band ----------------------
@@ -3392,8 +3394,9 @@ for (const b of brands) {
 
     // ---- #1614: THE TINT IS THE EXISTING FILL AT AN EXISTING OPACITY STEP ------------------------------
     // Owner decision (revised + amended): each subtle fill is `[inverse.]interactive.<c>.fill.rest` at
-    // `opacity.20` (hover) / `opacity.30` (pressed, selected), translucent. The hover steps DOWN the scale
-    // until its label clears its bar on the composite; any state steps UP until the composite is visible;
+    // `opacity.20` (hover) / `opacity.30` (pressed) / `opacity.10` (selected, #5185), translucent. The hover steps DOWN the scale
+    // until its label clears its bar on the composite; hover and pressed step UP until the composite is visible
+    // (selected does not: a literal 10, owner 2026-12-09);
     // pressed sits at least one step above hover; ONE step per role across every mode (a Figma paint's
     // opacity cannot vary by mode). No new color primitive, no new opacity token.
     //
@@ -3411,7 +3414,8 @@ for (const b of brands) {
         else while (!visible('hover', SCALE[h]) && h + 1 < SCALE.length && legible('hover', SCALE[h + 1])) h++;
         let p = Math.max(SCALE.indexOf(30), h + 1);
         while (!visible('pressed', SCALE[p]) && p + 1 < SCALE.length) p++;
-        return { hover: SCALE[h], pressed: SCALE[p], selected: SCALE[p] };
+        // #5185 (owner, 2026-12-08, made literal 2026-12-09): selected is `opacity.10`, on its own, never stepped up.
+        return { hover: SCALE[h], pressed: SCALE[p], selected: 10 };
       };
       const wrong: string[] = [];
       let judged = 0;
@@ -3550,8 +3554,10 @@ for (const b of brands) {
         }
         ok(washCells === 18 * tintFiles.length && washBad.length === 0,
           `#1646 every tinted-wash variable aliases its fill variable at its opacity variable, in every mode (${washCells} mode-values${washBad.length ? ` — BAD: ${washBad.slice(0, 3).join('; ')}` : ''})`);
-        // Every other variable is untouched: no plain alias gains an opacity.
-        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/')).map((v: any) => v.name));
+        // Every other variable is untouched: no plain alias gains an opacity. The slider halo's pair (#5185 Option A) is the
+        // one other tinted wash, the disc's ink at an opacity step, held by the `#5185 Option A slider halo` arms.
+        const HALO_VAR = /\/color\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/;
+        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/') && !HALO_VAR.test(v.name)).map((v: any) => v.name));
         ok(strayOpacity.length === 0, `#1646 only the tinted washes carry an alias opacity (${strayOpacity.length} others)`);
       }
 
@@ -3562,10 +3568,13 @@ for (const b of brands) {
       // aliased the wrong opacity token, fails here by name. Per-mode tuning is #1646's later decision; until
       // the owner makes it, every mode must carry the same value.
       {
-        const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 30, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 60, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 30, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 30, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 30 } as Record<string, number>;
+        // #5185 (owner, 2026-12-08): every selected wash moved on purpose, from pressed's step to a literal
+        // `opacity.10`. The neutral page wash, 60 before (pressed's step), is 10 too: the owner set 10% everywhere
+        // with no 50% exception and no visibility step-up (2026-12-09). Hover and pressed did not move.
+        const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 10, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 10, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 10, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 10, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 10 } as Record<string, number>;
         // `interactive.primary.hover` was 10 until #2817 deepened the primary hover ink, which then clears the
         // standard 20 (the only wash that moved, and the step rule's own answer, not an emitter change).
-        const REF_LEGACY_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 30, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
+        const REF_LEGACY_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
         const examples: Array<[string, any, Record<string, number>]> = loadedRows([
           ['ref-legacy', refLegacyTheme(), STANDARD],
           ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), STANDARD],
@@ -3685,14 +3694,15 @@ for (const b of brands) {
 {
   // #1425 added `track` + `thumb` (the switch's OWN track height and traveling thumb, DISTINCT from the
   // square box `height`/`dot` a checkbox/radio reads) and rebased `width` onto `2× track` and `inset` onto
-  // `(track − thumb) / 2`. The whole ladder, all three densities, as px — box fields and switch fields
+  // `(track − thumb) / 2`. #5185 (owner, 2026-12-08: "medium 2, small 1") made the inset the authored value and the
+  // thumb `track − 2 × inset`. The whole ladder, all three densities, as px — box fields and switch fields
   // side by side, authored here so a mutation of either ladder or any ratio fails against a table that
   // could not have derived from it:
   type ControlRow = { height: number; width: number; dot: number; track: number; thumb: number; inset: number };
   const EXPECTED_CONTROL: Record<string, Record<string, ControlRow>> = {
-    compact:     { sm: { height: 12, dot: 6,  track: 16, thumb: 12, width: 32, inset: 2 }, md: { height: 16, dot: 8,  track: 24, thumb: 18, width: 48, inset: 3 }, lg: { height: 20, dot: 10, track: 32, thumb: 24, width: 64, inset: 4 } },
-    comfortable: { sm: { height: 16, dot: 8,  track: 24, thumb: 18, width: 48, inset: 3 }, md: { height: 20, dot: 10, track: 32, thumb: 24, width: 64, inset: 4 }, lg: { height: 24, dot: 12, track: 40, thumb: 30, width: 80, inset: 5 } },
-    spacious:    { sm: { height: 20, dot: 10, track: 32, thumb: 24, width: 64, inset: 4 }, md: { height: 24, dot: 12, track: 40, thumb: 30, width: 80, inset: 5 }, lg: { height: 28, dot: 14, track: 48, thumb: 36, width: 96, inset: 6 } },
+    compact:     { sm: { height: 12, dot: 6,  track: 16, thumb: 14, width: 32, inset: 1 }, md: { height: 16, dot: 8,  track: 24, thumb: 22, width: 48, inset: 1 }, lg: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 } },
+    comfortable: { sm: { height: 16, dot: 8,  track: 24, thumb: 22, width: 48, inset: 1 }, md: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 }, lg: { height: 24, dot: 12, track: 40, thumb: 36, width: 80, inset: 2 } },
+    spacious:    { sm: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 }, md: { height: 24, dot: 12, track: 40, thumb: 36, width: 80, inset: 2 }, lg: { height: 28, dot: 14, track: 48, thumb: 42, width: 96, inset: 3 } },
   };
   const CONTROL_RUNG_NAMES = ['sm', 'md', 'lg'];
   const CONTROL_FIELDS = ['height', 'width', 'dot', 'track', 'thumb', 'inset'] as const;
@@ -3968,26 +3978,26 @@ for (const b of brands) {
     ok(notBigger.length === 0, `#1425 ${density}: every switch \`track\` is TALLER than the square box \`height\` — a track that holds a traveling thumb is not a checkbox square (the undersize #1425 fixes)`
       + (notBigger.length ? ` — NOT BIGGER: ${notBigger.join(', ')}` : ''));
 
-    // #1425 — `thumb` is 0.75× the TRACK (Prism 2's 24-in-32), the switch's own mark and a SEPARATE ratio
-    // from radio's `dot` (0.5× the box). Read off the two resolved px, so a mutation of `SWITCH_THUMB_RATIO`
-    // fails here by name. Integer at every rung (the multiples-of-8 track guarantees it) and — the
-    // proportion the issue names — strictly BETWEEN 0.5 (radio's) and 1.0, i.e. reads as a thumb.
-    const offThumb = CONTROL_RUNG_NAMES.filter((n) => px(grp, n, 'thumb') !== (px(grp, n, 'track') ?? NaN) * 0.75);
-    ok(offThumb.length === 0, `#1425 ${density}: every switch \`thumb\` is exactly 0.75× its \`track\` — Prism 2's toggle proportion`
-      + (offThumb.length ? ` — OFF: ${offThumb.join(', ')}` : ''));
+    // #5185 — the owner's inset on every switch track: 1px small (24 track) and 2px medium (32 track), decided
+    // 2026-12-08; 1px at 16, 2px at 40 and 3px at 48, decided 2026-12-09 (Q4). Typed here, read off the resolved px,
+    // so a mutation of `SWITCH_INSET_RUNGS` fails here by name. Every track a density shows must be one the owner
+    // set, so a new rung cannot slip past unasserted.
+    const ownerInset = { 16: 1, 24: 1, 32: 2, 40: 2, 48: 3 } as Record<number, number>;
+    const offOwner = CONTROL_RUNG_NAMES.filter((n) => { const t = px(grp, n, 'track') ?? NaN; return !(t in ownerInset) || px(grp, n, 'inset') !== ownerInset[t]; });
+    ok(offOwner.length === 0, `#5185 ${density}: the switch inset is the owner's, 1px on a 16 or 24px track, 2px on a 32 or 40px track and 3px on a 48px track`
+      + (offOwner.length ? ` — OFF: ${offOwner.map((n) => `${n} track ${px(grp, n, 'track')} inset ${px(grp, n, 'inset')}`).join(', ')}` : ''));
     const thumbs = CONTROL_RUNG_NAMES.map((n) => px(grp, n, 'thumb') ?? NaN);
     ok(thumbs.every((t) => Number.isInteger(t)), `#1425 ${density}: every switch \`thumb\` is a whole px — a half-px thumb cannot be centred on the grid (${thumbs.join('/')})`);
     const thumbRatios = CONTROL_RUNG_NAMES.map((n) => (px(grp, n, 'thumb') ?? NaN) / (px(grp, n, 'track') ?? NaN));
     ok(thumbRatios.every((r) => r > 0.5 && r < 1), `#1425 ${density}: the thumb-to-track proportion sits strictly between a radio dot (0.5) and the whole track — it reads as a traveling thumb (${thumbRatios.map((r) => r.toFixed(2)).join('/')})`);
 
     // #1425 — `inset` is `(track − thumb) / 2` (the thumb centred in the track, its clearance at each
-    // end), rebased off `(height − dot) / 2`. Derived from the two SWITCH fields, so it cannot drift from
-    // them; integer at every rung by the same multiples-of-8 construction.
+    // end). Since #5185 the inset is authored and the thumb derived from it; the relation still holds.
     const offInset = CONTROL_RUNG_NAMES.filter((n) => px(grp, n, 'inset') !== ((px(grp, n, 'track') ?? NaN) - (px(grp, n, 'thumb') ?? NaN)) / 2);
     ok(offInset.length === 0, `#997/#1425 ${density}: every \`inset\` is exactly (track − thumb) ÷ 2 — the thumb centred in its track`
       + (offInset.length ? ` — OFF: ${offInset.join(', ')}` : ''));
     const insets = CONTROL_RUNG_NAMES.map((n) => px(grp, n, 'inset') ?? NaN);
-    ok(insets.every((v) => Number.isInteger(v) && v >= 2), `#997/#1425 ${density}: every \`inset\` is a whole px ≥ 2 — a switch thumb clears its track end by at least a 2px border's worth (${insets.join('/')})`);
+    ok(insets.every((v) => Number.isInteger(v) && v >= 1), `#997/#5185 ${density}: every \`inset\` is a whole px ≥ 1 — a switch thumb never sits flush on its track's end (${insets.join('/')})`);
 
     // `dot` is HALF the height, read off the two resolved px for the same reason. Deliberately NOT
     // described as field-convergent, because it is not and the reviewer was right to say so: M3 is
@@ -4217,16 +4227,23 @@ for (const b of brands) {
   // the seam is exercised only here.
   {
     const grp = (buildTree(controlBrand('comfortable', { modeLevers: { dark: { density: 'compact' } } })).tree as any).prism.control.size;
+    const comfortableGrid = (buildTree(controlBrand('comfortable')).tree as any).prism.core.dimension as Record<string, unknown>;
     const missing: string[] = [];
     const wrong: string[] = [];
     for (const rung of CONTROL_RUNG_NAMES)
       for (const field of CONTROL_FIELDS) {
         const mods = grp[rung]?.[field]?.$extensions?.prism3?.modes;
+        // A field whose compact px equals its comfortable px needs no override (#5185: the switch inset is 1 at small
+        // and 2 at large in both), and must carry none: an override is written only where the value moves.
+        if (EXPECTED_CONTROL.compact[rung][field] === EXPECTED_CONTROL.comfortable[rung][field]) { if (mods?.dark) wrong.push(`${rung}.${field} carries an override at an unmoved px`); continue; }
         if (!mods?.dark) { missing.push(`${rung}.${field}`); continue; }
         // The WRAPPED shape (`{ $value, px, note }`) is the one the overlay projector reads — #708 was
         // two shapes for one concept and 28 mode-varying shadows dropped from every overlay.
         const want = EXPECTED_CONTROL.compact[rung][field];
-        if (mods.dark.px !== want || mods.dark.$value !== `{prism.core.dimension.${want}}`) wrong.push(`${rung}.${field} ${JSON.stringify(mods.dark.$value)}/${mods.dark.px} ≠ ${want}`);
+        // An off-grid px is a literal (`gridStepOverride`'s fallback): since #5185 the compact small thumb, 14px, is on no
+        // step of a comfortable brand's grid. Every other px aliases its step.
+        const gridded = comfortableGrid[String(want)] !== undefined;
+        if (mods.dark.px !== want || mods.dark.$value !== (gridded ? `{prism.core.dimension.${want}}` : `${want}px`)) wrong.push(`${rung}.${field} ${JSON.stringify(mods.dark.$value)}/${mods.dark.px} ≠ ${want}`);
       }
     ok(missing.length === 0, '#900 a `modeLevers.density` mode re-derives the control box, so it moves with the row it sits in (#708: the box must not keep the baseline dimension)'
       + (missing.length ? ` — NO OVERRIDE: ${missing.join(', ')}` : ''));
@@ -4520,16 +4537,17 @@ for (const b of brands) {
       button: BTN, 'button-destructive': BTN, 'button-neutral': BTN,
       // #4112 — ToggleButton reuses Button's spacing (`BUTTON_SPACING`), so it carries Button's table.
       'toggle-button': BTN,
-      'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
-      'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
-      'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
+      // #5185 (owner, 2026-12-08): the field factory's large padding-x is 16 at comfortable, the other two rungs' (was 24).
+      'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
+      'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
+      'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 / 8 at every density.
       'sign-in-button': {
         compact: 'small 12/8/4/6/12/8/4/6/12/12/8 · medium 12/8/6/6/12/8/6/6/12/12/8 · large 20/12/6/8/20/12/6/8/12/12/8',
         comfortable: 'small 16/12/6/8/16/12/6/8/12/12/8 · medium 16/12/8/8/16/12/8/8/12/12/8 · large 24/16/8/12/24/16/8/12/12/12/8',
         spacious: 'small 20/16/8/12/20/16/8/12/12/12/8 · medium 20/16/12/12/20/16/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/8',
       },
-      'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
+      'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
       select: { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
@@ -4981,11 +4999,12 @@ for (const b of brands) {
   // red rather than quiet, which is the only reason it is safe to write as a `find`.
   const bg = rows.find(([n]) => n === refLegacyVar('color/background/primary'));
   ok(!!bg && new Set(bg![1]).size > 1, 'materialise: background/primary binds a different palette step per mode (the collapse-guard probe)');
-  // A brand without `solid-tint` carries ONE tinted wash since 2026-09-29 — the selected primary subtle fill a
-  // selectable control binds — so exactly that row gains the opacity element, and no other (#1672).
+  // A brand without `solid-tint` carries ONE tinted subtle fill since 2026-09-29 — the selected primary subtle fill a
+  // selectable control binds — and, since #5185 (owner Option A, 2026-12-09), the slider halo's pair, the disc's ink
+  // at an opacity step. Exactly those three rows gain the opacity element, and no other (#1672).
   const withOpacity = rows.filter((r) => r.length !== 2).map(([n]) => n);
-  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected')]),
-    `materialise: an overlay-neutral brand carries alias opacity on exactly one row, the selected primary subtle fill (got ${JSON.stringify(withOpacity)})`);
+  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected'), refLegacyVar('color/interactive/neutral/indicator/halo/hover'), refLegacyVar('color/interactive/neutral/indicator/halo/pressed')]),
+    `materialise: an overlay-neutral brand carries alias opacity on exactly three rows, the selected primary subtle fill and the slider halo's two (got ${JSON.stringify(withOpacity)})`);
 }
 
 // #1672 — the paste path writes a TINTED WASH's alias opacity. `color-aliases` used to bind each
@@ -5002,7 +5021,8 @@ arm: {
   const fig = buildFigmaColor(t);
   const plan = buildWritePlan(fig);
   const root = t.root;
-  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 30, 'neutral.hover': 50, 'neutral.pressed': 60, 'neutral.selected': 60, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 30, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 30, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 30, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 30 };
+  // Selected is a literal `opacity.10` in every column since #5185, the neutral page wash included (owner, 2026-12-09).
+  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 10, 'neutral.hover': 50, 'neutral.pressed': 60, 'neutral.selected': 10, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 10, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 10, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 10, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 10 };
   // The shim: every variable the palette, color-create and dims-create passes would have made, by name.
   type ShimVar = { id: string; name: string; variableCollectionId: string; values: Record<string, unknown>; setValueForMode: (m: string, v: unknown) => void };
   const shimVars: ShimVar[] = [];
@@ -5041,7 +5061,8 @@ arm: {
   ok(cells === 18 * 4 && bad.length === 0 && res.misses.length === 0,
     `#1672 materialise color-aliases binds every tinted wash to its fill AND its opacity variable, in every mode (${cells} mode-values, ${res.misses.length} misses${bad.length ? ` — BAD: ${bad.slice(0, 3).join('; ')}` : ''})`);
   // Every other alias stays a plain alias — no opacity leaks onto a non-wash row.
-  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/'))
+  // The slider halo's pair (#5185 Option A) is a tinted wash too, the disc's ink at an opacity step.
+  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/') && !/\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/.test(v.name))
     .filter((v) => Object.values(v.values).some((x) => x && typeof x === 'object' && 'opacity' in x)).map((v) => v.name);
   const plain = byName.get(`${root}/color/background/primary`)?.values[`M:${plan.color.modes[0]}`] as { type?: string } | undefined;
   ok(leaked.length === 0 && plain?.type === 'VARIABLE_ALIAS', `#1672 materialise: only the washes carry an opacity; every other row binds a plain alias (${leaked.length} leaked)`);
@@ -5059,12 +5080,14 @@ arm: {
     const res2 = await new AsyncFn('figma', colorAliasesJs(plan))(shim2) as { bound: number; misses: string[] };
     const opMisses = res2.misses.filter((m) => m.includes(' opacity -> ') && m.endsWith(gone));
     const by2 = new Map(vars2.map((v) => [v.name, v]));
+    // Plus the slider's pressed halo (#5185 Option A), the disc's ink at opacity.20.
+    const haloAt20 = by2.get(`${root}/color/interactive/neutral/indicator/halo/pressed`);
     const opaque = at20.filter((k) => {
       const [pre, c, st] = k.startsWith('inverse.') ? ['inverse/', ...k.slice(8).split('.')] : ['', ...k.split('.')];
       const w = by2.get(`${root}/color/${pre}interactive/${c}/subtle-fill/${st}`);
       return !w || Object.values(w.values).some((x) => x !== undefined);
-    });
-    ok(at20.length > 0 && opMisses.length === at20.length * plan.color.modes.length && opaque.length === 0,
+    }).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
+    ok(at20.length > 0 && opMisses.length === (at20.length + 1) * plan.color.modes.length && opaque.length === 0,
       `#1672 materialise: a missing opacity variable is a named miss and its washes stay unbound, never an opaque alias (${opMisses.length} opacity misses for ${at20.length} washes × ${plan.color.modes.length} modes; ${opaque.length} bound anyway)`);
   }
 }
@@ -7847,7 +7870,9 @@ arm: {
     const CORNER: Record<string, string> = { contained: 'radius/md', 'full-bleed': 'radius/none' };
     const set = figmaAnatomySet(bannerDef) as any[];
     // #2924: the Banner style's fill per tone, typed from the decision (Q693 A, Q707 A), never read off the materializer.
-    const FILL: Record<string, (tone: string) => string> = { tinted: (t) => (t === 'neutral' ? 'background.secondary' : `foreground.${t}-subtle`), outlined: () => 'background.primary' };
+    // #5185 (owner, 2026-12-08): the neutral tone's Tinted fill moves off the page ladder to the first surface step,
+    // `foreground.primary` (it was `background.secondary`, the same value today).
+    const FILL: Record<string, (tone: string) => string> = { tinted: (t) => (t === 'neutral' ? 'foreground.primary' : `foreground.${t}-subtle`), outlined: () => 'background.primary' };
     const names = set.map(planComponentName);
     const EXPECT_NAMES = TONES.flatMap((t) => ['contained', 'full-bleed'].map((w) => `tone=${t}, edge=${w}`));
     ok(JSON.stringify(names) === JSON.stringify(EXPECT_NAMES),
@@ -7889,7 +7914,7 @@ arm: {
       if (find(r, 'titleBox')?.visible === false) wrong.push(`${name} title hidden by default`);
     }
     ok(wrong.length === 0 && outlined.length === 10,
-      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: background.secondary) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE primary text action (Button.Neutral preferred when built, never required: Q386) and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE primary text action (Button.Neutral preferred when built, never required: Q386) and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
@@ -14373,8 +14398,9 @@ arm: {
   const GROUNDS_2817 = [
     // #3049: Dialog's panel is `foreground.raised`, so the card surface left the list (Q419 A: no wider).
     'background.primary', 'foreground.raised',
-    // #3225: Banner's neutral tone carries the primary action and the inline link on the secondary ground.
-    'background.secondary',
+    // #3225: Banner's neutral tone carries the primary action and the inline link; its fill is the first surface
+    // step since #5185 (it was the secondary ground).
+    'foreground.primary',
     'foreground.brand-subtle', 'foreground.success-subtle', 'foreground.warning-subtle', 'foreground.danger-subtle', 'foreground.info-subtle',
   ];
   // Banner (#2786) places the inks on the four status tints; the brand tint stays in the contract by Q419 A ahead of a def that places them there.
@@ -17061,7 +17087,8 @@ arm: {
     // (`interactive.primary.subtle-fill.selected`), so the corpus reaches this case; before, only a solid-tint theme did.
     const colorNames = new Set(color.flatMap((c) => c.variables.map((v) => v.name)));
     for (const c of color) for (const v of c.variables) {
-      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && /\/fill\/rest$/.test(v.alias.name);
+      // The slider halo (#5185 Option A) is the other tint shape: the disc's ink, `indicator/rest`, at an opacity.
+      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/rest$/.test(v.alias.name) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
       if (!tintOk && (!v.alias || !paletteNames.has(v.alias.name))) colorAliasBad.push(`${c.$mode}:${v.name} → ${v.alias?.name ?? '<none>'}`);
     }
     ok(colorAliasBad.length === 0, `figma generalise (${id}): every colour alias resolves to a real palette variable within THIS brand` + (colorAliasBad.length ? ` — ${colorAliasBad.slice(0, 3).join(', ')}` : ''));
@@ -19042,7 +19069,8 @@ arm: {
       const banner = componentDefs.find((x) => x.id === 'banner')!;
       // #3225 (Q-BN3.1 A): the neutral tone joins, its Tinted fill the secondary ground and its edge border.tertiary.
       const TONES = ['info', 'success', 'warning', 'danger', 'neutral'];
-      const TINT = (t: string): string => (t === 'neutral' ? 'color.background.secondary' : `color.foreground.${t}-subtle`);
+      // #5185: the neutral tone's Tinted fill is the first surface step, `foreground.primary`.
+      const TINT = (t: string): string => (t === 'neutral' ? 'color.foreground.primary' : `color.foreground.${t}-subtle`);
       const EDGE = (t: string): string => (t === 'neutral' ? 'color.border.tertiary' : `color.border.${t}`);
       const moved = componentDefs.filter((d) => applyBannerStyle(d, 'tinted') !== d || (d.id !== 'banner' && applyBannerStyle(d, 'outlined') !== d)).map((d) => d.id);
       ok(moved.length === 0, `#2924 identity: Tinted returns every def unchanged, and Outlined every def but Banner (moved: ${moved.join(', ') || 'none'})`);
@@ -19050,7 +19078,7 @@ arm: {
       const BANNER_STYLE_FILL_KEYS = Object.fromEntries(componentDefs.filter((d) => d.levers?.bannerStyle).map((d) => [d.id, d.levers!.bannerStyle!.fills]));
       ok(JSON.stringify(BANNER_STYLE_FILL_KEYS) === JSON.stringify({ banner: ['info.fill', 'success.fill', 'warning.fill', 'danger.fill', 'neutral.fill'] })
         && TONES.every((t) => banner.tokens[`${t}.fill`] === TINT(t)),
-        `#2924 reach (Q4 A, Banner only): the setting reaches Banner's five fills, authored at the tone's tint (the neutral tone's: the secondary ground, #3225) (${JSON.stringify(BANNER_STYLE_FILL_KEYS)})`);
+        `#2924 reach (Q4 A, Banner only): the setting reaches Banner's five fills, authored at the tone's tint (the neutral tone's: the first surface step, #3225, #5185) (${JSON.stringify(BANNER_STYLE_FILL_KEYS)})`);
       const out = applyBannerStyle(banner, 'outlined');
       ok(TONES.every((t) => out.tokens[`${t}.fill`] === 'color.background.primary'),
         `#2924 binding: Outlined binds every tone's fill to color.background.primary (${TONES.map((t) => out.tokens[`${t}.fill`]).join(', ')})`);
@@ -20010,6 +20038,8 @@ arm: {
       const HEIGHT: Record<Sz, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
       const CARET: Record<Sz, string> = { small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
       const PAD: Record<Sz, string> = { small: 'space/075 space/200', medium: 'space/100 space/200', large: 'space/100 space/300' };
+      // #5185 (owner, 2026-12-08): Text field's large padding-x is 16, the other rungs'; Select and Textarea keep 24.
+      const padOf = (def: ComponentDef, size: Sz): string => def === textField && size === 'large' ? 'space/100 space/200' : PAD[size];
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
 
       // (1) field-label, re-laddered 12 / 14 / 16: both text parts, both weights, at each size.
@@ -20038,7 +20068,7 @@ arm: {
           // The padding binding, read at `filled` (#4599): at focus the 2px edge draws inside and the control holds its
           // padding plus the 1px rest border as a literal reserve, which the round-trip gate measures as content position.
           const filledCtl = findIn(filled, 'control');
-          if (`${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}` !== PAD[size]) bad.push(`padding ${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}`);
+          if (`${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}` !== padOf(def, size)) bad.push(`padding ${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}`);
           if (ctl?.minWidth !== 120) bad.push(`minWidth ${String(ctl?.minWidth)}`);
           // The height: text-field FIXES it, select floors it (a wrapped value grows), textarea binds none (rows).
           const h = def === textField ? ctl?.bound.height : def === select ? ctl?.bound.minHeight : undefined;
@@ -20048,7 +20078,7 @@ arm: {
           // The message stays one size (Q8): the nest names only its status, never a size.
           if (Object.keys(findIn(empty, 'message')?.nestVariant ?? {}).join() !== 'status') bad.push(`message nests ${JSON.stringify(findIn(empty, 'message')?.nestVariant)}`);
           ok(bad.length === 0,
-            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : HEIGHT[size]}, padding ${PAD[size]}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
+            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : HEIGHT[size]}, padding ${padOf(def, size)}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
         }
         // 84 members, led by medium: the default variant (Figma takes it from the top-left member), and where an
         // in-place update (#2265) lands every member of a set built before #2266 (they were all the medium field).
@@ -20921,14 +20951,19 @@ arm: {
         const dis = state === 'disabled';
         if (control?.bound?.height !== 'size/md/min-height') trackOff.push(`${size}/${type}/${state}: control height ${String(control?.bound?.height)}`);
         if (track?.bound?.height !== TRACK[size] || track?.paints?.fills !== (dis ? 'color/disabled/fill' : 'color/field/border/rest')) trackOff.push(`${size}/${type}/${state}: track ${String(track?.bound?.height)} ${String(track?.paints?.fills)}`);
-        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/icon' : 'color/interactive/neutral/indicator/rest') || bar?.bound?.topLeftRadius !== undefined) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
+        // #5185 (owner, 2026-12-08: one end treatment): a single bar begins the track, so its start corners take the
+        // track's round end; every end that meets a thumb is square. Range starts at the minimum thumb, so square.
+        const START = type === 'single' ? 'radius/round' : 'radius/none';
+        const barEnds = [bar?.bound?.topLeftRadius, bar?.bound?.bottomLeftRadius, bar?.bound?.topRightRadius, bar?.bound?.bottomRightRadius].join(' ');
+        if (barEnds !== `${START} ${START} radius/none radius/none`) trackOff.push(`${size}/${type}/${state}: bar corners ${barEnds}`);
+        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/icon' : 'color/interactive/neutral/indicator/rest')) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
         for (const n of ['spaceStart', 'spaceEnd']) { const sp = findIn(m.root, n); if (sp && (sp.bound?.height !== TRACK[size] || sp.paints?.fills !== undefined)) trackOff.push(`${size}/${type}/${state}: ${n} ${String(sp.bound?.height)} ${String(sp.paints?.fills)}`); }
         const kids = (track?.children ?? []).map((k) => k.name);
         if (JSON.stringify(kids) !== JSON.stringify(ORDER[type])) trackOff.push(`${size}/${type}/${state}: track holds ${kids.join(', ')}`);
         if (!['bar', 'spaceEnd', ...(type === 'range' ? ['spaceStart'] : [])].every((n) => findIn(m.root, n)?.layoutGrow === 1)) trackOff.push(`${size}/${type}/${state}: a segment does not grow`);
       }
       ok(trackOff.length === 0,
-        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/field/border/rest, the square-ended bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/field/border/rest, the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
 
       // Q550 e, in pixels: the three track rungs above resolve to 2 / 4 / 6px in the emitted tree of every corpus brand.
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
@@ -21000,25 +21035,27 @@ arm: {
 
       // (4) Q550 a / b / e / f: the thumb. A frame exactly the disc's size (control/size/{sm,md,lg}/thumb), holding a
       // disc in neutral ink that steps rest → hover → pressed with no ring around it. The halo: the inner 4px band a
-      // border-width/heavy stroke at hover and pressed, the outer 4px band (space/050 padding) a fill only pressed, both
-      // color/border/primary; none at rest, focus-visible or disabled. Disabled: the disc color/disabled/icon. The focus
+      // border-width/heavy stroke at hover only, the outer 4px band (space/050 padding) a fill only pressed, both the disc's
+      // ink as a see-through wash, color/interactive/neutral/indicator/halo/{hover,pressed} (#5185, owner Option A 2026-12-09);
+      // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/icon. The focus
       // ring at focus-visible only.
       // #3346 (owner Q1 revised A): the disc is the neutral selection mark, `interactive.neutral.indicator`.
       const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/icon' };
-      const HALO = 'color/border/primary';
+      const HALO = 'color/interactive/neutral/indicator/halo/hover', WASH = 'color/interactive/neutral/indicator/halo/pressed';
       const thumbOff = SIZES.flatMap((z) => STATES5.flatMap((s) => {
         const r = tOf(z, s)?.root;
         if (!r) return [`${z}/${s}: missing`];
         const outer = findIn(r, 'pressHalo'), inner = findIn(r, 'hoverHalo'), disc = findIn(r, 'disc');
         const frameOk = r.paints?.fills === undefined && r.paints?.strokes === undefined && r.bound?.width === THUMB[z] && r.bound?.height === THUMB[z];
         const discOk = disc?.paints?.fills === INK[s] && disc?.paints?.strokes === undefined && disc?.bound?.width === THUMB[z] && disc?.bound?.topLeftRadius === 'radius/round';
-        const outerOk = outer?.paints?.fills === (s === 'pressed' ? HALO : undefined) && outer?.bound?.paddingTop === 'space/050' && outer?.bound?.paddingLeft === 'space/050';
-        const innerOk = inner?.paints?.strokes === (s === 'hover' || s === 'pressed' ? HALO : undefined) && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
+        const outerOk = outer?.paints?.fills === (s === 'pressed' ? WASH : undefined) && outer?.bound?.paddingTop === 'space/050' && outer?.bound?.paddingLeft === 'space/050';
+        // #5185 (owner, 2026-12-09): the inner band strokes at hover only; pressed is the wash alone.
+        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : undefined) && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
         const ringNode = findIn(r, 'focusRing');
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
       }));
-      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a color/border/primary halo 4px at hover (a border-width/heavy stroke) and 8px pressed (plus a space/050 fill band), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
+      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
 
       // (5) Calls 4 A / 7 A, Q550 d, Q345: the panel. Lowercase names; label and value on; milestones, inputs and message
       // off (the message toggle is `message`, as on every field: #3554 Q-CC6 A). No end labels and no ticks: the milestones replace them.
@@ -21050,9 +21087,9 @@ arm: {
       // (6) The contrast floors, in every committed brand × mode (5 brands × 4 modes = 20 cells, a literal): against the
       // page, the track, the selected bar and the thumb at rest, hover and press clear 3:1 (SC 1.4.11), the focus ring 3:1,
       // and the value text and the milestones 4.5:1 (SC 1.4.3). Q550 a: with one thickness, color alone tells the selected
-      // bar from the track, so the bar against the track clears 3:1 too, and so does the thumb at rest. Q550 f: the halo is
-      // visible against the page (above 1.1:1, no WCAG floor applies to pointer feedback) and the hovered disc stays 3:1
-      // inside it. The roles measured are read off the PLAN (the subject); the floors and the cell count are literals.
+      // bar from the track, so the bar against the track clears 3:1 too, and so does the thumb at rest. Q550 f: the hovered disc
+      // stays 3:1 inside its ring; the pressed halo, a translucent wash since #5185, is measured composited in (7) (no WCAG
+      // floor applies to pointer feedback). The roles measured are read off the PLAN (the subject); the floors and the cell count are literals.
       const sliderThemes: [string, any][] = loadedRows([
         ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
         ['ref-legacy', refLegacyTheme()],
@@ -21077,11 +21114,7 @@ arm: {
         ['the thumb at rest against the track', role(findIn(tOf('medium', 'rest')!.root, 'disc')?.paints?.fills), trackRole, 3],
         ['the thumb at hover', role(findIn(tOf('medium', 'hover')!.root, 'disc')?.paints?.fills), PAGE, 3],
         ['the thumb at press', role(findIn(tOf('medium', 'pressed')!.root, 'disc')?.paints?.fills), PAGE, 3],
-        ['the thumb at hover inside its halo', role(findIn(tOf('medium', 'hover')!.root, 'disc')?.paints?.fills), role(findIn(tOf('medium', 'hover')!.root, 'hoverHalo')?.paints?.strokes), 3],
-        // The pressed disc inside its 8px halo is NOT held to 3:1: it measures 2.52:1 at the lowest (the high-contrast modes
-        // darken border.primary), held for the owner on the PR. The halo itself clears the page there, so the pressed
-        // thumb's outline stays visible.
-        ['the halo', role(findIn(tOf('medium', 'pressed')!.root, 'pressHalo')?.paints?.fills), PAGE, 1.1],
+        // Both halos are translucent washes since #5185 (Option A), so the disc inside each is measured composited, below.
         ['the focus ring', ringRole, PAGE, 3],
         ['the value text', role(findIn(rest.root, 'valueRange')?.paints?.fills), PAGE, 4.5],
         ['the milestones', role(findIn(rest.root, 'minLabel')?.paints?.fills), PAGE, 4.5],
@@ -21098,6 +21131,85 @@ arm: {
         }
         ok(measured === SLIDER_CELLS && low.length === 0,
           `#2669 slider contrast (${what}): ${ink} against ${ground} clears ${floor}:1 in all ${measured} of ${SLIDER_CELLS} brand × mode cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.join('; ')}` : ''}`);
+      }
+
+      // (7) THE HALO (#5185, owner Option A, 2026-12-09, after field research across Material, MUI, Spectrum, Atlassian,
+      // Fluent, Carbon, Polaris, Radix, shadcn and Ant). The halo is the disc's own ink as a see-through wash, its own role
+      // pair `interactive.neutral.indicator.halo.{hover,pressed}`: `indicator.rest` at opacity.10 (4px, hover) and
+      // opacity.20 (8px, pressed), emitted for every brand under every outline method, never an `overlay.*` (which `none`
+      // drops: on the previous build prism3's pressed thumb lost its halo). Hidden under focus-visible, where the shared
+      // ring stands alone. Every expected value is a literal: the alphas and steps typed from the decision, and each cell's
+      // two composites over the page and their ΔE00 (hover vs page, pressed vs page, pressed vs hover) measured once from
+      // resolved hexes. The same values under all four methods. Feedback only, so no floor; pressed must read stronger.
+      {
+        // [hover composite, pressed composite, ΔE00 hover↔page, ΔE00 pressed↔page, ΔE00 pressed↔hover]
+        const HALO_LIT: Record<string, [string, string, number, number, number]> = {
+          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52],
+          'ref-legacy/light': ['#e7e7e7',  '#cecfcf',  5.01,  10.52,  5.53], 'ref-legacy/dark': ['#232426',  '#3b3c3d',  6.67,  14.1,  7.48], 'ref-legacy/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-legacy/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'aurora/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'aurora/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'aurora/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'aurora/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'harbor/light': ['#d3d3d2',  '#bdbdbc',  4.95,  10.39,  5.46], 'harbor/dark': ['#252423',  '#3d3c3b',  6.69,  14.12,  7.48], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'ref-standard/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'ref-standard/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'ref-standard/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-standard/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+        };
+        const METHODS = ['none', 'overlay-neutral', 'solid-tint', 'opaque-fill'] as const;
+        const STEP = { hover: 10, pressed: 20 } as const;
+        const toHex = (c: RGB) => '#' + [c.r, c.g, c.b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+        const r2 = (x: number) => Number(x.toFixed(2));
+        // (7a) The binding: the def's two halo keys name the pair, and no halo key names an overlay or subtle fill.
+        const haloKeys = Object.entries(thumbDef.tokens).filter(([k]) => /^(border|fill)\./.test(k));
+        const washKeys = haloKeys.filter(([, v]) => /\.(overlay|subtle-fill|hover-fill)\./.test(String(v))).map(([k, v]) => `${k} → ${v}`);
+        ok(thumbDef.tokens['border.hover'] === 'color.interactive.neutral.indicator.halo.hover' && thumbDef.tokens['fill.pressed'] === 'color.interactive.neutral.indicator.halo.pressed' && haloKeys.length === 2 && washKeys.length === 0,
+          `#5185 Option A slider halo binds its own pair, color.interactive.neutral.indicator.halo.{hover,pressed}, never an overlay.* or subtle-fill wash an outline method can drop (${haloKeys.map(([k, v]) => `${k} → ${v}`).join(', ')}${washKeys.length ? ` — WASH: ${washKeys.join('; ')}` : ''})`);
+        // (7b) The literal alphas and steps, in every brand × mode × outline method, and the plan keeps both bands under each method.
+        const alphaOff: string[] = [];
+        let alphaCells = 0;
+        for (const method of METHODS) {
+          const set = figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {});
+          const at = (st: string) => set.find((m) => sizeOf(m) === 'medium' && m.coord.state === st)!.root;
+          if (findIn(at('hover'), 'hoverHalo')?.paints?.strokes !== HALO) alphaOff.push(`${method}: hover halo ${findIn(at('hover'), 'hoverHalo')?.paints?.strokes}`);
+          if (findIn(at('pressed'), 'pressHalo')?.paints?.fills !== WASH) alphaOff.push(`${method}: pressed halo ${findIn(at('pressed'), 'pressHalo')?.paints?.fills}`);
+          for (const [brand, th] of sliderThemes) for (const m of resolveAllModes({ ...th, outlineInteraction: method })) for (const st of ['hover', 'pressed'] as const) {
+            alphaCells++;
+            const h = m.roles[`interactive.neutral.indicator.halo.${st}`], ink = m.roles['interactive.neutral.indicator.rest'];
+            if (h?.alpha !== STEP[st] / 100 || h?.tint?.opacity !== STEP[st] || h?.tint?.fill !== 'interactive.neutral.indicator.rest' || h?.hex !== ink?.hex || h?.model !== 'ink-on-composite' || h?.min !== 0)
+              alphaOff.push(`${method}/${brand}/${m.mode} ${st}: ${h ? `${h.hex} @ ${h.alpha} (opacity.${h.tint?.opacity} of ${h.tint?.fill}, min ${h.min})` : 'absent'}`);
+          }
+        }
+        ok(alphaCells === 4 * SLIDER_CELLS * 2 && alphaOff.length === 0,
+          `#5185 Option A slider halo: hover is the disc's ink (indicator.rest) at opacity.10 and pressed at opacity.20, with no floor, in all ${alphaCells} brand × mode × outline-method × state cells, none, overlay-neutral, solid-tint and opaque-fill alike${alphaOff.length ? ` — OFF: ${alphaOff.slice(0, 4).join('; ')}` : ''}`);
+        // (7c) Pressed reads stronger than hover: the composites to the literal, pressed farther from the page than hover
+        // by ΔE00 ≥ 2.3, and ≥ 2.3 from the hover composite, in every example brand and mode.
+        const deOff: string[] = [];
+        let deCells = 0, minStep = Infinity, minDisc = Infinity;
+        for (const [brand, th] of sliderThemes) for (const m of resolveAllModes(th)) {
+          const key = `${brand}/${m.mode}`, want = HALO_LIT[key];
+          const page = hexToRgb(m.roles[PAGE].hex), h = m.roles['interactive.neutral.indicator.halo.hover'], pr = m.roles['interactive.neutral.indicator.halo.pressed'];
+          if (!want || !h?.alpha || !pr?.alpha) { deOff.push(`${key}: ${!want ? 'no literal' : 'halo absent'}`); continue; }
+          deCells++;
+          const ch = composite(page, hexToRgb(h.hex), h.alpha), cp = composite(page, hexToRgb(pr.hex), pr.alpha);
+          const got: [string, string, number, number, number] = [toHex(ch), toHex(cp), r2(deltaE2000(ch, page)), r2(deltaE2000(cp, page)), r2(deltaE2000(cp, ch))];
+          minStep = Math.min(minStep, got[3] - got[2], got[4]);
+          // The disc inside its halo still clears the 3:1 it holds on the page (hover over the 10%, pressed over the 20%).
+          const dh = contrast(hexToRgb(m.roles['interactive.neutral.indicator.hover'].hex), ch), dp = contrast(hexToRgb(m.roles['interactive.neutral.indicator.pressed'].hex), cp);
+          minDisc = Math.min(minDisc, dh, dp);
+          if (dh < 3 || dp < 3) deOff.push(`${key}: the disc inside its halo at ${r2(dh)} / ${r2(dp)}:1`);
+          if (JSON.stringify(got) !== JSON.stringify(want)) deOff.push(`${key}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+          if (!(got[3] - got[2] >= 2.3 && got[4] >= 2.3)) deOff.push(`${key}: pressed only ${r2(got[3] - got[2])} past hover against the page, ${got[4]} from it`);
+        }
+        ok(deCells === SLIDER_CELLS && deOff.length === 0,
+          `#5185 Option A slider halo: pressed is stronger than hover by ΔE00 ≥ 2.3 against the page and from the hover halo, to the measured literal, and the disc inside each halo clears 3:1, in all ${deCells} of ${SLIDER_CELLS} brand × mode cells (least ${r2(minStep)}; disc ${r2(minDisc)}:1 or more)${deOff.length ? ` — OFF: ${deOff.slice(0, 4).join('; ')}` : ''}`);
+        // (7d) No halo under focus-visible or disabled: the shared ring stands alone, in every size, under every method.
+        const focusOff: string[] = [];
+        for (const method of METHODS) for (const m of figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {})) {
+          if (m.coord.state !== 'focus-visible' && m.coord.state !== 'disabled') continue;
+          const outer = findIn(m.root, 'pressHalo'), inner = findIn(m.root, 'hoverHalo');
+          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || inner?.paints?.strokes !== undefined)
+            focusOff.push(`${method}/${sizeOf(m)}/${m.coord.state}: ${outer?.paints?.fills ?? inner?.paints?.strokes ?? inner?.paints?.fills}`);
+          if (m.coord.state === 'focus-visible' && findIn(m.root, 'focusRing')?.nestTarget !== 'focus-ring') focusOff.push(`${method}/${sizeOf(m)}: no focus ring`);
+        }
+        const visual = thumbDef.anatomy.codeOnly?.find((c) => c.class === 'visual-treatment')?.description ?? '';
+        const halosAtFocus = Object.keys(thumbDef.tokens).filter((k) => /^(border|fill)\.(focus-visible|disabled)$/.test(k));
+        ok(focusOff.length === 0 && halosAtFocus.length === 0 && visual.includes('hidden while the thumb is :focus-visible'),
+          `#5185 Option A slider halo: absent under focus-visible and disabled in every size and outline method, the shared focus ring alone at focus-visible, and the code treatment hides it under :focus-visible${focusOff.length || halosAtFocus.length ? ` — OFF: ${[...halosAtFocus, ...focusOff].slice(0, 4).join('; ')}` : ''}`);
       }
     }
 
@@ -21121,7 +21233,8 @@ arm: {
       // (space/050) inside a cell on Button's height rung, does. Selected: a page-surface fill at EVERY state, disabled
       // included, and no stroke at all. Unselected: clear at rest, the neutral wash at hover and pressed. Mutation: a
       // border put back on the selected indicator → this arm.
-      const PILL = 'color/background/primary';
+      // #5185 (owner, 2026-12-08): the pill and the track leave the page ladder for the surface steps.
+      const PILL = 'color/foreground/primary';
       const FILL: Record<string, Record<string, string | undefined>> = {
         selected: { rest: PILL, hover: PILL, pressed: PILL, 'focus-visible': PILL, disabled: PILL },
         unselected: { rest: undefined, hover: 'color/interactive/neutral/overlay/hover', pressed: 'color/interactive/neutral/overlay/pressed', 'focus-visible': undefined, disabled: undefined },
@@ -21210,7 +21323,7 @@ arm: {
       }
       const under = measured.filter((x) => x.ratio < x.floor);
       const lowest = (floor: number) => measured.filter((x) => x.floor === floor).reduce((a, c) => (c.ratio < a.ratio ? c : a), { cell: 'none', ratio: Infinity, floor });
-      ok(pillRef === PILL && trackRef === 'color/background/secondary' && ringRef === 'color/border/focus' && cmiss.length === 0 && pairs.length === 14 && measured.length === 20 * 14 && under.length === 0,
+      ok(pillRef === PILL && trackRef === 'color/foreground/secondary' && ringRef === 'color/border/focus' && cmiss.length === 0 && pairs.length === 14 && measured.length === 20 * 14 && under.length === 0,
         `#2724 contrast over 5 brands × 4 modes: the label 4.5:1 and the icon 3:1 on the pill (${String(pillRef)}) and on the track (${String(trackRef)}) at rest, hover and pressed, and the focus ring (${String(ringRef)}) 3:1 against the track and the page (${measured.length} measured; lowest label ${lowest(4.5).ratio.toFixed(2)}:1 at ${lowest(4.5).cell}, lowest 3:1 pair ${lowest(3).ratio.toFixed(2)}:1 at ${lowest(3).cell}${under.length ? `; UNDER: ${under.slice(0, 3).map((x) => `${x.cell} ${x.ratio.toFixed(2)}:1`).join(' | ')}` : ''}${cmiss.length ? `; ${cmiss.slice(0, 3).join('; ')}` : ''})`);
 
       // (3) BOLD WHEN SELECTED, WIDTH HELD (Q269.3 A, Tab's construction). At every size and state the visible label is
@@ -21229,7 +21342,8 @@ arm: {
       ok(weightOff.length === 0,
         `#2418 Q269.3 the weight swap: unselected options set the label in label/{sm,md,lg}/default and selected in emphasis, with a clipped bold reserve driven by the same Label property holding the bold width (${weightOff.length} off${weightOff.length ? ` — ${weightOff.slice(0, 3).join(' | ')}` : ''})`);
 
-      // (4) THE CONTROL: a neutral track filled with color/background/secondary and no outline (Q336 A, #2724), at
+      // (4) THE CONTROL: a neutral track filled with color/foreground/secondary (#5185; it was color/background/secondary)
+      // and no outline (Q336 A, #2724), at
       // radius/md (Q269.5), holding an "items" slot of three nested options, option 1 selected, under an optional
       // nested FieldLabel (Q269.7, Q269.8; #2649, owner decision Q307 A, which replaced the five options behind toggles
       // with a native slot). The options are nest-fixed in the slot: a designer sets each one's selection and state on
@@ -21245,7 +21359,7 @@ arm: {
         if (items?.type !== 'CONTENT_SLOT') bad.push(`items ${String(items?.type)}`);
         const kids = items?.children.map((k) => k.name) ?? [];
         if (JSON.stringify(kids) !== JSON.stringify(SEGS)) bad.push(`items holds ${kids.join(',')}`);
-        if (track?.paints?.fills !== 'color/background/secondary' || track?.paints?.strokes !== undefined || track?.bound?.strokeWeight !== undefined || track?.bound?.topLeftRadius !== 'radius/md')
+        if (track?.paints?.fills !== 'color/foreground/secondary' || track?.paints?.strokes !== undefined || track?.bound?.strokeWeight !== undefined || track?.bound?.topLeftRadius !== 'radius/md')
           bad.push(`track ${JSON.stringify(track?.paints)} ${track?.bound?.strokeWeight} ${track?.bound?.topLeftRadius}`);
         SEGS.forEach((t, i) => {
           const n = findIn(m.root, t);
@@ -21259,7 +21373,7 @@ arm: {
         return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
       });
       ok(ctlMembers.length === 3 && ctlOff.length === 0,
-        `#2649 control (#2724 Q336 track): 3 members (size), a color/background/secondary track at radius/md with no outline, holding an "items" slot of three options following the size, option 1 selected, none hidden or exposed, under a nested FieldLabel behind "label" (${ctlMembers.length} members, ${ctlOff.length} off — ${ctlOff[0] ?? 'none'})`);
+        `#2649 control (#2724 Q336 track): 3 members (size), a color/foreground/secondary track at radius/md with no outline, holding an "items" slot of three options following the size, option 1 selected, none hidden or exposed, under a nested FieldLabel behind "label" (${ctlMembers.length} members, ${ctlOff.length} off — ${ctlOff[0] ?? 'none'})`);
       const ctlProps = planSetProperties(ctlMembers).map((p) => `${p.name}:${p.type}${p.type === 'BOOLEAN' ? `=${String(p.default)}` : ''}`);
       ok(JSON.stringify(ctlProps) === JSON.stringify(['label:BOOLEAN=true', 'items:SLOT']),
         `#2649 control: the set declares the label toggle, on, and the "items" slot, and no segment toggle (${ctlProps.join(', ')})`);
@@ -22428,8 +22542,9 @@ arm: {
     });
     ok(wrongContent.length === 0, `#4110 avatar OD-A6 A: the mask holds the initials at type=initials, the person glyph in a circle and the organization glyph in a square at type=icon, and nothing at type=image${wrongContent.length ? ` — ${wrongContent.slice(0, 3).map((p) => `${p.size}/${JSON.stringify(p.coord)}`).join(', ')}` : ''}`);
     // OD-A5 A: one neutral backdrop, and the initials clear 4.5:1 on it in every brand and mode.
-    const wrongPaint = plans.filter((p) => kid(p.root, 'mask')?.paints?.fills !== 'color/background/tertiary');
-    ok(wrongPaint.length === 0, `#4110 avatar OD-A5 A: every member's backdrop is color/background/tertiary (${wrongPaint.length} wrong)`);
+    // #5185 (owner, 2026-12-08): the backdrop leaves the page ladder for the surface step `foreground.tertiary`.
+    const wrongPaint = plans.filter((p) => kid(p.root, 'mask')?.paints?.fills !== 'color/foreground/tertiary');
+    ok(wrongPaint.length === 0, `#4110 #5185 avatar: every member's backdrop is color/foreground/tertiary (${wrongPaint.length} wrong)`);
     const avThemes: [string, any][] = loadedRows([
       ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
       ['ref-legacy', refLegacyTheme()],
@@ -24840,6 +24955,8 @@ arm: {
     // `toggle-button` and `toggle-icon-button` join (#4112): an unselected toggle's hover and pressed are Button.Neutral's
     // wash, and its selected tint is Tag's subtle fill, so a solid-tint or no-hover brand reaches them as it reaches a tag.
     // They stay out of the opaque fill below, on Tag's reason: a fill on an unselected toggle reads as selected.
+    // `_slider-thumb` joined (#5185, 2026-12-09) and left the same day (owner Option A): its halo is its own role pair,
+    // `interactive.neutral.indicator.halo.*`, which no outline method reaches, so a no-hover brand keeps it.
     ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
       `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
     // #3071 (owner Q3071.4 A): the opaque fill reaches Button, Icon button and Flush icon button only. Tag, Segmented
@@ -38930,6 +39047,69 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   }
 }
 
+// ---- #5185 slice C (owner decisions, 2026-12-08): the component fixes the other arms do not already name -------------
+// Every expected value is a literal typed here from the decision; ACTUAL is the def, its projected plans or the resolved
+// roles (docs/34). The paint moves for Segmented control, Progress, Avatar, Skeleton and Banner, the switch inset, the
+// field padding and the slider ends are held in those components' own arms, updated in place.
+{
+  // Switch: the off track leaves the page ladder for the surface step `foreground.secondary`, and the off thumb's glyph,
+  // defined as the track's color, follows it.
+  ok(switchControl.tokens['off.fill'] === 'color.foreground.secondary' && switchControl.tokens['off.icon'] === 'color.foreground.secondary',
+    `#5185 switch: the off track and the off-thumb glyph bind color.foreground.secondary (off.fill ${switchControl.tokens['off.fill']}, off.icon ${switchControl.tokens['off.icon']})`);
+
+  // THE SHARED SELECTED FILL (owner, 2026-12-08; re-scoped here from slice A on 2026-12-09): a fixed ~10% engine
+  // default for every brand, `TINT_NOMINAL.selected` 10, that does NOT follow the brand's `outlineWash` (the wash
+  // moves hover and pressed only). Tag, Toggle button and Nav item select with it. Every expected step below is a
+  // literal: under the default `overlay-neutral` the one leaf, primary, at 10; under `solid-tint` the whole family,
+  // every column at 10. The light-gray neutral page wash too: the owner set a literal 10% everywhere with no 50%
+  // exception (2026-12-09), so the #1621 visibility step-up does not reach selected; the tint is never the only
+  // selected cue. The same steps under every `outlineWash`, including a pressed of 40 that a selected tied to the
+  // wash would follow.
+  const tagSel = tag.tokens['selected.overlay'];
+  const SEL_WANT: Record<string, Record<string, number>> = {
+    'overlay-neutral': { primary: 0.1 },
+    'solid-tint': { primary: 0.1, neutral: 0.1, destructive: 0.1, 'inverse.primary': 0.1, 'inverse.neutral': 0.1, 'inverse.destructive': 0.1 },
+  };
+  const WASHES: Array<{ hover?: number; pressed?: number } | undefined> = [undefined, { hover: 10, pressed: 20 }, { hover: 30, pressed: 40 }, { hover: 5, pressed: 10 }, { hover: 20 }];
+  const selOff: string[] = [];
+  let selCells = 0;
+  const selThemes: [string, any][] = loadedRows([
+    ['ref-legacy', refLegacyTheme()],
+    ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
+    ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
+  ]);
+  for (const [b, th] of selThemes) for (const method of ['overlay-neutral', 'solid-tint'] as const) for (const wash of WASHES) {
+    const modes = resolveAllModes({ ...th, outlineInteraction: method, outlineWash: wash });
+    const got = Object.keys(modes[0].roles).filter((k) => k.endsWith('.subtle-fill.selected')).map((k) => k.replace(/interactive\./, '').replace(/\.subtle-fill\.selected$/, '')).sort();
+    if (JSON.stringify(got) !== JSON.stringify(Object.keys(SEL_WANT[method]).sort())) selOff.push(`${b}/${method}/${JSON.stringify(wash)}: leaves ${got.join(',')}`);
+    for (const m of modes) for (const [col, want] of Object.entries(SEL_WANT[method])) {
+      selCells++;
+      const r = m.roles[col.startsWith('inverse.') ? `inverse.interactive.${col.slice(8)}.subtle-fill.selected` : `interactive.${col}.subtle-fill.selected`];
+      if (r?.alpha !== want || r?.tint?.opacity !== want * 100) selOff.push(`${b}/${method}/${JSON.stringify(wash) ?? 'unset'}/${m.mode} ${col} ${r?.alpha} (want ${want})`);
+    }
+  }
+  ok(tagSel === 'color.interactive.primary.subtle-fill.selected' && selCells >= 3 * 5 * 4 * 7 && selOff.length === 0,
+    `#5185 selected fill: Tag binds color.interactive.primary.subtle-fill.selected, and the selected fill sits at opacity.10, with no visibility step-up in any column, in every mode of ref-legacy, aurora and harbor, under overlay-neutral and solid-tint, whatever the brand's outlineWash (${selCells} cells${selOff.length ? ` — OFF: ${selOff.slice(0, 4).join('; ')}` : ''})`);
+
+  // Tag: the leading icon is off by default, and the trailing side holds only the check (select) or the × slot
+  // (dismissible): no other part sits after the label.
+  const tagSet = figmaAnatomySet(tag, { swapTarget: 'placeholder' });
+  const tagFind = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => tagFind(k, name)).find(Boolean);
+  const leadOn = tagSet.filter((p) => tagFind(p.root, 'leadingVisual')?.visible !== false).map(planComponentName);
+  ok(tag.figmaProperties?.booleans?.leadingIcon?.default === false && leadOn.length === 0,
+    `#5185 tag: the leading icon is off by default on every member (${leadOn.length} shown${leadOn.length ? `: ${leadOn.slice(0, 3).join(' | ')}` : ''})`);
+  const trailOff = tagSet.flatMap((p) => {
+    const rootKids = p.root.children.map((k) => k.name).filter((n) => n !== 'focusRing');
+    const row = tagFind(p.root, 'labelCheck')?.children.map((k) => k.name) ?? [];
+    const dismissible = /type=dismissible/.test(planComponentName(p)), selected = /selection=selected/.test(planComponentName(p));
+    const wantRoot = dismissible ? ['content', 'dismiss'] : ['content'];
+    const wantRow = selected ? ['label', 'checkGlyph'] : ['label'];
+    return JSON.stringify(rootKids) === JSON.stringify(wantRoot) && JSON.stringify(row) === JSON.stringify(wantRow) ? [] : [`${planComponentName(p)}: ${rootKids.join('+')} / ${row.join('+')}`];
+  });
+  ok(tagSet.length > 0 && trailOff.length === 0,
+    `#5185 tag: after the label sits only the check (a selected select tag) or the × slot (a dismissible tag) on all ${tagSet.length} members${trailOff.length ? ` — OFF: ${trailOff.slice(0, 3).join(' | ')}` : ''}`);
+}
+
 // ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK + THE `state icon` BOOLEAN ------------------------
 //
 // The owner saw the Ref Legacy master theme's switch draw its off and on tracks as the same near-black: the off
@@ -38954,13 +39134,18 @@ arm: {
   // #0B008C at 10.90:1; since 2026-09-29 `fill.selected` takes the rest step, so the on track is the brand's
   // rest fill.) Rebinding `off.fill` to `interactive.neutral.fill.rest` puts the master's off track at
   // #2D2C2C, 1.18:1 from the on track, and fails the first arm by name.
+  // #5185 (owner, 2026-12-08): the off track moved to the surface step `foreground.secondary`. In the Ref Legacy master
+  // theme that step is #e9e9e9, lighter than the #dcdbdb `background.tertiary` it bound, so the pair widens.
   const mOff = hexAt(master, 'light', 'off.fill'), mOn = hexAt(master, 'light', 'on.fill');
-  ok(mOff === '#dcdbdb' && mOn === '#0b0e10' && mOff !== mOn,
-    `#1354 Ref Legacy master light: the off track is the light #dcdbdb and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
-  ok(ratio(mOff, mOn) === 14.01, `#1354 Ref Legacy master light: off track vs on track is 14.01:1 (got ${ratio(mOff, mOn)}:1)`);
+  ok(mOff === '#e9e9e9' && mOn === '#0b0e10' && mOff !== mOn,
+    `#1354 Ref Legacy master light: the off track is the light #e9e9e9 and the on track #0b0e10 — two different tracks (off=${mOff}, on=${mOn})`);
+  ok(ratio(mOff, mOn) === 15.95, `#1354 Ref Legacy master light: off track vs on track is 15.95:1 (got ${ratio(mOff, mOn)}:1)`);
+  // #5185 slice A (#5193) moved prism3's light card ladder from 050 / 100 / 150 to 025 / 050 / 100, so its
+  // `foreground.secondary` off track went #dbdbdc → #e9e9e9 (5.65 → 6.44:1 from the on track; 14.04 → 16:1 under the thumb).
+  // #5205 moved prism3's on track #1e1eff → #026dfd (5.65 → 3.29:1 against #dbdbdc), so with both the pair reads 3.75:1.
   const pOff = hexAt(prism3, 'light', 'off.fill'), pOn = hexAt(prism3, 'light', 'on.fill');
-  ok(pOff === '#dbdbdc' && pOn === '#026dfd' && ratio(pOff, pOn) === 3.29,
-    `#1354 prism3 light: off track #dbdbdc vs on track #026dfd at 3.29:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
+  ok(pOff === '#e9e9e9' && pOn === '#026dfd' && ratio(pOff, pOn) === 3.75,
+    `#1354 prism3 light: off track #e9e9e9 vs on track #026dfd at 3.75:1 (off=${pOff}, on=${pOn}, ${ratio(pOff, pOn)}:1)`);
 
   // (2) THE LEVER DOES NOT REACH THE OFF TRACK. The same brand at `neutralEmphasis` subtle and strong
   // resolves the off track, its border and its thumb to the SAME hexes — while the neutral BUTTON fill
@@ -38982,11 +39167,11 @@ arm: {
   const mThumb = hexAt(master, 'light', 'off.indicator'), mGlyph = hexAt(master, 'light', 'off.icon');
   ok(mThumb === '#0e0d0d' && luminance(hexToRgb(mThumb)) < luminance(hexToRgb(mOff)),
     `#1354 Ref Legacy master light: the off thumb is the dark #0e0d0d, darker than its track (thumb=${mThumb}, track=${mOff})`);
-  ok(ratio(mThumb, mOff) === 14.05, `#1354 Ref Legacy master light: off thumb vs off track is 14.05:1 (got ${ratio(mThumb, mOff)}:1)`);
-  ok(mGlyph === '#dcdbdb' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 14.05,
-    `#1354 Ref Legacy master light: the off glyph (the X) is the light #dcdbdb on the dark thumb, 14.05:1 (glyph=${mGlyph}, thumb=${mThumb})`);
-  ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 14.04,
-    `#1354 prism3 light: off thumb #0d0d0e on the off track at 14.04:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
+  ok(ratio(mThumb, mOff) === 15.99, `#1354 Ref Legacy master light: off thumb vs off track is 15.99:1 (got ${ratio(mThumb, mOff)}:1)`);
+  ok(mGlyph === '#e9e9e9' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 15.99,
+    `#1354 Ref Legacy master light: the off glyph (the X) is the light #e9e9e9 on the dark thumb, 15.99:1 (glyph=${mGlyph}, thumb=${mThumb})`);
+  ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 16,
+    `#1354 prism3 light: off thumb #0d0d0e on the off track at 16:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
 
   // (4) THE CONTRAST CONTRACTS, every mode of every corpus brand + prism3 + the Ref Legacy master, recomputed from
   // resolved hexes. The on-thumb pair is held in EVERY mode, `dark` included. Until #1626/#1763 (owner,
@@ -39894,6 +40079,22 @@ arm: {
   let applied = '';
   try { applied = resolveAllModes(brandTheme({ ...input, ...ov('interactive.primary.fill.rest', 'primary', '700') } as BrandInput)).find((m) => m.mode === 'light')!.roles['interactive.primary.fill.rest'].path; } catch (e) { applied = `threw: ${(e as Error).message.slice(0, 80)}`; }
   ok(applied.endsWith('.primary.700'), `#3072 (C) control: an override on interactive.primary.fill.rest is still applied (${applied})`);
+}
+
+// ---- #5185: AN OVERRIDE ON THE SLIDER THUMB'S HALO IS REFUSED, NOT DROPPED --------------------------------------------
+// The halo pair (`interactive.neutral.indicator.halo.{hover,pressed}`, owner Option A, 2026-12-09) is put after every mode
+// resolves (`settleIndicatorHalo`), from the disc's rest ink at an opacity step, so an override on one would be overwritten
+// with no word, as a subtle fill's was before #3072 (B). It is refused, pointing at the disc's rest ink.
+// ORACLES (docs/34): the role names and the message fragments are literals typed here, from the refusal's promise.
+// BY-NAME MUTATION: drop the halo refusal in modes.ts → this arm fails (`accepted`), once per state.
+{
+  const input = readExampleBrand('./examples/prism3.design.md');
+  for (const role of ['interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.halo.pressed']) {
+    let msg = '';
+    try { resolveAllModes(brandTheme({ ...input, overrides: { light: { [role]: { palette: 'neutral', step: '500' } } } } as BrandInput)); } catch (e) { msg = (e as Error).message; }
+    ok(msg.includes(`is the slider thumb's halo (#5185)`) && msg.includes(`Override 'interactive.neutral.indicator.rest'`),
+      `#5185 an override on the halo ${role} is refused, pointing at the disc's rest ink (${msg.slice(0, 120) || 'accepted'})`);
+  }
 }
 
 // ---- #3335: THE OUTLINE WASH'S OPACITY AND PER-SET SOLID FILLS (the owner's Q3335.3 A and Q3335.5 A) ------------------
@@ -42778,7 +42979,7 @@ arm: {
   ok(JSON.stringify(progress.variants.status) === JSON.stringify(['active', 'complete', 'error']) && badMsg.length === 0,
     `#2670 call 4 progress: status is active / complete / error, and complete and error each carry a FieldMessage (success, error) with its glyph and caption, active none${badMsg.length ? ` — WRONG: ${badMsg.join(' | ')}` : ''}`);
 
-  // Call 5: a pale track (`background.tertiary`), 4px, with a stop dot at its end in the fill's color, on a
+  // Call 5: a pale track (`foreground.secondary` since #5185; it was `background.tertiary`), 4px, with a stop dot at its end in the fill's color, on a
   // determinate bar; the fill and the ring's arc in the icon role per status.
   const track = part(MEMBERS[0], 'track');
   // (The ring's track is a glyph in the track role, never the ring's stroke: a stroke binds a border role, Q346.)
@@ -42790,9 +42991,10 @@ arm: {
     const got = [f?.paints?.fills, arc && (arc as unknown as { descendantFills?: string }).descendantFills, stop && (stop as unknown as { descendantFills?: string }).descendantFills].filter(Boolean);
     return got.length && got.every((g) => g === FILL[status]) ? [] : [`${name}: ${got.join('/') || 'nothing'}`];
   });
-  ok(track?.paints?.fills === 'color/background/tertiary' && track?.bound?.height === 'border-width/heavy' && kids[kids.length - 1] === 'dotGlyph'
-    && (part(MEMBERS[4], 'ringGlyph') as unknown as { descendantFills?: string } | undefined)?.descendantFills === 'color/background/tertiary' && part(MEMBERS[4], 'ring')?.paints?.strokes === undefined && fillWrong.length === 0,
-    `#2670 call 5 progress: the track is background.tertiary at 4px (border-width.heavy), the ring's track the same role, the stop dot ends the track, and the fill, arc and stop take icon.brand / success / danger by status (track ${track?.paints?.fills} @ ${track?.bound?.height}, children ${kids.join(', ')}${fillWrong.length ? `; WRONG: ${fillWrong.join(' | ')}` : ''})`);
+  // #5185 (owner, 2026-12-08): the track leaves the page ladder for the surface step `foreground.secondary`.
+  ok(track?.paints?.fills === 'color/foreground/secondary' && track?.bound?.height === 'border-width/heavy' && kids[kids.length - 1] === 'dotGlyph'
+    && (part(MEMBERS[4], 'ringGlyph') as unknown as { descendantFills?: string } | undefined)?.descendantFills === 'color/foreground/secondary' && part(MEMBERS[4], 'ring')?.paints?.strokes === undefined && fillWrong.length === 0,
+    `#2670 call 5 progress: the track is foreground.secondary at 4px (border-width.heavy), the ring's track the same role, the stop dot ends the track, and the fill, arc and stop take icon.brand / success / danger by status (track ${track?.paints?.fills} @ ${track?.bound?.height}, children ${kids.join(', ')}${fillWrong.length ? `; WRONG: ${fillWrong.join(' | ')}` : ''})`);
   ok(!part(MEMBERS[3], 'dotGlyph') && part(MEMBERS[3], 'lead') !== undefined && part(MEMBERS[1], 'rest') === undefined,
     '#2670 call 5 progress: an indeterminate bar has no stop dot and shows its segment between a lead and a rest; a complete bar has no rest, its fill the whole track');
 
@@ -42865,14 +43067,14 @@ arm: {
   type Leaf = { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value?: unknown }> } } };
   const FILLS = [progress.tokens['active.indicator'], progress.tokens['complete.indicator'], progress.tokens['error.indicator']];
   const PAIRS: [string, string, number, string][] = [
-    ...FILLS.map((f): [string, string, number, string] => [f, 'color.background.tertiary', 3, 'fill vs track']),
+    ...FILLS.map((f): [string, string, number, string] => [f, 'color.foreground.secondary', 3, 'fill vs track']),
     ...FILLS.map((f): [string, string, number, string] => [f, 'color.background.primary', 3, 'stop dot vs page']),
     ['color.text.primary', 'color.background.primary', 4.5, 'label vs page'],
     ['color.text.secondary', 'color.background.primary', 4.5, 'value vs page'],
   ];
-  ok(progress.tokens.fill === 'color.background.tertiary' && progress.tokens.label === 'color.text.primary' && progress.tokens.body === 'color.text.secondary'
+  ok(progress.tokens.fill === 'color.foreground.secondary' && progress.tokens.label === 'color.text.primary' && progress.tokens.body === 'color.text.secondary'
     && JSON.stringify(FILLS) === JSON.stringify(['color.icon.brand', 'color.icon.success', 'color.icon.danger']),
-    `#2670 progress contrast: the measured roles are the def's bindings — track background.tertiary, label text.primary, value text.secondary, fills ${FILLS.join(' / ')}`);
+    `#2670 progress contrast: the measured roles are the def's bindings — track foreground.secondary, label text.primary, value text.secondary, fills ${FILLS.join(' / ')}`);
   const misses: string[] = [];
   let cells = 0;
   for (const b of committedBrands) {
@@ -42980,10 +43182,34 @@ arm: {
   // OD-S1 A: no `ghost` alias. OD-S2 A: one primitive with a shape axis, states [] (one visible condition).
   ok(!def.aliases.includes('ghost') && JSON.stringify(def.variants.shape) === JSON.stringify(['text', 'circle', 'rect']) && def.states.length === 0,
     `#4109 skeleton (OD-S1 A, OD-S2 A): no ghost alias, one def with shape [text, circle, rect], and no states`);
-  // OD-S4 A: every painted node takes the recessed neutral, nothing else.
+  // OD-S4 A, moved by #5185 (owner, 2026-12-08): every painted node fills with the surface step `foreground.tertiary`,
+  // nothing else. No edge (owner, 2026-12-09): no stroke paint and no stroke weight on any node.
   const paints = set.flatMap((p) => planPaintVars(p.root));
-  ok(paints.length === 8 && paints.every((v) => v === 'color/background/tertiary'),
-    `#4109 skeleton (OD-S4 A): the 8 painted nodes (3 bars × 2 text members, the circle, the rect) all take color/background/tertiary (${[...new Set(paints)].join(', ')}; ${paints.length})`);
+  const painted = set.flatMap((p) => ['firstBar', 'middleBar', 'lastBar', 'block'].map((n) => findIn(p.root, n)).filter((n): n is AnatomyPlan['root'] => !!n));
+  const stroked = set.flatMap((p) => { const all: AnatomyPlan['root'][] = []; const walk = (n: AnatomyPlan['root']) => { all.push(n); n.children.forEach(walk); }; walk(p.root); return all; })
+    .filter((n) => n.paints?.strokes || Object.keys(n.bound ?? {}).some((k) => /^stroke/.test(k))).map((n) => n.name);
+  ok(paints.length === 8 && paints.every((v) => v === 'color/foreground/tertiary') && painted.length === 8 && stroked.length === 0,
+    `#4109 #5185 skeleton: the 8 painted nodes (3 bars × 2 text members, the circle, the rect) all fill with color/foreground/tertiary, and no node carries an edge (${[...new Set(paints)].join(', ')}; ${paints.length} paints on ${painted.length} nodes${stroked.length ? `; STROKED: ${stroked.join(', ')}` : ''})`);
+  // #5185 with Q-R1 A restored (owner, 2026-12-09): in light and dark the fill separates from the page; in both
+  // high-contrast modes it is the page color (1.00:1), so the shapes draw nothing and hold their space. Measured from
+  // resolved hexes in every example brand.
+  {
+    const skThemes: [string, any][] = loadedRows([
+      ['prism3', exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput))],
+      ['ref-legacy', refLegacyTheme()],
+      ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
+      ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
+    ]);
+    const low: string[] = []; let hc = 0, std = 0;
+    for (const [b, th] of skThemes) for (const m of resolveAllModes(th)) {
+      const page = m.roles['background.primary'].hex;
+      const r = contrast(hexToRgb(m.roles['foreground.tertiary'].hex), hexToRgb(page));
+      if (/^hc-/.test(m.mode)) { hc++; if (r.toFixed(2) !== '1.00') low.push(`${b}/${m.mode} fill ${r.toFixed(2)}`); }
+      else { std++; if (r < 1.1) low.push(`${b}/${m.mode} fill ${r.toFixed(2)}`); }
+    }
+    ok(hc === 8 && std >= 8 && low.length === 0,
+      `#5185 Q-R1 A skeleton: in light and dark the fill separates from the page (${std} cells); in every high-contrast mode it is the page color, 1.00:1, so the shapes draw nothing (${hc} cells)${low.length ? ` — OFF: ${low.join('; ')}` : ''}`);
+  }
   // The line row is one body line box tall (brief: bind to the type line height); OD-S5 A: the bar is inset by space.050
   // above and below, so it is about two thirds of the line.
   const LINE: Record<string, string> = { medium: 'type/body/md/line-box', small: 'type/body/sm/line-box' };
@@ -43804,8 +44030,8 @@ arm: {
   ok(plans.every((p) => find(p.root as PN, 'header')?.bound?.minHeight === FLOOR[coord(p).size]),
     `#2417 accordion header: the 44px floor at every size, size/md/min-height at small and medium and size/lg/height at large (Q182)`);
   // THE SIDE PADDING (Q338 A, #2726): 12 / 16 / 20px at small / medium / large, on the header and on the open panel
-  // alike, both sides. Large was the fields' 24; the fields keep it, so Text field and Select at large are held at 24
-  // here too, and a shared change to both fails one arm or the other. The px are typed literals; ACTUAL is the
+  // alike, both sides. Large was the fields' 24. Since #5185 (owner, 2026-12-08) Text field's large is 16 and Select's
+  // stays 24, so both are held here too, and a shared change to either fails one arm or the other. The px are typed literals; ACTUAL is the
   // projected plan's binding read through the comfortable space scale.
   {
     const PX = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
@@ -43820,8 +44046,8 @@ arm: {
       }
     }
     const fieldLarge = ['text-field', 'select'].map((id) => `${id} ${PX.get(componentDefs.find((d) => d.id === id)!.tokens['size.large.pad-x'].replace('.', '/'))}`);
-    ok(offSide.length === 0 && fieldLarge.join(', ') === 'text-field 24, select 24',
-      `#2726 accordion side padding (Q338 A): 12/16/20px on the header and the open panel at small/medium/large, and the fields keep 24 at large (fields ${fieldLarge.join(', ')}${offSide.length ? `; OFF: ${offSide.slice(0, 6).join('; ')}` : ''})`);
+    ok(offSide.length === 0 && fieldLarge.join(', ') === 'text-field 16, select 24',
+      `#2726 accordion side padding (Q338 A): 12/16/20px on the header and the open panel at small/medium/large; at large Text field is 16 (#5185) and Select keeps 24 (fields ${fieldLarge.join(', ')}${offSide.length ? `; OFF: ${offSide.slice(0, 6).join('; ')}` : ''})`);
   }
   // THE RING INSIDE THE HEADER'S EDGE (Q257 A, superseding Q243): offset 0 (the fields' offset) and NO stroke
   // compensation, so the ring's inside stroke sits within the header and never covers the nested Divider (measured

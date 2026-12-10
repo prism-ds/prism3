@@ -4117,6 +4117,17 @@
             }
           }
         },
+        "22": {
+          "$type": "dimension",
+          "$value": "22px",
+          "$description": "22px — dimension primitive",
+          "$extensions": {
+            "prism3": {
+              "generated": true,
+              "px": 22
+            }
+          }
+        },
         "24": {
           "$type": "dimension",
           "$value": "24px",
@@ -10756,60 +10767,60 @@
             },
             "selected": {
               "$type": "color",
-              "$value": "#026dfd33",
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)",
+              "$value": "#026dfd1a",
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.primary.fill.rest}",
-                    "opacity": "{pds3.opacity.20}"
+                    "opacity": "{pds3.opacity.10}"
                   },
-                  "contrast": 9,
+                  "contrast": 10.35,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.primary.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#026dfd33",
+                      "$value": "#026dfd1a",
                       "tint": {
                         "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 8.59,
+                      "contrast": 9.53,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-light": {
-                      "$value": "#003d9733",
+                      "$value": "#003d971a",
                       "tint": {
                         "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 11.16,
+                      "contrast": 13.42,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#84b0f733",
+                      "$value": "#84b0f71a",
                       "tint": {
                         "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 11.21,
+                      "contrast": 13.36,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "brand-b": {
-                      "$value": "#5e4bc333",
+                      "$value": "#5e4bc31a",
                       "tint": {
                         "color": "{pds3.color.interactive.primary.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.48,
+                      "contrast": 11.03,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -11979,60 +11990,60 @@
             },
             "selected": {
               "$type": "color",
-              "$value": "#c94c4433",
-              "$description": "destructive interactive subtle fill — selected (the destructive fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)",
+              "$value": "#c94c441a",
+              "$description": "destructive interactive subtle fill — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.destructive.fill.rest}",
-                    "opacity": "{pds3.opacity.20}"
+                    "opacity": "{pds3.opacity.10}"
                   },
-                  "contrast": 10.82,
+                  "contrast": 12.39,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.destructive.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#c94c4433",
+                      "$value": "#c94c441a",
                       "tint": {
                         "color": "{pds3.color.interactive.destructive.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.01,
+                      "contrast": 10.01,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.destructive.text.pressed"
                     },
                     "hc-light": {
-                      "$value": "#7b231f33",
+                      "$value": "#7b231f1a",
                       "tint": {
                         "color": "{pds3.color.interactive.destructive.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 11.33,
+                      "contrast": 13.64,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.destructive.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#e6908633",
+                      "$value": "#e690861a",
                       "tint": {
                         "color": "{pds3.color.interactive.destructive.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 10.24,
+                      "contrast": 12.04,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.destructive.text.pressed"
                     },
                     "brand-b": {
-                      "$value": "#c94c4433",
+                      "$value": "#c94c441a",
                       "tint": {
                         "color": "{pds3.color.interactive.destructive.fill.rest}",
-                        "opacity": "{pds3.opacity.20}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 10.82,
+                      "contrast": 12.39,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.destructive.text.pressed"
@@ -13009,6 +13020,156 @@
                   }
                 }
               }
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": "#0d0d0e1a",
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "tint": {
+                      "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                      "opacity": "{pds3.opacity.10}"
+                    },
+                    "contrast": 12.8,
+                    "against": "background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "interactive.neutral.indicator.hover",
+                    "modes": {
+                      "dark": {
+                        "$value": "#f7f7f71a",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.10}"
+                        },
+                        "contrast": 11.08,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      },
+                      "hc-light": {
+                        "$value": "#0000001a",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.10}"
+                        },
+                        "contrast": 12.65,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      },
+                      "hc-dark": {
+                        "$value": "#ffffff1a",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.10}"
+                        },
+                        "contrast": 12.57,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      },
+                      "brand-b": {
+                        "$value": "#0d0d0e1a",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.10}"
+                        },
+                        "contrast": 12.8,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.hover"
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark",
+                        "brand-b"
+                      ]
+                    }
+                  }
+                }
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "#0d0d0e33",
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "tint": {
+                      "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                      "opacity": "{pds3.opacity.20}"
+                    },
+                    "contrast": 7.5,
+                    "against": "background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "interactive.neutral.indicator.pressed",
+                    "modes": {
+                      "dark": {
+                        "$value": "#f7f7f733",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.20}"
+                        },
+                        "contrast": 6.13,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      },
+                      "hc-light": {
+                        "$value": "#00000033",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.20}"
+                        },
+                        "contrast": 7.3,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      },
+                      "hc-dark": {
+                        "$value": "#ffffff33",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.20}"
+                        },
+                        "contrast": 7,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      },
+                      "brand-b": {
+                        "$value": "#0d0d0e33",
+                        "tint": {
+                          "color": "{pds3.color.interactive.neutral.indicator.rest}",
+                          "opacity": "{pds3.opacity.20}"
+                        },
+                        "contrast": 7.5,
+                        "against": "background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "interactive.neutral.indicator.pressed"
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark",
+                        "brand-b"
+                      ]
+                    }
+                  }
+                }
+              }
             }
           },
           "subtle-fill": {
@@ -13167,60 +13328,60 @@
             },
             "selected": {
               "$type": "color",
-              "$value": "#cececf99",
-              "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the selected is visible on the page; translucent, the selected background of a selectable control or an outline/text control)",
+              "$value": "#cececf1a",
+              "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.neutral.fill.rest}",
-                    "opacity": "{pds3.opacity.60}"
+                    "opacity": "{pds3.opacity.10}"
                   },
-                  "contrast": 9.02,
+                  "contrast": 11.24,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.neutral.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#21222399",
+                      "$value": "#2122231a",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.69,
+                      "contrast": 10.61,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf1a",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 11.24,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#21222399",
+                      "$value": "#2122231a",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 10.19,
+                      "contrast": 11.4,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "brand-b": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf1a",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 11.24,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
@@ -18721,60 +18882,60 @@
               },
               "selected": {
                 "$type": "color",
-                "$value": "#ffffff33",
-                "$description": "primary interactive subtle fill on a dark / inverse surface — selected (the primary fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)",
+                "$value": "#ffffff1a",
+                "$description": "primary interactive subtle fill on a dark / inverse surface — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
                 "$extensions": {
                   "prism3": {
                     "role": "semantic",
                     "tint": {
                       "color": "{pds3.color.inverse.interactive.primary.fill.rest}",
-                      "opacity": "{pds3.opacity.20}"
+                      "opacity": "{pds3.opacity.10}"
                     },
-                    "contrast": 5.7,
+                    "contrast": 8.03,
                     "against": "inverse.background.primary",
                     "contrastModel": "ink-on-composite",
                     "legibleFor": "inverse.interactive.primary.text.pressed",
                     "modes": {
                       "dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.primary.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 6.94,
+                        "contrast": 8.83,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.primary.text.pressed"
                       },
                       "hc-light": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.primary.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 8.99,
+                        "contrast": 12.38,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.primary.text.pressed"
                       },
                       "hc-dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.primary.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 10,
+                        "contrast": 12.74,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.primary.text.pressed"
                       },
                       "brand-b": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.primary.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 5.2,
+                        "contrast": 7.32,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.primary.text.pressed"
@@ -19934,60 +20095,60 @@
               },
               "selected": {
                 "$type": "color",
-                "$value": "#ffffff33",
-                "$description": "destructive interactive subtle fill on a dark / inverse surface — selected (the destructive fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)",
+                "$value": "#ffffff1a",
+                "$description": "destructive interactive subtle fill on a dark / inverse surface — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
                 "$extensions": {
                   "prism3": {
                     "role": "semantic",
                     "tint": {
                       "color": "{pds3.color.inverse.interactive.destructive.fill.rest}",
-                      "opacity": "{pds3.opacity.20}"
+                      "opacity": "{pds3.opacity.10}"
                     },
-                    "contrast": 6,
+                    "contrast": 8.45,
                     "against": "inverse.background.primary",
                     "contrastModel": "ink-on-composite",
                     "legibleFor": "inverse.interactive.destructive.text.pressed",
                     "modes": {
                       "dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.destructive.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 8.27,
+                        "contrast": 10.53,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.destructive.text.pressed"
                       },
                       "hc-light": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.destructive.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 8.04,
+                        "contrast": 11.08,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.destructive.text.pressed"
                       },
                       "hc-dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.destructive.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 10.17,
+                        "contrast": 12.97,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.destructive.text.pressed"
                       },
                       "brand-b": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.destructive.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 6,
+                        "contrast": 8.45,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.destructive.text.pressed"
@@ -21147,60 +21308,60 @@
               },
               "selected": {
                 "$type": "color",
-                "$value": "#ffffff33",
-                "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)",
+                "$value": "#ffffff1a",
+                "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
                 "$extensions": {
                   "prism3": {
                     "role": "semantic",
                     "tint": {
                       "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
-                      "opacity": "{pds3.opacity.20}"
+                      "opacity": "{pds3.opacity.10}"
                     },
-                    "contrast": 5.98,
+                    "contrast": 8.42,
                     "against": "inverse.background.primary",
                     "contrastModel": "ink-on-composite",
                     "legibleFor": "inverse.interactive.neutral.text.pressed",
                     "modes": {
                       "dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 6.84,
+                        "contrast": 8.7,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.pressed"
                       },
                       "hc-light": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 7,
+                        "contrast": 9.65,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.pressed"
                       },
                       "hc-dark": {
-                        "$value": "#00000033",
+                        "$value": "#0000001a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 7.3,
+                        "contrast": 9.31,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.pressed"
                       },
                       "brand-b": {
-                        "$value": "#ffffff33",
+                        "$value": "#ffffff1a",
                         "tint": {
                           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
-                          "opacity": "{pds3.opacity.20}"
+                          "opacity": "{pds3.opacity.10}"
                         },
-                        "contrast": 5.98,
+                        "contrast": 8.42,
                         "against": "inverse.background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "inverse.interactive.neutral.text.pressed"
@@ -28440,13 +28601,13 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.3}",
-            "$description": "`control.size.sm` inset — 3px gap between the thumb and the track's boundary ((24px track − 18px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+            "$value": "{pds3.core.dimension.1}",
+            "$description": "`control.size.sm` inset — 1px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.3",
-                "px": 3,
+                "aliasOf": "pds3.core.dimension.1",
+                "px": 1,
                 "density": "comfortable"
               }
             }
@@ -28466,13 +28627,13 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.18}",
-            "$description": "`control.size.sm` thumb — 18px traveling thumb for a switch (0.75 × the 24px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+            "$value": "{pds3.core.dimension.22}",
+            "$description": "`control.size.sm` thumb — 22px traveling thumb for a switch (the 24px `track` less the 1px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.18",
-                "px": 18,
+                "aliasOf": "pds3.core.dimension.22",
+                "px": 22,
                 "density": "comfortable"
               }
             }
@@ -28556,13 +28717,13 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.4}",
-            "$description": "`control.size.md` inset — 4px gap between the thumb and the track's boundary ((32px track − 24px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+            "$value": "{pds3.core.dimension.2}",
+            "$description": "`control.size.md` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 32px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.4",
-                "px": 4,
+                "aliasOf": "pds3.core.dimension.2",
+                "px": 2,
                 "density": "comfortable"
               }
             }
@@ -28582,13 +28743,13 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.24}",
-            "$description": "`control.size.md` thumb — 24px traveling thumb for a switch (0.75 × the 32px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+            "$value": "{pds3.core.dimension.28}",
+            "$description": "`control.size.md` thumb — 28px traveling thumb for a switch (the 32px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.24",
-                "px": 24,
+                "aliasOf": "pds3.core.dimension.28",
+                "px": 28,
                 "density": "comfortable"
               }
             }
@@ -28672,13 +28833,13 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.5}",
-            "$description": "`control.size.lg` inset — 5px gap between the thumb and the track's boundary ((40px track − 30px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+            "$value": "{pds3.core.dimension.2}",
+            "$description": "`control.size.lg` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 40px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.5",
-                "px": 5,
+                "aliasOf": "pds3.core.dimension.2",
+                "px": 2,
                 "density": "comfortable"
               }
             }
@@ -28698,13 +28859,13 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.30}",
-            "$description": "`control.size.lg` thumb — 30px traveling thumb for a switch (0.75 × the 40px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+            "$value": "{pds3.core.dimension.36}",
+            "$description": "`control.size.lg` thumb — 36px traveling thumb for a switch (the 40px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.dimension.30",
-                "px": 30,
+                "aliasOf": "pds3.core.dimension.36",
+                "px": 36,
                 "density": "comfortable"
               }
             }

@@ -221,7 +221,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/value` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.brand` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.brand` |
 
@@ -231,7 +231,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/valueComplete` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.success` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.success` |
 
@@ -241,7 +241,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/value` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.danger` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.danger` |
 
@@ -250,14 +250,14 @@ Keyed by `shape`, `type`, `status`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.brand` | — | — | — |
 
 **shape=circular, type=determinate, status=active**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.brand` |
 | `container/ringRow/ringValue` | — | — | `color.text.secondary` | — |
 
@@ -265,7 +265,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/fullRingGlyph` | — | — | — | `color.icon.success` |
 | `container/ringRow/ringValueComplete` | — | — | `color.text.secondary` | — |
 
@@ -273,7 +273,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.danger` |
 | `container/ringRow/ringValue` | — | — | `color.text.secondary` | — |
 
@@ -281,7 +281,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.brand` |
 
 ### Nesting and properties

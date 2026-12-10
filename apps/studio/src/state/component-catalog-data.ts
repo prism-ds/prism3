@@ -630,7 +630,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1495,7 +1495,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1734,7 +1734,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1789,7 +1789,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",

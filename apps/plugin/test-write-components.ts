@@ -5703,7 +5703,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // #2924 — BANNER STYLE, built through `materializeForBrand` and read back from the host shim
 // =============================================================================================
 // One brand-wide surface for every banner (owner Q693 A, Q707 A). A brand on Outlined builds every one of Banner's 10
-// members (#3225: the neutral tone's Tinted fill is `color/background/secondary` and its edge `color/border/tertiary`) with its fill bound to `color/background/primary`, and an unset brand (Tinted) to `color/foreground/<tone>-subtle`;
+// members (#3225: the neutral tone's Tinted fill is `color/foreground/primary` since #5185 and its edge `color/border/tertiary`) with its fill bound to `color/background/primary`, and an unset brand (Tinted) to `color/foreground/<tone>-subtle`;
 // the edge is `color/border/<tone>` in both. The host holds the plans' variables (`fullFor`): that every one is a variable
 // the brand emits is `lint-lever-sweep.ts`'s check, under this setting too. The expected names are typed here from the
 // decision, never read off the materializer's table (docs/34).
@@ -5721,7 +5721,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const run = await build(def);
     const set = page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === project(def)[0].component) as Node | undefined;
     const members = (set?.children ?? []) as Node[];
-    const fill = input.bannerStyle === 'outlined' ? () => 'color/background/primary' : (t: string) => (t === 'neutral' ? 'color/background/secondary' : `color/foreground/${t}-subtle`);
+    const fill = input.bannerStyle === 'outlined' ? () => 'color/background/primary' : (t: string) => (t === 'neutral' ? 'color/foreground/primary' : `color/foreground/${t}-subtle`);
     const edge = (t: string): string => (t === 'neutral' ? 'color/border/tertiary' : `color/border/${t}`);
     return {
       read: members.length,
@@ -5736,7 +5736,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   for (const style of [undefined, 'outlined'] as const) {
     const got = await surfaces(style ? { ...aurora, bannerStyle: style } as BrandInput : aurora);
     ok(got.read === 10 && got.off.length === 0 && got.misses.length === 0,
-      `#2924 banner surface reads back: at ${style ?? 'unset (Tinted)'}, all ${got.read} of 10 members fill with ${style === 'outlined' ? 'color/background/primary' : 'color/foreground/<tone>-subtle (neutral: color/background/secondary)'} and edge in color/border/<tone> (neutral: color/border/tertiary) (${got.off.slice(0, 2).join('; ') || 'all match'}; misses: ${got.misses.slice(0, 2).join('; ') || 'none'})`);
+      `#2924 banner surface reads back: at ${style ?? 'unset (Tinted)'}, all ${got.read} of 10 members fill with ${style === 'outlined' ? 'color/background/primary' : 'color/foreground/<tone>-subtle (neutral: color/foreground/primary)'} and edge in color/border/<tone> (neutral: color/border/tertiary) (${got.off.slice(0, 2).join('; ') || 'all match'}; misses: ${got.misses.slice(0, 2).join('; ') || 'none'})`);
   }
 }
 

@@ -40,7 +40,8 @@ export const USED_BY = {
         "Image",
         "Badge",
         "Dialog",
-        "Banner"
+        "Banner",
+        "Slider"
       ],
       "radius.round": [
         "IconButton",
@@ -106,7 +107,8 @@ export const USED_BY = {
         "Image",
         "Badge",
         "Dialog",
-        "Banner"
+        "Banner",
+        "Slider"
       ],
       "radius.round": [
         "IconButton",
@@ -179,6 +181,7 @@ export const USED_BY = {
         "SearchField",
         "CardNumberField",
         "Banner",
+        "Slider",
         "CodeInput"
       ],
       "radius.round": [
@@ -247,7 +250,8 @@ export const USED_BY = {
         "Image",
         "Badge",
         "Dialog",
-        "Banner"
+        "Banner",
+        "Slider"
       ],
       "radius.round": [
         "IconButton",

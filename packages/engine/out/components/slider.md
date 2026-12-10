@@ -29,7 +29,7 @@ Shown on the default member: size `medium`, type `single`.
 8. **Track** — The track: one thickness (2, 4 or 6px by size), the full range, across the control. The selected bar runs along it and the thumbs sit on it.
 9. **Space start** — The track before the minimum thumb of a range, outside the selected range. Paints nothing: the track shows through.
 10. **Thumb min** — The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.
-11. **Bar** — The selected part of the track, in ink at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Square-ended, so it meets the disc with no gap.
+11. **Bar** — The selected part of the track, in ink at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
 12. **Thumb** — The thumb of a single value, or the maximum thumb of a range. It shows the state.
 13. **Space end** — The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.
 14. **Milestones** (optional) — Labels under the track for the minimum, a value between and the maximum, evenly spaced; off by default, with no tick marks.
@@ -46,7 +46,7 @@ Shown on the default member: size `medium`, type `single`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: an 18px thumb on a 2px track, 24 on 4, or 30 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
 | `type` | `single`, `range` | once, when authored | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
 
 ### States
@@ -135,7 +135,7 @@ The label names the dimension. The value text shows the value with its unit; a r
 | `formatOptions` | Intl.NumberFormatOptions | — | no | How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb's aria-valuetext from one formatter, so what is seen and what is heard match. |
 | `thumbLabels` | [string, string] | — | no | For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required. |
 | `type` | enum: 'single' \| 'range' | `single` | no | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: an 18px thumb on a 2px track, 24 on 4, or 30 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
 | `showValue` | boolean | `true` | no | Shows the value text above the track. Turn it off only when the paired inputs show the value instead. |
 | `showMilestones` | boolean | `false` | no | Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position. |
 | `milestones` | Array\<number \| { value: number; label: string }> | — | no | The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled. |
@@ -184,9 +184,9 @@ Generated from the plan that builds the design-file component: 30 members. Value
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by `size`.
+Keyed by `size`, `type`.
 
-**size=medium**
+**size=medium, type=single**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -194,12 +194,11 @@ Keyed by `size`.
 | `container/field` | — | `space.0` | — | — | — | — |
 | `container/field/control` | — | — | `size.md.min-height` | — | — | — |
 | `container/field/control/track` | — | — | `border-width.heavy` | — | — | radius `radius.round` |
-| `container/field/control/track/bar` | — | — | `border-width.heavy` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.heavy` | — | — | top-left radius `radius.round`; top-right radius `radius.none`; bottom-right radius `radius.none`; bottom-left radius `radius.round` |
 | `container/field/control/track/spaceEnd` | — | — | `border-width.heavy` | — | — | — |
 | `container/inputs` | — | `space.150` | — | — | — | — |
-| `container/field/control/track/spaceStart` | — | — | `border-width.heavy` | — | — | — |
 
-**size=small**
+**size=small, type=single**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -207,12 +206,11 @@ Keyed by `size`.
 | `container/field` | — | `space.0` | — | — | — | — |
 | `container/field/control` | — | — | `size.md.min-height` | — | — | — |
 | `container/field/control/track` | — | — | `border-width.thick` | — | — | radius `radius.round` |
-| `container/field/control/track/bar` | — | — | `border-width.thick` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.thick` | — | — | top-left radius `radius.round`; top-right radius `radius.none`; bottom-right radius `radius.none`; bottom-left radius `radius.round` |
 | `container/field/control/track/spaceEnd` | — | — | `border-width.thick` | — | — | — |
 | `container/inputs` | — | `space.150` | — | — | — | — |
-| `container/field/control/track/spaceStart` | — | — | `border-width.thick` | — | — | — |
 
-**size=large**
+**size=large, type=single**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -220,10 +218,48 @@ Keyed by `size`.
 | `container/field` | — | `space.0` | — | — | — | — |
 | `container/field/control` | — | — | `size.md.min-height` | — | — | — |
 | `container/field/control/track` | — | — | `border-width.x-heavy` | — | — | radius `radius.round` |
-| `container/field/control/track/bar` | — | — | `border-width.x-heavy` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.x-heavy` | — | — | top-left radius `radius.round`; top-right radius `radius.none`; bottom-right radius `radius.none`; bottom-left radius `radius.round` |
 | `container/field/control/track/spaceEnd` | — | — | `border-width.x-heavy` | — | — | — |
 | `container/inputs` | — | `space.150` | — | — | — | — |
+
+**size=medium, type=range**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | `space.100` | — | — | — | build width 320px (literal) |
+| `container/field` | — | `space.0` | — | — | — | — |
+| `container/field/control` | — | — | `size.md.min-height` | — | — | — |
+| `container/field/control/track` | — | — | `border-width.heavy` | — | — | radius `radius.round` |
+| `container/field/control/track/spaceStart` | — | — | `border-width.heavy` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.heavy` | — | — | radius `radius.none` |
+| `container/field/control/track/spaceEnd` | — | — | `border-width.heavy` | — | — | — |
+| `container/inputs` | — | `space.150` | — | — | — | — |
+
+**size=small, type=range**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | `space.100` | — | — | — | build width 320px (literal) |
+| `container/field` | — | `space.0` | — | — | — | — |
+| `container/field/control` | — | — | `size.md.min-height` | — | — | — |
+| `container/field/control/track` | — | — | `border-width.thick` | — | — | radius `radius.round` |
+| `container/field/control/track/spaceStart` | — | — | `border-width.thick` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.thick` | — | — | radius `radius.none` |
+| `container/field/control/track/spaceEnd` | — | — | `border-width.thick` | — | — | — |
+| `container/inputs` | — | `space.150` | — | — | — | — |
+
+**size=large, type=range**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | `space.100` | — | — | — | build width 320px (literal) |
+| `container/field` | — | `space.0` | — | — | — | — |
+| `container/field/control` | — | — | `size.md.min-height` | — | — | — |
+| `container/field/control/track` | — | — | `border-width.x-heavy` | — | — | radius `radius.round` |
 | `container/field/control/track/spaceStart` | — | — | `border-width.x-heavy` | — | — | — |
+| `container/field/control/track/bar` | — | — | `border-width.x-heavy` | — | — | radius `radius.none` |
+| `container/field/control/track/spaceEnd` | — | — | `border-width.x-heavy` | — | — | — |
+| `container/inputs` | — | `space.150` | — | — | — | — |
 
 ### Type
 

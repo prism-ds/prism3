@@ -2007,20 +2007,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary selected tinted wash — the primary fill at 20% over the page",
+      "description": "Primary selected tinted wash — the primary fill at 10% over the page",
       "value": {
         "r": 0.007843137718737125,
         "g": 0.4274509847164154,
         "b": 0.9921568632125854,
-        "a": 0.20000000298023224
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/interactive/primary/fill/rest"
       },
       "aliasOpacity": {
-        "value": 20,
-        "name": "pds3/opacity/20"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-subtle-fill-selected)"
@@ -2479,20 +2479,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive selected tinted wash — the destructive fill at 20% over the page",
+      "description": "Destructive selected tinted wash — the destructive fill at 10% over the page",
       "value": {
         "r": 0.7882353067398071,
         "g": 0.2980392277240753,
         "b": 0.2666666805744171,
-        "a": 0.20000000298023224
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/interactive/destructive/fill/rest"
       },
       "aliasOpacity": {
-        "value": 20,
-        "name": "pds3/opacity/20"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-subtle-fill-selected)"
@@ -2893,6 +2893,60 @@
       }
     },
     {
+      "name": "pds3/color/interactive/neutral/indicator/halo/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "pds3/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/indicator/halo/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "pds3/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-pressed)"
+      }
+    },
+    {
       "name": "pds3/color/interactive/neutral/subtle-fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
@@ -2951,20 +3005,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Neutral selected tinted wash — the neutral fill at 60% over the page",
+      "description": "Neutral selected tinted wash — the neutral fill at 10% over the page",
       "value": {
         "r": 0.8078431487083435,
         "g": 0.8078431487083435,
         "b": 0.8117647171020508,
-        "a": 0.6000000238418579
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/interactive/neutral/fill/rest"
       },
       "aliasOpacity": {
-        "value": 60,
-        "name": "pds3/opacity/60"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-selected)"
@@ -5152,20 +5206,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary selected tinted wash on inverse — the primary inverse fill at 20%",
+      "description": "Primary selected tinted wash on inverse — the primary inverse fill at 10%",
       "value": {
         "r": 1,
         "g": 1,
         "b": 1,
-        "a": 0.20000000298023224
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/inverse/interactive/primary/fill/rest"
       },
       "aliasOpacity": {
-        "value": 20,
-        "name": "pds3/opacity/20"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-subtle-fill-selected)"
@@ -5624,20 +5678,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive selected tinted wash on inverse — the destructive inverse fill at 20%",
+      "description": "Destructive selected tinted wash on inverse — the destructive inverse fill at 10%",
       "value": {
         "r": 1,
         "g": 1,
         "b": 1,
-        "a": 0.20000000298023224
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/inverse/interactive/destructive/fill/rest"
       },
       "aliasOpacity": {
-        "value": 20,
-        "name": "pds3/opacity/20"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-subtle-fill-selected)"
@@ -6096,20 +6150,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Neutral selected tinted wash on inverse — the neutral inverse fill at 20%",
+      "description": "Neutral selected tinted wash on inverse — the neutral inverse fill at 10%",
       "value": {
         "r": 1,
         "g": 1,
         "b": 1,
-        "a": 0.20000000298023224
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/inverse/interactive/neutral/fill/rest"
       },
       "aliasOpacity": {
-        "value": 20,
-        "name": "pds3/opacity/20"
+        "value": 10,
+        "name": "pds3/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-subtle-fill-selected)"

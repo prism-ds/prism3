@@ -766,7 +766,19 @@ export const ENGINE_VERSION = '0.240.0';
  * removal with no migration, so MAJOR (726 guaranteed). The 7.0.0 `DEPRECATIONS` entries that point at the two paths stay:
  * their targets still exist, conditionally, and the gate reports them as conditional migrations.
  */
-export const CONTRACT_VERSION = '17.0.0';
+/**
+ * 17.1.0 (#5185, owner decision 2026-12-08): MINOR. The switch's inset becomes the authored value (1px small, 2px
+ * medium at comfortable) and its thumb what the track leaves inside it, so the comfortable small thumb is 22px, and
+ * `core.dimension.22` joins the guaranteed surface under it. The thumb and inset the switch held before are still fed
+ * to the grid, so no primitive leaves (#1631). One added path; an added path cannot break a reference (727 guaranteed).
+ */
+/**
+ * 17.2.0 (#5185, owner Option A, 2026-12-09): MINOR. The slider thumb's halo gets its own role pair,
+ * `color.interactive.neutral.indicator.halo.{hover,pressed}`: the disc's ink at `opacity.10` and `opacity.20`, emitted
+ * for every brand and every outline method, so a brand on outline interaction `none` keeps its halo. Two added paths;
+ * nothing removed or retyped (729 guaranteed). One PR carries 17.1.0 and this, both added paths only.
+ */
+export const CONTRACT_VERSION = '17.2.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

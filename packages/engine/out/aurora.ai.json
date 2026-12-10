@@ -7382,31 +7382,87 @@
       ]
     },
     "interactive.primary.subtle-fill.selected": {
-      "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)",
+      "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
       "meaning": "Interactivity / actions",
       "when_to_use": "The primary selected tint: the primary fill at a set opacity, laid over `background.primary`, behind a control the user selects in place (a select tag) or an outline or text primary control in its selected state. The label keeps the control's own ink; the recorded ratio is `interactive.primary.text.pressed` on the tint.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.primary.fill.*`) or for another intent (use `interactive.neutral.*` or `interactive.destructive.*`).",
       "mode_overrides": {
         "light": {
           "color": "{ads.color.interactive.primary.fill.rest}",
-          "opacity": "{ads.opacity.30}"
+          "opacity": "{ads.opacity.10}"
         },
         "dark": {
           "color": "{ads.color.interactive.primary.fill.rest}",
-          "opacity": "{ads.opacity.30}"
+          "opacity": "{ads.opacity.10}"
         },
         "hc-light": {
           "color": "{ads.color.interactive.primary.fill.rest}",
-          "opacity": "{ads.opacity.30}"
+          "opacity": "{ads.opacity.10}"
         },
         "hc-dark": {
           "color": "{ads.color.interactive.primary.fill.rest}",
-          "opacity": "{ads.opacity.30}"
+          "opacity": "{ads.opacity.10}"
         }
       },
       "tracks": [
         "interactive.primary.fill.rest",
         "interactive.primary.text.pressed"
+      ]
+    },
+    "interactive.neutral.indicator.halo.hover": {
+      "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The halo around a slider thumb at hover, 4px wide: the disc's own ink, `interactive.neutral.indicator.rest`, at 10% over `background.primary`. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.",
+      "avoid_when": "Do not use as an opaque fill or as ink, or as the hover or pressed wash of a button, tag or field: those follow the brand's outline interaction.",
+      "mode_overrides": {
+        "light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "hc-light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        },
+        "hc-dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.10}"
+        }
+      },
+      "tracks": [
+        "interactive.neutral.indicator.rest",
+        "interactive.neutral.indicator.hover"
+      ]
+    },
+    "interactive.neutral.indicator.halo.pressed": {
+      "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The halo around a slider thumb while it is pressed, 8px wide: the disc's own ink, `interactive.neutral.indicator.rest`, at 20% over `background.primary`. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.",
+      "avoid_when": "Do not use as an opaque fill or as ink, or as the hover or pressed wash of a button, tag or field: those follow the brand's outline interaction.",
+      "mode_overrides": {
+        "light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "hc-light": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        },
+        "hc-dark": {
+          "color": "{ads.color.interactive.neutral.indicator.rest}",
+          "opacity": "{ads.opacity.20}"
+        }
+      },
+      "tracks": [
+        "interactive.neutral.indicator.rest",
+        "interactive.neutral.indicator.pressed"
       ]
     }
   },
@@ -8909,10 +8965,10 @@
       "resolves_to": "{ads.core.dimension.8}"
     },
     "control.size.sm.inset": {
-      "$description": "`control.size.sm` inset — 3px gap between the thumb and the track's boundary ((24px track − 18px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+      "$description": "`control.size.sm` inset — 1px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
       "meaning": "Selection-control geometry, sm step — inset",
       "when_to_use": "The inset of a checkbox, radio or switch at the sm step.",
-      "resolves_to": "{ads.core.dimension.3}"
+      "resolves_to": "{ads.core.dimension.1}"
     },
     "control.size.sm.track": {
       "$description": "`control.size.sm` track — 24px track height for a switch (density: comfortable). The switch's own cross-axis edge, larger than the 16px square-control `height` because a track holds a traveling thumb. A checkbox/radio does not read it.",
@@ -8921,10 +8977,10 @@
       "resolves_to": "{ads.core.dimension.24}"
     },
     "control.size.sm.thumb": {
-      "$description": "`control.size.sm` thumb — 18px traveling thumb for a switch (0.75 × the 24px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+      "$description": "`control.size.sm` thumb — 22px traveling thumb for a switch (the 24px `track` less the 1px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
       "meaning": "Selection-control geometry, sm step — thumb",
       "when_to_use": "The thumb of a checkbox, radio or switch at the sm step.",
-      "resolves_to": "{ads.core.dimension.18}"
+      "resolves_to": "{ads.core.dimension.22}"
     },
     "control.size.sm.radius": {
       "$description": "`control.size.sm` radius — 2px corner on the 16px box edge (min of `radius.sm` 4px and one eighth of the box, 16px ÷ 8, snapped to the 2px radius sub-grid). Clamped to the box rather than taken from the radius ramp: a fixed-size control does not scale its corner the way a card does.",
@@ -8963,10 +9019,10 @@
       "resolves_to": "{ads.core.dimension.10}"
     },
     "control.size.md.inset": {
-      "$description": "`control.size.md` inset — 4px gap between the thumb and the track's boundary ((32px track − 24px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+      "$description": "`control.size.md` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 32px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
       "meaning": "Selection-control geometry, md step — inset",
       "when_to_use": "The inset of a checkbox, radio or switch at the md step.",
-      "resolves_to": "{ads.core.dimension.4}"
+      "resolves_to": "{ads.core.dimension.2}"
     },
     "control.size.md.track": {
       "$description": "`control.size.md` track — 32px track height for a switch (density: comfortable). The switch's own cross-axis edge, larger than the 20px square-control `height` because a track holds a traveling thumb. A checkbox/radio does not read it.",
@@ -8975,10 +9031,10 @@
       "resolves_to": "{ads.core.dimension.32}"
     },
     "control.size.md.thumb": {
-      "$description": "`control.size.md` thumb — 24px traveling thumb for a switch (0.75 × the 32px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+      "$description": "`control.size.md` thumb — 28px traveling thumb for a switch (the 32px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
       "meaning": "Selection-control geometry, md step — thumb",
       "when_to_use": "The thumb of a checkbox, radio or switch at the md step.",
-      "resolves_to": "{ads.core.dimension.24}"
+      "resolves_to": "{ads.core.dimension.28}"
     },
     "control.size.md.radius": {
       "$description": "`control.size.md` radius — 2px corner on the 20px box edge (min of `radius.sm` 4px and one eighth of the box, 20px ÷ 8, snapped to the 2px radius sub-grid). Clamped to the box rather than taken from the radius ramp: a fixed-size control does not scale its corner the way a card does.",
@@ -9017,10 +9073,10 @@
       "resolves_to": "{ads.core.dimension.12}"
     },
     "control.size.lg.inset": {
-      "$description": "`control.size.lg` inset — 5px gap between the thumb and the track's boundary ((40px track − 30px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
+      "$description": "`control.size.lg` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 40px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
       "meaning": "Selection-control geometry, lg step — inset",
       "when_to_use": "The inset of a checkbox, radio or switch at the lg step.",
-      "resolves_to": "{ads.core.dimension.5}"
+      "resolves_to": "{ads.core.dimension.2}"
     },
     "control.size.lg.track": {
       "$description": "`control.size.lg` track — 40px track height for a switch (density: comfortable). The switch's own cross-axis edge, larger than the 24px square-control `height` because a track holds a traveling thumb. A checkbox/radio does not read it.",
@@ -9029,10 +9085,10 @@
       "resolves_to": "{ads.core.dimension.40}"
     },
     "control.size.lg.thumb": {
-      "$description": "`control.size.lg` thumb — 30px traveling thumb for a switch (0.75 × the 40px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
+      "$description": "`control.size.lg` thumb — 36px traveling thumb for a switch (the 40px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.",
       "meaning": "Selection-control geometry, lg step — thumb",
       "when_to_use": "The thumb of a checkbox, radio or switch at the lg step.",
-      "resolves_to": "{ads.core.dimension.30}"
+      "resolves_to": "{ads.core.dimension.36}"
     },
     "control.size.lg.radius": {
       "$description": "`control.size.lg` radius — 4px corner on the 24px box edge (min of `radius.sm` 4px and one eighth of the box, 24px ÷ 8, snapped to the 2px radius sub-grid). Clamped to the box rather than taken from the radius ramp: a fixed-size control does not scale its corner the way a card does.",
@@ -12759,6 +12815,7 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "border-width.hairline",
+        "control.size.sm.inset",
         "radius.hairline"
       ]
     },
@@ -12769,6 +12826,8 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "border-width.thick",
+        "control.size.lg.inset",
+        "control.size.md.inset",
         "control.size.md.radius",
         "control.size.sm.radius",
         "focus.ring.offset",
@@ -12780,10 +12839,7 @@
       "$description": "3px — dimension primitive",
       "meaning": "3px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
-      "aliased_by": [
-        "control.size.sm.inset"
-      ]
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
     },
     "core.dimension.4": {
       "$description": "4px — dimension primitive",
@@ -12793,7 +12849,6 @@
       "aliased_by": [
         "border-width.heavy",
         "control.size.lg.radius",
-        "control.size.md.inset",
         "radius.sm",
         "space.050"
       ]
@@ -12802,10 +12857,7 @@
       "$description": "5px — dimension primitive",
       "meaning": "5px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
-      "aliased_by": [
-        "control.size.lg.inset"
-      ]
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
     },
     "core.dimension.6": {
       "$description": "6px — dimension primitive",
@@ -12868,10 +12920,7 @@
       "$description": "18px — dimension primitive",
       "meaning": "18px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
-      "aliased_by": [
-        "control.size.sm.thumb"
-      ]
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
     },
     "core.dimension.20": {
       "$description": "20px — dimension primitive",
@@ -12884,6 +12933,15 @@
         "space.250"
       ]
     },
+    "core.dimension.22": {
+      "$description": "22px — dimension primitive",
+      "meaning": "22px dimension primitive",
+      "tier": "primitive",
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
+      "aliased_by": [
+        "control.size.sm.thumb"
+      ]
+    },
     "core.dimension.24": {
       "$description": "24px — dimension primitive",
       "meaning": "24px dimension primitive",
@@ -12891,7 +12949,6 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "control.size.lg.height",
-        "control.size.md.thumb",
         "control.size.sm.track",
         "grid.lg.gutter",
         "grid.md.gutter",
@@ -12908,6 +12965,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
+        "control.size.md.thumb",
         "size.xs.height"
       ]
     },
@@ -12915,10 +12973,7 @@
       "$description": "30px — dimension primitive",
       "meaning": "30px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
-      "aliased_by": [
-        "control.size.lg.thumb"
-      ]
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
     },
     "core.dimension.32": {
       "$description": "32px — dimension primitive",
@@ -12941,6 +12996,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
+        "control.size.lg.thumb",
         "size.sm.height"
       ]
     },
