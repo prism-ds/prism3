@@ -2625,6 +2625,35 @@ section('template/… — `_Doc-block`');
   const ownTexts = own(set!).filter((c) => c.type === 'TEXT');
   const unbound = ownTexts.filter((c) => !(c.fills as { boundVariables?: unknown }[])[0]?.boundVariables || !c.textStyleId);
   ok(ownTexts.length >= 24 && !unbound.length, `template/tokens: each of ${ownTexts.length} texts binds a color variable and takes a text style`, unbound.slice(0, 3).map((c) => String(c.name)).join(', '));
+  // #5205 (owner decision A, 2026-12-09): THE HEADING BINDS BY WEIGHT INTENT, NOT BY NAME. `bold`, the heaviest title role
+  // the file ships at or above default, through the engine's `resolveWeightIntent` (the rule `code-input` uses). Three
+  // files, three answers, as literals: one shipping title at 400/500/600 binds strong; a Prism3 file, whose Instrument
+  // Serif title ships 400 only (decision 3), binds default and reports no miss; one whose heaviest title is 500 binds
+  // emphasis. Mutations that fail here BY NAME: binding `STYLE.heading` by name → the prism3 and emphasis rows; the
+  // lightest role picked instead of the heaviest → the strong and emphasis rows.
+  {
+    const TIERS = ['xs', 'sm', 'md'];
+    const OTHER = ['body/xs/default', 'body/sm/default', 'body/md/default', 'body/lg/default', 'label/sm/emphasis', 'label/md/emphasis', 'label/lg/emphasis'];
+    const headingsWith = async (titleRoles: string[]): Promise<{ bound: string; misses: string[] }> => {
+      const names = [...TIERS.flatMap((t) => titleRoles.map((r) => `title/${t}/${r}`)), ...OTHER];
+      const a = api(libs, true) as unknown as Record<string, unknown>;
+      a.getLocalTextStylesAsync = async () => names.map((n) => ({ id: `S:${n}`, name: n, fontName: { family: 'Inter', style: 'Regular' } }));
+      const pg = page('↳ File Components');
+      const res = await ensureDocBlock(a as unknown as DocBlockApi, pg as never);
+      const st = pg.children.find((c) => c.type === 'COMPONENT_SET');
+      const bound = ['sm', 'md', 'lg'].map((z) => String(st?.children.find((c) => c.name === `Type=Heading, Size=${z}`)?.children.find((c) => c.name === 'text')?.textStyleId ?? 'none').replace(/^S:/, '')).join(', ');
+      return { bound, misses: res.misses };
+    };
+    const strong = await headingsWith(['default', 'emphasis', 'strong']);
+    ok(strong.bound === 'title/xs/strong, title/sm/strong, title/md/strong' && !strong.misses.length,
+      `#5205 template/heading weight: a file shipping title at 400/500/600 still binds strong — bound ${strong.bound}; misses ${strong.misses.join(', ') || 'none'}`);
+    const p3 = await headingsWith(['default']);
+    ok(p3.bound === 'title/xs/default, title/sm/default, title/md/default' && !p3.misses.length,
+      `#5205 template/heading weight: a Prism3 file, title at 400 only, binds default with no miss — bound ${p3.bound}; misses ${p3.misses.join(', ') || 'none'}`);
+    const medium = await headingsWith(['default', 'emphasis']);
+    ok(medium.bound === 'title/xs/emphasis, title/sm/emphasis, title/md/emphasis' && !medium.misses.length,
+      `#5205 template/heading weight: a file whose heaviest title is emphasis binds emphasis — bound ${medium.bound}; misses ${medium.misses.join(', ') || 'none'}`);
+  }
   const rules = own(set!).filter((c) => c.name === 'rule' || c.name === 'stage');
   ok(rules.length && rules.every((c) => (c.fills as { boundVariables?: unknown }[])[0]?.boundVariables), `template/tokens: the Do / Don't rules and the specimen stage bind theirs (${rules.length})`);
   // The layers that fill the block's width (#2902), written out here, and Field's label, which grows to its text.

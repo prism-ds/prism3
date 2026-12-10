@@ -4,21 +4,21 @@
     "name": "Prism3",
     "root": "pds3",
     "primary": {
-      "l": 0.4709,
-      "c": 0.3001,
-      "h": 266.75
+      "l": 0.5753,
+      "c": 0.2302,
+      "h": 259.73
     },
     "neutral": {
-      "hue": 266.75,
+      "hue": 259.73,
       "chroma": 0.005
     },
     "brandColors": [
       {
         "name": "accent",
         "oklch": {
-          "l": 0.5573,
-          "c": 0.2634,
-          "h": 289.32
+          "l": 0.7721,
+          "c": 0.1336,
+          "h": 231.97
         }
       },
       {
@@ -66,78 +66,27 @@
         "base": "white"
       }
     },
-    "status": {
-      "success": {
-        "l": 0.55,
-        "c": 0.15,
-        "h": 155,
-        "chroma": 0.15
-      },
-      "warning": {
-        "l": 0.55,
-        "c": 0.16,
-        "h": 70,
-        "chroma": 0.16
-      },
-      "danger": {
-        "l": 0.55,
-        "c": 0.19,
-        "h": 25,
-        "chroma": 0.19
-      },
-      "info": {
-        "l": 0.55,
-        "c": 0.13,
-        "h": 230,
-        "chroma": 0.13
-      }
-    },
     "density": "comfortable",
     "radiusScale": 1,
     "iconContrast": "text",
-    "outlineInteraction": "none",
+    "outlineInteraction": "solid-tint",
+    "outlineWash": {
+      "hover": 10,
+      "pressed": 20
+    },
+    "buttonIcons": "edges",
+    "buttonMinWidthMultiplier": 1.75,
+    "buttonBorderWeight": "hairline",
     "overrides": {
       "light": {
-        "foreground.brand-subtle": {
-          "palette": "primary",
-          "step": "050"
-        },
-        "foreground.success-subtle": {
-          "palette": "success",
-          "step": "050"
-        },
-        "foreground.warning-subtle": {
-          "palette": "warning",
-          "step": "050"
-        },
-        "foreground.danger-subtle": {
-          "palette": "danger",
-          "step": "050"
-        },
-        "foreground.info-subtle": {
-          "palette": "info",
+        "border.primary": {
+          "palette": "neutral",
           "step": "050"
         }
       },
       "brand-b": {
-        "foreground.brand-subtle": {
-          "palette": "brand-b-primary",
-          "step": "050"
-        },
-        "foreground.success-subtle": {
-          "palette": "success",
-          "step": "050"
-        },
-        "foreground.warning-subtle": {
-          "palette": "warning",
-          "step": "050"
-        },
-        "foreground.danger-subtle": {
-          "palette": "danger",
-          "step": "050"
-        },
-        "foreground.info-subtle": {
-          "palette": "info",
+        "border.primary": {
+          "palette": "neutral",
           "step": "050"
         }
       }
@@ -147,14 +96,14 @@
     },
     "shadow": {
       "tint": {
-        "hue": 266.75,
+        "hue": 259.73,
         "amount": 0.35
       }
     },
     "typography": {
       "families": {
-        "display": "Playfair Display",
-        "title": "Playfair Display",
+        "display": "Instrument Serif",
+        "title": "Instrument Serif",
         "body": "Inter",
         "label": "Inter",
         "caption": "Inter",
@@ -163,22 +112,16 @@
       },
       "weights": {
         "display": [
-          "emphasis",
-          "strong"
+          "default"
         ],
         "title": [
-          "emphasis",
-          "strong"
+          "default"
         ]
       },
       "weightRoles": {
         "emphasis": 500,
         "strong": 600
       },
-      "italicDefault": [
-        "display",
-        "title"
-      ],
       "italics": [
         "body"
       ],

@@ -33,22 +33,29 @@ const ok = (cond: boolean, label: string): void => {
   console.error(`  ✗ ${label}`);
 };
 const brands = exampleBrands as Record<string, BrandInput>;
+const KEYS = ['buttonIcons', 'buttonContentSize', 'buttonLabelWeight', 'buttonMinWidthMultiplier'];
+/** Prism3 authors two Button options since #5185 slice E (owner, 2026-12-08: icons at the edges, minimum width ×1.75).
+ *  The write tests below start from a brand with none, so each default write is the one key it appends: they load
+ *  Prism3 with its Button options removed. Section 0 reads the corpus as shipped. */
+const bare = (b: BrandInput): BrandInput => { const c = structuredClone(b) as Record<string, unknown>; for (const k of KEYS) delete c[k]; return c as BrandInput; };
+const fixtures: Record<string, BrandInput> = { ...brands, prism3: bare(brands.prism3) };
 let loaded = '';
 const reset = (id = 'prism3'): void => {
-  store.initSession(structuredClone(brands[id]), { kind: 'example', id });
+  store.initSession(structuredClone(fixtures[id]), { kind: 'example', id });
   loaded = JSON.stringify(store.brandState);
 };
 const takes = (): boolean => { try { brandTheme(structuredClone(store.brandState)); return true; } catch { return false; } };
 /** The brand as loaded with `tail` appended, as `JSON.stringify` writes a key added last. */
 const plus = (tail: string): string => `${loaded.slice(0, -1)},${tail}}`;
 const now = (): string => JSON.stringify(store.brandState);
-const KEYS = ['buttonIcons', 'buttonContentSize', 'buttonLabelWeight', 'buttonMinWidthMultiplier'];
 
 console.log('\n0. The corpus as this file restates it (a corpus change fails here, not silently below)');
+// Typed here: Prism3 authors icons at the edges and a 1.75 minimum width (#5185 slice E); Aurora and Harbor author none.
+const AUTHORED: Record<string, string> = { prism3: '{"buttonIcons":"edges","buttonMinWidthMultiplier":1.75}', aurora: '{}', harbor: '{}' };
 for (const id of ['prism3', 'aurora', 'harbor']) {
-  reset(id);
-  const set = KEYS.filter((k) => k in store.brandState);
-  ok(set.length === 0, `${id} authors no Button option (${set.join(', ') || 'none'})`);
+  const b = brands[id] as Record<string, unknown>;
+  const set = JSON.stringify(Object.fromEntries(KEYS.filter((k) => k in b).map((k) => [k, b[k]])));
+  ok(set === AUTHORED[id], `${id} authors ${AUTHORED[id] === '{}' ? 'no Button option' : `the Button options ${AUTHORED[id]}`} (got ${set})`);
 }
 
 console.log('\n1. The default is WRITTEN, not unset (the legacy chips wrote the value they were given)');

@@ -8,8 +8,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Display font — Playfair Display; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Playfair Display",
+      "description": "Display font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
@@ -22,8 +22,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Title font — Playfair Display; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Playfair Display",
+      "description": "Title font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
@@ -522,38 +522,20 @@
       }
     },
     {
-      "name": "pds3/core/font/style/display/emphasis",
+      "name": "pds3/core/font/style/display/default",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Font style for display emphasis text styles",
-      "value": "Medium Italic",
+      "description": "Font style for display default text styles",
+      "value": "Regular",
       "alias": null,
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/core/font/style/display/strong",
+      "name": "pds3/core/font/style/title/default",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Font style for display strong text styles",
-      "value": "Semi Bold Italic",
-      "alias": null,
-      "hiddenFromPublishing": true
-    },
-    {
-      "name": "pds3/core/font/style/title/emphasis",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font style for title emphasis text styles",
-      "value": "Medium Italic",
-      "alias": null,
-      "hiddenFromPublishing": true
-    },
-    {
-      "name": "pds3/core/font/style/title/strong",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font style for title strong text styles",
-      "value": "Semi Bold Italic",
+      "description": "Font style for title default text styles",
+      "value": "Regular",
       "alias": null,
       "hiddenFromPublishing": true
     },

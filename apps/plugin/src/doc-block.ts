@@ -17,7 +17,8 @@
  *     instance of Divider (horizontal, none);
  *   - every fill binds a semantic color variable (`color/text/primary`, `color/text/secondary`,
  *     `color/background/secondary`, `color/border/success`, `color/border/danger`), found by its name's tail as
- *     `bindBackdrop` finds its variable, and every text takes a brand text style (`title/…`, `body/…`, `label/…`), with
+ *     `bindBackdrop` finds its variable, and every text takes a brand text style (`title/…`, `body/…`, `label/…`; the
+ *     heading's by weight intent, `headingStyle`, #5205), with
  *     a code span in it drawn in `code/inline/default` (`CODE_STYLE`, #3552 Q-UG2 A).
  * So the template NEEDS those four sets and an applied theme. Without either, Set up file builds nothing and says
  * what is missing (`DocBlockResult.missing`), and the panel's draw reports the missing template once, the furniture's
@@ -39,6 +40,7 @@
  * `ensureFurnitureTemplates` rule. A set already there is repaired in place (`repairDocBlock`, #2902), never rebuilt.
  * What a shim cannot verify, as for every template here, is the rendered result.
  */
+import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
@@ -95,6 +97,8 @@ export const TOOL_MONO: readonly { family: string; style: string }[] = [
   { family: 'Consolas', style: 'Regular' },
   { family: 'Roboto Mono', style: 'Regular' },
 ];
+/** The text style each text takes, per size. `heading` names the default brand's resolution (`strong`); the build binds
+ *  the file's resolution of its weight intent instead (`headingStyle`). */
 const STYLE: Record<'heading' | 'body' | 'label' | 'caption', Record<DocBlockSize, string>> = {
   heading: { sm: 'title/xs/strong', md: 'title/sm/strong', lg: 'title/md/strong' },
   body: { sm: 'body/sm/default', md: 'body/md/default', lg: 'body/lg/default' },
@@ -170,6 +174,28 @@ export const memberOf = (set: DNode | undefined, want: Readonly<Record<string, s
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
   all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
+
+/**
+ * THE HEADING BINDS BY WEIGHT INTENT, NOT BY NAME (#5205, owner decision A, 2026-12-09). A heading is `bold`: the
+ * heaviest weight the file's title size ships at or above `default`, resolved by `resolveWeightIntent`, the rule
+ * `code-input`'s `typeWeight` uses. A brand with `strong` binds `title/xs/strong` as before; Prism3, whose Instrument
+ * Serif title ships 400 only (decision 3), binds `title/xs/default`. The roles are read off the file's own text styles
+ * (`title/<size>/<role>`), so the block follows the brand the file is themed with. A file with no title style at that
+ * size keeps the authored name, so the miss is still reported by it.
+ */
+export const headingStyle = (styles: readonly { name: string }[], size: DocBlockSize): string => {
+  const authored = STYLE.heading[size];
+  const stem = authored.slice(0, authored.lastIndexOf('/'));
+  const roles = styles.flatMap((s) => {
+    const at = s.name.lastIndexOf(`${stem}/`);
+    if (at < 0 || (at > 0 && s.name[at - 1] !== '/')) return [];
+    const role = s.name.slice(at + stem.length + 1);
+    return role.includes('/') ? [] : [role];
+  });
+  let role: string;
+  try { role = resolveWeightIntent('bold', roles as Parameters<typeof resolveWeightIntent>[1]); } catch { return authored; }
+  return `${stem}/${role}`;
+};
 
 /** #3308 (Q3308.3 A): the def ids `_Doc-block` is built from, in the order a build makes them first. */
 export const DOC_BLOCK_DEFS: readonly string[] = [...new Set(Object.values(BLOCK_PARTS).map((p) => p.set))];
@@ -250,7 +276,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     add(top);
     fill(top);
     const entry: (typeof roots)[number] = { root, top, bottom };
-    if (type === 'Heading') add(await text('text', 'Heading', STYLE.heading[size], BLOCK_COLORS.primary));
+    if (type === 'Heading') add(await text('text', 'Heading', headingStyle(styles, size), BLOCK_COLORS.primary));
     if (type === 'Paragraph') add(await text('text', 'Paragraph', STYLE.body[size], BLOCK_COLORS.secondary));
     if (type === 'Field') {
       const row = frame('row', 'HORIZONTAL', 16);
