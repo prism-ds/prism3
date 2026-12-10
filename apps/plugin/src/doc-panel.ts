@@ -191,7 +191,7 @@ export const firstLineKey = (api: Pick<PanelApi, 'root'>): string => {
   const field = (findDocBlock(api)?.children ?? []).find((m) => m.name === docBlockVariant('Field', SIZE));
   const row = find(field, 'row');
   if (!row) return '';
-  const r = (n: number | undefined) => (n === undefined ? '-' : String(Math.round(n * 100) / 100));
+  const r = (n: number | undefined) => (n === undefined ? '-' : String(Math.round(n * 1000) / 1000));
   return `${r(lineBox(findText(find(row, LABEL_CELL) ?? row, 'label')))}/${r(lineBox(findText(row, 'text')))}`;
 };
 
