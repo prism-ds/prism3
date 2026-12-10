@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
-import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
+import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -77,6 +77,9 @@ const ok = (cond, label) => {
   failures.push(label);
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws fails its arm by name (each top-level block below is one `hooks.arm`), and anything that
+// escapes an arm fails by name too, with the run's own report and summary (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 // The bundle this suite drives must be at least as new as its sources (#2067): a stale `dist/main.js` is
 // the old UI, measured and reported as this one. The check and its roots: `test-bundle-freshness.mjs`.
@@ -129,7 +132,7 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
  * Runs in the page rather than over a screenshot: a pixel diff would answer "did this change", and
  * the question here is "can this be read".
  */
-const LEGIBILITY_PROBE = (rootSel) => {
+const LEGIBILITY_PROBE = async (rootSel) => {
   /** Every computed color this probe could not read, by node and property (review of #1777). A node whose
    *  ink or ground could not be parsed used to be dropped by `if (!col) continue` — uncounted, the same
    *  silence as #1069's carve-out by another route — so it is RECORDED here and the suite fails on it by name.
@@ -230,6 +233,19 @@ const LEGIBILITY_PROBE = (rootSel) => {
    *  take focus (an `aria-disabled` control keeps its stop), whether activating it (`click()`) changes it or anything
    *  the page stores. A running write's control (`aria-busy`) is pending, not disabled, and is never activated here. */
   const offSeen = new Map();
+  /** ACTIVATION, AFTER THE WALK AND A FRAME LATER (#2230). Each off control that takes focus, and is not a running
+   *  write's (`aria-busy`), is queued here as the walk meets it, and activated once the walk is done: in the page, as
+   *  the platform performs it (`HTMLElement.prototype.click`, which Enter and Space also reach), then read again two
+   *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
+   *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
+   *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
+   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  activations run one after another, so a change that lands more than two frames after its click would be read as
+   *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
+  const activateOffs = [];
+  const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
+    !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+      .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
   const offControl = (el) => {
     const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
     if (!c || !(c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true')) return null;
@@ -239,23 +255,15 @@ const LEGIBILITY_PROBE = (rootSel) => {
     c.focus();
     const focusable = document.activeElement === c;
     if (focusable) { c.blur(); prev?.focus?.(); }
-    let clickChanged = null;
-    if (focusable && c.getAttribute('aria-busy') !== 'true') {
-      // What an activation could move, as `test:chrome`'s check reads it: the control, what the page stores, the place
-      // shown, whether the start window is up, and which windows and menus are open.
-      const snap = () => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-        !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
-          .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
-      const before = snap();
-      HTMLElement.prototype.click.call(c);
-      clickChanged = snap() !== before;
-    }
+    // Activated after the walk, and read two frames later (#2230): see `activateOffs` below.
+    const clickChanged = null;
     const o = {
       tag: c.tagName.toLowerCase(), cls: typeof c.className === 'string' ? c.className : '', hook: c.getAttribute('data-p3'), checked: c.getAttribute('aria-checked'),
       prop: c.disabled === true, aria: c.getAttribute('aria-disabled') === 'true', focusable, clickChanged,
       fill: cs.backgroundColor, ink: cs.color, edges: ['Top', 'Right', 'Bottom', 'Left'].map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
     };
     offSeen.set(c, o);
+    if (focusable && c.getAttribute('aria-busy') !== 'true') activateOffs.push([c, o]);
     return o;
   };
   const text = [];
@@ -352,6 +360,12 @@ const LEGIBILITY_PROBE = (rootSel) => {
       weight: Number(cs.fontWeight),
       specimen: el.closest('[data-specimen]') !== null,
     });
+  }
+  for (const [c, o] of activateOffs) {
+    const before = activationSnap(c);
+    HTMLElement.prototype.click.call(c);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    o.clickChanged = activationSnap(c) !== before;
   }
   scratch?.remove();
   return { text, fields, unparsed, rootFound: true, scheme: getComputedStyle(document.documentElement).colorScheme };
@@ -631,31 +645,51 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
  *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
  *
+ *  ONLY THIS CLICK'S FILES (#4503). An export's downloads can still be arriving after the test moved on (#4487: 10 of
+ *  10 italic failures read the previous export's overlay), and a late file carries the same name as this export's. Keyed
+ *  by name alone, a late one could fill the count before this export's own copy arrived, and the set returned stale.
+ *  So each download is kept only when its URL is one this click's anchors pointed at: every file is its own anchor on
+ *  a fresh object URL (`download` in main.ts), and the page records each anchor it clicks from the reset below on. The
+ *  record is re-read while this waits, because an export that loads a chunk first (component specs) clicks its
+ *  anchors after the click returns. A download no anchor of this click started is refused, and named in `why`. Its
+ *  limit: an earlier export whose own anchors are still being clicked after the reset would read as this one's.
+ *
  *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
  *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
- *  15s ran out, and each file that arrived but could not be read, with the browser's failure. Without it a short set
- *  read the same whether the click started nothing, the browser dropped a file, or a download failed: #4596's "no base
- *  file" on one Mac, every run, could not be told apart. The started count is reported, never waited on or compared:
- *  the expected count stays the committed files', independent of the page (docs/34). */
+ *  15s ran out, any download refused as another click's (#4503), and each file that arrived but could not be read,
+ *  with the browser's failure. Without it a short set read the same whether the click started nothing, the browser
+ *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
+ *  started count is reported, never waited on or compared: the expected count stays the committed files',
+ *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
-  const got = new Map();
-  let on;
-  const all = new Promise((res) => {
-    on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= count) res(); };
-    page.on('download', on);
-  });
+  const seen = [];
+  const on = (dl) => { seen.push(dl); };
+  page.on('download', on);
   await page.evaluate(() => {
     if (!window.__p3Started) {
       window.__p3Started = [];
-      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push(e.target.download); }, true);
+      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push({ name: e.target.download, url: e.target.href }); }, true);
     }
     window.__p3Started.length = 0;
   });
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const inTime = await Promise.race([all.then(() => true), new Promise((res) => setTimeout(() => res(false), 15000))]);
+  let started = null;
+  const got = new Map();
+  const deadline = Date.now() + 15000;
+  let inTime = false;
+  for (;;) {
+    started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null) ?? started;
+    const ours = new Set((started ?? []).map((s) => s.url));
+    got.clear();
+    for (const dl of seen) if (ours.has(dl.url())) got.set(dl.suggestedFilename(), dl);
+    if (got.size >= count) { inTime = true; break; }
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
   page.off('download', on);
-  const started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null);
+  const ours = new Set((started ?? []).map((s) => s.url));
+  const refused = seen.filter((dl) => !ours.has(dl.url())).map((dl) => dl.suggestedFilename());
   const out = {};
   const unread = [];
   for (const [name, dl] of got) {
@@ -665,7 +699,7 @@ const downloadSet = async (page, id, expect) => {
   }
   Object.defineProperty(out, 'why', {
     enumerable: false,
-    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
   });
   return out;
 };
@@ -818,6 +852,7 @@ const SWEEP_FIELD_FLOOR = 100;   // S8.3: the sweep on the tabs reads every plac
 /** THE FLOORS ARE LITERALS, AND THIS SAYS SO BY NAME (S8.3, docs/34 shape 1). A floor computed from what it floors cannot
  *  fail: `SWEEP_STATE_FLOOR = statesVisited` would read "visited 0 states (floor 0)" as a pass. So the suite reads its own
  *  source and refuses, before it measures anything, any floor not declared once as an integer literal. */
+await hooks.arm('smoke arm 1 of 42', async () => {
 {
   const own = await readFile(fileURLToPath(import.meta.url), 'utf8');
   for (const name of ['STATE_NODE_FLOOR', 'SWEEP_NODE_FLOOR', 'SWEEP_STATE_FLOOR', 'SWEEP_FIELD_FLOOR']) {
@@ -826,6 +861,7 @@ const SWEEP_FIELD_FLOOR = 100;   // S8.3: the sweep on the tabs reads every plac
       `${name} is declared once, as an integer literal, never derived from what it floors (docs/34) — declared ${decls.length} time(s): ${decls.map((d) => JSON.stringify(d)).join(', ')}`);
   }
 }
+});
 /** The brand menu's own minimum, asserted per open (#1031). The popover carried Name and Namespace until UI
  *  redesign S3 moved them to Brand › Identity (chrome, measured by `test:chrome` in both themes, and by the
  *  Brand section below); what it still carries is `.bm-ta` once the import box is open, so one control is
@@ -941,6 +977,69 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   return { ctx, page, drain };
 };
 
+// #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, both
+// through `downloadSet`, as a caller that exports twice does. The first call asks for one file, so it returns on its
+// base and leaves its overlay in flight with that overlay's anchor RECORDED: the overlay is served late (its response
+// held 800ms), so it arrives inside the second call's wait, under the same name as the second export's overlay, which
+// the page clicks 1500ms after its base (as an export that loads a chunk first does). Every file but the late one is an
+// object-URL anchor, as `download` in main.ts writes them. EXPECTED: the first call returns its own base (generation 1),
+// the second both of its own files, and the late overlay is named as refused. MUTATIONS, each failing this check by
+// name: keep every download by name, whatever started it (the code before #4503) → the late overlay fills the count at
+// 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
+// call's recorded overlay URL as its own, and returns it.
+{
+  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
+      const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
+      const blob = (name, gen) => { const u = URL.createObjectURL(new Blob([JSON.stringify({ gen })], { type: 'application/json' })); fire(u, name); setTimeout(() => URL.revokeObjectURL(u), 0); };
+      let gen = 0;
+      document.querySelector('[data-p3="dialog-confirm"]').onclick = () => {
+        gen++;
+        if (gen === 1) { blob('fx.base.tokens.json', 1); fire('/late/fx.dark.overlay.tokens.json', 'fx.dark.overlay.tokens.json'); }
+        else { blob('fx.base.tokens.json', 2); setTimeout(() => blob('fx.dark.overlay.tokens.json', 2), 1500); }
+      };
+    </script>`;
+  const fx = createServer((req, res) => {
+    if (!req.url.startsWith('/late/')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(FX_PAGE); return; }
+    setTimeout(() => {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${req.url.slice(6)}"` });
+      res.end(JSON.stringify({ gen: 1 }));
+    }, 800);
+  });
+  await new Promise((r) => fx.listen(0, '127.0.0.1', r));
+  const FX = `http://127.0.0.1:${fx.address().port}`;
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  await page.goto(`${FX}/`);
+  const first = await downloadSet(page, 'fx', 1);   // the first export: its base back, its overlay left arriving
+  const set = await downloadSet(page, 'fx', 2);
+  const gensOf = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v?.gen]));
+  const gens = gensOf(set);
+  ok(JSON.stringify(gensOf(first)) === JSON.stringify({ 'fx.base.tokens.json': 1 })
+    && gens['fx.base.tokens.json'] === 2 && gens['fx.dark.overlay.tokens.json'] === 2 && /refused \d+ downloads? this click did not start \([^)]*fx\.dark\.overlay\.tokens\.json/.test(set.why),
+    `#4503 downloadSet keeps only the files its own click started: of two exports on one page, both through downloadSet, the first returns its own base (generation 1) and the second its own base and overlay (generation 2), refusing the first export's late overlay by name — first ${JSON.stringify(gensOf(first))}; second ${JSON.stringify(gens)}; ${set.why}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  fx.close();
+}
+
+// #2230: the exemption's activation check reads a change that lands a frame after the click. A fixture plants two focusable
+// `aria-disabled` buttons: "Late", whose click stores a value one frame later, and "Still", whose click does nothing.
+// EXPECTED: the probe reads Late as changed and Still as unchanged. MUTATION: the probe reads its snapshot in the same task
+// as the click (the code before #2230) → Late reads unchanged, keeps the exemption, and this check fails by name.
+{
+  const ctx = await browser.newContext();
+  await ctx.route('http://p3-2230.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><div id="fx2230"><button aria-disabled="true" id="late">Late</button> <button aria-disabled="true" id="still">Still</button></div><script>
+      document.getElementById('late').onclick = () => requestAnimationFrame(() => localStorage.setItem('p3-2230', 'late'));
+    </script>` }));
+  const page = await ctx.newPage();
+  await page.goto('http://p3-2230.test/');
+  const m = await page.evaluate(LEGIBILITY_PROBE, '#fx2230');
+  const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
+  const late = read('Late'), still = read('Still');
+  ok(late?.focusable === true && late.clickChanged === true && still?.focusable === true && still.clickChanged === false,
+    `#2230 test:smoke: the exemption's activation check reads a change a frame after the click: Late (stores a value a frame later) changed, Still (does nothing) unchanged — read Late ${JSON.stringify(late && { focusable: late.focusable, clickChanged: late.clickChanged })}, Still ${JSON.stringify(still && { focusable: still.focusable, clickChanged: still.clickChanged })}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
+
 // The corpus the studio actually offers — read from the page, never restated here. A restated list
 // would keep passing the day a brand is added to `schema/example-brands.json` and never loaded.
 const BRANDS = await (async () => {
@@ -960,6 +1059,7 @@ ok(BRANDS.length >= 2, `the start screen offers at least the two corpus brands (
 // bound, through a reporter of its own (the suite's `closeDead` and dead-page set are not touched). EXPECTED: the one
 // report names that function, a literal here. MUTATION: `watchStalls` left out of `openBrand` → the debugger is asked
 // for only once the page is stuck, and the report reads "no debugger session could be opened" → this check fails.
+await hooks.arm('smoke arm 2 of 42', async () => {
 {
   const { ctx, page } = await openBrand(BRANDS[0]);
   const said = [];
@@ -971,6 +1071,7 @@ ok(BRANDS.length >= 2, `the start screen offers at least the two corpus brands (
     `#2585 a page frozen before its first bounded input: the stall report names the function it was stuck in, frozenBeforeInput — reported ${JSON.stringify(said)}`);
   await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
 }
+});
 
 // =============================================================================================
 // 1. The sweep — every page, in every mode, on every corpus brand
@@ -1130,6 +1231,7 @@ const fontStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { drawn
  *  mode strip, went with the legacy workspace in H12 (#2289), so every declared surface must be mounted. */
 const APP_SURFACES = ['brand-bar', 'error'];
 const sweptPlaces = new Set();
+await hooks.arm('smoke arm 3 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand, undefined, { interInstalled: true });
   const boot = drain();
@@ -1332,6 +1434,7 @@ for (const brand of BRANDS) {
   console.log(`  ${brand}: ${places.length} places × ${modes.length} modes swept (${places.join(', ')})`);
   await ctx.close();
 }
+});
 
 /** #4806: whether a brand's committed emission names Inter as its only typeface. Under `INTER_INSTALLED` such a brand has
  *  no absent face, so "⚠ Not installed" cannot draw for it. The oracle is the emission, read by the brand's name. */
@@ -1342,6 +1445,7 @@ const interOnly = (brand) => {
   const faces = Object.entries(tree[rootKey]?.core?.font?.typeface ?? {}).filter(([k]) => !k.startsWith('$')).map(([, v]) => v.$value);
   return faces.length > 0 && faces.every((f) => f === 'Inter');
 };
+await hooks.arm('smoke arm 4 of 42', async () => {
 for (const lab of FONT_STATUS.labels) {
   // #4806: a brand whose emission names Inter alone (Harbor, since code styles ship only for a brand that names a code
   // face) must draw "⚠ Not installed" zero times; every other brand must draw it, and at least two states do.
@@ -1368,10 +1472,13 @@ for (const lab of FONT_STATUS.labels) {
     console.log(`  non-text mark #${m.issue} ${m.cls} "${m.text}" (${m.decided}): drawn ${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'}, held to ${m.min}:1`);
   }
 }
+});
+await hooks.arm('smoke arm 5 of 42', async () => {
 for (const [k, seen] of gapSeen) {
   if (seen.drawn === 0) console.log(`  known gap #${k.issue} (${k.place} / ${k.cls} "${k.text}"): not drawn on this machine, so not exercised`);
   else ok(seen.under > 0, `known contrast gap #${k.issue} (${k.place} / ${k.cls} "${k.text}") still occurs — STALE if not: drawn ${seen.drawn} time(s), ${seen.under} below the chrome bar. Delete the row from KNOWN_CONTRAST_GAPS with the fix`);
 }
+});
 
 // =============================================================================================
 // 1a. Brand — moved to the two panes (UI redesign S3), on its own hooks
@@ -1394,6 +1501,7 @@ const RESERVED_NS = { pds3: 'pds3 is the default theme’s placeholder. Set your
  *  sample opens it (#1942, owner decision Q67, S6.2), and the radius sample follows (owner decision D18 B, S7). */
 const STYLE_GUIDE_ROOTS = ['Type sample', 'Radius and shadow sample', 'Background', 'Foreground', 'Text color', 'Border', 'Icon', 'Disabled', 'Interactive'];
 let brandStates = 0;
+await hooks.arm('smoke arm 6 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'brand');
@@ -1478,13 +1586,14 @@ for (const brand of BRANDS) {
   const shown = await nsWarn();
   ok(shown === (RESERVED_NS[root] ?? null), `${brand}: a reserved namespace warns before export — "${root}" ${RESERVED_NS[root] ? `must say "${RESERVED_NS[root]}"` : 'must not warn'}, says ${JSON.stringify(shown)}`);
   for (const ns of Object.keys(RESERVED_NS)) {
-    await page.fill('[data-p3="brand-namespace"]', ns);
+    await hooks.fill(page.locator('[data-p3="brand-namespace"]'), ns);
     const said = await nsWarn();
     ok(said === RESERVED_NS[ns], `${brand}: a reserved namespace warns before export — a draft of "${ns}" must say "${RESERVED_NS[ns]}", says ${JSON.stringify(said)}`);
   }
-  await page.fill('[data-p3="brand-namespace"]', root);
+  await hooks.fill(page.locator('[data-p3="brand-namespace"]'), root);
   await ctx.close();
 }
+});
 ok(brandStates >= BRANDS.length * 2, `the Brand sweep visited ${brandStates} brand × mode states (floor ${BRANDS.length * 2})`);
 console.log(`  ${brandStates} brand × mode states on Brand: the Style guide's text, fields, paired specimens and grounds, and the namespace warning per brand.`);
 
@@ -1606,6 +1715,7 @@ const checkRamps = (where, want, shown) => {
 };
 let palettesStates = 0;
 let recolored = 0;
+await hooks.arm('smoke arm 7 of 42', async () => {
 for (const [bi, brand] of BRANDS.entries()) {
   const { ctx, page, drain } = await openBrand(brand);
   await hooks.need(page, '[data-p3="palettes-levers"]');
@@ -1665,6 +1775,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   checkRamps(`${brand} → ${next} / Palettes, ${kept} ramp(s) recolored in place`, await emittedRamps(next), after);
   await ctx.close();
 }
+});
 ok(recolored > 0, `the brand switches recolored ${recolored} ramp(s) in place, so the recolor path was measured`);
 ok(palettesStates >= BRANDS.length * 2, `the Palettes sweep visited ${palettesStates} brand × mode states (floor ${BRANDS.length * 2})`);
 
@@ -1901,6 +2012,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+await hooks.arm('smoke arm 8 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2122,6 +2234,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
 ok(neutralPairs >= BRANDS.length * 2 * 3, `the Neutral on-fill badge arm measured ${neutralPairs} Neutral cards (floor ${BRANDS.length * 2 * 3})`);
@@ -2148,7 +2261,7 @@ const chooseMode = async (page, mode) => {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
     if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
-    else await page.locator('[data-p3="mode-select"]').selectOption(mode);
+    else await hooks.selectOption(page.locator('[data-p3="mode-select"]'), mode);
     await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
       || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
     await goPlace(page, 'components');
@@ -2185,6 +2298,7 @@ const READ_TEXT_ROWS = (sel) => [...document.querySelectorAll(`${sel} [data-p3="
   .map((b) => [b.querySelector('.sg-rn')?.textContent, [...(b.querySelector('[data-p3="style-guide-text"]')?.querySelectorAll('[data-p3="style-guide-button"]') ?? [])].map((x) => getComputedStyle(x).color)])
   .filter(([n]) => n !== 'Disabled');
 let intStates = 0, intBadges = 0, intPaired = 0, intText = 0;
+await hooks.arm('smoke arm 9 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2275,6 +2389,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(intStates >= BRANDS.length * 2, `the Interactive sweep visited ${intStates} brand × mode states (floor ${BRANDS.length * 2})`);
 console.log(`  ${intStates} states, ${intText} Text-row inks, ${intPaired} paired specimens and ${intBadges} ratio badges checked against the emissions.`);
 // 1e. S4c: the surface controls edit the previewed mode (owner decision Q22), and a Fields edit reaches the
@@ -2316,8 +2431,20 @@ const { bounded, stats: inputStats } = makeBounded({ ok, isDead: (p) => deadPage
  *  blames a renamed hook). Returns whether it drew. */
 const drawn = (page, selector, label) => page.locator(selector).first().waitFor({ timeout: INPUT_MS })
   .then(() => true, () => { ok(false, `${label}: it did not draw within ${INPUT_MS}ms`); return false; });
-const settledClick = async (page, selector, label) => {
-  const deadline = Date.now() + SETTLE_CLICK_MS * 2;
+/** Why `settledClick` gave a page up (#2629), with where it stopped. Until #2629 its verdict was the bare "rendered no
+ *  frame within 15000ms", in every one of the three CI occurrences (previewMode light, 2026-11-18 to 2026-12-04), so
+ *  nothing told a layout loop from a starved compositor. Now the verdict carries `stallWhere`'s reading on the watched
+ *  page: whether the main thread still runs a script, whether a frame comes back, and then the debugger's stack and,
+ *  on Linux, what every browser process is doing (test-bounded.mjs). A page that draws again by the time this reads is
+ *  said to be busy, not stuck; it is still retired, since its input may be in flight. */
+const settleDeadWhy = async (page, what, ms) => {
+  if (await rendersFrame(page)) return `${what}; the page renders frames again now, so it was busy, not stuck, and is treated as dead because its input may still be in flight`;
+  const at = await stallWhere(page, Math.min(30000, ms));
+  return `${what}; the page rendered no frame${at ? `; ${at}` : ' (it is not watched, so where it stopped is unknown)'}, so it is treated as dead`;
+};
+/** `ms` and `onDead` default to the suite's bound and `closeDead`; only #2629's self-check passes its own. */
+const settledClick = async (page, selector, label, { ms = SETTLE_CLICK_MS, onDead = closeDead } = {}) => {
+  const deadline = Date.now() + ms * 2;
   const settled = await Promise.race([
     page.evaluate(async ([sel, cap]) => {
       const scrollerOf = (n) => {
@@ -2343,10 +2470,10 @@ const settledClick = async (page, selector, label) => {
         prev = now;
       }
       return { ok: false, why: prev === null ? 'it is not in the page' : `it was still moving after ${frames} frames (last box ${prev})` };
-    }, [selector, SETTLE_CLICK_MS]),
-    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), SETTLE_CLICK_MS + 1000)),
+    }, [selector, ms]),
+    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), ms + 1000)),
   ]).catch((e) => ({ ok: false, why: firstLineAndWhy(e) }));
-  if (settled.dead) { await closeDead(page, label); return false; }
+  if (settled.dead) { await onDead(page, label, await settleDeadWhy(page, `the settle before its click did not return within ${ms + 1000}ms`, ms)); return false; }
   if (!settled.ok) { ok(false, `${label}: ${selector} did not settle before its click — ${settled.why}`); return false; }
   try {
     await hooks.click(page.locator(selector), { timeout: Math.max(1000, deadline - Date.now()) });
@@ -2354,7 +2481,14 @@ const settledClick = async (page, selector, label) => {
   } catch (e) {
     // A renderer that froze AFTER the settle (measured: the click then times out, and the page is dead) is named
     // as dead here, at the first failure, rather than one call later.
-    if (!await rendersFrame(page)) { await closeDead(page, label); return false; }
+    // #2629: a timed-out hooks.click already says where the page stopped, on its WHY line (actionReading); any other
+    // throw is read here.
+    if (!await rendersFrame(page)) {
+      const said = firstLineAndWhy(e, 160);
+      await onDead(page, label, said.includes(WHY) ? `the click on ${selector} failed (${said}), so it is treated as dead`
+        : await settleDeadWhy(page, `the click on ${selector} failed (${said})`, ms));
+      return false;
+    }
     ok(false, `${label}: the click on ${selector} did not land — ${firstLineAndWhy(e)}`);
     return false;
   }
@@ -2364,7 +2498,7 @@ const previewMode = async (page, m) => {
   // #2909 Q2909.9 A: the web's preview header is narrower by the rail, so where the modes do not all fit it draws the
   // select of the same modes (the mode choice either way, as test:chrome's `pickMode` reads it).
   const select = page.locator('[data-p3="mode-select"]');
-  if (await select.isVisible()) await select.selectOption(m);
+  if (await select.isVisible()) await hooks.selectOption(select, m);
   else if (!await settledClick(page, sel, `previewMode ${m}`)) return false;
   // Bounded too: unbounded, a click that landed without taking effect was the same bare 30-second throw.
   const on = await page.waitForFunction(([s, mode]) => document.querySelector(s)?.getAttribute('aria-checked') === 'true'
@@ -2373,6 +2507,21 @@ const previewMode = async (page, m) => {
   if (!on) ok(false, `previewMode ${m}: the ${m} option was clicked and is still not checked after ${SETTLE_CLICK_MS}ms`);
   return on;
 };
+// #2629: `settledClick`'s dead verdict says where the page stopped. A page from `openBrand` is frozen by a loop the test
+// names, then given one settled click on a short bound, through an `onDead` of its own (the suite's `closeDead` and
+// dead-page set are not touched). EXPECTED: the one verdict carries `stallWhere`'s reading, down to that function.
+// MUTATION: the settle's dead path back to `closeDead(page, label)`, its bare default → the verdict carries no reading,
+// and this check fails by name.
+{
+  const { ctx, page } = await openBrand(BRANDS[0]);
+  const said = [];
+  await page.evaluate(() => { setTimeout(function frozenAtSettle() { for (;;) {} }, 0); });
+  await new Promise((r) => setTimeout(r, 300));
+  await settledClick(page, '[data-p3="frame"]', 'probe', { ms: 2000, onDead: async (_p, label, why) => { said.push(why ? `${label}: ${why}` : label); } });
+  ok(said.length === 1 && /^probe: the settle before its click did not return within 3000ms; the page rendered no frame; the main thread runs no script, .*running JavaScript: frozenAtSettle /.test(said[0]),
+    `#2629 a page that stops before a settled click: the verdict says where it stopped, down to the function it was stuck in, frozenAtSettle — reported ${JSON.stringify(said).slice(0, 600)}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
 // S4d (owner decision Q45): the Page (Primary since S4f, QA-B3) and the band step are step pickers; the band palette stays
 // a select. S4f (QA-B1): the contrast floor is a row, its control the step picker, writing what its select wrote.
 const SURF_HOOKS = { base: '[data-p3="levers-pane"] [data-p3="surface-base-pick"]', floor: '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]',
@@ -2434,7 +2583,7 @@ s4cArm: for (const brand of BRANDS) {
       } else {
         const values = await page.locator(SURF(k)).evaluate((x) => [...x.options].map((o) => o.value));
         v = values[Math.min(pick, values.length - 1)];
-        await page.locator(SURF(k)).selectOption(v);
+        await hooks.selectOption(page.locator(SURF(k)), v);
         await page.waitForFunction(([sel, vv]) => document.querySelector(sel)?.value === vv, [SURF(k), v], { timeout: 5000 }).catch(() => {});
       }
       const after = (await inputAt(page))?.surfaces ?? {};
@@ -2755,6 +2904,7 @@ const EXPECT_TYPE_SECTIONS = ['Type sample', 'Font families', 'Scale', 'Weights 
 const EXPECT_TYPE_PREVIEW_MARKER = { 'Type sample': 'type-sample', 'Font families': 'faces', Scale: 'type-scale', 'Weights and styles': 'weights-by-face',
   'Line height and letter spacing': 'line-spacing', 'Building blocks': 'building-blocks' };
 let typePreviewStates = 0;
+await hooks.arm('smoke arm 10 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2829,6 +2979,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand} / Type and Layout: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 1i. Layout — moved to the two panes (UI redesign S10), its preview against each brand's emission
@@ -2897,6 +3048,7 @@ const figmaTypeModes = async (brand) => {
     .map((v) => [v.name.split('/').pop(), /uses (mobile|desktop) type by default/.exec(v.description ?? '')?.[1] ?? null]));
 };
 let layoutStates = 0;
+await hooks.arm('smoke arm 11 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2979,6 +3131,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(layoutStates >= 2 * BRANDS.length, `Layout: ${layoutStates} brand × mode states measured against the emission (floor ${2 * BRANDS.length})`);
 ok(typePreviewStates >= BRANDS.length * 2, `the Type sweep visited ${typePreviewStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${typeSampleLines} lines on the Type preview and the Style guide (floor ${BRANDS.length * 2 * 2 * 5})`);
@@ -3028,6 +3181,7 @@ const gotoShape = async (page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 let shapeStates = 0;
+await hooks.arm('smoke arm 12 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -3080,6 +3234,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand} / Shape: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(shapeStates >= BRANDS.length * 2, `the Shape sweep visited ${shapeStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(perModeDensityKnobs >= BRANDS.length && perModeDensityMissing.length === 0,
   `per-mode density: every per-mode Density lever (${perModeDensityKnobs} met, floor ${BRANDS.length}) says "${PER_MODE_DENSITY_SENTENCE}"${perModeDensityMissing.length ? ` — MISSING: ${perModeDensityMissing.slice(0, 3).join(' | ')}` : ''}`);
@@ -3193,6 +3348,7 @@ const checkDepthMotion = (where, got, o) => {
   ok(got.cards.length === 6 && offTags.length === 0, `${where}: each of the six curves is tagged with the roles the emission points at it in this mode${offTags.length ? ` — ${offTags.join(' | ')}` : ''}`);
 };
 let depthStates = 0;
+await hooks.arm('smoke arm 13 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -3243,7 +3399,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await page.locator('[data-p3="motion-stage-preset"]').selectOption('surface', { timeout: 15000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
     for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
@@ -3282,6 +3438,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(depthStates >= BRANDS.length * 4, `the Depth and Motion sweep visited ${depthStates} tab × brand × mode states (floor ${BRANDS.length * 4})`);
 
 // =============================================================================================
@@ -4012,6 +4169,7 @@ const TEMPO_LABELS = Object.fromEntries((JSON.parse(await readFile(join(ROOT, '.
   .levers.find((l) => l.key === 'motionPersonality.tempo')?.options ?? []).map((o) => [String(o.value), o.label]));
 const LEVER_TEMPO_LABEL = (v) => TEMPO_LABELS[v] ?? v;
 let rampChecks = 0;
+await hooks.arm('smoke arm 14 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoMotion(page);
@@ -4075,6 +4233,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: driving the tempo raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // The "did it look?" floor, same discipline as SWEEP_NODE_FLOOR above: a comparison over an empty
 // set is true, and would print as coverage.
 ok(rampChecks >= 2 * 5 * 6, `${rampChecks} displayed durations compared against the resolved theme (floor: 2 brands × 3 Light and 2 Dark tempi × 6)`);
@@ -4134,6 +4293,7 @@ const readNewChips = (sel) => {
     small: radios.map((r) => r.getBoundingClientRect()).filter((b) => b.width < 24 || b.height < 24).length,
   };
 };
+await hooks.arm('smoke arm 15 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4245,9 +4405,11 @@ const readNewChips = (sel) => {
   ok(errs.length === 0, `${brand}: driving the Interactive chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // Tempo on Depth & motion (UI redesign S9.2), the same markup and the same contract: the legacy Motion page's chips
 // (#1675's CHIP_LEVERS row) moved here with the page. Its radio group's name adds the mode it edits (Q22).
+await hooks.arm('smoke arm 16 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4273,6 +4435,7 @@ const readNewChips = (sel) => {
   ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 3d. Easing per motion role reaches the export, per mode and on a one-mode brand (#2046, UI redesign S9.2)
@@ -4312,6 +4475,7 @@ const pickEasing = async (page, role, curve) => {
 const PRESET_ON_ROLE = { enter: 'fade', default: 'state' };
 const tracedCurve = async (page, role) => (await readDepthMotion(page)).traces.find((t) => t.name === PRESET_ON_ROLE[role]) ?? null;
 let easingTrips = 0;
+await hooks.arm('smoke arm 17 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4348,6 +4512,8 @@ let easingTrips = 0;
   ok(errs.length === 0, `${brand} / easing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+await hooks.arm('smoke arm 18 of 42', async () => {
 {
   // A one-mode brand: Start blank makes a Light-only brand.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
@@ -4376,6 +4542,7 @@ let easingTrips = 0;
   ok(errs.length === 0, `one-mode brand / easing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(easingTrips === 2, `both easing round trips reached the export (${easingTrips} of 2)`);
 
 // =============================================================================================
@@ -4392,6 +4559,7 @@ const SHAPE_CHIPS = [
   { key: 'controlShape', group: '[data-p3="lever-control-shape"]', go: (page) => gotoComponents(page), at: 'Components' },
 ];
 let shapeChipGroups = 0;
+await hooks.arm('smoke arm 19 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   for (const c of SHAPE_CHIPS) {
@@ -4441,6 +4609,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: rendering and driving Shape's chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(shapeChipGroups >= SHAPE_CHIPS.length * 2, `${shapeChipGroups} Shape-lever chip groups checked (floor ${SHAPE_CHIPS.length * 2}: both levers on at least two brands)`);
 
 // =============================================================================================
@@ -4498,6 +4667,7 @@ async function gotoComponents(page) {
   await page.evaluate(() => document.fonts.ready);
 }
 let componentChipGroups = 0, buttonSpecimens = 0, minWidthSteps = 0, cornersChecked = 0;
+await hooks.arm('smoke arm 20 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoComponents(page);
@@ -4619,9 +4789,11 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: driving the Components page raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRANDS.length && minWidthSteps >= 6 && cornersChecked >= BRANDS.length * 4 * 2 * 3,
   `the Components check met ${componentChipGroups} chip groups (floor ${COMPONENT_CHIPS.length * 2}), ${buttonSpecimens} specimens (one per brand), ${minWidthSteps} slider steps (floor 6) and ${cornersChecked} button sizes' corners (floor ${BRANDS.length * 4 * 2 * 3})`);
 // Narrow panels: the chips wrap inside the levers panel at 380px, the plugin's narrow width (#1675's check, moved here).
+await hooks.arm('smoke arm 21 of 42', async () => {
 {
   const { ctx, page } = await openBrand(BRANDS[0]);
   await gotoComponents(page);
@@ -4642,12 +4814,14 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
   ok(tier === 'narrow' && groups === 5 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
   await ctx.close();
 }
+});
 // #2812 S2: the Button options sit in the chrome's inks, never on a specimen ground, which is the brand's page for the
 // previewed mode: there the chrome's light inks measured 1:1 on a dark mode's page. Measured as rendered, in each mode,
 // under the Buttons row in the list (#2815 step 1) at the wide tier and at 380. The floor on the count keeps the ratio
 // assertion from passing over nothing.
 // MUTATION: the options' block given the light chrome ink as its ground (`.p3-icol.p3-cp-optsec { background: var(--p3-text) }`)
 // → `#2812 S2 … at 1280 …` and `… at 380 …`.
+await hooks.arm('smoke arm 22 of 42', async () => {
 {
   const OPTIONS_TEXT_FLOOR = 10;
   const { ctx, page } = await openBrand(BRANDS[0]);
@@ -4673,6 +4847,7 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
   }
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 4. Overlay surfaces — the brand-menu popover (#1031)
@@ -4721,6 +4896,7 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
 console.log(`\nBrand-menu popover (#1031)\n${'='.repeat(78)}`);
 
 let menuFields = 0;
+await hooks.arm('smoke arm 23 of 42', async () => {
 for (const brand of BRANDS) {
   for (const scheme of ['light', 'dark']) {
     const { ctx, page, drain } = await openBrand(brand, scheme);
@@ -4732,7 +4908,7 @@ for (const brand of BRANDS) {
     await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
     // TYPE INTO IT. An empty field renders no glyphs, so measuring a pristine input asserts a
     // computed pairing over ink that is not on screen; a value makes the row describe something drawn.
-    await page.fill('[data-p3="brand-menu"] [data-p3="import-text"]', 'smoke-brand');
+    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'smoke-brand');
 
     const where = `${brand} / brand menu / ${scheme} scheme`;
     // #1031's FIRST HALF, asserted directly — on the POPOVER and each of its controls. Until UI redesign S13.1
@@ -4811,6 +4987,7 @@ for (const brand of BRANDS) {
     await ctx.close();
   }
 }
+});
 ok(menuFields >= BRANDS.length * 2 * BRANDMENU_FIELD_FLOOR,
   `${menuFields} popover controls measured across ${BRANDS.length} brands × 2 color schemes`);
 console.log(`  ${BRANDS.length} brands × 2 color schemes, ${menuFields} popover controls measured.`);
@@ -4830,6 +5007,7 @@ console.log(`  ${BRANDS.length} brands × 2 color schemes, ${menuFields} popover
 // its confirm (concept v6, T2/Q9), which rebuilds. The path held here is unchanged: an identity change and
 // nothing else, then the persisted blob and the export.
 console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 24 of 42', async () => {
 {
   const NS = 'ttds';
   const NAME = 'ttds-brand';
@@ -4839,8 +5017,8 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
   // real handler (and the #1196 `syncIdentity`) runs — exactly a designer typing.
   await tabClick(page, 'brand');
   await hooks.need(page, '[data-p3="brand-namespace"]');
-  await page.fill('[data-p3="brand-name"]', NAME);         // Name      → lastGoodInput.name (persisted blob; #2915)
-  await page.fill('[data-p3="brand-namespace"]', NS);      // Namespace → a draft, until it is renamed
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), NAME);         // Name      → lastGoodInput.name (persisted blob; #2915)
+  await hooks.fill(page.locator('[data-p3="brand-namespace"]'), NS);      // Namespace → a draft, until it is renamed
   await hooks.click(page.locator('[data-p3="namespace-rename"]'));
   await hooks.click(page.locator('[data-p3="namespace-confirm-go"]'));   // → brandState.root, rebuilt (emission)
 
@@ -4884,6 +5062,7 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
   ok(errs.length === 0, `#1196: 0 console errors across the identity change + export${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 5. The overwrite-confirm SENTENCE (#1033)
@@ -4914,6 +5093,7 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
 // boundary. The arriving `new` label stays held by hand measurement on the built plugin bundle.
 console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // A — both slots naming examples, which is the shape most reachable from the start screen.
+await hooks.arm('smoke arm 25 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;                        // loaded first, then replaced by the second
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -4921,7 +5101,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   // origin is already an example and only an EDIT is missing before the guard has something to protect.
   // The edit is a rename on Brand › Identity (S3 moved the Name field there from the menu).
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -4942,10 +5122,12 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await ctx.close();
   console.log(`  A "${said}"`);          // what RENDERED, so a red run's log is not the expectation
 }
+});
 
 // B — the AT-RISK slot naming `new`. This is the case #1033 regressed and the case the first version of
 // this section claimed no studio artifact could reach: enter through "Start blank" (origin `new`, no host
 // gate), edit, then click an example. Same three steps as A, one different entry path.
+await hooks.arm('smoke arm 26 of 42', async () => {
 {
   const arriving = BRANDS[0];
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
@@ -4958,7 +5140,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await hooks.click(page.locator('[data-p3="start-blank"]'));   // "Start blank" → loadBrand(NEW_BRAND(), { kind: 'new' })
   await hooks.need(page, '[data-p3="frame"]');   // the app view (Color › Palettes draws the two panes from S2)
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -4974,6 +5156,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await ctx.close();
   console.log(`  B "${said}"`);
 }
+});
 
 // C — A RELOAD KEEPS THE GUARD (#3880, owner decision A): the origin and baseline are kept beside the brand, so edits
 // made before a reload still count after it. The issue's reproduction: edit an example, reload, pick another example.
@@ -4983,11 +5166,12 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // (entry.ts) → `#3880 after a reload, an example load over the edits still asks first`. The leave prompt agrees with the
 // confirm straight after the reload (#3982): dropping entry.ts's `syncLeaving()` after `initSession` fails
 // `#3982 after a reload with unsaved edits, leaving asks first` by name.
+await hooks.arm('smoke arm 27 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'renamed-in-smoke'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   await page.reload({ waitUntil: 'networkidle' });
   await hooks.need(page, '[data-p3="frame"]');
@@ -5007,6 +5191,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `reload guard: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // D — UNDO LOAD (#1037, owner decision Q319.2: "add an Undo load that restores the previous input until the next edit").
 // Load an example over edits, through the confirm; Undo load puts the edited brand back, still guarded; and a second
@@ -5015,6 +5200,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // a fresh provenance (`loadBrand` in place of `restoreInput`) → `after Undo load, a next example load still asks first`;
 // dropping the `identity` subscription (this case's edit is a rename) → `the first edit to the loaded brand ends the
 // Undo load offer`; the `brand` subscription is held by the lever-edit case below.
+await hooks.arm('smoke arm 28 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -5026,7 +5212,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   };
   ok(await page.locator(undo).count() === 0, 'Undo load is not offered before any load replaced edits');
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await loadOver(arriving);
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
@@ -5044,7 +5230,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
     await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
     await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
     await tabClick(page, 'brand');
-    await page.fill('[data-p3="brand-name"]', 'edited-after-the-load');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-after-the-load');
     await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
     ok(await page.locator(undo).count() === 0, 'the first edit to the loaded brand ends the Undo load offer');
   }
@@ -5052,16 +5238,18 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // D, the start window (review of 48e5a430). Q-BK2 A scopes Undo load to EVERY load the designer chooses, and New brand
 // reopens the start window over the current brand, so an example picked there can replace edits too. The case above
 // drives Replace brand only. Mutation that fails here BY NAME: the start window's `load` calling `loadBrand` in place of
 // `loadReplacing` (main.ts) → `#1037 Undo load is offered after a start-window load`.
+await hooks.arm('smoke arm 29 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new"]'));
   await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: arriving }).first());
@@ -5082,17 +5270,19 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load (start window): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // D, a lever edit (review of f78d64b0). "Until the next edit" (Q319.2, Q-BK2 A) is wired by two subscriptions in
 // main.ts: `brand` for every lever edit, `identity` for the name and namespace. The first case ends its offer with a
 // rename, which holds only the `identity` one. Here the offer is ended by a lever: a click on the Control shape option
 // the loaded brand does not hold. Mutation that fails here BY NAME: `subscribe('brand', endUndoOnEdit)` dropped →
 // `#1037 a lever edit to the loaded brand ends the Undo load offer`.
+await hooks.arm('smoke arm 30 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -5114,6 +5304,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load (lever edit): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // E — SAVE BEFORE REPLACING, AND ASK BEFORE LEAVING (#3982, owner decision Q-WS1 A). The replace confirm offers the
 // Export area's two downloads, and neither closes it or loads: the designer saves, then answers. The browser's
@@ -5123,6 +5314,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // `sync(true)` only when dirty) → `#3982 after Replace brand loads an untouched example, leaving no longer asks`; a
 // download that also drops the staged load (`saveTokens` clearing `pendingLoad`) → `#3982 Download tokens leaves the
 // confirm open`. On main's source the arm fails `#3982 leaving after an edit asks first`.
+await hooks.arm('smoke arm 31 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -5130,7 +5322,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   const confirm = '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]';
   ok(await leaveAsks() === false, '#3982 leaving a just-opened example does not ask');
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   ok(await leaveAsks() === true, '#3982 leaving after an edit asks first');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
@@ -5150,6 +5342,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `#3982 save before replacing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
@@ -5166,6 +5359,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
 // draws Tabler's Restore`.
+await hooks.arm('smoke arm 32 of 42', async () => {
 {
   const [atRisk] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -5209,7 +5403,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   const second = modes[1] ?? null;
   if (second) {
     const viaSelect = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.closest('[data-fit]')?.getAttribute('data-fit') === 'select');
-    if (viaSelect) await page.locator('[data-p3="mode-select"]').selectOption(second);
+    if (viaSelect) await hooks.selectOption(page.locator('[data-p3="mode-select"]'), second);
     else await hooks.click(page.locator(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${second}"]`));
     await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', second, { timeout: 5000 }).catch(() => {});
   }
@@ -5260,6 +5454,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `#4808 reset to last save: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // C — RETIRED IN UI REDESIGN S3. It held the Examples `.cur` marker live while the menu's Name field was typed
 // into (#1075): the field patched the bar without re-rendering the menu, so a render-time marker went stale in
@@ -5283,6 +5478,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // than the polarity arm passing blind.
 // =============================================================================================
 console.log(`\nStyle guide Outline hover on the inverse ground (#1629)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 33 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   // The Style guide is Brand's preview from UI redesign S3 (lent into `preview/brand.ts`).
@@ -5297,7 +5493,7 @@ for (const brand of BRANDS) {
     return out;
   });
   const onPage = await readOutline();
-  await page.selectOption('[data-p3="style-guide-ground"]', 'inverse.background.primary');
+  await hooks.selectOption(page.locator('[data-p3="style-guide-ground"]'), 'inverse.background.primary');
   await page.waitForFunction(() => document.querySelector('[data-p3="style-guide-ground"]')?.value === 'inverse.background.primary');
   const onBand = await readOutline();
   const where = `#1629 / ${brand}`;
@@ -5321,6 +5517,7 @@ for (const brand of BRANDS) {
   await ctx.close();
   console.log(`  ${brand}: page hover ${onPage.hover} → band hover ${onBand.hover}`);
 }
+});
 
 // =============================================================================================
 // 6. The inverse band's pill is still readable as a DIFFERENT token from its twin (#1147)
@@ -5490,6 +5687,7 @@ const TWIN_PAIRING_FLOOR = 20;
 const TWIN_HAZARD_FLOOR = 5;
 const PILL_CAPS = [200, 130];
 
+await hooks.arm('smoke arm 34 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   // The legacy pages first, through the Pages menu, until S8.2 left the web none (section 1): the moved pages below.
@@ -5620,6 +5818,7 @@ for (const brand of BRANDS) {
     + `${naturalHits.length} colliding at the design width; ${capSummary.join(', ')}.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 7. The outline EDGE is authorable, and it can leave the ink behind (#576)
@@ -5801,6 +6000,7 @@ const READ_LINKS = () => {
   };
 };
 
+await hooks.arm('smoke arm 35 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoInteractive(page);
@@ -5832,6 +6032,7 @@ for (const brand of BRANDS) {
   console.log(`  ${brand}: ${shown.rows.length} link rows, ${shown.rows.reduce((n, r) => n + r.states.length, 0)} state cells drawn.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 8b. The link palette lever (#1496) — decouple links + the WCAG 1.4.1 warning
@@ -5843,6 +6044,7 @@ for (const brand of BRANDS) {
 // warning, and Auto (owner decision Q36) follows the action palette again. The studio reads the engine's OWN
 // decision (theme.notes) to fire the warning, so this asserts the studio SURFACES the engine's flag.
 console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 36 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -5856,17 +6058,17 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
     ink: (() => { const n = document.querySelector('[data-p3="interactive-style-guide"] [data-sg-role="text.link.default"]'); return n ? getComputedStyle(n).color : null; })(),
   }));
   const before = await read();
-  await sel.selectOption('neutral');
+  await hooks.selectOption(sel, 'neutral');
   await page.waitForFunction(() => /1\.4\.1/.test(document.querySelector('[data-p3="link-palette-warning"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const neu = await read();
   ok(neu.warn === true, `${brand}: selecting a neutral link palette surfaces the WCAG 1.4.1 underline warning on the lever (warn, not force)`);
   const warnSeen = { seen: neu.warn === true, state: 'the WCAG 1.4.1 warning on the Link palette lever, after selecting neutral' };
   hooks.absent(ok, warnSeen, before.warn === false, `${brand}: no WCAG 1.4.1 warning before a non-distinct link palette is chosen`);
   ok(neu.ink && neu.ink !== before.ink, `${brand}: the resting link the preview draws moves when links are repointed to neutral (${before.ink} → ${neu.ink})`);
-  await sel.selectOption('primary');
+  await hooks.selectOption(sel, 'primary');
   await page.waitForFunction(() => !document.querySelector('[data-p3="link-palette-warning"]'), null, { timeout: 5000 }).catch(() => {});
   hooks.absent(ok, warnSeen, (await read()).warn === false, `${brand}: a colour-distinct (primary) link palette shows no warning`);
-  await sel.selectOption('');
+  await hooks.selectOption(sel, '');
   await page.waitForFunction(() => document.querySelector('[data-p3="link-palette-select"]')?.value === '', null, { timeout: 5000 }).catch(() => {});
   const auto = await read();
   ok(auto.ink === before.ink && (await persistedAt(page, 'linkPalette')) === null, `${brand}: Auto follows the action palette again and unsets the key (ink ${auto.ink}, persisted ${JSON.stringify(await persistedAt(page, 'linkPalette'))})`);
@@ -5875,6 +6077,7 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
   console.log(`  ${brand}: link palette lever drives neutral→warn, primary→clear, Auto→follows.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // N. Per-breakpoint grid readout + editable column overrides (#1532)
@@ -5901,6 +6104,7 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
 //   M2 (override application) `buildLayout`'s `resolveColumns(overrides[b.name], cols(i))` → `cols(i)`
 //      (ignore the override). Setting md's override no longer moves md's readout off the ladder value, so
 //      the OVERRIDE arm fails BY NAME while the untouched breakpoints stay green.
+await hooks.arm('smoke arm 37 of 42', async () => {
 if (BRANDS.includes('aurora')) {
   console.log(`\nPer-breakpoint grid readout + column overrides (#1532)\n${'='.repeat(78)}`);
   // The oracle: the engine's own emitted Figma grid styles for aurora — { bp: columns }.
@@ -5942,6 +6146,7 @@ if (BRANDS.includes('aurora')) {
 
   await ctx.close();
 }
+});
 
 // The facePin control (#1467) — a typed style cut reaches brand input AND the emitted DTCG
 //
@@ -5955,6 +6160,7 @@ if (BRANDS.includes('aurora')) {
 // read from the row the control SHOWS, and the style is the string this test types — so a write that
 // stored the wrong family (empty / the style / a different face) or the wrong style fails BY NAME.
 console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 38 of 42', async () => {
 {
   const STYLE = 'Light Condensed';   // a WIDTH cut — precisely the case a numeric weight cannot reach, which is why facePin exists
   const brand = BRANDS[0];
@@ -5992,7 +6198,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
 
   // Type the STYLE and commit (change fires on blur — the caret-preserving wiring, not per keystroke).
   const input = row.locator('[data-p3="pin-cut-input"]');
-  await input.fill(STYLE);
+  await hooks.fill(input, STYLE);
   await input.evaluate((el) => el.blur());
 
   // WRITE: read the pin back out of the PERSISTED blob (the same localStorage key #1196 reads), not any
@@ -6036,7 +6242,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
 
   // CLEARING deletes the key — a blank input must not leave `{ role: undefined }`, which the engine
   // refuses as a present-but-empty pin. Same slot, emptied.
-  await input.fill('');
+  await hooks.fill(input, '');
   await input.evaluate((el) => el.blur());
   const cleared = await page.waitForFunction(({ c, r }) => {
     try { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); return (o?.input?.typography?.faces?.[c]?.[r] ?? null) === null; } catch { return false; }
@@ -6048,6 +6254,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
   console.log(`  ${brand}: pinned ${cat} · ${role} → "${STYLE}" (face ${boundFace}), verified in brand input + ${emitted?.length ?? 0} emitted leaves, then cleared.`);
   await ctx.close();
 }
+});
 
 // The italic chips (UI redesign S6.3, owner decision Q6): each chip, round-tripped through the EXPORTED DTCG.
 //
@@ -6064,6 +6271,7 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
 // same transition as before: both, both → only, both → only → upright) and exports once. And the read waits for the
 // base by name, not the first download: within one export the base sometimes lands after the overlays (22 of 174
 // exports in a local loop), and an overlay read as the export has no `type.<text type>` leaves (CI's `()`).
+await hooks.arm('smoke arm 39 of 42', async () => {
 {
   const brand = BRANDS[0];
   const G = 'caption';
@@ -6110,6 +6318,7 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
   }
   ok(errs.length === 0, `${brand}: driving the italic chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
 }
+});
 
 // =============================================================================================
 // 9. A saved brand the engine refuses boots to a usable studio, and says so (#1989)
@@ -6147,6 +6356,7 @@ const readNotice = (page) => page.evaluate(() => {
   const n = document.querySelector('[data-p3="refused-brand"]');
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
+await hooks.arm('smoke arm 40 of 42', async () => {
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -6225,6 +6435,7 @@ for (const c of REFUSED_CASES) {
   ok(errs.length === 0, `#1989 ${c.label}: 0 console errors after the boot${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // ---- #2942: the Custom underline switch, its two % fields and the Link line (owner Q800 A, Q801 A) ----------
 // The panel half of the underline lever, driven as a designer would. Every expected value is typed HERE: the switch
@@ -6234,6 +6445,7 @@ for (const c of REFUSED_CASES) {
 // review's item 4). None is read from `UNDERLINE_ON_DEFAULT` or `UNDERLINE_BOUNDS` (docs/34): a
 // switch that stored whole percents (5 for 0.05) fails here by name, as the engine clamps it silently to 20% and 50%.
 console.log(`\n#2942 — Custom underline: the switch, the two % fields and the Link line\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 41 of 42', async () => {
 {
   // An auto brand: the committed Prism3 example sets no underline.
   const brand = BRANDS.find((b) => b.toLowerCase() === 'prism3') ?? BRANDS[0];
@@ -6284,7 +6496,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   // design.md never carries an out-of-range one. 40 → 0.2, 60 → 0.5.
   for (const [f, typed, back, share] of [['thickness', '40', '20', 0.2], ['offset', '60', '50', 0.5]]) {
     const was = await stored();
-    await field(f).fill(typed);
+    await hooks.fill(field(f), typed);
     await field(f).press('Enter');
     await settle(was);
     await page.waitForFunction(([sel, v]) => document.querySelector(sel)?.value === v, [FIELD_SEL[f], back], { timeout: 5000 }).catch(() => {});
@@ -6311,6 +6523,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   ok(errs.length === 0, `#2942 ${brand}: 0 console errors across the underline edits${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // ---- #2080: keyboard focus survives the mode control's repaint ------------------------------------------------
 // The preview header's mode control repaints on every mode AND every brand (verdict) update: one `paint`, subscribed
@@ -6319,6 +6532,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
 // which focuses the next option and selects it, so that paint redraws the newly focused button. EXPECTED: that same
 // node still holds focus after the paint, and the paint reached it (its `data-sig` changed, so the arm is not
 // vacuous). BY-NAME MUTATION: make `paint` rebuild the radios every call → the same-node arm fails.
+await hooks.arm('smoke arm 42 of 42', async () => {
 {
   const { ctx, page, drain } = await openBrand(BRANDS[0]);
   // On Surfaces & fills: on the opening Palettes the mode control is held (PM1 B, #2321).
@@ -6352,13 +6566,20 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   ok(errs.length === 0, `#2080 0 console errors in the focus check${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. Called early by the
+ *  net, a binding declared further down may not exist yet, so the margin line reads it in a `try`. */
+async function finish() {
 // #2547/#2550: how close the bounded inputs came to their limit, so a run under load shows its margin.
+try {
 console.log(`\nBounded inputs (#2547, #2550): ${inputStats.inputs} went through, the slowest in ${inputStats.slowestMs}ms of ${INPUT_MS}ms (${inputStats.slowestLabel || 'none'})`);
+} catch { console.log('\nBounded inputs (#2547, #2550): the run stopped before the bounded inputs were set up'); }
 
 console.log(`\nStable test hooks (F1)\n${'='.repeat(78)}`);
 hooks.report(ok);
@@ -6443,3 +6664,4 @@ if (summaryPath) {
 }
 
 process.exit(failed === 0 ? 0 : 1);
+}

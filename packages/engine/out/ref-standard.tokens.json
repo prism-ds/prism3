@@ -7222,38 +7222,38 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.550}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{rsds.core.palette.success.450}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.success.550",
-              "contrast": 5.5,
-              "against": "background.primary",
+              "aliasOf": "rsds.core.palette.success.450",
+              "contrast": 3.16,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.success.450}",
-                  "aliasOf": "rsds.core.palette.success.450",
-                  "contrast": 5.05,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.success.550}",
+                  "aliasOf": "rsds.core.palette.success.550",
+                  "contrast": 3.25,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.success.600}",
-                  "aliasOf": "rsds.core.palette.success.600",
-                  "contrast": 6.7,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.success.550}",
+                  "aliasOf": "rsds.core.palette.success.550",
+                  "contrast": 5.5,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
                   "$value": "{rsds.core.palette.success.450}",
                   "aliasOf": "rsds.core.palette.success.450",
                   "contrast": 5.46,
-                  "against": "background.primary",
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -7270,38 +7270,38 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{rsds.core.palette.warning.500}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{rsds.core.palette.warning.450}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.warning.500",
-              "contrast": 4.59,
-              "against": "background.primary",
+              "aliasOf": "rsds.core.palette.warning.450",
+              "contrast": 3.22,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.warning.450}",
-                  "aliasOf": "rsds.core.palette.warning.450",
-                  "contrast": 4.96,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.warning.550}",
+                  "aliasOf": "rsds.core.palette.warning.550",
+                  "contrast": 3.2,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.warning.600}",
-                  "aliasOf": "rsds.core.palette.warning.600",
-                  "contrast": 6.77,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.warning.550}",
+                  "aliasOf": "rsds.core.palette.warning.550",
+                  "contrast": 5.58,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.400}",
-                  "aliasOf": "rsds.core.palette.warning.400",
-                  "contrast": 6.32,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.warning.450}",
+                  "aliasOf": "rsds.core.palette.warning.450",
+                  "contrast": 5.36,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -7318,38 +7318,38 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{rsds.core.palette.danger.500}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{rsds.core.palette.danger.450}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.danger.500",
-              "contrast": 4.59,
-              "against": "background.primary",
+              "aliasOf": "rsds.core.palette.danger.450",
+              "contrast": 3.23,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.danger.450}",
-                  "aliasOf": "rsds.core.palette.danger.450",
-                  "contrast": 4.95,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.danger.550}",
+                  "aliasOf": "rsds.core.palette.danger.550",
+                  "contrast": 3.22,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.danger.600}",
-                  "aliasOf": "rsds.core.palette.danger.600",
-                  "contrast": 6.76,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.danger.550}",
+                  "aliasOf": "rsds.core.palette.danger.550",
+                  "contrast": 5.55,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.400}",
-                  "aliasOf": "rsds.core.palette.danger.400",
-                  "contrast": 6.33,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.danger.450}",
+                  "aliasOf": "rsds.core.palette.danger.450",
+                  "contrast": 5.35,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -7366,38 +7366,38 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{rsds.core.palette.info.400}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1",
+          "$value": "{rsds.core.palette.info.450}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.info.400",
-              "contrast": 3.27,
-              "against": "background.primary",
+              "aliasOf": "rsds.core.palette.info.450",
+              "contrast": 3.18,
+              "against": "background.secondary",
               "min": 3,
               "modes": {
                 "dark": {
                   "$value": "{rsds.core.palette.info.550}",
                   "aliasOf": "rsds.core.palette.info.550",
-                  "contrast": 3.5,
-                  "against": "background.primary",
+                  "contrast": 3.23,
+                  "against": "background.secondary",
                   "min": 3
                 },
                 "hc-light": {
-                  "$value": "{rsds.core.palette.info.500}",
-                  "aliasOf": "rsds.core.palette.info.500",
-                  "contrast": 4.55,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.info.550}",
+                  "aliasOf": "rsds.core.palette.info.550",
+                  "contrast": 5.53,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.500}",
-                  "aliasOf": "rsds.core.palette.info.500",
-                  "contrast": 4.6,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.info.450}",
+                  "aliasOf": "rsds.core.palette.info.450",
+                  "contrast": 5.43,
+                  "against": "background.secondary",
                   "min": 4.5,
-                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+                  "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 }
               },
               "figma": {
@@ -14572,13 +14572,13 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{rsds.core.palette.info.450}",
+            "$value": "{rsds.core.palette.info.400}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `inverse.background.primary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "rsds.core.palette.info.450",
-                "contrast": 5.02,
+                "aliasOf": "rsds.core.palette.info.400",
+                "contrast": 5.92,
                 "against": "inverse.background.primary",
                 "min": 3,
                 "modes": {

@@ -22,6 +22,11 @@
  *
  * WHEN IT LOOKS: on load, after every batch of DOM mutations, every 400ms, on resize, and once more
  * just before any page, context or browser closes, so the last state of every page is read too.
+ * The mutation check runs IN the observer's callback, once per batch, right after the task that changed the DOM
+ * (#4924). It used to wait for the DOM to be quiet for 60 ms, so on a page that changes faster than that (a progress
+ * bar, an animation), an element that came and went between two 400 ms ticks was never tested, and whether its rule
+ * counted as live depended on where the tick fell: one rule read live on one run and dead on another (323 vs 324).
+ * `test-live-css-sweep.mjs` holds it on a page that never goes quiet.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -51,7 +56,7 @@ const init = ({ keys, fingerprint, forcedHost }) => {
   };
   const holds = ([kind, cond]) => kind === 'media' ? matchMedia(cond).matches : kind === 'supports' ? CSS.supports(cond) : true;
   const check = () => {
-    if (!document.documentElement || !sheetHere()) return;
+    if (!pending.size || !document.documentElement || !sheetHere()) return;
     const host = forcedHost ?? (location.pathname.startsWith('/plugin') || location.pathname.endsWith('ui.html') ? 'figma' : 'web');
     const cs = getComputedStyle(document.documentElement).colorScheme;
     const scheme = /dark/.test(cs) || document.documentElement.classList.contains('figma-dark') ? 'dark' : 'light';
@@ -69,8 +74,7 @@ const init = ({ keys, fingerprint, forcedHost }) => {
     if (hits.length) window.__liveCssHit?.(hits, host, scheme, bad);
   };
   window.__liveCssCheck = check;
-  let t = null;
-  new MutationObserver(() => { clearTimeout(t); t = setTimeout(check, 60); }).observe(document, { subtree: true, childList: true, attributes: true });
+  new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true });
   addEventListener('DOMContentLoaded', check);
   addEventListener('load', check);
   addEventListener('resize', check);

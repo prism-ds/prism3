@@ -311,7 +311,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   ok(st.kinds.color === 'mixed' && st.kinds.dimension === 'false' && st.summary?.startsWith('3 tables'),
     `P2: checking the color collection in the tree and clearing core leaves the color kind mixed (${JSON.stringify(st.kinds)}, ${st.summary})`);
   await hooks.click(page.locator('[data-p3="sg-titles"] summary'));
-  await page.locator('[data-p3="sg-titles-input"]').fill('Text\nNope');
+  await hooks.fill(page.locator('[data-p3="sg-titles-input"]'), 'Text\nNope');
   await until(page, 'the title box read', () => (document.querySelector('[data-p3="sg-titles-error"]')?.textContent ?? '') !== '');
   st = await read(page);
   ok(st.summary === '1 table · 2 variables' && st.titlesError === 'No table is titled “Nope”.' && st.kinds.color === 'mixed',
@@ -469,7 +469,7 @@ const runGuides = async (page, catalog = CAT) => {
   }));
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await treeDrawn(page);
-  await page.selectOption('[data-p3="sg-collection"]', 'C:core');
+  await hooks.selectOption(page.locator('[data-p3="sg-collection"]'), 'C:core');
   await until(page, 'core alone in view', () => document.querySelectorAll('[data-p3="sg-group"][data-id^="C:color:"]').length === 0);
   await hooks.click(page.locator('[data-p3="sg-select-all"]'));
   await hooks.click(page.locator('[data-p3="sg-kind-color"]'));
@@ -529,7 +529,7 @@ const runGuides = async (page, catalog = CAT) => {
   let st = await read(page);
   ok(wide === 'Add 7 tables to file' && canon(lastSave(st)?.styleGuide?.added) === canon(ALL_KEYS),
     `#4762 add queues: with every table selected, the add ("${wide}") queues all seven (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
-  await page.selectOption('[data-p3="sg-collection"]', 'C:core');
+  await hooks.selectOption(page.locator('[data-p3="sg-collection"]'), 'C:core');
   await until(page, 'core alone in view', () => document.querySelectorAll('[data-p3="sg-group"][data-id^="C:color:"]').length === 0);
   await hooks.click(page.locator('[data-p3="sg-select-all"]'));
   await hooks.click(page.locator('[data-p3="sg-kind-color"]'));
@@ -743,7 +743,7 @@ console.log('\nat 380 (Q2909.21 A)');
     return { tabs: shown('[data-p3="docs-tabs"]'), select: shown('[data-p3="docs-select"]') };
   });
   ok(!narrow.tabs && narrow.select, `Q2909.21 A: at 380 Documentation's tabs are a select (${JSON.stringify(narrow)})`);
-  await page.selectOption('[data-p3="docs-select"]', 'cover');
+  await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'cover');
   await hooks.need(page, '[data-p3="docs-cover"]');
   ok(await page.locator('[data-p3="docs-cover"]').count() === 1, 'Q2909.21 A: choosing Cover in the select shows the Cover tab');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);

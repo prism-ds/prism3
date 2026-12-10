@@ -9647,6 +9647,7 @@ arm: {
     'ref-standard': { xl: 8, '2xl': 12, '3xl': 16 }, minimal: { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-levers': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-bp2': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weights': { xl: 8, '2xl': 12, '3xl': 16 },
     'minimal-compact': { xl: 8, '2xl': 12, '3xl': 16 }, 'minimal-weight-swap': { xl: 8, '2xl': 12, '3xl': 16 },
+    'minimal-solid-tint': { xl: 8, '2xl': 12, '3xl': 16 },
     prism3: { xl: 8, '2xl': 12, '3xl': 16 },
   };
   const brands1852 = [
@@ -13615,7 +13616,7 @@ arm: {
 // override's flag reads the declared ground; (h) the input is validated and the schema lists the same values;
 // (i) it survives the design.md round trip; (j) under 'page' the field status borders only get lighter, and do in the default brand.
 // MUTATIONS, each failing by name: measure `field.border` on `background.secondary` while it names the page → (b);
-// drop the page-under-wash ground from `fieldStatusGrounds` under 'page' → (b); let `fieldStatusGrounds` ignore
+// rate the field status borders on the inset under 'page' while they name the page → (j); let `fieldStatusGrounds` ignore
 // `pageControls`, keeping the inset grounds under 'page' → (j);
 // drop `!hc` from `pageControls` → (c); let the setting reach the links → (d); drop the enum entry in `theme-brand.ts` → (h).
 {
@@ -13638,7 +13639,7 @@ arm: {
   ];
   type R = Record<string, { path: string; hex: string; against: string; min: number; ratio: number }>;
   const offA: string[] = [], offB: string[] = [], offC: string[] = [], offD: string[] = [], offE: string[] = [];
-  let cellsB = 0, cellsBW = 0, cellsD = 0, cellsJ = 0;
+  let cellsB = 0, cellsD = 0, cellsJ = 0;
   const offJ: string[] = [], strictJ: string[] = [];
   for (const [id, t] of brands) {
     const unset = resolveAllModes({ ...t, interactiveGround: undefined } as Theme);
@@ -13664,26 +13665,16 @@ arm: {
           }
         }
       }
-      // The field status borders (#4077 review M2): under 'page' they drop the inset grounds and keep the page and the
-      // page under the hover wash. Both grounds are recomputed here from emitted hex, the wash at the alpha its dialect
-      // ships (rounded here, not by the engine's `emittedAlpha`), so dropping the washed ground fails this by name.
+      // The field status borders (#4077 review M2): under 'page' they drop the inset ground and clear the page. The hover
+      // wash is no longer a ground (#5212, owner 2026-12-09: under SC 1.4.11 a field's adjacent color is outside it).
       {
         const pageRgb = hexToRgb(P['background.primary'].hex);
-        const wash = P['interactive.neutral.overlay.hover'] as (R[string] & { alpha?: number }) | undefined;
-        const shipped = wash?.alpha === undefined ? undefined
-          : t.colorFormat === 'hex' ? Math.round(wash.alpha * 255) / 255 : Math.round(wash.alpha * 100) / 100;
-        const washed = shipped === undefined ? undefined : composite(pageRgb, hexToRgb(wash!.hex), shipped);
         for (const k of STATUS) {
           const r = P[k]; cellsB++;
           if (!r) { offB.push(`${id} ${pm.mode} ${k}: missing`); continue; }
           if (r.against !== 'background.primary') offB.push(`${id} ${pm.mode} ${k}: against ${r.against}, want background.primary`);
           const x = contrast(hexToRgb(r.hex), pageRgb);
           if (x < r.min - 1e-9) offB.push(`${id} ${pm.mode} ${k}: ${x.toFixed(2)} < ${r.min} on background.primary`);
-          if (washed) {
-            cellsBW++;
-            const y = contrast(hexToRgb(r.hex), washed);
-            if (y < r.min - 1e-9) offB.push(`${id} ${pm.mode} ${k}: ${r.hex} ${y.toFixed(2)} < ${r.min} on background.primary under the hover wash (${hex({ r: Math.round(washed.r), g: Math.round(washed.g), b: Math.round(washed.b) })})`);
-          }
           // (j) The other direction (#4077 delta review M-B): 'page' only relaxes the status borders, so on the page they
           // carry no more contrast than under 'floor', and in the default brand's light mode strictly less.
           const fr = F[k];
@@ -13703,7 +13694,7 @@ arm: {
     }
   }
   ok(brands.length >= 6 && offA.length === 0, `#3339 (a) interactiveGround unset is identical to 'floor' in every corpus brand (${brands.length} brands${offA.length ? `; differ: ${offA.join(', ')}` : ''})`);
-  ok(cellsB >= 100 && cellsBW >= 10 && offB.length === 0, `#3339 (b) under 'page' every in-scope interactive role names the page (inverse page on the band), clears its bar there, the field status borders also clear it under the hover wash, and the neutral ones are the lightest step that does (${cellsB} cells, ${cellsBW} washed${offB.length ? ` — ${offB.slice(0, 3).join('; ')}` : ''})`);
+  ok(cellsB >= 100 && offB.length === 0, `#3339 (b) under 'page' every in-scope interactive role names the page (inverse page on the band), clears its bar there, and the neutral ones are the lightest step that does (${cellsB} cells${offB.length ? ` — ${offB.slice(0, 3).join('; ')}` : ''})`);
   ok(offC.length === 0, `#3339 (c) high contrast is identical under 'floor' and 'page'${offC.length ? ` — moved: ${offC.slice(0, 4).join(', ')}` : ''}`);
   ok(cellsD >= 100 && offD.length === 0, `#3339 (d) out-of-scope roles (text, links, focus, the button borders that follow their label, surfaces) do not move under 'page' (${cellsD} cells${offD.length ? ` — ${offD.slice(0, 3).join('; ')}` : ''})`);
   ok(offE.length === 0, `#3339 (e) nothing fails under 'page' that passes under 'floor' (${offE.length ? offE.slice(0, 4).join('; ') : 'none'})`);
@@ -13913,10 +13904,15 @@ arm: {
   //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
   //       dark 900; Harbor's 050 page 100. A tint override still wins (Prism3 light keeps its 050). MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
-  //   (9) Rule 4, status borders: the lowest step clearing 3:1 on every ground drawn on. `border.info` (the page alone):
-  //       400 light, 550 dark. Prism3's field statuses: 450 light, 550 dark. The reference brand's field statuses stay on
-  //       500 / 550 / 500 in light, the lowest that clear its inset and hover wash too. `border.brand` keeps 500.
-  //       MUTATION: the border anchor back to 500 → the info and Prism3 rows fail by name (500).
+  //   (9) Rule 4, status borders: the lowest step clearing the mode's non-text bar on the CONTRAST FLOOR (#5212, owner
+  //       2026-12-09), the ground every ink is rated against, and the page; the three field statuses also on the inset,
+  //       and never on the hover wash. Literal steps, measured on this tree, two rules and one mutation each:
+  //       (9a) the floor. `border.info` (no field ground, so the floor is all that moved it): 450 light, 550 dark; Harbor
+  //            light 500. MUTATION: rate the non-field borders on the page only → the info rows fail by name (400, 450).
+  //       (9b) no wash. The field statuses take the lighter step the owner asked for: 450 light and 550 dark in the
+  //            reference brand, Aurora and Prism3; Harbor light 500. MUTATION: restore the #1782 wash ground → the
+  //            reference brand, Aurora and Harbor rows fail by name (500 / 550 light, 450 dark).
+  //       HC rates on the same-family floor at 4.5:1, as its inks do. `border.brand` keeps its 500 anchor.
   const ex = (b: string) => Object.fromEntries(resolveAllModes(b === 'ref-legacy' ? refLegacyTheme() : brandTheme(parseDesignMd(readFileSync(resolve(HERE, `examples/${b}.design.md`), 'utf8')).input)).map((m) => [m.mode, m.roles]));
   const corpus5185: Record<string, Record<string, Record<string, { path: string } | undefined>>> = { 'ref-legacy': ex('ref-legacy'), prism3: p3 as any, aurora: ex('aurora'), harbor: ex('harbor') };
   const key = (b: string, m: string, r: string) => corpus5185[b]?.[m]?.[r]?.path.split('.').slice(-1)[0];
@@ -13933,15 +13929,51 @@ arm: {
     ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}${b === 'prism3' ? ' (its override)' : ', the first step past its family\'s page'} (got ${got.join(', ')})`);
   }
   const BORDER: [string, string, string, string][] = [
-    ['ref-legacy', 'light', 'info', '400'], ['ref-legacy', 'dark', 'info', '550'], ['aurora', 'light', 'info', '400'], ['aurora', 'dark', 'info', '550'],
-    ['harbor', 'light', 'info', '450'], ['harbor', 'dark', 'info', '550'],
-    ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'], ['prism3', 'light', 'info', '400'],
-    ['prism3', 'dark', 'success', '550'], ['prism3', 'dark', 'warning', '550'], ['prism3', 'dark', 'danger', '550'], ['prism3', 'dark', 'info', '550'],
-    ['ref-legacy', 'light', 'success', '500'], ['ref-legacy', 'light', 'warning', '550'], ['ref-legacy', 'light', 'danger', '500'],
+    // (9a) the floor, non-field
+    ['ref-legacy', 'light', 'info', '450'], ['ref-legacy', 'dark', 'info', '550'], ['aurora', 'light', 'info', '450'], ['aurora', 'dark', 'info', '550'],
+    ['harbor', 'light', 'info', '500'], ['harbor', 'dark', 'info', '550'], ['prism3', 'light', 'info', '450'], ['prism3', 'dark', 'info', '550'],
+    ['ref-legacy', 'hc-light', 'info', '550'], ['ref-legacy', 'hc-dark', 'info', '450'], ['harbor', 'hc-light', 'info', '600'], ['prism3', 'hc-dark', 'info', '450'],
+    // (9b) no wash, the field statuses
+    ['ref-legacy', 'light', 'success', '450'], ['ref-legacy', 'light', 'warning', '450'], ['ref-legacy', 'light', 'danger', '450'],
+    ['ref-legacy', 'dark', 'success', '550'], ['ref-legacy', 'dark', 'warning', '550'], ['ref-legacy', 'dark', 'danger', '550'],
+    ['aurora', 'light', 'success', '450'], ['aurora', 'light', 'warning', '450'], ['aurora', 'light', 'danger', '450'],
+    ['aurora', 'dark', 'success', '550'], ['aurora', 'dark', 'warning', '550'], ['aurora', 'dark', 'danger', '550'],
+    ['harbor', 'light', 'success', '500'], ['harbor', 'light', 'warning', '500'], ['harbor', 'light', 'danger', '500'],
+    ['harbor', 'dark', 'success', '550'], ['harbor', 'dark', 'warning', '550'], ['harbor', 'dark', 'danger', '550'],
+    ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'],
+    ['prism3', 'dark', 'success', '550'], ['prism3', 'dark', 'warning', '550'], ['prism3', 'dark', 'danger', '550'],
+    ['ref-legacy', 'hc-light', 'danger', '550'], ['aurora', 'hc-light', 'danger', '550'], ['aurora', 'hc-dark', 'danger', '450'],
     ['prism3', 'light', 'brand', '500'], ['prism3', 'dark', 'brand', '500'], ['ref-legacy', 'light', 'brand', '500']];
   for (const [b, m, sem, want] of BORDER) {
     const got = key(b, m, `border.${sem}`);
-    ok(got === want, `#5185 rule 4: ${b} ${m} border.${sem} is ${want}${sem === 'brand' ? ', its anchor' : ', the lowest step clearing 3:1 on every ground it is drawn on'} (got ${got})`);
+    const why = sem === 'brand' ? ', its anchor'
+      : ['success', 'warning', 'danger'].includes(sem) ? ', the lowest step clearing its bar on the contrast floor, the page and the inset, with no hover wash (#5212)'
+      : ', the lowest step clearing its bar on the contrast floor and the page (#5212)';
+    ok(got === want, `#5185 rule 4: ${b} ${m} border.${sem} is ${want}${why} (got ${got})`);
+  }
+  // (9c) THE RULE ACROSS THE CORPUS (#5212), from emitted hexes: in light and dark every status border clears the mode's
+  //      non-text bar on `background.secondary` (the floor the status inks name in every corpus brand) and on the page,
+  //      and no lighter step of its palette does, except the step `border.focus` holds (#1782 decision 2). The floor is
+  //      typed here, never read from the role's `against`.
+  {
+    const off: string[] = []; let cells = 0;
+    for (const [b, R] of Object.entries(corpus5185) as [string, Record<string, Record<string, any>>][]) {
+      const th = b === 'ref-legacy' ? refLegacyTheme() : brandTheme(parseDesignMd(readFileSync(resolve(HERE, `examples/${b}.design.md`), 'utf8')).input);
+      for (const m of ['light', 'dark']) {
+        const roles = R[m]; if (!roles) continue;
+        const floor = hexToRgb(roles['background.secondary'].hex), page = hexToRgb(roles['background.primary'].hex), focus = roles['border.focus'].hex;
+        for (const sem of ['success', 'warning', 'danger', 'info']) {
+          const r = roles[`border.${sem}`]; cells++;
+          const clears = (c: RGB) => contrast(c, floor) >= r.min - 1e-9 && contrast(c, page) >= r.min - 1e-9;
+          if (!clears(hexToRgb(r.hex))) { off.push(`${b} ${m} border.${sem} ${r.hex}: ${contrast(hexToRgb(r.hex), floor).toFixed(2)} on the floor`); continue; }
+          const pal = (th.palettes.find((p: any) => p.palette === th.roleToPalette[sem])!.steps as Array<{ rgb: RGB }>).map((x) => x.rgb);
+          const mine = contrast(hexToRgb(r.hex), floor);
+          const lighter = pal.filter((c) => clears(c) && contrast(c, floor) < mine - 1e-9 && hex(c) !== focus);
+          if (lighter.length) off.push(`${b} ${m} border.${sem} ${r.hex} (${mine.toFixed(2)}) is not the lowest step clearing the floor: ${lighter.map((c) => `${hex(c)} ${contrast(c, floor).toFixed(2)}`).join(', ')}`);
+        }
+      }
+    }
+    ok(cells >= 32 && off.length === 0, `#5212: every status border is the lowest step of its palette clearing its bar on the contrast floor (background.secondary) and the page, light and dark, every example brand (${cells} cells${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   }
 }
 // (10c) The general form of #63, across the WHOLE corpus and EVERY mode — the assertion whose absence
@@ -14733,31 +14765,9 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-dark', name: 'color/text/link/visited', nb: 'palette/red/200', engine: 'palette/red/025' },
   { mode: 'hc-dark', name: 'color/icon/link/hover', nb: 'palette/red/250', engine: 'palette/red/200' },
   { mode: 'hc-dark', name: 'color/icon/link/visited', nb: 'palette/red/200', engine: 'palette/red/025' },
-  // SEVENTH group (#1782): the three FIELD STATUS borders. Ref Legacy authored `border.danger|warning|success` at 500
-  // (hc-dark success at 450) against the page alone. A text field / textarea / select with a status draws that
-  // border over `background.secondary` and over its own hover wash too, and the engine now also gates those
-  // three roles on those grounds (`alsoClear` in modes.ts), compositing the wash at the alpha Ref Legacy SHIPS —
-  // `rgba(0, 0, 0, 0.1)` / Figma `a: 0.1`, not the hex dialect's 26/255. Each row is here for ONE of three
-  // reasons, stated per row because they are not the same claim, and ratios are the authored step's worst
-  // ground (the wash composited over `background.secondary`) at alpha 0.1:
-  //   WCAG — the authored step misses SC 1.4.11's 3:1 on that ground: a real non-text contrast miss, the same
-  //          owner stance as groups 1 and 4.
-  //   HC   — the authored step CLEARS 3:1 but misses the high-contrast modes' own 4.5:1 non-text floor on the
-  //          extra grounds. That floor is an OWNER DECISION (2026-09-29, #1782 decision 1), not a WCAG miss.
-  //   FOCUS — the step the contrast rule alone would pick is `border.focus`'s step, so the engine moves one
-  //          further (#1782 decision 2: an errored field must not share its edge color with a focused one).
-  // `border.brand` and `border.info` are not field statuses and are ABSENT here — still byte-checked against
-  // Ref Legacy, which is the check that the move is scoped. So is ref-legacy DARK WARNING: amber.500 measures 3.02:1 at the
-  // shipped 0.1 (2.999 only at the hex dialect's 0.102), so it stays Ref Legacy's authored step.
-  { mode: 'light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },     // WCAG: 500 at 2.96:1
-  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },           // WCAG: 500 at 2.96:1 (450 was border.focus in dark until #4604 moved the ring to info)
-  { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/450' },      // WCAG: 500 at 2.78:1
-  { mode: 'hc-light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/600' },       // HC: 500 at 3.66:1 (clears 3:1)
-  { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/600' },  // HC: 500 at 3.59:1 (clears 3:1)
-  { mode: 'hc-light', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/550' },  // HC: 500 at 3.90:1 (clears 3:1)
-  { mode: 'hc-dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },        // HC: 500 at 3.82:1 (clears 3:1)
-  { mode: 'hc-dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },   // HC: 500 at 3.89:1 (clears 3:1)
-  { mode: 'hc-dark', name: 'color/border/success', nb: 'palette/green/450', engine: 'palette/green/400' },   // HC: 450 at 4.26:1 (clears 3:1)
+  // SEVENTH group (#1782): the three FIELD STATUS borders used to sit here, moved by the inset and the field's hover wash.
+  // #5212 dropped the wash as a ground and rates every status border on the contrast floor, so their rows are in the
+  // ELEVENTH group below, with `border.info`'s.
   // THE FOCUS RING OFF THE RED (#4604 decision A, owner 2026-11-26). The reference brand's action color IS its
   // destructive red (0 degrees apart), so its hand-built ring, the brand red, read as a second warning on a safe action
   // beside a red Delete. The engine now draws the ring from the info palette at the same anchor and bar (`focusRingPalette`
@@ -14790,10 +14800,8 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   //            contrast takes its family's step). Dark and hc-dark are absent: 900 is already the first step past 950.
   //            Its consequence CLOSES twelve rows of the first and sixth groups: the authored 550 status, brand and link
   //            inks clear a 025 tint, so light `text|icon.{brand,success,danger,info}` and `link.{default,focused}` match.
-  //   Rule 4 — a status border is the lowest step clearing 3:1 on every ground it is drawn on. `border.info` is drawn on the
-  //            page alone: 400 (3.28) in light, 550 (3.51) in dark. The field statuses are drawn on the inset and its
-  //            hover wash too, where the authored steps (and the seventh group's) are already the lowest that clear, so
-  //            they are absent. HC is absent: its 4.5:1 floor lands on the authored 500.
+  //   Rule 4 — a status border is the lowest step clearing its bar on every ground it is drawn on. Its rows are in the
+  //            eleventh group, since #5212 moved the ground to the contrast floor.
   { mode: 'light', name: 'color/foreground/primary', nb: 'palette/neutral/050', engine: 'palette/neutral/025' },
   { mode: 'light', name: 'color/foreground/secondary', nb: 'palette/neutral/100', engine: 'palette/neutral/050' },
   { mode: 'light', name: 'color/foreground/tertiary', nb: 'palette/neutral/150', engine: 'palette/neutral/100' },
@@ -14807,8 +14815,34 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-light', name: 'color/foreground/warning-subtle', nb: 'palette/amber/100', engine: 'palette/amber/025' },
   { mode: 'hc-light', name: 'color/foreground/danger-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
   { mode: 'hc-light', name: 'color/foreground/info-subtle', nb: 'palette/info/100', engine: 'palette/info/025' },
-  { mode: 'light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/400' },
+  // ELEVENTH group (#5212, owner 2026-12-09): the four STATUS borders rate against the CONTRAST FLOOR, the ground every ink
+  // is rated against (`background.secondary` here: neutral 050 light, 900 dark), and the field statuses no longer count
+  // their hover wash. Each takes the lowest step clearing the mode's non-text bar there (and the page, and the inset for a
+  // field). Ref Legacy authored 500 throughout (hc-dark success 450) against the page alone. Ratios are on the floor,
+  // authored → engine:
+  //   light / dark — the authored 500 clears 3:1 on the floor (3.70–4.02 light, 3.67–3.99 dark), and a lighter step does
+  //                  too, so the rule takes it: 450 light (3.12–3.38), 550 dark (3.05–3.30). This is the lighter field
+  //                  border the owner asked for (#5194), and info's 400 (2.70 on the floor) steps back to 450.
+  //   HC           — HC's 4.5:1 bar on the same-family floor, which its inks are rated against too. The authored 500
+  //                  misses it (3.70–4.02 hc-light, 3.92–3.99 hc-dark; success 450 at 4.37), so each moves one or two
+  //                  steps the strong way: 550 / 600 / 550 / 550 hc-light (4.56–5.46), 400 / 450 / 450 / 450 hc-dark
+  //                  (4.65–5.17).
+  { mode: 'light', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/450' },
+  { mode: 'light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },
+  { mode: 'light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
+  { mode: 'light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/450' },
+  { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/550' },
+  { mode: 'dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },
+  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/550' },
   { mode: 'dark', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/550' },
+  { mode: 'hc-light', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/550' },
+  { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/600' },
+  { mode: 'hc-light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/550' },
+  { mode: 'hc-light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/550' },
+  { mode: 'hc-dark', name: 'color/border/success', nb: 'palette/green/450', engine: 'palette/green/400' },
+  { mode: 'hc-dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },
+  { mode: 'hc-dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
+  { mode: 'hc-dark', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/450' },
 ];
 
 // Figma SCOPES the engine intentionally emits DIFFERENTLY from the frozen real-Ref Legacy export (#1484).
@@ -34050,7 +34084,10 @@ arm: {
   // would go unseen (theme.ts's grid feed relies on compact being a corpus density).
   // TEN since #1639, which added `minimal-weight-swap` — eyebrow and code each replace their single
   // default weight. Without it their default composites would stay guaranteed on "nobody swapped it".
-  ok(live.corpus.length === 10, `contract: the corpus spans both dialects, the legacy fixture, the minimal input, the minimal input with the suppressing levers pulled, the minimal input with a two-breakpoint layout, the minimal input with narrowed weight sets, the minimal input at compact density, and the minimal input with eyebrow and code swapping their single weight (${live.corpus.length} brands)`);
+  // ELEVEN since #5208, which added `minimal-solid-tint` — the sparse input on the tinted outline wash. Until the
+  // house brand moved to `solid-tint` (#5185 slice E) no brand set it, so its `subtle-fill.hover|pressed` family was
+  // in no member's emission and was no contract name at all, and the Button spec supplement could not name it.
+  ok(live.corpus.length === 11, `contract: the corpus spans both dialects, the legacy fixture, the minimal input, the minimal input with the suppressing levers pulled, the minimal input with a two-breakpoint layout, the minimal input with narrowed weight sets, the minimal input at compact density, the minimal input with eyebrow and code swapping their single weight, and the minimal input on the tinted outline wash (${live.corpus.length} brands)`);
   for (const { id, theme } of corpus()) {
     const paths = pathsOf(theme);
     const missing = Object.keys(live.guaranteed).filter((p) => !paths.has(p));
@@ -34058,6 +34095,21 @@ arm: {
   }
   ok(classify(committed, live.guaranteed).level === 'none',
     'contract: the COMMITTED baseline still matches the engine (run token-contract.ts --accept after reviewing the diff)');
+  // #5208: every value of `outlineInteraction` emits only contract names. The lever's values are a literal list here,
+  // not read from `levers.ts`, and the names are the COMMITTED baseline's, which only `--accept` writes. Without this,
+  // dropping the corpus member that pulls a value and re-accepting the baseline passes `token-contract --check`: the
+  // value's paths leave the contract with nothing to say they were ever promised to a brand that sets it.
+  {
+    const contractNames = new Set([...Object.keys(committed.guaranteed), ...committed.brandDependent]);
+    const unnamed: string[] = [];
+    for (const value of ['overlay-neutral', 'solid-tint', 'opaque-fill', 'none']) {
+      const paths = [...pathsOf(brandTheme({ ...MINIMAL_BRAND, outlineInteraction: value } as BrandInput)).keys()];
+      if (paths.length < 800) unnamed.push(`${value}: only ${paths.length} paths emitted`);
+      for (const p of paths) if (!contractNames.has(p)) unnamed.push(`${value}: ${p}`);
+    }
+    ok(unnamed.length === 0,
+      `#5208 contract: every outlineInteraction value (overlay-neutral, solid-tint, opaque-fill, none) emits only guaranteed or brand-dependent contract names${unnamed.length ? ` — NOT IN THE CONTRACT: ${unnamed.slice(0, 6).join('; ')}${unnamed.length > 6 ? ` (+${unnamed.length - 6} more)` : ''}` : ''}`);
+  }
   ok(committed.contractVersion === CONTRACT_VERSION,
     `contract: the baseline's stamped version tracks CONTRACT_VERSION (${committed.contractVersion} vs ${CONTRACT_VERSION})`);
   // #1807: no engine version in the baseline, so no ENGINE bump can move it. Both key lists are literals:
@@ -36283,7 +36335,7 @@ arm: {
       const ext = (leaf?.$extensions as { prism3?: { px?: number } } | undefined)?.prism3?.px;
       return { brand: id.split(' ')[0], px: ext };
     });
-    ok(px.length === 10 && px.every((b) => b.px === 16),
+    ok(px.length === 11 && px.every((b) => b.px === 16),
       `#1010 the status glyph's artboard is 16px in EVERY corpus brand — '${ref}' is on the fixed grid, not the density-scaled control ladder (${px.map((b) => `${b.brand} ${b.px}`).join(', ')})`);
   }
   ok(fmSet.every((p) => p.size === undefined) && !fmSet.some((p) => /(^|, )size=/.test(planComponentName(p))),
@@ -39509,13 +39561,13 @@ arm: {
   // icon-slot fills (96), icon-button ×3 at 2 × 2 × 2 × 3 sizes × 2 shapes (48). Half on each surface.
   const MEMBERS = 3 * 96 + 3 * 48;
   // The measured CELLS (member × mode × ink) per family × surface × ink kind × state, across the 3 methods
-  // that paint a fill (`opaque-fill` joined with #3071). 41 brand-modes: 10 corpus brands × 4 modes, plus the Ref Legacy
-  // master's 1. A button family has 24 quiet members per surface per state, each with one label (24 × 41 × 3 =
-  // 2,952 text cells) and, over its 4 icon-slot fills, 24 glyphs between them (2,952 glyph cells). An icon-button
-  // family has 12 per surface per state, each one glyph and no label (1,476). Literal, so a family, a surface or an
+  // that paint a fill (`opaque-fill` joined with #3071). 45 brand-modes: 11 corpus brands × 4 modes, plus the Ref Legacy
+  // master's 1 (#5208 added `minimal-solid-tint`, the 11th). A button family has 24 quiet members per surface per state, each with one label (24 × 45 × 3 =
+  // 3,240 text cells) and, over its 4 icon-slot fills, 24 glyphs between them (3,240 glyph cells). An icon-button
+  // family has 12 per surface per state, each one glyph and no label (1,620). Literal, so a family, a surface or an
   // ink kind that stops projecting fails here by name rather than shrinking a total that is still above zero.
-  const BUTTON_CELLS = 2952;
-  const ICON_BUTTON_GLYPH_CELLS = 1476;
+  const BUTTON_CELLS = 3240;
+  const ICON_BUTTON_GLYPH_CELLS = 1620;
   // Every held pressed cell: `brand method mode fill-role kind` → its exact ratio, 2 dp.
   const HELD_PRESSED: Record<string, number> = {
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
@@ -39530,6 +39582,11 @@ arm: {
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    // #5208: `minimal-solid-tint` is `minimal` with the lever this sweep sets anyway, so its cells are `minimal`'s.
+    'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
+    'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
@@ -39571,6 +39628,8 @@ arm: {
     'harbor solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
     'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
+    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
+    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
     'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
     'minimal-compact solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
@@ -39775,8 +39834,8 @@ arm: {
     }
   }
   const unseen = [...expected].filter((k) => !seen.has(k));
-  ok(rows3071.length === 11 && unseen.length === 0 && low.length === 0,
-    `#3071 (A) every outline/text label and icon clears its own floor on its opaque hover and pressed fill — ${rows3071.length} brands (10 corpus + the redesign seed), every mode, page and band, ${pairs} pairs${unseen.length ? ` — NOT REPRESENTED: ${unseen.slice(0, 4).join('; ')}` : ''}${low.length ? ` — BELOW (${low.length}): ${low.slice(0, 4).join('; ')}` : ''}`);
+  ok(rows3071.length === 12 && unseen.length === 0 && low.length === 0,
+    `#3071 (A) every outline/text label and icon clears its own floor on its opaque hover and pressed fill — ${rows3071.length} brands (11 corpus + the redesign seed), every mode, page and band, ${pairs} pairs${unseen.length ? ` — NOT REPRESENTED: ${unseen.slice(0, 4).join('; ')}` : ''}${low.length ? ` — BELOW (${low.length}): ${low.slice(0, 4).join('; ')}` : ''}`);
 
   // (B) A pick the derived ink cannot clear: the first neutral step, walking darker on the light page, on which the
   // default resolution's primary hover label misses its floor. Found HERE from the default resolution.
@@ -50029,9 +50088,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     }
   }
   // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
-  // 100 = two rings × (the corpus's 10 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
-  const expected = 100;
-  ok(committed === 12 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
+  // 108 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
+  // #5208 added the 11th corpus member, `minimal-solid-tint`.
+  const expected = 108;
+  ok(committed === 13 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
     `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
 

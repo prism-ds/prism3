@@ -107,6 +107,10 @@ EXCLUDED_PATHS=(
   'apps/studio/test-*'
   'apps/studio/suites.json'
   'apps/studio/README.md'
+  # #660: the engine's top-level prose (its README, the CHANGELOG, the two committed reports). No site input is one,
+  # and the check fails by name the day one becomes one. Top level only: `*` stops at a `/`, so engine markdown below
+  # it (an example brand's `.design.md`, say) still builds, as before.
+  'packages/engine/*.md'
 )
 # --- end excluded paths
 

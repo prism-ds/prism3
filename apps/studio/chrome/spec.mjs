@@ -229,12 +229,6 @@ export const PRODUCT_VARS = [
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
   ['rail-sel-fill', 'color.foreground.brand-subtle', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
-  // #5199 (the owner's option A, 2026-12-09): the Updates inset stays one step lighter than `fill-1` in light. `fill-1`
-  // follows the brand's light card, `color.foreground.primary`, which #5185 rule 1 moved to neutral 025, the step
-  // `levers-bg` reads; so in light the inset moves to the page, `color.background.primary`. Dark keeps `levers-bg`'s
-  // step, `color.background.secondary` (neutral 900): the step lighter, 850, puts `text-2` at 4.17:1. Semantic roles in
-  // both themes, so the chrome keeps following the brand.
-  ['upd-inset-bg', 'color.background.primary', 'color.background.secondary', C, 'the Updates inset (#5199 A)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads
  *  PAIRS and would refuse a name it has no row for). Same shape as PAIRS; the product build evaluates both. */
@@ -254,11 +248,6 @@ export const PRODUCT_PAIRS = [
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
-  // #5199: what the Updates inset carries: its title and rows, their secondary lines, a lock glyph, a focus ring.
-  ['text', 'upd-inset-bg', 4.5, 'text in the Updates inset (#5199)'],
-  ['text-2', 'upd-inset-bg', 4.5, 'secondary text in the Updates inset (#5199)'],
-  ['icon-2', 'upd-inset-bg', 3, 'a glyph in the Updates inset (#5199)'],
-  ['focus-ring', 'upd-inset-bg', 3, 'focus ring in the Updates inset (#5199)'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 
@@ -283,6 +272,8 @@ export const SHELL_VARS = [
   'fs-12', 'fs-14', 'fw-default', 'fw-emphasis', 'lh-compact', 'lh-normal',
   // #3305: the Activity drawer's monospace text.
   'fs-10',
+  // #5198 slice 1: the Updates Queue's muted second line.
+  'fs-11',
   // S1.3: the preview title (V8's 20px view title) and the cards' tracked small-capital titles
   'fs-20', 'ls-wide',
   // S2: the levers panel, the Palettes preview (V7, V8) and the step picker (V9): section and palette titles
@@ -323,8 +314,6 @@ export const SHELL_VARS = [
   'held-fill',
   // #5135 R1: the rail's current tile's tint and icon, each read by its one rule only (SCOPED_ALLOW).
   'rail-sel-fill', 'rail-sel-ink',
-  // #5199 A: the Updates inset's ground, the page in light and levers-bg's step in dark.
-  'upd-inset-bg',
 ];
 
 // Mapped color variables that carry no contrast duty: a hairline that splits regions, a hover wash.

@@ -26,9 +26,15 @@
  *     it fails naming the hook. This one IS enforced: `checkClicks` refuses, by line, any `.click(` in a
  *     suite's code that is not `hooks.click(`. `scrollIntoViewIfNeeded` goes through `scrollIntoView()` the same way,
  *     and is refused otherwise (#4514). On a timeout both say WHY the element never became actionable: the page
- *     renders no frame, or what the element is doing (`actionReading`, test-bounded.mjs, #4679). Other actions (`fill`,
- *     `selectOption`, `setInputFiles`, `focus`, `hover`) and unbounded hooked waits are not routed yet and still fail as
- *     a TimeoutError naming their selector (#1888).
+ *     renders no frame, or what the element is doing (`actionReading`, test-bounded.mjs, #4679). The other actions
+ *     go the same way (#1888): `fill`, `selectOption`, `setInputFiles`, `hover`, `dblclick`, `check` and `tap`, each
+ *     through `hooks.<action>(<locator>, …)`, and `checkClicks` refuses them otherwise. A suite still being moved over
+ *     says so by name (`hookGuard(url, { unroutedActions: '#<issue>' })`), so the exemption is visible, not silent.
+ *   · A STEP THAT THROWS FAILS BY NAME, NEVER AS A CRASH (#2229). A stalled action or wait still throws, after its
+ *     bound, and a throw at a suite's top level used to end the run before `report()`, with a bare stack and no
+ *     summary. `arm(label, fn)` runs one block of checks: a throw fails that arm by name and the suite goes on to the
+ *     next. `net({ ok, finish })` catches whatever escapes an arm: it fails by name too, then runs the suite's own
+ *     `finish` (its report and summary) and exits 1.
  *
  * ── independence (docs/34) ───────────────────────────────────────────────────────────────────
  *
@@ -97,27 +103,36 @@ const checkSpellings = (src, file) => {
  *  for, so a page that renders no frame reads the same as a moving or covered control (#4679, #4514). Scanned over CODE
  *  only: a line that is wholly a comment is skipped, and so is a trailing `// …`, so prose may still say `.click()`.
  *  Counted per call, not per hook, so a call on a locator held in a variable is caught too. */
-const checkClicks = (src, file) => {
+/** The Playwright actions besides `click` a suite must route through the guard (#1888, and the #1891 review's list). */
+export const ROUTED_ACTIONS = ['fill', 'selectOption', 'setInputFiles', 'hover', 'dblclick', 'check', 'tap'];
+const ACTION_CALL = new RegExp(`(?<!\\bhooks)\\.(${ROUTED_ACTIONS.join('|')})\\(`);
+/** A line a reviewer marks as no Playwright action at all (an array's `.fill(0)` in page code, say). */
+const NOT_AN_ACTION = '// hooks: not a Playwright action';
+const checkClicks = (src, file, { unroutedActions } = {}) => {
   const bad = [];
   src.split('\n').forEach((line, i) => {
     const t = line.trim();
     if (t.startsWith('*') || t.startsWith('//') || t.startsWith('/*')) return;
     const code = line.replace(/(^|\s)\/\/.*$/, '');
     if (/(?<!\bhooks)\.click\(/.test(code) || /\.scrollIntoViewIfNeeded\(/.test(code)) bad.push(`${file}:${i + 1}: ${t}`);
+    else if (!unroutedActions && ACTION_CALL.test(code) && !line.includes(NOT_AN_ACTION)) bad.push(`${file}:${i + 1}: ${t}`);
   });
   if (bad.length) {
-    throw new Error('a click or scroll that bypasses the hook guard — write it as hooks.click(<locator>) or hooks.scrollIntoView(<locator>), '
+    throw new Error('a click, scroll or other action that bypasses the hook guard — write it as hooks.click(<locator>), '
+      + `hooks.scrollIntoView(<locator>) or hooks.<action>(<locator>, …) for ${ROUTED_ACTIONS.join(', ')}, `
       + 'which wait through need() and, on a timeout, say why the element never became actionable instead of crashing the run as a bare '
       + `TimeoutError:\n  ${bad.join('\n  ')}`);
   }
 };
 
-/** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. */
-export const hookGuard = (suiteUrl) => {
+/** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. `unroutedActions` names the issue under
+ *  which a suite's non-click actions are still being routed (#1888); only that suite may leave them bare. */
+export const hookGuard = (suiteUrl, { unroutedActions } = {}) => {
   const file = fileURLToPath(suiteUrl);
   const src = readFileSync(file, 'utf8');
+  if (unroutedActions !== undefined && !/^#\d+$/.test(unroutedActions)) throw new Error(`${file}: unroutedActions must name the issue tracking it, as '#<number>' (got ${JSON.stringify(unroutedActions)})`);
   checkSpellings(src, file);
-  checkClicks(src, file);
+  checkClicks(src, file, { unroutedActions });
   const used = [...new Set([...src.matchAll(HOOK_LITERAL)].map((m) => m[1]))].sort();
   const seen = new Set();
 
@@ -187,6 +202,54 @@ export const hookGuard = (suiteUrl) => {
     return act(locator, () => locator.click(opts));
   };
 
+  /** The other actions, the same way (#1888): through `need()`, so a hook that never renders fails naming the hook, then the
+   *  action with Playwright's own semantics, its timeout saying why the element never became actionable. A trailing
+   *  `{ timeout }` bounds the wait as well as the action. A file input is usually hidden, so `setInputFiles` waits for the
+   *  element to be attached, not visible. */
+  const NEED_STATE = { setInputFiles: { state: 'attached' } };
+  const routed = Object.fromEntries(ROUTED_ACTIONS.map((name) => [name, async (locator, ...args) => {
+    const last = args.at(-1);
+    const timeout = last && typeof last === 'object' && !Array.isArray(last) && 'timeout' in last ? last.timeout : undefined;
+    await need(locator.page(), locator, { ...(NEED_STATE[name] ?? {}), ...(timeout === undefined ? {} : { timeout }) });
+    return act(locator, () => locator[name](...args));
+  }]));
+
+  /** THE NET (#2229). `ok` is the suite's own check, so a stop is one of its failures; `finish` is its own tail (the hook
+   *  report, the failure list, its run-page summary), so a stopped run still reports. Without a `finish`, the stop is
+   *  printed and the run exits 1. Installed once per suite, before its first page. */
+  let netOk = null;
+  const suite = file.split('/').pop();
+  /** Where in the suite a step threw, read off the error's own stack at run time, so it never goes stale as the suite is
+   *  edited: ' (at test-smoke.mjs:1234)', or '' when no frame is in the suite (a throw inside Playwright alone). */
+  const whereIn = (e) => {
+    const frame = String(e?.stack ?? '').split('\n').find((l) => l.includes(file));
+    const m = frame && new RegExp(`${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:(\\d+)`).exec(frame);
+    return m ? ` (at ${suite}:${m[1]})` : '';
+  };
+  const net = ({ ok, finish } = {}) => {
+    if (typeof ok !== 'function') throw new Error(`${suite}: hooks.net needs the suite's ok(cond, label)`);
+    if (netOk) throw new Error(`${suite}: hooks.net is installed once per suite`);
+    netOk = ok;
+    let stopping = false;
+    process.on('uncaughtException', async (e) => {
+      if (stopping) { console.error(`  ✗ ${suite}: a second step threw while the run was stopping: ${firstLineAndWhy(e, 300)}`); process.exit(1); }
+      stopping = true;
+      ok(false, `${suite}${whereIn(e).replace(` (at ${suite}:`, ' (at line ')}: the run stopped at a step that threw outside any arm, so every check after it did not run — ${firstLineAndWhy(e, 300)}`);
+      try { if (finish) await finish(); } catch (f) { console.error(`  ✗ ${suite}: its own report threw as well: ${firstLineAndWhy(f, 300)}`); }
+      process.exit(1);
+    });
+  };
+  /** One block of a suite's checks (#2229). A step that throws in it fails THIS arm by name, with what it was doing (its
+   *  first line and, for an action, why it never became actionable), and the suite goes on to the next arm. Returns
+   *  whether the arm ran to its end. Needs `net` first, for the suite's `ok`. */
+  const arm = async (label, fn) => {
+    if (!netOk) throw new Error(`${suite}: hooks.arm needs hooks.net({ ok, finish }) first, for the suite's ok`);
+    try { await fn(); return true; } catch (e) {
+      netOk(false, `${label}${whereIn(e)}: the arm stopped at a step that threw, so the rest of it did not run — ${firstLineAndWhy(e, 300)}`);
+      return false;
+    }
+  };
+
   /** `scrollIntoViewIfNeeded` on a hooked element, the same way (#4514): through `need()`, and on a timeout saying why the
    *  element never settled. `checkClicks` refuses any other spelling. */
   const scrollIntoView = async (locator, opts = {}) => {
@@ -223,5 +286,5 @@ export const hookGuard = (suiteUrl) => {
    *  another process saw, read from its record. */
   const saw = (roles) => { for (const r of roles) seen.add(r); };
 
-  return { used, seen, saw, watch, need, click, scrollIntoView, absent, report, role };
+  return { used, seen, saw, watch, need, click, scrollIntoView, ...routed, net, arm, absent, report, role };
 };

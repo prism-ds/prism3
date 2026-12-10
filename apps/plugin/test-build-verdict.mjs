@@ -167,6 +167,8 @@ const ok = (cond, label) => {
   failures.push(label);
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -322,13 +324,20 @@ const openPanel = async ({ figma } = {}) => {
   await gotoComponents(page);
   return { page, errors };
 };
+/** #5198 slice 1: the Updates drawer lies over a dimmed page that takes no pointer, so a step that goes to another page
+ *  first folds the drawer away by its head's control (into the rail while a run goes, closed otherwise). */
+const drawerAway = async (page) => {
+  if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
+};
 /** The Components area, by its rail tile (#2909): its levers and its preview. */
 const gotoComponents = async (page) => {
+  await drawerAway(page);
   await hooks.click(page.locator('[data-p3="rail-components"]'));
   await hooks.need(page, '[data-p3="components-levers"]');
 };
 /** A Theme page, by the rail's Theme tile and then its tab, named by its hook (#2909: the tab row holds Theme's pages). */
 const gotoTheme = async (page, tab) => {
+  await drawerAway(page);
   await hooks.click(page.locator('[data-p3="rail-theme"]'));
   if (tab) await hooks.click(page.locator(tab));
 };
@@ -530,7 +539,7 @@ console.log(`\nComponent-build verdict suite (#870) — ${CONDITIONS.length} ter
   await openUpdate(page);
   const list = await page.evaluate(() => ({
     rows: document.querySelectorAll('[data-p3="update-add-row"]').length,
-    group: !!document.querySelector('[data-p3="update-group-add"]'),
+    group: !!document.querySelector('[data-p3="update-group-components"]'),
     theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null,
   }));
   // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, left out (#4992 S1: under Not in
@@ -862,8 +871,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     go: document.querySelector('[data-p3="update-go"]')?.textContent ?? null,
   }));
   // #4762 (owner decision B): Style guides are not offered on a fresh file (`test-style-guides-page.mjs` measures that).
-  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update · 3 items',
-    `Q668 A, Q3129.10 A: on a file not set up the first Queue is the setup, its items in, the queued set under Components · added, its action "Set up and update · 3 items" (#4992 S1) — read ${JSON.stringify(first)}`);
+  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
+    `Q668 A, Q3129.10 A: on a file not set up the first Queue is the setup, its items in, the queued set under Components, its action "Set up and update" (#4992 S1; #5198 slice 1 dropped the item count from the button) — read ${JSON.stringify(first)}`);
   // #4480 (Q2 A): opening the checklist asks for the file's style-guide tables, to count them on the Style guides row.
   // These arms read the run's own posts, so the log starts at Update file's action.
   await page.evaluate(() => { window.__posts = []; });
@@ -1276,7 +1285,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 {
   const fresh = await openPanel();
   await hooks.click(fresh.page.locator('[data-p3="search-open"]'));
-  await fresh.page.locator('[data-p3="search-input"]').fill('neutral');
+  await hooks.fill(fresh.page.locator('[data-p3="search-input"]'), 'neutral');
   await fresh.page.waitForFunction(() => document.querySelectorAll('[data-p3="cp-member"]').length >= 3, null, { timeout: 4000 }).catch(() => {});
   const opened = await fresh.page.evaluate(() => ({
     folds: [...document.querySelectorAll('[data-p3="cp-fold"]')].map((f) => `${f.dataset.key.slice(5)}:${f.getAttribute('aria-expanded')}`),
@@ -2570,7 +2579,7 @@ for (const w of [1280, 380]) {
   const narrow = w === 380;
   await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="rail-theme"]'));
-  if (narrow) await page.locator('[data-p3="tab-select"]').selectOption('motion');
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
   else await hooks.click(page.locator('[data-p3="tab-motion"]'));
   await hooks.need(page, '[data-p3="motion-levers"]');
   // A preset slot, from its picker.
@@ -2579,17 +2588,17 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
   await page.waitForFunction(() => (document.querySelector('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]')?.textContent ?? '').startsWith('duration.slow'), null, { timeout: 5000 }).catch(() => {});
   // A brand curve, from the add row.
-  await page.fill('[data-p3="curve-add-name"]', 'brisk');
+  await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
   // A track override, from the stage's timeline: toast enter's transform slides 32px.
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   await hooks.need(page, '[data-p3="motion-stage-preset"]');
-  await page.locator('[data-p3="motion-stage-preset"]').selectOption('fade');
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
   await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
   await hooks.need(page, '[data-p3="motion-track-distance"]');
-  await page.locator('[data-p3="motion-track-distance"]').selectOption('space.400');
+  await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
   await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
   // Update file, Theme ticked, run.
   await openUpdate(page);
@@ -2697,7 +2706,10 @@ for (const w of [1280, 380]) {
 
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. */
+async function finish() {
 hooks.report(ok);
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${executed - failed} of ${executed} assertions pass`);
@@ -2713,3 +2725,4 @@ if (executed < MIN_ASSERTIONS) {
   process.exit(1);
 }
 process.exit(failed === 0 ? 0 : 1);
+}

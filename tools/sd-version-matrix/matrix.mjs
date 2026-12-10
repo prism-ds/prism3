@@ -34,9 +34,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const REPORT = resolve(here, '../../packages/tokens/sd-version-matrix.md');
 const WORK = resolve(realpathSync(tmpdir()), 'prism3-sd-matrix');
 
-/** The latest of each major the issue names, plus the first release of 4 and 5 so the minimum is
- *  bounded from below rather than inferred, and the version this repo's lockfile pins. */
-const VERSIONS = ['3.9.2', '4.0.0', '4.4.0', '5.0.0', '5.5.0', '5.6.0'];
+/** The latest of each major the issue names, plus the first release of 4 and 5, the version this repo's lockfile pins,
+ *  and the two releases either side of the floor, so the floor is bounded from below by a measured version rather than
+ *  inferred (#5239 review B1): 5.3.3 is the last 5.3 release and 5.4.0 the first 5.4 one. When the floor moves, add the
+ *  last release below it and the first at it, so the report's "measured just below" sentence names the neighbor. */
+// 5.8.0 joined for #5202, the latest 5.x. The lockfile stays on 5.5.0: 5.8.0 changes the shipped CSS (#5202).
+const VERSIONS = ['3.9.2', '4.0.0', '4.4.0', '5.0.0', '5.3.3', '5.4.0', '5.5.0', '5.6.0', '5.8.0'];
+/** The version this repo's lockfile installs: the one whose verdicts `check-platforms.mjs` pins. Read, not restated. */
+const LOCKED = JSON.parse(readFileSync(resolve(here, '../../package-lock.json'), 'utf8')).packages['node_modules/style-dictionary'].version;
 
 const install = (v) => {
   const dir = resolve(WORK, 'versions', v);
@@ -183,14 +188,32 @@ const nonReaders = stock.filter((r) => bestFound(r) === 0);
 const latest = stock[stock.length - 1];
 const grid = (r) => PLATFORMS.map((p) => TYPES.map((t) => worst(r.sum[p].byType[t])).join()).join('|');
 const differing = readers.filter((r) => grid(r) !== grid(latest)).map((r) => r.label);
+// THE FLOOR (#5239 review B1). Carrying every token is not enough: 5.1-5.3 carry all of them and break values (color on
+// 5.1-5.2, CSS dimension and shadow on 5.3). "Needs no preset" means a consumer gets what this repo's gates pin, so the
+// floor is the earliest measured version from which every measured version up to the lockfile's carries every token
+// with the lockfile version's per-type verdicts. Versions above the lockfile's are reported, not part of the floor.
+const lockedRun = stock.find((r) => r.label === LOCKED);
+if (!lockedRun) throw new Error(`the lockfile's style-dictionary ${LOCKED} is not in VERSIONS, so the floor has no reference`);
+const sameAsLocked = (r) => PLATFORMS.every((p) => r.sum[p].found === r.sum[p].total) && grid(r) === grid(lockedRun);
+const upToLocked = stock.slice(0, stock.indexOf(lockedRun) + 1);
+let floorAt = upToLocked.length - 1;
+while (floorAt > 0 && sameAsLocked(upToLocked[floorAt - 1])) floorAt--;
+const floor = upToLocked[floorAt];
+const below = upToLocked[floorAt - 1];
+const whyBelow = (r) => {
+  const short = PLATFORMS.filter((p) => r.sum[p].found !== r.sum[p].total);
+  if (short.length) return `${short.join(', ')} carry ${short.map((p) => r.sum[p].found).join(', ')} of ${total} base tokens`;
+  const cells = PLATFORMS.flatMap((p) => TYPES.filter((t) => worst(r.sum[p].byType[t]) !== worst(lockedRun.sum[p].byType[t])).map((t) => `${p} / ${t} ${worst(r.sum[p].byType[t])}`));
+  return `it carries every token, but ${cells.length} per-type verdict(s) differ from ${LOCKED}'s: ${cells.slice(0, 6).join(', ')}${cells.length > 6 ? ', …' : ''}`;
+};
 const badCells = (r, p) => TYPES.filter((t) => ['broken', 'lost'].includes(worst(r.sum[p].byType[t])));
 const legacy = results.find((r) => r.legacy);
 /** Cells whose counts differ from the latest version's while the verdict is the same, per version. */
 const countMoves = readers.filter((r) => r !== latest).map((r) => [r.label, PLATFORMS.flatMap((p) => TYPES
   .filter((t) => worst(r.sum[p].byType[t]) === worst(latest.sum[p].byType[t]) && cell(r.sum[p].byType[t]) !== cell(latest.sum[p].byType[t]))
   .map((t) => `${p} / ${t}`))]).filter(([, cells]) => cells.length);
-md += `- **Minimum version that needs no preset: ${readers[0]?.label ?? 'none'}.** Every version measured from ${readers[0]?.label} to ${latest.label} carries all ${total} base tokens to all ${PLATFORMS.length} platforms with this config. ${nonReaders.map((r) => r.label).join(', ') || 'No version'} reads none of them (0 of ${total}): 3.x has no \`usesDtcg\` and reads only \`value\`, so the few variables it does write come from \`value\` keys inside \`$extensions\`.
-- **${differing.length ? `The verdicts differ on ${differing.join(', ')}` : `The verdict in every cell is the same on every version from ${readers[0]?.label} to ${latest.label}`}.** ${countMoves.length ? `Counts move inside a cell, not the verdict: against ${latest.label}, ${countMoves.map(([v, cells]) => `${v} differs in ${cells.join(', ')}`).join('; ')}.` : `Where the verdict matches, the counts match too.`}
+md += `- **Minimum version that needs no preset: ${floor.label}.** Every version measured from ${floor.label} to ${LOCKED} (the lockfile's) carries all ${total} base tokens to all ${PLATFORMS.length} platforms with ${LOCKED}'s per-type verdicts, the ones \`check-platforms.mjs\` pins. ${below ? `Measured just below it, ${below.label}: ${whyBelow(below)}.` : 'No version below it was measured, so the floor is not bounded from below.'} ${nonReaders.map((r) => r.label).join(', ') || 'No version'} reads none of them (0 of ${total}): 3.x has no \`usesDtcg\` and reads only \`value\`, so the few variables it does write come from \`value\` keys inside \`$extensions\`.
+- **${differing.length ? `The verdicts differ from ${latest.label}'s (the latest measured) on ${differing.join(', ')}` : `The verdict in every cell is the same on every version from ${readers[0]?.label} to ${latest.label}`}.** ${countMoves.length ? `Counts move inside a cell, not the verdict: against ${latest.label}, ${countMoves.map(([v, cells]) => `${v} differs in ${cells.join(', ')}`).join('; ')}.` : `Where the verdict matches, the counts match too.`}
 ${PLATFORMS.map((p) => `- **${p}** on ${latest.label}: ${badCells(latest, p).length ? `broken or lost: ${badCells(latest, p).join(', ')}` : 'every type usable'}.`).join('\n')}
 - **The not-stock 3.x experiment** (keys renamed, \`$extensions\` dropped): ${PLATFORMS.map((p) => `${p} ${legacy.sum[p].found}/${total}`).join(', ')}. ${failures(legacy) ? `It threw on ${[...new Set(legacy.builds.failed.map((f) => f.split(':')[0]))].join(' and ')} (${failures(legacy)}).` : ''} Broken or lost after the rename: ${PLATFORMS.map((p) => `${p} ${badCells(legacy, p).length}`).join(', ')} of ${TYPES.length} types.
 

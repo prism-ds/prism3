@@ -949,7 +949,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
         "r": 0.21960784494876862,
         "g": 0.572549045085907,
@@ -970,7 +970,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
         "r": 0.7098039388656616,
         "g": 0.45098039507865906,
@@ -991,7 +991,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
         "r": 0.8901960849761963,
         "g": 0.29411765933036804,
@@ -1012,16 +1012,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.16078431904315948,
-        "g": 0.6000000238418579,
-        "b": 0.772549033164978,
+        "r": 0.12156862765550613,
+        "g": 0.5490196347236633,
+        "b": 0.7098039388656616,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/400"
+        "name": "pds3/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-info)"

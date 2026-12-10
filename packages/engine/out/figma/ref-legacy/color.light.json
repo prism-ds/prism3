@@ -949,16 +949,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.054901961237192154,
-        "g": 0.5098039507865906,
-        "b": 0.26274511218070984,
+        "r": 0.21960784494876862,
+        "g": 0.5529412031173706,
+        "b": 0.3333333432674408,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/500"
+        "name": "refds/core/palette/green/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-success)"
@@ -970,16 +970,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.6274510025978088,
-        "g": 0.34117648005485535,
-        "b": 0,
+        "r": 0.729411780834198,
+        "g": 0.4470588266849518,
+        "b": 0.19607843458652496,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/amber/550"
+        "name": "refds/core/palette/amber/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-warning)"
@@ -991,16 +991,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.8352941274642944,
-        "g": 0.239215686917305,
-        "b": 0.2666666805744171,
+        "r": 0.8549019694328308,
+        "g": 0.33725491166114807,
+        "b": 0.34117648005485535,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/500"
+        "name": "refds/core/palette/red/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-danger)"
@@ -1012,16 +1012,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.25882354378700256,
-        "g": 0.5803921818733215,
-        "b": 0.8274509906768799,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/400"
+        "name": "refds/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-info)"
@@ -4488,14 +4488,14 @@
       ],
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.22745098173618317,
-        "g": 0.529411792755127,
-        "b": 0.7647058963775635,
+        "r": 0.25882354378700256,
+        "g": 0.5803921818733215,
+        "b": 0.8274509906768799,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/info/450"
+        "name": "refds/core/palette/info/400"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-inverse-border-focus)"

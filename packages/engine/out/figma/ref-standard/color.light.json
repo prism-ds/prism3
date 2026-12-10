@@ -949,16 +949,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.24313725531101227,
-        "g": 0.4588235318660736,
-        "b": 0.23137255012989044,
+        "r": 0.32549020648002625,
+        "g": 0.5647059082984924,
+        "b": 0.30588236451148987,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/success/550"
+        "name": "rsds/core/palette/success/450"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-success)"
@@ -970,16 +970,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7176470756530762,
-        "g": 0.3607843220233917,
-        "b": 0.13725490868091583,
+        "r": 0.7803921699523926,
+        "g": 0.4000000059604645,
+        "b": 0.16862745583057404,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/warning/500"
+        "name": "rsds/core/palette/warning/450"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-warning)"
@@ -991,16 +991,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7921568751335144,
-        "g": 0.2862745225429535,
-        "b": 0.3019607961177826,
+        "r": 0.8588235378265381,
+        "g": 0.32156863808631897,
+        "b": 0.33725491166114807,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/500"
+        "name": "rsds/core/palette/danger/450"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-danger)"
@@ -1012,16 +1012,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.25882354378700256,
-        "g": 0.5803921818733215,
-        "b": 0.8274509906768799,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/400"
+        "name": "rsds/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-border-info)"
@@ -4334,14 +4334,14 @@
       ],
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.22745098173618317,
-        "g": 0.529411792755127,
-        "b": 0.7647058963775635,
+        "r": 0.25882354378700256,
+        "g": 0.5803921818733215,
+        "b": 0.8274509906768799,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/info/450"
+        "name": "rsds/core/palette/info/400"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-inverse-border-focus)"

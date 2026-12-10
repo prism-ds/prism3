@@ -949,7 +949,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
         "r": 0.1411764770746231,
         "g": 0.46666666865348816,
@@ -970,7 +970,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
         "r": 0.5803921818733215,
         "g": 0.364705890417099,
@@ -991,7 +991,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
         "r": 0.7411764860153198,
         "g": 0.21960784494876862,
@@ -1012,7 +1012,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
         "r": 0.027450980618596077,
         "g": 0.4431372582912445,
