@@ -2404,7 +2404,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const parts = Object.values(d.anatomy?.parts ?? {}) as { paintSlots?: string[] }[];
     return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
   }).map((d) => d.id).sort();
-  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '61,-2' };
+  // #5185 (owner, 2026-12-08): the field factory's large padding-x went 24 → 16, so the large caret sits 8px further
+  // left than on main at 6ecfd7af (61 → 53). Textarea keeps its own 24 and does not move.
+  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '53,-2' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     textarea: { small: '25,7', medium: '25,9', large: '33,9' },

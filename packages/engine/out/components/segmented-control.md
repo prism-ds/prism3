@@ -167,7 +167,7 @@ Keyed by nothing: one row covers every member.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/track` | `color.background.secondary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 
 ### Nesting and properties
 

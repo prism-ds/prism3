@@ -22,10 +22,12 @@
  *   b  No gap: the thumb sits on the track, with no page-colored ring.
  *   c  A 0px gap under the header; the 44px control row stays.
  *   d  Milestones off by default; one opt-in, labeled milestones, which replace the end labels. No tick marks.
- *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`), track 2 / 4 /
+ *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`; 22 / 28 / 36 since
+ *      #5185 moved the switch's thumb, which the slider shares), track 2 / 4 /
  *      6px (`border-width.thick`, `heavy`, `x-heavy`, the last new for this). Medium first.
- *   f  A halo around the thumb in `color.border.primary`, 4px at hover and 8px pressed; focus-visible is the shared
- *      2px ring at a 2px offset; disabled dims the thumb and the selected part together.
+ *   f  A halo around the thumb, 4px at hover and 8px pressed (since #5185, owner Option A 2026-12-09, the disc's own
+ *      ink as a see-through wash, `color.interactive.neutral.indicator.halo.*`); focus-visible is the shared
+ *      2px ring at a 2px offset, with no halo; disabled dims the thumb and the selected part together.
  *
  * Owner rules this build follows (#2706, 2026-10-15/16): Rest carries While hovering and While pressing, Hover
  * carries While pressing (Q344, the plugin's reaction map, nothing to author here); a border never binds an icon or
@@ -57,7 +59,10 @@
  * milestones take `body` (`color.text.secondary`). None moves with hover or press: the state is on the thumb.
  * Thumb: the disc's `indicator` steps rest / hover / pressed on the neutral selection mark
  * (`color.interactive.neutral.indicator.*`, #3346), the bar's ink at rest; the inner halo is a 4px `border`
- * stroke at hover and pressed, and the outer halo a `fill` at pressed only, both `color.border.primary`.
+ * stroke at hover only, in `color.interactive.neutral.indicator.halo.hover` (the disc's ink at 10%), and the outer
+ * halo a `fill` at pressed only, in `color.interactive.neutral.indicator.halo.pressed` (the disc's ink at 20%), across
+ * both bands (#5185, owner Option A 2026-12-09). Both are emitted for every brand and every outline method, so the
+ * halo never depends on an `overlay.*` wash a brand can turn off. Focus-visible shows the shared ring and no halo.
  * Disabled: the track `color.disabled.fill`; the bar and the disc together `color.disabled.icon`; text
  * `color.disabled.text`; no halo.
  */
@@ -75,7 +80,7 @@ export const sliderThumb: ComponentDef = {
 
   props: [
     { name: 'aria-label', type: 'string', required: false, description: 'The thumb\'s accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled look. Set by the Slider when the whole control is disabled.' },
   ],
 
@@ -87,18 +92,23 @@ export const sliderThumb: ComponentDef = {
   paintKeys: ['{slot}.{state}', '{slot}'],
 
   tokens: {
-    // The disc: `control.size.{sm,md,lg}.thumb` (18 / 24 / 30px at the default density), round.
+    // The disc: `control.size.{sm,md,lg}.thumb` (22 / 28 / 36px at the default density since #5185, the switch's thumb), round.
     'size.small.thumb': 'control.size.sm.thumb',
     'size.medium.thumb': 'control.size.md.thumb',
     'size.large.thumb': 'control.size.lg.thumb',
     'radius': 'radius.round',
-    // THE HALO (Q550 f): two 4px bands around the disc. The inner band is a 4px stroke, drawn at hover and pressed;
-    // the outer band is a fill padded 4px around it, drawn only pressed, so the halo is 4px at hover and 8px pressed.
+    // THE HALO (Q550 f): two 4px bands around the disc. The inner band is a 4px stroke, drawn at hover; the outer
+    // band is a fill padded 4px around it, drawn only pressed and showing through the inner band, so the halo is 4px
+    // at hover and 8px pressed.
     'halo-step': 'space.050',
     'halo-width': 'border-width.heavy',
-    'border.hover': 'color.border.primary',
-    'border.pressed': 'color.border.primary',
-    'fill.pressed': 'color.border.primary',
+    // THE HALO'S COLOR (#5185, owner Option A, 2026-12-09): the disc's own ink as a see-through wash, 10% at hover (the
+    // inner band, a stroke) and 20% pressed (one fill across both bands, no stroke). Its own role pair, emitted for
+    // every brand and outline method; never an `overlay.*`, which `none` drops. No `focus-visible` or `disabled` entry:
+    // the focus ring stands alone and a disabled thumb draws no halo. It replaces the `border.primary` hover ring and
+    // the `interactive.neutral.overlay.pressed` wash.
+    'border.hover': 'color.interactive.neutral.indicator.halo.hover',
+    'fill.pressed': 'color.interactive.neutral.indicator.halo.pressed',
     // THE DISC (Q550 a): the neutral selection mark (#3346), stepping at hover and press. It matches the label's
     // color, so a brand that quiets its outline edges never reaches the disc.
     'indicator': 'color.interactive.neutral.indicator.rest',
@@ -142,7 +152,7 @@ export const sliderThumb: ComponentDef = {
         padding: { block: 'halo-step', inlineLabel: 'halo-step' },
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         children: ['disc'],
-        note: 'The inner 4px of the halo: a stroke inside its own edge, at hover and pressed.',
+        note: 'The inner 4px of the halo: a stroke inside its own edge, at hover. While pressed it paints nothing, and the fill behind it shows through.',
       },
       disc: {
         kind: 'box',
@@ -174,13 +184,13 @@ export const sliderThumb: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'touch-target-expansion — the visible disc is 18, 24 or 30px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 18px disc relies on it most.',
+          'touch-target-expansion — the visible disc is 22, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 22px disc relies on it most.',
       },
       {
         class: 'visual-treatment',
         disposition: 'unsupported',
         description:
-          'The halo — a box-shadow on the disc, 0 0 0 4px at hover and 0 0 0 8px while pressed, in color.border.primary. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped.',
+          'The halo — a box-shadow on the disc in its own ink as a see-through wash: 0 0 0 4px at hover in color.interactive.neutral.indicator.halo.hover (10%) and 0 0 0 8px while pressed in color.interactive.neutral.indicator.halo.pressed (20%). It is hidden while the thumb is :focus-visible, so the shared focus ring stands alone, and a disabled thumb draws none. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped.',
       },
       {
         class: 'keyboard-and-focus',
@@ -198,7 +208,7 @@ export const sliderThumb: ComponentDef = {
         class: 'forced-colors',
         disposition: 'unsupported',
         description:
-          'forced-colors — the disc keeps a system-color fill or border, so the thumb still shows; the focus ring is an outline.',
+          'forced-colors — the halo is dropped and the disc keeps a system-color fill, so the thumb still shows; on hover and press the disc goes to Highlight. The focus ring is an outline.',
       },
     ],
   },
@@ -268,6 +278,8 @@ export const sliderThumb: ComponentDef = {
       '2026-10-16 (#2669): built with the Slider to the approved proposal (all calls A). A nested component, not a part of the Slider, so the minimum thumb of a range can stay at rest while the maximum thumb shows the state (Q349 `_` prefix).',
       '2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.',
       '2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.',
+      '2026-12-08 (#5185, owner; pressed decided 2026-12-09): the pressed halo is one fill with no stroke, in the neutral see-through wash color.interactive.neutral.overlay.pressed. The first build filled it with the opaque color.border.primary, which drew the same solid ring as before. The hover halo keeps its 4px color.border.primary stroke. The disc follows the switch\'s thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px); the owner accepted the shared size on 2026-12-09.',
+      '2026-12-09 (#5185, owner Option A, after field research across Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn and Ant): the halo draws in the disc\'s own ink as a see-through wash, 4px at 10% at hover and 8px at 20% pressed, in its own role pair, color.interactive.neutral.indicator.halo.{hover,pressed}, emitted for every brand and every outline method. It replaces the color.border.primary hover ring and the color.interactive.neutral.overlay.pressed wash, which a brand on outline interaction none never emitted, so its pressed thumb lost the halo. The halo is hidden under focus-visible, where the shared ring stands alone, which removes the hover and focus overlap and its 1.9 to 2.1:1 high-contrast reading. The disc was always visible on its own, so the halo is feedback only and has no WCAG floor.',
     ],
   },
 };
@@ -332,7 +344,7 @@ export const slider: ComponentDef = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', required: false, description: 'How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb\'s aria-valuetext from one formatter, so what is seen and what is heard match.' },
     { name: 'thumbLabels', type: '[string, string]', required: false, description: 'For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required.' },
     { name: 'type', type: "enum: 'single' | 'range'", values: ['single', 'range'], default: 'single', required: false, description: 'Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: an 18px thumb on a 2px track, 24 on 4, or 30 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Shows the value text above the track. Turn it off only when the paired inputs show the value instead.' },
     { name: 'showMilestones', type: 'boolean', default: false, required: false, description: 'Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position.' },
     { name: 'milestones', type: 'Array<number | { value: number; label: string }>', required: false, description: 'The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled.' },
@@ -371,6 +383,12 @@ export const slider: ComponentDef = {
     'size.medium.thickness': 'border-width.heavy',
     'size.large.thickness': 'border-width.x-heavy',
     'radius': 'radius.round',
+    // THE SELECTED BAR'S ENDS (#5185, owner 2026-12-08: one end treatment for single and range). The track's ends are
+    // round. A single bar begins the track, so its start takes the track's round end; a range bar begins at the minimum
+    // thumb. Every bar end that meets a thumb stays square, so it meets the disc with no gap.
+    'single.bar-start': 'radius.round',
+    'range.bar-start': 'radius.none',
+    'bar-end': 'radius.none',
     'value-type': 'type.body.sm.default',
     'milestone-type': 'type.body.xs.default',
 
@@ -483,7 +501,8 @@ export const slider: ComponentDef = {
       bar: {
         ...segment(),
         paintSlots: ['indicator'],
-        note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Square-ended, so it meets the disc with no gap.',
+        radiusEdges: { start: '{type}.bar-start', end: 'bar-end' },
+        note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
       },
       thumb: {
         ...thumbNest(['hover', 'pressed', 'focus-visible', 'disabled']),
@@ -547,7 +566,7 @@ export const slider: ComponentDef = {
         class: 'live-geometry',
         disposition: 'lowered',
         description:
-          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 18, 24, 30px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 18px thumb keeps a target well over 24×24px.',
+          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 22, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px.',
       },
       {
         class: 'runtime-behavior',
@@ -746,6 +765,7 @@ export const slider: ComponentDef = {
       '2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.',
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',
       '2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb\'s selection mark, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.',
+      '2026-12-08 (#5185, owner: one end treatment for range and single handles): a single bar rounds its start, where it begins the track, so its start matches the track\'s round end and a range\'s; every bar end that meets a thumb stays square. The rounded treatment was the owner\'s default; the def gave no reason for the square one. Built with `radiusEdges` start and end.',
     ],
   },
 };

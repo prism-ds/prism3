@@ -159,6 +159,18 @@
       }
     },
     {
+      "name": "hds/core/dimension/22",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "22px — dimension primitive",
+      "value": 22,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-dimension-22)"
+      }
+    },
+    {
       "name": "hds/core/dimension/24",
       "resolvedType": "FLOAT",
       "scopes": [],

@@ -54,7 +54,8 @@
  *   I. SELECTED HOVER AND PRESSED: the tint holds and the 2px outline steps darker
  *      (`interactive.primary.indicator.hover` / `.pressed`, the selection mark since #3346).
  *   J. THE TINT (owner, 2026-09-29, "respect `none`"): `interactive.primary.subtle-fill.selected`, the primary
- *      fill at an opacity step. Every brand whose `outlineInteraction` is not `none` emits it — the whole
+ *      fill at an opacity step: `opacity.10` since 2026-12-08 (owner, #5185: "much subtler, about 10%"; it was
+ *      pressed's `opacity.30`), the engine's shared selected fill, fixed for every brand and not moved by `outlineWash`. Every brand whose `outlineInteraction` is not `none` emits it — the whole
  *      subtle-fill family on `solid-tint`, this one leaf on the default `overlay-neutral` (`modes.ts`,
  *      `resolveAllModes`), derived by one rule so the two agree. It is `brandDependent` in the token contract.
  *      On `none` it is not emitted, `applyOutlineInteraction` drops the binding, and a selected tag shows its 2px
@@ -120,8 +121,9 @@
  *   Q591 A THE LABEL WEIGHT: "Control label weight" (the `buttonLabelWeight` key, kept, Q591.2 A) reaches tags, in both
  *     styles: under Default a tag's label binds `type.label.{rung}.default` (`applyButtonLayout`).
  *
- * The selected label and check keep the unselected NEUTRAL ink. The primary ink fails on the tint:
- * `interactive.primary.text.rest` measures 3.02:1 (aurora/light) against 4.5:1. The neutral ink clears 10.19:1.
+ * The selected label and check keep the unselected NEUTRAL ink, which clears 13.85:1 on the 10% tint (harbor/light, the
+ * lowest). The primary ink measured 3.02:1 (aurora/light) on the old 30% tint; on the 10% tint it clears 4.60:1
+ * (harbor/dark), so a primary selected label is now possible. Held for the owner (#5185).
  *
  * ── THE SCHEMA BOUNDARY ────────────────────────────────────────────────────────────────────────────────
  *
@@ -283,7 +285,7 @@ export const tag: ComponentDef = {
     'unselected.icon.pressed': 'color.interactive.neutral.icon.pressed',
 
     // SELECTED — a tint and a 2px primary outline (owner decision E). THE TINT is the primary subtle fill at its
-    // selected step (owner decision J, 2026-09-29), emitted on every brand but a `none` one, where
+    // selected step, `opacity.10` (owner decision J, 2026-09-29; the step since #5185), emitted on every brand but a `none` one, where
     // `applyOutlineInteraction` drops this entry. It stays in the `overlay` paint slot. One key, no state steps: hover and
     // pressed fall through to it (the template list's rest fallback), so the tint holds and the EDGE steps with
     // the interaction, as an outline's edge does. The label and the check keep the unselected neutral ink —
@@ -649,6 +651,7 @@ export const tag: ComponentDef = {
       'The glyph rung moved one below the control rung, as Button\'s did (#1350): 16 / 20 / 24px, where the 1:1 rung was 20 / 24 / 32px (owner Q337 A, #2725). The one rung sizes the leading icon, the check and the ×, so all three step down together; the × keeps its 44px slot at medium (owner Q356 A).',
       'Owner, 2026-10-22 (#2945, Q585 A, from QA on a real library file): under Tag style Underline the tag hugs its content. It was held at the rung height (44px at medium), which left 18px of empty frame above a 26px tag. It is now the label row plus the inset, 20 / 26 / 32px at small / medium / large, and the 24px target moves to code, as Link\'s does. The × slot keeps the rung height as its width and hugs its height, and the minimum width stays 1.5 times the rung height. The pill is unchanged.',
       'Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand\'s master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line\'s color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. "Button label weight" became "Control label weight" and reaches tag labels in both styles. The pill is unchanged.',
+      '2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine\'s shared `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step: a fixed engine default for every brand that does not follow the brand\'s `outlineWash` (owner, 2026-12-09). Toggle button and Nav item, which reuse the same fill, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`.',
     ],
   },
 };

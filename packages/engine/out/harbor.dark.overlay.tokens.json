@@ -384,10 +384,10 @@
                   0.498,
                   0.498
                 ],
-                "alpha": 0.302,
+                "alpha": 0.102,
                 "hex": "#437f7f"
               },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)"
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         },
@@ -604,6 +604,36 @@
               "$type": "color",
               "$value": "{hds.core.palette.neutral.200}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9647
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#f7f7f6"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9647
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#f7f7f6"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
             }
           },
           "overlay": {

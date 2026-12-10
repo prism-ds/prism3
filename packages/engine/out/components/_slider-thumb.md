@@ -21,7 +21,7 @@ Shown on the default member: size `medium`.
 
 1. **Frame** — The thumb, exactly the disc's size, so the track never moves with state. The halo overflows it.
 2. **Press halo** — The outer 4px of the halo, painted only while pressed. Centered on the frame and larger than it, so it overflows on every side.
-3. **Hover halo** — The inner 4px of the halo: a stroke inside its own edge, at hover and pressed.
+3. **Hover halo** — The inner 4px of the halo: a stroke inside its own edge, at hover. While pressed it paints nothing, and the fill behind it shows through.
 4. **Disc** — The disc in neutral ink. It steps darker or lighter at hover and press.
 5. **Focus ring** — The shared focus ring, 2px at a 2px offset around the disc while it has keyboard focus. On the thumb, never the track.
 
@@ -29,7 +29,7 @@ Shown on the default member: size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | The disc's diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider. |
+| `size` | `medium`, `small`, `large` | once, when authored | The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider. |
 
 ### States
 
@@ -87,7 +87,7 @@ No copy of its own.
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `aria-label` | string | — | no | The thumb's accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The disc's diameter: 18, 24 or 30px at the default density, from control.size.*.thumb. Set by the Slider. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider. |
 | `disabled` | boolean | `false` | no | The disabled look. Set by the Slider when the whole control is disabled. |
 
 ## Specs
@@ -151,15 +151,14 @@ Keyed by `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo/hoverHalo` | — | `color.border.primary` | — | — |
+| `frame/pressHalo/hoverHalo` | — | `color.interactive.neutral.indicator.halo.hover` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.hover` | — | — | — |
 
 **state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo` | `color.border.primary` | — | — | — |
-| `frame/pressHalo/hoverHalo` | — | `color.border.primary` | — | — |
+| `frame/pressHalo` | `color.interactive.neutral.indicator.halo.pressed` | — | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 
 **state=focus-visible**

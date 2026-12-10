@@ -52,7 +52,7 @@
  *      or a key; an unknown name reported with the first 8
  *      titles, and not a pass; a renamed group's old table named as staying until an unfiltered run;
  *  14. YIELDING (#1778), with a counting `yieldTo`: a progress reading per table, a yield after every table, and at
- *      least 12 yields inside the 54-row Interactive table, never more than 10 rows apart;
+ *      least 12 yields inside the 56-row Interactive table, never more than 10 rows apart;
  *  15. ONE RUN AT A TIME (#1785), through the plugin's run guard (#1957, `run-guard.ts`): a run asked for while
  *      another is mid-yield is refused, and exactly one set of tables results. (`test-agent-link.ts` drives the same
  *      guard through `main.ts`'s two real entry points.)
@@ -213,7 +213,7 @@
  *     owner's grid model: nothing wraps.)
  *   - (#1778 and the 2026-09-29 owner decisions; docs/00-progress.md 2026-09-29) the filter ignored → "13: tables:
  *     ["Primary — refds"] draws that one table" fails; the skipped tables treated as candidates → "13: the tables a
- *     filtered run skips are not stale…" fails; the per-row yield removed → "14: the 54-row Interactive table yields while
+ *     filtered run skips are not stale…" fails; the per-row yield removed → "14: the 56-row Interactive table yields while
  *     its rows are placed…" fails; the per-table yield removed → "14: the host gets control back after every table"
  *     fails; the header left at its component width → "2: the table and its header are as wide as its grid…" and "12:
  *     the table and its header hug the grid…" fail; a FIXED column track → "5: every column and row track of every
@@ -1435,7 +1435,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 267 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (267 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 slice B made the 20 subtle inks opt-in)`);
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 269 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (269 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1852,8 +1852,9 @@ const main = async (): Promise<void> => {
     const us = styleGuideSummary(u);
     const plainBound = tablesOn(sem).flatMap((w) => gridOf(w).children.filter((k) => k.mainComponent?.name === 'type=Default' && boundId(k.fills) !== undefined));
     // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file. 444 since #5185
-    // slice E: the solid-tint wash's 18 subtle fills, in four modes.
-    ok(plainBound.length === 444, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 444)`);
+    // slice E: the solid-tint wash's 18 subtle fills, in four modes. 452 since #5185 slice C: the slider halo's 2
+    // variables add a plain swatch in each of the 4 modes.
+    ok(plainBound.length === 452, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 452)`);
     // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
     ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
     ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
@@ -2312,10 +2313,11 @@ const main = async (): Promise<void> => {
     ok(silent.length === 0, `14: the host gets control back after every table (none after table ${silent.join(', ')})`);
     const gaps = rowsAt.map((n, i) => n - (i ? rowsAt[i - 1] : 0));
     // 64 rows since #3346 (55 before), 54 since #4604 (Hover fill None dropped the nine overlay rows and the selected
-    // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills): the last yield inside the table falls
-    // after row 62, and the one after the table reads the next table.
-    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 62 && Math.max(...gaps) <= 10,
-      `14: the 62-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
+    // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills), 64 since
+    // #5185 slice C (the slider halo's 2): the last yield inside the table falls
+    // after row 64, and the one after the table reads the next table.
+    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 64 && Math.max(...gaps) <= 10,
+      `14: the 64-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
   }
 
   console.log('15. one run at a time, through the run guard (#1785, #1957)');
@@ -3096,7 +3098,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 19 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 30 tables in draw order, all color, 19 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:267', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills); 267 since #5185 slice B (the 20 subtle inks are opt-in)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:269', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'

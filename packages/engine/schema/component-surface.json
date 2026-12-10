@@ -447,7 +447,7 @@
     },
     "text-field": {
       "members": 84,
-      "sha256": "46924e2bcb04028287ecc604ae90fb264ee22fcb5ab777063b0e57b6f5c2d2bf",
+      "sha256": "977ebaddad0495b29ea2608a810dff038fe2f2e18212c0c63b90e9f56db8c105",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
@@ -512,7 +512,7 @@
     },
     "switch-control": {
       "members": 40,
-      "sha256": "cdced8f726df0dd75c7ec0b0bd353cf2ef16473d3ff25dd5e0374de91bb93387",
+      "sha256": "658d084581d25284daa25916e4df040a2cd61bed7b73f4bfa698b3b2528e1e93",
       "properties": [
         "state icon:BOOLEAN"
       ]
@@ -559,7 +559,7 @@
     },
     "avatar": {
       "members": 30,
-      "sha256": "6bed9df0e00779c78ce3529ecc83f1f46e9c83438a5050c5fdfac3dd6280c91c",
+      "sha256": "1d870ad44c76495285def37e2928794963f9cf4b61cb523f476e04fd7a991a60",
       "properties": [
         "initials:TEXT",
         "presence:BOOLEAN"
@@ -690,7 +690,7 @@
     },
     "segmented-control-segment": {
       "members": 30,
-      "sha256": "51615eceaac7850a4bc590db8c816542e35440a9a095b7f24511d970f6c1668d",
+      "sha256": "ef4b4b7c93a7f105c9cca8da7efade129cd736587cf9a303df0de6de12a2a867",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -698,7 +698,7 @@
     },
     "segmented-control-segment@outline-solid-tint": {
       "members": 30,
-      "sha256": "7db4e531136d0e5599586f6b9e1f1bbd76a8aaabfa91ad388eb8000121896b48",
+      "sha256": "5c9cd4a83352680a925705402486f3fdb8576dc06129b3ddaa03b6d97c98de13",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -706,7 +706,7 @@
     },
     "segmented-control-segment@outline-none": {
       "members": 30,
-      "sha256": "0156c49d605bcf9f26472eb15c14b5b33c142cdbe474f35b6e8da672f4f31b0c",
+      "sha256": "27b5aa9a5b762bf450a56a2a2b4083766e28b186ad88728f064a7c36c0b75759",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -714,7 +714,7 @@
     },
     "segmented-control": {
       "members": 3,
-      "sha256": "8855f9b7c64a374f6456d9723a8efbc9f4ca3c87c3a7766242785e2816abc40e",
+      "sha256": "211bf3fb329bc65dc3f6a3fd8633a58f8de2e2150c7659814d42cea30a64665e",
       "properties": [
         "items:SLOT",
         "label:BOOLEAN"
@@ -767,7 +767,7 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "d3cff8a1863dfa4c717023ed52d342601e3d06d661f224a3d924c88a365cc208",
+      "sha256": "bc3ac0ccdf0f5a551c2f109152b002749a4f9c0f094d866e740fb0c1b9e3da87",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
@@ -849,7 +849,7 @@
     },
     "progress": {
       "members": 12,
-      "sha256": "a66783e7a0804ab6638efa9851d96e363ec88a54258ba9c96647a61ad6f02872",
+      "sha256": "c0952bae9d2aa56754ccc3e08e053dc5f7764fa2e35d6f343e8cb476a4fc985b",
       "properties": [
         "complete value text:TEXT",
         "label text:TEXT",
@@ -861,7 +861,7 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "9d61334691936f31599c1e9a03bd5488d22d10ef71d046c4116e9cf7ce0b7a1c",
+      "sha256": "23c979799576b8e7173a155500eaa9a7fcf15935a39c15d683afe4ab056ac4f3",
       "properties": [
         "label:BOOLEAN",
         "leading icon:BOOLEAN",
@@ -875,7 +875,7 @@
     },
     "card-number-field": {
       "members": 84,
-      "sha256": "250fb20d12476d5871d6e760844df856e79e13534f1e859de2f0cde612f97e48",
+      "sha256": "0e28a940612ae8d9309a1540fb5b03396e878576d6d572856dac43633bac5e3c",
       "properties": [
         "card mark:BOOLEAN",
         "leading icon:BOOLEAN",
@@ -887,7 +887,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "5d2e15f96d288a460412fa84a5aa7e4346eda5608d3782e85ac6182640c03bf6",
+      "sha256": "098d8af07da5e69a9ba7b0e97b08fc7f36c73084c254943cefbdfc6f2ffae0a1",
       "properties": [
         "actions:BOOLEAN",
         "body text:TEXT",
@@ -903,12 +903,12 @@
     },
     "_slider-thumb": {
       "members": 15,
-      "sha256": "a72260b8f0fdae051c7ed57c979eb900110c8180c3c475cbf9cd3be92893555c",
+      "sha256": "edf881996e358609f3c1b7d24c901a2810fbe706a811766ac541a1e4f3e769d5",
       "properties": []
     },
     "slider": {
       "members": 30,
-      "sha256": "ac592648690ee336b0b7bff61c3332e72ea9aa1dbd1e63605721d4338b03705d",
+      "sha256": "cba79f98a98b95eb2d0fecb7d4f01b1911fecb9af98f2b96c73330ddd684c953",
       "properties": [
         "inputs:BOOLEAN",
         "label:BOOLEAN",
@@ -964,7 +964,7 @@
     },
     "skeleton": {
       "members": 4,
-      "sha256": "d5fb95a417fd6345fde819fa98741b4926fe9cbaa90a9150a8b88fcf8d3eafe7",
+      "sha256": "97c33b5ae6c26baf80ae9afb3244b610df6368dfcbe537a69ce4f459ac723c65",
       "properties": []
     },
     "popover": {

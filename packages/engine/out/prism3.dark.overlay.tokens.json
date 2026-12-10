@@ -519,6 +519,36 @@
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.200}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9686
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#f7f7f7"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9686
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#f7f7f7"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
             }
           },
           "subtle-fill": {
@@ -559,10 +589,10 @@
                   0.1333,
                   0.1373
                 ],
-                "alpha": 0.6,
+                "alpha": 0.102,
                 "hex": "#212223"
               },
-              "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the selected is visible on the page; translucent, the selected background of a selectable control or an outline/text control)"
+              "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         }
@@ -987,10 +1017,10 @@
                     0,
                     0
                   ],
-                  "alpha": 0.2,
+                  "alpha": 0.102,
                   "hex": "#000000"
                 },
-                "$description": "primary interactive subtle fill on a dark / inverse surface — selected (the primary fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)"
+                "$description": "primary interactive subtle fill on a dark / inverse surface — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
               }
             }
           },
@@ -1133,10 +1163,10 @@
                     0,
                     0
                   ],
-                  "alpha": 0.2,
+                  "alpha": 0.102,
                   "hex": "#000000"
                 },
-                "$description": "destructive interactive subtle fill on a dark / inverse surface — selected (the destructive fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)"
+                "$description": "destructive interactive subtle fill on a dark / inverse surface — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
               }
             }
           },
@@ -1279,10 +1309,10 @@
                     0,
                     0
                   ],
-                  "alpha": 0.2,
+                  "alpha": 0.102,
                   "hex": "#000000"
                 },
-                "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)"
+                "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
               }
             }
           }

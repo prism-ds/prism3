@@ -2000,7 +2000,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
       if (id !== undefined) vec.name = id;
       // A LITERAL HEX FILL (#2343 PR 2) imports as that color, as Figma's importer does: a provider logo's document
       // carries the provider's colors. `currentColor` (every icon) is left at the shim's default, as before.
-      const hex = /\sfill="#([0-9A-Fa-f]{6})"/.exec(el)?.[1];
+      // Three digits too (#5242): Figma's importer reads `#FFF` as `#FFFFFF`, and the Apple Pay button marks write theirs so.
+      const short = /\sfill="#([0-9A-Fa-f]{3})"/.exec(el)?.[1];
+      const hex = /\sfill="#([0-9A-Fa-f]{6})"/.exec(el)?.[1] ?? (short ? short.split('').map((c) => c + c).join('') : undefined);
       if (hex !== undefined) vec.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: parseInt(hex.slice(0, 2), 16) / 255, g: parseInt(hex.slice(2, 4), 16) / 255, b: parseInt(hex.slice(4, 6), 16) / 255 } }];
       // `vectorPaths`, THE SIXTH TIME A SHIM HERE HAS STOPPED MEASURING SOMETHING IT COULD NOT DISTINGUISH
       // (#1010) — and the first where the missing property is one a real VectorNode carries. The box above

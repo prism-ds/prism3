@@ -365,7 +365,7 @@ Keyed by `tone`, `edge`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.background.secondary` | `color.border.tertiary` | — | — |
+| `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -373,7 +373,7 @@ Keyed by `tone`, `edge`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.background.secondary` | `color.border.tertiary` | — | — |
+| `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 

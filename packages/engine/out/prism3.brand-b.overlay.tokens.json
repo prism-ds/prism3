@@ -244,10 +244,10 @@
                   0.2941,
                   0.7647
                 ],
-                "alpha": 0.2,
+                "alpha": 0.102,
                 "hex": "#5e4bc3"
               },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.20`; translucent, the selected background of a selectable control or an outline/text control)"
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         }

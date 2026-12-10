@@ -1806,20 +1806,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary selected tinted wash — the primary fill at 30% over the page",
+      "description": "Primary selected tinted wash — the primary fill at 10% over the page",
       "value": {
         "r": 0.5529412031173706,
         "g": 0,
         "b": 0.10588235408067703,
-        "a": 0.3019607961177826
+        "a": 0.10196078568696976
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "rsds/color/interactive/primary/fill/rest"
       },
       "aliasOpacity": {
-        "value": 30,
-        "name": "rsds/opacity/30"
+        "value": 10,
+        "name": "rsds/opacity/10"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-primary-subtle-fill-selected)"
@@ -2677,6 +2677,60 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-neutral-indicator-pressed)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/neutral/indicator/halo/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 10,
+        "name": "rsds/opacity/10"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-neutral-indicator-halo-hover)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/neutral/indicator/halo/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR"
+      ],
+      "description": "Neutral selection mark, halo — , matches the label",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/color/interactive/neutral/indicator/rest"
+      },
+      "aliasOpacity": {
+        "value": 20,
+        "name": "rsds/opacity/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-neutral-indicator-halo-pressed)"
       }
     },
     {

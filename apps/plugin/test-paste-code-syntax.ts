@@ -12,8 +12,9 @@
  * (`variablePlans`, the committed `out/figma/<brand>/` tree) into a second file.
  *
  * THE EXPECTED SIDE (`docs/34`).
- *   · The first arm is literal: the house brand's counts (844 variables, 814 with a shipped name since #5185 slice B made the 20 subtle
- *     inks opt-in; 864 and 834 since #5205 decision 3 left display and
+ *   · The first arm is literal: the house brand's counts (847 variables, 817 with a shipped name since #5185 slice B made the 20 subtle
+ *     inks opt-in; 867 and 837 since #5185 added `core.dimension.22` and the slider halo's 2 colors;
+ *     864 and 834 since #5205 decision 3 left display and
  *     title at one weight: 4 font cuts and 20 fluid sizes gone, 2 cuts and 10 sizes at `default` arrived; 876 and 834
  *     since #5185 slice E's solid-tint wash added 18;
  *     858 and 816 since #4589 added the motion distance, the 42 without that
@@ -65,8 +66,8 @@ const main = async () => {
     try { reports = await paste(f, 'prism3'); } catch (e) { ok(false, `#4741 the prism3 variable payloads run — one THREW: ${(e as Error).message}`); }
     const web = webOf(f);
     const withWeb = [...web.values()].filter(Boolean).length;
-    ok(web.size === 844 && withWeb === 814 && web.size - withWeb === 30,
-      `#4741 prism3: the paste path leaves 844 variables, 814 with a WEB code syntax and the 30 without a shipped name with none (got ${web.size}, ${withWeb} with, ${web.size - withWeb} without)`);
+    ok(web.size === 847 && withWeb === 817 && web.size - withWeb === 30,
+      `#4741 prism3: the paste path leaves 847 variables, 817 with a WEB code syntax and the 30 without a shipped name with none (got ${web.size}, ${withWeb} with, ${web.size - withWeb} without)`);
     // The 30, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid sizes, the 4 springs
     // (14 and 21 until #5205 decision 3).
     const none = [...web].filter(([, w]) => !w).map(([n]) => n);
@@ -91,8 +92,8 @@ const main = async () => {
     const flat = reports.flatMap((r) => (r.collections ? r.collections : [r]));
     const reported = flat.reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(reported === 814 && misses.length === 0,
-      `#4741 prism3: the payloads REPORT 814 code syntaxes written and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
+    ok(reported === 817 && misses.length === 0,
+      `#4741 prism3: the payloads REPORT 817 code syntaxes written and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
     // #4667, Q of 2026-11-30: the code name goes in the code syntax field, never into the description.
     const codeNamed = f.vars.filter((v: any) => String(v.description ?? '').includes(`--${String(v.name).split('/').join('-')}`)).map((v: any) => v.name);
     ok(f.vars.length > 0 && codeNamed.length === 0,
@@ -136,7 +137,7 @@ const main = async () => {
     const after = webOf(f);
     const refusedCount = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     // #4784: the count is writes the host took, so the refused one is not in it.
-    ok(refusedCount === 813, `#4784 a refused write is not counted: the payloads report 813 written, not 814 (reported ${refusedCount})`);
+    ok(refusedCount === 816, `#4784 a refused write is not counted: the payloads report 816 written, not 817 (reported ${refusedCount})`);
     ok(!threw && misses.length === 1 && misses[0] === `code syntax ${REFUSED}` && after.get('pds3/color/background/secondary') === 'var(--pds3-color-background-secondary)',
       `#4741 a refused write is the one miss 'code syntax ${REFUSED}', and the pass goes on to the next variable (${threw ? `THREW: ${threw}` : `misses ${JSON.stringify(misses)}`})`);
 
@@ -199,8 +200,8 @@ const main = async () => {
     ok(nearOff.length === 0, `#4784 the renamed rows' neighbors still hold their spelled-back names${nearOff.length ? ` — ${nearOff.join('; ')}` : ''}`);
     const reported = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(web.size === 844 && reported === 814 && misses.length === 0,
-      `#4784 the synthetic brand pastes 844 variables and reports 814 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
+    ok(web.size === 847 && reported === 817 && misses.length === 0,
+      `#4784 the synthetic brand pastes 847 variables and reports 817 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed — ${pass + fail} assertions executed`);

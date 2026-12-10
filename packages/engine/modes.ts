@@ -1752,8 +1752,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3225 (owner Q-BN3.1 A): Banner's neutral tone fills with `background.secondary` and carries the primary action and
   // the inline link, so that ground joins. Measured before it did: every ink cleared 4.5:1 on it in all 20 example
   // cells (lowest 4.56), so no example brand's value moves.
+  // #5185 (owner, 2026-12-08): component fills leave the page ladder, so Banner's neutral tone fills with the first
+  // surface step, `foreground.primary`, and that ground replaces `background.secondary` here. The two resolve to one
+  // value in every example brand and mode today (measured), so no ink moves.
   const INK_SURFACES = [
-    'background.primary', 'foreground.raised', 'background.secondary',
+    'background.primary', 'foreground.raised', 'foreground.primary',
     ...SEMANTICS.map((r) => `foreground.${r}-subtle`),
   ];
   const inkSurfaceRgbs = (): RGB[] => INK_SURFACES.map((k) => asGround(k, rgbByRole.get(k)!));
@@ -2699,6 +2702,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const tint = /^((?:inverse\.)?interactive\.[^.]+\.)subtle-fill\./.exec(key);
     if (tint)
       throw new Error(`overrides[${mode}]: '${key}' is a subtle fill (#3072), the category's fill at an opacity step, set after this layer. It cannot be overridden on its own. Override '${tint[1]}fill.rest' and the tint follows it.`);
+    // The indicator halo (#5185) is put the same way, after every mode resolves, from the disc's rest ink.
+    if (/^interactive\.neutral\.indicator\.halo\./.test(key))
+      throw new Error(`overrides[${mode}]: '${key}' is the slider thumb's halo (#5185), the disc's ink at an opacity step, set after this layer. It cannot be overridden on its own. Override 'interactive.neutral.indicator.rest' and the halo follows it.`);
   }
   if (ov) {
     for (const [rolePath, ref] of Object.entries(ov)) {
@@ -3039,7 +3045,54 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
+  // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
+  settleIndicatorHalo(theme, results);
   return results;
+};
+
+/** The halo's opacity step per state (#5185, owner Option A, 2026-12-09): hover `opacity.10`, pressed `opacity.20`.
+ *  Literal steps on the existing scale (`OPACITY_STEPS`), never stepped: the halo is feedback only, with no floor. */
+export const HALO_OPACITY: Record<'hover' | 'pressed', number> = { hover: 10, pressed: 20 };
+
+/**
+ * THE INDICATOR HALO, `interactive.neutral.indicator.halo.{hover,pressed}` (#5185, owner Option A, 2026-12-09). The
+ * slider thumb's halo draws in the disc's own ink as a see-through wash: `interactive.neutral.indicator.rest` at
+ * `opacity.10` at hover and `opacity.20` pressed, composited over the page. It is the subtle-fill model (#1614), the
+ * existing role at an existing opacity step, carried as `tint`, so nothing is minted.
+ *
+ * EVERY BRAND, EVERY OUTLINE METHOD. It is put here, after the outline pass, and is not an `overlay.*` or a
+ * `subtle-fill.*`, so `none`, which drops every outline wash, keeps it, and no method rewrites it. The thumb was the
+ * only part that leaned on an outline wash, and a brand that turns off its button hover fills has not asked its slider
+ * to lose its press feedback.
+ *
+ * No floor. The disc carries the slider's 1.4.11 contrast on its own; the halo is pointer feedback (field research:
+ * Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn, Ant). `ratio` publishes the disc's
+ * ink in that state on the composite, the pair a reader would check, with `min: 0`.
+ */
+const settleIndicatorHalo = (theme: Theme, results: ModeResult[]): void => {
+  const inkKey = 'interactive.neutral.indicator.rest';
+  const groundKey = 'background.primary';
+  // Every mode must carry the ink and the page, or the role would be emitted in some modes only.
+  if (!results.every((m) => m.roles[inkKey] && m.roles[groundKey])) return;
+  for (const m of results) {
+    const ink = must(m.roles[inkKey], `${m.mode} ${inkKey}`);
+    const ground = hexToRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`).hex);
+    for (const st of ['hover', 'pressed'] as const) {
+      const step = HALO_OPACITY[st];
+      const discKey = `interactive.neutral.indicator.${st}`;
+      const disc = m.roles[discKey];
+      const over = composite(ground, hexToRgb(ink.hex), emittedAlpha(step / 100, theme.colorFormat));
+      m.roles[`interactive.neutral.indicator.halo.${st}`] = {
+        path: ink.path,
+        description: `neutral interactive indicator halo — ${st} (the disc's ink, ${inkKey}, at opacity.${step}; translucent, the ${st === 'hover' ? '4px' : '8px'} halo around a slider thumb while it is ${st === 'hover' ? 'hovered' : 'pressed'}. Feedback only, with no contrast floor: the disc carries the contrast)`,
+        ratio: disc ? contrast(hexToRgb(disc.hex), over) : 0,
+        against: groundKey, legibleFor: discKey, model: 'ink-on-composite',
+        min: 0,
+        hex: ink.hex, alpha: step / 100,
+        tint: { fill: inkKey, opacity: step },
+      };
+    }
+  }
 };
 
 /**
@@ -3049,8 +3102,11 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  * existing tokens, so a step that clears a bar is always one a consumer can name.
  */
 export const OPACITY_STEPS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed/selected `opacity.30`. */
-export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 30 };
+/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed `opacity.30`. Selected
+ *  IS `opacity.10` (owner, 2026-12-08, #5185: the shared selected fill "much subtler, about 10%", a fixed engine
+ *  default for every brand). It was pressed's step, and is now set on its own (`settleSolidTint`): the brand's
+ *  `outlineWash` moves hover and pressed, never selected, and no visibility guard steps it up (owner, 2026-12-09). */
+export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 10 };
 /** ΔE00 below which a hover reads as no hover at all — the #305 just-noticeable bar the #288 arms assert. */
 const TINT_VISIBLE_DE = 2.3;
 
@@ -3060,7 +3116,7 @@ const TINT_VISIBLE_DE = 2.3;
  *
  * WHAT IT IS. An outline/text control's hover/pressed/selected fill is the category's EXISTING fill color,
  * laid over whatever it sits on at an EXISTING opacity step:
- *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed/selected
+ *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed, `opacity.10` selected
  *   inverse: `inverse.interactive.<c>.fill.rest`  (the resolved role — the fill the owner sets per category
  *            in the plugin, so its hue follows that setting with nothing re-derived here)
  * Translucent by design, like the overlay wash: one binding works on any ground, so a destructive outline
@@ -3086,8 +3142,12 @@ const TINT_VISIBLE_DE = 2.3;
  *     warns — the rule is not to invent a value.
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its
  *     ground in some mode (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
- *     the minimum step visible in every mode, capped by the hover's text bar. Pressed/selected step up the
- *     same way, and always sit at least one step above hover so pressed still reads as coming forward.
+ *     the minimum step visible in every mode, capped by the hover's text bar. Pressed steps up the same way,
+ *     and always sits at least one step above hover so it still reads as coming forward. Selected is exempt:
+ *     it is a literal `opacity.10` in every column, never stepped up (#5185, owner 2026-12-09). The tint is
+ *     never a selected control's only cue (Tag has an outline and a check, Toggle button an outline, Nav item
+ *     an edge and a bold label), so a column where 10% reads faintly, the light-gray neutral page wash, still
+ *     shows its selection.
  * PRESSED/SELECTED ARE UNGATED for text (#1281): `min: 0`, the ratio still computed and published.
  *
  * READS THE SETTLED ROLES. Fill, ground and ink are read off each mode's final roles, so an override on the
@@ -3099,14 +3159,15 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const steps = OPACITY_STEPS.filter((s) => s > 0);
   const hexRgb = (r: ResolvedRole) => hexToRgb(r.hex);
   // `only` (owner, 2026-09-29): one leaf on the page ground — the overlay-neutral brand's selected tint. The step
-  // is still chosen by the full rule below (hover's guards first, selected one step above), so the value is the
-  // one a solid-tint brand would carry.
+  // is still chosen by the rule below (selected is its literal `opacity.10`, #5185 owner 2026-12-09), so the value is
+  // the one a solid-tint brand would carry.
   const columns = only ? [only.color] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
   const grounds = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
   // #3335 (Q3335.3 A): where the tinted wash starts is the brand's `outlineWash` under `solid-tint`, else 20/30. The
   // overlay brand's one selected leaf (`only`) is not the wash the brand tunes, so it keeps the tinted default.
+  // Selected reads neither: it starts at `TINT_NOMINAL.selected` in every brand (#5185, owner 2026-12-09).
   const start = only ? { hover: TINT_NOMINAL.hover, pressed: TINT_NOMINAL.pressed } : outlineWashSteps('solid-tint', theme.outlineWash)!;
-  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : start.pressed);
+  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
       const fillKey = `${prefix}interactive.${color}.fill.rest`;
@@ -3135,8 +3196,12 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
       // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
       let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
       while (!visible('pressed', stepAt(p)) && p + 1 < steps.length) p++;
+      // selected (#5185): a literal `opacity.10` in every column, with no visibility step-up and no 50% exception
+      // for the neutral page column (owner, 2026-12-09). Not tied to pressed: a selected control rests in that state, and a
+      // resting tint reads quieter than a press (owner, 2026-12-08). The tint is never the only selected cue.
+      const sel = steps.indexOf(nominalOf('selected'));
 
-      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', p]] as const) {
+      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
         if (only && st !== only.state) continue;
         const step = stepAt(i);
         const nominal = nominalOf(st);

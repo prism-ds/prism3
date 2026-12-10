@@ -432,6 +432,18 @@ const isLargeText = (r) => r.px >= 24 || (r.px >= 18.66 && r.weight >= 700);
  * sweep, or the run fails naming the row as NOT EXERCISED. Only a glyph is ever listed: a word is text.
  * MUTATIONS (#5197, each after a `wip:` commit): the mark's ink below 3:1 → `non-text mark #5197 … clears 3:1`; a
  * second glyph under 4.5:1 → `every one of … chrome text nodes meets WCAG 1.4.3`, the row does not stretch to cover it.
+ * PINNED (#5240): `nonTextMarkOf` decides what is excused, so two checks hold it, neither through `nonTextMarkOf`. Per
+ * state, every node the sweep excuses must equal a row on class and text, compared inline, and be chrome
+ * (`the non-text mark exemption … excuses only its own node(s)`). Once, each row's shape: a floor of 3:1 or more, one
+ * non-alphanumeric glyph as its text, a plain `tag.class` selector, one row per node, an issue and a decision
+ * (`non-text mark row #…`). Those two read the rows, so a well-formed new row would be its own authority (#5240
+ * review B1). The rows and this matcher's line are therefore held to `non-text-marks.pinned.json`, an authored file
+ * the smoke only reads: a new mark edits both files, and needs its own owner decision first (`the non-text mark
+ * exemption names exactly the pinned marks`, `the non-text mark matcher is the pinned one`).
+ * MUTATIONS (#5240, each after a `wip:` commit): the matcher on class alone with a `•` planted in the ✓'s class
+ * (review mutation C on #5213) → `… excuses only its own node(s)`; a row's `min` set to 2, or its text to a word →
+ * `non-text mark row #5197 …`; a `•` planted and given a well-formed row (review W1b) → `… names exactly the pinned
+ * marks`; the matcher on text only (review W2) → `… matcher is the pinned one`.
  */
 const NON_TEXT_MARKS = [
   { cls: 'span.sg-ratio-mk', text: '✓', min: 3, issue: 5197, decided: 'the owner on #5197, 2026-12-09, option C' },
@@ -1366,6 +1378,11 @@ for (const brand of BRANDS) {
         ok(low.length === 0, `${where}: non-text mark #${m.issue} ${m.cls} "${m.text}" clears ${m.min}:1 (WCAG 1.4.11; ${m.decided}) in all ${mine.length} place(s) drawn${
           low.length ? ` — ${low.slice(0, 3).map((u) => `${u.ratio}:1 (op ${u.op})`).join(' | ')}` : ''}`);
       }
+      // #5240: what the matcher excused, held to the rows inline, never through `nonTextMarkOf`, so a widened matcher fails here.
+      const excused = rows.filter((r) => nonTextMarkOf(r) !== null);
+      const stray = excused.filter((r) => r.specimen || !NON_TEXT_MARKS.some((m) => r.cls === m.cls && r.text === m.text));
+      ok(stray.length === 0, `${where}: the non-text mark exemption (#5197) excuses only its own node(s), exact on class and text, in chrome only (#5240; ${excused.length - stray.length} of ${excused.length} excused)${
+        stray.length ? ` — STRAY: ${[...new Set(stray.map((u) => `${u.specimen ? 'specimen ' : ''}${u.cls} "${u.text}"`))].slice(0, 4).join(' | ')} matched no row exactly, so the matcher is wider than NON_TEXT_MARKS` : ''}`);
       const chromeUnder = chrome.filter((r) => r.ratio < barOf(r) && !knownGapOf(place, r) && !exemptText.includes(r) && !nonTextMarkOf(r));
       ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large), known gaps and named non-text marks aside${
         chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (${u.px}px/${u.weight}, op ${u.op}, needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
@@ -1466,6 +1483,34 @@ for (const lab of FONT_STATUS.labels) {
 {
   let markMin = null;
   try { markMin = Number(/export const MARK_MIN = ([\d.]+);/.exec(readFileSync(join(ROOT, 'src/preview/badge-marks.ts'), 'utf8'))?.[1] ?? NaN); } catch { markMin = null; }
+  // #5240: each row's own shape, so a row cannot be widened into text or below WCAG 1.4.11's floor.
+  const glyphs = (s) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].length;
+  for (const m of NON_TEXT_MARKS) {
+    const bad = [
+      !(typeof m.min === 'number' && m.min >= 3) && `min ${m.min} is under WCAG 1.4.11's 3:1`,
+      !(typeof m.text === 'string' && glyphs(m.text) === 1 && !/[\p{L}\p{N}\s]/u.test(m.text)) && `text "${m.text}" is not one non-alphanumeric glyph (a word is text)`,
+      !(typeof m.cls === 'string' && /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/.test(m.cls)) && `cls "${m.cls}" is not one plain tag.class selector`,
+      NON_TEXT_MARKS.filter((o) => o.cls === m.cls && o.text === m.text).length !== 1 && 'the same node is listed twice',
+      !(Number.isInteger(m.issue) && typeof m.decided === 'string' && m.decided.length > 0) && 'it names no issue and decision',
+    ].filter(Boolean);
+    ok(bad.length === 0, `non-text mark row #${m.issue} ${m.cls} "${m.text}" is one exact glyph node held to 3:1 or more, with its decision (#5240)${bad.length ? ` — ${bad.join('; ')}` : ''}`);
+  }
+  // #5240 review B1: the rows are their own authority, so a well-formed new row would pass every check above. They are
+  // held to `non-text-marks.pinned.json`, an authored file the smoke only reads, so a widening edits two files at once.
+  let pin = null;
+  try { pin = JSON.parse(readFileSync(join(ROOT, 'non-text-marks.pinned.json'), 'utf8')); } catch { pin = null; }
+  const key = (m) => JSON.stringify([m.cls, m.text, m.issue, m.decided]);
+  const listed = NON_TEXT_MARKS.map(key).sort();
+  const pinned = Array.isArray(pin?.marks) ? pin.marks.map(key).sort() : null;
+  const extra = pinned ? listed.filter((k) => !pinned.includes(k)) : listed;
+  const missing = pinned ? pinned.filter((k) => !listed.includes(k)) : [];
+  ok(pinned !== null && extra.length === 0 && missing.length === 0,
+    `the non-text mark exemption names exactly the pinned marks, ${pinned ? pin.marks.map((m) => `${m.cls} "${m.text}" (#${m.issue})`).join(', ') : 'NONE (non-text-marks.pinned.json unreadable)'} (#5240); a new row needs its own owner decision, added to non-text-marks.pinned.json in the same PR${
+      extra.length ? ` — NOT PINNED: ${extra.join(' | ')}` : ''}${missing.length ? ` — PINNED BUT NOT LISTED: ${missing.join(' | ')}` : ''}`);
+  // #5240 review N1: the matcher itself, as written, so a broader match that excuses nothing today still fails.
+  const matcherLine = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('const nonTextMarkOf ='));
+  ok(typeof pin?.matcher === 'string' && matcherLine === pin.matcher,
+    `the non-text mark matcher is the pinned one, exact on class and text, chrome only (#5240)${matcherLine === pin?.matcher ? '' : ` — the smoke has ${JSON.stringify(matcherLine ?? null)}, non-text-marks.pinned.json pins ${JSON.stringify(pin?.matcher ?? null)}`}`);
   for (const [m, seen] of markSeen) {
     if (m.cls === 'span.sg-ratio-mk') ok(markMin === m.min, `non-text mark floor #${m.issue}: the sweep holds ${m.cls} "${m.text}" to ${m.min}:1 and badge-marks.ts stamps it at MARK_MIN ${markMin}; the two are one rule (${m.decided})`);
     ok(seen.drawn > 0, `non-text mark #${m.issue} ${m.cls} "${m.text}" was drawn, and so measured, in the sweep (${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'})${seen.drawn ? '' : ' — NOT EXERCISED: the exemption measured nothing'}`);

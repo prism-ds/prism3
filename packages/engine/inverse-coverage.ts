@@ -55,6 +55,10 @@ export type InverseGap = {
 
 export const INVERSE_GAPS: InverseGap[] = [
   {
+    paths: ['color.interactive.neutral.indicator.halo.hover', 'color.interactive.neutral.indicator.halo.pressed'],
+    reason: 'UNDECIDED, and narrow. The slider thumb\'s halo (#5185, owner Option A, 2026-12-09): the disc\'s ink at an opacity step, on the PAGE ground. Its only binder, the slider thumb, has no inverse variant, so no band twin was emitted. A twin would be `inverse.interactive.neutral.indicator.rest` at the same steps, once a slider gains an inverse variant.',
+  },
+  {
     paths: ['color.interactive.primary.subtle-fill.selected'],
     reason: 'UNDECIDED, and narrow. On an overlay-neutral brand this is the one subtle fill emitted (owner, 2026-09-29): the selected tint a selectable control binds, on the PAGE ground. Its only binder, Tag, has no inverse variant, so no band twin was emitted. A solid-tint brand carries `inverse.interactive.primary.subtle-fill.selected` inside its full family, which is the shape a band twin would take here once a selectable control gains an inverse variant.',
   },
