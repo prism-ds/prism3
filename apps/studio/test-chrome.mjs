@@ -9558,18 +9558,32 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
-    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.display leaves
-    // and its display sizes, so ticking one more weight adds one style per size.
-    const dispLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.display); return out; })();
-    const dispSizes = new Set(dispLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
-    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent ?? null);
-    ok((await countOf()) === `${dispLeaves.length} styles`, `#831: display's style count is the emission's ${dispLeaves.length} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length + dispSizes} styles`, { timeout: 5000 }).catch(() => {});
-    ok((await countOf()) === `${dispLeaves.length + dispSizes} styles`, `#831: ticking subtle on display repaints its count at once, ${dispLeaves.length + dispSizes} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
+    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
+    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
+    // display's face (Instrument Serif) has only 400, so display's other boxes are disabled; eyebrow is Inter, which
+    // has 300, and ships no link styles, so one weight is one style per size.
+    const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
+    const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
+    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent ?? null);
+    ok((await countOf()) === `${ebLeaves.length} styles`, `#831: eyebrow's style count is the emission's ${ebLeaves.length} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length + ebSizes} styles`, { timeout: 5000 }).catch(() => {});
+    ok((await countOf()) === `${ebLeaves.length + ebSizes} styles`, `#831: ticking subtle on eyebrow repaints its count at once, ${ebLeaves.length + ebSizes} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#831: unticking it returns the persisted brand to its bytes');
+    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
+    // Prism3's display face, Instrument Serif, has only 400; its subtle is 300 and its strong 600 (the brand file), so
+    // both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
+    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Instrument Serif has no 300 weight.',
+      `#5224: display's subtle box is off, "Instrument Serif has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Instrument Serif has no 600 weight.',
+      `#5224: display's strong box is off, "Instrument Serif has no 600 weight." (${JSON.stringify(dStrong)})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#5224: clicking a weight the face lacks writes nothing');
     // A line height in Light (brand-wide, #3079's menu), its bytes noted, then back to Default. The menu's values: -1
     // is Default, then each line height name by its ramp index (relaxed is 5).
     const BODY_LH = '[data-p3="type-lh"][data-group="body"]';

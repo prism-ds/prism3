@@ -17,6 +17,7 @@ import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, contro
 import { codeOnlyText } from './code-only-register';
 import { codeSyntaxFor, shippedPaths } from './code-syntax';
 import { at, deref, pxOf, buildTree, familyOf, aliasFaults, type AliasFault } from './tree';
+import { nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
@@ -7221,8 +7222,15 @@ arm: {
 
   // (c) a composite that binds display + strong is UNCHANGED — it just aliases the primitives, so the
   //     per-mode value is inherited via the alias, not stamped on the composite (the composite SET is fixed).
-  ok(JSON.stringify(pmTree.type.display.sm.strong) === JSON.stringify(baseTree.type.display.sm.strong),
-    'D-typo(c): the display.sm.strong composite leaf is unchanged (inheritance via the family/weight alias)');
+  //     Since #5224 one exception, by design: dark's face here is Georgia (400, 700) and dark's strong is 500, a weight
+  //     Georgia lacks, so display's DERIVED strong moves to 400 in dark, the `default` role, as a dark variant on the
+  //     composite. Apart from that variant the leaf is unchanged, and the variant is exactly that re-point.
+  const pmLeaf = pmTree.type.display.sm.strong;
+  const { modes: pmModes, ...pmExt } = pmLeaf.$extensions.prism3;
+  ok(JSON.stringify({ ...pmLeaf, $extensions: { prism3: pmExt } }) === JSON.stringify(baseTree.type.display.sm.strong)
+    && JSON.stringify(Object.keys(pmModes ?? {})) === '["dark"]'
+    && JSON.stringify(pmModes.dark.$value) === JSON.stringify({ ...baseTree.type.display.sm.strong.$value, fontWeight: '{prism.core.font.weight-role.default}' }),
+    'D-typo(c): the display.sm.strong composite leaf is unchanged (inheritance via the family/weight alias), but for #5224\'s dark re-point to default');
 
   // (d) every DTCG alias resolves — incl. the per-mode weight override alias (walked from modes.<m>.$value).
   ok(built.stats.broken.length === 0 && built.stats.aliases > 0, `D-typo(d): all ${built.stats.aliases} aliases resolve` + (built.stats.broken.length ? ` — BROKEN ${built.stats.broken.slice(0, 3).map((b: any) => b.ref).join(',')}` : ''));
@@ -9816,6 +9824,83 @@ arm: {
 // a group, monotonic per group, count inside the KB's 15–25 (12 floor when a brand
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
+// #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
+// (Instrument Serif [400], DM Sans [400, 500, 700], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
+// name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
+// re-pointing to the weight role carrying that number, or by writing the number when no role carries it; per mode the
+// same way. Every expectation below is a literal, typed here, never read from the code under test (docs/34).
+// Mutations that fail here BY NAME: the refusal skipped → `#5224 refusal`; the tie taken to the lighter → `#5224 tie`;
+// the literal fallback dropped (always re-point, or keep the asked role) → `#5224 literal`; the mode pass dropped →
+// `#5224 per-mode`; the snap skipped → `#5224 snap`.
+{
+  const tryBrand = (id: string, ty: any, extra: any = {}): ReturnType<typeof tBrand> | Error => {
+    try { return brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty, ...extra }); } catch (e) { return e as Error; }
+  };
+  const fw = (t: ReturnType<typeof tBrand> | Error, path: string[]): unknown => {
+    if (t instanceof Error) return `threw: ${t.message}`;
+    let n: any = (buildTree(t).tree as any).prism.type;
+    for (const k of path) n = n?.[k];
+    return n?.$value?.fontWeight;
+  };
+  const modeFw = (t: ReturnType<typeof tBrand> | Error, path: string[], m: string): unknown => {
+    if (t instanceof Error) return `threw: ${t.message}`;
+    let n: any = (buildTree(t).tree as any).prism.type;
+    for (const k of path) n = n?.[k];
+    return n?.$extensions?.prism3?.modes?.[m]?.$value?.fontWeight;
+  };
+  const notesOf = (t: ReturnType<typeof tBrand> | Error): string[] => (t instanceof Error ? [`threw: ${t.message}`] : t.notes.filter((n) => n.includes('the nearest weight it has')));
+  const cutOf = (t: ReturnType<typeof tBrand> | Error, mode: string, slug: string): unknown =>
+    (t instanceof Error ? `threw: ${t.message}` : buildFigmaFont(t).find((f) => f.$mode === mode)?.variables.find((v) => v.name === `prism/core/${slug}`)?.value);
+
+  // THE REFUSAL: display lists `strong` (700) on Instrument Serif.
+  const refused = tryBrand('w5224-refuse', { families: { display: 'Instrument Serif' }, weights: { display: ['strong'] } });
+  ok(refused instanceof Error && refused.message === "typography.weights.display: 'strong' is 700, and Instrument Serif has no 700 weight (it has 400). Pick a weight role Instrument Serif has, or change what 'strong' is worth.",
+    `#5224 refusal: an explicit display 'strong' (700) on Instrument Serif is refused by name (got ${refused instanceof Error ? refused.message : 'a theme'})`);
+  // A lock is derived even when listed: label 'emphasis' (600) on Helvetica moves to 700 ('strong'), not refused.
+  const lockListed = tryBrand('w5224-lock', { families: { label: 'Helvetica' }, weights: { label: ['emphasis'] } });
+  ok(fw(lockListed, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}',
+    `#5224 refusal: label's locked 'emphasis' listed explicitly still moves, to 'strong' (got ${JSON.stringify(fw(lockListed, ['label', 'md', 'emphasis']))})`);
+  // An unknown face is never refused or moved.
+  const unknown = tryBrand('w5224-unknown', { families: { display: 'Not A Listed Face' }, weights: { display: ['strong'] } });
+  ok(fw(unknown, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && notesOf(unknown).length === 0,
+    `#5224 refusal: an unknown face is neither refused nor moved (got ${JSON.stringify(fw(unknown, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(unknown))})`);
+
+  // THE SNAP: display left unset ships `strong` (700); Instrument Serif has 400, which `default` carries.
+  const snap = tryBrand('w5224-snap', { families: { display: 'Instrument Serif' } });
+  ok(fw(snap, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.default}'
+    && JSON.stringify(notesOf(snap)) === JSON.stringify(["typography: Instrument Serif has no 700 weight, so display 'strong' uses 400, the nearest weight it has ('default' is 400)."])
+    && cutOf(snap, 'Default', 'font/style/display/strong') === 'Regular'
+    && (snap instanceof Error ? null : buildFigmaTextStyles(snap).styles.find((s) => s.name === 'display/md/strong')?.properties.fontWeight.value) === 400,
+    `#5224 snap: display's default 'strong' on Instrument Serif aliases 'default', notes it once, and Figma's style reads Regular at 400 (got ${JSON.stringify(fw(snap, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(snap))}, cut ${JSON.stringify(cutOf(snap, 'Default', 'font/style/display/strong'))})`);
+
+  // THE TIE: label's locked `emphasis` at 600 on DM Sans (400, 500, 700): 500 and 700 are both 100 away; heavier wins.
+  const tie = tryBrand('w5224-tie', { families: { label: 'DM Sans' }, weightRoles: { emphasis: 600 } });
+  ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}'
+    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: DM Sans has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
+    `#5224 tie: 600 on DM Sans goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
+  ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
+    && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
+    `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
+
+  // THE LITERAL: label's `emphasis` (600) on Helvetica (400, 700) moves to 700; with `strong` at 800 no role is 700.
+  const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } });
+  ok(fw(lit, ['label', 'md', 'emphasis']) === 700
+    && JSON.stringify(notesOf(lit)) === JSON.stringify(["typography: Helvetica has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has; no weight role is 700, so the style sets the number."])
+    && cutOf(lit, 'Default', 'font/style/label/emphasis') === 'Bold',
+    `#5224 literal: with no role at 700, label 'emphasis' on Helvetica is the number 700, and Figma's cut reads Bold (got ${JSON.stringify(fw(lit, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(lit))}, cut ${JSON.stringify(cutOf(lit, 'Default', 'font/style/label/emphasis'))})`);
+
+  // PER MODE: Inter in the base (it has 700), Instrument Serif in dark. The base keeps `strong`; dark re-points.
+  const pm = tryBrand('w5224-mode', {}, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
+  ok(fw(pm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}'
+    && modeFw(pm, ['display', 'md', 'strong'], 'dark') === '{prism.core.font.weight-role.default}'
+    && JSON.stringify(notesOf(pm)) === JSON.stringify(["typography: Instrument Serif has no 700 weight, so display 'strong' uses 400, the nearest weight it has, in dark ('default' is 400)."])
+    && cutOf(pm, 'Default', 'font/style/display/strong') === 'Bold' && cutOf(pm, 'dark', 'font/style/display/strong') === 'Regular',
+    `#5224 per-mode: display 'strong' stays strong in the base and re-points to 'default' in dark, where its cut reads Regular (got base ${JSON.stringify(fw(pm, ['display', 'md', 'strong']))}, dark ${JSON.stringify(modeFw(pm, ['display', 'md', 'strong'], 'dark'))}, ${JSON.stringify(notesOf(pm))}, cuts ${JSON.stringify([cutOf(pm, 'Default', 'font/style/display/strong'), cutOf(pm, 'dark', 'font/style/display/strong')])})`);
+  // Per mode, an explicit pick is refused too: display lists `strong`, which Instrument Serif lacks in dark.
+  const pmRefused = tryBrand('w5224-mode-refuse', { weights: { display: ['strong'] } }, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
+  ok(pmRefused instanceof Error && pmRefused.message === "typography.weights.display: 'strong' is 700 in dark, and Instrument Serif has no 700 weight (it has 400). Pick a weight role Instrument Serif has, or change what 'strong' is worth.",
+    `#5224 per-mode: an explicit display 'strong' the dark face lacks is refused by name (got ${pmRefused instanceof Error ? pmRefused.message : 'a theme'})`);
+}
 // #2322 — three tracking roles between and beyond the six (owner, 2026-10-08): tightest −4%, snugger −1.5%, open +1%.
 // Expected values are written here, never read from theme.ts.
 {
