@@ -30,8 +30,12 @@ npx tsx tools/file-seed-comparison/scan-script.ts selftest       # the use_figma
 | `prism2` | Prism 2's variable export (`reference/`) | named brand ramps, three modes, a second brand hue 23° from the first |
 | `emission-prism3` | the engine's own Figma emission for the default theme | a Prism3-built file, variables and text styles |
 | `emission-aurora` | the same for the maximal example brand | an action color decoupled onto an accent |
-| `external-variables-1…3` | **pending**: non-Prism3 files with variables | names written by someone other than us |
-| `external-raw-1…3` | **pending**: non-Prism3 files with no variables | the usage path, which no repo row reaches |
+| `A`, `B`, `E` | **pending**: non-Prism3 files of kind V (bound to variables or styles: A a library's, B and E their own) | names written by someone other than us |
+| `C` | **pending**: a non-Prism3 file of kind R (raw values only) | the usage path, which no repo row reaches |
+| `D-whole`, `D-handoff` | **pending**: one non-Prism3 file of kind S (some styles, some raw values), scanned whole and scoped to its handoff page | scope sensitivity |
+
+The external rows are named by corpus letter only, never by the file's name (`docs/superpowers/theme-inference-spike.md`
+§5.1 and §5.2 rule 5).
 
 Every repo row is variables (and text styles) with no layers: a variable export has none. **The usage path (raw
 fills, fonts, radii and paddings by layer role) is exercised only by the unit tests and the external rows.**
@@ -83,7 +87,7 @@ both). Those counts are of the text. The bridge also returns the same envelope a
 counts both, the worst default envelope is about 35,500 characters (still under 50,000) while a 40,000 slice is about
 52,600 (over it, so saved to a file). Keep the default `sliceBytes` unless Mac check 3 shows a 40,000 slice inline.
 
-For each file (three with local variables, three with none; none of them a Prism3 file):
+For each corpus row (`A`, `B`, `C`, `D-whole`, `D-handoff`, `E`; none of them a Prism3 file):
 
 1. **Work on a duplicate of the file only, never the client's original.** A viewer can't run the plugin (its manifest
    is `editorType: ["figma"]`, which needs edit access), so the capture needs a file you can edit. The scan itself
@@ -144,7 +148,7 @@ exceeds the 48000-byte limit"). Repeated pastes of the ~30,000-character bundle 
 mid-paste. The capture is built around all three: every call does one short step, every return is cut by bytes, and
 the bundle is pasted once wherever the host keeps state between calls.
 
-For each file (three with local variables, three with none; none of them a Prism3 file):
+For each corpus row (`A`, `B`, `C`, `D-whole`, `D-handoff`, `E`; none of them a Prism3 file):
 
 1. **Open the file in Figma as a viewer, or on a duplicate.** The scan writes nothing to the file (part 1's plugin suite
    runs it under a write-logging shim and fails on any write), but a duplicate keeps the original out of reach anyway.
@@ -208,8 +212,11 @@ In a private directory `<ext>`:
   the brand is (brand guidelines, the designer), **before** either path's output is read.
 - `agent/<row>.design.md`, recorded by the agent procedure above.
 
-Then `npx tsx tools/file-seed-comparison/compare.ts --external <ext>`. Copy the verdicts only (no colors, fonts or
-names) into the findings' external table.
+Every row here is named by its corpus letter, the same name in all three places: `answer-key.json`'s `rows` key,
+`<row>.report.json` and `agent/<row>.design.md`. Then `npx tsx tools/file-seed-comparison/compare.ts --external <ext>`.
+A key row or report that names no pending row of the committed `answer-key.json` stops the run (exit 1) and names it,
+rather than scoring as nothing (#2853 Q-SC3 A). Copy the verdicts only (no colors, fonts or names) into the findings'
+external table.
 
 ## Scoring
 
