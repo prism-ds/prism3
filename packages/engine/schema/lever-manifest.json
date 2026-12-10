@@ -262,7 +262,7 @@
       "control": "toggle",
       "advanced": true,
       "default": false,
-      "tip": "A muted text and icon color per status and the brand, for large text and icons (3:1).",
+      "tip": "Muted text and icon colors for each status and the brand. Large text and icons only, 3:1.",
       "description": "Opt-in (off by default). Adds a muted text and icon color for each status and the brand, on the page and on the inverse band, held to 3:1: large text and icons only. No component uses them, so off they are not emitted. The subtle status fills are emitted either way."
     },
     {
