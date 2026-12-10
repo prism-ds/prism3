@@ -135,6 +135,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the contract version is settled by docs/30's policy when the build reaches it | 2026-11-26 | `docs/47-brands-as-modes.md` §2.10 | #4472 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
+| Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
 
 ## Known gaps, named rather than silent
 

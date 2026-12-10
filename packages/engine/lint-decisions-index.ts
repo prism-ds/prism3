@@ -365,6 +365,7 @@ const REQUIRED_DECISION_DOCS: readonly string[] = [
   'docs/45-style-guide-generator.md',
   'docs/46-never-detach.md',
   'docs/47-brands-as-modes.md',
+  'docs/49-studio-app-and-repo-sync.md',
 ];
 const required = new Set(REQUIRED_DECISION_DOCS);
 
