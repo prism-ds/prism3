@@ -27983,6 +27983,83 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5210: a start window and the drawer open at once. The first run's start window is open when the host opens the
+// drawer (`open-update-file`, View updates); the frame draws a window over the drawer (`frame.ts`: the window layer,
+// last). Before #5210 the drawer made its earlier siblings inert, the start window's layer among them, while the start
+// window had already made the drawer's layer inert: both were dead, focus fell to the body, and once the start window
+// closed it put back what it had read before the drawer opened, so the page under the open drawer came back live.
+// Expected values are typed here from that order, never read from either window's code (docs/34). The example is picked
+// through the DOM, not a real click: on the defect the chip is inert, and a real click would wait out its bound there.
+// MUTATIONS (#5210, each after a `wip:` commit), each → an arm below by name: the window layer appended before the
+// update layer again (`frame.ts`) → `#5210 … stays the window on top`; the counted hold in `start.ts` put back as a
+// saved-and-restored `inert` → `#5210 … the page under it still inert`.
+{
+  const where = '5210 figma light 1280';
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'first run';
+  const both = () => page.evaluate(() => {
+    const st = document.querySelector('[data-p3="start-screen"]');
+    const d = document.querySelector('[data-p3="update-drawer"]');
+    const a = document.activeElement;
+    const on = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(24, r.height / 2));
+      return !e ? null : st?.contains(e) ? 'start' : d?.contains(e) ? 'drawer' : 'other'; };
+    const l = document.querySelector('[data-p3="update-layer"]'); const under = [];
+    for (let n = l?.previousElementSibling; n; n = n.previousElementSibling) under.push(n.inert);
+    return { start: !!st, startLive: st ? !st.closest('[inert]') : null, drawer: !!d, drawerLive: d ? !d.closest('[inert]') : null,
+      atStart: on(st), focus: a === document.body || !a ? 'body' : st?.contains(a) ? 'start' : d?.contains(a) ? 'drawer' : 'page',
+      pageInert: under.length ? under.every(Boolean) : null };
+  });
+  try {
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="start-screen"]', WAIT);
+    step = 'the host opens the drawer';
+    await postMsg(page, U_FILE);
+    await postMsg(page, { type: 'open-update-file' });
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await settle(page);
+    const s0 = await both();
+    // MUTATION: the window layer appended before the update layer (`frame.ts`) → this arm, by name.
+    ok(s0.start && s0.startLive === true && s0.atStart === 'start' && s0.focus === 'start' && s0.drawer && s0.drawerLive === false,
+      `${where}: #5210 a start window open when the host opens the drawer stays the window on top: live, drawn over the drawer, focus in it, the drawer under it inert (${JSON.stringify(s0)})`);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    const s1 = await both();
+    ok(s1.focus === 'start', `${where}: #5210 Tab stays in the start window over the open drawer (${s1.focus})`);
+    step = 'the start window closes';
+    await page.evaluate(() => { const b = [...document.querySelectorAll('[data-p3="start-example"]')].find((x) => /prism3/i.test(x.textContent ?? '')); if (b) HTMLElement.prototype.click.call(b); });
+    await hooks.need(page, '[data-p3="palettes-levers"]', WAIT);
+    await settle(page);
+    const s2 = await both();
+    // MUTATION: `start.ts`'s counted hold put back as a saved-and-restored `inert` → this arm, by name.
+    ok(!s2.start && s2.drawer && s2.drawerLive === true && s2.pageInert === true && s2.focus === 'drawer',
+      `${where}: #5210 the start window closed over the open drawer: the drawer is live and modal, the page under it still inert, focus in the drawer (${JSON.stringify(s2)})`);
+    // #5210 (from #5200's review): the open drawer's own focus guard, `trapTab`, reached by a test arm, once the check
+    // has answered and the Queue holds its rows. (While it reads "Checking the file…", Tab leaves the drawer, a separate
+    // defect: `focusables` counts the roving tabs' tabindex -1 stops, so the guard misses its last end. Filed as #5248.)
+    await postMsg(page, U_FILE);
+    await postMsg(page, U_CHECK);
+    await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-pick', WAIT);
+    await settle(page);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+    const s3 = await both();
+    ok(s3.focus === 'drawer', `${where}: #5210 Tab stays in the open drawer (its focus guard): 12 presses, focus still in it (${s3.focus})`);
+    step = 'Escape';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const s4 = await both();
+    ok(!s4.drawer && s4.pageInert === false && s4.focus === 'page',
+      `${where}: #5210 Escape then closes the drawer and the page is live again, no hold left behind (${JSON.stringify(s4)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 4992
 // =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05)

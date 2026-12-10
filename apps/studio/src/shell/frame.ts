@@ -460,7 +460,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   // link finds its slot as the frame mounts, and painted from the view `main.ts` lends.
   const home = mountHome(opts.startBrand);
   let homeView: HomeView | null = null;
-  // S12: the window layer, last, so a window is drawn over the drawer too.
+  // S12: the window layer, last, so a window is drawn over the drawer too. It is appended once more below, after the
+  // drawer's and the other windows' layers, so it is last in the DOM as well as in paint (#5210).
   const layer = hook(h('div', 'p3-layer'), 'layer');
   root.append(head, panes, menuPage, home.node, layer);
   app.append(root);
@@ -520,6 +521,9 @@ export const mountFrame = (app: HTMLElement, opts: {
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);
+  // #5210: the window layer after every other layer. The drawer holds inert what comes before its own layer, which was
+  // this one too, so a start window open with the drawer was unreachable: drawn over it and inert.
+  root.append(layer);
   const barMain = mountBar(opts.bar, { agent, update: update?.button ?? null, exportPage }, cleanups);
   barSlot.append(barMain);
 
