@@ -62,7 +62,7 @@ import {
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
   spacingMenu, spacingRungs, setSpacing, type SpacingKind, type SpacingRun,
 } from '../state/type-input';
-import { HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
+import { faceLacks, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
 import { valuePicker, type ValuePickerOpts } from '../ui/value-picker';
 import { emToPercentLabel } from '../em-percent';
@@ -178,6 +178,8 @@ export const S63 = {
   lighterThan: (r: string, n: number): string => `Lighter than ${r} (${n}). Weights stay in order.`,
   heavierThan: (r: string, n: number): string => `Heavier than ${r} (${n}). Weights stay in order.`,
   orderWarn: 'A weight now reads lighter than the name before it. The names read in order, from subtle to max.',
+  /** #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks. DRAFT wording. */
+  faceLacks: (face: string, n: number, mode: string | null): string => `${face} has no ${n} weight${mode ? ` in ${mode}` : ''}.`,
   matrixLabel: 'Weights each text type ships',
   matrixTip: 'Each weight a text type ships is a text style at every size. Link adds an underline.',
   link: 'Link',
@@ -1061,7 +1063,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     head.append(h('span', 'p3-field-label', TYPE_VIEW_COPY.shipsLabel), hook(h('span', 'p3-sub', S63.styles(comps.length)), 'weights-count'));
     const cells = h('div', 'p3-tships');
     for (const r of roleOrder) {
-      const lock = categoryWeightLock(g, r, has);
+      // #5224: a weight the face lacks can't be picked, so its box is disabled with the reason (the engine refuses the
+      // pick by name). A box already checked that the face lacks is a derived weight the engine moved; it reads the same.
+      const gap = faceLacks(ty, g, r);
+      const lock = categoryWeightLock(g, r, has) ?? (gap ? S63.faceLacks(gap.face, gap.weight, gap.mode) : undefined);
       const c = hook(h('button', 'p3-btn p3-mcheck p3-tship'), 'weight-cell');
       c.type = 'button';
       c.dataset.role = r;
@@ -1070,7 +1075,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       c.setAttribute('aria-label', `${S63.groupName(g)}, ${S63.weightName(r)}`);
       c.append(glyph('check'), h('span', 'p3-btn-label', S63.weightName(r)));
       if (lock) { c.setAttribute('aria-disabled', 'true'); c.title = lock; c.setAttribute('aria-description', lock); }
-      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit(`type.${g}`, () => toggleCategoryWeight(g, r, roleOrder, has)); };
+      // The set written never names a weight the face lacks, except the category's required one, which the engine moves
+      // rather than refuses (label's `default` the engine adds back itself).
+      const required = (REQUIRED_WEIGHT_ROLES as Record<string, { role: string } | undefined>)[g]?.role;
+      const writable = new Set([...has].filter((x) => x === required || !faceLacks(ty, g, x)));
+      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit(`type.${g}`, () => toggleCategoryWeight(g, r, roleOrder, writable)); };
       cells.append(c);
     }
     row.append(head, cells);

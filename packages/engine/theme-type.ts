@@ -127,7 +127,15 @@ export type TypeComposite = {
   // whose (group, weightRole) the brand pinned via `typography.faces`; absent ⇒ the fontStyle is derived
   // from the weight-role numeric as before. Carries the whole pin so the emitter needs no re-lookup.
   facePin?: FacePin;
+  // #5224 (owner decision 2026-12-10, option 1, A) — a DERIVED weight (a default set, or a lock) whose number the
+  // category's known face lacks, moved to the nearest weight the face has: the weight role that carries that number,
+  // or the number itself when no role does. Absent ⇒ the composite's weight is its own `weightRole`, as before.
+  // `weightTargetByMode` holds only the modes whose target differs from the base one (`theme-brand.ts`).
+  weightTarget?: WeightTarget;
+  weightTargetByMode?: Record<string, WeightTarget>;
 };
+/** #5224 — where a composite's `fontWeight` points: a weight role, or a literal number when no role carries it. */
+export type WeightTarget = { role: WeightRoleName } | { weight: number };
 export type Typography = {
   families: FontFamilyBinding[];
   /** The typeface PRIMITIVES the roles bind to — de-duplicated by slug, and unioned across
