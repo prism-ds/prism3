@@ -2147,13 +2147,20 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    tile (a stand-in until slice 3's glyphs), its name at 14px (the owner, 2026-12-09: the chrome's 14 step, `fs-16`) over
    an 11px muted line, a `space-050` gap between them so the name's descenders clear the line, and a plain status word at
    its end. A held row stays in its group, dimmed. Logical properties only, so a row mirrors under dir="rtl". */
-.p3-upd-pick { align-items: center; min-height: var(--p3-space-500); padding-block: var(--p3-space-050); gap: var(--p3-space-100); }
+.p3-upd-pick { align-items: flex-start; min-height: var(--p3-space-500); padding-block: var(--p3-space-100); gap: var(--p3-space-100); }
 .p3-upd-qrow.p3-upd-pick + .p3-upd-qrow.p3-upd-pick { border-top: 0; }
 .p3-btn.p3-check.p3-upd-box { flex: none; width: auto; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); padding: 0; justify-content: center; }
 .p3-upd-boxgap { flex: none; width: var(--p3-ctl-h-xs); }
 .p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
   border-radius: var(--p3-radius-md); background: var(--p3-fill-1); color: var(--p3-icon-2); }
 .p3-upd-pick > .p3-upd-qtext { gap: var(--p3-space-050); padding-top: 0; }
+/* #5252 (the owner, 2026-12-10): rows stand 16px apart (`space-100` above and below each), and every part of a row
+   centers on the name's first line, not on the whole text block, so a wrapped second line never moves the checkbox off
+   the name. The line is the checkbox's height (`ctl-h-xs`): the tile and the name's line are set down to its center, the
+   status word, the chevron, a choice and ⋯ are that tall. */
+.p3-upd-pick > .p3-upd-tile { margin-top: calc((var(--p3-ctl-h-xs) - var(--p3-space-300)) / 2); }
+.p3-upd-pick > .p3-upd-qtext { padding-top: calc((var(--p3-ctl-h-xs) - var(--p3-fs-16) * var(--p3-lh-compact)) / 2); }
+.p3-upd-pick > :is(.p3-upd-word, .p3-upd-chev) { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h-xs); }
 .p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); }
 /* A Kept edits row (the owner, 2026-12-09): "Hand-edited" is a quiet badge right after the name, on its line, wrapping
    with it. */
@@ -2185,18 +2192,24 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Above the narrow tier, a Kept edits row is a grid: its choice stands alone in the status column, on the name's line,
    and its second lines run under it to the row's end, so they keep the row's full width (the owner, 2026-12-09). */
 .p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) {
-  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--p3-space-100); row-gap: var(--p3-space-050); align-items: center; }
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--p3-space-100); row-gap: var(--p3-space-050); align-items: start; }
 .p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext { display: contents; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > :is(.p3-upd-boxgap, .p3-upd-tile) { grid-row: 1 / span 2; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext > .p3-upd-nameline { grid-column: 3; grid-row: 1; }
+.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > :is(.p3-upd-box, .p3-upd-boxgap, .p3-upd-tile) { grid-row: 1 / span 2; }
+.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext > .p3-upd-nameline { grid-column: 3; grid-row: 1; align-self: center; }
 .p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext > :not(.p3-upd-nameline) { grid-column: 3 / -1; }
 .p3-frame:not([data-w="narrow"]) .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 4; grid-row: 1; }
+/* #5252: a due row with hand edits is the same grid, its ⋯ in a column of its own after the choice. */
+.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel):has(> .p3-upd-more) { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-more { grid-column: 5; grid-row: 1; }
 /* At the narrow tier a Kept edits row's choice wraps onto its own line under the name, full width, so the Queue never
    scrolls sideways at 380 (the rule the checklist's Kept rows had). */
 .p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { flex-wrap: wrap; }
 .p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext { flex-basis: 0; }
 .p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { margin-inline-start: calc(var(--p3-ctl-h-xs) + var(--p3-space-300) + 2 * var(--p3-space-100));
   width: calc(100% - var(--p3-ctl-h-xs) - var(--p3-space-300) - 2 * var(--p3-space-100)); }
+/* #5252: a due row's ⋯ stays beside its choice on that line, the choice giving up ⋯'s width and a gap. */
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-more) > .p3-selwrap.p3-upd-keptsel {
+  width: calc(100% - 2 * var(--p3-ctl-h-xs) - var(--p3-space-300) - 3 * var(--p3-space-100)); }
 .p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
 /* The master's own row (the owner, 2026-12-09): above every group, a hairline rule under it, as the rows' own rule. */
 .p3-upd-masterrow { display: flex; padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
@@ -2279,16 +2292,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-runcount::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
-/* #3083's hand-edits choice takes its own row above Update file: the drawer is 320 wide at every window width. */
-.p3-upd-drawer .p3-upd-handsel { flex-basis: 100%; }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
-/* The hand-edits choice (#3083, the owner's Q3083.3 A, 2026-10-28): a compact select in the foot, just before Cancel and
-   Update file, its label in the secondary ink on the window's ground; drawn only when the check finds hand edits. At 380
-   it takes its own row above the buttons. */
-.p3-upd-handsel { display: flex; align-items: center; gap: var(--p3-space-100); }
-.p3-upd-handsel > .p3-sub { white-space: nowrap; }
-.p3-upd-handsel > .p3-selwrap { flex: none; }
-.p3-frame[data-w="narrow"] .p3-upd-handsel { flex-basis: 100%; }
 /* #3302 (the owner's Q3302.1 A, 2026-11-02): the check's progress, the chrome's own bar at the strip's width and the
    count beside it in the secondary ink. Since #3712 (Q-UD2) it is a message row above the buttons, as every message
    is. The bar moves only as a set is checked (#3150). */
@@ -2322,7 +2326,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-upd-card { padding-left: var(--p3-space-150); padding-right: var(--p3-space-100); }
 /* The foot (the owner's Q-UD2 change): one treatment in every state. Each message (the check's progress, why the action
    is off, the library changes) is a full-width row above the buttons; the buttons keep one row and never stack, at 380
-   or at 640. The hand-edits choice (#3083) sits before them on their row, and at 380 on a row of its own above them. */
+   or at 640. The hand-edits choice (#3083) left the foot for each set's own row (#5252, the owner, 2026-12-10). */
 .p3-bardlg-foot.p3-upd-foot { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .p3-upd-msg { display: flex; min-width: 0; }
 .p3-upd-msg > * { flex: 1 1 auto; min-width: 0; }

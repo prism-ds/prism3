@@ -454,12 +454,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
 
   /** #3712 (the owner's Q-UD2 change to the foot): the foot looks the same in every state. Each message (why the action
    *  is off, the library changes) takes a full-width row above the buttons, and the buttons keep one row, never stacked. `lead` is a control that sits before the buttons (the hand-edits choice). */
-  const footOf = (messages: readonly HTMLElement[], buttons: readonly HTMLElement[], lead: HTMLElement | null = null): HTMLElement[] => {
+  const footOf = (messages: readonly HTMLElement[], buttons: readonly HTMLElement[]): HTMLElement[] => {
     const rows = messages.map((m) => { const row = hook(h('div', 'p3-upd-msg'), 'update-foot-msg'); row.append(m); return row; });
     const actions = hook(h('div', 'p3-upd-actions'), 'update-foot-actions');
     const btns = hook(h('div', 'p3-upd-btns'), 'update-foot-buttons');
     btns.append(...buttons);
-    if (lead) actions.append(lead);
     actions.append(btns);
     return [...rows, actions];
   };
@@ -837,7 +836,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  the box's room, so every name starts on one line. `held`: dimmed, and the held line replaces its own. */
     const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
       readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
-      readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[]; readonly badge?: HTMLElement | null }): HTMLElement => {
+      readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[]; readonly badge?: HTMLElement | null;
+      readonly choice?: HTMLElement | null }): HTMLElement => {
       // A row whose box is unchecked is out of this run, held or not (Theme with no change measured): its hook says so.
       const out = o.held || o.box?.getAttribute('aria-checked') === 'false';
       const row = hook(h('div', 'p3-upd-qrow p3-upd-pick'), out ? 'update-left-row' : o.role);
@@ -848,7 +848,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       tile.setAttribute('aria-hidden', 'true');
       tile.append(glyph(o.tile));
       const text = h('div', 'p3-upd-qtext');
-      // A badge (a Kept edits row's "Hand-edited", owner 2026-12-09) sits right after the name, on the name's line.
+      // A badge ("Hand-edited", owner 2026-12-09; on a due row too since #5252) sits right after the name, on its line.
       if (o.badge) {
         const nl = h('span', 'p3-upd-nameline');
         nl.append(h('span', 'p3-upd-setname', o.name), o.badge);
@@ -859,8 +859,36 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (!o.held && o.extra) text.append(...o.extra);
       row.append(lead, tile, text);
       if (o.word) row.append(o.word);
+      // #5252: a row's own hand-edits choice stands in the status column, before its ⋯.
+      if (o.choice) row.append(o.choice);
       if (o.end) row.append(o.end);
       return row;
+    };
+    /** A set's "Hand-edited" badge, after its name (the owner, 2026-12-09, #5200; on a due row too, #5252). */
+    const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-badge', UPDATE_COPY.word.hand), 'update-hand-badge');
+    /** A set's own Keep / Overwrite / Accept as baseline select (#3421, #5200), kept in `ticks.kept` by def and named by
+     *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
+    const handChoice = (role: string, key: string, id: string, onPick: () => void): HTMLElement => {
+      const sel = hook(h('select', 'p3-select'), role);
+      sel.id = `p3-upd-${key.replace('=', '-')}`;
+      sel.dataset.key = key;
+      sel.setAttribute('aria-label', UPDATE_COPY.keptChoice(nameOf(id)));
+      for (const k of ['keep', 'overwrite', 'accept'] as const) {
+        const o = h('option', undefined, UPDATE_COPY.handChoice[k]);
+        o.value = k;
+        sel.append(o);
+      }
+      sel.value = t.kept.get(id) ?? 'keep';
+      sel.onchange = () => {
+        const next = new Map(t.kept);
+        next.set(id, sel.value as HandEditChoice);
+        ticks = { ...t, kept: next };
+        onPick();
+        paint();
+      };
+      const sw = h('div', 'p3-selwrap p3-upd-keptsel');
+      sw.append(sel, glyph('chev'));
+      return sw;
     };
     const word = (role: string, text: string): HTMLElement => hook(h('span', 'p3-upd-word', text), role);
     /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open, each item its words over its
@@ -1028,7 +1056,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       comps.grp.append(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.queueFresh(addable.length)), 'update-add-line'),
         btn('p3-btn p3-btn-page p3-upd-addall', 'update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), () => { refocus = `pick-add=${addable[0]}`; lend.queueSets(addable, true); }));
     }
-    let handN = 0;
     const pending = new Set<string>();
     for (const id of updating) {
       const d = f.due[id];
@@ -1054,8 +1081,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #2956: Turn off updates, in the row's ⋯. Not offered on a single-component def, which has no set node to carry the mark.
       const menu = r.catalog.find((e) => e.id === id)?.unit !== 'components'
         ? more(id, name, [{ role: 'update-turn-off', key: `turn-off=${id}`, label: UPDATE_COPY.turnOff, desc: UPDATE_COPY.turnOffSub, act: () => setOff(id, true) }]) : null;
+      // #5252 (the owner, 2026-12-10): a due set with hand edits reads as a Kept edits row does: the "Hand-edited" badge
+      // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
+      // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
+      const hand = sw === 'hand';
       comps.list.append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: check, held: !on, end: menu, extra,
-        word: sw ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
+        badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
+        word: sw && !hand ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
           const next = new Set(t.update);
           if (on) next.delete(id); else next.add(id);
@@ -1064,33 +1096,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     pendingLines = pending;
     if (chk && chk !== 'pending' && chk.error && updating.length) comps.grp.append(hook(h('p', 'p3-sg-error', UPDATE_COPY.checkError), 'update-check-error'));
-    // One choice for every hand edit the update meets (the owner's starter-kit posture: Keep, by default). Since #3083
-    // (the owner's Q3083.3 A) a compact select in the foot, before Update file, built below.
-    handN = ticked.reduce((n, id) => n + (checkOf(id)?.handEdited ?? r.handEdits.get(id)?.edited ?? 0), 0);
     // #3421 (Q39 A): each set whose last update kept hand edits over changes the plan makes, what they hold back, and its
     // own choice in the status word's place: Keep (it stays listed), Overwrite, or Accept as baseline.
     for (const id of keptSets) {
       const d = f.due[id];
-      const sel = hook(h('select', 'p3-select'), 'update-kept-choice');
-      sel.id = `p3-upd-kept-${id}`;
-      sel.dataset.key = `kept=${id}`;
-      sel.setAttribute('aria-label', UPDATE_COPY.keptChoice(nameOf(id)));
-      for (const k of ['keep', 'overwrite', 'accept'] as const) {
-        const o = h('option', undefined, UPDATE_COPY.handChoice[k]);
-        o.value = k;
-        sel.append(o);
-      }
-      sel.value = t.kept.get(id) ?? 'keep';
-      sel.onchange = () => {
-        const next = new Map(t.kept);
-        next.set(id, sel.value as HandEditChoice);
-        ticks = { ...t, kept: next };
-        // The scoped check reads a Kept edits set only once it is to run, so a choice asks it again over the new scope.
-        checkedFor = null;
-        paint();
-      };
-      const sw = h('div', 'p3-selwrap p3-upd-keptsel');
-      sw.append(sel, glyph('chev'));
+      // The scoped check reads a Kept edits set only once it is to run, so a choice asks it again over the new scope.
+      const sw = handChoice('update-kept-choice', `kept=${id}`, id, () => { checkedFor = null; });
       // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Overwrite or Accept as baseline runs
       // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
       if ((t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
@@ -1099,9 +1110,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
       // a hairline pill of its own (`.p3-upd-badge`, the owner's option B): the Style guide's tag fills with `fill-1`, the
       // drawer body's own ground, so it would draw no edge there.
-      comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, end: sw,
+      comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, choice: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
-        word: null, badge: hook(h('span', 'p3-upd-badge', UPDATE_COPY.word.hand), 'update-hand-badge'),
+        word: null, badge: handBadge(),
         extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check')] : [] }));
     }
     if (unrec.length && !unrec.every((id) => t.update.has(id) || checkOf(id))) {
@@ -1309,7 +1320,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const cancel = btn('p3-btn p3-btn-page p3-upd-cancel', 'update-cancel', 'cancel', UPDATE_COPY.cancel, close);
     const messages: HTMLElement[] = [];
     const after: HTMLElement[] = [];
-    let handRow: HTMLElement | null = null;
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was held
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
     const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null });
@@ -1336,28 +1346,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     } else if (n > 0) {
       // #5198 slice 1 (owner, 2026-12-09): the foot counts what this update writes over every change listed.
       after.push(hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.updatingOf(k, n)), 'update-count-line'));
-    }
-    if (handN > 0) {
-      // #3083 (Q3083.3 A, Q3083.4 A): "Hand edits", then the select, its label tied to it; a repaint keeps focus on it.
-      const wrap = hook(h('div', 'p3-upd-handsel'), 'update-hand-row');
-      const lab = h('label', 'p3-sub', UPDATE_COPY.handEdits);
-      lab.htmlFor = 'p3-upd-hand';
-      const sw = h('div', 'p3-selwrap');
-      const sel = hook(h('select', 'p3-select'), 'update-hand-edits');
-      sel.id = 'p3-upd-hand';
-      sel.dataset.key = 'hand';
-      for (const c of ['keep', 'overwrite', 'accept'] as const) {
-        const o = h('option', undefined, UPDATE_COPY.handChoice[c]);
-        o.value = c;
-        sel.append(o);
-      }
-      sel.value = t2.handEdits;
-      sel.onchange = () => { ticks = { ...t2, handEdits: sel.value as HandEditChoice }; paint(); };
-      sw.append(sel, glyph('chev'));
-      wrap.append(lab, sw);
-      handRow = wrap;
-      // #3421 (Q39 A): what the choice does, in the body's last line, so Keep never reads as resolving anything.
-      body.push(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.handHint[t2.handEdits]), 'update-hand-hint'));
     }
     // #3711 (Q-UF2 A): the callout directly above the button it qualifies; #3712 (Q-UD2): the foot's last message row,
     // a boxed warning with its glyph.
@@ -1387,7 +1375,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       messages.push(call);
     }
     // The check's progress, or the count of changes, heads the foot, above every other message, Cancel and Update file.
-    return { body, foot: footOf([...after, ...messages], [cancel, go], handRow) };
+    return { body, foot: footOf([...after, ...messages], [cancel, go]) };
   };
   /** #4878: Clean up's rows as the host last answered. */
   const cleanRowsNow = (): CleanRow[] => {

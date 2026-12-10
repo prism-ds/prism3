@@ -410,14 +410,7 @@ export const UPDATE_COPY = {
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
     : c.upToDate ? 'No member changes' : [`${c.update} of ${c.members} members change`, c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · '),
-  handEdits: 'Hand edits',
-  /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): what each hand-edit choice does, said under the choice; the Kept
-   *  edits section; and each kept set's line. */
-  handHint: {
-    keep: 'Keep: each edit stays. A set whose edits hold back changes is listed under Kept edits until resolved.',
-    overwrite: 'Overwrite: Prism3’s values replace each edit.',
-    accept: 'Accept as baseline: each edit stays and becomes the record, so it is no longer listed.',
-  } as Record<HandEditChoice, string>,
+  /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
   keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Overwrite or Accept as baseline is chosen for it.`,
   keptLine: (h: { readonly members: number; readonly changes: readonly string[] }): string =>
@@ -434,7 +427,8 @@ export const UPDATE_COPY = {
   /** DRAFT: each action's accessible name, naming the set. */
   turnOffName: (name: string): string => `Turn off updates for ${name}`,
   turnOnName: (name: string): string => `Turn updates back on for ${name}`,
-  // #3083 (the owner's Q3083.4 A, 2026-10-28; DRAFT): the short forms, for the compact select in the foot.
+  // #3083 (the owner's Q3083.4 A, 2026-10-28; DRAFT): the short forms, for each set's own select (#5252: the foot's one
+  // select went, the owner, 2026-12-10).
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
