@@ -43,6 +43,7 @@ import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups } from '../../../plugin/src/messages';
+import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
@@ -144,6 +145,9 @@ export const dueCount = (catalog: Catalog, f: FileSets | null): number => (f && 
 /** The badge's live recount (#3081 Q810 A, `file-due`): what is due against the brand the panel holds, and `theme`:
  *  the file does not hold that brand, so Apply Theme would change it. */
 export type LiveDue = { readonly present: readonly string[]; readonly theme: boolean; readonly error: string | null; readonly due: FileSets['due'];
+  /** #5198 slice 2: what Theme would change, from the file's value record against the panel's brand (`theme-record.ts`);
+   *  null or absent with no whole record, or with nothing due. */
+  readonly themeDetail?: ThemeDetail | null;
   /** #3137: as `FileSets`' own, from the last full read's census. */
   readonly unpaneled?: readonly string[]; readonly panelLeads?: number };
 /** What the badge on Update file counts (#3081 Q810 A, #3129): everything Update file would change. That is the add
@@ -326,6 +330,20 @@ export const statusWordOf = (d: SetDueView | undefined, handEdited: number): Sta
 };
 /** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
  *  off when none is, mixed between. No row: off. */
+/** #5198 slice 2: the style kinds Theme writes (`theme-record.ts`). */
+export type ThemeStyleKind = ThemeDetail['styles'][number]['kind'];
+/** #5198 slice 2 (Q5198.5 A, Q5198.7 A): the detail the Theme row's chevron opens, or null when it draws none: no
+ *  recount, nothing due, no whole record, or a record that lists nothing. */
+export const themeDetailShown = (live: LiveDue | null): ThemeDetail | null => {
+  const d = live && !live.error && live.theme ? live.themeDetail ?? null : null;
+  return d && (d.collections.length || d.styles.length) ? d : null;
+};
+/** #5198 slice 2: the slide-over's first head, "8 collections · 39 values · 3 text styles": the collections and their
+ *  listed values, then each style kind's listed styles. */
+export const themeSummaryOf = (d: ThemeDetail): string => [
+  ...(d.collections.length ? [UPDATE_COPY.collections(d.collections.length), UPDATE_COPY.values(d.collections.reduce((n, c) => n + c.rows.length, 0))] : []),
+  ...d.styles.map((s) => UPDATE_COPY.themeStyleCount(s.kind, s.rows.length)),
+].join(' · ');
 export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0 && k === n ? 'on' : k > 0 ? 'mixed' : 'off');
 
 /** #4878: Clean up's rows, in their order. */
@@ -526,6 +544,33 @@ export const UPDATE_COPY = {
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
   word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  /** #5198 slice 2 (the Theme slide-over; the strings drawn on the q4-theme-slide board, approved as drawn, 2026-12-09, and
+   *  the words the owner's answers of 2026-12-10 name). Every string marked DRAFT is not on the board, and is the owner's. */
+  themeNote: 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
+  changed: 'Changed',
+  /** "16 → 18" (Q5198.2), and the arrow between a color pair's swatches. */
+  valuePair: (from: string, to: string): string => `${from} → ${to}`,
+  /** "14 values", "1 value" (both on the board). */
+  values: (n: number): string => (n === 1 ? '1 value' : `${n} values`),
+  /** "3 styles" (on the board); "1 style" DRAFT. */
+  styles: (n: number): string => (n === 1 ? '1 style' : `${n} styles`),
+  /** "8 collections" (on the board); "1 collection" DRAFT. */
+  collections: (n: number): string => (n === 1 ? '1 collection' : `${n} collections`),
+  /** A style kind's name: "Text styles" (on the board); the rest DRAFT. */
+  themeStyleKind: { text: 'Text styles', paint: 'Color styles', effect: 'Effect styles', grid: 'Grid styles', animation: 'Animation styles' } as Record<ThemeStyleKind, string>,
+  /** A style kind in the summary: "3 text styles" (on the board); the singular and the other kinds DRAFT. */
+  themeStyleCount: (kind: ThemeStyleKind, n: number): string => {
+    const w = { text: 'text', paint: 'color', effect: 'effect', grid: 'grid', animation: 'animation' }[kind];
+    return `${n} ${w} ${n === 1 ? 'style' : 'styles'}`;
+  },
+  /** A collection's head: "14 changed values · 288 variables" (on the board); the singulars DRAFT. */
+  changedValues: (n: number, total: number): string => `${n} changed ${n === 1 ? 'value' : 'values'} · ${total} ${total === 1 ? 'variable' : 'variables'}`,
+  /** A style kind's head: DRAFT, in the collection head's form. */
+  changedStyles: (n: number, total: number): string => `${n} changed ${n === 1 ? 'style' : 'styles'} · ${total} ${total === 1 ? 'style' : 'styles'}`,
+  /** The slide-over's back control's accessible name (DRAFT). */
+  backTo: (level: string): string => `Back to ${level}`,
+  /** A value pair's words for a screen reader, the mode it shows first (DRAFT). */
+  pairName: (mode: string, from: string | null, to: string): string => (from === null ? `${mode}: ${to}` : `${mode}: ${from} → ${to}`),
   /** #5198 slice 1 (approved by the owner, 2026-12-09): a ⋯ button's accessible name, for its set or for Components. */
   moreName: (name: string): string => `More actions for ${name}`,
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */

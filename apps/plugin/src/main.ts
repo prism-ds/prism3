@@ -43,6 +43,7 @@ import { conflictSummary, modeLimitLine } from './preflight';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
+import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
 import { fieldStyleNote, searchFieldStyleNote } from './field-style-note';
 import { tagStyleNote } from './tag-style-note';
 import { gridSkippedNote } from './write-grid-styles';
@@ -1876,11 +1877,22 @@ const ledgerSets = async (): Promise<void> => {
  *  replaced. */
 /** #3422 Q44.1 A: the print of what Apply Theme would write for the panel's brand, for the last brand asked about. A
  *  slider's recounts each ask once (about 0.2 s of planning); the same brand asked again is free. */
-let emissionMemo: { key: string; print: string } | null = null;
-const emissionNow = (input: BrandInput): string => {
+let emissionMemo: { key: string; print: string; record: ThemeRecord } | null = null;
+const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord } => {
   const key = serializeBrandInput(input);
-  if (emissionMemo?.key !== key) emissionMemo = { key, print: emissionOf(themePlans(input)) };
-  return emissionMemo.print;
+  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans) }; }
+  return emissionMemo;
+};
+const emissionNow = (input: BrandInput): string => emissionMemoOf(input).print;
+/** #5198 slice 2 (Q5198.4, .5, .7): what Theme would change, from the value record Apply Theme last stamped to the record
+ *  of what it would write for the panel's brand. Null while Theme would change nothing, and for a file with no whole
+ *  record (themed before the record, or by a write that stopped): the drawer then draws no chevron. */
+const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail | null => {
+  if (!input || !due) return null;
+  try {
+    const was = readValueRecord(figma.root);
+    return was ? detailOf(was, emissionMemoOf(input).record) : null;
+  } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
  *  variables and styles were written by another emission than this plugin's (an engine update under the same brand). */
@@ -1899,7 +1911,8 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
-    postToUi({ type: 'file-due', seq, present, theme: themeDiffers(input), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []), queued: queuedFor(present), ...unpaneled });
+    const theme = themeDiffers(input);
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []), queued: queuedFor(present), ...unpaneled });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
