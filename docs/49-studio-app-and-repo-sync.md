@@ -148,8 +148,8 @@ no preview step, so a Studio-started theme write may need one.
   How a client ejects is still decision #625 (a command line, a template repo or a documented copy);
   D names the POC's command line as the source of the starter repo.
 - **Two points stay open for D.**
-  - **A target repo that already has code.** An empty repo is the easy case: the pull request adds
-    the whole starter repo. A repo with its own code raises what the pull request does where a file
+  - **A target repo that already has code.** An empty repo raises no question here: the pull request
+    adds the whole starter repo. A repo with its own code raises what the pull request does where a file
     it would write already exists, and where in the repo the ejection lands. Unanswered.
   - **Where the ejection runs.** A full ejection is far larger than a token export, and it runs
     Style Dictionary and sets up Storybook. It could run in the browser, in the Mac app, or on a
@@ -268,8 +268,9 @@ pillar:
 
 **Assumption:** the web, PDF and repo adapters can run locally, in the app. Reading a PDF's text and
 images, or a web page as rendered, may need a model or a browser engine. The owner decided on
-2026-12-10 that every adapter runs on the machine (Q-SA12 A), so an adapter that cannot read its
-source locally is a finding to bring back, not a network call to add.
+2026-12-10 that every adapter runs on the machine (Q-SA12 A). Choosing A over C rules out a network
+call where local reading falls short, so an adapter that can't read its source locally has no
+fallback in this plan.
 
 ## 5. What exists now that this builds on
 
@@ -304,7 +305,8 @@ a Mac app (Q-SA1 B).
    manifest lists (`docs/18` §2), so adding `https://api.github.com` would let it commit the brand's
    files and open a PR once Update file finishes. It needs a token (§8). It changes the
    manifest's stated promise, "makes no other network calls"; the owner accepted that for "Prism3
-   Studio" on 2026-12-10 (Q-SA2 A). The offline plugin stays as it is.
+   Studio" on 2026-12-10 (Q-SA2 A). The offline plugin stays as it is. What the PR carries is the
+   full ejection (§4.2, Q-SA5 D).
 2. **Web Studio: GitHub sign-in and "Open a pull request" in Export.** The same PR, from the browser.
    This needs a small server, because web Studio has none today (§8): a token-exchange function on
    the existing Vercel project (Q-SA3 A). What the PR carries is the full ejection (§4.2, Q-SA5 D).
