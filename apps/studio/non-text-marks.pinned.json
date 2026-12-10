@@ -1,0 +1,7 @@
+{
+  "_why": "The pin for test-smoke.mjs's NON_TEXT_MARKS (#5240). Each mark here is excused from WCAG 1.4.3's 4.5:1 and held to 1.4.11's 3:1 instead, by an owner decision. The smoke fails unless its rows equal these marks exactly, and unless its matcher is the line below, so widening the exemption means editing this file too, in the same diff, where a reviewer sees it. A new mark needs its own owner decision first. Never generate this file from the smoke.",
+  "marks": [
+    { "cls": "span.sg-ratio-mk", "text": "✓", "issue": 5197, "decided": "the owner on #5197, 2026-12-09, option C" }
+  ],
+  "matcher": "const nonTextMarkOf = (r) => (r.specimen ? null : NON_TEXT_MARKS.find((m) => m.cls === r.cls && m.text === r.text) ?? null);"
+}
