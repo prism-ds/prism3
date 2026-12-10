@@ -29,7 +29,6 @@ import { brandTheme, Theme, CORE_TIER } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { readExampleBrand } from './emit-dtcg';
 import { resolvePreview } from './resolve-preview';
-import { previewSpec } from './preview';
 import { at, deref, pxOf, subNode, numOf, remPxOf, familyOf } from './tree';
 import { formatRatio } from './color';
 
@@ -431,7 +430,8 @@ for (const b of brands) {
   txt.push('\n— COMPONENT PREVIEW (from the preview spec) —');
   html.push('<h3>Component preview <span class="muted">rendered live from the preview spec + resolvePreview — chips: light mode · overlay: each contract’s ratio + pass across all 4 modes</span></h3>');
   html.push('<div class="preview">');
-  for (const comp of previewSpec.components) {
+  // The spec as this brand binds it (#5205): its headings name the brand's resolution of their weight intent.
+  for (const comp of rp.spec.components) {
     html.push(`<div class="pvcomp"><div class="pvhead">${esc(comp.label)}</div>`);
     for (const v of comp.variants) {
       const b = v.bindings;

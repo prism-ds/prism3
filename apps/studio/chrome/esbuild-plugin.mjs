@@ -29,7 +29,7 @@
  *               either theme (v6 check 7), except the four exceptions BRAND_ALLOW names, each on its path per
  *               theme: `--p3-focus-ring` on `color.border.focus` (#2144), `--p3-tool-accent` on
  *               `core.palette.accent.600` / `.300` (#4810), and the rail's selected tile (#5135 R1), `--p3-rail-sel-fill`
- *               on `color.foreground.brand-subtle` / `core.palette.primary.950` and `--p3-rail-sel-ink` on
+ *               on `core.palette.primary.050` / `.950` and `--p3-rail-sel-ink` on
  *               `color.icon.brand`; BRAND_ALLOW itself not exactly those four entries (BRAND_ALLOW_IS, #2156); or
  *               BRAND_CANARIES, which hold each entry to its one name and its paths.
  *   [scoped]    a SCOPED_ALLOW variable (#4846: `--p3-tool-accent`, #4810, `--p3-held-fill`, #4803, and
@@ -209,18 +209,18 @@ export const RAW_CANARIES = [
 export const BRAND_ALLOW_IS = [
   ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
-  ['rail-sel-fill', { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' }],
+  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }],
   ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }],
 ];
 const ACCENT = { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' };
-const RAIL_FILL = { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' };
+const RAIL_FILL = { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' };
 export const BRAND_CANARIES = [
   ['the focus ring on Prism3\'s focus color (an exception)', ['focus-ring', 'color.border.focus', C], false],
   ['a sibling name on the focus color', ['focus-ring-hover', 'color.border.focus', C], true],
   ['a non-focus variable on the focus color', ['ctl-edge', 'color.border.focus', C], true],
   ['the focus ring pointed at the primary palette', ['focus-ring', 'core.palette.primary.600', C], true],
   // #4810: the tool accent, on its two steps and nowhere else.
-  ['the tool accent on Prism3\'s violet, accent 600 in light and 300 in dark (an exception)', ['tool-accent', ACCENT, C], false],
+  ['the tool accent on Prism3\'s accent, 600 in light and 300 in dark (an exception)', ['tool-accent', ACCENT, C], false],
   ['the tool accent with its two steps swapped', ['tool-accent', { light: ACCENT.dark, dark: ACCENT.light }, C], true],
   ['the tool accent on its light step in both themes', ['tool-accent', ACCENT.light, C], true],
   ['the tool accent pointed at the primary palette', ['tool-accent', { light: 'core.palette.primary.600', dark: 'core.palette.primary.300' }, C], true],
@@ -229,7 +229,7 @@ export const BRAND_CANARIES = [
   ['a non-accent variable on the tool accent\'s steps', ['ctl-edge', ACCENT, C], true],
   ['the focus ring on the tool accent\'s steps', ['focus-ring', ACCENT, C], true],
   // #5135 R1: the rail's selected tint and icon, each on its paths and nowhere else.
-  ['the rail tint on brand-subtle in light and primary 950 in dark (an exception)', ['rail-sel-fill', RAIL_FILL, C], false],
+  ['the rail tint on primary 050 in light and primary 950 in dark (an exception)', ['rail-sel-fill', RAIL_FILL, C], false],
   ['the rail tint on the role in dark too (primary 900, the step the owner found heavy)', ['rail-sel-fill', 'color.foreground.brand-subtle', C], true],
   ['the rail tint with its two paths swapped', ['rail-sel-fill', { light: RAIL_FILL.dark, dark: RAIL_FILL.light }, C], true],
   ['a non-rail variable on the rail tint\'s paths', ['fill-1', RAIL_FILL, C], true],
@@ -278,8 +278,8 @@ export const SCOPED_ALLOW = [
     '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
-  ['rail-sel-fill', { light: 'color.foreground.brand-subtle', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
-    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07)'],
+  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07; light on primary 050, item 8 on #5205, 2026-12-09)'],
   ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
     '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
 ];
@@ -428,7 +428,7 @@ const canaryTree = (tertiary, text, blue, subtle) => ({ pds3: {
 const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850', 'primary.600', 'primary.050'), dark: canaryTree('neutral.800', 'neutral.200', 'primary.450', 'primary.900') };
 const pathRows = (over = {}) => {
   const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'],
-    'rail-sel-fill': ['color.foreground.brand-subtle', 'core.palette.primary.950'], 'rail-sel-ink': ['color.icon.brand', 'color.icon.brand'], 'focus-ring': ['color.border.focus', 'color.border.focus'], ...over };
+    'rail-sel-fill': ['core.palette.primary.050', 'core.palette.primary.950'], 'rail-sel-ink': ['color.icon.brand', 'color.icon.brand'], 'focus-ring': ['color.border.focus', 'color.border.focus'], ...over };
   const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
   return { light: rowsOf(0), dark: rowsOf(1) };
 };
@@ -446,9 +446,9 @@ export const SCOPED_PATH_CANARIES = [
   ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],
   // #5135: the rail's rows type a role, so the binding is to the step the role resolves to; the focus ring shares the
   // icon's steps by name (`shares`), and nothing else does.
-  ['the rail tint\'s dark path back on the role (primary 900)', pathRows({ 'rail-sel-fill': ['color.foreground.brand-subtle', 'color.foreground.brand-subtle'] }), '--p3-rail-sel-fill reads color.foreground.brand-subtle in dark'],
+  ['the rail tint\'s dark path back on the role (primary 900)', pathRows({ 'rail-sel-fill': ['core.palette.primary.050', 'color.foreground.brand-subtle'] }), '--p3-rail-sel-fill reads color.foreground.brand-subtle in dark'],
   ['a second variable on the rail tint\'s dark step', pathRows({ 'x-navy': ['color.text.primary', 'core.palette.primary.950'] }), '--p3-x-navy reads core.palette.primary.950 in dark'],
-  ['a second variable on the rail tint\'s role, resolved to its light step', pathRows({ 'x-wash': ['core.palette.primary.050', 'color.text.primary'] }), '--p3-x-wash reads core.palette.primary.050 in light'],
+  ['a second variable on the rail tint\'s light step', pathRows({ 'x-wash': ['core.palette.primary.050', 'color.text.primary'] }), '--p3-x-wash reads core.palette.primary.050 in light'],
   ['a second variable on the rail icon\'s role', pathRows({ 'tab-blue': ['color.icon.brand', 'color.icon.brand'] }), '--p3-tab-blue reads color.icon.brand, which resolves to core.palette.primary.600, in light'],
   ['a second variable on the rail icon\'s dark step, by its palette path', pathRows({ 'x-blue': ['color.text.primary', 'core.palette.primary.450'] }), '--p3-x-blue reads core.palette.primary.450 in dark'],
   ['a sibling of the focus ring on the rail icon\'s steps (only the focus ring shares them)', pathRows({ 'focus-ring-2': ['color.border.focus', 'color.border.focus'] }), '--p3-focus-ring-2 reads color.border.focus, which resolves to core.palette.primary.600, in light'],

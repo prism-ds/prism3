@@ -56,7 +56,7 @@
  *  15. ONE RUN AT A TIME (#1785), through the plugin's run guard (#1957, `run-guard.ts`): a run asked for while
  *      another is mid-yield is refused, and exactly one set of tables results. (`test-agent-link.ts` drives the same
  *      guard through `main.ts`'s two real entry points.)
- *  16–19. PHASE 2 (#259), on the prism3 emission's dimension and font variables and its 80 text styles, plus a
+ *  16–19. PHASE 2 (#259), on the prism3 emission's dimension and font variables and its 68 text styles, plus a
  *      mode-varying `density` and a `metrics` ramp stored out of order: a table per collection and type on the right
  *      page; spacing bars, brackets and radius swatches at the value with their width or corner bound and each mode
  *      pinned; px and REM at 16px; ramp order; a font variable's one property bound; the fluid type-sets sizes side by
@@ -146,7 +146,7 @@
  *   - the diamond at x = 24, y = 8.44 → "1: the icon diamond's box is 8.44–39.56 on both axes…" fails;
  *   - measure the ink against the bare ground, not the composite → "3: text/primary over
  *     interactive.primary.overlay.hover on background.primary, light: 15.42:1" fails;
- *   - `groundModeFor` always the column's mode → "3: foreground.brand on neutral/050, light: 6.44:1" fails;
+ *   - `groundModeFor` always the column's mode → "3: foreground.brand on neutral/050, light: 3.75:1" fails;
  *   - key by collection name, or by the prefix-relative group → "8: a sibling group added to legacy…" fails;
  *   - the stale check ignores the run's types → "8: a dimension-only run reports no color table stale" fails;
  *   - read no font segments → "8: a mixed-font cell loads every segment's font and is written" fails;
@@ -250,7 +250,7 @@
  *     row, overlaps nothing…" and "33: a mixed run whose row got shorter starts a new category's row 160px below it…" fail;
  *     the type-sets font-size table kept → "33: no font-size table for the type-sets collection…", "33: a type-sets
  *     font-size table an earlier run drew is deleted…" fail; the page's Text styles mapping dropped → "33: the Build style
- *     guides page lists the 21 type-sets sizes under Text styles…" fails; font weight not split → "33: the 6 raw font
+ *     guides page lists the 11 type-sets sizes under Text styles…" fails; font weight not split → "33: the 6 raw font
  *     weights are their own table…" fails; the wrap left white, or its line removed (the shim's new frame is white, as the
  *     host's is) → "32: no table's outer frame … has a fill" fails; the family set in the cell's own style → "33: the
  *     display family, which has no Regular here…" and three more fail.
@@ -1154,7 +1154,7 @@ const twoRootVariables = (): { cols: ShimCol[]; vars: ShimVar[] } => {
   return { cols, vars: [...nb, ...vars] };
 };
 
-/** PHASE 2's file (#259): the prism3 emission's dimension and font variables and its 80 text styles, as a theme write
+/** PHASE 2's file (#259): the prism3 emission's dimension and font variables and its 68 text styles, as a theme write
  *  leaves them — `core` (dimension + font), `space`, `radius`, `size`, `type-sets` (desktop, mobile), `opacity` — plus
  *  two foreign collections: `density`, a dimension that varies by mode (compact 8/32, comfortable 12/40), and
  *  `metrics`, a size ramp stored out of order (16, 4, 100, 2) with a line height (24) and a letter spacing (−0.5). */
@@ -1435,7 +1435,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 249 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, '3: every color variable is a row (249 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice B the 20 subtle inks)');
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 267 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (267 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1450,10 +1450,11 @@ const main = async (): Promise<void> => {
     const scrim = byTitle('semantic', 'Scrim')!.rows[0];
     ok(scrim.cells[0].value === '#000000 · 40%' && scrim.display === 'transparency', '3: a translucent role prints its alpha and draws the checkerboard');
     const iconOnBrand = byTitle('semantic', 'Icon')!.rows.find((r) => r.token === 'on-brand')!;
-    ok(contrastText(iconOnBrand.cells[0].contrast) === '7.82:1 — clears the 4.5:1 floor\non foreground/brand', '3: icon.on-brand measures against foreground/brand');
+    // 4.55 on #026DFD since #5185 slice E (7.82 on #1E1EFF).
+    ok(contrastText(iconOnBrand.cells[0].contrast) === '4.55:1 — clears the 4.5:1 floor\non foreground/brand', `3: icon.on-brand measures against foreground/brand (${JSON.stringify(contrastText(iconOnBrand.cells[0].contrast))})`);
     // A palette-step ground, in another collection: resolved in ITS default mode, not the column's (`groundModeFor`).
     const fgBrand = byTitle('semantic', 'Foreground')!.rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(fgBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non pds3/core/palette/neutral/050', '3: foreground.brand on neutral/050, light: 6.44:1');
+    ok(contrastText(fgBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 3.75:1, 6.44 before #5185 slice E (${JSON.stringify(contrastText(fgBrand.cells[0].contrast))})`);
     // An ink-on-wash role: the ink measured over the wash composited on the ground. The house brand emits no wash since
     // #4604 (Hover fill None), so this reads aurora's committed emission and contract, on the default wash.
     {
@@ -1809,7 +1810,7 @@ const main = async (): Promise<void> => {
     ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
     ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
     const refLegacyBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(refLegacyBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', "9: an refds role measures against refds's own palette step");
+    ok(contrastText(refLegacyBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 6.44 before #5185 slice E) (${JSON.stringify(contrastText(refLegacyBrand.cells[0].contrast))})`);
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
@@ -1850,8 +1851,9 @@ const main = async (): Promise<void> => {
     const u = await draw(makeShim([fc, sgc, sem], prism3Variables().cols, prism3Variables().vars).api, contract, { collections: ['color'] });
     const us = styleGuideSummary(u);
     const plainBound = tablesOn(sem).flatMap((w) => gridOf(w).children.filter((k) => k.mainComponent?.name === 'type=Default' && boundId(k.fills) !== undefined));
-    // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file.
-    ok(plainBound.length === 372, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 372)`);
+    // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file. 444 since #5185
+    // slice E: the solid-tint wash's 18 subtle fills, in four modes.
+    ok(plainBound.length === 444, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 444)`);
     // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
     ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
     ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
@@ -2310,9 +2312,10 @@ const main = async (): Promise<void> => {
     ok(silent.length === 0, `14: the host gets control back after every table (none after table ${silent.join(', ')})`);
     const gaps = rowsAt.map((n, i) => n - (i ? rowsAt[i - 1] : 0));
     // 64 rows since #3346 (55 before), 54 since #4604 (Hover fill None dropped the nine overlay rows and the selected
-    // subtle fill): the last yield inside the table falls after row 54, and the one after the table reads the next table.
-    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 54 && Math.max(...gaps) <= 10,
-      `14: the 54-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
+    // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills): the last yield inside the table falls
+    // after row 62, and the one after the table reads the next table.
+    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 62 && Math.max(...gaps) <= 10,
+      `14: the 62-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
   }
 
   console.log('15. one run at a time, through the run guard (#1785, #1957)');
@@ -2448,8 +2451,8 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(size, rowOf(size, '16'), 2)) === '16px' && textIn(cellAt(size, rowOf(size, '16'), 3)) === '1rem', '17: its value is "16px", and "1rem" in the REM column');
     const fam = gridOf(tableFrame(p2.prim, 'Font family')!);
     const fDisplay = textOf(cellAt(fam, rowOf(fam, 'display'), 1));
-    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'Playfair Display',
-      `17: font family display binds fontFamily alone and reads "Playfair Display" (${bindings(fDisplay)})`);
+    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'Instrument Serif',
+      `17: font family display binds fontFamily alone and reads "Instrument Serif" (#5185 slice E) (${bindings(fDisplay)})`);
     // The raw weights on Primitive tokens and the weight roles on Semantic tokens, each its own table (#2371).
     const wt = gridOf(tableFrame(p2.prim, 'Font weight')!);
     const w600 = textOf(cellAt(wt, rowOf(wt, '600'), 1));
@@ -2482,8 +2485,9 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(headerRow(ts)) === JSON.stringify(['Token', 'desktop', 'Size / line height', 'REM', 'mobile', 'Size / line height', 'REM', 'Family', 'Weight', 'Style', 'Letter spacing', 'REM', 'Description']),
       `18: the text-style table: a specimen, size and REM per type-sets mode, then family, weight, style, letter spacing and its REM (${headerRow(ts).join(' · ')})`);
     const names = tg.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn);
-    // 80 since Q226 A (2026-10-10): every brand ships the default label weight and its underlined twin (six styles).
-    ok(names.length === 80 && JSON.stringify(names) === JSON.stringify(p2.styles.map((st) => st.name)), `18: one row per text style, 80, in the file's order (${names.slice(0, 2).join(', ')} …)`);
+    // 80 since Q226 A (2026-10-10): every brand ships the default label weight and its underlined twin (six styles). 68
+    // since #5205 decision 3: Prism3's display and title ship 400 only, so their emphasis and strong styles are gone.
+    ok(names.length === 68 && JSON.stringify(names) === JSON.stringify(p2.styles.map((st) => st.name)), `18: one row per text style, 68, in the file's order (${names.slice(0, 2).join(', ')} …)`);
     const body = rowOf(tg, 'body/lg/default');
     const bodyId = p2.styles.find((st) => st.name === 'body/lg/default')!.id;
     const spec = [cellAt(tg, body, 1), cellAt(tg, body, 4)];
@@ -2493,12 +2497,13 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(tg, body, 2)) === '18px / 150% | ↗ | pds3/core/font/size/18' && textIn(cellAt(tg, body, 3)) === '1.125rem' && textIn(cellAt(tg, body, 7)) === 'Inter | ↗ | pds3/core/font/family/body'
       && textIn(cellAt(tg, body, 8)) === '400 · Regular' && textIn(cellAt(tg, body, 9)) === 'Regular | ↗ | pds3/core/font/style/body/default' && textIn(cellAt(tg, body, 10)) === '0%' && textIn(cellAt(tg, body, 11)) === '—',
       `18: body/lg/default reads 18px / 150% with 1.125rem in its REM column, Inter, 400 · Regular, style Regular, 0%, and "—" for the REM of a letter spacing stored as a percentage (${[2, 3, 7, 8, 9, 10, 11].map((c) => textIn(cellAt(tg, body, c))).join(' ‖ ')})`);
-    const hero = rowOf(tg, 'display/3xl/emphasis');
-    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/emphasis' && textIn(cellAt(tg, hero, 3)) === '10rem'
-      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/emphasis' && textIn(cellAt(tg, hero, 6)) === '3rem'
-      && textIn(cellAt(tg, hero, 7)) === 'Playfair Display | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '500 · Medium'
-      && textIn(cellAt(tg, hero, 9)) === 'Medium Italic | ↗ | pds3/core/font/style/display/emphasis' && textIn(cellAt(tg, hero, 10)) === '-3%',
-      `18: display/3xl/emphasis reads 160px (10rem) on desktop and 48px (3rem) on mobile, Playfair Display, 500 · Medium, style Medium Italic, -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
+    // The hero row: display/3xl/default since #5205 decision 3 (display ships 400 only; it was display/3xl/emphasis at 500).
+    const hero = rowOf(tg, 'display/3xl/default');
+    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 3)) === '10rem'
+      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 6)) === '3rem'
+      && textIn(cellAt(tg, hero, 7)) === 'Instrument Serif | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '400 · Regular'
+      && textIn(cellAt(tg, hero, 9)) === 'Regular | ↗ | pds3/core/font/style/display/default' && textIn(cellAt(tg, hero, 10)) === '-3%',
+      `18: display/3xl/default reads 160px (10rem) on desktop and 48px (3rem) on mobile, Instrument Serif, 400 · Regular, style Regular (#5205 decision 3), -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
     // THE TOGGLED COLUMNS: paragraph spacing and text decoration appear only when asked for.
     const tog = await phase2File();
     await draw(tog.api, contract, { types: ['typography'], paragraphSpacing: true, textDecoration: true });
@@ -2620,9 +2625,9 @@ const main = async (): Promise<void> => {
     await draw(t20.api, contract, { titleCell: true });
     const ts20 = tableFrame(t20.sem, 'Text styles')!;
     const space20 = tableFrame(t20.sem, 'Space')!;
-    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/emphasis') === 'Display 3XL Emphasis' && nameOf(space20, '050') === 'Space 050'
+    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/default') === 'Display 3XL Default' && nameOf(space20, '050') === 'Space 050'
       && nameOf(tableFrame(t20.sem, 'Size')!, 'xs/height') === 'XS Height' && nameOf(tableFrame(t20.prim, 'Font size')!, '16') === 'Size 16',
-      `20: a text style reads "Display 3XL Emphasis", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/emphasis')}, ${nameOf(space20, '050')})`);
+      `20: a text style reads "Display 3XL Default", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/default')}, ${nameOf(space20, '050')})`);
     // A DESIGNER'S EDIT SURVIVES; an unedited title follows a rename.
     const titleText = (w: N, token: string): N => cellAt(gridOf(w), rowBy(gridOf(w), token), 0)!.findOne((k) => k.type === 'TEXT')!;
     titleText(space20, '050').characters = 'Gutter small';
@@ -3091,7 +3096,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 19 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 30 tables in draw order, all color, 19 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:249', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone); 249 since #5185 slice B (the 20 subtle inks are opt-in)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:267', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills); 267 since #5185 slice B (the 20 subtle inks are opt-in)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
@@ -3172,8 +3177,8 @@ const main = async (): Promise<void> => {
     const cat2 = catalogFor({ collections: f25b.cols, variables: f25b.vars, textStyles: f25b.styles }, contract, true);
     const all2 = cat2.collections.flatMap((c) => c.items);
     const ts = cat2.collections.find((c) => c.textStyles);
-    ok(ts?.name === 'Text styles' && ts.items.length === 80 && ts.items.every((i) => cat2.tables[i.table]?.title === 'Text styles' && cat2.tables[i.table]?.kind === 'text'),
-      `26: the 80 text styles are listed last, as "Text styles", each under the text-style table (${ts?.items.length})`);
+    ok(ts?.name === 'Text styles' && ts.items.length === 68 && ts.items.every((i) => cat2.tables[i.table]?.title === 'Text styles' && cat2.tables[i.table]?.kind === 'text'),
+      `26: the 68 text styles are listed last, as "Text styles", each under the text-style table (${ts?.items.length})`);
     const later = all2.filter((i) => i.table < 0).map((i) => i.name);
     const tableOf2 = (name: string): string | undefined => cat2.tables[all2.find((i) => i.name === name)?.table ?? -1]?.title;
     ok(later.length === 0 && tableOf2('pds3/opacity/50') === 'Opacity' && tableOf2('pds3/space/050') === 'Space',
@@ -3473,19 +3478,20 @@ const main = async (): Promise<void> => {
       `33: an unfiltered mixed run overlaps nothing on either page (${[...overlapsOn(mf.prim), ...overlapsOn(mf.sem)].join('; ') || 'none'})`);
 
     // (2) NO FONT-SIZE TABLE FOR THE TEXT STYLES' RESPONSIVE COLLECTION (owner decision Q133 A): type-sets, desktop and
-    // mobile, whose 21 sizes the Text styles table prints per mode. The count is the emission's own, read here.
+    // mobile, whose 11 sizes the Text styles table prints per mode (21 until #5205 decision 3 left display and title at one
+    // weight). The count is the emission's own, read here.
     const tsNames = (JSON.parse(readFileSync(join(OUT, 'type-sets.desktop.json'), 'utf8')) as { variables: { name: string }[] }).variables.map((v) => v.name);
     const fx2 = phase2Variables();
     const cat2: SgCatalog = { collections: fx2.cols, variables: fx2.vars, textStyles: fx2.styles };
     const plan2 = planStyleGuide(cat2, contract);
     const tsTables = plan2.tables.filter((t) => t.type === 'fontSize' && t.collectionId === 'VariableCollectionId:ts');
-    ok(tsNames.length === 21 && tsTables.length === 0 && plan2.tables.filter((t) => t.type === 'fontSize').map((t) => t.title).join() === 'Font size',
+    ok(tsNames.length === 11 && tsTables.length === 0 && plan2.tables.filter((t) => t.type === 'fontSize').map((t) => t.title).join() === 'Font size',
       `33: no font-size table for the type-sets collection; the one left is the primitives', titled "Font size" (${plan2.tables.filter((t) => t.type === 'fontSize').map((t) => `${t.title} ${t.collectionId}`).join(', ')})`);
     const page2 = catalogFor(cat2, contract, true);
     const tsItems = page2.collections.find((c) => c.name === 'type-sets')?.items ?? [];
     const inText = tsItems.filter((it) => page2.tables[it.table]?.title === 'Text styles');
-    ok(tsItems.length === 21 && inText.length === 21,
-      `33: the Build style guides page lists the 21 type-sets sizes under Text styles, not as a later phase (${inText.length} of ${tsItems.length}; ${tsItems.filter((it) => page2.tables[it.table]?.title !== 'Text styles').slice(0, 2).map((it) => `${it.name} → ${it.table}`).join(', ')})`);
+    ok(tsItems.length === 11 && inText.length === 11,
+      `33: the Build style guides page lists the 11 type-sets sizes under Text styles, not as a later phase (${inText.length} of ${tsItems.length}; ${tsItems.filter((it) => page2.tables[it.table]?.title !== 'Text styles').slice(0, 2).map((it) => `${it.name} → ${it.table}`).join(', ')})`);
     // An earlier run's type-sets table is superseded: drawn while the file had no text styles, deleted unedited once it does.
     const old2 = await phase2File();
     const kept2 = old2.styles.splice(0, old2.styles.length);
@@ -3517,18 +3523,20 @@ const main = async (): Promise<void> => {
     ok(['Font family', 'Font size', 'Font weight'].every((t) => fontRow.includes(t)), `33: font weight sits in the font row, beside font family and size (${fontRow.join(', ')})`);
 
     // (5) A FAMILY IN A FACE IT HAS: the owner's file has its display and title families in one face only, and the
-    // specimen asked for Regular. Here Playfair Display has no Regular; the text styles set display and title in Medium
-    // Italic (the emission's `font/style/display/emphasis` and `title/emphasis`, typed here), so the specimens take that
-    // face and stay bound to their variables, with no miss.
+    // specimen asked for Regular. Here Instrument Serif (the display face since #5185 slice E, Playfair Display before)
+    // has no Regular; the text styles set display and title in its other cut, Italic, so the specimens take that face and
+    // stay bound to their variables, with no miss. Since #5205 decision 3 the emission sets them in Regular, the face's
+    // one weight, so the file's styles are moved to Italic here (Medium, the emission's `display/emphasis`, before).
     const f5 = await phase2File();
-    f5.fontFails.add('Playfair Display Regular');
+    for (const st of f5.styles) if (st.fontName.family === 'Instrument Serif') st.fontName = { family: 'Instrument Serif', style: 'Italic' };
+    f5.fontFails.add('Instrument Serif Regular');
     const r5 = await draw(f5.api, contract, { tables: ['Font family'] });
     const fam5 = gridOf(tableFrame(f5.prim, 'Font family'));
     const spec5 = (token: string): N | null => cellAt(fam5, rowOf(fam5, token), 1)?.findOne((k) => k.type === 'TEXT') ?? null;
     const say5 = (t: N | null): string => `${fontId(t?.fontName)}, bound ${t?.boundVariables.fontFamily?.id ?? 'nothing'}`;
     for (const role of ['display', 'title']) {
       const t = spec5(role);
-      ok(fontId(t?.fontName) === 'Playfair Display Medium Italic' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
+      ok(fontId(t?.fontName) === 'Instrument Serif Italic' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
         `33: the ${role} family, which has no Regular here, is set in its role's face and bound (${say5(t)})`);
     }
     ok(r5.unbound === 0 && !r5.misses.some((m) => /unavailable|not bound/.test(m)) && styleGuideSummary(r5).ok,
@@ -3669,9 +3677,9 @@ const main = async (): Promise<void> => {
     const ts35 = byTitle('Text styles');
     ok(JSON.stringify(ts35?.columns) === JSON.stringify(['Token', 'desktop', 'Size / line height', 'REM', 'mobile', 'Size / line height', 'REM', 'Family', 'Weight', 'Style', 'Letter spacing', 'REM', 'Description']),
       `35: the Text styles table has a Style column after Weight (${ts35?.columns.join(', ')})`);
-    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/emphasis');
-    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '500 · Medium', alias: null }, { value: 'Medium Italic', alias: 'pds3/core/font/style/display/emphasis' }]),
-      `35: display/3xl/emphasis: Weight "500 · Medium", Style "Medium Italic" with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
+    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/default');
+    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '400 · Regular', alias: null }, { value: 'Regular', alias: 'pds3/core/font/style/display/default' }]),
+      `35: display/3xl/default: Weight "400 · Regular", Style "Regular" (one weight since #5205 decision 3) with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
 
     // THE LATER-PHASE NOTE: none of the four groups, and still what is left: the unbound font style. The breakpoints and
     // grid variables are printed in the Grid styles table since #3171.
@@ -3803,9 +3811,9 @@ const main = async (): Promise<void> => {
     const tsW = tableFrame(b1.sem, 'Text styles')!;
     const tsG = gridOf(tsW);
     const styleCol = headerRow(tsW).indexOf('Style');
-    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol)) === 'Medium Italic | ↗ | pds3/core/font/style/display/emphasis'
-      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol - 1)) === '500 · Medium',
-      `35: drawn, the Style column reads "Medium Italic" with its variable's chip, and Weight "500 · Medium" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol))}")`);
+    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol)) === 'Regular | ↗ | pds3/core/font/style/display/default'
+      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol - 1)) === '400 · Regular',
+      `35: drawn, the Style column reads "Regular" (one weight since #5205 decision 3) with its variable's chip, and Weight "400 · Regular" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol))}")`);
   }
 
   console.log("35b. #2505: the focus ring rows read focus's DEFAULT mode when focus names its modes differently");
@@ -4037,14 +4045,14 @@ const main = async (): Promise<void> => {
       `36: one row per effect style, in the file's order, the one Prism3 did not make included (${fx?.rows.map((r) => r.tokenCell).join(', ')})`);
     // ONE LINE A LAYER, every layer, in every value column: the cell's value, then the extras (X, Y, Blur, Spread, Color).
     const fxRow = (name: string): string[] => { const r = fx?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
-    ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0A1228 · 14%\n#0A1228 · 12%']),
-      `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0A1228 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
-    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0A1228 · 30%']),
-      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0A1228 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
+    ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0C1420 · 14%\n#0C1420 · 12%']),
+      `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0C1420 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
+    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0C1420 · 30%']),
+      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0C1420 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
     ok(JSON.stringify(fxRow('Brand/Frost')) === JSON.stringify(['Layer blur\nDrop shadow', '—\n4px', '—\n6px', '8px\n10px', '—\n2px', '—\n#000000 · 25%']),
       `36: a blur layer prints its type and blur, "—" for what it has not, beside the shadow layer (${JSON.stringify(fxRow('Brand/Frost'))})`);
-    ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(10, 18, 40, 0.1)\nrgba(10, 18, 40, 0.06)'),
-      '36: a shadow color follows the Color value format: rgba(10, 18, 40, 0.1) and 0.06 for shadow/xs');
+    ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(12, 20, 32, 0.1)\nrgba(12, 20, 32, 0.06)'),
+      '36: a shadow color follows the Color value format: rgba(12, 20, 32, 0.1) and 0.06 for shadow/xs (#0C1420 since #5205 item 6; #0A1228 before)');
     // A HIDDEN LAYER is still listed, its Type line marked: planned off a copy, so the counts above stand.
     const veiled = planStyleGuide({ ...cat36, effectStyles: [...f.effectStyles, { id: 'S:effect:veil,', name: 'Brand/Veil', description: '', effects: [
       { type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 0, y: 2 }, radius: 4, spread: 0, visible: false },
@@ -4058,10 +4066,10 @@ const main = async (): Promise<void> => {
       && JSON.stringify(gr.rows.map((r) => r.tokenCell)) === JSON.stringify(GRAD_ROWS),
       `36: the gradient paint styles draw one table, "Gradient styles": Token · Specimen · Type · Position · Color · Variable · Description, a row per gradient in the file's order and none for the solid Brand/Ink (${gr?.key}; ${gr?.columns.join(', ')}; ${gr?.rows.map((r) => r.tokenCell).join(', ')})`);
     const grRow = (name: string, t = gr): string[] => { const r = t?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
-    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#1E1EFF\n#7A3CFF', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
-      `36: gradient/brand prints its stops, one line each: 0% #1E1EFF on primary/600, 100% #7A3CFF on accent/500 (${JSON.stringify(grRow('gradient/brand'))})`);
-    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#8D6FFC\n#1408C6', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
-      `36: gradient/glow is Radial, 0% #8D6FFC on accent/400, 100% #1408C6 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
+    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#0054C8\n#167EA8', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
+      `36: gradient/brand prints its stops, one line each: 0% #0054C8 on primary/600, 100% #167EA8 on accent/500 (#5185 slice E's #026DFD and #47C3FB) (${JSON.stringify(grRow('gradient/brand'))})`);
+    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#2B99C8\n#003D97', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
+      `36: gradient/glow is Radial, 0% #2B99C8 on accent/400, 100% #003D97 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
     ok(JSON.stringify(grRow('Brand/Sunset')) === JSON.stringify(['Linear', '0%\n35%\n100%', '#FF8000\n#FF0080 · 50%\n#330066', '—\n—\n—']),
       `36: Brand/Sunset prints its three stops at 0%, 35% and 100%, a stop bound to nothing as "—" (${JSON.stringify(grRow('Brand/Sunset'))})`);
     const noAlias = planStyleGuide(cat36, contract, { types: ['gradient'], aliases: false }).tables[0];
@@ -4136,7 +4144,7 @@ const main = async (): Promise<void> => {
       `36: every Effect styles specimen sits at the Specimen header's x (${headX}) in its column, in all ${EFFECT_ROWS.length} rows, its shadow overflowing an unclipped cell (off: ${drift.map((r) => `${r.n} at ${r.x}${r.clips !== false ? ', clipped' : ''}`).join(', ') || 'none'})`);
     const at = (g: N, name: string, col: number): string => textIn(cellAt(g, rowOf(g, name), col));
     ok(at(fxG, 'shadow/2xl', 2) === 'Drop shadow\nDrop shadow' && at(fxG, 'shadow/2xl', 4) === '6px\n22px' && at(fxG, 'shadow/2xl', 5) === '12px\n52px' && at(fxG, 'shadow/2xl', 6) === '-6px\n-12px'
-      && at(fxG, 'shadow/2xl', 7) === '#0A1228 · 14%\n#0A1228 · 12%' && at(fxG, 'shadow/2xl', 8) === 'Elevation 6 of 6 — light mode',
+      && at(fxG, 'shadow/2xl', 7) === '#0C1420 · 14%\n#0C1420 · 12%' && at(fxG, 'shadow/2xl', 8) === 'Elevation 6 of 6 — light mode',
       `36: drawn, shadow/2xl's cells read its two layers, one line each, and its description (${[2, 4, 5, 6, 7, 8].map((c) => JSON.stringify(at(fxG, 'shadow/2xl', c))).join(' · ')})`);
     const grW = tableFrame(f.sem, 'Gradient styles')!;
     const grG = gridOf(grW);

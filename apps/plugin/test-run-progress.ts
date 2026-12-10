@@ -67,7 +67,7 @@
  * `PACE_MS` test dropped) → `apply/paced`.
  */
 import { makeShim } from './component-shim';
-import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs } from '@prism3/engine/components';
+import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, applyOutlineInteraction } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import type { Node } from './component-shim';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
@@ -171,8 +171,14 @@ let onPost: ((m: any) => void) | null = null;
 let verdicts = 0;
 let telemetry = 0;
 // The file holds every variable, style and component the three sets' plans name, as `test-update-apply.ts`'s world does,
-// so each builds clean and the check reads it updatable, never blocked.
-const PLANS = ['divider', 'badge', 'tag'].flatMap((id) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }));
+// so each builds clean and the check reads it updatable, never blocked. The plans are drawn twice, on the default wash and
+// on the house brand's outline interaction, which `main.ts` builds with: since #5185 slice E it is `solid-tint`, whose Tag
+// binds `subtle-fill` where the default wash binds `overlay`.
+const HOUSE_OUTLINE = (exampleBrands as Record<string, BrandInput>).prism3.outlineInteraction;
+const PLANS = ['divider', 'badge', 'tag'].flatMap((id) => {
+  const def = componentDefs.find((d) => d.id === id)!;
+  return [def, ...(HOUSE_OUTLINE ? [applyOutlineInteraction(def, HOUSE_OUTLINE)] : [])].flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
+});
 type PNode = { swapTarget?: string; nestTarget?: string; nestOverrides?: readonly { type: string; value: string }[]; children?: PNode[] };
 const planComps = (n: PNode): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []),
   ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.children ?? []).flatMap(planComps)];
