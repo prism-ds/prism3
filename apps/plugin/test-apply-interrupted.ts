@@ -69,13 +69,15 @@ ok(root.getSharedPluginData(NS, EMISSION_KEY) === printOf(B), 'rerun/print: the 
 // per weight (`Semi Bold Italic`); a family can spell it its own way (this Figma's Playfair has `SemiBold Italic`). The
 // text-style stage corrects the cut variable (#1296), but the variable stage before it wrote the engine's spelling on
 // every apply, so a run stopped between the two left the variable naming a style the family does not have, and a
-// re-apply put the wrong spelling back each time. Here the prism3 brand runs on a host whose Playfair spells it
+// re-apply put the wrong spelling back each time. Here the prism3 brand (on its Playfair fixture) runs on a host whose Playfair spells it
 // `SemiBold Italic` and whose Inter lacks `Semi Bold Italic` under any spelling. Expected values are typed, not read
 // off the resolver. Mutation: `runApplyTheme` passing the unresolved font plan to the variable stage →
 // `#1728 interrupted/fresh` and `#1728 interrupted/re-apply`.
 console.log('\n#1728 — the cut variable is resolved before the variable stage writes it');
 {
-  const P = brands.prism3;
+  // Since #5185 slice E the house brand's headings are upright Instrument Serif, so this runs on a fixture: prism3 with its
+  // pre-#5185 Playfair Display italic headings, the case the block was written for.
+  const P = { ...brands.prism3, typography: { ...brands.prism3.typography, families: { ...brands.prism3.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'], weights: { ...brands.prism3.typography?.weights, display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
   const plans = themePlans(P);
   const f2 = new FileShim();
   const hostFaces = new Map<string, { family: string; style: string }>();

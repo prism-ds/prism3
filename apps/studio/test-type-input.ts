@@ -168,11 +168,12 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"weights":{"strong"
 T.setWeightRole('dark', 'strong', undefined);
 ok(pristine(), 'setWeightRole(dark, strong, reset) prunes back to the brand as loaded');
 const ORDER = ['subtle', 'default', 'emphasis', 'strong', 'max'];
-T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['emphasis', 'strong']));
-ok(ty() === with3({ weights: { display: ['subtle', 'emphasis', 'strong'], title: ['emphasis', 'strong'] } }) && takes(),
+// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09).
+T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['default']));
+ok(ty() === with3({ weights: { display: ['subtle', 'default'], title: ['default'] } }) && takes(),
   `toggleCategoryWeight(display, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
 T.setCategoryWeights('display', []);
-ok(ty() === with3({ weights: { title: ['emphasis', 'strong'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
+ok(ty() === with3({ weights: { title: ['default'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
 const labelLock = T.categoryWeightLock('label', 'emphasis', new Set(['emphasis']));
 ok(!!labelLock && labelLock.startsWith('Label always ships emphasis — ') && labelLock.endsWith('.'),
   `categoryWeightLock(label, emphasis) refuses: label keeps emphasis (${labelLock})`);
@@ -225,16 +226,22 @@ reset();
 T.setLinkSizes('eyebrow', ['sm'], ['title.xs', 'body', 'caption']);
 ok(ty() === with3({ links: ['title.xs', 'body', 'caption', 'eyebrow.sm'] }) && takes(), `#112 a sized eyebrow keeps the sized title it was drawn with (${ty()})`);
 
-// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"] and
-// italicDefault ["display","title"], so each chip's write is a literal worked out from those two lists.
+// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"]; its
+// headings are upright since #5185 slice E, so this block's fixture puts back the italicDefault ["display","title"] it
+// loaded with before, keeping both lists in play. Each chip's write is a literal worked out from those two lists.
 {
+  const { italics: _i, responsive: _r, ...head } = P3;
+  const ITALIC_FIXTURE = { ...brands.prism3, typography: { ...head, italicDefault: ['display', 'title'], italics: P3.italics, responsive: P3.responsive } } as BrandInput;
+  const I3 = ITALIC_FIXTURE.typography as Record<string, unknown>;
+  const with3 = (patch: Record<string, unknown>): string => JSON.stringify({ ...I3, ...patch });
+  const reset = (): void => { store.initSession(structuredClone(ITALIC_FIXTURE), { kind: 'example', id: 'prism3' }); loaded = JSON.stringify(store.brandState); };
   const sets = (): [Set<string>, Set<string>] => {
     const t = engine();
     return [new Set(t.composites.filter((c) => c.italic).map((c) => c.group)), new Set(t.composites.filter((c) => c.italicDefault).map((c) => c.group))];
   };
   reset();
   ok(T.italicStyleOf('body', ...sets()) === 'both' && T.italicStyleOf('display', ...sets()) === 'only' && T.italicStyleOf('caption', ...sets()) === 'upright',
-    'italicStyleOf reads prism3 as loaded: body Upright + italic, display Italic only, caption Upright');
+    'italicStyleOf reads the fixture as loaded: body Upright + italic, display Italic only, caption Upright');
   T.setItalicStyle('caption', 'upright', ...sets());
   ok(pristine(), 'setItalicStyle(caption, upright) on an upright text type writes nothing');
   T.setItalicStyle('caption', 'both', ...sets());
@@ -624,12 +631,18 @@ ok(JSON.stringify(playfair) === '[400,500,600,700,800,900]', `knownWeightsOf("Pl
 }
 
 console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, Q76): display.md.strong, else the largest display style');
-// No corpus brand lacks `display.md.strong`, so the fallback is fed here: the prism3 typography with every
-// `display.md.*` style taken out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
+// Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships `default` only), so its
+// own sample opens on the fallback, `display.3xl.default`. The strong arm runs on Prism3 with display set back to
+// emphasis and strong, and the second fallback is fed here: that typography with every `display.md.*` style taken
+// out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
 // default theme's display ramp: 3xl is 160px, the largest, and `display.3xl.emphasis` is its first style at that
 // size. Then the same check against the largest size the remaining styles carry, read off them here.
 {
   reset();
+  const plain = engine();
+  ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.default',
+    `Prism3, display at default only, has no display.md.strong: the sample opens with the largest display style, display.3xl.default (drew ${typeSamplePicks(plain)[0]?.path})`);
+  T.setCategoryWeights('display', ['emphasis', 'strong']);
   const full = engine();
   ok(TYPE_SAMPLE_DISPLAY === 'display.md.strong' && typeSamplePicks(full)[0]?.path === 'display.md.strong',
     `with display.md.strong emitted, the sample opens with it (drew ${typeSamplePicks(full)[0]?.path})`);
@@ -640,6 +653,7 @@ console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, 
   ok(sizes.length >= 4, `the fixture keeps several display sizes once display.md is gone (${sizes.join(', ')}px)`);
   ok(pick?.path === 'display.3xl.emphasis' && pick.sizePx === 160 && pick.sizePx === Math.max(...sizes),
     `with no display.md.strong, the sample opens with the largest display style by size, display.3xl.emphasis at 160px — drew ${pick?.path} at ${pick?.sizePx}px`);
+  reset();
 }
 
 console.log('\n11. Caption sizes and the letter spacing pin (#3077, owner decisions 2026-10-27: caption A, tracking A)');

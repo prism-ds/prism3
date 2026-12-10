@@ -288,7 +288,7 @@
 }
 .p3-tab:where(:not(:disabled, [aria-disabled="true"])):hover { color: var(--p3-text); }
 .p3-tab[aria-selected="true"] { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); border-bottom-color: var(--p3-text); }
-/* #4810 (the owner's option B): the top tab row's selected underline in the tool accent, Prism3's own violet, never the
+/* #4810 (the owner's option B): the top tab row's selected underline in the tool accent, Prism3's own accent, never the
    loaded brand. The other tab rows (Documentation, Inspect, Export, Update file) keep the text ink: the decision is "top
    tab underline only". The one rule that reads it (SCOPED_ALLOW, chrome/esbuild-plugin.mjs) until the owner reviews
    the next use. */
@@ -1904,13 +1904,14 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 :is(.p3-btn, .p3-vpick, .p3-seg-tab):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-ico { color: var(--p3-disabled-icon); }
 :is(.p3-btn:is(.p3-btn-ghost, .p3-check, .p3-tile), .p3-seg-tab:not([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: transparent; }
 /* #4803 (the owner, 2026-12-02, and on the review and the fix, 2026-12-03): a held segmented control's selected segment
-   keeps the live ink and weight, its edge dims to the hairline `line-1`, and its interior stays a gray visibly darker
+   keeps the live ink and weight, its edge dims to `held-edge` (`color.border.secondary`, #5205: the hairline `line-1`
+   vanished against the track once the Prism3 file held it on the track's step), and its interior stays a gray visibly darker
    than the live white fill and apart from the track, so it reads as pinned, not live. The gray is `held-fill`, the one
    chrome value made for it (neutral 150 in light, past the track's 050; neutral 800 in dark, past the track's 850 away
    from the page), and this rule is the only one SCOPED_ALLOW (`chrome/esbuild-plugin.mjs`) lets read it. Not a disabled
    role: every `color.disabled.*` edge is the live edge's own step in light (neutral 450), so it would dim nothing. */
 .p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
-  background-color: var(--p3-held-fill); border-color: var(--p3-line-1); color: var(--p3-text);
+  background-color: var(--p3-held-fill); border-color: var(--p3-held-edge); color: var(--p3-text);
 }
 .p3-btn:is(.p3-btn-primary, .p3-next, .p3-btn-danger):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
   background-color: var(--p3-disabled-fill); border-color: transparent; color: var(--p3-disabled-ink);

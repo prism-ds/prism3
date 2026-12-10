@@ -23,13 +23,13 @@
  * also-pure step (`planBindingErrors`) that takes the emitted Figma variable names as a Set.
  */
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
-import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate, WEIGHT_INTENTS } from './component-schema';
+import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
 import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
-import { WEIGHT_ROLE_ORDER, TYPE_WEIGHTS_DEFAULT, BUTTON_LABEL_DEFAULT_ROLE } from './theme';
+import { TYPE_WEIGHTS_DEFAULT, BUTTON_LABEL_DEFAULT_ROLE } from './theme';
 import type { TypeGroup, WeightRoleName, Theme } from './theme';
 // `outlineFillRole` (#1608) — the ONE method → family mapping, reused by `applyOutlineInteraction`
 // rather than re-derived. `modes.ts` does not import this file, so there is no cycle.
@@ -3384,34 +3384,10 @@ export type WeightAvailability = Partial<Record<TypeGroup, readonly WeightRoleNa
  *  gates and the studio with a def and no theme — byte-identical to before #1602. */
 export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = TYPE_WEIGHTS_DEFAULT;
 
-/**
- * One weight INTENT → the concrete role a brand resolves it to, off `WEIGHT_ROLE_ORDER`
- * (`subtle < default < emphasis < strong < max`) and the roles the brand actually SHIPS for the
- * category (`avail`). Owner-locked (#1602, 2026-09-23):
- *
- *   · `regular` → the brand's `default` body role (the reading weight).
- *   · `bold`    → the brand's HEAVIEST available role AT OR ABOVE `default` — "the boldest the brand
- *                 offers", not "one step above default". Ref Legacy `[default, emphasis]` → `emphasis`; a
- *                 default brand `[default, strong]` → `strong`.
- *
- * Falls back to the lightest available role when `default` itself is not shipped (a category that omits
- * `default` is outside the corpus today; the fallback keeps the resolver total rather than throwing on a
- * shape no def exercises). THROWS on an unknown intent name — a `weight` axis value that is not a
- * declared intent is a def bug, and a silent identity would let it reach `figmaTextStyleName` as a bogus
- * style name.
- */
-export const resolveWeightIntent = (intent: string, avail: readonly WeightRoleName[]): WeightRoleName => {
-  const ordered = WEIGHT_ROLE_ORDER.filter((r) => avail.includes(r));
-  if (!ordered.length) throw new Error(`weight intent '${intent}': the brand ships no weight roles for this category, so no role can resolve`);
-  const defaultIdx = WEIGHT_ROLE_ORDER.indexOf('default');
-  if (intent === 'regular') return ordered.includes('default') ? 'default' : must(ordered[0], 'a weight role'); // non-empty, checked above
-  if (intent === 'bold') {
-    const atOrAbove = ordered.filter((r) => WEIGHT_ROLE_ORDER.indexOf(r) >= defaultIdx);
-    const pool = atOrAbove.length ? atOrAbove : ordered;
-    return must(pool[pool.length - 1], 'a weight role');
-  }
-  throw new Error(`unknown weight intent '${intent}' — the declared intents are [${WEIGHT_INTENTS.join(', ')}]`);
-};
+// `resolveWeightIntent` lives in `weight-intent.ts` (#5205) so the preview resolver can bind headings by intent without
+// importing this module (the MCP payload's bundler lifts `anatomy-figma` to `figmaVarName` alone).
+export { resolveWeightIntent } from './weight-intent';
+import { resolveWeightIntent } from './weight-intent';
 
 /** THE FIXED WEIGHT INTENT (#2428, `ComponentDef.typeWeight`): every `type.<group>.*` ref's role tail (or only the
  *  refs under `keys`, #3475) repointed to the brand's resolution of the def's one intent. Identity for a def without it, and for a brand whose resolution is the
