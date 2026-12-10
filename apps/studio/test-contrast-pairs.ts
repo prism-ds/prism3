@@ -106,11 +106,13 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // (3.23) enter the band, and the eight high-contrast status borders (4.55–4.62 on 4.5, now about 5.4) leave it.
   // 200 of 1145 since #5185 slice E, measured on that tree with #5212 in: the new primary, the derived status colors
   // and the solid-tint wash's 30 gated hover fills.
+  // 178 of 1045 since #5185 slice B, measured on that tree: subtle inks are off by default, so the twenty gated subtle
+  // inks leave each of the five modes (100 pairs), 22 of them in the band.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 200 && t.near === 200 && t.total === 1145, `#5095 near floor on the default theme is 200 of 1145, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 178 && t.near === 178 && t.total === 1045, `#5095 near floor on the default theme is 178 of 1045, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],

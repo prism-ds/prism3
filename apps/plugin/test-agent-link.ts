@@ -2246,7 +2246,8 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   ok(target?.name === 'ads/core/palette/neutral/400', `set-override/variable: light's border aliases ads/core/palette/neutral/400 (${target?.name})`);
   ok(versions.length === 1, `set-override/version: the Theme write saved one version first (${versions.join(' | ')})`);
   // 1060, not 980, since #5185: each status and brand ink carries its own tint as a second pair (4 families × 5 inks × 4 modes).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1060 of 1060 pairs at or above their minimum.',
+  // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 980 of 980 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');

@@ -1029,7 +1029,7 @@ const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="intera
   '[data-p3="int-pick"]'];
 /** Color › Contrast in the two panes (#4804): the three contrast controls, moved here from Surfaces & fills and
  *  Interactive, and the way on to Type. */
-const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="disabled-full-switch"]',
+const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="subtle-inks-switch"]', '[data-p3="disabled-full-switch"]',
   '[data-p3="contrast-continue"]'];
 /** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity, Personality and Modes, and
  *  the way on to Color). */
@@ -3088,7 +3088,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1145 pairs at or above floor';   // 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1045 pairs at or above floor';   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -5432,11 +5432,12 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 229 gated pairs per mode (Health's literal; 223 until #5185 slice E, 241 until #4604). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 209 gated pairs per mode (Health's literal; 229 until #5185 slice B, 223 until #5185 slice E, 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
 // 1145 since #5185 slice E (the solid-tint wash), 229 per mode.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 458 pairs leave the contrast check (1145 becomes 687).';
+// 1045 since #5185 slice B (subtle inks off), 209 per mode: the two modes' 418 leave, and three modes' 627 stay.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 418 pairs leave the contrast check (1045 becomes 627).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
@@ -5557,7 +5558,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 3);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 687 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 627 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -5844,7 +5845,10 @@ const FOREGROUND_ROW_ROLES = [...TIERS3.map((t) => `foreground.${t}`), ...TIERS3
 /** S4d (Q49): the bold fills, then their subtle tints and the on-color inks, then the inverse band's fills. */
 const FILL_ROW_ROLES = [...SEM_FILL.map((s) => `foreground.${s}`), ...SEM_FILL.map((s) => `foreground.${s}-subtle`), ...SEM_FILL.map((s) => `text.on-${s}`),
   ...SEM_FILL.map((s) => `inverse.foreground.${s}`), ...SEM_FILL.map((s) => `inverse.foreground.${s}-subtle`)];
-const inks = (p) => [...TIERS3.map((t) => `${p}.${t}`), ...SEM_INK.map((s) => `${p}.${s}`), ...SEM_INK.map((s) => `${p}.${s}-subtle`)];
+// No `-subtle` ink here since #5185 slice B: subtle inks are opt-in, and the default theme leaves them off, so their rows
+// are not drawn. They are `SUBTLE_INK_ROW_ROLES`, which 18-readonly holds at zero rows and 18-s4d draws by switching them on.
+const inks = (p) => [...TIERS3.map((t) => `${p}.${t}`), ...SEM_INK.map((s) => `${p}.${s}`)];
+const SUBTLE_INK_ROW_ROLES = ['text', 'inverse.text', 'icon', 'inverse.icon'].flatMap((p) => SEM_INK.map((s) => `${p}.${s}-subtle`));
 const TEXT_ROW_ROLES = [...inks('text'), ...inks('inverse.text')];
 // =============================================================================================
 // WHAT COUNTS AS A CONTROL in a read-only check (#1991): a derived mode's, or a read-only row's. `button, select, input` alone missed any
@@ -6013,7 +6017,7 @@ for (const host of ['web', 'figma']) {
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
     focus: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="focus-row"]')].map((n) => ({ role: n.dataset.role, controls: n.querySelectorAll(q).length })),
     jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
-  }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES], DERIVED_CONTROL_QUERY]);
+  }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
   // alias and that primitive's alpha.
   const scrimAlias = String(OUT[OUT_ROOT]?.color?.scrim?.default?.$value ?? '').slice(1, -1).split('.');
@@ -6042,6 +6046,8 @@ for (const host of ['web', 'figma']) {
     `${host}: QA-B7, BG1 A, #4804: Background fills' sub-sections are "Default" and "Inverse", with no contrast floor between them — read ${JSON.stringify(c.surfSubs)}`);
   for (const [key, hk] of FILLS_LEVERS) ok(c.levers[hk] === 1, `${host}: Surfaces & fills lever ${key} renders its hook ${hooks.role(hk)} once — rendered ${c.levers[hk]}`);
   for (const r of [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES]) ok(c.rows[r] === 1, `${host}: Surfaces & fills renders the ${r} row once — rendered ${c.rows[r]}`);
+  // #5185 slice B: the default theme leaves subtle inks off, so none of the twenty subtle-ink rows is drawn.
+  { const drawn = SUBTLE_INK_ROW_ROLES.filter((r) => c.rows[r] !== 0); ok(SUBTLE_INK_ROW_ROLES.length === 20 && drawn.length === 0, `${host}: #5185 subtle inks off: Surfaces & fills draws none of the twenty subtle-ink rows${drawn.length ? ` — drawn: ${drawn.slice(0, 4).join(', ')}` : ''}`); }
   // The focus rings (S4d, #1966): read-only rows, no control.
   ok(JSON.stringify(c.focus) === JSON.stringify([{ role: 'border.focus', controls: 0 }, { role: 'inverse.border.focus', controls: 0 }]), `${host}: Border shows border.focus and inverse.border.focus read-only — read ${JSON.stringify(c.focus)}`);
   // Q50, paired (the default theme's iconContrast is "text"): every icon row is disabled and says which text role it
@@ -6135,7 +6141,9 @@ for (const host of ['web', 'figma']) {
     line: 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
     groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
-    not: 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
+    // #5185 slice B: the default brand has no subtle inks (opt-in), so the line names none; the "and subtle" variant is
+    // held in the #5185 section, with the switch on.
+    not: 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.',
   };
   ok(JSON.stringify(copy.floor) === JSON.stringify(WANT_FLOOR),
     `${host}: #3366, #4804: on Color › Contrast the contrast floor heads its own section, its row "Measured on", and says what it checks (six groups, each with its swatch) and what it does not — read ${JSON.stringify(copy.floor)}`);
@@ -6499,7 +6507,15 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="mode-option"]'), ...document.querySelectorAll('[data-p3="mode-select"] option')]
     .some((b) => (b.dataset?.mode ?? b.value) === 'wireframe'), null, { timeout: 5000 }).catch(() => {});
+  // #5185 slice B: subtle inks are off in the default theme. Switched on here, on Color › Contrast, so this section's
+  // counts (the 31 icon rows, the controls) and the subtle rows' labels hold, and the switch is seen to draw the rows.
+  await goPlace(page, 'color-contrast');
+  await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
   await goPlace(page, 'color-fills');
+  {
+    const subtleRows = await page.evaluate((want) => want.filter((r) => document.querySelectorAll(`[data-p3="levers-pane"] .p3-fillrow[data-role="${r}"]`).length === 1).length, SUBTLE_INK_ROW_ROLES);
+    ok(subtleRows === 20, `${host}: #5185 switched on, Surfaces & fills draws each of the twenty subtle-ink rows once (${subtleRows} of 20)`);
+  }
   // Q57 and Q58: the words, as rendered across the page, the levers and the preview.
   const words = await page.evaluate(VISIBLE_WORDS);
   const muted = words.split('\n').filter((l) => /\bmuted\b/i.test(l));
@@ -7763,6 +7779,12 @@ for (const host of ['web', 'plugin']) {
     await hooks.click(page.locator('[data-p3="strict-contrast-switch"]'));
     const s2 = await persisted(page);
     ok(s1 === true && s2 && !('strictInteractiveContrast' in s2), `contrast: the strict switch writes true, and off unsets the key (${s1}, then ${JSON.stringify(s2?.strictInteractiveContrast)})`);
+    // #5185 slice B: the subtle inks switch, the same way: on writes true, off unsets the key.
+    await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+    const u1 = (await persisted(page))?.statusSubtleInks;
+    await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+    const u2 = await persisted(page);
+    ok(u1 === true && u2 && !('statusSubtleInks' in u2), `#5185 contrast: the subtle inks switch writes true, and off unsets the key (${u1}, then ${JSON.stringify(u2?.statusSubtleInks)})`);
     await goPlace(page, 'color-interactive');
     // An accent column: promoted, it is last in the levers, the jump links and the preview; removed, it is gone.
     await hooks.click(page.locator('[data-p3="column-add-open"]'));
@@ -7805,12 +7827,13 @@ const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], [
 const EXPECT_CONTRAST_SECTIONS = [
   ['Contrast background', null],
   ['Strict interactive contrast', null],
+  ['Subtle text and icons', null],   // #5185 slice B, DRAFT
   ['Disabled', 'One set of disabled colors for every control, with no inverse version.'],
 ];
 const EXPECT_CONTRAST_PREVIEW = ['Foreground', 'Interactive', 'Disabled'];
-const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
+const EXPECT_CONTRAST_LEVER_SECTION = [['strictInteractiveContrast', 'Strict interactive contrast'], ['statusSubtleInks', 'Subtle text and icons'], ['disabledStrategy', 'Disabled'], ['disabledMin', 'Disabled']];
 /** #4804: the three contrast controls, by hook: each is drawn on Color › Contrast, once, and on no other Color page. */
-const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch'];
+const CONTRAST_ONLY = ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch'];
 const EVERY_SET = 'Every button set is shown, including ones you added.';
 const ADD_SET_HINT = 'Add a brand color on Palettes to use it for another button set.';
 /** Every mode on the page by its picker: a radio where they fit, else the select of the same modes. */
@@ -7901,7 +7924,7 @@ if (runs('19')) {
     ok(JSON.stringify(con.sections) === JSON.stringify(EXPECT_CONTRAST_SECTIONS), `#4804: Contrast's lever sections are the floor, Strict interactive contrast and Disabled, in the owner's order, with the copy they carried — drew ${JSON.stringify(con.sections)}`);
     ok(JSON.stringify(con.previewTitles) === JSON.stringify(EXPECT_CONTRAST_PREVIEW), `#4804: Contrast's preview draws Foreground (on the floor), Interactive and Disabled, one per lever section — drew ${JSON.stringify(con.previewTitles)}`);
     for (const [key, sec] of EXPECT_CONTRAST_LEVER_SECTION) ok(con.leverIn[kebabHook(key)] === sec, `#4804: the ${key} lever sits in ${sec} on Contrast (sits in ${con.leverIn[kebabHook(key)]})`);
-    ok(con.disabledDesc === EXPECT_CONTRAST_SECTIONS[2][1], `Q23: Contrast's preview Disabled description is the levers' ("${con.disabledDesc}")`);
+    ok(con.disabledDesc === EXPECT_CONTRAST_SECTIONS[3][1], `Q23: Contrast's preview Disabled description is the levers' ("${con.disabledDesc}")`);
     ok(con.strictNames === 0, `#4804: Strict interactive contrast is named once, by its section title (${con.strictNames} more name(s) drawn in the block)`);
     await goPlace(page, 'color-interactive');
 
@@ -8086,7 +8109,7 @@ if (runs('19')) {
       const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null);
       ok(line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.` && ctls.length >= 6 && enabled.length === 0,
         `#4804: previewing ${label}, every control on Contrast is disabled under the derived line (${ctls.length - enabled.length}/${ctls.length})${enabled.length ? ` — enabled ${[...new Set(enabled)].join(', ')}` : ''} (${JSON.stringify(line)})`);
-      for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
+      for (const hk of ['surface-floor-pick', 'strict-contrast-switch', 'subtle-inks-switch', 'disabled-full-switch', 'disabled-min-chips-3'])
         ok(ctls.some((c) => c.hook === hk), `#4804: previewing ${label}, the ${hk} control is among those held disabled on Contrast`);
     }
     await goPlace(page, 'color-interactive');
@@ -14270,7 +14293,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1145 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1045 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -29524,7 +29547,10 @@ console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page bac
 // sections' titles. ACTUAL is the DOM, and border.tertiary's worst ratio is measured from the committed emission's hexes.
 const MODE_LINE_5185 = /the mode the preview shows/;
 const FLOOR_LINE_5185 = 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
-const FLOOR_NOT_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+// Both variants of the "not checked" line (owner-approved 2026-12-09): subtle inks are opt-in (#5185 slice B), so the
+// default brand reads the first, and the second only with the Subtle text and icons switch on.
+const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
+const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
 const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Text types'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
@@ -29593,7 +29619,16 @@ try {
   // 3a, 3b. The contrast floor's two lines.
   await goPlace(page, 'color-contrast');
   const fl = await page.evaluate(() => ({ line: document.querySelector('[data-p3="surface-floor-line"]')?.textContent ?? null, not: document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null }));
-  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines are the drafts: what it checks, and every other border, primary and subtle ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  ok(fl.line === FLOOR_LINE_5185 && fl.not === FLOOR_NOT_5185, `${where}: #5185 the contrast floor's lines, subtle inks off (the default): what it checks, and every other border, primary ink and button text measured elsewhere — read ${JSON.stringify(fl)}`);
+  // #5185 slice B: with the subtle inks switched on, the line names them too; switched off again, it does not.
+  // MUTATION: `notChecked(hasSubtleInks(live))` → `notChecked(false)` (color-contrast.ts) → this arm, by name.
+  await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+  await page.waitForFunction((w) => document.querySelector('[data-p3="surface-floor-not"]')?.textContent === w, FLOOR_NOT_SUBTLE_5185, { timeout: 5000 }).catch(() => {});
+  const notOn = await page.evaluate(() => document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null);
+  await hooks.click(page.locator('[data-p3="subtle-inks-switch"]'));
+  await page.waitForFunction((w) => document.querySelector('[data-p3="surface-floor-not"]')?.textContent === w, FLOOR_NOT_5185, { timeout: 5000 }).catch(() => {});
+  const notOff = await page.evaluate(() => document.querySelector('[data-p3="surface-floor-not"]')?.textContent ?? null);
+  ok(notOn === FLOOR_NOT_SUBTLE_5185 && notOff === FLOOR_NOT_5185, `${where}: #5185 with subtle inks on, the "not checked" line names primary and subtle text and icons, and off again only primary — read ${JSON.stringify({ on: notOn, off: notOff })}`);
   // #5186 A on the contrast floor too (the fix review's OQ1, option A): the floor follows its page tier as every Auto
   // follows its derivation, so picking the step its Auto resolves to is the same no-op. THE ORACLE is literal: prism3
   // light's Auto floor is neutral 050, the second page background. The label keeps "Auto · neutral 050", the stored

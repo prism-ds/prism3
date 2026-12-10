@@ -1859,7 +1859,9 @@ const EXPECT_SECTION_CHIPS = {
     'inverse.background.secondary', 'inverse.background.tertiary', 'scrim.default'],
   Foreground: ['foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'inverse.foreground.primary', 'inverse.foreground.secondary',
     'inverse.foreground.tertiary', ...SEM5.flatMap((s) => [`foreground.${s}`, `text.on-${s}`]), ...SEM5.flatMap((s) => [`foreground.${s}-subtle`, `text.${s}`])],
-  'Text color': ['text.primary', 'text.secondary', 'text.tertiary', ...SEM5.map((s) => `text.${s}`), ...SEM5.map((s) => `text.${s}-subtle`),
+  // No `text.<status>-subtle` since #5185 slice B: subtle inks are opt-in, no brand here opts in, and the section draws
+  // only what the brand emits.
+  'Text color': ['text.primary', 'text.secondary', 'text.tertiary', ...SEM5.map((s) => `text.${s}`),
     'text.link.default', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'text.link.focused'],
   Border: ['border.primary', 'border.secondary', 'border.tertiary', 'inverse.border.primary', 'border.focus', 'inverse.border.focus',
     ...SEM5.map((s) => `border.${s}`)],
@@ -2226,7 +2228,7 @@ for (const brand of BRANDS) {
       const want = [graded(t.role, mode) ? [t.role] : [], graded(t.role, opp) ? [t.role] : [], []];
       return JSON.stringify(t.cols) !== JSON.stringify(want);
     }).map((t) => `${t.role} ${JSON.stringify(t.cols)}`);
-    ok(got.tcRows.length >= 18 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
+    ok(got.tcRows.length >= 13 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
   }
   // The Style guide itself (Brand's preview, lent by `main.ts`, S3) draws the same five sections.
   const typeOracle = await emittedType(brand);
@@ -2866,7 +2868,9 @@ s4dArm: for (const brand of BRANDS) {
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4dArm; }
   ok(b in ICONS_PAIRED, `S4d ${brand}: the suite says whether this brand loads with icons paired (ICONS_PAIRED)`);
   const rows0 = await iconRowsAt(page);
-  ok(rows0.length === 31, `S4d ${brand}: the Icon section draws the 31 icon rows (read ${rows0.length})`);
+  // 21 since #5185 slice B: the ten subtle icon rows, page and inverse, are drawn only for a brand that opts in to subtle
+  // inks, and no brand here does (31 before).
+  ok(rows0.length === 21, `S4d ${brand}: the Icon section draws the 21 icon rows (read ${rows0.length})`);
   if (ICONS_PAIRED[b]) {
     const bad = rows0.filter((r) => !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`);
     ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and reads "Follows text.X"${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
@@ -2881,19 +2885,18 @@ s4dArm: for (const brand of BRANDS) {
     ok(note === 0, `S4d ${brand}: loads unpaired, so no Unpair note is drawn (${note})`);
   }
   const rows1 = await iconRowsAt(page);
-  // The nineteen that follow their text under both lever values: the seven that keep their text's 4.5:1 floor
-  // under "3:1" (#1982), and tertiary and the -subtle inks, page and inverse, whose text is held to the same 3:1
-  // floor as an icon (#2024). A literal typed here; 12 rows stay editable.
+  // The nine drawn rows that follow their text under both lever values: the seven that keep their text's 4.5:1 floor
+  // under "3:1" (#1982), and tertiary, page and inverse, whose text is held to the same 3:1 floor as an icon (#2024).
+  // The -subtle inks follow under the same rule, but since #5185 slice B no brand here draws them. A literal typed here;
+  // 12 rows stay editable.
   const FOLLOW_ALWAYS = [
     'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
     'icon.tertiary', 'inverse.icon.tertiary',
-    'icon.brand-subtle', 'icon.success-subtle', 'icon.warning-subtle', 'icon.danger-subtle', 'icon.info-subtle',
-    'inverse.icon.brand-subtle', 'inverse.icon.success-subtle', 'inverse.icon.warning-subtle', 'inverse.icon.danger-subtle', 'inverse.icon.info-subtle',
   ];
   const still = rows1.filter((r) => !FOLLOW_ALWAYS.includes(r.role) && (r.disabled || /^Follows/.test(r.text)));
-  ok(rows1.length === 31 && FOLLOW_ALWAYS.length === 19 && still.length === 0, `S4d ${brand}: unpaired, every icon row but the nineteen is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
+  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 9 && still.length === 0, `S4d ${brand}: unpaired, every icon row but the nine is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
   const loose = FOLLOW_ALWAYS.filter((role) => { const r = rows1.find((x) => x.role === role); return !r || !r.disabled || r.text !== `Follows ${ICON_TWIN(role)}`; });
-  ok(loose.length === 0, `S4d ${brand}: #1982/#2024 unpaired, the nineteen stay disabled and read "Follows text.X"${loose.length ? ` — not locked: ${loose.join(', ')}` : ''}`);
+  ok(loose.length === 0, `S4d ${brand}: #1982/#2024 unpaired, the nine stay disabled and read "Follows text.X"${loose.length ? ` — not locked: ${loose.join(', ')}` : ''}`);
   for (const [m, role, pal, step, sec] of S4D_EDITS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4dArm; continue; }
     const row = `[data-p3="levers-pane"] .p3-fillrow[data-role="${role}"]`;

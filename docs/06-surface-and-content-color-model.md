@@ -100,7 +100,7 @@ consistent.
 | `text.primary / secondary / tertiary` | neutral ink, descending emphasis (all legible on the surface) |
 | `text.disabled` | disabled / inactive ink |
 | `text.{brand,success,warning,danger,info}` | **bold** semantic ink |
-| `text.{…}-subtle` | **subtle / muted** semantic ink (the "quiet danger") — gated at the **large-text / non-text bar** (3:1, 4.5:1 in HC), not the 4.5:1 the bold form clears, so it is for large text and non-text accents rather than body copy (#570) |
+| `text.{…}-subtle` | **subtle / muted** semantic ink (the "quiet danger") — gated at the **large-text / non-text bar** (3:1, 4.5:1 in HC), not the 4.5:1 the bold form clears, so it is for large text and non-text accents rather than body copy (#570). **Opt-in, off by default** since #5185 slice B (owner, 2026-12-08): emitted, with its `icon.` and `inverse.` forms, only for a brand that sets `statusSubtleInks: true`. No component reads it |
 | `text.on-{semantic}` (e.g. `on-brand`/`on-success`/`on-danger`) | ink for *on top of* a solid semantic fill (paired contrast) |
 | `inverse.text.*` | ink on an inverse surface — the same ladder as `text.*` above, relocated under the single `inverse.` group (#1140). It was `text.on-emphasis`, then `text.on-inverse` (#891); the `on-` is **gone** because the `inverse.` prefix already carries "on the inverse surface", and `on-` now takes only a GROUND — a fill (`on-fill`) or a status colour (`text.on-brand`) |
 | `text.link.{default,hover,visited,focused}` | interactive text (links) — **no `disabled`** (a disabled link is an anti-pattern) |

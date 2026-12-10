@@ -3353,31 +3353,6 @@
           "$value": "{rsds.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.primary.450}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.success.450}",
-          "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.warning.450}",
-          "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.danger.450}",
-          "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.info.450}",
-          "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
         "on-brand": {
           "$type": "color",
           "$value": "{rsds.core.palette.white}",
@@ -3518,31 +3493,6 @@
           "$type": "color",
           "$value": "{rsds.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.primary.450}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.success.450}",
-          "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.warning.450}",
-          "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.danger.450}",
-          "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.info.450}",
-          "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "on-brand": {
           "$type": "color",
@@ -4239,31 +4189,6 @@
             "$value": "{rsds.core.palette.info.450}",
             "$description": "info text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.primary.500}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.success.550}",
-            "$description": "Muted success text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.warning.550}",
-            "$description": "Muted warning text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.danger.550}",
-            "$description": "Muted danger text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.info.550}",
-            "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "link": {
             "default": {
               "$type": "color",
@@ -4379,31 +4304,6 @@
             "$type": "color",
             "$value": "{rsds.core.palette.info.450}",
             "$description": "info icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.primary.500}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.success.550}",
-            "$description": "Muted success icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.warning.550}",
-            "$description": "Muted warning icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.danger.550}",
-            "$description": "Muted danger icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.info.550}",
-            "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {

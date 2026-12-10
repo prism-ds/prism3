@@ -35,11 +35,6 @@
           "$value": "{pds3.core.palette.brand-b-primary.550}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.450}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
         "link": {
           "default": {
             "$type": "color",
@@ -85,11 +80,6 @@
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.550}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.450}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "link": {
           "default": {
@@ -281,11 +271,6 @@
             "$value": "{pds3.core.palette.brand-b-primary.450}",
             "$description": "brand text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "link": {
             "default": {
               "$type": "color",
@@ -331,11 +316,6 @@
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.450}",
             "$description": "brand icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {
