@@ -276,7 +276,9 @@ await section('interrupted', async () => {
   const firstWrite = all.findIndex((s) => s.phase === 'theme');
   await runAll(all.slice(0, firstWrite + 1), B);
   ok(!root.getSharedPluginData(NS, EMISSION_KEY), `interrupted/first step: the print is cleared by the paste's first write step (${all[firstWrite]?.label})`);
-  // #5198 slice 2: the value record goes with the print. Mutation: `clearRecord` dropped from `writeStep` → this arm.
+  // #5198 slice 2: the value record goes with the print. Two guards hold it: `writeStep` clears the index, and `readRecord`
+  // refuses an index taken with another print than the file's (cleared here). Mutation: the clear dropped from `writeStep`
+  // → `idempotent/…` (a second paste no longer leaves the file byte-identical); this arm still holds by the print check.
   ok(readRecord(root) === null, `interrupted/no record: the value record is cleared by the paste's first write step too (${all[firstWrite]?.label})`);
   // Stopped just before persist: every write done, nothing stamped.
   await runAll(all.slice(firstWrite + 1, persistAt), B);
