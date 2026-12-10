@@ -84,9 +84,23 @@
  *                   Do-Dont's `columns` and Chips' `chips` FILL in every variant (the shim throws on FILL outside an
  *                   auto-layout parent, as the host does), and Field's `label` grows to its text at the label column.
  *                   `template/repair`: a set built before the fix is brought up to date in place on the next run, the same
- *                   set and members, and a set already right is left alone. Mutations: `fill(chips)` dropped →
+ *                   set and members, and a set already right is left alone; since #5250 its Field labels, built straight
+ *                   in their rows, are moved into a `label-cell` (`template/fill` reads them there). Mutations: `fill(chips)` dropped →
  *                   `template/fill`; `chips` dropped from the repair's list → `template/repair`; the label's `HEIGHT`
  *                   dropped → `template/fill`.
+ *   first line/…    (#5250, owner decision C, 2026-12-10) the part label, its disc and the description's first line on one
+ *                   center, read with this file's own layout and the default brand's line boxes, typed (label 12/14/18px
+ *                   at 115%, body 14/16/18px at 150%). `template`: every Field variant of the real `_Doc-block`, a one-line
+ *                   pair, a wrapping description and a two-line label. `entries`, `covered`, `overview`: panels drawn from
+ *                   that template (the first lead with a two-line label, one with a wrapping description, one with a
+ *                   one-line one), each entry's three centers within 0.5px, each Overview row's two, every case drawn.
+ *                   `style kept`: no size or line height written on a label or description. Then the type moves (body/sm
+ *                   14px at 140%, label/sm 13px at 120%, typed): `key`, `due` and `ledger` read the panel and its lead set
+ *                   due; the redraw lines all up again (`repair`), the Field block, not the disc, padded down to a line
+ *                   under 20px (`short line`), and every disc padded down 2px to a 24px line (`tall line`). Mutations, each failing here by name: `labelPad` with its two lines swapped
+ *                   → `template`, `entries`, `overview`; the disc's slot padding dropped → `tall line` (at the default type it is 0.5px, the tolerance); the Field block's
+ *                   padding dropped → `short line`; the repair's padding dropped from `repairDocBlock` → `repair`;
+ *                   `DOC_PANEL_LINE` dropped from `docPanelDue` → `due`; the type's credit dropped from `dueOf` → `ledger`.
  *   qa/…            owner QA round 1 (#2970), on Tag with Badge's and Button's sets in the file: the title 18px at −4% and
  *                   every section title 16px at −3%; the Do and Don't block's Top padding on; Related as one bulleted line
  *                   per name, the names whose set is in the file linked to it by node and underlined, every other plain;
@@ -250,7 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';
@@ -551,7 +565,8 @@ const prism3Instance = (text: string): N => {
 const blockInstance = (type: string): N => {
   const t = (name: string) => mk('TEXT', name);
   const body: N[] =
-    type === 'Field' ? [mk('FRAME', 'row', [t('label'), t('text')], { layoutMode: 'HORIZONTAL' })]
+    // #5250: the label in its cell, as the template builds it; each text with the sm styles' line, typed (12 at 115%, 14 at 150%).
+    type === 'Field' ? [mk('FRAME', 'row', [mk('FRAME', 'label-cell', [mk('TEXT', 'label', [], { fontSize: 12, lineHeight: { unit: 'PERCENT', value: 115 } })], { layoutMode: 'VERTICAL', paddingTop: 3.6 }), mk('TEXT', 'text', [], { fontSize: 14, lineHeight: { unit: 'PERCENT', value: 150 } })], { layoutMode: 'HORIZONTAL' })]
       : type === 'Do-Dont' ? [mk('FRAME', 'columns', ['do', 'dont'].map((c) => mk('FRAME', c, [mk('FRAME', 'rule'), t('heading'), ...[1, 2, 3, 4].map((k) => { const it = prism3Instance(LIST_ITEM_TEXT); it.name = `item${k}`; return it; })], { layoutMode: 'VERTICAL', itemSpacing: 8 })), { layoutMode: 'HORIZONTAL' })]
         : type === 'Specimen' ? [mk('FRAME', 'stage', [liveSpecimen(mk('INSTANCE', 'specimen', [], { _h: 40, layoutSizingHorizontal: 'HUG' }))], { layoutMode: 'VERTICAL', paddingTop: 24, paddingBottom: 24, paddingLeft: 24, paddingRight: 24, counterAxisAlignItems: 'CENTER', layoutSizingHorizontal: 'FILL' }), t('caption')]
           : type === 'Part-marker' ? [(() => { const m = prism3Instance('count'); m.name = 'marker'; m._w = 20; m._h = 20; return m; })()]
@@ -1149,7 +1164,9 @@ section('anatomy/… — held-back part notes never reach a panel');
 const partEntries = (panel: N): { num: string; label: string; row: N; disc: N }[] => {
   const sec = walk(panel).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'anatomy');
   return (sec ? walk(sec) : []).flatMap((row) => {
-    const disc = (row.children ?? [])[0];
+    // #5250: the disc sits in its `marker-slot`, the row's first layer.
+    const slot = (row.children ?? [])[0];
+    const disc = slot?.name === 'marker-slot' ? (slot.children ?? [])[0] : undefined;
     if (row.type !== 'FRAME' || disc?.name !== 'marker' || disc.type !== 'FRAME') return [];
     const label = walk(row).find((c) => c.type === 'TEXT' && c.name === 'label');
     return [{ num: String(walk(disc).find((c) => c.type === 'TEXT')?.characters ?? ''), label: String(label?.characters ?? ''), row, disc }];
@@ -1673,7 +1690,7 @@ section('parts list/… — each anatomy entry draws its marker\'s disc, and its
     const p = page(`↳ pl repeat ${id}`);
     await drawDocPanel(host([p]), fakeSet(p, id), componentDefs.find((d) => d.id === id)!, { names });
     const got = partEntries(panelsOn(p)[0]).map((e) => `${e.num} ${e.label}`);
-    const discs = partEntries(panelsOn(p)[0]).map((e) => e.row.children.filter((c) => c.name === 'marker').length);
+    const discs = partEntries(panelsOn(p)[0]).map((e) => walk(e.row).filter((c) => c.name === 'marker' && c.type === 'FRAME').length);
     ok(got.join('|') === want.join('|') && discs.every((k) => k === 1), `parts list/repeats ${id}: ${want.join(', ')}, one disc per entry`, `got ${got.join(', ')}; discs ${discs.join(',')}`);
   }
 }
@@ -2030,7 +2047,7 @@ section('legacy/… — a panel printed the old way, its set rebuilt since: repl
     const oldPanel = panelsOn(t)[0];
     const entries = partEntries(oldPanel);
     for (const e of entries) {
-      e.row.children.splice(e.row.children.indexOf(e.disc), 1);
+      e.row.children.splice(e.row.children.indexOf(e.disc.parent as N), 1); // the disc's slot (#5250), the disc with it
       walk(e.row).find((c) => c.type === 'TEXT' && c.name === 'label')!.characters = `${e.num}  ${e.label}`;
     }
     await printOld(oldPanel);
@@ -2743,6 +2760,17 @@ section('seat/… — a new set is seated where its panel fits');
 /* ── template: `_Doc-block` as Set up file builds it ───────────────────────────────────────────────────── */
 section('template/… — `_Doc-block`');
 {
+  /** THE BRAND'S TYPE, AS THE HOST HOLDS IT (#5250): a styled text reads its style's size and line height live, as a
+   *  Figma text in a text style does, so changing a style here moves every text in it. Typed from the default brand's
+   *  emission (`out/prism3.tokens.json`): label 12/14/18px at 115% (snug), body 12/14/16/18px at 150% (normal). */
+  const TYPE: Record<string, { fontSize: number; lineHeight: { unit: string; value: number } }> = Object.fromEntries([
+    ...[['xs', 12], ['sm', 14], ['md', 16], ['lg', 18]].map(([z, px]) => [`body/${z}/default`, { fontSize: px as number, lineHeight: { unit: 'PERCENT', value: 150 } }]),
+    ...[['sm', 12], ['md', 14], ['lg', 18]].map(([z, px]) => [`label/${z}/emphasis`, { fontSize: px as number, lineHeight: { unit: 'PERCENT', value: 115 } }]),
+  ]);
+  const liveType = (t: N, id: string): void => {
+    const name = id.replace(/^S:/, '');
+    for (const f of ['fontSize', 'lineHeight'] as const) Object.defineProperty(t, f, { configurable: true, enumerable: true, get: () => TYPE[name]?.[f], set: () => { throw new Error(`${String(t.name)}: ${f} set over its text style`); } });
+  };
   const made: N[] = [];
   const memberSet = (name: string, member: string, text: string) => mk('COMPONENT_SET', name, [mk('COMPONENT', member, [], { createInstance: () => { const i = prism3Instance(text); i.main = name; return i; } })]);
   const libs = [memberSet('badge', 'type=count, emphasis=bold, tone=neutral', 'count'), memberSet('tag', 'type=select, selection=unselected, size=small, state=rest', 'label'), memberSet('list-item', 'type=unordered, size=small', LIST_ITEM_TEXT), memberSet('divider', 'orientation=horizontal, inset=none', 'rule')];
@@ -2760,10 +2788,10 @@ section('template/… — `_Doc-block`');
     root: { findAllWithCriteria: () => sets },
     createComponent: () => { const c = mk('COMPONENT', 'Component'); made.push(c); return c; },
     createFrame: () => fillRule(mk('FRAME', 'Frame')),
-    createText: () => { const t = fillRule(mk('TEXT', 'Text')); t.setTextStyleIdAsync = async (id: string) => { t.textStyleId = id; }; return t; },
+    createText: () => { const t = fillRule(mk('TEXT', 'Text')); t.setTextStyleIdAsync = async (id: string) => { t.textStyleId = id; liveType(t, id); }; return t; },
     loadFontAsync: async () => {},
     combineAsVariants: (nodes: N[], parent: N) => { const s = mk('COMPONENT_SET', 'Set', nodes); parent.appendChild!(s); s.addComponentProperty = (name: string, type: string, value: unknown) => { props.push({ name, type, value }); return `${name}#${props.length}`; }; return s; },
-    getLocalTextStylesAsync: async () => ['title/xs/strong', 'title/sm/strong', 'title/md/strong', 'body/xs/default', 'body/sm/default', 'body/md/default', 'body/lg/default', 'label/sm/emphasis', 'label/md/emphasis', 'label/lg/emphasis'].map((n, i) => ({ id: `S:${i}`, name: n, fontName: { family: 'Inter', style: 'Regular' } })),
+    getLocalTextStylesAsync: async () => ['title/xs/strong', 'title/sm/strong', 'title/md/strong', 'body/xs/default', 'body/sm/default', 'body/md/default', 'body/lg/default', 'label/sm/emphasis', 'label/md/emphasis', 'label/lg/emphasis'].map((n) => ({ id: `S:${n}`, name: n, fontName: { family: 'Inter', style: 'Regular' } })),
     variables: { getLocalVariablesAsync: async () => (themed ? VARS : []), setBoundVariableForPaint: (p: object, _f: string, v: { id: string }) => ({ ...p, boundVariables: { color: { id: v.id } } }) },
   }) as unknown as DocBlockApi;
   const empty = page('↳ File Components');
@@ -2832,18 +2860,20 @@ section('template/… — `_Doc-block`');
   const notFilled = (): string[] => (set?.children ?? []).flatMap((v) => {
     const t = String(v.name).replace(/^Type=([^,]+),.*$/, '$1');
     const bad = ['top-padding', 'bottom-padding', ...(FILLS[t] ?? [])].filter((l) => v.children.find((c) => c.name === l)?.layoutSizingHorizontal !== 'FILL').map((l) => `${String(v.name)} ${l}`);
-    const label = t === 'Field' ? v.children.find((c) => c.name === 'row')?.children.find((c) => c.name === 'label') : undefined;
+    const label = t === 'Field' ? v.children.find((c) => c.name === 'row')?.children.find((c) => c.name === 'label-cell')?.children.find((c) => c.name === 'label') : undefined;
     return [...bad, ...(t === 'Field' && (label?.textAutoResize !== 'HEIGHT' || label?.width !== 120) ? [`${String(v.name)} label (${String(label?.textAutoResize)}, ${String(label?.width)})`] : [])];
   });
   const built = notFilled();
   ok(!built.length, 'template/fill: the padding spacers, Field\'s row, Do-Dont\'s columns and Chips\' chips FILL the block in every variant, and Field\'s label grows to its text at the label column', built.slice(0, 4).join('; '));
   const ids = (set?.children ?? []).map((c) => c.id).join('|');
-  // A set built before #2902: those layers at their old sizing, the label at a fixed 1px.
+  // A set built before #2902: those layers at their old sizing, the label at a fixed 1px; and before #5250, the label
+  // straight in its row, with no cell.
   for (const v of set?.children ?? []) for (const c of v.children) {
     if (['top-padding', 'bottom-padding'].includes(String(c.name))) c.layoutSizingHorizontal = 'FIXED';
     if (['row', 'columns', 'chips'].includes(String(c.name))) c.layoutSizingHorizontal = 'HUG';
-    const label = c.name === 'row' ? c.children.find((k) => k.name === 'label') : undefined;
-    if (label) label.textAutoResize = 'NONE';
+    const cell = c.name === 'row' ? c.children.find((k) => k.name === 'label-cell') : undefined;
+    const label = cell?.children.find((k) => k.name === 'label');
+    if (cell && label) { c.insertChild!(0, label); cell.remove!(); label.textAutoResize = 'NONE'; }
   }
   // And hand edits the repair must leave alone: a fill and a vertical sizing on each layer it repairs, and a decoy `row`
   // and `columns` inside a nested List.Item instance, which is that component's, not the block's.
@@ -2865,6 +2895,181 @@ section('template/… — `_Doc-block`');
   ok(decoys.every((d) => d.layoutSizingHorizontal === 'HUG'), 'template/repair stays out of nested instances: a "row" and a "columns" inside List.Item are untouched');
   const third = await ensureDocBlock(api(libs, true), fc as never);
   ok(third.status === 'present' && third.repaired === 0, `template/repair idempotent: a set already right is left as it is (${third.repaired})`);
+
+  /* ── first line: the label, the disc and the description's first line on one center (#5250) ─────────────── */
+  section('first line/… — the part label, its disc and the description\'s first line share one center (#5250, owner decision C)');
+  {
+    // THE ORACLE, typed here and never read off the plugin: each style's line box in px (size × line height, from `TYPE`'s
+    // literals) and its font size; the label column 120, the disc 20, the gaps 8 (disc to block) and 16 (label to
+    // description), the panel's 24 padding. The layout is this file's own: a horizontal frame's child starts at the top
+    // padding, moved down by half (CENTER) or all (MAX) of the spare height; a vertical frame's after its shown siblings.
+    // A text's height is its lines (`wrapOf`) times its line box. Only the first line counts: its center is the text's top
+    // plus half a line box.
+    const LINE: Record<string, number> = { 'label/sm/emphasis': 13.8, 'label/md/emphasis': 16.1, 'label/lg/emphasis': 20.7, 'body/sm/default': 21, 'body/md/default': 24, 'body/lg/default': 27 };
+    const EM: Record<string, number> = { 'label/sm/emphasis': 12, 'label/md/emphasis': 14, 'label/lg/emphasis': 18, 'body/sm/default': 14, 'body/md/default': 16, 'body/lg/default': 18 };
+    const COLUMN = 120, DISC = 20, ENTRY = 8, FIELD = 16, PAD = 24, TOL = 0.5;
+    const styleOf = (n: N): string => String(n.textStyleId ?? '').replace(/^S:/, '');
+    const shown = (n: N): N[] => n.children.filter((c) => c.visible !== false && c.layoutPositioning !== 'ABSOLUTE');
+    let room = new Map<N, number>();
+    const hOf = (n: N): number => {
+      if (n.type === 'TEXT') return wrapOf(String(n.characters), room.get(n) ?? COLUMN, EM[styleOf(n)]).lines * LINE[styleOf(n)];
+      const kids = shown(n);
+      if (!n.layoutMode || !kids.length) return Number(n.height ?? 0);
+      const pad = Number(n.paddingTop ?? 0) + Number(n.paddingBottom ?? 0);
+      return pad + (n.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + hOf(c), 0) + Number(n.itemSpacing ?? 0) * (kids.length - 1) : Math.max(...kids.map(hOf)));
+    };
+    const yIn = (n: N): number => {
+      const p = n.parent as N;
+      const top = Number(p.paddingTop ?? 0);
+      if (p.layoutMode === 'HORIZONTAL') {
+        const spare = hOf(p) - top - Number(p.paddingBottom ?? 0) - hOf(n);
+        return top + (p.counterAxisAlignItems === 'CENTER' ? spare / 2 : p.counterAxisAlignItems === 'MAX' ? spare : 0);
+      }
+      const kids = shown(p);
+      return top + kids.slice(0, kids.indexOf(n)).reduce((a, c) => a + hOf(c) + Number(p.itemSpacing ?? 0), 0);
+    };
+    const yAt = (n: N, top: N): number => { let y = 0; for (let q = n; q !== top; q = q.parent as N) y += yIn(q); return y; };
+    const lineOf = (t: N): number => LINE[styleOf(t)];
+    const firstLine = (t: N, top: N): number => yAt(t, top) + lineOf(t) / 2;
+    const fmt = (x: number): string => String(Math.round(x * 100) / 100);
+    /** A Field row's label and description, read by name, and how many lines each runs to at its room. */
+    const fieldOf = (block: N) => {
+      const row = walk(block).find((c) => c.name === 'row')!;
+      const label = walk(row).find((c) => c.type === 'TEXT' && c.name === 'label')!, text = walk(row).find((c) => c.type === 'TEXT' && c.name === 'text')!;
+      return { row, label, text };
+    };
+
+    // AN INSTANCE OF THE REAL TEMPLATE'S FIELD, as the host keeps one: each layer reads its main's padding and type live
+    // until the panel writes its own (an override), and the padding toggles are hidden, their property's default. A size or
+    // line height written on the label or the description is recorded: the label keeps its text style (owner decision C).
+    const typeWrites: string[] = [];
+    const instanceOfMain = (src: N): N => {
+      const c = mk(src.type === 'COMPONENT' ? 'INSTANCE' : String(src.type), String(src.name), src.children.map(instanceOfMain));
+      for (const f of ['layoutMode', 'itemSpacing', 'counterAxisAlignItems', 'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutAlign', 'layoutGrow', 'textAutoResize', 'characters', 'textStyleId', 'fills', '_w', '_h']) if (src[f] !== undefined) c[f] = src[f];
+      for (const f of ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'fontSize', 'lineHeight']) {
+        let own: unknown, set = false;
+        Object.defineProperty(c, f, { configurable: true, enumerable: true, get: () => (set ? own : src[f]), set: (v: unknown) => { set = true; own = v; if (c.type === 'TEXT') typeWrites.push(`${String(c.name)}.${f}`); } });
+      }
+      if (src.name === 'top-padding' || src.name === 'bottom-padding') c.visible = false;
+      return c;
+    };
+    const tplPage = page('↳ File Components first line');
+    await ensureDocBlock(api(libs, true), tplPage as never);
+    const real = tplPage.children.find((c) => c.type === 'COMPONENT_SET')!;
+    const realField = (size: string) => real.children.find((c) => c.name === `Type=Field, Size=${size}`)!;
+
+    // THE TEMPLATE: in every Field variant, the label's first line on the description's, for a one-line label and
+    // description, a wrapping description, and a two-line label, each typed at its size's room.
+    const templateOff = (): string[] => ['sm', 'md', 'lg'].flatMap((z) => {
+      const { row, label, text } = fieldOf(realField(z));
+      const was = [label.characters, text.characters];
+      const cases: [string, string, string][] = [['one line', 'Label', 'Value'], ['wrapping description', 'Label', 'The provider\'s logo, in its own colors and proportion, centered: for a style, exactly as the provider draws it on that style\'s button.'], ['two-line label', 'Ring value complete (optional)', 'The ring\'s value at complete.']];
+      const bad = cases.flatMap(([what, l, t]) => {
+        label.characters = l; text.characters = t;
+        room = new Map([[label, COLUMN], [text, 512 - COLUMN - FIELD]]);
+        const d = firstLine(label, row) - firstLine(text, row);
+        return Math.abs(d) <= TOL ? [] : [`${z} ${what}: label ${fmt(d)}`];
+      });
+      [label.characters, text.characters] = was;
+      return bad;
+    });
+    const built = templateOff();
+    ok(!built.length, '#5250 first line/template: in every Field variant the label\'s first line centers on the description\'s, one-line, wrapping and two-line', built.join('; '));
+    ok(['sm', 'md', 'lg'].every((z) => { const { label } = fieldOf(realField(z)); return label.textStyleId === `S:label/${z}/emphasis` && (label.parent as N).name === 'label-cell'; }),
+      '#5250 first line/template style: each label sits in its label-cell and keeps its label style');
+
+    // THE PANEL, drawn from that template: the Field variants are the real ones, every other block this file's own.
+    const blocks = mk('COMPONENT_SET', '_Doc-block', TYPES.flatMap((t) => SIZES.map((z) => {
+      if (t !== 'Field') return mk('COMPONENT', `Type=${t}, Size=${z}`, [...blockInstance(t).children], { createInstance: () => blockInstance(t) });
+      const m = realField(z);
+      m.createInstance = () => instanceOfMain(m);
+      return m;
+    })));
+    const base = host([]);
+    const lineHost = (pages: N[]): PanelApi & FurnitureApi => ({ ...base, root: { findAllWithCriteria: (c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) =>
+      [blocks, ...pages.flatMap((p) => p.children.flatMap(walk))].filter((n) => c.types.includes(String(n.type)) && !n.removed && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => n.getSharedPluginData!(c.sharedPluginData!.namespace, k)))) } }) as never;
+    // The defs drawn: the first lead (by catalog order) whose anatomy has a label that wraps at the column, and the
+    // first with a description that wraps and one that does not, read from the plan by this file's wrap model.
+    const anat = (d: ComponentDef) => planDocPanel(d, { modes: ['light', 'dark'], names }).sections.find((x) => x.id === 'anatomy')?.blocks.flatMap((b) => (b.type === 'Field' ? [b] : [])) ?? [];
+    const pick = (f: (b: { label: string; text: string }) => boolean) => leads.find((d) => anat(d).some(f))!;
+    const drawn = [...new Set([pick((b) => wrapOf(b.label, COLUMN, 12).lines > 1), pick((b) => wrapOf(b.text, 512 - DISC - ENTRY - COLUMN - FIELD).lines > 1), pick((b) => wrapOf(b.text, 512 - DISC - ENTRY - COLUMN - FIELD).lines === 1)])];
+    const panels: { def: ComponentDef; p: N; set: N; panel: N }[] = [];
+    const lp = page('↳ first line panels');
+    // Every set first, so no panel's Related links move under it when a later set lands.
+    const sets = drawn.map((d, k) => fakeSet(lp, d.id, 0, k * 4000));
+    for (const [k, d] of drawn.entries()) {
+      await drawDocPanel(lineHost([lp]), sets[k], d, { names });
+      panels.push({ def: d, p: lp, set: sets[k], panel: panelsOn(lp).find((x) => tagOf(x).def === d.id)! });
+    }
+    /** Every anatomy entry's three centers, from its row's top, and every Overview row's two, against the description's. */
+    const measure = () => {
+      const off: string[] = [], over: string[] = [], seen = { oneLine: 0, wraps: 0, twoLineLabel: 0, overview: 0 };
+      for (const { def, panel } of panels) {
+        const inner = Number(panel.width) - 2 * PAD;
+        for (const e of partEntries(panel)) {
+          const block = e.row.children[1];
+          const { label, text } = fieldOf(block);
+          room = new Map([[label, COLUMN], [text, inner - DISC - ENTRY - COLUMN - FIELD]]);
+          const at = firstLine(text, e.row), l = firstLine(label, e.row) - at, dc = yAt(e.disc, e.row) + DISC / 2 - at;
+          const dl = wrapOf(String(text.characters), room.get(text)!).lines, ll = wrapOf(String(label.characters), COLUMN, 12).lines;
+          if (dl > 1) seen.wraps++; else seen.oneLine++;
+          if (ll > 1) seen.twoLineLabel++;
+          if (Math.abs(l) > TOL || Math.abs(dc) > TOL) off.push(`${def.id} ${e.num} "${e.label}" (${ll}-line label, ${dl}-line description): label ${fmt(l)}, disc ${fmt(dc)}`);
+        }
+        const sec = walk(panel).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'overview');
+        for (const block of (sec ? walk(sec) : []).filter((c) => c.type === 'INSTANCE' && c.children.some((k) => k.name === 'row'))) {
+          const { label, text } = fieldOf(block);
+          room = new Map([[label, COLUMN], [text, inner - COLUMN - FIELD]]);
+          seen.overview++;
+          const d = firstLine(label, block) - firstLine(text, block);
+          if (Math.abs(d) > TOL) over.push(`${def.id} "${String(label.characters)}": label ${fmt(d)}`);
+        }
+      }
+      return { off, over, seen };
+    };
+    const now = measure();
+    ok(!now.off.length && now.seen.oneLine > 0, `#5250 first line/entries: each anatomy entry's label, disc and description first line agree within ${TOL}px (${drawn.map((d) => d.id).join(', ')})`, now.off.slice(0, 4).join('; '));
+    ok(now.seen.oneLine > 0 && now.seen.wraps > 0 && now.seen.twoLineLabel > 0, `#5250 first line/covered: one-line descriptions (${now.seen.oneLine}), wrapping ones (${now.seen.wraps}) and two-line labels (${now.seen.twoLineLabel}) are all drawn`);
+    ok(!now.over.length && now.seen.overview > 0, `#5250 first line/overview: each of ${now.seen.overview} Overview rows' label centers on its description's first line`, now.over.slice(0, 4).join('; '));
+    ok(!typeWrites.filter((w) => /^(label|text)\./.test(w)).length, '#5250 first line/style kept: no label or description has a size or line height written over its text style', typeWrites.slice(0, 4).join(', '));
+
+    // A TYPE CHANGE (Update file after the brand's type moved): body/sm to 14px at 140%, a 19.6px line now under the disc,
+    // and label/sm to 13px at 120% (15.6px). Typed. The panel reads due, the ledger names the set due for its panel, and
+    // the redraw lines all three up again: the template's label cell worked out again, the Field block padded down 0.2 to
+    // the disc (the shorter line pads down).
+    const lead = panels[0];
+    const plan = planDocPanel(lead.def, { modes: ['light', 'dark'], names });
+    const was = firstLineKey(lineHost([lp]));
+    ok(was === '13.8/21' && docPanelDue(lineHost([lp]), lead.set, plan) === 0, `#5250 first line/key: the panel records the template's first lines (${was}) and is not due as drawn`);
+    TYPE['body/sm/default'] = { fontSize: 14, lineHeight: { unit: 'PERCENT', value: 140 } };
+    TYPE['label/sm/emphasis'] = { fontSize: 13, lineHeight: { unit: 'PERCENT', value: 120 } };
+    LINE['body/sm/default'] = 19.6; LINE['label/sm/emphasis'] = 15.6; EM['label/sm/emphasis'] = 13;
+    const moved = firstLineKey(lineHost([lp]));
+    ok(moved === '15.6/19.6' && docPanelDue(lineHost([lp]), lead.set, plan) === 1, `#5250 first line/due: the brand's type moved (${moved}), so the panel is due`);
+    const entry = (line: string): LedgerEntry => ({ def: 'd', rev: EXECUTOR_REVISION, engine: ENGINE_VERSION, panel: PANEL_FORMAT, changed: 'c', line });
+    const read = dueOf({ [lead.def.id]: entry(was) }, [lead.def.id], () => entry(moved))[lead.def.id] as { state: string; reason?: string };
+    ok(read.state === 'due' && read.reason === 'panel' && dueOf({ x: entry(was) }, ['x'], () => entry(was)).x.state === 'current',
+      `#5250 first line/ledger: a lead set recorded at the old type reads due for its panel, and at the same type current (${JSON.stringify(read)})`);
+    const stale = measure();
+    ok(stale.off.length > 0, `#5250 first line/stale premise: before the redraw the entries no longer line up (${stale.off.length})`);
+    for (const x of panels) await drawDocPanel(lineHost([lp]), x.set, x.def, { names });
+    for (const x of panels) x.panel = panelsOn(lp).find((q) => tagOf(q).def === x.def.id && tagOf(q).state === 'live')!;
+    const after = measure();
+    ok(!after.off.length && !after.over.length && after.seen.twoLineLabel > 0, '#5250 first line/repair: redrawn after the type change, every entry and Overview row lines up again, the template\'s label offset worked out anew',
+      [...after.off, ...after.over].slice(0, 4).join('; '));
+    const field = partEntries(panels[0].panel)[0]?.row.children[1];
+    ok(Math.abs(Number(field?.paddingTop ?? 0) - 0.2) <= 0.01 && Math.abs(Number(partEntries(panels[0].panel)[0]?.row.children[0].paddingTop ?? 0)) <= 0.01,
+      `#5250 first line/short line: a description line under the disc pads the Field block down (${fmt(Number(field?.paddingTop ?? 0))}), not the disc`);
+    ok(docPanelDue(lineHost([lp]), lead.set, plan) === 0, '#5250 first line/settled: once redrawn at the new type the panel is no longer due');
+    // AND A LINE WELL OVER THE DISC: body/sm to 16px at 150%, a 24px line, typed. The disc pads down 2px, past the 0.5px
+    // the default type leaves it (where its own offset sits at the tolerance), so a disc left at the top fails here.
+    TYPE['body/sm/default'] = { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 } };
+    LINE['body/sm/default'] = 24; EM['body/sm/default'] = 16;
+    for (const x of panels) await drawDocPanel(lineHost([lp]), x.set, x.def, { names });
+    for (const x of panels) x.panel = panelsOn(lp).find((q) => tagOf(q).def === x.def.id && tagOf(q).state === 'live')!;
+    const tall = measure();
+    ok(!tall.off.length && !tall.over.length && tall.seen.wraps > 0, '#5250 first line/tall line: at a 24px description line every disc pads down to it, and every label', [...tall.off, ...tall.over].slice(0, 4).join('; '));
+  }
 }
 
 /* ── line: the missing template, once ──────────────────────────────────────────────────────────────────── */

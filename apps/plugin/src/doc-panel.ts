@@ -81,7 +81,7 @@ import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
 import { readSpecTag } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
-import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
+import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
 export const DOC_PANEL_NS = 'prism3';
@@ -94,6 +94,9 @@ export const DOC_PANEL_PLAN = 'docPanelPlan';
 export const DOC_PANEL_LINKS = 'docPanelLinks';
 /** The width the panel's rule gave when it was drawn (`panelLayout`): a member resized since makes the panel due. */
 export const DOC_PANEL_WIDTH = 'docPanelWidth';
+/** The first lines the panel was drawn against (#5250, `firstLineKey`): a type change since makes the panel due, so
+ *  its part discs and the template's label offset are worked out again. */
+export const DOC_PANEL_LINE = 'docPanelLine';
 /** On the set's parent: each set whose panel the last draw found blocked, with the panel's height and plan then
  *  (`docPanelBlockers`). Cleared when the panel is drawn. */
 export const DOC_PANEL_BLOCKED = 'docPanelBlocked';
@@ -151,9 +154,11 @@ const SIZE: DocBlockSize = 'sm';
  *  as text in its label (#2927, owner decision Q2927-R1 A). 10: every frame the panel makes hugs its height, so
  *  Theming's row of modes no longer clips a member taller than 100px (#5241); and each mode's example is a member that
  *  reads on that mode's ground, so a provider's black mark is no longer drawn on the dark one (#5242), and its caption names the style it shows (`Dark · White`) when that is not the default.
+ *  11: each anatomy entry's disc, and every Field label, centered on the description's first line (#5250, owner
+ *  decision C): the disc in a `marker-slot` padded down, the label in the template's `label-cell`.
  *  The as-built ledger records it per set (`panel`, `main.ts` `ledgerNow`), so a raise
  *  makes a lead set due in Update file's check even when its set is current (#3205, the format-due credit). */
-export const PANEL_FORMAT = 10;
+export const PANEL_FORMAT = 11;
 /** THE TITLES (#2970 item 5, owner decision): the panel's title and each section's, in px, with their letter-spacing
  *  in percent. The tracking is the studio's: its 20px page titles take `ls-tightest` (−4%) and its 16px section titles
  *  `ls-tighter` (−3%), the default theme's values (`theme.ts` `LETTER_SPACINGS`). Written over the block's text style,
@@ -169,6 +174,26 @@ export const LEADER = 1;
 /** Between a parts-list entry's disc and its Field block (#2927, Q2927-R1 A; HELD FOR THE OWNER with the disc's top
  *  alignment, under the copy-file QA). */
 export const ENTRY_GAP = 8;
+/** THE DISC ON THE FIRST LINE (#5250, owner decision C, 2026-12-10): an entry's disc sits in this frame, padded down
+ *  by (description line − `MARK_DISC`) / 2, so its center is the description's first line's, as the label's is
+ *  (`doc-block.ts`, `labelPad`). A description line shorter than the disc pads the Field block down instead, by the
+ *  same rule the other way (#3360's first-line pair). */
+export const MARK_SLOT = 'marker-slot';
+/** An entry's two pads from its Field block's description line, in px; undefined when that has no px line height. */
+export const entryPads = (field: PNode | undefined): { disc: number; field: number } | undefined => {
+  const D = lineBox(findText(find(field, 'row') ?? field, 'text'));
+  return D === undefined ? undefined : { disc: firstLinePad(D, MARK_DISC), field: firstLinePad(MARK_DISC, D) };
+};
+/** The first lines the panel lines up (#5250): the template's sm Field label and description line heights, in px, as
+ *  `label/description`, or empty with no template. Recorded on each panel (`DOC_PANEL_LINE`) and on the as-built
+ *  ledger's lead sets, so a brand's type change makes the panels due. */
+export const firstLineKey = (api: Pick<PanelApi, 'root'>): string => {
+  const field = (findDocBlock(api)?.children ?? []).find((m) => m.name === docBlockVariant('Field', SIZE));
+  const row = find(field, 'row');
+  if (!row) return '';
+  const r = (n: number | undefined) => (n === undefined ? '-' : String(Math.round(n * 100) / 100));
+  return `${r(lineBox(findText(find(row, LABEL_CELL) ?? row, 'label')))}/${r(lineBox(findText(row, 'text')))}`;
+};
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -1004,7 +1029,8 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Panel
   const near = (a: number | undefined, b: number) => Math.abs((a ?? 0) - b) <= 0.5;
   return p.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN) === plan.hash && near(p.x, at.x) && near(p.y, at.y)
     && (p.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS) ?? '') === linksKey(panelLinks(api, plan))
-    && (p.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH) ?? '') === String(panelWidthFor(set)) ? 0 : 1;
+    && (p.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH) ?? '') === String(panelWidthFor(set))
+    && (p.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE) ?? '') === firstLineKey(api) ? 0 : 1;
 };
 
 /** Whether a node is a set Prism3 built: one of its members is, by the shared member test (`builtByPrism3`, #2510). */
@@ -1290,6 +1316,8 @@ export const drawDocPanel = async (
   if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage panel for ${def.id}: the set has no parent to place it on`); return out; }
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
+  // #5250: the template's label offset worked out again from the brand's type as it is now, before any block is drawn.
+  try { repairDocBlock(blocks as DNode, api as never); } catch { /* the blocks are drawn as the template has them */ }
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
   const { modes, pin } = await panelModes(api);
   const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases });
@@ -1564,6 +1592,8 @@ export const drawDocPanel = async (
     await write(findText(i, 'text'), text, 'text', type === 'Heading' ? TITLE_TYPE : undefined);
   }
 
+  /** #5250: an entry drawn with no px description line to line its disc up on, named once in the run. */
+  let unlined = false;
   const draw = async (into: PNode, b: PanelBlock): Promise<void> => {
     const i = block(b.type === 'Links' ? 'Field' : b.type, b.type === 'Heading' || b.type === 'Paragraph' ? b.size : SIZE);
     if (!i) return;
@@ -1574,9 +1604,19 @@ export const drawDocPanel = async (
       const row = frame(`entry ${b.n}`, 'HORIZONTAL', ENTRY_GAP);
       into.appendChild?.(row);
       fill(row);
-      row.appendChild?.(disc(b.n));
+      // #5250: the disc and the Field block padded down to one first line, read before the text is written.
+      const slot = frame(MARK_SLOT, 'VERTICAL', 0);
+      slot.appendChild?.(disc(b.n));
+      row.appendChild?.(slot);
+      try { slot.layoutSizingHorizontal = 'HUG'; } catch { /* outside auto layout */ }
       row.appendChild?.(i);
       i.layoutGrow = 1;
+      const pads = entryPads(i);
+      if (!pads) unlined = true;
+      else {
+        slot.paddingTop = pads.disc;
+        if (pads.field) i.paddingTop = pads.field;
+      }
     } else {
       into.appendChild?.(i);
       fill(i);
@@ -1820,6 +1860,7 @@ export const drawDocPanel = async (
     }
     out.sections.push(s.id);
   }
+  if (unlined) out.misses.push(`the part discs of ${def.id} sit at the top of their entries: ${DOC_BLOCK_SET}'s description has no px line height`);
 
   const at = panelSpot(set);
   parent.appendChild(panel);
@@ -1858,6 +1899,7 @@ export const drawDocPanel = async (
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, linksKey(links));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH, String(layout.width));
+  panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
   out.drawn = true;
 
