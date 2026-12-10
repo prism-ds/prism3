@@ -101,14 +101,16 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // The near band, counted by hand: the default theme's counted roles, each its ratio less its floor under 0.25 (typed
   // here, not the module's constant), at or above the floor; 180 of 1115, measured when the owner set it (238 at 0.5).
   // 196 since #5185 slice A (#5193), measured on that tree: the default theme's light and Brand B status text and icons
-  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band.
-  // 174 of 1015 since #5185 slice B: subtle inks are off by default, so the twenty gated subtle inks leave each of the
-  // five modes (100 pairs), 22 of them in the band.
+  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band. 197 since #5212, measured on that tree: the
+  // status borders rate on the floor, so light and Brand B `border.<status>` (3.16–3.22 on 3) and dark `border.danger`
+  // (3.23) enter the band, and the eight high-contrast status borders (4.55–4.62 on 4.5, now about 5.4) leave it.
+  // 175 of 1015 since #5185 slice B, measured on that tree with #5212 in: subtle inks are off by default, so the twenty
+  // gated subtle inks leave each of the five modes (100 pairs), 22 of them in the band.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 174 && t.near === 174 && t.total === 1015, `#5095 near floor on the default theme is 174 of 1015, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 175 && t.near === 175 && t.total === 1015, `#5095 near floor on the default theme is 175 of 1015, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],

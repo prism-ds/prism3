@@ -2901,23 +2901,23 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.550}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.success.500}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.550}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.warning.500}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.550}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.danger.500}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.450}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.info.500}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",

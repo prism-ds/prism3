@@ -183,6 +183,7 @@ vary:
 | `minimal-weights` | the sparsest input with **narrowed weight sets**, demoting the declined weight roles (#1632, below) |
 | `minimal-compact` | the sparsest input at **compact density** — a test-only fixture, the corpus's only compact member since aurora moved to comfortable (#1215) |
 | `minimal-weight-swap` | the sparsest input with **eyebrow and code swapping their single weight**, demoting the swapped-out roles (#1639) |
+| `minimal-solid-tint` | the sparsest input on the **tinted outline wash**, `outlineInteraction: 'solid-tint'`, so its `subtle-fill.hover\|pressed` family is a brand-dependent name (#5208) |
 
 That intersection was **485 paths** when this section was written, with zero `$type` disagreements
 between any two members. The `guaranteed` set in `token-contract.json` holds the live count; a copy

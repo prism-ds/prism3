@@ -844,7 +844,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Success border — 3:1 on background/primary",
+      "description": "Success border — 3:1 on background/secondary",
       "value": {
         "r": 0.3019607961177826,
         "g": 0.5686274766921997,
@@ -865,16 +865,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Warning border — 3:1 on background/primary",
+      "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7411764860153198,
-        "g": 0.5098039507865906,
-        "b": 0.0941176488995552,
+        "r": 0.6823529601097107,
+        "g": 0.4627451002597809,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/palette/warning/400"
+        "name": "ads/core/palette/warning/450"
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-warning)"
@@ -886,16 +886,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Danger border — 3:1 on background/primary",
+      "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.8784313797950745,
-        "g": 0.4117647111415863,
-        "b": 0.3686274588108063,
+        "r": 0.8509804010391235,
+        "g": 0.3333333432674408,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/palette/danger/400"
+        "name": "ads/core/palette/danger/450"
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-danger)"
@@ -907,16 +907,16 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Info border — 3:1 on background/primary",
+      "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/palette/info/500"
+        "name": "ads/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-info)"

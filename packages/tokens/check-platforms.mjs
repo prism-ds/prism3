@@ -4,11 +4,12 @@
  * are the values a person would expect.
  *
  * Runs after `check-consumability.mjs` inside `npm run -w @prism3/tokens check:consumability`, and
- * against the Style Dictionary this repo's lockfile installs. Which versions behave the same, and why
- * 4.0.0 is the floor, is measured by `tools/sd-version-matrix/` (a tool: it installs other versions,
- * so it is too slow and too networked for CI) and recorded in `sd-version-matrix.md`.
+ * against the Style Dictionary this repo's lockfile installs. Which versions behave the same, and which
+ * one is the lowest that needs no preset, is measured by `tools/sd-version-matrix/` (a tool: it installs
+ * other versions, so it is too slow and too networked for CI) and recorded in `sd-version-matrix.md`.
+ * This header names no version for it on purpose: the [FLOOR] arm holds every one that is stated.
  *
- * Four kinds of assertion, each labeled in its output line:
+ * Five kinds of assertion, each labeled in its output line:
  *
  *   [RULE]    the config (`sd.platforms.mjs`) declares no custom code — read from its source, the
  *             same way `check-consumability.mjs` holds `sd.consumer.mjs` — and the config object it
@@ -26,6 +27,8 @@
  *             stock Style Dictionary writes a wrong or uncompilable value, the literal is that
  *             measured value, tagged [GAP #N] with the issue that tracks it — a memory, not an
  *             endorsement.
+ *   [FLOOR]   every floor the README or this file states is the one `sd-version-matrix.md` measured, and
+ *             that report bounds it from below with a version it measured (#5239 review B1, S1).
  *
  * INDEPENDENCE (docs/34). The expected values below are literals, never read from `out/` at run time.
  * They are snapshots of the engine's output, verified by hand, and the colors' native forms were
@@ -130,8 +133,8 @@ const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, c
 
 /**
  * The verdict pin: per platform, the DTCG types whose worst outcome over every brand's base
- * projection is NOT emitted/transformed. Measured on Style Dictionary 5.5.0 and 5.6.0 alike, and on
- * every version back to 4.0.0 (`sd-version-matrix.md`). Every type absent from a platform's list must
+ * projection is NOT emitted/transformed. Measured on Style Dictionary 5.4.0, 5.5.0 and 5.6.0 alike
+ * (`sd-version-matrix.md`). Every type absent from a platform's list must
  * come through usable.
  */
 const NOT_USABLE = {
@@ -218,6 +221,33 @@ for (const p of PLATFORMS) {
     const want = NOT_USABLE[p][t] ?? (got === 'emitted' || got === 'transformed' || got === '—' ? got : 'usable');
     ok(got === want, `[VERDICT] ${p} / ${t}: ${got}${NOT_USABLE[p][t] ? ' (pinned)' : ''}${got !== want ? ` — pinned ${NOT_USABLE[p][t] ?? 'usable (emitted or transformed)'}${verdicts[p][t]?.ex ? `; e.g. ${verdicts[p][t].ex}` : ''}` : ''}`);
   }
+}
+
+// ---- [FLOOR] every stated floor is the one the matrix measured (#5239 review B1, S1) ----------------------------------
+// The floor lives in `sd-version-matrix.md`, written by `tools/sd-version-matrix/` from measurement. The README and this
+// file's header are written by hand, and #5239 left one of them at 4.0.0 after the measured floor moved. So every
+// sentence there that states a floor ("X is the minimum", "X is the floor", "a consumer on X or later needs no preset")
+// must name the report's, and the report's floor must be bounded from below by a version it measured, never inferred.
+console.log('\n  ── the stated Style Dictionary floor ───────────────────────────');
+{
+  const report = readFileSync(resolve(here, 'sd-version-matrix.md'), 'utf8');
+  const floor = report.match(/\*\*Minimum version that needs no preset: (\d+\.\d+\.\d+)\.\*\*/)?.[1];
+  const below = report.match(/Measured just below it, (\d+\.\d+\.\d+):/)?.[1];
+  ok(!!floor, `[FLOOR] sd-version-matrix.md states a floor ("Minimum version that needs no preset: X.Y.Z")`);
+  ok(!!below, `[FLOOR] the floor${floor ? ` ${floor}` : ''} is bounded from below: the report names the version measured just below it`);
+  /** A claim names the floor when it is the floor, or its major.minor (`5.4` for `5.4.0`). */
+  const names = (claim) => !!floor && (claim === floor || (claim.split('.').length === 2 && floor.startsWith(`${claim}.`)));
+  const CLAIM = /\b(\d+\.\d+(?:\.\d+)?) is the (?:minimum|floor)\b|\bon (\d+\.\d+(?:\.\d+)?) or later needs no preset\b/g;
+  const places = [['packages/tokens/README.md', resolve(here, 'README.md')], ['packages/tokens/check-platforms.mjs', fileURLToPath(import.meta.url)]];
+  let readmeClaims = 0;
+  for (const [label, path] of places) {
+    for (const m of readFileSync(path, 'utf8').matchAll(CLAIM)) {
+      const claim = m[1] ?? m[2];
+      if (label.endsWith('README.md')) readmeClaims++;
+      ok(names(claim), `[FLOOR] ${label} states the floor as ${claim}${names(claim) ? '' : `, but the matrix measured ${floor ?? 'none'}`}`);
+    }
+  }
+  ok(readmeClaims > 0, `[FLOOR] packages/tokens/README.md states the floor at least once (read ${readmeClaims}), so a client reading it is told one`);
 }
 
 if (fail.length) {

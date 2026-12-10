@@ -208,22 +208,22 @@
         "success": {
           "$type": "color",
           "$value": "{ads.core.palette.success.450}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.400}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{ads.core.palette.warning.450}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.400}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{ads.core.palette.danger.450}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.500}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1"
+          "$value": "{ads.core.palette.info.450}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",

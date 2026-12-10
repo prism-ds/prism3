@@ -3704,22 +3704,22 @@
         "success": {
           "$type": "color",
           "$value": "{pds3.core.palette.success.450}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
           "$value": "{pds3.core.palette.warning.450}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
           "$value": "{pds3.core.palette.danger.450}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.400}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{pds3.core.palette.info.450}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",

@@ -108,6 +108,8 @@ ok(thrown === 'page.evaluate: Target closed · why it never became actionable: t
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCOPE: Record<string, 'scan' | string> = {
   'studio/test-smoke.mjs': 'scan',
+  // #2229: the stall test reads the guard's own refusal; its one catch returns the whole message.
+  'studio/test-hooks-stall.mjs': 'scan',
   'studio/test-export-parity.mjs': 'scan',
   'studio/test-plays-the-data.ts': 'scan',
   'plugin/test-build-verdict.mjs': 'scan',
@@ -263,5 +265,6 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
   `#4733 bounded() reports a thrown input with its why line, whole (${boundedSaid.slice(0, 260)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 60) { console.error(`expected 60 arms, ran ${executed}`); process.exit(1); }
+// 61 since #2229 placed test-hooks-stall.mjs in SCOPE: one more scanned suite, one more arm.
+if (executed !== 61) { console.error(`expected 61 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
