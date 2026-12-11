@@ -39,7 +39,8 @@
         "required": ["name", "base"],
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Custom mode name — a lowercase slug (letters/digits/hyphen, starts with a letter or digit). Must not collide with a built-in mode (light/dark/hc-light/hc-dark/wireframe) or another custom mode; brandTheme() rejects those." },
-          "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." }
+          "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." },
+          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand (#4472): that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omit it on any other custom mode." }
         }
       }
     },
