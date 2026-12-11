@@ -74,6 +74,10 @@ const facesFor = (inputs: BrandInput[], extra: { family: string; style: string }
 };
 const fileFor = (inputs: BrandInput[]): FileShim => { const f = new FileShim(); f.faces = facesFor(inputs); return f; };
 const apply = async (input: BrandInput, f: FileShim) => runApplyTheme(input, f as any);
+/** An apply whose throw is a named failure, not a crash: a refused `addMode` mid-write throws (#4157's whole point). */
+const tryApply = async (input: BrandInput, f: FileShim): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
+  try { return (await apply(input, f)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
+};
 
 const col = (f: FileShim, name: string): any => f.collections.find((c: any) => c.name === name);
 const v = (f: FileShim, name: string): any => f.vars.find((x: any) => x.name === name);
@@ -213,10 +217,10 @@ const main = async () => {
       return c;
     };
     const before = JSON.stringify([f3.collections.map((c: any) => c.name), f3.vars.length]);
-    const g = (await apply(prism3, f3)).guarded;
+    const g = await tryApply(prism3, f3);
     const limit = !g.ok ? g.limit : undefined;
     ok(!g.ok && !!limit && limit.collection === 'brand' && limit.needed === 2 && limit.allowed === 1,
-      `E: the two-brand prism3 is refused, naming the brand collection's 2 modes against the plan's 1 (${J(limit)})`);
+      `E: the two-brand prism3 is refused, naming the brand collection's 2 modes against the plan's 1 (${J(limit ?? g)})`);
     ok(JSON.stringify([f3.collections.map((c: any) => c.name), f3.vars.length]) === before, 'E: nothing was written: no collection and no variable');
     ok(!!limit && modeLimitLine(limit) === 'This file\'s Figma plan allows 1 mode per collection, and its brands need 2 in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.',
       `E: the refusal says so in one line ("${limit ? modeLimitLine(limit) : ''}")`);
@@ -227,7 +231,7 @@ const main = async () => {
     const twins = brandVars(f4).length;
     for (let i = 0; i < 5000 - twins + 1; i++) f4.createVariable(`designer/extra-${i}`, b, 'FLOAT');
     const count = f4.vars.length;
-    const g4 = (await apply(prism3, f4)).guarded;
+    const g4 = await tryApply(prism3, f4);
     const vl = !g4.ok ? g4.variableLimit : undefined;
     ok(!g4.ok && !!vl && vl.collection === 'brand' && vl.needed === 5001 && vl.allowed === 5000 && f4.vars.length === count,
       `E: a brand collection that would hold 5,001 variables is refused before any write (${J(vl)})`);
