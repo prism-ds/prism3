@@ -273,7 +273,7 @@ import { checkedSetOf } from './src/update-plan';
 import { TAXONOMY } from './src/file-taxonomy';
 import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
-import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
+import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
@@ -3084,7 +3084,7 @@ section('template/… — `_Doc-block`');
     const autoOuts = [];
     for (const x of panels) autoOuts.push(await drawDocPanel(lineHost([lp]), x.set, x.def, { names }));
     const AUTO_MISS = 'a px line height on label/sm/emphasis or body/sm/default';
-    const AUTO_CLAUSE = `Kept _Doc-block (⚠ not found: ${AUTO_MISS})`;
+    const AUTO_CLAUSE = `_Doc-block kept (⚠ not found: ${AUTO_MISS})`;
     const furn = autoOuts.map((o) => ({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [], panel: o }));
     const said = furnitureItems(furn, 'update');
     ok(autoOuts.length > 1 && autoOuts.every((o) => JSON.stringify(o.template) === JSON.stringify([AUTO_MISS])),
@@ -3093,6 +3093,12 @@ section('template/… — `_Doc-block`');
       `#5270 auto line/once: the run names the template's miss once across ${autoOuts.length} panels, as "${AUTO_CLAUSE}" (${JSON.stringify(said)})`);
     ok(Math.abs(Number(fieldOf(blocks.children.find((c) => c.name === 'Type=Field, Size=sm')!).label.parent?.paddingTop ?? NaN) - keptPad) <= 0.01,
       `#5270 auto line/kept: the cell keeps its padding (${fmt(keptPad)}); no number is guessed for AUTO`);
+    // And Set up file on that template, already there: `ensureDocBlock` repairs it in place, and `docBlockNote` says what
+    // the repair missed in the owner's words (2026-12-11), typed here.
+    const kept = await ensureDocBlock(api(libs, true), { findOne: (f: (n: unknown) => boolean) => (f(blocks) ? blocks : null) } as never);
+    const SETUP_CLAUSE = `, _Doc-block kept (⚠ not found: ${AUTO_MISS})`;
+    ok(kept.status === 'present' && docBlockNote(kept) === SETUP_CLAUSE,
+      `#5270 auto line/set up: Set up file on the template already there says "${SETUP_CLAUSE}" (${kept.status}, "${docBlockNote(kept)}")`);
   }
 }
 

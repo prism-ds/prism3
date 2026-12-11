@@ -11,15 +11,17 @@ disc already named theirs.
   body/<size>/default`, and the repair now uses it too. No number is guessed for `AUTO`: #3360's rule reads only
   `PIXELS` and `PERCENT`.
 - **The repair collects misses.** `repairDocBlock` takes an optional `misses` list. Set up file, on a template
-  already there, reports them as `, _Doc-block kept (⚠ not found: …)` (DRAFT). The panel draw puts them on the
+  already there, reports them as `, _Doc-block kept (⚠ not found: …)`. The panel draw puts them on the
   outcome's new `template` field, not in `misses`.
 - **Named once.** The template is one per file, and the repair runs at every panel draw. So `templateItems` folds
-  every panel's `template` into one clause for the run, `Kept _Doc-block (⚠ not found: …)` (DRAFT).
+  every panel's `template` into one clause for the run, `_Doc-block kept (⚠ not found: …)`. Both are the owner's wording
+  (2026-12-11 on #5273), one word order.
   `furnitureItems` adds it after the per-set clauses, and no panel's own clause carries it.
 
 ### Tests
 
 `test-doc-panel.ts`, `#5270 auto line/…`: after the type-change arms, label/sm is switched to `AUTO` and two panels are
 drawn. Each draw's repair names the typed miss (`repair`), the run says the typed clause exactly once and no panel's
-clause has it (`once`), and the cell keeps its padding (`kept`). Mutations, each failing by name: the repair's push
-dropped → `repair` and `once`; the dedupe in `templateItems` dropped → `once`.
+clause has it (`once`), the cell keeps its padding (`kept`), and Set up file on the template already there says
+the typed clause (`set up`). Mutations, each failing by name: the repair's push
+dropped → `repair` and `once`; the dedupe in `templateItems` dropped → `once`; `docBlockNote`'s present clause dropped → `set up`.
