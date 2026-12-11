@@ -1,0 +1,125 @@
+/**
+ * Color › Contrast's contrast views, as data (#5095 S1): `state/contrast-pairs.ts`.
+ *
+ *   npx tsx apps/studio/test-contrast-pairs.ts
+ *
+ * WHAT IT HOLDS, each against something this file computes or types itself (docs/34):
+ *   · THE COUNTS ARE THE VERDICT'S. The Roles list's below / near / pass add up to `verdictOf`'s total, below is its
+ *     fail count, per mode and in all, on the default theme and on one seeded with a hand-picked step below its floor.
+ *     The verdict's own module is the independent side: it counts by its own loop, not through this one.
+ *   · ONE PAIR, BY HAND. `foreground.brand` on the contrast floor in Light, the default theme: its two hexes typed here
+ *     (#026dfd on #e9e9e9; #1e1eff before #5185 slice E), its WCAG ratio computed by this file's own formula, against the pair's cell.
+ *   · THE ORDER. Rows run lowest margin first: each row's worst margin, recomputed here from its cells, never falls.
+ *   · THE SEEDED MISS. Text secondary at neutral 300 in Light: the two roles it moves are below floor, first in the
+ *     order, and the engine's own warnings name them.
+ *   · WHERE A PAIR IS SET, and the judge's edges, as literals.
+ *
+ * Mutations this fails by name: `byMargin` sorting highest first → `#5095 the Roles rows run lowest margin first`;
+ * `tallyOf` counting the component pairs (or any other source) → `#5095 the tiles add up to the verdict's total`;
+ * `judge` without the verdict's 1e-9 → `#5095 judge: a ratio 1e-10 under its floor is the verdict's pass`.
+ */
+import { brandTheme, resolveAllModes, resolvePreview, EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { verdictOf } from './src/state/verdict';
+import { NEAR_FLOOR_MARGIN, bandsOf, byMargin, contractRows, groundHexer, homeOfRole, judge, kindOf, rolePairs, tallyOf, type PairMode } from './src/state/contrast-pairs';
+
+let executed = 0, failed = 0;
+const ok = (c: boolean, label: string): void => { executed++; if (!c) { failed++; console.error(`  ✗ ${label}`); } };
+
+/** WCAG 2 contrast, written here from the definition, not imported. */
+const lum = (hex: string): number => {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+};
+const wcag = (a: string, b: string): number => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+const build = (input: BrandInput) => {
+  const theme = brandTheme(input);
+  const all = resolveAllModes(theme) as unknown as PairMode[];
+  const modes = resolvePreview(theme).modes as string[];
+  const hexOf = groundHexer((p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null);
+  return { theme, all, modes, hexOf, pairs: rolePairs(all, modes, hexOf), v: verdictOf(theme, modes) };
+};
+
+const base = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+const seeded: BrandInput = structuredClone(base);
+(seeded as { overrides: Record<string, Record<string, unknown>> }).overrides.light['text.secondary'] = { palette: 'neutral', step: '300' };
+
+for (const [name, input, wantFail] of [['default theme', base, 0], ['text secondary at neutral 300 in Light', seeded, 2]] as const) {
+  const { all, modes, pairs, v, hexOf } = build(input);
+  const t = tallyOf(pairs, modes);
+  ok(t.below + t.near + t.pass === v.total && t.total === v.total, `#5095 the tiles add up to the verdict's total, ${name} (${t.below} + ${t.near} + ${t.pass}, verdict ${v.total})`);
+  ok(t.below === v.fail && v.fail === wantFail, `#5095 below floor is the verdict's fail count, ${name} (${t.below}, verdict ${v.fail}, typed ${wantFail})`);
+  for (const m of v.per) {
+    const tm = tallyOf(pairs, [m.mode]);
+    ok(tm.total === m.n && tm.below === m.f, `#5095 ${name}, ${m.mode}: ${tm.total} checks, ${tm.below} below, as the verdict counts (${m.n}, ${m.f})`);
+  }
+  // The order, recomputed from the cells.
+  const rows = byMargin(pairs, (p) => p.role);
+  const worst = rows.map((p) => Math.min(...modes.map((m) => p.byMode[m]).filter((c) => !!c).map((c) => c!.ratio - c!.min)));
+  ok(worst.every((w, i) => i === 0 || w >= worst[i - 1]), `#5095 the Roles rows run lowest margin first, ${name}`);
+  // Every band of every mode holds each counted pair once, on the ground it is measured against.
+  for (const pm of all.filter((x) => modes.includes(x.mode))) {
+    const bands = bandsOf(pairs, pm, hexOf);
+    const placed = bands.flatMap((b) => b.pairs.map((p) => `${p.role}@${b.ground}`));
+    const want = pairs.filter((p) => p.byMode[pm.mode]).map((p) => `${p.role}@${p.byMode[pm.mode]!.against}`);
+    ok(placed.length === want.length && new Set(placed).size === placed.length && want.every((w) => placed.includes(w)),
+      `#5095 ${name}, ${pm.mode}: each counted pair sits once, on its own ground (${placed.length} placed, ${want.length} counted)`);
+  }
+  if (wantFail) {
+    ok(JSON.stringify(rows.slice(0, 2).map((p) => p.role).sort()) === '["icon.secondary","text.secondary"]',
+      `#5095 the seeded miss: the two roles it moves lead the order (${rows.slice(0, 3).map((p) => p.role).join(', ')})`);
+    const w = all.find((m) => m.mode === 'light')!.warnings ?? [];
+    ok(w.some((x) => x.role === 'text.secondary' && !x.against), `#5095 the seeded miss: the engine warns of the hand-picked step (${JSON.stringify(w.map((x) => x.role))})`);
+  }
+}
+
+{
+  // One pair by hand: foreground.brand on neutral.050 in Light, the default theme.
+  const { pairs, all, hexOf } = build(base);
+  const p = pairs.find((x) => x.role === 'foreground.brand')!;
+  const c = p.byMode.light!;
+  const hand = wcag('#026dfd', '#e9e9e9');
+  ok(c.against === 'neutral.050' && c.inkHex === '#026dfd' && c.groundHex === '#e9e9e9', `#5095 by hand: foreground.brand is #026dfd on the floor neutral.050, #e9e9e9 (${c.inkHex} on ${c.against} ${c.groundHex})`);
+  ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 3.75, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 3.75 shown (cell ${c.ratio.toFixed(3)})`);
+  ok(c.min === 3 && c.state === 'pass' && p.kind === 'non-text', `#5095 by hand: a non-text fill, floor 3, a pass (${c.min}, ${c.state}, ${p.kind})`);
+  const light = all.find((m) => m.mode === 'light')!;
+  const bands = bandsOf(pairs, light, hexOf);
+  ok(bands[0].kind === 'floor' && bands[0].ground === 'neutral.050' && bands[0].hex === '#e9e9e9' && bands[1].ground === 'background.primary',
+    `#5095 the bands open on the contrast floor, then the page (${bands.slice(0, 3).map((b) => `${b.kind} ${b.ground}`).join(', ')})`);
+  // The component pairs, by margin, with no floor last.
+  const rows = byMargin(contractRows(resolvePreview(build(base).theme).contracts as never, ['light', 'dark']), (r) => r.key);
+  ok(rows.length > 0 && rows.every((r, i) => i === 0 || r.worst >= rows[i - 1].worst) && rows.filter((r) => r.min === 0).every((r) => r.worst === Infinity),
+    `#5095 the component pairs run lowest margin first, the ones with no floor last (${rows.length})`);
+}
+
+// The judge, at its edges (the verdict's 1e-9).
+ok(judge(4.5 - 1e-10, 4.5) === 'near', '#5095 judge: a ratio 1e-10 under its floor is the verdict\'s pass, near floor');
+ok(judge(4.49, 4.5) === 'below', '#5095 judge: 4.49 on 4.5 is below floor');
+ok(judge(4.5 + NEAR_FLOOR_MARGIN - 0.01, 4.5) === 'near' && judge(4.5 + NEAR_FLOOR_MARGIN, 4.5) === 'pass', '#5095 judge: the near band is under the margin above the floor');
+ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the owner's call of 2026-12-07 (${NEAR_FLOOR_MARGIN})`);
+{
+  // The near band, counted by hand: the default theme's counted roles, each its ratio less its floor under 0.25 (typed
+  // here, not the module's constant), at or above the floor; 180 of 1115, measured when the owner set it (238 at 0.5).
+  // 196 since #5185 slice A (#5193), measured on that tree: the default theme's light and Brand B status text and icons
+  // moved 600 → 550 (4.52–4.57 on 4.5), which put those 16 roles in the band. 197 since #5212, measured on that tree: the
+  // status borders rate on the floor, so light and Brand B `border.<status>` (3.16–3.22 on 3) and dark `border.danger`
+  // (3.23) enter the band, and the eight high-contrast status borders (4.55–4.62 on 4.5, now about 5.4) leave it.
+  // 200 of 1145 since #5185 slice E, measured on that tree with #5212 in: the new primary, the derived status colors
+  // and the solid-tint wash's 30 gated hover fills.
+  // 178 of 1045 since #5185 slice B, measured on that tree: subtle inks are off by default, so the twenty gated subtle
+  // inks leave each of the five modes (100 pairs), 22 of them in the band.
+  const { all, modes, pairs } = build(base);
+  let near = 0;
+  for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
+  const t = tallyOf(pairs, modes);
+  ok(near === 178 && t.near === 178 && t.total === 1045, `#5095 near floor on the default theme is 178 of 1045, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+}
+// Where a pair is set, and its kind.
+for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
+  ['disabled.text', true, 'contrast'], ['inverse.disabled.fill', true, 'contrast'], ['neutral.050', false, 'contrast'], ['background.primary', true, 'fills']] as const)
+  ok(homeOfRole(role, isRole) === page, `#5095 ${role} is set on ${page} (${homeOfRole(role, isRole)})`);
+for (const [role, kind] of [['text.primary', 'text'], ['interactive.primary.on-fill', 'text'], ['field.placeholder', 'text'], ['icon.primary', 'non-text'], ['border.focus', 'non-text'], ['foreground.brand', 'non-text']] as const)
+  ok(kindOf(role) === kind, `#5095 ${role} is ${kind} (${kindOf(role)})`);
+
+console.log(`\n${executed - failed}/${executed} contrast-pairs assertions passed.`);
+if (failed) process.exit(1);

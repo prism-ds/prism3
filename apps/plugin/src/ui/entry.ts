@@ -13,7 +13,7 @@ import './component-specs-export';
 import '../../../studio/src/entry';
 import { mountAgentLink } from '../agent-link-ui';
 import { initFigmaTheme, restoreFigmaTheme } from '../../../studio/src/shell/theme';
-import { initActivityHeight, restoreActivityHeight } from '../../../studio/src/shell/activity';
+import { openUpdateFile } from '../../../studio/src/shell/update-file';
 import type { UiToMain } from '../messages';
 
 /**
@@ -27,12 +27,12 @@ import type { UiToMain } from '../messages';
 const postMain = (m: UiToMain): void => parent.postMessage({ pluginMessage: m }, '*');
 initFigmaTheme((pref) => postMain({ type: 'set-theme-pref', pref }));
 window.addEventListener('message', (e: MessageEvent) => {
-  const m = e.data && (e.data as { pluginMessage?: { type?: unknown; pref?: unknown; px?: unknown } }).pluginMessage;
+  const m = e.data && (e.data as { pluginMessage?: { type?: unknown; pref?: unknown } }).pluginMessage;
   if (m && m.type === 'theme-pref') restoreFigmaTheme(m.pref);
-  if (m && m.type === 'activity-height') restoreActivityHeight(m.px);
+  // #4864: the add notice's View updates (`../add-notice.ts`): Update file, as its own button opens it.
+  if (m && m.type === 'open-update-file') openUpdateFile();
 });
-// The Activity drawer's height (#2176, the owner's AD1), kept the same way: each kept height is posted as
-// `set-activity-height`, and the main thread answers `ui-ready` with the kept one as `activity-height`.
-initActivityHeight(null, (px) => postMain({ type: 'set-activity-height', px }));
+// #4992 S4: the Activity drawer at the foot, and its kept height (#2176), are gone; the main thread's `activity-height`
+// answer is no longer read (the main thread's side is a follow-up, so `main.js` is unchanged here).
 
 mountAgentLink();

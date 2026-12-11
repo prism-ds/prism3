@@ -10,6 +10,7 @@
  * in the adapter's `INBOUND` table fails `accepts restore-input-empty` BY NAME.
  */
 import { toHostMessage } from './src/write-adapter';
+import { countsOf, summaryText } from './src/state/style-guides';
 
 let failed = 0;
 let executed = 0;
@@ -164,6 +165,12 @@ accepts('restore-input-library with no evidence, as restore-input-empty (the sta
 accepts('restore-input-library with no library, as restore-input-empty', { type: 'restore-input-library' }, { kind: 'restore-input-empty' });
 accepts('restore-input-error', { type: 'restore-input-error', message: 'old shape' },
   { kind: 'restore-input-error', message: 'old shape' });
+// #4808: Reset's read of the file's brand. A brand passes through for the panel to validate; none, or a value that is not
+// an object, is no brand; a read the host could not make carries its reason.
+accepts('saved-input', { type: 'saved-input', input: { name: 'b' } }, { kind: 'saved-input', input: { name: 'b' }, error: null });
+accepts('saved-input with no brand', { type: 'saved-input', input: null }, { kind: 'saved-input', input: null, error: null });
+accepts('saved-input with a brand that is not an object, and the host\'s reason', { type: 'saved-input', input: 'x', error: 'old shape' },
+  { kind: 'saved-input', input: null, error: 'old shape' });
 accepts('font-list, with a non-string family dropped together with its count', { type: 'font-list', families: ['Inter', 7, 'Roboto'], styles: [9, 3, 36] },
   { kind: 'font-list', families: ['Inter', 'Roboto'], styles: [9, 36] });
 // #3138: the style names, zipped with the families, so a dropped family takes its names with it.
@@ -215,12 +222,23 @@ const CATALOG = {
     { id: 'text-styles', name: 'Text styles', modes: [], textStyles: true, items: [{ name: 'body/md', table: 1, value: '' }] },
     { id: 'effect-styles', name: 'Effect styles', modes: [], effectStyles: true, items: [{ name: 'shadow/sm', table: 2, value: '' }] },
     { id: 'gradient-styles', name: 'Gradient styles', modes: [], gradientStyles: true, items: [{ name: 'gradient/brand', table: 3, value: '' }] },
+    { id: 'grid-styles', name: 'Grid styles', modes: [], gridStyles: true, items: [{ name: 'grid/desktop', table: 4, value: '' }] },
+    { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 5, value: '' }, { name: 'Toast/exit', table: 5, value: '' }] },
   ],
   tables: [{ key: 'color|C:1|color/text', title: 'Text', kind: 'color', page: 'Semantic tokens', rows: 1 }, { key: 'typography|text-styles|body', title: 'Text styles', kind: 'text', page: 'Semantic tokens', rows: 1 },
-    { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 1 }, { key: 'gradient|gradient-styles|', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 }],
+    { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 1 }, { key: 'gradient|gradient-styles|', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 },
+    { key: 'grid|grid-styles|', title: 'Grid styles', kind: 'grid', page: 'Semantic tokens', rows: 1 }, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 2 }],
   notes: ['Not drawn until a later phase: 1 opacity variable'],
 };
 accepts('style-guide-catalog', { type: 'style-guide-catalog', catalog: CATALOG }, { kind: 'style-guide-catalog', catalog: CATALOG, error: null });
+// #4815 review should-fix: the page counts what the adapter passes through, so a dropped style flag (grid #3171, animation
+// #4815) recounts its rows as variables. The summary is typed by hand from the fixture above (docs/34), not derived.
+{
+  const got = toHostMessage(wire({ type: 'style-guide-catalog', catalog: CATALOG }));
+  const sum = got && got.kind === 'style-guide-catalog' ? summaryText(countsOf(got.catalog, new Set([0, 1, 2, 3, 4, 5]))) : null;
+  ok(same(sum, { lead: '6 tables', rest: '1 variable, 1 text style, 1 effect style, 1 gradient style, 1 grid style, 2 patterns' }),
+    `#4815 style-guide-catalog: the grid and animation flags survive the adapter, so the Docs summary counts 1 grid style and 2 patterns, no extra variable (${JSON.stringify(sum)})`);
+}
 accepts('style-guide-catalog with the host\'s error', { type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' },
   { kind: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' });
 // An item that names a table the host did not list reads as one no phase draws, so the page cannot offer it.
@@ -276,6 +294,12 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
   accepts('update-check with a blocked set\'s reasons', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...blk, reasons: ['the axes change', 7] }] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...blk, reasons: ['the axes change'] }], error: null });
   accepts('update-check with reasons on a set not blocked leaves them off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, reasons: ['x'] }] },
+    { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null });
+  // #5011: a set the check refused (two sets share its name) reaches the drawer with its reason; a malformed entry is left
+  // off, and a check that refused nothing carries no `refused` at all (the cases above).
+  accepts('update-check with a refused set (#5011)', { type: 'update-check', previewHash: 'H', missing: [], refused: [{ def: 'popover', reason: '2 sets are named Popover' }, { def: 'tag' }, { def: 7, reason: 'x' }], sets: [base] },
+    { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null, refused: [{ def: 'popover', reason: '2 sets are named Popover' }] });
+  accepts('update-check whose refused entries are all malformed carries none (#5011)', { type: 'update-check', previewHash: 'H', missing: [], refused: [{ def: 'tag', reason: '' }, null], sets: [base] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null });
   accepts('update-check-progress with the set just checked', { type: 'update-check-progress', done: 1, total: 2, next: 'select', set: base },
     { kind: 'update-check-progress', done: 1, total: 2, next: 'select', set: base });

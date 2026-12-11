@@ -87,8 +87,20 @@
              a block whose end marker also closes a block above it, so an end searched from the top of the file, not
              from the start marker, fails its fingerprint (#4584). (#3456, a citation one
  *             line past a file's end, retired with line numbers: a marker names lines the file has.)
- *   COUNT     "<n> component sets" in a guide equals `componentDefs.length`, read from the engine. At least one guide
- *             makes the claim, so the arm cannot pass by having nothing to check.
+ *   COUNT     Every "<n> component sets" in a guide equals `componentDefs.length`, read from the engine here. The
+ *             number is computed, not typed (#4517, owner decision 2026-12-09, option B): `emit-guide-counts.ts`, a
+ *             `regen.ts` step, writes it into each guide `GUIDE_ARTIFACTS` names. A typed number had to be raised by
+ *             every PR that added a def, and two open PRs that raised it alike merged cleanly to a number neither had
+ *             checked, the #4260 failure (60 to 61 on both sides; 62 was true). So a guide that states the count and
+ *             is not in `GUIDE_ARTIFACTS` fails by name, since regen would never correct it, and a floor ("more than
+ *             <n> component sets") fails by name, since the owner chose the exact number. This arm never imports the
+ *             writer: a def added without a regen, or a hand-edited number, fails here whatever regen would write.
+ *             Its detector is WIDER than the writer's (#5201): a count in any wording ("73 Figma component sets",
+ *             "component sets: 73", "73 component definitions") is read, and fails by name unless it is the writer's
+ *             "<n> component sets", since regen would leave any other wording stale. Every public guide git tracks
+ *             must have been read by this arm. At least one guide makes the claim, so the arm cannot pass by having
+ *             nothing to check, and a SELF-CHECK plants each wording, a floor and an approximation, each of which
+ *             must fail by name, and the right count and a usage ("one component set"), which must pass.
  *   COMMANDS (#3555 G11)  The agent-link guide's "What an agent can do" table has a row for every command in
  *             `AGENT_COMMANDS`, read as text from `apps/plugin/src/agent-protocol.ts`. CITE checks the rows that exist;
  *             this checks the ones that are missing (`panels-clean` shipped with none).
@@ -102,6 +114,14 @@
  *             any string literal of the three source trees. LIMIT: it knows a retired name only through the id, so a
  *             rename that also renames the id leaves the old word unguarded; and a lowercase "documentation" (the
  *             common noun) is not an area name and is not read.
+ *   TABS (#4848, #4831)  Every tab and sub-page the Theme area draws has a row in theme-a-brand.md's "Set the levers"
+ *             table, and every row names one; and each list `apps/studio/README.md` marks `<!-- tabs: row -->` names the
+ *             whole row in order (sub-pages too, where it gives them), each it marks `<!-- tabs: some -->` only pages the
+ *             row draws. LABEL and CITE check the rows that exist, so a missing row (Color › Contrast) and a README
+ *             list in plain prose ("Shape, Depth & motion") passed both. The ORACLE is `DOMAINS` in
+ *             `apps/studio/src/shell/pages.ts`, read as text, less what `THEME_TABS` filters out; the guide and the
+ *             README are hand-written, so neither is derived from it. LIMIT: an unmarked README list is not read, and
+ *             the floor of three marked lists is the only thing that notices a marker dropped.
  *   SCOPE     Represented, not counted (`docs/34` shape 13): every guide `index.md` lists is read, every guide carries
  *             at least one citation, and each of the three source trees yielded string literals. A moved guides
  *             folder or source tree fails here instead of passing with nothing read (`docs/34` shape 9).
@@ -116,6 +136,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components';
+import { GUIDE_ARTIFACTS } from './regen';
 
 const TAG = 'lint-guide-claims';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -731,7 +752,44 @@ for (const f of FIXTURES) {
 const repo = readerOf({ tracked: (p) => tracked.has(p), read: (p) => readFileSync(join(ROOT, p), 'utf8') });
 const stats: CiteStats = { found: 0, cites: 0, unanchored: 0, fingerprinted: 0, ordered: 0 };
 let labels = 0;
-const counts: { file: string; n: number }[] = [];
+/** COUNT (#4517, widened by #5201): each count of component sets a guide states, IN ANY WORDING, whether it is a floor
+ *  or an approximation, and whether it is in the one form the writer rewrites.
+ *
+ *  THE DETECTOR IS DELIBERATELY WIDER THAN THE WRITER'S (docs/34 shapes 2 and 9). `emit-guide-counts.ts` rewrites only
+ *  "<n> component sets". Before #5201 this arm matched the same phrase, so a count worded any other way ("73 Figma
+ *  component sets") was invisible to both, and passed while regen could never correct it. Here a count is any number
+ *  within four words before "component set(s)", "component definition(s)", "component def(s)" or "set(s) of
+ *  components", or right after one of them ("component sets: 73", "component sets (73)"). A count not in the writer's
+ *  form then fails by name, whatever its number, because regen would leave it stale. Do not route this through the
+ *  writer's regex, or share one with it: the second, wider expression IS the gate.
+ *
+ *  Its limit: digits only. A spelled-out number is not read, because "Builds one component set" is a usage, not a
+ *  count of the engine's sets, and no word list separates the two. And one line at a time: a count wrapped across a
+ *  line break ("74 Figma" then "component sets" on the next line) is not read. A number written as an issue
+ *  reference ("#4517 component sets") is not a count and is skipped. */
+type CountClaim = { file: string; n: number; floor: boolean; text: string; canonical: boolean };
+const counts: CountClaim[] = [];
+/** The guides COUNT actually read, held against the guides git tracks (#5201): every public guide is represented. */
+const countRead = new Set<string>();
+const COUNT_NOUN = String.raw`(?:component\s+(?:sets?|definitions?|defs?)|sets?\s+of\s+components?)`;
+const COUNT_BEFORE = new RegExp(String.raw`(?<![#\w])(\d+)(\+)?((?:\s+[^\s\d]+){0,4}?)\s+${COUNT_NOUN}\b`, 'gi');
+const COUNT_AFTER = new RegExp(String.raw`\b${COUNT_NOUN}\s*[(:]\s*(\d+)`, 'gi');
+/** A word before the number that makes it a floor or an approximation, which the owner ruled out (#4517). */
+const COUNT_HEDGE = /(?:\b(?:more than|over|at least|nearly|almost|about|around|roughly|some|upwards of)|~)\s*$/i;
+const countClaims = (prose: string, file: string): CountClaim[] => [
+  ...[...prose.matchAll(COUNT_BEFORE)].map((m) => {
+    const text = m[0];
+    const floor = !!m[2] || COUNT_HEDGE.test(prose.slice(0, m.index!));
+    return { file, n: Number(m[1]), floor, text, canonical: !floor && /^\d+ component sets$/.test(text) };
+  }),
+  ...[...prose.matchAll(COUNT_AFTER)].map((m) => ({ file, n: Number(m[1]), floor: false, text: m[0], canonical: false })),
+];
+/** The COUNT failures for `claims` against a set of `defs` defs: the guides and the SELF-CHECK run through this. */
+const countFailures = (claims: CountClaim[], defs: number): string[] => claims.flatMap((c) => [
+  ...(c.floor ? [`${c.file}: says "${c.text}", a floor or an approximation; the guides state the exact count (#4517, owner decision 2026-12-09). Write "<n> component sets" and run regen.ts, which writes the number.`] : []),
+  ...(!c.floor && !c.canonical ? [`${c.file}: states a component-set count as "${c.text}", which regen.ts does not write, so it goes stale when a def lands (#5201). Write it as "<n> component sets".`] : []),
+  ...(c.n !== defs ? [`${c.file}: says ${c.n} component sets; componentDefs holds ${defs}. Run npx tsx packages/engine/regen.ts, which writes the count (#4517).`] : []),
+]);
 
 for (const g of guideFiles) {
   const rel = `${GUIDES}/${g}`;
@@ -753,7 +811,10 @@ for (const g of guideFiles) {
     }
 
     // COUNT
-    for (const m of prose.matchAll(/\b(\d+) component sets\b/g)) counts.push({ file: at, n: Number(m[1]) });
+    countRead.add(g);
+    const stated = countClaims(prose, at);
+    if (stated.length && !GUIDE_ARTIFACTS.includes(g)) fail('COUNT', `${at}: states a component-set count, but ${g} is not in GUIDE_ARTIFACTS (regen.ts), so regen never writes the number. Add it there (#4517).`);
+    counts.push(...stated);
 
     // CITE, FINGERPRINT
     citeLine(rel, lines, k, repo, stats, fail, STAMP, CONVERT);
@@ -784,7 +845,34 @@ if (CONVERT) console.log(`${TAG} --convert: rewrote ${rewrite(converts, '--conve
 const defs = componentDefs.length;
 if (!stats.ordered) fail('SCOPE', 'no guide lists two or more bold labels the ORDER arm could place in their cited lines, so it checked nothing.');
 if (!counts.length) fail('COUNT', `no guide says how many component sets the engine defines, so this arm checked nothing (componentDefs holds ${defs}).`);
-for (const c of counts) if (c.n !== defs) fail('COUNT', `${c.file}: says ${c.n} component sets; componentDefs holds ${defs}.`);
+// SCOPE (#5201): every public guide git tracks was read by COUNT, so a guide the folder walk missed cannot hide a count.
+// The two lists come from different places: `readdirSync` above, `git ls-files` here.
+for (const t of tracked) {
+  const m = new RegExp(`^${GUIDES}/([^/]+\\.md)$`).exec(t);
+  if (m && !m[1].startsWith('_') && !countRead.has(m[1])) fail('SCOPE', `${t} is a public guide COUNT never read, so a component-set count in it would go unchecked (#5201).`);
+}
+if (!countRead.size) fail('SCOPE', `COUNT read no guide in ${GUIDES}.`);
+for (const f of countFailures(counts, defs)) fail('COUNT', f);
+// COUNT's SELF-CHECK: the detector is proven on planted prose every run, whatever the guides say today (docs/34 shape 9).
+// Each wording #5201 names, and the widened detector's edges: a count in another wording fails even at the right number.
+const COUNT_FIXTURES: { prose: string; defs: number; want: RegExp | null }[] = [
+  { prose: 'The engine defines 74 component sets.', defs: 75, want: /says 74 component sets; componentDefs holds 75/ },
+  { prose: 'The engine defines more than 70 component sets.', defs: 74, want: /says "70 component sets", a floor or an approximation/ },
+  { prose: 'The engine defines 74 component sets.', defs: 74, want: null },
+  { prose: 'The engine defines 73 Figma component sets.', defs: 73, want: /states a component-set count as "73 Figma component sets", which regen\.ts does not write/ },
+  { prose: 'It ships 73 component definitions.', defs: 73, want: /as "73 component definitions"/ },
+  { prose: 'Component sets: 73.', defs: 73, want: /as "Component sets: 73"/ },
+  { prose: 'There are 73 sets of components.', defs: 73, want: /as "73 sets of components"/ },
+  { prose: 'The engine defines 70+ component sets.', defs: 74, want: /says "70\+ component sets", a floor/ },
+  { prose: 'About 74 component sets ship.', defs: 74, want: /says "74 component sets", a floor or an approximation/ },
+  { prose: 'The agent asks for an action, such as building one component set.', defs: 74, want: null },
+  { prose: 'The engine defines ~74 component sets.', defs: 74, want: /a floor or an approximation/ },
+  { prose: 'Since #4517 component sets are counted by regen.', defs: 74, want: null },
+];
+for (const f of COUNT_FIXTURES) {
+  const got = countFailures(countClaims(f.prose, 'fixture'), f.defs);
+  if (f.want ? !got.some((g) => f.want!.test(g)) : got.length) fail('SELF-CHECK', `COUNT fixture "${f.prose}" at ${f.defs} defs: expected ${f.want ?? 'no failure'}; got ${got.length ? got.join(' | ') : 'nothing'}.`);
+}
 
 // COMMANDS (#3555 G11) — the agent-link guide's "What an agent can do" table lists every command the protocol has.
 // `panels-clean` shipped with no row, and CITE could not notice: it checks the rows that exist, not the ones missing.
@@ -837,14 +925,16 @@ for (const doc of READER_DOCS) {
 }
 if (!areaMentions) fail('AREA', 'no guide names a rail area as the rail draws it, so the guides were not read for this arm');
 
-// GROUPS (#4194 A row 2) — every group the Update file dialog draws is named in its guide. The label check above
+// GROUPS (#4194 A row 2) — every group the Update file dialog (since #4992 S1, the Updates drawer's Queue) draws is named in its guide. The label check above
 // holds each BOLD label to a string in the source; it cannot see a group the guide leaves out, which is how three of
 // them went missing. ORACLE: the groups `apps/studio/src/shell/update-file.ts` draws (`inset('update-group-…',
 // UPDATE_COPY.<key>)`), each titled by its `UPDATE_COPY` string in `apps/studio/src/state/update-file.ts`, both read
 // as text. SUBJECT: `update-a-file-safely.md`, where each title must stand bold or as a heading.
 const ufShell = readFileSync(join(ROOT, 'apps/studio/src/shell/update-file.ts'), 'utf8');
 const ufState = readFileSync(join(ROOT, 'apps/studio/src/state/update-file.ts'), 'utf8');
-const groupKeys = [...new Set([...ufShell.matchAll(/inset\('update-group-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
+// #4992 S1: the Updates drawer's Queue draws its groups with `group('update-group-…' | 'update-item-…', UPDATE_COPY.<key>)`,
+// and Components · out of date's insets with `inset(…)` as before; both are read, in source order.
+const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
 const groupTitle = (k: string): string | null => new RegExp(`^\\s+${k}: '([^']+)',`, 'm').exec(ufState)?.[1] ?? null;
 const ufGuide = guideFiles.includes('update-a-file-safely.md') ? readFileSync(join(guideDir, 'update-a-file-safely.md'), 'utf8') : '';
 if (groupKeys.length < 5) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);
@@ -882,8 +972,107 @@ else {
   if (orderedGroups < 3) fail('GROUPS', `read ${orderedGroups} Update file groups from the "in this order" table, so the order check held almost nothing`);
 }
 
+// TABS (#4848, #4831) — every tab the Theme area draws has a row in the guide's lever table, and every README list of
+// Theme's tabs names them as the tab row draws them. LABEL holds each bold label to SOME string in the source, and CITE
+// the rows that exist; neither sees a row that is missing (Color › Contrast shipped with none), and a README list in
+// plain prose is read by neither ("Shape, Depth & motion" outlived the tab by two PRs). ORACLE: `DOMAINS` in
+// `apps/studio/src/shell/pages.ts`, read as text (each `id: '…', label: '…'` at the array's top level a tab, inside a
+// `subpages` array a sub-page), less the ids `THEME_TABS` filters out. SUBJECTS, both hand-written, never generated
+// from `DOMAINS`: the "Set the levers" table in `theme-a-brand.md`, each row named by its first cell's bold labels
+// joined by `›`, and the lists `apps/studio/README.md` marks `<!-- tabs: row -->` (the whole row, in order, a tab's
+// sub-pages in parentheses where given) or `<!-- tabs: some -->` (each a Theme tab or sub-page). A marked list runs
+// from the marker to the first `.` or ` (\``.
+type Tab = { readonly id: string; readonly label: string; readonly subs: readonly string[] };
+const domainsAt = pagesSrc.indexOf('export const DOMAINS = [');
+const domainsEnd = pagesSrc.indexOf('] as const satisfies readonly Domain[];', domainsAt);
+const allTabs: Tab[] = [];
+if (domainsAt < 0 || domainsEnd < 0) fail('TABS', 'apps/studio/src/shell/pages.ts no longer holds `export const DOMAINS = [` … `] as const satisfies readonly Domain[];`, so the tab row was not read');
+else {
+  // A depth walk over the array's text, strings and comments skipped, so an intro holding a bracket cannot move it.
+  const src = pagesSrc.slice(domainsAt + 'export const DOMAINS = '.length, domainsEnd + 1);
+  const ENTRY = /id: '([a-z-]+)', label: '([^']+)'/y;
+  let depth = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 1; continue; }
+    if (c === "'" || c === '"' || c === '`') { for (i++; i < src.length && src[i] !== c; i++) if (src[i] === '\\') i++; continue; }
+    if (c === '[' || c === '{') depth++;
+    else if (c === ']' || c === '}') depth--;
+    ENTRY.lastIndex = i;
+    const m = ENTRY.exec(src);
+    if (!m) continue;
+    if (depth === 2) allTabs.push({ id: m[1], label: m[2], subs: [] });
+    else if (depth === 4 && allTabs.length) (allTabs[allTabs.length - 1].subs as string[]).push(m[2]);
+    else fail('TABS', `apps/studio/src/shell/pages.ts: DOMAINS holds "${m[2]}" (${m[1]}) at depth ${depth}, neither a tab nor a sub-page, so the tab row could not be read`);
+    i += m[0].length - 1;
+  }
+}
+const themeFilter = /export const THEME_TABS = TABS\.filter\(\(t\) => t\.id !== '([a-z-]+)'\);/.exec(pagesSrc);
+if (!themeFilter) fail('TABS', "apps/studio/src/shell/pages.ts: THEME_TABS is no longer `TABS.filter((t) => t.id !== '…')`, so which tabs Theme draws was not read. Fix the reader in lint-guide-claims.ts.");
+const themeTabs = allTabs.filter((t) => t.id !== themeFilter?.[1]);
+const tabPlaces = themeTabs.flatMap((t) => (t.subs.length ? t.subs.map((s) => `${t.label} › ${s}`) : [t.label]));
+if (themeTabs.length < 5 || !themeTabs.some((t) => t.subs.length >= 2)) fail('TABS', `read ${themeTabs.length} Theme tabs (${themeTabs.map((t) => t.label).join(', ')}) from DOMAINS in apps/studio/src/shell/pages.ts, so this arm checked almost nothing`);
+// The guide's lever table.
+const brandGuide = `${GUIDES}/theme-a-brand.md`;
+const brandLines = guideFiles.includes('theme-a-brand.md') ? readFileSync(join(guideDir, 'theme-a-brand.md'), 'utf8').split('\n') : [];
+const leversAt = brandLines.indexOf('## Set the levers');
+const tabRows = new Map<string, number>();
+if (leversAt < 0) fail('TABS', `${brandGuide} has no "## Set the levers" section, so its lever table was not read`);
+else {
+  let k = brandLines.findIndex((l, j) => j > leversAt && /^\| Tab \|/.test(l));
+  if (k < 0 || brandLines.slice(leversAt + 1, k).some((l) => l.startsWith('## '))) fail('TABS', `${brandGuide}: "Set the levers" has no table headed "| Tab |", so its rows were not read`);
+  else for (k += 2; k < brandLines.length && brandLines[k].startsWith('|'); k++) {
+    const key = [...(brandLines[k].split('|')[1] ?? '').matchAll(/\*\*(.+?)\*\*/g)].map((m) => norm(m[1])).join(' › ');
+    if (!tabPlaces.includes(key)) fail('TABS', `${brandGuide}:${k + 1}: the row "${key}" names no tab or sub-page the Theme area draws (${tabPlaces.join(', ')}; DOMAINS in apps/studio/src/shell/pages.ts). Name it as the tab row does.`);
+    tabRows.set(key, k + 1);
+  }
+}
+for (const p of tabPlaces) if (!tabRows.has(p)) fail('TABS', `${brandGuide}: "Set the levers" has no row for ${p.split(' › ').map((x) => `**${x}**`).join(' › ')}, which the Theme area draws (DOMAINS in apps/studio/src/shell/pages.ts). Add its row.`);
+// The studio README's marked lists.
+/** `A, B (x, y) and C` as items, each with the sub-list its parentheses hold: a comma or an " and " outside them
+ *  ends an item. */
+const splitList = (s: string): { name: string; subs: string[] | null }[] => {
+  const parts: string[] = [];
+  let cur = '';
+  let par = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') par++;
+    if (s[i] === ')') par--;
+    if (!par && s[i] === ',') { parts.push(cur); cur = ''; continue; }
+    if (!par && s.startsWith(' and ', i)) { parts.push(cur); cur = ''; i += 4; continue; }
+    cur += s[i];
+  }
+  parts.push(cur);
+  return parts.map((p) => {
+    const m = /^([^(]+?)\s*(?:\((.*)\))?$/.exec(norm(p))!;
+    return { name: m[1], subs: m[2] === undefined ? null : splitList(m[2]).map((x) => x.name) };
+  });
+};
+const STUDIO_README = 'apps/studio/README.md';
+const readme = readFileSync(join(ROOT, STUDIO_README), 'utf8');
+const pageLabels = themeTabs.flatMap((t) => [t.label, ...t.subs]);
+let tabLists = 0;
+for (const m of readme.matchAll(/<!-- tabs: (row|some) -->([\s\S]*?)(?:\.(?:\s|$)| \(`)/g)) {
+  tabLists++;
+  const at = `${STUDIO_README}:${readme.slice(0, m.index).split('\n').length}`;
+  const items = splitList(m[2].replace(/\s+/g, ' '));
+  const said = items.map((x) => x.name).join(', ');
+  if (m[1] === 'some') {
+    for (const x of items) if (!pageLabels.includes(x.name)) fail('TABS', `${at}: "${x.name}" is listed as a Theme page, but the tab row draws no tab or sub-page by that name (${pageLabels.join(', ')}; DOMAINS in apps/studio/src/shell/pages.ts).`);
+    continue;
+  }
+  const want = themeTabs.map((t) => t.label).join(', ');
+  if (said !== want) fail('TABS', `${at}: lists Theme's tab row as "${said}", but it draws "${want}" (DOMAINS in apps/studio/src/shell/pages.ts).`);
+  for (const x of items) {
+    const t = themeTabs.find((y) => y.label === x.name);
+    if (t && x.subs && x.subs.join(', ') !== t.subs.join(', ')) fail('TABS', `${at}: lists ${t.label}'s sub-pages as "${x.subs.join(', ')}", but it draws "${t.subs.join(', ')}" (DOMAINS in apps/studio/src/shell/pages.ts).`);
+  }
+}
+if (tabLists < 3) fail('TABS', `read ${tabLists} marked tab lists in ${STUDIO_README}, which marks three (\`<!-- tabs: row -->\`, \`<!-- tabs: some -->\`); a marker lost leaves its list unread`);
+
 if (fails.length) {
   console.error(`❌ ${TAG}: ${fails.length} failure${fails.length === 1 ? '' : 's'}\n${fails.map((f) => `  ✗ ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}); ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138).`);
+console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}), each written by regen, ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);

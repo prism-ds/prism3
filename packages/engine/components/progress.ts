@@ -8,7 +8,8 @@
  *      still frame of its turning arc with no value, and the Spinner stays for a short wait inside a control;
  *   3. the ring's value text sits beside it, on by default;
  *   4. status active, complete, error — a glyph and a message, never color alone;
- *   5. a pale 4px track (`color.background.tertiary`) with a stop dot at its end, the fill on `color.icon.<role>`;
+ *   5. a pale 4px track (`color.foreground.secondary`, a surface step since #5185; `background.tertiary` before) with a
+ *      stop dot at its end, the fill on `color.icon.<role>`;
  *   6. the sweep's period as its own motion pair, `motion.duration.sweep` (1600ms) and `.duration-reduced.sweep`
  *      (2600ms), outside the tempo-scaled ramp (CONTRACT 14.8.0);
  *   7. reduced motion keeps the sweep and slows it, as the Spinner keeps its turn;
@@ -115,7 +116,7 @@ export const progress: ComponentDef = {
     'ring-gap': 'space.100',
 
     // The track, both shapes: the pale role (call 5). The linear track's box fill, and the ring track glyph's ink.
-    fill: 'color.background.tertiary',
+    fill: 'color.foreground.secondary',
     // The fill (a box's `indicator`), and the stop dot and the arc (a glyph's `icon`), per status. An icon role, not an
     // interactive one: Progress is not interactive, and `icon.brand` clears 3:1 against the track where the
     // interactive fill does not in every cell (#2670 §5).
@@ -458,15 +459,15 @@ export const progress: ComponentDef = {
   },
 
   motion: {
-    enter: 'Appears after a short delay, `delay`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.',
-    exit: 'Stays at least `minDisplay` once shown, then leaves with its host.',
+    enter: 'Appears after `delay`, which defaults to `motion.delay.show`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.',
+    exit: 'Stays at least `minDisplay` (by default `motion.delay.min-show`) once shown, then leaves with its host.',
     reduceMotion: 'The fill snaps to each value, on `motion.duration-reduced.moderate`. The indeterminate sweep keeps moving, more slowly: one pass every `motion.duration-reduced.sweep`. It is never removed, because a still bar reads as stuck.',
   },
 
   notes: {
     contested: [
       'REDUCED MOTION SLOWS THE SWEEP rather than substituting an opacity pulse (owner call 7 A, matching the Spinner). Brief §6 and §8 name a slow pulse (40% to 100% over about 1.5s) or a static "Loading…" as the substitute. Both agree on the rule that matters: never remove the only busy cue.',
-      'THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field\'s validation does (owner Q352/Q354: one way to show an error). The cost: the error glyph is FieldMessage\'s exclamation in a triangle, where the proposal named `error-circle`.',
+      'THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field\'s validation does (owner Q352/Q354: one way to show an error). The error glyph is FieldMessage\'s, the exclamation in a circle (`status-danger`), which is the one the proposal named.',
       'UNIFIED Progress with a `shape` prop (brief §10\'s practice default) rather than distinct LinearProgress and CircularProgress (MUI, Fluent). The bundle-size argument for the split is answered by tree-shaking.',
       'THE DETERMINATE THRESHOLD (brief §15): when the work can honestly be measured. This def\'s answer is the `type` prop: determinate by default (owner item 7), indeterminate when the work cannot be measured, and the docs say never to fake a value.',
       'THE GLOBAL ROUTE-CHANGE BAR (brief §4, §11) is out of scope: a product-shell placement whose visual eases while the value stays indeterminate. It can follow as a placement once a shell exists.',
@@ -489,6 +490,7 @@ export const progress: ComponentDef = {
       'FIELD (brief §13.5): Material 3\'s stop indicator (December 2023), the 4dp end dot for SC 1.4.11, which this def\'s stop dot follows.',
       '2026-10-16 (owner QA on the build): the complete members read "100%" through their own text and a Figma-only "complete value text" property, after one property showed "50%" on every member.',
       '2026-10-22 (owner QA, Q535 / Q544 / Q545): the header\'s label and value align on their baseline; the small ring\'s band goes from 2px to 3px; an indeterminate ring joins at both sizes, with no value.',
+      '2026-12-08 (#5185, owner): the track binds color.foreground.secondary, a surface step, off the page ladder (it was color.background.tertiary, the same value in every example brand). The deeper step, foreground.tertiary, was measured and refused: the fill fell to 2.90:1 against it (aurora light), under the 3:1 the track holds it to.',
     ],
   },
 };

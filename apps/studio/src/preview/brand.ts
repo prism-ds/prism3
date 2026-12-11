@@ -57,9 +57,11 @@ export type PageLends = {
     /** #3129: the sets the file holds, from the host's full read; null before it lands, while only the ledger has
      *  answered (#3110), after a failed read, and on the web. Components draws its boxes only once this is known. */
     readonly present: () => readonly string[] | null;
-    /** #3129: queue `ids` in the file (`on`), or take them out. */
-    readonly queueSets: (ids: readonly string[], on: boolean) => void;
+    /** #3129: queue `ids` in the file (`on`), or take them out. `add`: an add the host confirms with its notice (#4940). */
+    readonly queueSets: (ids: readonly string[], on: boolean, add?: boolean) => void;
   };
+  /** #5095 S2: open the Tokens area on a token's row (Color › Contrast's token links). It was S1's `inspect`. */
+  readonly tokens?: (token: string) => void;
 };
 
 /** Mount the Brand preview into `host`. */

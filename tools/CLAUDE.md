@@ -125,7 +125,7 @@ the live ledger (all-correct → MATCH; one wrong → one WRONG-TOKEN; one blank
 → one UNKNOWN-NODE) — a self-check the author runs, NOT wired into `ci.yml`, so it adds no gate.
 
 **#1523 closed three REACH limits** the reconciler had against a live file (all correct-by-hand in the
-NB run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
+Ref Legacy run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
 ink the export snippet reports on a non-`INSTANCE` child shape now FOLDS onto the ledger's container
 coordinate (`foldDescendantInk`) instead of being skipped; (2) loose `icon/<name>` components (a
 standalone `COMPONENT`, no variantProperties) now MAP onto the ledger's `icon`/`name=<name>` coordinate
@@ -237,7 +237,8 @@ real `main.ts` is `apps/plugin/test-agent-link.ts`, an arm of the plugin's `test
 ## `tools/figma-bridge/`
 
 The agent link's transport B: `server.ts` is a stdio MCP server (`figma_status`, `figma_run`,
-`figma_logs`, `figma_result`; `figma_run` also runs as an MCP task, and three skills are served over MCP, #4646) plus a hand-rolled RFC 6455 WebSocket server on `ws://localhost:17331`, which the plugin's
+`figma_logs`, `figma_result`; `figma_run` also runs as an MCP task, and six skills are served over MCP, #4646, #4662; with
+`saveTo` it writes a result to a file under the `--save-root` it was started with and answers with a short envelope, #4753) plus a hand-rolled RFC 6455 WebSocket server on `ws://localhost:17331`, which the plugin's
 UI iframe connects to while the owner has the link on. It is a TOOL the owner registers with Claude Code,
 not a measurement, and like `figma-mcp/` its gate lives in the plugin: `apps/plugin/test-agent-bridge.ts`
 spawns it, speaks MCP to it over stdio, drives the socket with an independently written client, and runs
@@ -362,9 +363,16 @@ half (`score-code.ts`) is a separate lane and shares no module with this one.
 #2075 part 2 (Q-FS1 A): turns one file facts report into a starting brand two ways and scores both against
 `answer-key.json`, which is written by hand from the sources each value cites. The engine path, `file-seed.ts`, runs
 live. The agent path is `agent/<row>.design.md`, recorded by a fresh agent that saw only the report and the
-`prism3-theme` skill, so the comparison re-runs without an agent. `scan-script.ts` is the external rows' capture: a
-`use_figma` script that runs part 1's own `scanOpenFile` in the open file and returns the report in hashed chunks.
-`selftest` runs it against a shim and checks that the rejoined report equals a direct scan. **No gate sibling, and the
+`prism3-theme` skill, so the comparison re-runs without an agent. The external rows are captured through the desktop
+bridge: the plugin's dev build answers `scan-facts` (`apps/plugin/src/scan-facts.ts`), which runs part 1's own adapter
+and the engine's resumable scan page by page, keeps the run in the plugin's memory, and returns the report in
+byte-bounded slices that `scan-script.ts bridge-join` joins (#2853). Its gate is `apps/plugin/test-scan-facts.ts`, an
+arm of the plugin's `test` step. `scan-script.ts`'s printed `use_figma` steps (`start`, `next`, `join`) stay as a
+reference: the real host keeps no state between `use_figma` calls (no global, no `clientStorage`), so each would carry
+the whole bundle, and repeated pastes that size got the agent's turn stopped. `selftest` runs whole
+captures against a shim under each cache the probe can pick and checks that the joined report equals the one-pass
+`scanOpenFile`, byte for byte; the merge it relies on is gated in `test.ts`'s `#2853 resumable scan` arms. **The rule its tests keep:** a byte-cap arm measures with Node's encoder, never with the
+script's own counter or guard, or a mis-count would pass its own check. **No gate sibling, and the
 reason is the subject:** the question is which path to build on, the owner answers it from the findings
 (`docs/superpowers/2075-seed-comparison-findings.md`), and nobody has decided what score would be a failure. The
 interpreter's own behavior *is* gated, in `test.ts`'s `#2075 seed` arms. **The one rule to keep:** external reports

@@ -1250,6 +1250,11 @@ export class TokenExporter {
           return 'duration';
         }
 
+        // Motion distance (prism3 #4589): a slide's offset, written with no scope, typed by its name
+        if (variableName && this.typeDetector.isMotionDistanceVariable(variableName)) {
+          return 'dimension';
+        }
+
         if (scopes.includes('FONT_WEIGHT')) {
           return 'fontWeight';
         }
@@ -1721,12 +1726,20 @@ export class TokenExporter {
           this.activeNamespace
         );
         if (targetAlias === value) {
-          // Get the first mode's value
+          // Get the first mode's value, following the target's own alias
+          // chain: an easing role is usually an alias to a curve (prism3 #4593).
           const firstModeId = Object.keys(targetVariable.valuesByMode)[0];
-          const targetValue = targetVariable.valuesByMode[firstModeId];
+          const targetValue = this.resolveAliasSourceValue(
+            targetVariable.valuesByMode[firstModeId],
+            variableMap
+          );
 
-          // Parse the target value
-          const bezierArray = this.parseCubicBezier(targetValue);
+          // Parse the target value. A Figma EASING variable holds a
+          // MotionEasing object, not a string, so its curve is read from
+          // easingFunctionCubicBezier; without this every EASING alias fell
+          // through to the linear default.
+          const bezierArray =
+            this.motionEasingBezier(targetValue) || this.parseCubicBezier(targetValue);
           if (bezierArray) {
             return bezierArray;
           }
@@ -1746,6 +1759,27 @@ export class TokenExporter {
   }
 
   /**
+   * The curve of a Figma EASING value, rounded as the cubicBezier token export
+   * rounds it, or null when the value is not a CUSTOM_CUBIC_BEZIER.
+   */
+  private motionEasingBezier(value: VariableValue): [number, number, number, number] | null {
+    if (typeof value !== 'object' || value === null || !('type' in value)) {
+      return null;
+    }
+    const easing = value as MotionEasing;
+    if (easing.type !== 'CUSTOM_CUBIC_BEZIER' || !easing.easingFunctionCubicBezier) {
+      return null;
+    }
+    const b = easing.easingFunctionCubicBezier;
+    return [
+      roundToPrecision(b.x1),
+      roundToPrecision(b.y1),
+      roundToPrecision(b.x2),
+      roundToPrecision(b.y2),
+    ];
+  }
+
+  /**
    * Compiles transition property tokens into DTCG-compliant transition composite tokens.
    * Recursively processes the token tree to find transition groups and compile them.
    *
@@ -1756,49 +1790,65 @@ export class TokenExporter {
     tokens: JsonObject,
     variableMap: Map<string, Variable>
   ): void {
+    const isTokenNode = (node: unknown): boolean =>
+      typeof node === 'object' && node !== null && Boolean((node as JsonObject).$type);
+
     const processObject = (obj: JsonObject): void => {
       if (!obj || typeof obj !== 'object') {
         return;
       }
 
-      // Check if this object is a transition group
-      // A transition group has children named: duration, delay, timingfunction (or variations)
+      // Check if this object is a transition group. It is one only when every
+      // token child is a transition member, matched by exact name: duration,
+      // delay, and timingFunction or easing (prism3 #4593). The name is compared
+      // with case and word separators removed, so each tokenNameCase spelling of
+      // a member matches ("timingFunction", "timing-function", "timingfunction").
+      // A group with any other token child is not a transition group, and its
+      // tokens export as they are. It must also hold both a duration and an
+      // easing; delay is optional and defaults to 0 (owner decision C,
+      // 2026-11-30). A group with only one of the two exports its tokens as they
+      // are. Matching names by "contains" folded groups
+      // such as a motion preset holding duration, duration-reduced, easing and
+      // delay, and the last match won, so the reduced duration became the
+      // composite's duration.
       const keys = Object.keys(obj);
-      const hasDuration = keys.some(k => k.toLowerCase().includes('duration'));
-      const hasDelay = keys.some(k => k.toLowerCase().includes('delay'));
-      const hasTimingFunction = keys.some(k => {
-        const lk = k.toLowerCase();
-        return lk.includes('timing') || lk.includes('easing');
-      });
+      let durationKey: string | null = null;
+      let delayKey: string | null = null;
+      let timingFunctionKey: string | null = null;
+      let isTransitionGroup = !obj.$type;
 
-      // If this looks like a transition group, try to compile it
-      if ((hasDuration || hasDelay || hasTimingFunction) && !obj.$type) {
-        // Find the actual property tokens
-        let durationToken: DTCGToken | null = null;
-        let delayToken: DTCGToken | null = null;
-        let timingFunctionToken: DTCGToken | null = null;
-        let durationKey: string | null = null;
-        let delayKey: string | null = null;
-        let timingFunctionKey: string | null = null;
-
-        for (const key of keys) {
-          const lowerKey = key.toLowerCase();
-          if (lowerKey.includes('duration') && obj[key].$type) {
-            durationToken = obj[key];
-            durationKey = key;
-          }
-          if (lowerKey.includes('delay') && obj[key].$type) {
-            delayToken = obj[key];
-            delayKey = key;
-          }
-          if ((lowerKey.includes('timing') || lowerKey.includes('easing')) && obj[key].$type) {
-            timingFunctionToken = obj[key];
-            timingFunctionKey = key;
-          }
+      for (const key of keys) {
+        if (key.startsWith('$') || !isTokenNode(obj[key])) {
+          continue; // Only token children decide; metadata and subgroups don't.
         }
+        const member = key.toLowerCase().replace(/[-_\s]/g, '');
+        if (member === 'duration' && durationKey === null) {
+          durationKey = key;
+        } else if (member === 'delay' && delayKey === null) {
+          delayKey = key;
+        } else if (
+          (member === 'timingfunction' || member === 'easing') &&
+          timingFunctionKey === null
+        ) {
+          timingFunctionKey = key;
+        } else {
+          // Any other token child, or a member named twice, means this group
+          // is not a transition.
+          isTransitionGroup = false;
+          break;
+        }
+      }
 
-        // If we found at least one transition property token, compile the composite
-        if (durationToken || delayToken || timingFunctionToken) {
+      if (isTransitionGroup) {
+        const durationToken: DTCGToken | null = durationKey ? obj[durationKey] : null;
+        const delayToken: DTCGToken | null = delayKey ? obj[delayKey] : null;
+        const timingFunctionToken: DTCGToken | null = timingFunctionKey
+          ? obj[timingFunctionKey]
+          : null;
+
+        // Compile the composite only when the group has both a duration and an
+        // easing. A delay alone, or either one without the other, is not a transition.
+        if (durationToken && timingFunctionToken) {
           // Extract values with defaults. Fallback shape mirrors the active
           // durationFormat so the composite doesn't mix object + string shapes
           // when one of the sub-tokens is missing.

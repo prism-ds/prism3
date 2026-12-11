@@ -14,7 +14,7 @@
  *   Usage guidelines      `docs.usage`, `docs.do`, `docs.dont` (the map's "Combinations" block is not built:
  *                         the wireframe does not draw it, and an owner question is open on the PR)
  *   Accessibility         `accessibility.*`, `role` and `aria` together as "Screen readers"; `motion.*` beside it
- *   Content guidelines    `docs.contentGuidelines`, `content.*`
+ *   Content guidelines    `docs.contentGuidelines`, `content.*`, then `contentModel` joined (#822) as "What it holds"
  *   Theming               the brand's modes; no def field
  *   Related components    `composition.composesWith`, `.alternativeTo`, `ai.commonPartners`, `.supersedes`,
  *                         `.supersededBy` (each component once, in the first of these lists that names it, #3552
@@ -46,8 +46,8 @@
  * GATED BY `lint-component-docs.ts` (arm F), which holds this model and the committed pages against a
  * section map and a presence rule of its own, never this file's.
  */
-import type { ComponentDef, PropDef } from './component-schema';
-import { axisKindOf } from './component-schema';
+import type { ComponentDef, JoinedContent, PropDef } from './component-schema';
+import { axisKindOf, joinContentModel } from './component-schema';
 import { rtlNote } from './rtl-mirror';
 
 /** The sections, in the order every surface draws them. */
@@ -85,10 +85,14 @@ export type DocSection =
   /** `rtl` (#3986): the short "In RTL" note, generated from the parts' `mirror` fields (`rtl-mirror.ts`). DRAFT wording. */
   | { id: 'usage'; title: string; usage?: string; do: string[]; dont: string[]; rtl?: string }
   | { id: 'accessibility'; title: string; fields: DocField[]; wcag: string[]; motion: DocField[] }
-  | { id: 'content'; title: string; guidelines?: string; patterns: DocField[] }
+  /** `holds` (#822): the joined content model, one row per prop in `props` order. Empty when the def has none. */
+  | { id: 'content'; title: string; guidelines?: string; patterns: DocField[]; holds: DocHolds[] }
   | { id: 'theming'; title: string; modes: string[] }
   | { id: 'related'; title: string; lists: { label: string; ids: string[] }[]; replaces: string[] }
   | { id: 'code'; title: string; props: PropDef[]; implementation: string[] };
+
+/** One row of "What it holds" (#822): a prop and its joined content facts. */
+export type DocHolds = { prop: string } & JoinedContent;
 
 /** One missing piece, for the maintainer record. `field` is the def path, as `component-schema.ts` names it. */
 export type DocGap = { section: DocSectionId; field: string; reason: 'empty' | 'maintainer register' | 'names a tool' };
@@ -199,7 +203,10 @@ export const docSections = (def: ComponentDef, ctx: DocContext = {}): { sections
     ]);
     const g = def.docs.contentGuidelines;
     if (!has(g)) gap('content', 'docs.contentGuidelines');
-    all.push(has(g) || patterns.length ? { id: 'content', title: title('content'), ...(has(g) ? { guidelines: g } : {}), patterns } : undefined);
+    // What it holds (#822): the model as the emitter joins it, so the page and `components.ai.json` say the same thing.
+    const holds: DocHolds[] = Object.entries(joinContentModel(def) ?? {}).map(([prop, e]) => ({ prop, ...e }));
+    if (!holds.length) gap('content', 'contentModel');
+    all.push(has(g) || patterns.length || holds.length ? { id: 'content', title: title('content'), ...(has(g) ? { guidelines: g } : {}), patterns, holds } : undefined);
   }
 
   // Theming: the brand's modes, when the caller has a brand.

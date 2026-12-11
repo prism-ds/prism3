@@ -35,8 +35,31 @@
  * `prism3 tailwind light shadow-md-value layer 1: lengths 0 2 4 -2 → 0 3 6 -3` by name, as the emitted file then
  * draws `lg` under `shadow-md`. Add a rung to the map only and this fails `TAILWIND_SHADOWS names shadow-3xl, which
  * EXPECTED_SHADOWS does not` by name. Skip the arm and this fails `shadow arm read 0 theme modes, expected 10`.
+ *
+ * [REDUCED] (#4752, owner decisions 2026-12-03: option A). Each motion preset's `duration-<preset>` utility (and
+ * `duration-<preset>-exit`) must slow to the preset's `duration-reduced` when the user asks for reduced motion, through
+ * the class names a consumer already writes. Measured, not read: each brand's two web themes are put in front of the
+ * pinned stock `@tailwindcss/cli` (4.3.3, `packages/tokens`) as a consumer would load them, compiled, and each utility's
+ * computed `transition-duration` is read in Chromium with `reducedMotion` emulated, first `no-preference` (the preset's
+ * `duration`), then `reduce` (its `duration-reduced`, the exit half's own under `exit`). Two consumers per brand:
+ *   · `tailwind` — the theme file imported after Tailwind, as `apps/studio/README.md` tells a consumer to.
+ *   · `shadcn` — the registry item written into a stylesheet the way `npx shadcn add` 4.23.0 writes one
+ *     (`shadcnConsumerCss`): `cssVars.theme` into `@theme inline`, `cssVars.light` into `:root`, `cssVars.dark` into
+ *     `.dark`, and the item's `css` after them as plain CSS, its `@media` unlayered. That shape was confirmed by running
+ *     the shadcn 4.23.0 CLI on the generated item (the evidence is on the #4752 PR); the CLI is not a dependency here.
+ * EXPECTED is each preset in `<brand>.tokens.json`, listed from the tree (never from `TAILWIND_MOTION`) and resolved by
+ * this file's `expectedRaw`. A premise fails a brand whose every reduced duration equals its full one, since a theme with
+ * no reduced-motion rule at all would then pass.
+ * MUTATIONS (#4752): drop the `@media` rule from `tailwindThemeCss` and this fails `[REDUCED] prism3 tailwind:
+ * duration-fade under reduce computes 0.2s, not motion.preset.fade.duration-reduced (100ms)` by name; drop it from the
+ * registry item's `css` and it fails the same line under `prism3 shadcn`; write the duration rows as literals again and
+ * both consumers fail it.
+ * Make `boundedEvaluate` in `shadcn-browser.ts` return `page.evaluate(expr)` unraced and this fails `#4657: an evaluate
+ * that never resolves did not fail by name within its 1500 ms bound` by name, at its own guard rather than hanging.
  */
-import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +67,7 @@ import { emitShadcn, handoffBrands } from './emit-shadcn.ts';
 import { emitTailwind } from './emit-tailwind.ts';
 import { SHADCN_COLOR_VARS } from './projections/shadcn.ts';
 import { TAILWIND_SHADOWS } from './projections/tailwind.ts';
-import { openShadcnPage } from './shadcn-browser.ts';
+import { boundedEvaluate, launchShadcnBrowser, openShadcnPage } from './shadcn-browser.ts';
 import { isEntry } from './entry-point';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -111,6 +134,46 @@ export const expectedRgba = (value: string): [number, number, number, number] =>
   throw new Error(`unreadable emitted color ${value}`);
 };
 
+/** A CSS time (`0.2s`, `160ms`) or a DTCG duration (that string, or `{ value, unit }`) in ms; NaN otherwise. */
+export const durationMs = (v: unknown): number => {
+  if (v && typeof v === 'object') {
+    const o = v as { value?: unknown; unit?: unknown };
+    return o.unit === 'ms' ? Number(o.value) : o.unit === 's' ? Number(o.value) * 1000 : NaN;
+  }
+  const m = /^([\d.]+)(ms|s)$/.exec(String(v ?? '').trim());
+  return m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : NaN;
+};
+
+/** #4752: each motion half a brand's tree carries, as the utility that plays it and its full and reduced durations. */
+export type ReducedHalf = { cls: string; role: string; full: number; reduced: number };
+export const reducedHalves = (root: string, tree: Record<string, unknown>): ReducedHalf[] => {
+  const presets = ((tree.motion as Record<string, unknown> | undefined)?.preset ?? {}) as Record<string, Record<string, unknown>>;
+  return Object.keys(presets).sort().flatMap((p) => [['', `motion.preset.${p}`], ...(presets[p]?.exit ? [['-exit', `motion.preset.${p}.exit`]] : [])]
+    .map(([suffix, at]) => ({
+      cls: `duration-${p}${suffix}`, role: `${at}.duration-reduced`,
+      full: durationMs(expectedRaw(root, tree, `${at}.duration`, 'light')),
+      reduced: durationMs(expectedRaw(root, tree, `${at}.duration-reduced`, 'light')),
+    })));
+};
+
+/** A registry item's `css` object as plain CSS, nesting kept; an `@apply` entry is left out (no utility it names is
+ *  in the fixture). */
+const objectCss = (o: Readonly<Record<string, unknown>>, pad = ''): string => Object.entries(o).map(([k, v]) => {
+  if (typeof v === 'string') return `${pad}${k}: ${v};`;
+  if (k.startsWith('@apply')) return '';
+  return `${pad}${k} {\n${objectCss(v as Record<string, unknown>, `${pad}  `)}\n${pad}}`;
+}).filter(Boolean).join('\n');
+
+/** The consumer stylesheet `npx shadcn add` 4.23.0 writes from a registry item, minus the scaffold: `cssVars.theme` in
+ *  `@theme inline` (plus the `--<k>: var(--<k>)` row it adds for each non-color `cssVars.light` key it does not map,
+ *  here the motion duration variables), `cssVars.light` in `:root`, `cssVars.dark` in `.dark`, then the item's `css`. */
+export const shadcnConsumerCss = (item: { cssVars?: Record<string, Record<string, string>>; css?: Record<string, unknown> }): string => {
+  const block = (sel: string, vars: Record<string, string>): string => `${sel} {\n${Object.entries(vars).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}`;
+  const light = item.cssVars?.light ?? {};
+  const echoed = Object.fromEntries(Object.keys(light).filter((k) => k.startsWith('motion-duration-')).map((k) => [k, `var(--${k})`]));
+  return [block('@theme inline', { ...(item.cssVars?.theme ?? {}), ...echoed }), block(':root', light), block('.dark', item.cssVars?.dark ?? {}), objectCss(item.css ?? {})].join('\n\n');
+};
+
 const hex = (c: readonly number[]): string => `#${c.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
 if (isEntry(import.meta.url)) {
@@ -119,7 +182,25 @@ if (isEntry(import.meta.url)) {
   emitShadcn(tmp);
   emitTailwind(tmp);
   const failures: string[] = [];
-  let checked = 0, withAlpha = 0, files = 0, shadowFiles = 0, shadowLayers = 0;
+  let checked = 0, withAlpha = 0, files = 0, shadowFiles = 0, shadowLayers = 0, boundTook = -1;
+  // THE BOUND HOLDS (#4657), on a real page, before any brand is read: an evaluate that never resolves goes through the
+  // same `boundedEvaluate` every read here does, and must reject naming its read within the bound. Raced against a guard
+  // of its own, so a bound that stopped working fails here by name rather than hanging the run.
+  {
+    const MS = 1500, GUARD = MS + 10000;
+    const { page, close } = await launchShadcnBrowser();
+    const t0 = Date.now();
+    const said = await Promise.race([
+      boundedEvaluate(page, 'new Promise(() => {})', 'the never-resolving probe', MS).then(() => 'it resolved', (e: unknown) => String((e as Error)?.message ?? e)),
+      new Promise<string>((r) => setTimeout(() => r(`still waiting at the ${GUARD} ms guard`), GUARD)),
+    ]);
+    const took = Date.now() - t0;
+    boundTook = took;
+    await close();
+    if (!(said.includes('the never-resolving probe did not answer within 1500 ms') && took < MS + 5000)) {
+      failures.push(`#4657: an evaluate that never resolves did not fail by name within its ${MS} ms bound (after ${took} ms: ${said.slice(0, 160)})`);
+    }
+  }
   const vars = Object.entries(SHADCN_COLOR_VARS);
   const shadowVars = Object.entries(EXPECTED_SHADOWS);
   // The map's rungs must be the table's: one the map adds is unchecked, and one it drops is unset.
@@ -176,6 +257,57 @@ if (isEntry(import.meta.url)) {
       } finally { await page.close(); }
     }
   }
+  // [REDUCED] (#4752): the duration utilities under reduced motion, compiled by the pinned stock CLI, measured in Chromium.
+  let reducedReads = 0, reducedWanted = 0;
+  {
+    const tokens = resolve(here, '..', 'tokens');
+    const req = createRequire(join(tokens, 'package.json'));
+    const pinned = (JSON.parse(readFileSync(join(tokens, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> }).devDependencies;
+    const cliDir = dirname(req.resolve('@tailwindcss/cli/package.json'));
+    const cliPkg = JSON.parse(readFileSync(join(cliDir, 'package.json'), 'utf8')) as { version: string; bin: string | Record<string, string> };
+    if (cliPkg.version !== pinned['@tailwindcss/cli']) failures.push(`[REDUCED] premise: @tailwindcss/cli ${cliPkg.version} installed, ${pinned['@tailwindcss/cli']} pinned in packages/tokens`);
+    const cli = join(cliDir, typeof cliPkg.bin === 'string' ? cliPkg.bin : cliPkg.bin.tailwindcss!);
+    const twIndex = req.resolve('tailwindcss/index.css');
+    const { page, close } = await launchShadcnBrowser();
+    try {
+      for (const brand of brands) {
+        const full = JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>;
+        const root = Object.keys(full)[0]!;
+        const halves = reducedHalves(root, full[root]!);
+        if (!halves.length) failures.push(`[REDUCED] premise: ${brand}.tokens.json has no motion.preset`);
+        if (halves.some((x) => !Number.isFinite(x.full) || !Number.isFinite(x.reduced))) failures.push(`[REDUCED] premise: ${brand}: a preset's duration or duration-reduced does not resolve in the tree`);
+        if (!halves.some((x) => x.reduced !== x.full)) failures.push(`[REDUCED] premise: ${brand}: every duration-reduced equals its duration, so a theme with no reduced-motion rule could not fail here`);
+        const item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8'));
+        const fixture = `@source inline("${halves.map((x) => x.cls).join(' ')}");`;
+        for (const [consumer, body] of [
+          ['tailwind', `@import "${join(tmp, 'tailwind', `${brand}.theme.css`)}";`],
+          ['shadcn', shadcnConsumerCss(item)],
+        ] as const) {
+          reducedWanted += halves.length * 2;
+          const input = join(tmp, `${brand}.${consumer}.reduced.in.css`), output = join(tmp, `${brand}.${consumer}.reduced.out.css`);
+          writeFileSync(input, `@import "${twIndex}" source(none);\n${fixture}\n${body}\n`);
+          const r = spawnSync(process.execPath, [cli, '-i', input, '-o', output], { cwd: tokens, encoding: 'utf8' });
+          if (r.status !== 0) { failures.push(`[REDUCED] ${brand} ${consumer}: the Tailwind CLI exited ${r.status}: ${(r.stderr || '').trim().split('\n').slice(-2).join(' / ')}`); continue; }
+          const css = readFileSync(output, 'utf8');
+          await page.setContent(`<style>${css}</style>${halves.map((x, i) => `<div data-half="${i}" class="${x.cls}"></div>`).join('')}`);
+          for (const pref of ['no-preference', 'reduce'] as const) {
+            await page.emulateMedia({ reducedMotion: pref });
+            const got = JSON.parse(await boundedEvaluate<string>(page,
+              `JSON.stringify([...document.querySelectorAll('[data-half]')].map((e) => getComputedStyle(e).transitionDuration))`,
+              `the ${brand} ${consumer} durations under ${pref}`)) as string[];
+            halves.forEach((x, i) => {
+              reducedReads++;
+              const want = pref === 'reduce' ? x.reduced : x.full;
+              const role = pref === 'reduce' ? x.role : x.role.replace(/-reduced$/, '');
+              if (durationMs(got[i]) !== want) failures.push(`[REDUCED] ${brand} ${consumer}: ${x.cls} under ${pref} computes ${got[i]}, not ${role} (${want}ms)`);
+            });
+          }
+        }
+      }
+    } finally { await close(); }
+  }
+  // Every half of every brand, in both consumers and both preferences (docs/34: represented, not counted files).
+  if (reducedReads !== reducedWanted || reducedWanted === 0) failures.push(`[REDUCED] read ${reducedReads} computed durations, expected ${reducedWanted}`);
   // Both files per brand must have been read: a scope that silently dropped the Tailwind theme would pass on half.
   if (files !== brands.length * 2) failures.push(`read ${files} files, expected ${brands.length * 2} (shadcn + tailwind per brand)`);
   // The shadow arm must have read every Tailwind theme in both modes, and found layers to compare (docs/34: represented).
@@ -186,11 +318,13 @@ if (isEntry(import.meta.url)) {
     for (const f of failures) console.error(`    ${f}`);
     console.error('\n  Fix: a `<brand>` line is emit-shadcn.ts losing a channel (raise toOklchCss precision); a `<brand> tailwind` line is\n' +
       '  emit-tailwind.ts writing a value that is not the brand\'s color in that mode (check which mode block it writes);\n' +
-      '  a `shadow-<rung>-value` line is emit-tailwind.ts writing a shadow that is not the brand\'s `shadow.<rung>` in that mode.');
+      '  a `shadow-<rung>-value` line is emit-tailwind.ts writing a shadow that is not the brand\'s `shadow.<rung>` in that mode;\n' +
+      '  a `[REDUCED]` line is web-themes.ts losing the reduced-motion rule, or a duration row that no longer reads its :root variable.');
     process.exit(1);
   }
   console.log(`✓ shadcn round trip — ${checked} values over ${brands.length} brands × 2 files (shadcn, tailwind) × 2 modes × ` +
     `${vars.length} variables, each parsed by Chromium back to its emitted 8-bit color (${withAlpha} with alpha); ` +
     `${shadowLayers} shadow layers over ${shadowFiles} Tailwind theme modes × ${shadowVars.length} shadows, each computed ` +
-    'by Chromium back to its emitted lengths and color.');
+    `by Chromium back to its emitted lengths and color; ${reducedReads} computed transition-durations (${brands.length} brands × ` +
+    `2 consumers, tailwind and shadcn, × no-preference and reduce), each the preset's duration or duration-reduced (#4752); an evaluate that never resolved failed by name in ${boundTook} ms (#4657).`);
 }

@@ -18,7 +18,7 @@
  *     name, or `core/<group>` for one slice of it. Three passes write `core`; that is fine for
  *     create-or-update-by-name, which only ever looks its own rows up. It is NOT fine for `verify`'s
  *     orphan diff, which subtracts a name set and would report the other two slices as orphans.
- *   - **Variable names carry the brand root (#1097).** `nbds/color/background/primary`, not
+ *   - **Variable names carry the brand root (#1097).** `refds/color/background/primary`, not
  *     `color/background/primary`. `verify` therefore indexes by TAIL, so the contract names
  *     it states stay literal and the one segment it cannot know stays unspelled.
  *   - **Two-pass colour write** — pass A creates every var + literal fallback values in all
@@ -27,6 +27,9 @@
  *     round-trip caught a hand-rolled script that bound light's target to all four modes,
  *     collapsing every mode to identical values). This generator reads each mode file's own
  *     alias target, so the collapse can't happen.
+ *   - **Code syntax (#4741)** — every variable pass writes the row's WEB code syntax (#4667) with
+ *     `setVariableCodeSyntax`, as Apply Theme's `writeCodeSyntax` does, so a file themed over MCP hands Figma's own
+ *     MCP the shipped CSS name and not a path no stylesheet defines. See `webOf` for the transport encoding.
  *   - **Payload budget** — data is embedded compactly (scope codes, array rows); each pass is
  *     a separate `figma_execute` call so no single payload blows the budget.
  *   - **NO async IIFE — emit top-level `await`.** Every pass used to wrap its body in
@@ -143,7 +146,7 @@ const encodeFontScopes = (scopes: string[]): string =>
  * A brand's Figma tree held in memory instead of on disk (#1786).
  *
  * Only four brands have a committed `out/figma/<brand>/` tree, but the plugin emits every
- * `examples/*.design.md` brief, and harbor and nb-redesign have no tree. Their paste payloads were
+ * `examples/*.design.md` brief, and harbor and ref-legacy-redesign have no tree. Their paste payloads were
  * measured by nothing. Registering `figmaArtifacts(theme)` under an id lets every pass below run on
  * that brand unchanged — the same file names, the same parse, only the read differs. An id that
  * already has a committed tree is refused: a registration must never shadow the artifact the CLI
@@ -445,7 +448,32 @@ export const migrateChunks = (
 const PRELUDE = `const SC={f:'FRAME_FILL',s:'SHAPE_FILL',t:'TEXT_FILL',k:'STROKE_COLOR'};
 const decode=(c)=>[...c].map(x=>SC[x]);
 const cols=async()=>figma.variables.getLocalVariableCollectionsAsync();
-const findCol=async(n)=>(await cols()).find(c=>c.name===n);`;
+const findCol=async(n)=>(await cols()).find(c=>c.name===n);
+const stampCS=(v,c,m)=>{if(!c)return 0;const w=c===1?'var(--'+v.name.split('/').join('-')+')':c;if((v.codeSyntax||{}).WEB===w)return 0;try{v.setVariableCodeSyntax('WEB',w);return 1;}catch(e){m.push('code syntax '+v.name);return 0;}};`;
+
+/**
+ * A plan row's WEB code syntax (#4741, the #4667 rule), as the payload carries it: `0` for a row with none, `1` for a
+ * row whose value is its own name with `-` for `/` in `var(--…)`, and the string itself for any other value.
+ *
+ * READ FROM THE PLAN, never decided here. `code-syntax.ts` decides which variable has a shipped name and what it is, the
+ * emitters stamp it, `write-plan.ts` carries it, and this path and the plugin's `writeCodeSyntax` both write what the
+ * row holds. The `1` is a lossless transport encoding, the one `apps/plugin/src/mcp-steps.ts` uses for its `codeSyntax`
+ * column: it is chosen here only when the plan's own string equals the spelled-back one, so a value the engine spells
+ * any other way travels whole. Whole strings cost ~40 bytes a row, and put the unchunked `palette` pass at 88% of the
+ * transport's ceiling for the house brand; the flag costs one.
+ *
+ * `stampCS` (PRELUDE) is `writeCodeSyntax`'s rule restated as payload JS, as every pass here restates its rule: write
+ * only when the row has one and the variable does not already hold it, never clear one (a designer's code syntax on a
+ * token Prism3 ships no name for is theirs), never touch the description, and record a host refusal in `misses` by
+ * the variable's name rather than throw, so one refused write costs one name, not the rest of the pass. It returns 1
+ * only for a write the host took, so each pass's `codeSyntax` count is the number of writes (#4784): a row already
+ * holding its value, a refused write and a row with no shipped name each count 0.
+ */
+const webOf = (r: { name: string; codeSyntax?: { WEB: string } | null }): string | 0 | 1 => {
+  const web = r.codeSyntax?.WEB;
+  if (!web) return 0;
+  return web === `var(--${r.name.split('/').join('-')})` ? 1 : web;
+};
 
 // ---- pass: palette (the `core` collection's palette slice, one Default mode, literal values, hidden primitives) --
 // Writes into the SHARED `core` collection since #1097 — `have` is deliberately unscoped (every var in
@@ -453,8 +481,8 @@ const findCol=async(n)=>(await cols()).find(c=>c.name===n);`;
 // planned names, so a wider index costs nothing and misses nothing. The scoping that does matter is in
 // `verifyJs`'s orphan diff, which subtracts a name set and would call every other slice an orphan.
 const palettePass = (brand: string): string => {
-  // row: [name, scopeCode, description, value, hidden]
-  const P = planFor(brand).palette.map((r) => [r.name, encodeScopes(r.scopes), r.description, r.value, r.hidden ? 1 : 0]);
+  // row: [name, scopeCode, description, value, hidden, WEB code syntax: 0, 1 or the string]
+  const P = planFor(brand).palette.map((r) => [r.name, encodeScopes(r.scopes), r.description, r.value, r.hidden ? 1 : 0, webOf(r)]);
   const AXIS = axisLabel(CORE_COLLECTION, planFor(brand).palette.map((r) => r.name));
   return `${PRELUDE}
 const P=${JSON.stringify(P)};
@@ -462,14 +490,15 @@ let col=await findCol(${JSON.stringify(CORE_COLLECTION)});
 if(!col)col=figma.variables.createVariableCollection(${JSON.stringify(CORE_COLLECTION)});
 const mode=col.modes[0].modeId;
 const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
-let created=0;
-for(const [name,sc,desc,val,hidden] of P){
+let created=0,codeSyntax=0;const misses=[];
+for(const [name,sc,desc,val,hidden,cs] of P){
   let v=have.get(name);
   if(!v){v=figma.variables.createVariable(name,col,'COLOR');created++;}
   v.scopes=decode(sc);v.description=desc;v.hiddenFromPublishing=!!hidden;
   v.setValueForMode(mode,val);
+  codeSyntax+=stampCS(v,cs,misses);
 }
-return {collection:${JSON.stringify(CORE_COLLECTION)},axis:${JSON.stringify(AXIS)},total:P.length,created};
+return {collection:${JSON.stringify(CORE_COLLECTION)},axis:${JSON.stringify(AXIS)},total:P.length,created,codeSyntax,misses};
 `;
 };
 
@@ -490,11 +519,11 @@ return {collection:${JSON.stringify(CORE_COLLECTION)},axis:${JSON.stringify(AXIS
  */
 export const COLOR_CHUNK_BYTES = 42_000;
 
-/** One create row: `[name, scopeCode, description, [value per mode, in `modes` order]]`. */
-type ColorRow = [string, string, string, unknown[]];
+/** One create row: `[name, scopeCode, description, [value per mode, in `modes` order], WEB code syntax: 0, 1 or the string]`. */
+type ColorRow = [string, string, string, unknown[], string | 0 | 1];
 
 const colorRows = (brand: string): ColorRow[] =>
-  planFor(brand).color.create.map((r) => [r.name, encodeScopes(r.scopes), r.description, r.valuesByMode] as ColorRow);
+  planFor(brand).color.create.map((r) => [r.name, encodeScopes(r.scopes), r.description, r.valuesByMode, webOf(r)] as ColorRow);
 
 const colorCreateJs = (modes: string[], C: ColorRow[]): string => `${PRELUDE}
 const MODES=${JSON.stringify(modes)};
@@ -505,14 +534,15 @@ col.renameMode(col.modes[0].modeId,MODES[0]);
 const modeIds={[MODES[0]]:col.modes[0].modeId};
 for(let i=1;i<MODES.length;i++){const m=col.modes.find(x=>x.name===MODES[i]);modeIds[MODES[i]]=m?m.modeId:col.addMode(MODES[i]);}
 const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
-let created=0;
-for(const [name,sc,desc,vals] of C){
+let created=0,codeSyntax=0;const misses=[];
+for(const [name,sc,desc,vals,cs] of C){
   let v=have.get(name);
   if(!v){v=figma.variables.createVariable(name,col,'COLOR');created++;}
   v.scopes=decode(sc);v.description=desc;
   MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
+  codeSyntax+=stampCS(v,cs,misses);
 }
-return {collection:'color',modes:MODES,total:C.length,created};
+return {collection:'color',modes:MODES,total:C.length,created,codeSyntax,misses};
 `;
 
 /**
@@ -649,7 +679,7 @@ return {bound,expected:A.length*MODES.length,misses};
 /**
  * `color-aliases` -> N payloads, packed by BYTES — `colorCreateChunks`' rule, for the same transport.
  *
- * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and nb's measured 44,813 bytes on
+ * WHY (the #1743 merge of main at 0.199.0). The pass was one payload, and ref-legacy's measured 44,813 bytes on
  * this branch and 44,840 on main, each under the 45,000 ceiling on its own; merged, 45,144, over it. Both
  * sides added colour variables, and the pass had no way to grow except past the wall — the exact shape
  * #906 fixed for `color-create`. Each row is independent (one variable, its per-mode targets), and every
@@ -686,10 +716,10 @@ export const colorAliasesChunks = (
 // without asking whoever pastes it to track ten separate steps.
 const dimsCreatePass = (brand: string): string => {
   const FSC = JSON.stringify(Object.fromEntries(Object.entries(FLOAT_SCOPE_CODE).map(([k, v]) => [v, k])));
-  // row: [collection, axis, modes, [[name, scopeCode, description, hidden, [value per mode]]]]
+  // row: [collection, axis, modes, [[name, scopeCode, description, hidden, [value per mode], WEB code syntax: 0, 1 or the string]]]
   const D = floatPlans(brand).map((p) => [
     p.name, axisLabel(p.name, p.create.map((r) => r.name)), p.modes,
-    p.create.map((r) => [r.name, encodeFloatScopes(r.scopes), r.description, r.hidden ? 1 : 0, r.valuesByMode]),
+    p.create.map((r) => [r.name, encodeFloatScopes(r.scopes), r.description, r.hidden ? 1 : 0, r.valuesByMode, webOf(r)]),
   ]);
   return `${PRELUDE}
 const FSC=${FSC};
@@ -703,14 +733,15 @@ for(const [cname,axis,MODES,rows] of D){
   const modeIds={[MODES[0]]:col.modes[0].modeId};
   for(let i=1;i<MODES.length;i++){const m=col.modes.find(x=>x.name===MODES[i]);modeIds[MODES[i]]=m?m.modeId:col.addMode(MODES[i]);}
   const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
-  let created=0;
-  for(const [name,sc,desc,hidden,vals] of rows){
+  let created=0,codeSyntax=0;const misses=[];
+  for(const [name,sc,desc,hidden,vals,cs] of rows){
     let v=have.get(name);
     if(!v){v=figma.variables.createVariable(name,col,'FLOAT');created++;}
     v.scopes=dec(sc);v.description=desc;v.hiddenFromPublishing=!!hidden;
     MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
+    codeSyntax+=stampCS(v,cs,misses);
   }
-  out.push({collection:cname,axis:axis,modes:MODES,total:rows.length,created});
+  out.push({collection:cname,axis:axis,modes:MODES,total:rows.length,created,codeSyntax,misses});
 }
 return out;
 `;
@@ -759,12 +790,12 @@ return {bound,misses};
 // type travels per row, encoded 's'/'f', and an unknown code throws at paste time rather than
 // defaulting to either.
 const fontVarsPass = (brand: string): string => {
-  // row: [collection, axis, modes, [[name, typeCode, scopes, description, hidden, [value per mode], [alias per mode]]]]
+  // row: [collection, axis, modes, [[name, typeCode, scopes, description, hidden, [value per mode], [alias per mode], WEB code syntax: 0, 1 or the string]]]
   const F = fontVarPlans(brand).map((p) => [
     p.name, axisLabel(p.name, p.rows.map((r) => r.name)), p.modes,
     p.rows.map((r) => [
       r.name, r.resolvedType === 'STRING' ? 's' : 'f', encodeFontScopes(r.scopes),
-      r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode,
+      r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode, webOf(r),
     ]),
   ]);
   const FSC = JSON.stringify(Object.fromEntries(Object.entries(FONT_SCOPE_CODE).map(([k, v]) => [v, k])));
@@ -773,7 +804,7 @@ const FSC=${FSC};
 const dec=(c)=>[...c].map(x=>{const s=FSC[x];if(!s)throw new Error('unknown scope code: '+x);return s;});
 const TY={s:'STRING',f:'FLOAT'};
 const F=${JSON.stringify(F)};
-const out=[];const byNameGlobal=new Map();const modeIdsByCol={};
+const out=[];const byNameGlobal=new Map();const modeIdsByCol={};const misses=[];
 // pass A: create/update every var with its literal per-mode value (aliases bind in pass B below,
 // once every target exists — the same ordering rule the colour and float lanes follow).
 for(const [cname,axis,MODES,rows] of F){
@@ -784,18 +815,19 @@ for(const [cname,axis,MODES,rows] of F){
   for(let i=1;i<MODES.length;i++){const m=col.modes.find(x=>x.name===MODES[i]);modeIds[MODES[i]]=m?m.modeId:col.addMode(MODES[i]);}
   modeIdsByCol[cname]=modeIds;
   const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
-  let created=0;
-  for(const [name,ty,sc,desc,hidden,vals] of rows){
+  let created=0,codeSyntax=0;
+  for(const [name,ty,sc,desc,hidden,vals,,cs] of rows){
     let v=have.get(name);
     if(!v){v=figma.variables.createVariable(name,col,TY[ty]);created++;}
     v.scopes=dec(sc);v.description=desc;v.hiddenFromPublishing=!!hidden;
     MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
+    codeSyntax+=stampCS(v,cs,misses);
     byNameGlobal.set(name,v);
   }
-  out.push({collection:cname,axis:axis,modes:MODES,total:rows.length,created});
+  out.push({collection:cname,axis:axis,modes:MODES,total:rows.length,created,codeSyntax});
 }
 // pass B: the weight-role -> font/weight/N links, per mode.
-let bound=0;const misses=[];
+let bound=0;
 for(const [cname,,MODES,rows] of F){
   const modeIds=modeIdsByCol[cname];
   for(const [name,,,,,,aliases] of rows){
@@ -822,13 +854,16 @@ return {collections:out,bound,misses};
 // loop would then throw on the first TIMING alias, leaving the file half written. Apply replaces those FLOATs in
 // its own STAMPED collection (Q293 1, `replacesOnRetype`); this pass neither reads nor writes the stamp, so it
 // cannot tell Prism3's collection from a look-alike and refuses every mismatch, naming each one.
+// A DISTANCE (#4589) is the one FLOAT row: `motion/distance/*` aliases `space/*`, which `dims-create` wrote, so a bind
+// target this pass did not write is looked up in the whole file by name. A name the file holds twice binds neither.
+// Its scopes (`[]`) are written; a TIMING or EASING row carries 0 there and writes none.
 const motionVarsPass = (brand: string): string => {
-  // row: [collection, modes, [[name, type, description, hidden, [value per mode], [alias per mode]]]]
+  // row: [collection, modes, [[name, type, description, hidden, [value per mode], [alias per mode], WEB code syntax: 0, 1 or the string, FLOAT scopes or 0]]]
   const M = motionVarPlans(brand).map((p) => [
     p.name, p.modes,
     p.rows.map((r) => {
-      if (r.resolvedType !== 'TIMING' && r.resolvedType !== 'EASING') throw new Error(`motion-vars: ${r.name} is ${r.resolvedType}, not TIMING or EASING`);
-      return [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode];
+      if (r.resolvedType !== 'TIMING' && r.resolvedType !== 'EASING' && r.resolvedType !== 'FLOAT') throw new Error(`motion-vars: ${r.name} is ${r.resolvedType}, not TIMING, EASING or FLOAT`);
+      return [r.name, r.resolvedType, r.description, r.hidden ? 1 : 0, r.valuesByMode, r.aliasByMode, webOf(r), r.resolvedType === 'FLOAT' ? r.scopes : 0];
     }),
   ]);
   return `${PRELUDE}
@@ -841,6 +876,7 @@ for(const [cname,,rows] of M){
   for(const [name,ty] of rows){const v=have.get(name);if(v&&v.resolvedType!==ty)typeMisses.push('type:'+name+' is '+v.resolvedType+', plan writes '+ty);}
 }
 if(typeMisses.length)return {collections:[],bound:0,misses:typeMisses};
+const misses=[];
 for(const [cname,MODES,rows] of M){
   let col=await findCol(cname);
   if(!col)col=figma.variables.createVariableCollection(cname);
@@ -849,18 +885,22 @@ for(const [cname,MODES,rows] of M){
   for(let i=1;i<MODES.length;i++){const m=col.modes.find(x=>x.name===MODES[i]);modeIds[MODES[i]]=m?m.modeId:col.addMode(MODES[i]);}
   modeIdsByCol[cname]=modeIds;
   const have=new Map((await figma.variables.getLocalVariablesAsync()).filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
-  let created=0;
-  for(const [name,ty,desc,hidden,vals] of rows){
+  let created=0,codeSyntax=0;
+  for(const [name,ty,desc,hidden,vals,,cs,sc] of rows){
     let v=have.get(name);
     if(!v){v=figma.variables.createVariable(name,col,ty);created++;}
-    // No scopes write: Figma refuses one on TIMING and EASING ("Cannot set scopes on this variable type").
+    // A scopes write only on a FLOAT row: Figma refuses one on TIMING and EASING ("Cannot set scopes on this variable type").
+    if(sc)v.scopes=sc;
     v.description=desc;v.hiddenFromPublishing=!!hidden;
     MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
+    codeSyntax+=stampCS(v,cs,misses);
     byNameGlobal.set(name,v);
   }
-  out.push({collection:cname,modes:MODES,total:rows.length,created});
+  out.push({collection:cname,modes:MODES,total:rows.length,created,codeSyntax});
 }
-let bound=0;const misses=[];
+const inFile=new Map();
+for(const v of await figma.variables.getLocalVariablesAsync())if(!byNameGlobal.has(v.name))inFile.set(v.name,inFile.has(v.name)?null:v);
+let bound=0;
 for(const [cname,MODES,rows] of M){
   const modeIds=modeIdsByCol[cname];
   for(const [name,,,,,aliases] of rows){
@@ -868,8 +908,8 @@ for(const [cname,MODES,rows] of M){
     if(!v){misses.push('var:'+name);continue;}
     MODES.forEach((m,i)=>{
       const t=aliases[i];if(!t)return;
-      const tv=byNameGlobal.get(t);
-      if(!tv){misses.push(name+' @'+m+' -> '+t);return;}
+      const tv=byNameGlobal.get(t)||inFile.get(t);
+      if(!tv){misses.push(name+' @'+m+' -> '+t+(inFile.get(t)===null?' (the file holds two)':''));return;}
       v.setValueForMode(modeIds[m],figma.variables.createVariableAlias(tv));bound++;
     });
   }
@@ -1164,7 +1204,7 @@ export const passOrder = (): string[] => [...ORDER];
 // CLI — wrapped so importing `aliasRows` into the test suite is side-effect-free.
 const runCli = (): void => {
   const argv = process.argv.slice(2);
-  const brand = argv.find((a) => !a.startsWith('--')) ?? 'nb';
+  const brand = argv.find((a) => !a.startsWith('--')) ?? 'ref-legacy';
   const passIdx = argv.indexOf('--pass');
   const pass = passIdx >= 0 ? argv[passIdx + 1] : undefined;
 

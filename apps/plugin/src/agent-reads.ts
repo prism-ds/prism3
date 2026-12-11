@@ -18,7 +18,7 @@
  *
  * NAMES NO BRAND. The legacy lists `audit-frames` checks against are the agent's data, passed in its args.
  */
-import { INSPECT_FIELDS, READ_COMMANDS } from './agent-protocol';
+import { INSPECT_FIELDS, READ_COMMANDS, SCAN_FACTS } from './agent-protocol';
 import type { InspectArgs, ComponentKeysArgs, AuditFramesArgs, SnapshotArgs, InspectField } from './agent-protocol';
 
 /** The defaults of the args an agent may leave out (their ranges are checked in `parseCommand`). */
@@ -409,7 +409,9 @@ export const context = async (host: ReadHost, facts: ContextFacts) => {
   }
   // The commands that write nothing to the file: `status`, `readback` and the read commands (`commands.json` says
   // "Nothing" for each; `test-agent-bridge.ts` `context/commands` holds this list to it).
-  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS]);
+  // A dev build's `scan-facts` (#2853) writes nothing too. `typeof` first: Node-side tools import this file without the
+  // build's define, and a release build folds the branch away with the name.
+  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, ...(typeof PRISM3_DEV !== 'undefined' && PRISM3_DEV ? [SCAN_FACTS] : [])]);
   return {
     file: { ...facts.file, pages: host.root.children.length },
     prism3: facts.prism3,

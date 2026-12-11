@@ -82,6 +82,15 @@ Page titles, sentence case, as each page titles itself.
 
 - **Labels:** Each page's own title, short and in sentence case, matching the page heading. No "Back to" and no trailing punctuation.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button-neutral`
@@ -156,7 +165,7 @@ Keyed by `kind`, `separator`.
 
 ### Nesting and properties
 
-- `container/crumb` nests `link` at `style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest`; follows `size`; exposes `state`
+- `container/crumb` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`; follows `size`; exposes `state`
 - `container/separator` nests `_breadcrumb-separator` at `type=chevron`
 - `container/separatorSlash` nests `_breadcrumb-separator` at `type=slash`
 - `container/overflow` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`; exposes `state`

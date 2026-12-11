@@ -11,7 +11,7 @@
  * shared file model (`file-shim.ts`): once by the plugin's `beginMigration` + `applyWritePlan`, once by the
  * paste path's real payloads (`migrate`, `palette`, `color-create`, `dims-create`, `font-vars`, `motion-vars`),
  * executed as `figma_execute` runs them. Both read the same plans (`variablePlans`, from the reference brand's
- * committed `out/figma/nb/` tree), so every axis the rename pass covers is written on both sides.
+ * committed `out/figma/ref-legacy/` tree), so every axis the rename pass covers is written on both sides.
  *
  * THE EXPECTED SIDE IS LITERAL (`docs/34`). Every expected name below is typed out, and each is a target the
  * rename map states — a `COLLECTION_RENAMES` entry, a `DEPRECATIONS`-derived row, or a materialization rule —
@@ -33,7 +33,7 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) { pass++; console.log(`  ✓ ${label}`); } else { fail++; console.log(`  ✗ ${label}`); }
 };
 
-const BRAND = 'nb';
+const BRAND = 'ref-legacy';
 // The plans the paste path reads (the committed tree), handed to the plugin's executors too: one plan, two writers.
 const { plan, floats, fonts, motion } = variablePlans(BRAND);
 
@@ -45,26 +45,26 @@ type Row = { collection: string; from: string; to: string; why: string; type?: '
 const OLD_COLOR = 'color.appearance';
 const ROWS: Row[] = [
   // #1148's materialization rule: the value tier's variables gave up the `appearance/` segment.
-  { collection: OLD_COLOR, from: 'nbds/color/appearance/text/primary', to: 'nbds/color/text/primary', why: 'rule color-one-collection-1148' },
+  { collection: OLD_COLOR, from: 'refds/color/appearance/text/primary', to: 'refds/color/text/primary', why: 'rule color-one-collection-1148' },
   // A contract rename (DEPRECATIONS 3.0.0): a stateless border leaf became a stateful one.
-  { collection: OLD_COLOR, from: 'nbds/color/interactive/primary/border', to: 'nbds/color/interactive/primary/border/rest', why: 'row color/interactive/primary/border -> color/interactive/primary/border/rest' },
+  { collection: OLD_COLOR, from: 'refds/color/interactive/primary/border', to: 'refds/color/interactive/primary/border/rest', why: 'row color/interactive/primary/border -> color/interactive/primary/border/rest' },
   // Both at once: the materialization step, then the contract row (DEPRECATIONS 4.0.0), composed into one move.
-  { collection: OLD_COLOR, from: 'nbds/color/appearance/interactive/primary/on-inverse/text/rest', to: 'nbds/color/inverse/interactive/primary/text/rest', why: 'rule color-one-collection-1148 + row color/interactive/primary/on-inverse/text/rest -> color/inverse/interactive/primary/text/rest' },
+  { collection: OLD_COLOR, from: 'refds/color/appearance/interactive/primary/on-inverse/text/rest', to: 'refds/color/inverse/interactive/primary/text/rest', why: 'rule color-one-collection-1148 + row color/interactive/primary/on-inverse/text/rest -> color/inverse/interactive/primary/text/rest' },
   // #1097's rule: a pre-namespace name takes the brand root.
-  { collection: OLD_COLOR, from: 'color/background/primary', to: 'nbds/color/background/primary', why: 'rule namespace-and-core-tier-1097' },
+  { collection: OLD_COLOR, from: 'color/background/primary', to: 'refds/color/background/primary', why: 'rule namespace-and-core-tier-1097' },
   // #1283's rule: a name under a retired root moves to the brand's own.
-  { collection: OLD_COLOR, from: 'prism/color/background/secondary', to: 'nbds/color/background/secondary', why: 'rule brand-roots-1283' },
+  { collection: OLD_COLOR, from: 'prism/color/background/secondary', to: 'refds/color/background/secondary', why: 'rule brand-roots-1283' },
   // #1283 inside `core`: exercises the owned-slice scoping (`core/palette`) both paths apply before renaming.
-  { collection: 'core', from: 'prism/core/palette/white', to: 'nbds/core/palette/white', why: 'rule brand-roots-1283' },
+  { collection: 'core', from: 'prism/core/palette/white', to: 'refds/core/palette/white', why: 'rule brand-roots-1283' },
   // #1097's rule inside `core` (#3857): an UN-ROOTED pre-#1097 palette name is in no group as spelled, so a path
   // that scopes `core` by the name's own group never sees it. Membership is read on the name the rules carry it to.
-  { collection: 'core', from: 'palette/black', to: 'nbds/core/palette/black', why: 'rule namespace-and-core-tier-1097' },
+  { collection: 'core', from: 'palette/black', to: 'refds/core/palette/black', why: 'rule namespace-and-core-tier-1097' },
   // The other two `core` slices, each written by a different executor: with all three seeded, a write that stops
   // scoping `core` to its owned group sees the other slices' names and refuses them as un-planned.
-  { collection: 'core', from: 'prism/core/dimension/1', to: 'nbds/core/dimension/1', why: 'rule brand-roots-1283', type: 'FLOAT' },
-  { collection: 'core', from: 'prism/core/font/family/display', to: 'nbds/core/font/family/display', why: 'rule brand-roots-1283', type: 'STRING' },
+  { collection: 'core', from: 'prism/core/dimension/1', to: 'refds/core/dimension/1', why: 'rule brand-roots-1283', type: 'FLOAT' },
+  { collection: 'core', from: 'prism/core/font/family/display', to: 'refds/core/font/family/display', why: 'rule brand-roots-1283', type: 'STRING' },
   // A float collection (`space`), written by the float executor and the `dims-create` pass.
-  { collection: 'space', from: 'space/0', to: 'nbds/space/0', why: 'rule namespace-and-core-tier-1097', type: 'FLOAT' },
+  { collection: 'space', from: 'space/0', to: 'refds/space/0', why: 'rule namespace-and-core-tier-1097', type: 'FLOAT' },
 ];
 const EXPECTED_COLLECTION = { from: OLD_COLOR, to: 'color' };
 
@@ -119,7 +119,7 @@ const runPaste = async (f: FileShim, names: string[]) => {
 
 /** `core` variables in a group NO plan writes (#3857, #1109): a hand-made group and one the engine never emitted.
  *  Neither path moves them; both must report them, once, as the same names. Literal, so neither path is the reference. */
-const UNOWNED = ['nbds/core/legacy/accent', 'nbds/core/other/x'];
+const UNOWNED = ['refds/core/legacy/accent', 'refds/core/other/x'];
 const seedUnowned = (f: FileShim): void => {
   const core = f.collections.find((c) => c.name === 'core')!;
   for (const n of UNOWNED) f.createVariable(n, core, 'COLOR');
@@ -211,7 +211,7 @@ const main = async () => {
   const STAY = 'palette/black';
   const seedCollision = (f: FileShim): void => {
     const core = f.createVariableCollection('core');
-    for (const n of [STAY, 'nbds/core/palette/black', ...UNOWNED]) f.createVariable(n, core, 'COLOR');
+    for (const n of [STAY, 'refds/core/palette/black', ...UNOWNED]) f.createVariable(n, core, 'COLOR');
   };
   const pluginC = new FileShim();
   seedCollision(pluginC);

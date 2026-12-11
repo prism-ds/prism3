@@ -61,17 +61,38 @@ import type { ReactionNode } from './reactions';
 const K = '$k';
 const R = '$r';
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/**
+ * THE CODE SYNTAX COLUMN, DERIVED (#4667). A plan row's `codeSyntax` is its own `name` with `-` for `/`, as
+ * `{ WEB: "var(--…)" }`, or `null` for a token with no shipped name. Spelled out, the column put the font and motion
+ * scripts over the ceiling. So when every row of a columnar array holds one of those two, the column is dropped and
+ * `$c` carries what `unpack` needs to put it back: the column's position in the key list, then the indices of the
+ * `null` rows. Any other value keeps the column as it is, so the encoding stays lossless whatever the engine writes.
+ */
+const C = '$c';
+const CS = 'codeSyntax';
+/** The derived value. Spelled once here for `pack`'s test and once, inline, in `unpack`, which ships in every script. */
+const derivedSyntax = (name: string): string => JSON.stringify({ WEB: `var(--${name.split('/').join('-')})` });
 export const pack = (v: unknown): unknown => {
   if (Array.isArray(v)) {
     if (v.length >= 2 && v.every(isObj)) {
       const keys = Object.keys(v[0] as Record<string, unknown>);
       const same = v.every((o) => { const k = Object.keys(o as Record<string, unknown>); return k.length === keys.length && k.every((x, i) => x === keys[i]); });
-      if (same && !keys.includes(K) && !keys.includes(R)) return { [K]: keys, [R]: v.map((o) => keys.map((k) => pack((o as Record<string, unknown>)[k]))) };
+      if (same && !keys.includes(K) && !keys.includes(R) && !keys.includes(C)) {
+        const rows = v as Record<string, unknown>[];
+        const at = keys.indexOf(CS);
+        // `unpack` reads the row's `name` to spell the value, so the name must come first.
+        const derive = at > keys.indexOf('name') && keys.includes('name')
+          && rows.every((o) => o[CS] === null || (typeof o.name === 'string' && JSON.stringify(o[CS]) === derivedSyntax(o.name)));
+        const cols = derive ? keys.filter((k) => k !== CS) : keys;
+        const out: Record<string, unknown> = { [K]: cols, [R]: rows.map((o) => cols.map((k) => pack(o[k]))) };
+        if (derive) out[C] = [at, ...rows.flatMap((o, i) => (o[CS] === null ? [i] : []))];
+        return out;
+      }
     }
     return v.map(pack);
   }
   if (isObj(v)) {
-    if (K in v || R in v) throw new Error(`pack: an object already carries the transport key ${K}/${R}`);
+    if (K in v || R in v || C in v) throw new Error(`pack: an object already carries the transport key ${K}/${R}/${C}`);
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pack(x)]));
   }
   return v;
@@ -80,8 +101,14 @@ export const unpack = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(unpack);
   if (isObj(v)) {
     if (Array.isArray(v[K]) && Array.isArray(v[R])) {
-      const keys = v[K] as string[];
-      return (v[R] as unknown[][]).map((row) => Object.fromEntries(keys.map((k, i) => [k, unpack(row[i])])));
+      const c = v[C] as number[] | undefined, keys = [...(v[K] as string[])];
+      if (c) keys.splice(c[0], 0, CS);
+      return (v[R] as unknown[][]).map((row, r) => {
+        const o: Record<string, any> = {};
+        let j = 0;
+        for (const k of keys) o[k] = c && k === CS ? (c.indexOf(r, 1) > 0 ? null : { WEB: `var(--${o.name.split('/').join('-')})` }) : unpack(row[j++]);
+        return o;
+      });
     }
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)]));
   }
@@ -672,7 +699,7 @@ export const runComponentReactions = async (raw: unknown): Promise<StepReport> =
  * `emitAsComponents` members (#1012, `icon`): each glyph is its own top-level `<id>/<glyph>` component, as
  * the plugin writes it. The engine's single-component payload (`planToPluginJs`) builds each one; this
  * names it the way `applyComponentPlan`'s emit arm does (the name is computed offline by that arm's own
- * `emitCoordValue`), sets the def's summary as its description, and places it on the arm's fixed-pitch
+ * `emitCoordValue`), sets the def's Figma description (its summary and guidance lines, #4886), and places it on the arm's fixed-pitch
  * grid. A member already in the file by that name is SKIPPED — the plugin's idempotency rule, and the
  * reason a re-run of this script adds nothing.
  */

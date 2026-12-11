@@ -15,7 +15,7 @@
  * well-formed promise. What IS well-formed is the INTERSECTION across a corpus chosen to span the
  * ways an input can vary:
  *
- *   nb            — the hand-built legacy system, `nbds.*` dialect, rgb() colour format
+ *   ref-legacy            — the hand-built legacy system, `refds.*` dialect, rgb() colour format
  *   aurora        — engine-native brief, extra brand colour, 3:1 icon contrast
  *   harbor        — engine-native brief, a different lever combination
  *   ref-standard        — STANDARD dialect (flat `colors:` map classified into anchors), a different typeface
@@ -25,8 +25,9 @@
  *   minimal-weights— the sparsest input WITH narrowed weight sets, demoting the declined roles (#1632)
  *   minimal-compact— the sparsest input AT compact density: the corpus's only compact member (#1215)
  *   minimal-weight-swap— the sparsest input WITH eyebrow's and code's single weight swapped (#1639)
+ *   minimal-solid-tint— the sparsest input WITH the tinted outline wash, `outlineInteraction: solid-tint` (#5208)
  *
- * Paths are compared BELOW the configurable root, because the root is itself a lever (`nbds` vs
+ * Paths are compared BELOW the configurable root, because the root is itself a lever (`refds` vs
  * `prism`) — comparing with it included yields an empty intersection, which is how this was nearly
  * defined into meaninglessness on the first pass.
  *
@@ -62,12 +63,12 @@
  * `minimal-weights` is the same move on an OBJECT lever (#1632). `typography.weights` says which weight
  * roles each type category ships, and narrowing a set is the lever's whole purpose: a brand that doesn't
  * use a weight doesn't get its styles. The corpus never pulled it, so the default sets' roles were
- * guaranteed, and nb-redesign (not a corpus member) missed 17 `type.*.strong` / `-strong-link` paths at
- * its own settings. The member carries nb-redesign's exact weight sets, so the demotion is the case that
+ * guaranteed, and ref-legacy-redesign (not a corpus member) missed 17 `type.*.strong` / `-strong-link` paths at
+ * its own settings. The member carries ref-legacy-redesign's exact weight sets, so the demotion is the case that
  * was found, and it's built off `MINIMAL_BRAND` so the sets are the only thing that varies. The owner's
  * rule: "if we are removing anything we are removing unused weights". Those 17 are `brandDependent` now.
  * Components don't bind a weight role by name where a brand can decline it: `field-label` resolves its
- * weight by intent (#1601/#1602), and `lint-lever-sweep` arm (b) checks nb-redesign's bindings against
+ * weight by intent (#1601/#1602), and `lint-lever-sweep` arm (b) checks ref-legacy-redesign's bindings against
  * its own emission.
  *
  * `minimal-compact` is a TEST-ONLY fixture, not an example brand (#1215). Aurora carried compact density
@@ -88,6 +89,15 @@
  * `brandDependent` now. The member swaps exactly those two sets, built off `MINIMAL_BRAND`, so the
  * demotion is attributable to the swap alone. Label is left at its default: it can gain roles, never
  * lose `emphasis`, so its `emphasis` composites stay guaranteed.
+ *
+ * `minimal-solid-tint` is the other side of `minimal-levers` (#5208). `outlineInteraction` has four values,
+ * and until #5185 slice E no brand anywhere set `solid-tint`, so its `interactive.<c>.subtle-fill.<state>` family
+ * (and the `inverse.` twins) was in no corpus member's emission. Those names were neither guaranteed nor
+ * brand-dependent: a consumer reading the contract could not tell they exist, and the Button spec supplement,
+ * which binds `subtle-fill.hover|pressed` by name, failed `lint-spec-supplement`'s `[CODE NAMES]` check. The
+ * member is built off `MINIMAL_BRAND` with the one lever pulled, so every path it adds is attributable to the
+ * tinted wash, and it removes nothing: the overlay wash stays brand-dependent through `minimal-levers`. The
+ * paths it adds are `brandDependent`, emitted only by a brand on the tinted wash.
  *
  * WHY THIS IS NOT PART OF `regen.ts`. The baseline must not be able to regenerate itself. `regen`
  * rewrites every generated artifact and `regen --check` proves the committed copies match; run that
@@ -125,7 +135,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntry } from './entry-point';
 import { brandTheme, BrandInput, Theme } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { buildTree } from './tree';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
@@ -188,7 +198,7 @@ export const MINIMAL_BP2_BRAND: BrandInput = {
 } as BrandInput;
 
 /**
- * The same sparse input with NARROWED weight sets (#1632): nb-redesign's `typography.weights`, verbatim.
+ * The same sparse input with NARROWED weight sets (#1632): ref-legacy-redesign's `typography.weights`, verbatim.
  * No category keeps `strong`, so every `type.*.strong` (and `-strong-link`) composite the default sets
  * ship drops out of the guaranteed intersection and into `brandDependent` — see the header. Built off
  * `MINIMAL_BRAND` so the weight sets are the only thing that varies and the demotion is attributable
@@ -222,11 +232,22 @@ export const MINIMAL_WEIGHT_SWAP_BRAND: BrandInput = {
   typography: { weights: { eyebrow: ['strong'], code: ['emphasis'] } },
 } as BrandInput;
 
+/**
+ * The same sparse input on the TINTED outline wash (#5208) — see the header. Built off `MINIMAL_BRAND` so the
+ * lever is the only thing that varies, and every `subtle-fill.hover|pressed` path it brings into the contract is
+ * attributable to `solid-tint` alone. `outlineWash` is left at its default (20/30).
+ */
+export const MINIMAL_SOLID_TINT_BRAND: BrandInput = {
+  ...MINIMAL_BRAND,
+  id: 'minimal-solid-tint',
+  outlineInteraction: 'solid-tint',
+} as BrandInput;
+
 /** The corpus, in a fixed order so the emitted `corpus` list is deterministic. */
 export const corpus = (): Array<{ id: string; theme: Theme }> => {
   const std = parseStandardDesignMd(readFileSync(resolve(here, 'examples', 'ref-standard.design.md'), 'utf8'));
   return [
-    { id: 'nb (legacy fixture, nbds.* dialect)', theme: nbTheme() },
+    { id: 'ref-legacy (legacy fixture, refds.* dialect)', theme: refLegacyTheme() },
     { id: 'aurora (engine-native brief)', theme: brandTheme(readBrief('./examples/aurora.design.md')) },
     { id: 'harbor (engine-native brief)', theme: brandTheme(readBrief('./examples/harbor.design.md')) },
     { id: 'ref-standard (standard dialect)', theme: brandTheme(standardToBrandInput(std).input) },
@@ -236,6 +257,7 @@ export const corpus = (): Array<{ id: string; theme: Theme }> => {
     { id: 'minimal-weights (narrowed weight sets, declined roles demoted)', theme: brandTheme(MINIMAL_WEIGHTS_BRAND) },
     { id: 'minimal-compact (compact density, test-only fixture)', theme: brandTheme(MINIMAL_COMPACT_BRAND) },
     { id: 'minimal-weight-swap (eyebrow and code swap their single weight, the swapped roles demoted)', theme: brandTheme(MINIMAL_WEIGHT_SWAP_BRAND) },
+    { id: 'minimal-solid-tint (outlineInteraction solid-tint, the tinted wash brand-dependent)', theme: brandTheme(MINIMAL_SOLID_TINT_BRAND) },
   ];
 };
 

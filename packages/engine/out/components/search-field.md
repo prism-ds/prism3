@@ -125,7 +125,7 @@ Label = noun phrase, sentence case, no trailing colon, naming what is searched. 
 | `readOnly` | boolean | `false` | no | Focusable, copyable and submitted, and passes contrast. The clear button is not shown, because the value cannot change. |
 | `autoComplete` | string (WHATWG token) | — | no | Usually off for a site search, so the browser does not offer earlier queries over the page. Pass a token where a saved value helps. |
 | `leadingIcon` | slot | — | no | The search glyph before the value, aria-hidden and never the accessible name. Shown by default; turn it off or swap it where the field's purpose needs a different mark. |
-| `trailingIcon` | slot | — | no | The clear button's glyph, close-filled by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field. |
+| `trailingIcon` | slot | — | no | The clear button's glyph, clear by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field. |
 | `onClear` | function | — | no | Called after the clear button empties the field, with focus back on the input. |
 | `isPending` | boolean | `false` | no | Results are loading; sets aria-busy and does not block typing. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | TextField's three tiers: the input type, the nested label and the padding scale with it. Every size keeps the 44px target. small is for fine pointers only: on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop. |
@@ -196,7 +196,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -207,7 +207,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -268,7 +268,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -279,7 +279,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -310,7 +310,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -320,7 +320,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -330,7 +330,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -340,7 +340,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -351,7 +351,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -362,7 +362,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -372,7 +372,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -658,7 +658,7 @@ Keyed by `status`, `state`.
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/control/content/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `leading icon`, default `search`
-- `container/control/trailingVisual` is a swap slot, property `↳ swap trailing icon`, shown by `trailing icon`, default `close-filled`
+- `container/control/trailingVisual` is a swap slot, property `↳ swap trailing icon`, shown by `trailing icon`, default `clear`
 - `container/message` nests `field-message` at `status=default`; follows `status`
 
 | Property | Type | Default |

@@ -18,7 +18,7 @@ re-resolve.
 |---|---|
 | [`packages/engine/`](packages/engine/) | The **generation engine** — a brand is a small validated input that expands into a full token tree, AI metadata, and platform outputs (DTCG + Figma). Buildless and dependency-free; consumed by name as `@prism3/engine`. Start here for engine work. See [`packages/engine/README.md`](packages/engine/README.md). |
 | [`docs/`](docs/) | The **design record** — the numbered design docs (the architecture spec, the decisions log, the open questions) plus `superpowers/` working notes. |
-| [`reference/`](reference/) | The **legacy hand-built tokens** — Prism2 (`nbds.pds.*`) and New Balance, in two parallel formats (Figma variable export + DTCG). The engine's regression target, not a build output. |
+| [`reference/`](reference/) | The **legacy hand-built tokens** — Prism2 (`refds.pds.*`) and Ref Legacy, in two parallel formats (Figma variable export + DTCG). The engine's regression target, not a build output. |
 | [`apps/studio/`](apps/studio/) | **Studio** — the browser host over the engine's shared lever/preview contracts, deployed at the link above. See [`apps/studio/README.md`](apps/studio/README.md). |
 | [`apps/plugin/`](apps/plugin/) | The **Figma plugin** — the write host over the same engine core, split across Figma's two isolated contexts (main thread + UI iframe) with a typed message bridge between them. See [`apps/plugin/README.md`](apps/plugin/README.md). |
 | [`apps/tokenpress/`](apps/tokenpress/) | **TokenPress** — the Figma plugin that exports a Figma file's variables, text styles, effect styles and gradient paint styles *out* to DTCG. It runs the opposite direction from the engine, and it ships publicly in the Figma Community. Ported in whole rather than rewritten; it still has its own emitter and shares no code with `packages/engine/`. See [`apps/tokenpress/README.md`](apps/tokenpress/README.md). |
@@ -33,7 +33,7 @@ no dependencies of its own (CI runs it on Node 22):
 
 ```bash
 npx tsx packages/engine/test.ts            # unit tests — color math + extreme-brand contracts + design.md/CLI
-npx tsx packages/engine/nb-regression.ts   # regression: generated tokens vs the real New Balance set
+npx tsx packages/engine/ref-legacy-regression.ts   # regression: generated tokens vs the real Ref Legacy set
 npx tsx packages/engine/emit-dtcg.ts       # emit the DTCG token tree; validate every alias + mode contrast contract
 npx tsx packages/engine/emit-figma.ts      # emit the Figma import artifact (out/figma/<brand>/)
 ```
@@ -61,7 +61,7 @@ Validation here isn't a linter — it's a set of contracts every change must kee
 merge. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) is the authority on the full list and
 runs every one of them on each PR; what follows is a summary of what they cover, not the checklist:
 
-- **The engine** — the unit suite, the MCP surface driven over real stdio, and the New Balance regression (exits non-zero on a new divergence; reports aggregate ΔE00).
+- **The engine** — the unit suite, the MCP surface driven over real stdio, and the Ref Legacy regression (exits non-zero on a new divergence; reports aggregate ΔE00).
 - **The emitted tokens** — every DTCG `{…}` alias resolves and every per-mode contrast contract passes; committed `out/*` has not drifted; the token-**name** contract has not broken.
 - **Consumability** — a stock Style Dictionary over the emitted DTCG, run with a naive config on purpose, since that's the only configuration that answers whether a stranger could consume it.
 - **The surfaces** — `studio` and `plugin` typecheck and build (esbuild does not typecheck), the plugin's Figma-API shim tests, and the studio chrome held to its own contrast floors and class-name rules.
@@ -74,6 +74,7 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — the workflow, the gates in full, how to brief an agent on this repo, and where each kind of durable state lives.
 - [`docs/00-progress.md`](docs/00-progress.md) — status, the decisions log, and prioritized next steps (read this for handoff).
+- [`docs/42-current-decisions.md`](docs/42-current-decisions.md) — one row per live decision, with the doc section that owns it. The component strategy is docs 38–41, starting at [`docs/38-arcs.md`](docs/38-arcs.md); read both before the older docs below, which describe the token tier and predate the component work.
 - [`docs/07-e2e-journey.md`](docs/07-e2e-journey.md) — the designer ↔ developer ↔ agent pipeline and the portable-core architecture.
 - [`docs/10-figma-materialization.md`](docs/10-figma-materialization.md) — the `emit-figma` contract (the Figma-target shape).
 - [`docs/01-token-architecture.md`](docs/01-token-architecture.md) — the architecture spec + Theme Schema contract.

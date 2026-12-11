@@ -48,7 +48,7 @@
  * Pure: the root is passed in, so a Node test drives it on a fake. A missing, unreadable or malformed record reads as
  * empty, never a throw: every set is then `unrecorded`.
  */
-import type { AnatomyPlan, FigmaNodePlan, ComponentDef } from '@prism3/engine/components';
+import { componentDescription, type AnatomyPlan, type FigmaNodePlan, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
@@ -74,7 +74,12 @@ export type PlanPrint = { readonly plan: string; readonly parts: Readonly<Record
 export type Held = { readonly members: number; readonly changes: readonly string[] };
 /** `changed` (#2889): the "Last changed in" block's text the set's panel was last checked with, hashed
  *  (`doc-panel.ts` `lastChangedKey`); carried with `panel`, on the same sets. */
-export type LedgerEntry = { readonly def: string; readonly rev: number; readonly engine: string; readonly print?: PlanPrint; readonly panel?: number; readonly changed?: string; readonly held?: Held };
+export type LedgerEntry = { readonly def: string; readonly rev: number; readonly engine: string; readonly print?: PlanPrint; readonly panel?: number; readonly changed?: string; readonly held?: Held;
+  /** #4895: a hash of the description Prism3 writes on the set (`componentDescription`), the summary and the Use when /
+   *  Avoid when lines. Neither `def` nor `print` sees it: the composer can move with no def byte moving, and a plan holds
+   *  no description. Absent on an entry recorded before it, which then reads due once, so the update rewrites a
+   *  description still Prism3's and records the entry with it. */
+  readonly desc?: string };
 export type Ledger = Readonly<Record<string, LedgerEntry>>;
 
 type DataRoot = { getPluginData?(key: string): string; setPluginData?(key: string, value: string): void };
@@ -100,7 +105,7 @@ const FACET_OF: Readonly<Record<string, Facet>> = {
   aspectRatio: 'size', minWidth: 'size', maxWidth: 'size', placementWidth: 'size', placementHeight: 'size', glyphPx: 'size',
   glyphInset: 'size', layoutGrow: 'size', instanceSizing: 'size', primaryAxisSizingMode: 'size', counterAxisSizingMode: 'size',
   textAutoResize: 'size', minLines: 'size', firstLine: 'size', absoluteInset: 'size', absoluteStrokeInset: 'size', absoluteCenter: 'size',
-  absoluteCenterOn: 'size', absoluteScale: 'size', cornerInset: 'size', footPin: 'size', footShare: 'size', pin: 'size', paddingPx: 'size', bound: 'size',
+  absoluteCenterOn: 'size', absoluteScale: 'size', cornerInset: 'size', footPin: 'size', footShare: 'size', atNextStart: 'size', pin: 'size', paddingPx: 'size', strokeInLayout: 'size', clearStroke: 'size', bound: 'size',
   paints: 'color', gradientFill: 'color', descendantFills: 'color', fixedPaint: 'color',
   textStyle: 'type', characters: 'type', textDefault: 'type', textAlignVertical: 'type',
   effectStyle: 'effect', zeroOpacity: 'effect',
@@ -155,7 +160,9 @@ export function* printSteps(plans: readonly AnatomyPlan[]): Generator<void, Plan
 
 /** The entry a set built now from `materialized` gets; `plans`, the plans drawn from it, give its print. */
 export const entryFor = (materialized: ComponentDef, plans?: readonly AnatomyPlan[], rev: number = EXECUTOR_REVISION, engine: string = ENGINE_VERSION): LedgerEntry =>
-  ({ def: fnv(JSON.stringify(materialized)), rev, engine, ...(plans ? { print: printOf(plans) } : {}) });
+  ({ def: fnv(JSON.stringify(materialized)), rev, engine, ...(plans ? { print: printOf(plans) } : {}), ...descOf(materialized) });
+/** #4895: the entry's `desc`, the hash of the description the build and the update write (`componentDescription`). */
+const descOf = (d: ComponentDef): { desc?: string } => (d.summary && d.ai ? { desc: fnv(componentDescription(d)) } : {});
 
 const isPrint = (v: unknown): v is PlanPrint => !!v && typeof v === 'object' && typeof (v as PlanPrint).plan === 'string'
   && typeof (v as PlanPrint).set === 'string' && !!(v as PlanPrint).parts && typeof (v as PlanPrint).parts === 'object'
@@ -166,7 +173,8 @@ const isEntry = (v: unknown): v is LedgerEntry => !!v && typeof v === 'object'
   && ((v as LedgerEntry).print === undefined || isPrint((v as LedgerEntry).print))
   && ((v as LedgerEntry).panel === undefined || typeof (v as LedgerEntry).panel === 'number')
   && ((v as LedgerEntry).changed === undefined || typeof (v as LedgerEntry).changed === 'string')
-  && ((v as LedgerEntry).held === undefined || isHeld((v as LedgerEntry).held));
+  && ((v as LedgerEntry).held === undefined || isHeld((v as LedgerEntry).held))
+  && ((v as LedgerEntry).desc === undefined || typeof (v as LedgerEntry).desc === 'string');
 const isHeld = (v: unknown): v is Held => !!v && typeof v === 'object' && typeof (v as Held).members === 'number'
   && Array.isArray((v as Held).changes) && (v as Held).changes.every((c) => typeof c === 'string');
 
@@ -268,12 +276,12 @@ export const movedOf = (was: PlanPrint, is: PlanPrint): Moved => {
   };
 };
 
-export type DueReason = 'definition' | 'engine' | 'executor' | 'panel';
+export type DueReason = 'definition' | 'engine' | 'executor' | 'panel' | 'description';
 export type SetDue = { readonly state: 'current' | 'unrecorded' }
   /** #3421 (Q39 A): otherwise current, but its last update kept hand edits over changes the plan makes (`held`). Listed
    *  under Kept edits until an update overwrites them or accepts them as the baseline. */
   | { readonly state: 'kept'; readonly held: Held }
-  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' }
+  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: Moved }
   /** #2956 (owner decisions 2026-11-17): the set's updates are off (`updates-off.ts`), and who turned them off. Update
    *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. */
@@ -300,7 +308,9 @@ export const needsPrint = (ledger: Ledger, present: readonly string[], now: (def
  */
 export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: string) => LedgerEntry | null, print: (def: string) => PlanPrint | null = () => null,
   /** #2956: the present sets whose updates are off, read off each set node (`updates-off.ts`), by def id. */
-  off: Readonly<Record<string, 'auto' | 'designer'>> = {}): Record<string, SetDue> => {
+  off: Readonly<Record<string, 'auto' | 'designer'>> = {},
+  /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
+  unpaneled: readonly string[] = []): Record<string, SetDue> => {
   const out: Record<string, SetDue> = {};
   for (const id of present) {
     const was = ledger[id];
@@ -321,13 +331,24 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
       : p.plan === was.print.plan ? { state: 'current' }
       : { state: 'due', reason: 'engine', moved: movedOf(was.print, p) };
   }
+  // THE DESCRIPTION (#4895): a set otherwise current is due when the description Prism3 writes on it moved since its
+  // entry was recorded, or its entry predates the record. Neither the def hash nor the print sees it, so without this
+  // the panel never listed the set, and Update file never rewrote a description the dry run (`descriptionDue`) names.
+  // The check then decides: a description a designer edited is kept, and the update records the set either way.
+  for (const id of present) {
+    const is = now(id);
+    if (out[id].state === 'current' && is?.desc !== undefined && ledger[id]?.desc !== is.desc) out[id] = { state: 'due', reason: 'description' };
+  }
   // THE FORMAT-DUE CREDIT (#3205): a set otherwise current is due when its usage panel was last checked at another
   // panel format than today's. The panel's drawing moved, not the set's, so nothing else here sees it; without this the
   // set is never in Update file's check, and its panel is never offered or redrawn. A set due for another reason is
   // checked anyway, and the check reads the panel's own plan (`docPanelDue`). THE BLOCK'S CREDIT (#2889, owner decision
   // A): the same when the panel's "Last changed in" block reads differently now, which a fold can do to a set it leaves
-  // current; a fold that leaves the block's text alone leaves the set current.
+  // current; a fold that leaves the block's text alone leaves the set current. NOT A SET WITH NO PANEL (#4809): the credit
+  // brings a drawn panel up to date, and a set the census found without one has none to bring. Update file's Usage panels
+  // group lists it (#3137) and its update draws the panel, so the set is listed once, there, never as Due as well.
   for (const id of present) {
+    if (unpaneled.includes(id)) continue;
     const was = ledger[id];
     const is = now(id);
     if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed))) out[id] = { state: 'due', reason: 'panel' };

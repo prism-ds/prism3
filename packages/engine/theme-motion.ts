@@ -239,6 +239,10 @@ export const curveProgressAtHalf = (b: readonly number[]): number => {
   for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (at(x1, x2, mid) < 0.5) lo = mid; else hi = mid; }
   return at(y1, y2, (lo + hi) / 2);
 };
+/** A name the brand wrote is one of `o`'s own keys, never one it inherits: `in` also finds `constructor` and every
+ *  other `Object.prototype` name, which a brand may author (#4727). `hasOwnProperty`, not `Object.hasOwn`, because
+ *  the plugin UI compiles this file against ES2020. */
+const hasOwnKey = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 /** The brand's own curves, checked (Q-MP3 D's guardrails): a token-key name that is not one of the six, four finite
  *  numbers, both x in [0, 1] (CSS refuses any other), and both y in [0, 1]. A curve that overshoots is refused:
  *  overshoot is a spring's job, and a reduced-motion substitute removes it from springs only (G3 B). */
@@ -246,7 +250,7 @@ const checkBrandCurves = (curves: Record<string, Bezier>): Record<string, Bezier
   for (const [name, b] of Object.entries(curves)) {
     const at = `motionPersonality.curves.${name}`;
     if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${at}: a curve name is lowercase letters, digits and hyphens`);
-    if (name in BUILTIN_CURVES) throw new Error(`${at}: '${name}' is one of Prism3's own curves; a brand curve takes a name of its own (have: ${Object.keys(BUILTIN_CURVES).join(', ')})`);
+    if (hasOwnKey(BUILTIN_CURVES, name)) throw new Error(`${at}: '${name}' is one of Prism3's own curves; a brand curve takes a name of its own (have: ${Object.keys(BUILTIN_CURVES).join(', ')})`);
     if (!Array.isArray(b) || b.length !== 4 || !b.every((n) => Number.isFinite(n))) throw new Error(`${at}: a curve is four numbers, [x1, y1, x2, y2]`);
     if (b[0] < 0 || b[0] > 1 || b[2] < 0 || b[2] > 1) throw new Error(`${at}: x1 and x2 must be between 0 and 1`);
     if (b[1] < 0 || b[1] > 1 || b[3] < 0 || b[3] > 1) throw new Error(`${at}: y1 and y2 must be between 0 and 1; a curve that overshoots is a spring's job`);
@@ -263,6 +267,27 @@ export const checkCurveForRole = (role: string, curve: string, easing: Record<st
   const half = curveProgressAtHalf(b);
   if (role === 'enter' && half < 0.5) throw new Error(`${at}: the brand curve '${curve}' accelerates (it is ${Math.round(half * 100)}% of the way at half its time), and the enter role decelerates`);
   if (role === 'exit' && half > 0.5) throw new Error(`${at}: the brand curve '${curve}' decelerates (it is ${Math.round(half * 100)}% of the way at half its time), and the exit role accelerates`);
+};
+/** Each mode's easing re-points (#522, `modeLevers.<mode>.easings`): role → another curve, checked against what exists
+ *  so a typo cannot resolve to nothing, and a brand curve against the role it is put on. Self-maps are dropped, the
+ *  same no-diff suppression every other axis uses, so an inert declaration cannot mint a mode entry or a spurious
+ *  override. Returns each mode whose curves differ, by role. */
+export const modeEasings = (motion: MotionAxis, modeLevers: Record<string, { easings?: Partial<Record<string, string>> } | undefined>): Record<string, Record<string, string>> => {
+  const CURVES = Object.keys(motion.easing);
+  const ROLES = motion.easingRoles.map((r) => r.role);
+  const out: Record<string, Record<string, string>> = {};
+  for (const [m, lev] of Object.entries(modeLevers)) {
+    const pairs = Object.entries(lev?.easings ?? {}).filter(([, v]) => v) as [string, string][];
+    for (const [role, curve] of pairs) {
+      if (!ROLES.includes(role)) throw new Error(`modeLevers.${m}.easings: unknown motion role '${role}' (have: ${ROLES.join(', ')})`);
+      if (!CURVES.includes(curve)) throw new Error(`modeLevers.${m}.easings.${role}: unknown easing curve '${curve}' (have: ${CURVES.join(', ')})`);
+      checkCurveForRole(role, curve, motion.easing, motion.brandCurves, `modeLevers.${m}.easings.${role}`);
+    }
+    const base = Object.fromEntries(motion.easingRoles.map((r) => [r.role, r.curve]));
+    const diff = pairs.filter(([role, curve]) => curve !== base[role]);
+    if (diff.length) out[m] = Object.fromEntries(diff);
+  }
+  return out;
 };
 /** Every target each preset slot accepts, as the paths a brand writes (#4571): the lists `resolveHalf` checks a slot
  *  against and names in its refusal, so the Studio editor's pickers and the engine's messages read one source. The
@@ -287,8 +312,8 @@ const resolveHalf = (at: string, d: { step: string; role: string }, g: Record<st
   if (e !== undefined) {
     const [kind, name] = [e.slice(0, e.indexOf('.')), e.slice(e.indexOf('.') + 1)];
     if (kind === 'easing-role' && roles.includes(name)) ease = { role: name };
-    else if (kind === 'easing' && name in easing) ease = { curve: name };
-    else if (kind === 'spring' && name in springs) ease = { spring: name };
+    else if (kind === 'easing' && hasOwnKey(easing, name)) ease = { curve: name };
+    else if (kind === 'spring' && hasOwnKey(springs, name)) ease = { spring: name };
     else throw new Error(`${at}.easing: unknown easing '${e}' (have: ${presetTargets(easing, springs, roles).easing.join(', ')})`);
   }
   const du = path('duration');
@@ -296,7 +321,7 @@ const resolveHalf = (at: string, d: { step: string; role: string }, g: Record<st
   if (du !== undefined) {
     const [kind, name] = [du.slice(0, du.indexOf('.')), du.slice(du.indexOf('.') + 1)];
     if (kind === 'duration' && DURATION_STEPS.includes(name)) duration = { step: name };
-    else if (kind === 'spring-duration' && name in springs) duration = { spring: name };
+    else if (kind === 'spring-duration' && hasOwnKey(springs, name)) duration = { spring: name };
     else throw new Error(`${at}.duration: unknown duration '${du}' (have: ${presetTargets(easing, springs, roles).duration.join(', ')})`);
   }
   // THE SPRING RULE: a spring has no duration of its own to scale; it lasts as long as it takes to settle.
@@ -307,7 +332,7 @@ const resolveHalf = (at: string, d: { step: string; role: string }, g: Record<st
   } else if ('spring' in duration)
     throw new Error(`${at}.duration: 'spring-duration.${duration.spring}' is the settle time of the spring '${duration.spring}', and goes with easing 'spring.${duration.spring}'`);
   const de = path('delay');
-  if (de !== undefined && !(de.startsWith('delay.') && de.slice(6) in MOTION_DELAYS))
+  if (de !== undefined && !(de.startsWith('delay.') && hasOwnKey(MOTION_DELAYS, de.slice(6))))
     throw new Error(`${at}.delay: unknown delay '${de}' (have: ${presetTargets(easing, springs, roles).delay.join(', ')}; absent, the preset starts at once)`);
   // The reduced duration follows the duration slot (Q-MS6 A): a step's own reduced twin, or for a spring the short
   // fade it becomes under reduced motion (G3 B), `min(settle, 100ms)`.
@@ -370,7 +395,7 @@ export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
   const spring = { ...SPRINGS };
   const easingRoles = EASING_ROLE_DEFAULTS.map((r) => {
     const picked = p.easingRoles?.[r.role];
-    if (picked !== undefined && !(picked in easing))
+    if (picked !== undefined && !hasOwnKey(easing, picked))
       throw new Error(`motionPersonality.easingRoles.${r.role}: unknown easing curve '${picked}' (have: ${Object.keys(easing).join(', ')})`);
     if (picked !== undefined) checkCurveForRole(r.role, picked, easing, brandCurves, `motionPersonality.easingRoles.${r.role}`);
     return { role: r.role, curve: picked ?? r.curve };

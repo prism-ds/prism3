@@ -1,12 +1,14 @@
 /**
- * Shape, the levers panel (UI redesign S7; concept v6's Shape page, with the owner's names, E2).
+ * Shape & depth, the levers panel (UI redesign S7; concept v6's Shape page, with the owner's names, E2). #4812 (owner
+ * decisions, 2026-12-02) merged Depth's shadow into it and showed every setting: the page has no Show advanced.
  *
  * WHAT IT DRAWS: the intro; **Density** (three chips, then the way to Components, where padding is set);
  * **Radius** (the radius softness slider over the manifest's named stops, then Control shape's read-only line: its one
- * home is Components' shared block since #2909 Q2909.4 A, and the line's link opens it, `ui/home-line.ts`); behind
- * the page's Show advanced (Q69: the manifest flags it advanced), **Base radius** (a value picker over 2 to 12px,
- * Q65's control, owner decision D15); last, the way on to Depth & motion. The retired "Hairline radius" switch is gone
- * with the legacy page: the engine always emits `radius.hairline` (#2053), so there is nothing to switch.
+ * home is Components' shared block since #2909 Q2909.4 A, and the line's link opens it, `ui/home-line.ts`);
+ * **Base radius** (a value picker over 2 to 12px, Q65's control, owner decision D15); **Elevation** (the shadow
+ * softness slider) and **Shadow tint** (its hue and amount), both built by `domains/depth.ts`; last, the way on to
+ * Motion. The retired "Hairline radius" switch is gone with the legacy page: the engine always emits
+ * `radius.hairline` (#2053), so there is nothing to switch.
  *
  * WHICH MODE A CONTROL EDITS (owner decision Q22, as Type's Q62): the mode the preview shows. Density and radius
  * softness are per mode: previewing Light they write the brand value, previewing another editable mode they write
@@ -14,7 +16,7 @@
  * every other mode, a custom one included, because that is what the engine resolves an unset mode from (scope
  * finding 7; `state/shape-input.ts`). In another mode the Density lever keeps the decided sentence ("Spacing follows
  * the brand's density, not the mode's …"). Control shape and Base radius are brand-wide: the same bytes from any
- * editable mode (Q54). A derived mode (HC light, HC dark, wireframe) is read-only, every control on the page (Q59),
+ * editable mode (Q54). The shadow's softness and tint are per mode, as `domains/depth.ts` says. A derived mode (HC light, HC dark, wireframe) is read-only, every control on the page (Q59),
  * held by the frame: the whole levers panel is inert and disabled under one line (N-3 A, #1984); the preview is still drawn.
  *
  * AN AUTO CHIP. Under Auto the chip of the value the mode follows is the checked one, and choosing it again writes
@@ -22,11 +24,13 @@
  * value while it already follows it. Choosing another value pins it; Return to Auto unpins.
  *
  * BEHAVIOR-NEUTRAL (the S2 rule). Every write goes through `state/shape-input.ts`, which writes what the legacy Size &
- * radius page wrote, byte for byte, its traps included (the default is written, not unset).
+ * radius page wrote, byte for byte, its traps included (the default is written, not unset), or, for the shadow,
+ * `state/depth-motion-input.ts` (through `domains/depth.ts`).
  *
  * HOW IT REPAINTS: by store subscription only (plan §5): `brand` and `mode`. A control writes, notes the edit for the
  * preview's reveal (`noteSectionEdit`, QA-B9), and calls `rebuild()`; the panel is redrawn whole, keeping focus on the
- * element that had it (a slider being dragged keeps its focus and its value). It never names a legacy repaint tier
+ * element that had it, except while a slider (radius softness, or a shadow slider) edits: then the sliders sync in place,
+ * so a drag survives every repaint. It never names a legacy repaint tier
  * and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { brandState, currentMode, getPath, lastError, searchQuery, setPage, setSearchHits, subscribe } from '../state/store';
@@ -34,9 +38,10 @@ import { isDerived } from '../state/verdict';
 import { brandBaseMd, brandControlShape, densityIn, radiusScaleIn, setBaseMd, setDensity, setRadiusScale } from '../state/shape-input';
 import type { Density } from '@prism3/engine';
 import { BASE_RADIUS_DESC, DOMAINS, pageOfTab, type PageData, type Section } from '../shell/pages';
+import { shadowLevers } from './depth';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { advancedLabel, choice, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, subLine, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { choice, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, subLine, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
 import { valuePicker } from '../ui/value-picker';
 import { homeLine } from '../ui/home-line';
 import type { PageLends } from '../preview/brand';
@@ -45,15 +50,13 @@ const PAGE = DOMAINS.find((d) => d.id === 'shape') as PageData;
 
 /** The page's own copy (S7). APPROVED by the owner on 2026-10-04 unless marked DRAFT. */
 export const SHAPE_COPY = {
-  /** Q22, Type's approved line. */
-  editing: (m: string): string => `Editing ${m}, the mode the preview shows.`,
   auto: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
   /** The decided per-mode density sentence (owner, 2026-09-29, docs/28 §5.4.3), kept. */
-  densityMode: 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.',
+  densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
   padding: 'Padding is set per component.',
   paddingLink: 'Set it in Components',
-  next: 'Continue to Depth',   // #4571: DRAFT, Depth & motion split into Depth and Motion (Q-ME3 A)
+  next: 'Continue to Motion',   // #4812: Depth's Continue (#4571) now that Depth is on this page, approved on #4829 (2026-12-03)
   // DRAFT, pending the owner: the labels and tooltips in plain words (D16, E2).
   densityTip: 'Control heights, and each component\'s padding and gaps, one step up or down.',
   softnessLabel: 'Radius softness',
@@ -82,7 +85,6 @@ type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], _lend: PageLends): void => {
   const root = hook(h('div', 'p3-levers-body'), 'shape-levers');
   hostEl.replaceChildren(root);
-  let advOpen = false;
   let pickOpen = false;
   let focusPick = false;
   let pickFocus: (() => void) | null = null;
@@ -92,10 +94,17 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
    *  updates its readout and state where they are rather than redrawing the panel, so the drag survives (Palettes'
    *  rule). Any other brand change redraws the panel whole, whatever has focus. */
   let dragging: { el: HTMLInputElement; sync: () => void } | null = null;
-  /** Set while the slider's own edit runs, so the repaint it causes is the in-place one. */
+  /** Set while a slider's own edit runs, so the repaint it causes is the in-place one. */
   let sliding = false;
 
   const edit = pageEdit((k) => { lastEdited = k; });   // the shared edit (#2487 B5)
+  /** The edit a slider makes: the repaint it causes syncs the sliders in place. */
+  const slide = (k: string, write: () => void): void => {
+    sliding = true;
+    try { edit(k, write); } finally { sliding = false; }
+  };
+  /** The shadow's blocks (#4812, from Depth): their sliders and Return to Auto edit in place. */
+  const shadow = shadowLevers(slide);
 
   /** The per-mode state under a per-mode control: Auto and what it follows, or Return to Auto. */
   const perModeNode = (hk: string, own: boolean, follows: string, onAuto: () => void): HTMLElement => {
@@ -117,7 +126,6 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     const now = densityIn(mode);
     const opts = (L?.options ?? []).map((o) => ({ v: String(o.value) as Density, l: o.label }));
     const labelOf = (v: string): string => opts.find((o) => o.v === v)?.l ?? v;
-    if (!light && !isDerived(mode)) b.ctl.append(subLine(SHAPE_COPY.editing(modeLabel(mode))));
     const c = choice(L?.label ?? 'Density', 'density-choice', opts, (v) => edit('density', () => setDensity(mode, v)));
     c.set(now.value);
     b.ctl.append(c.el);
@@ -142,11 +150,7 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     const light = mode === 'light';
     const L = leverOf('radiusScale')!;
     const b = leverBlock('radiusScale', { label: SHAPE_COPY.softnessLabel, desc: SHAPE_COPY.softnessTip, forId: 'p3-radius-scale' });
-    if (!light && !isDerived(mode)) b.ctl.append(subLine(SHAPE_COPY.editing(modeLabel(mode))));
-    const s = slider('radiusScale', 'radius-scale-slider', `${SHAPE_COPY.softnessLabel}, ${modeLabel(mode)}`, (v) => {
-      sliding = true;
-      try { edit('radiusScale', () => setRadiusScale(mode, v)); } finally { sliding = false; }
-    });
+    const s = slider('radiusScale', 'radius-scale-slider', `${SHAPE_COPY.softnessLabel}, ${modeLabel(mode)}`, (v) => slide('radiusScale', () => setRadiusScale(mode, v)));
     const sync = (): void => {
       const x = radiusScaleIn(mode);
       s.set(x.value);
@@ -170,7 +174,7 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     return { el, said: `${label} ${value} controlShape`.toLowerCase(), key: 'controlShapeLink' };
   };
 
-  // ── Base radius (advanced) ──────────────────────────────────────────────────────────────────────
+  // ── Base radius ─────────────────────────────────────────────────────────────────────────────
   const baseRadius = (): Item => {
     const b = leverBlock('baseMd', { label: SHAPE_COPY.baseLabel, desc: SHAPE_COPY.baseTip, forId: 'p3-base-radius' });
     const cur = brandBaseMd();
@@ -211,7 +215,7 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
   };
   /** Each lever key the page data places, drawn by its builder. A key with no builder draws nothing, and
    *  `test:chrome`'s rendered coverage then fails it by name. */
-  const BUILDERS: Record<string, () => Item> = { density, radiusScale: softness, baseMd: baseRadius };
+  const BUILDERS: Record<string, () => Item> = { density, radiusScale: softness, baseMd: baseRadius, 'shadow.softness': shadow.softness, 'shadow.tint': shadow.tint };
   /** The rows that draw a lever homed elsewhere, by their `ctl`. */
   const LINES: Record<string, () => Item> = { controlShapeLink: controlShapeLine };
   const section = (s: Section, i: number): { el: HTMLElement; items: Item[] } => {
@@ -222,29 +226,10 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
       if (line) { const it = line(); el.append(it.el); out.push(it); continue; }
       for (const k of r.keys ?? []) { const b = BUILDERS[k]; if (!b) continue; const it = b(); el.append(it.el); out.push(it); }
     }
-    // BG1 A: a lever named as its section (Density, Base radius) says its name once, in the section's title.
+    // BG1 A: a lever named as its section (Density, Base radius, Shadow tint) says its name once, in the section's title.
     for (const it of out) if (it.block && it.block.label === s.title) promoteLever(el, it.block);
     return { el, items: out };
   };
-  /** The Show advanced (Type's form): a disclosure button and the body it opens. #3553 Q-UI14 A: it sits inside the card
-   *  its advanced levers belong to (Radius, for Base radius), as Depth & motion's Shadow tint sits inside Elevation. */
-  const advFold = (open: boolean, n: number, body: () => HTMLElement[]): HTMLElement => {
-    const row = h('div', 'p3-advrow');
-    const btn = hook(h('button', 'p3-btn p3-btn-page'), 'shape-advanced');
-    btn.type = 'button';
-    btn.id = 'p3-adv-shape';
-    btn.setAttribute('aria-expanded', String(open));
-    btn.setAttribute('aria-controls', 'p3-advb-shape');
-    btn.append(glyph(open ? 'chev' : 'chevr'), h('span', 'p3-btn-label', advancedLabel(open, n)));
-    btn.onclick = () => { advOpen = !advOpen; render(); };
-    const b = h('div', 'p3-advbody');
-    b.id = 'p3-advb-shape';
-    b.hidden = !open;
-    if (open) b.append(...body());
-    row.append(btn, b);
-    return row;
-  };
-
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
@@ -252,44 +237,23 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     items = [];
     pickFocus = null;
     dragging = null;
+    shadow.reset();
     const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro)];
-    const everyday = PAGE.sections.filter((s) => !s.advanced);
-    const adv = PAGE.sections.filter((s) => s.advanced);
-    const showAll = advOpen || !!searchQuery.trim();
-    // #3553 Q-UI14 A: an advanced section's levers are drawn inside the everyday card they belong to, the one that drives
-    // the same preview (Base radius in Radius), each lever under its own name with the section's description, as Shadow
-    // tint is drawn in Elevation. The page data keeps the section and its tier (Q69, `test-pages.ts`).
-    const drives = (s: Section): Set<string> => new Set(s.rows.map((r) => r.drive).filter((d): d is NonNullable<typeof d> => !!d));
-    const hostOf = (a: Section): Section | undefined => everyday.find((s) => [...drives(a)].some((d) => drives(s).has(d)));
-    const unhosted = adv.filter((a) => !hostOf(a));
-    everyday.forEach((s) => {
-      const x = section(s, PAGE.sections.indexOf(s));
+    // #4812: every section drawn, in the page data's order; none waits behind a Show advanced.
+    PAGE.sections.forEach((s, i) => {
+      const x = section(s, i);
       items.push(...x.items);
-      const mine = adv.filter((a) => hostOf(a) === s);
-      if (mine.length) x.el.append(advFold(showAll, mine.reduce((a, m) => a + m.rows.length, 0), () => mine.flatMap((m) => {
-        const drawn: HTMLElement[] = [];
-        for (const r of m.rows) for (const k of r.keys ?? []) {
-          const b = BUILDERS[k];
-          if (!b) continue;
-          const it = b();
-          if (m.desc && it.block) it.block.ctl.prepend(subLine(m.desc));
-          items.push(it);
-          drawn.push(it.el);
-        }
-        return drawn;
-      })));
       parts.push(x.el);
     });
-    const n = unhosted.reduce((a, s) => a + s.rows.length, 0);
-    if (unhosted.length) parts.push(advFold(showAll, n, () => unhosted.map((s) => { const x = section(s, PAGE.sections.indexOf(s)); items.push(...x.items); return x.el; })));
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'shape-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', SHAPE_COPY.next), glyph('chevr'));
-    next.onclick = () => setPage(pageOfTab('depth'));
+    next.onclick = () => setPage(pageOfTab('motion'));   // by tab (S7's pageOfTab)
     const nr = h('div', 'p3-nextrow');
     nr.append(next);
     parts.push(nr);
     root.replaceChildren(...parts);
+    shadow.sync();
     for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     if (focusPick && pickFocus) { focusPick = false; (pickFocus as () => void)(); }
@@ -301,12 +265,16 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
 
   /** Search (Q3): hide what does not match, report the count. */
   const filter = (): void => filterLevers(root, items);   // the shared search (#2487 B5)
-  /** Whether the advanced section is drawn now (a search draws it). */
-  const drawnAll = (): boolean => !!root.querySelector('#p3-advb-shape:not([hidden])');
+  /** A slider's own edit: every slider, its readout and its Auto line synced where it is, and the refusal marked. */
+  const syncInPlace = (): void => {
+    dragging?.sync();
+    shadow.sync();
+    for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
+  };
 
-  cleanups.push(subscribe('brand', () => { if (sliding && dragging) dragging.sync(); else render(); }));
+  cleanups.push(subscribe('brand', () => { if (sliding) syncInPlace(); else render(); }));
   cleanups.push(subscribe('mode', () => { pickOpen = false; render(); }));
-  cleanups.push(subscribe('search', () => { if ((advOpen || !!searchQuery.trim()) !== drawnAll()) render(); else filter(); }));
+  cleanups.push(subscribe('search', () => filter()));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
 };

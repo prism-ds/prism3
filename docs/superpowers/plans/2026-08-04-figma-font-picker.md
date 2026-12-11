@@ -497,11 +497,11 @@ npx tsx Prism3/engine/regen.ts --check
 npx tsx Prism3/engine/test.ts
 npx tsx Prism3/engine/mcp-test.ts
 npx tsx Prism3/engine/token-contract.ts --check
-npx tsx Prism3/engine/nb-regression.ts
+npx tsx Prism3/engine/ref-legacy-regression.ts
 npm run typecheck -w @prism3/plugin && npm test -w @prism3/plugin
 ```
 
-Expected: `--check` in sync; unit tests all pass; MCP suite all pass; token contract unbroken; NB regression PASS; plugin typecheck clean and all six suites pass.
+Expected: `--check` in sync; unit tests all pass; MCP suite all pass; token contract unbroken; Ref Legacy regression PASS; plugin typecheck clean and all six suites pass.
 
 These engine gates should be untouched by this change — it adds no engine code. If any moves, something leaked out of the UI layer; stop and diagnose rather than regenerating.
 
@@ -554,7 +554,7 @@ CLAUDE.md requires this **in the feature PR**, not as a follow-up. Add a dated e
 - **The escape hatch, and why:** an unlisted name still commits, because `BrandInput` is a portable specification — hard-blocking would let one laptop's font situation constrain a brand.
 - **The trap:** `tsconfig.main.json` has an explicit `include`, so a new plugin file omitted from it is silently untypechecked and the no-DOM guarantee quietly does not apply.
 - **The stated limit:** the shim proves dedupe/sort only; the live drive is what proves the API shape.
-- **Verification line** in the house format: `regen --check` · unit count · MCP count · token contract · NB regression · typechecks/builds · US-English · live-drive result.
+- **Verification line** in the house format: `regen --check` · unit count · MCP count · token contract · Ref Legacy regression · typechecks/builds · US-English · live-drive result.
 
 - [ ] **Step 2: Add the plugin README scope section**
 

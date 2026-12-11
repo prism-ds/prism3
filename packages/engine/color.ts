@@ -172,7 +172,7 @@ export const composite = (base: RGB, over: RGB, a: number): RGB => ({
 /**
  * The alpha a translucent colour token CARRIES once emitted in a theme's `colorFormat` — the value a
  * renderer applies, not the nominal one the engine picked. The hex dialect writes 8-digit hex, so the
- * alpha is quantized to 1/255 (10% ships as `1a` = 26/255 = 0.102); the rgb dialect (NB) writes
+ * alpha is quantized to 1/255 (10% ships as `1a` = 26/255 = 0.102); the rgb dialect (Ref Legacy) writes
  * `rgba(…, 0.1)`, rounded to two decimals, so 10% ships as exactly 0.1. `tree.ts`'s `alphaColorValue`
  * writes through this, and `modes.ts` composites through it (#1782), so a contract measured on a
  * composited wash is measured at the alpha that ships in THAT brand's dialect. `test.ts` does not import

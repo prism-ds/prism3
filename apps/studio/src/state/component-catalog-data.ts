@@ -20,7 +20,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "section": "Foundations",
     "buildable": true,
     "reason": null,
-    "members": 48,
+    "members": 63,
     "nests": []
   },
   {
@@ -630,7 +630,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -982,7 +982,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 28,
     "nests": [
-      "icon",
       "skeleton"
     ]
   },
@@ -1426,7 +1425,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "section": "Components",
     "buildable": true,
     "reason": null,
-    "members": 192,
+    "members": 256,
     "nests": [
       "icon",
       "focus-ring"
@@ -1496,7 +1495,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1735,7 +1734,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1790,7 +1789,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -1917,44 +1916,46 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
-    "id": "page-nav-item",
-    "name": "PageNav.Item",
+    "id": "nav-item",
+    "name": "NavItem",
     "category": "navigation",
-    "summary": "One link in a page navigation: another page, plain until hover, or the current page, with its bar.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Page navigation",
-    "section": "Components",
-    "buildable": true,
-    "reason": null,
-    "members": 4,
-    "nests": [
-      "link"
-    ]
-  },
-  {
-    "id": "page-nav",
-    "name": "PageNav",
-    "category": "navigation",
-    "summary": "A row of links between sibling pages, with the current page marked. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "One destination in a navigation, neutral at rest, with a bar on the item for the current page.",
     "unit": "variants",
     "spacing": [
       {
-        "key": "size.medium.gap",
-        "ref": "space.300"
+        "key": "padding-x",
+        "ref": "space.200"
       },
       {
-        "key": "size.small.gap",
-        "ref": "space.200"
+        "key": "gap",
+        "ref": "space.100"
       }
     ],
     "page": "Page navigation",
     "section": "Components",
     "buildable": true,
     "reason": null,
-    "members": 2,
+    "members": 32,
     "nests": [
-      "page-nav-item"
+      "icon",
+      "badge",
+      "focus-ring"
+    ]
+  },
+  {
+    "id": "page-nav",
+    "name": "PageNav",
+    "category": "navigation",
+    "summary": "A row of navigation items between sibling pages, with the current page marked by a bar.",
+    "unit": "variants",
+    "spacing": [],
+    "page": "Page navigation",
+    "section": "Components",
+    "buildable": true,
+    "reason": null,
+    "members": 1,
+    "nests": [
+      "nav-item"
     ]
   },
   {

@@ -54,7 +54,7 @@ export const COMPONENT_SPECS_SCHEMA = 'prism3-component-specs/1.1';
 
 /** The swap target the plugin nominates (`apps/plugin/src/main.ts`'s `SWAP_TARGET`). A nomination, not data:
  *  the model never reports it, but projecting without one builds a different plan from the one Apply builds. */
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 
 // ---- types ------------------------------------------------------------------------------------
 
@@ -173,7 +173,7 @@ const edgesOf = (bound: Record<string, string>, keys: Readonly<Record<string, Sp
 export const specMaterialize = (def: ComponentDef): ComponentDef => {
   const px = sizeRefPx(componentSizes('comfortable', SPACE_BASE));
   return applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(def, 'rounded'), 'outline'), 'pill'), 'large'), 'tinted'), 'partial'), DEFAULT_WEIGHT_AVAILABILITY), 'overlay-neutral'), 'comfortable'),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(def, 'rounded'), 'outline'), 'pill'), 'large'), 'tinted'), 'full'), DEFAULT_WEIGHT_AVAILABILITY), 'overlay-neutral'), 'comfortable'),
     DEFAULT_BUTTON_LAYOUT, px), px);
 };
 
@@ -207,8 +207,11 @@ const literalGeometry = (n: FigmaNodePlan, isRoot: boolean, def: ComponentDef, a
   if (n.maxWidth !== undefined) out.push(['maxWidth', { px: n.maxWidth, source: 'literal' }]);
   if (n.placementWidth !== undefined) out.push(['buildWidth', { px: n.placementWidth, source: 'literal' }]);
   if (n.placementHeight !== undefined) out.push(['buildHeight', { px: n.placementHeight, source: 'literal' }]);
-  // "Locked to edges" (#1667): the side a pinned icon sits on pads by the visual padding + the icon + the gap.
-  for (const [k, v] of Object.entries(n.paddingPx ?? {})) out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: 'padding + icon + gap' }]);
+  // "Locked to edges" (#1667): the side a pinned icon sits on pads by the visual padding + the icon + the gap. A bordered
+  // frame whose stroke is out of layout at this member (#4599: a focused field, a selected tag) pads by its padding + its
+  // rest border, the reserve that holds the content where it sits at rest.
+  const reserve = !n.strokeInLayout && ['strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].some((k) => n.bound?.[k]);
+  for (const [k, v] of Object.entries(n.paddingPx ?? {})) out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: reserve ? 'padding + border' : 'padding + icon + gap' }]);
   return out;
 };
 

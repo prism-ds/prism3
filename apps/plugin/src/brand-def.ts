@@ -13,11 +13,11 @@
  *   · `dialogTitleSize` (#2958) — the title size of every dialog: the large, medium or small label rung.
  *   · `bannerStyle` (#2924) — the surface every banner draws: the tone's tint, or the page color with the tone edge.
  *   · weight availability (#1605, the runtime half of #1602) — which body weight roles the brand
- *     ships. Without it, `field-label` on an NB file (`body: [default, emphasis]`) projects
- *     `body/<size>/strong`, a text style NB never emits, and every bold member misses its style.
+ *     ships. Without it, `field-label` on a Ref Legacy file (`body: [default, emphasis]`) projects
+ *     `body/<size>/strong`, a text style Ref Legacy never emits, and every bold member misses its style.
  *   · `outlineInteraction` (#1608) — which family carries an outline/text hover fill. Without it, a
  *     `solid-tint` or `none` brand builds `button` binding `interactive.<c>.overlay.*`, a wash that
- *     brand never emits: 96 misses on `container.fills` in the owner's NB file.
+ *     brand never emits: 96 misses on `container.fills` in the owner's Ref Legacy file.
  *   · `density` (the spacing model, 2026-09-29) — a def states its padding and gaps at comfortable, and
  *     a compact or spacious brand moves each one step along the space ladder (`applySpacingDensity`). The
  *     same brand heights also give Tag its floor, 1.5 × the height (`applyMinWidthRatio`).
@@ -88,6 +88,6 @@ export const materializeForBrand = (def: ComponentDef, input: BrandInput | null)
 export const materializerFor = (input: BrandInput | null): ((def: ComponentDef) => ComponentDef) => {
   const { avail, outline, sizes, density } = brandLevers(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'partial'), avail), outline), density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'full'), avail), outline), density),
     brandButtonLayout(input), sizeRefPx(sizes)), sizeRefPx(sizes));
 };

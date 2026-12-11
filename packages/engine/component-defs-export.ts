@@ -39,7 +39,7 @@ import {
   applySpacingDensity, applyTagStyle, applyWeightIntent, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, fieldStyleFor,
 } from './anatomy-figma';
 import type { ButtonLayout, WeightAvailability } from './anatomy-figma';
-import { applyIconMap, type BrandIcons } from './icon-map';
+import { applyIconMap, currentIconNames, type BrandIcons } from './icon-map';
 import { componentSpec, specMaterialize } from './component-specs';
 import type { ComponentSpec, SpecValue, SpecWhere } from './component-specs';
 import { projectDef } from './project-def';
@@ -55,10 +55,11 @@ import { localeFreeCompare } from './locale-free-order';
 // 1.6 (#2778): `def.docs.implementation`, the build rules' own list.
 // 1.7 (#3076): `settings.icons`, the brand icon map and its art.
 // 1.8 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
+// 1.9 (#822): `def.contentModel`, what each content-bearing prop holds.
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.8';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.9';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -108,7 +109,7 @@ const leversOf = (input: BrandInput | null): Levers => {
       tagStyle: input?.tagStyle ?? 'pill',
       dialogTitleSize: input?.dialogTitleSize ?? 'large',
       bannerStyle: input?.bannerStyle ?? 'tinted',
-      currentIndicator: input?.currentIndicator ?? 'partial',
+      currentIndicator: input?.currentIndicator ?? 'full',
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,
@@ -122,7 +123,7 @@ const leversOf = (input: BrandInput | null): Levers => {
       },
       radioDot: input?.radioDot ?? RADIO_DOT_DEFAULT,
       raisedSurface: input?.raisedSurface ?? 'card',
-      ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
+      ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: currentIconNames(input.icons) } : {}),
     },
   };
 };

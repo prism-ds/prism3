@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Badge's exit now plays on `motion.preset.fade.exit`, the exit half of the `fade` preset it enters on, in place of `motion.duration.fast` with `motion.easing-role.exit` (#4939, owner decision A). Its reduced exit follows the preset, on `motion.preset.fade.exit.duration-reduced`, one step shorter than the `motion.duration-reduced.normal` it played on before; the reduced entrance plays on `motion.preset.fade.duration-reduced`. A changed count's number still fades on `motion.duration-reduced.normal`. With default tempo the full-motion exit's timing is unchanged; a brand that re-points `presets.fade.exit` now retimes the badge with every other fade exit. The `prism3-motion` skill's Badge recipe says the same, and `lint-motion-literals.ts` gains RECIPE EXIT OFF-PRESET and RECIPE REDUCED OFF-PRESET, which read every recipe against R3.

@@ -93,22 +93,20 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 120,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror.' },
-  { match: 'color.text.*-subtle', count: 5,
-    reason: 'Text in each status and brand hue at its subtle strength. The status families carry the full role set (text, icon, fill, border, each strong and subtle, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need.' },
-  { match: 'color.icon.*-subtle', count: 5,
-    reason: 'An icon in each status and brand hue at its subtle strength: the status families\' full role set (see `color.text.*-subtle`).' },
+  { match: 'color.inverse.**', count: 107,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface.)' },
+  // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
+  // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 5,
-    reason: 'An icon on each status and brand bold fill: the status families\' full role set (see `color.text.*-subtle`). The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
+    reason: 'An icon on each status and brand bold fill. The status families carry the full role set (text, icon, fill, border, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need. The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
   { match: 'color.border.brand', count: 1,
-    reason: 'The brand family\'s border role: its full role set (see `color.text.*-subtle`).' },
+    reason: 'The brand family\'s border role: its full role set (see `color.icon.on-*`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
-    reason: 'The brand family\'s subtle fill: its full role set (see `color.text.*-subtle`).' },
-  { match: 'core.palette.**', count: 15,
-    reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step.' },
-  { match: 'core.dimension.*', count: 12,
-    reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts.' },
+    reason: 'The brand family\'s subtle fill: its full role set (see `color.icon.on-*`).' },
+  { match: 'core.palette.**', count: 14,
+    reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step. (15 until #5185 put the light cards and tints on 025; 14 since slice E moved the house brand\'s colors.)' },
+  { match: 'core.dimension.*', count: 15,
+    reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts. Since #5185 they include the switch\'s former thumb and inset px (3 and 18 among them), kept so no guaranteed primitive leaves (#1631).' },
   { match: 'core.font.**', count: 6,
     reason: 'Steps of the font role scales (weight, line height, letter spacing) no text style aliases in any corpus brand. Emitted whole, so a brand that widens its type roles has the step.' },
   { match: '*.glass', count: 1,
@@ -119,10 +117,10 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: '`container.max`: a page layout width for consumers\' own layouts. Components fill their container; only the floor (`container.min`) is bound.' },
   { match: 'grid.**', count: 5,
     reason: 'The layout grid\'s columns, gutter and margin per breakpoint: for consumers\' page layouts. No component lays out a page grid.' },
-  { match: 'motion.**', count: 49,
-    reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites and reduced slots of `pop`, `press` and the exit halves: a pattern names a preset, not its slots one by one. Emitted whole for consumers\' own motion.' },
-  { match: 'opacity.*', count: 11,
-    reason: 'Steps of the opacity scale no component or role uses. Emitted whole for consumers.' },
+  { match: 'motion.**', count: 36,
+    reason: 'Steps of the motion scale (durations, reduced-motion durations, easing, springs and their CSS curves and settle times, delays, the nudge distance, stagger) no component names, among them the long steps (#2857) a brand can map a preset to, and each preset\'s composite and reduced slot (#2857 phase 1), and, since phase 2, the composites of `pop` and `press` (their reduced slots are read since #4625: Spinner and the press bind them) and the composites and reduced slots of the exit halves: a pattern names a preset, not its slots one by one. Since #4146 the reduced-motion media overlay reads each reduced slot it re-points a duration to, so those left this count. Emitted whole for consumers\' own motion.' },
+  { match: 'opacity.*', count: 8,
+    reason: 'Steps of the opacity scale no component or role uses. Emitted whole for consumers. (11 until #5185 slice E: the house brand\'s solid-tint wash reads its steps. Slice C reads `opacity.10` for the slider halo and the selected tint, and its literal 10% selected leaves `opacity.30` unread again.)' },
   { match: 'radius.*', count: 2,
     reason: '`radius.3xl` and `radius.hairline`: the ends of the radius scale, emitted whole for consumers. No component rounds that far, or that little.' },
   { match: 'shadow.*', count: 4,
@@ -187,7 +185,7 @@ const walk = (v: unknown, path: readonly string[]): void => {
 };
 for (const d of componentDefs) walk(d, []);
 
-// Reader 2: every alias in every committed emission. An alias carries the brand's root (`nbds.pds.`, `pds3.`), so a
+// Reader 2: every alias in every committed emission. An alias carries the brand's root (`refds.pds.`, `pds3.`), so a
 // contract path is read when an alias ENDS in it at a segment boundary.
 const OUT = resolve(HERE, 'out');
 const emissions = readdirSync(OUT).filter((f) => f.endsWith('.tokens.json'));

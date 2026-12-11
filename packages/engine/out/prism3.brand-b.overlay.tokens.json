@@ -25,7 +25,7 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.050}",
+          "$value": "{pds3.core.palette.brand-b-primary.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         }
       },
@@ -34,11 +34,6 @@
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.550}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.450}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
         },
         "link": {
           "default": {
@@ -85,11 +80,6 @@
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.550}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.450}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "link": {
           "default": {
@@ -215,6 +205,50 @@
               "$value": "{pds3.core.palette.brand-b-primary.750}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
+          },
+          "subtle-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.3686,
+                  0.2941,
+                  0.7647
+                ],
+                "alpha": 0.102,
+                "hex": "#5e4bc3"
+              },
+              "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.3686,
+                  0.2941,
+                  0.7647
+                ],
+                "alpha": 0.2,
+                "hex": "#5e4bc3"
+              },
+              "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.3686,
+                  0.2941,
+                  0.7647
+                ],
+                "alpha": 0.102,
+                "hex": "#5e4bc3"
+              },
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
+            }
           }
         }
       },
@@ -236,11 +270,6 @@
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.450}",
             "$description": "brand text — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
           },
           "link": {
             "default": {
@@ -287,11 +316,6 @@
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.450}",
             "$description": "brand icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {

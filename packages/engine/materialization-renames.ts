@@ -106,7 +106,7 @@ export const varKey = (collection: string, name: string): VarKey => `${collectio
  * ── `root` IS A PARAMETER AND NOT A CONSTANT, AND THAT IS THE #1097 DEFECT CLASS (`docs/44` §7) ────
  *
  * Since #1097 every emitted variable name begins with the brand's own `theme.root` — `prism` by default,
- * `nbds` for New Balance, whatever a client picks. **A rule may therefore not spell the first segment**,
+ * `refds` for Ref Legacy, whatever a client picks. **A rule may therefore not spell the first segment**,
  * for the same reason no read path may: Prism2 hardcoded `pds/` and the bug was invisible in testing,
  * because you test with the brand whose prefix you hardcoded. Two of this corpus's three Figma-emitting
  * brands root at `prism`, so a hardcoded `prism/` would be caught by one brand in three.
@@ -142,7 +142,11 @@ const CORE_TIER = 'core';
 
 /**
  * Root namespaces a brand may have been materialized under BEFORE #1283 — `prism`, the engine
- * default two of the example brands inherited without choosing it.
+ * default two of the example brands inherited without choosing it — and the roots #4645 phase 4
+ * retired: the `ref-legacy` fixture's, now `refds`, and the `ref-standard` fixture's, now `rsds`.
+ * Those two entries are the one place outside the client-id deny-list and history where a retired
+ * root is still spelled on purpose: a file materialized before the move wears it, and without it
+ * `brand-roots-1283` could not rename those variables in place.
  *
  * Spelled literally here, like `CORE_TIER` above and for the same reason: importing `RESERVED_ROOTS`
  * from `theme.ts` would make this register agree with the emitter by construction, and this module's
@@ -150,7 +154,7 @@ const CORE_TIER = 'core';
  * answer different questions — `theme.ts` asks what a brand may DECLARE today, this asks what a
  * variable may already be WEARING in a file someone is about to re-run the plugin against.
  */
-const RETIRED_ROOT_PREFIXES = ['prism/'];
+const RETIRED_ROOT_PREFIXES = ['prism/', 'nbds/', 'wds/'];
 const CORE_GROUPS: readonly string[] = ['palette', 'dimension', 'font'];
 
 /**
@@ -237,7 +241,7 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     why:
       'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
       + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
-      + 'convention the reference brand has always used (`nbds`). '
+      + 'convention the reference brand uses (`refds`). '
       + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
       + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
       + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '
@@ -348,9 +352,58 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'variables, on the page and the inverse band, and `interactive.primary.subtle-fill.selected` leave the color '
       + 'collection. Nothing replaces them: under None the components that bound them drop the binding '
       + '(`applyOutlineInteraction`) and keep their rest paint. The token contract is unmoved: the `minimal-levers` '
-      + 'corpus member already holds these names brand-dependent (#957).',
+      + 'corpus member already holds these names brand-dependent (#957). Narrowed by #5185 slice E: the brand moved to '
+      + '`solid-tint` (owner, 2026-12-08), which emits `interactive.primary.subtle-fill.selected` again, so only the 18 '
+      + '`overlay` variables are still gone and the domain names only them.',
     domain: (collection, name) => collection === 'color'
-      && /^pds3\/color\/(?:(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)|interactive\/primary\/subtle-fill\/selected)$/.test(name),
+      && /^pds3\/color\/(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)$/.test(name),
+  },
+  {
+    id: 'code-family-off-by-default-4806',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). The '
+      + 'reference brand, Harbor and ref-standard name none, so each drops its `core/font/family/code` variable and its '
+      + 'code cut variable, `core/font/style/code/<role>`. Nothing replaces them. CONTRACT 17.0.0 records the same '
+      + 'change on the token side, as a demotion to brand-dependent. The Prism3 template and Aurora name a code face '
+      + 'and keep theirs, so the domain names the three roots, not every brand.',
+    domain: (collection, name) => collection === 'core'
+      && /^(?:refds|hds|rsds)\/core\/font\/(?:family\/code|style\/code\/[a-z-]+)$/.test(name),
+  },
+  {
+    id: 'ref-legacy-card-glass-025-5185',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'The light card ladder starts from the first step past the White page (#5185 rule 1, owner decision on #5194, '
+      + '2026-12-09: every brand, the reference brand included), so the reference brand\'s light card is neutral.025, not '
+      + 'neutral.050. Its card glass is minted as alpha steps of the card ground (#3073), so the 70% step of neutral.050 '
+      + 'has nothing left to alias it and the 70% step of neutral.025 arrives in its place. A different color, not a '
+      + 'rename: the glass role keeps its name and re-points. The token contract records the primitive as '
+      + 'brand-dependent, so it is unmoved.',
+    domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-050-alpha/70',
+  },  {
+    id: 'subtle-inks-opt-in-5185',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Subtle inks are opt-in, off by default (#5185 slice B, owner decision 2026-12-08). No component reads '
+      + '`text.<status>-subtle` or `icon.<status>-subtle`, so a brand that does not set `statusSubtleInks` drops the twenty '
+      + 'variables, page and inverse. Nothing replaces them. CONTRACT 18.0.0 records the same change on the token side, '
+      + 'as a demotion to brand-dependent. The reference brand opts in and keeps them, so the domain excludes its root.',
+    domain: (collection, name) => collection === 'color'
+      && /^(?!refds\/)[a-z0-9-]+\/color\/(?:inverse\/)?(?:text|icon)\/(?:brand|success|warning|danger|info)-subtle$/.test(name),
+  },
+  {
+    id: 'prism3-heading-one-weight-5205',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
+      + '2026-12-09, #5205): the file asks for no cut the face lacks. Their `emphasis` and `strong` cut variables, '
+      + '`core/font/style/<display|title>/<emphasis|strong>`, and the fluid sizes of those styles, '
+      + '`font-fluid/<display|title>/<size>/<emphasis|strong>`, leave the emission. Nothing replaces them: a heading that '
+      + 'named a bold weight binds by weight intent and resolves to `default` (owner decision A, 2026-12-09). Only the '
+      + 'Prism3 root drops them, so the domain names `pds3`.',
+    domain: (collection, name) => (collection === 'core' && /^pds3\/core\/font\/style\/(?:display|title)\/(?:emphasis|strong)$/.test(name))
+      || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name)),
   },
 ];
 
@@ -899,15 +952,42 @@ export const STYLE_RENAMES: StyleRule[] = [
 ];
 
 /** A style DELETED from the emission, with no image: the style twin of `MaterializationDeletion`. A deleted style
- *  needs no apply-side step; Clean up offers a style the engine stopped emitting. Ships empty. */
+ *  needs no apply-side step; Clean up offers a style the engine stopped emitting. Its first entry is #4806's.
+ *
+ *  A style name carries no root, so `domain` takes the BRAND id (`aurora`, `ref-legacy`) third, where a variable
+ *  deletion takes the root: a style one brand drops while another keeps it (#4806's code styles) is a deletion only
+ *  for the brands that dropped it, and a domain blind to the brand would call the keeping brands' live style stale. */
 export type StyleDeletion = {
   id: string;
   since: string;
   why: string;
-  domain: (collection: string, name: string) => boolean;
+  domain: (collection: string, name: string, brand: string) => boolean;
 };
 
 export const STYLE_DELETIONS: StyleDeletion[] = [
+  {
+    id: 'code-styles-off-by-default-4806',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). A brand '
+      + 'that names none drops its `code/inline/<role>` text styles. Nothing replaces them: the plugin\'s usage panels '
+      + 'draw such a brand\'s code spans in a system monospace of their own. The Prism3 template and Aurora name a code '
+      + 'face and keep them, so the domain names the three brands that dropped them.',
+    domain: (collection, name, brand) => ['ref-legacy', 'harbor', 'ref-standard'].includes(brand)
+      && collection === 'text-styles' && /^code\/inline\/[a-z-]+$/.test(name),
+  },
+  {
+    id: 'prism3-heading-one-weight-5205',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
+      + '2026-12-09, #5205). Their `emphasis` and `strong` text styles, `<display|title>/<size>/<emphasis|strong>`, leave '
+      + 'the emission, and Clean up offers them. No style is renamed onto `default`: that would be a naming decision, and '
+      + 'two styles cannot take one name. The headings that named them bind by weight intent and resolve to `default` '
+      + '(owner decision A, 2026-12-09). Only Prism3 drops them, so the domain names that brand.',
+    domain: (collection, name, brand) => brand === 'prism3'
+      && collection === 'text-styles' && /^(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name),
+  },
 ];
 
 /** The shape of one emitted style file: `$collection` plus a `styles` array of named entries. */

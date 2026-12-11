@@ -11,7 +11,10 @@
       "description": "0ms — duration primitive",
       "value": 0,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-0)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/30",
@@ -22,7 +25,10 @@
       "description": "30ms — duration primitive",
       "value": 0.03,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-30)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/40",
@@ -33,7 +39,10 @@
       "description": "40ms — duration primitive",
       "value": 0.04,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-40)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/80",
@@ -44,7 +53,10 @@
       "description": "80ms — duration primitive",
       "value": 0.08,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-80)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/100",
@@ -55,7 +67,10 @@
       "description": "100ms — duration primitive",
       "value": 0.1,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-100)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/160",
@@ -66,7 +81,10 @@
       "description": "160ms — duration primitive",
       "value": 0.16,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-160)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/240",
@@ -77,7 +95,10 @@
       "description": "240ms — duration primitive",
       "value": 0.24,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-240)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/300",
@@ -88,7 +109,10 @@
       "description": "300ms — duration primitive",
       "value": 0.3,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-300)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/400",
@@ -99,7 +123,10 @@
       "description": "400ms — duration primitive",
       "value": 0.4,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-400)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/500",
@@ -110,7 +137,10 @@
       "description": "500ms — duration primitive",
       "value": 0.5,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-500)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/640",
@@ -121,7 +151,10 @@
       "description": "640ms — duration primitive",
       "value": 0.64,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-640)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/720",
@@ -132,7 +165,10 @@
       "description": "720ms — duration primitive",
       "value": 0.72,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-720)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/800",
@@ -143,7 +179,10 @@
       "description": "800ms — duration primitive",
       "value": 0.8,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-800)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/880",
@@ -154,7 +193,10 @@
       "description": "880ms — duration primitive",
       "value": 0.88,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-880)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/1040",
@@ -165,7 +207,10 @@
       "description": "1040ms — duration primitive",
       "value": 1.04,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-1040)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/1600",
@@ -176,7 +221,10 @@
       "description": "1600ms — duration primitive",
       "value": 1.6,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-1600)"
+      }
     },
     {
       "name": "ads/motion/duration-ms/2600",
@@ -187,7 +235,10 @@
       "description": "2600ms — duration primitive",
       "value": 2.6,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-ms-2600)"
+      }
     },
     {
       "name": "ads/motion/duration/instant",
@@ -200,6 +251,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-instant)"
       }
     },
     {
@@ -213,6 +267,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/80"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-fast)"
       }
     },
     {
@@ -226,6 +283,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/160"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-normal)"
       }
     },
     {
@@ -239,6 +299,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/240"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-moderate)"
       }
     },
     {
@@ -252,6 +315,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/400"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-slow)"
       }
     },
     {
@@ -265,6 +331,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/640"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-slower)"
       }
     },
     {
@@ -278,6 +347,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/720"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-long)"
       }
     },
     {
@@ -291,6 +363,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/880"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-longer)"
       }
     },
     {
@@ -304,6 +379,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/1040"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-longest)"
       }
     },
     {
@@ -317,6 +395,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-spin)"
       }
     },
     {
@@ -330,6 +411,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/1600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-sweep)"
       }
     },
     {
@@ -343,6 +427,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-instant)"
       }
     },
     {
@@ -356,6 +443,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/80"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-fast)"
       }
     },
     {
@@ -369,6 +459,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-normal)"
       }
     },
     {
@@ -382,6 +475,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-moderate)"
       }
     },
     {
@@ -395,6 +491,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-slow)"
       }
     },
     {
@@ -408,6 +507,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-slower)"
       }
     },
     {
@@ -421,6 +523,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-long)"
       }
     },
     {
@@ -434,6 +539,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-longer)"
       }
     },
     {
@@ -447,6 +555,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-longest)"
       }
     },
     {
@@ -460,6 +571,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/2600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-spin)"
       }
     },
     {
@@ -473,6 +587,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/2600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-duration-reduced-sweep)"
       }
     },
     {
@@ -486,6 +603,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/400"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-delay-show)"
       }
     },
     {
@@ -499,6 +619,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-delay-min-show)"
       }
     },
     {
@@ -512,6 +635,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-delay-hide)"
       }
     },
     {
@@ -525,6 +651,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/300"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-delay-skip)"
       }
     },
     {
@@ -538,6 +667,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/30"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-stagger)"
       }
     },
     {
@@ -557,7 +689,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-linear)"
+      }
     },
     {
       "name": "ads/motion/easing/standard",
@@ -576,7 +711,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-standard)"
+      }
     },
     {
       "name": "ads/motion/easing/decelerate",
@@ -595,7 +733,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-decelerate)"
+      }
     },
     {
       "name": "ads/motion/easing/accelerate",
@@ -614,7 +755,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-accelerate)"
+      }
     },
     {
       "name": "ads/motion/easing/expressive",
@@ -633,7 +777,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-expressive)"
+      }
     },
     {
       "name": "ads/motion/easing/calm",
@@ -652,7 +799,10 @@
         }
       },
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-calm)"
+      }
     },
     {
       "name": "ads/motion/easing-role/default",
@@ -673,6 +823,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing/standard"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-role-default)"
       }
     },
     {
@@ -694,6 +847,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing/decelerate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-role-enter)"
       }
     },
     {
@@ -715,6 +871,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing/accelerate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-role-exit)"
       }
     },
     {
@@ -736,6 +895,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing/expressive"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-easing-role-emphasized)"
       }
     },
     {
@@ -811,7 +973,10 @@
       "description": "317ms — the snappy spring's settle time",
       "value": 0.317,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-spring-duration-snappy)"
+      }
     },
     {
       "name": "ads/motion/spring-duration/gentle",
@@ -822,7 +987,10 @@
       "description": "435ms — the gentle spring's settle time",
       "value": 0.435,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-spring-duration-gentle)"
+      }
     },
     {
       "name": "ads/motion/spring-duration/bouncy",
@@ -833,7 +1001,10 @@
       "description": "360ms — the bouncy spring's settle time",
       "value": 0.36,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-spring-duration-bouncy)"
+      }
     },
     {
       "name": "ads/motion/spring-duration/effects",
@@ -844,7 +1015,24 @@
       "description": "231ms — the effects spring's settle time",
       "value": 0.231,
       "alias": null,
-      "hiddenFromPublishing": true
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-spring-duration-effects)"
+      }
+    },
+    {
+      "name": "ads/motion/distance/nudge",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "8px — nudge slide distance, on space/100",
+      "value": 8,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/space/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-distance-nudge)"
+      }
     },
     {
       "name": "ads/motion/preset/state/duration",
@@ -857,6 +1045,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-state-duration)"
       }
     },
     {
@@ -878,6 +1069,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-state-easing)"
       }
     },
     {
@@ -891,6 +1085,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-state-delay)"
       }
     },
     {
@@ -904,6 +1101,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-state-duration-reduced)"
       }
     },
     {
@@ -917,6 +1117,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-duration)"
       }
     },
     {
@@ -938,6 +1141,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-easing)"
       }
     },
     {
@@ -951,6 +1157,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-delay)"
       }
     },
     {
@@ -964,6 +1173,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-duration-reduced)"
       }
     },
     {
@@ -977,6 +1189,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-exit-duration)"
       }
     },
     {
@@ -998,6 +1213,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-exit-easing)"
       }
     },
     {
@@ -1011,6 +1229,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-exit-delay)"
       }
     },
     {
@@ -1024,6 +1245,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-fade-exit-duration-reduced)"
       }
     },
     {
@@ -1037,6 +1261,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-crossfade-duration)"
       }
     },
     {
@@ -1058,6 +1285,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-crossfade-easing)"
       }
     },
     {
@@ -1071,6 +1301,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-crossfade-delay)"
       }
     },
     {
@@ -1084,6 +1317,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-crossfade-duration-reduced)"
       }
     },
     {
@@ -1097,6 +1333,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-move-duration)"
       }
     },
     {
@@ -1118,6 +1357,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-move-easing)"
       }
     },
     {
@@ -1131,6 +1373,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-move-delay)"
       }
     },
     {
@@ -1144,6 +1389,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-move-duration-reduced)"
       }
     },
     {
@@ -1157,6 +1405,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-duration)"
       }
     },
     {
@@ -1178,6 +1429,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-easing)"
       }
     },
     {
@@ -1191,6 +1445,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-delay)"
       }
     },
     {
@@ -1204,6 +1461,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-duration-reduced)"
       }
     },
     {
@@ -1217,6 +1477,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-exit-duration)"
       }
     },
     {
@@ -1238,6 +1501,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-exit-easing)"
       }
     },
     {
@@ -1251,6 +1517,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-exit-delay)"
       }
     },
     {
@@ -1264,6 +1533,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-reveal-exit-duration-reduced)"
       }
     },
     {
@@ -1277,6 +1549,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-draw-duration)"
       }
     },
     {
@@ -1298,6 +1573,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-draw-easing)"
       }
     },
     {
@@ -1311,6 +1589,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-draw-delay)"
       }
     },
     {
@@ -1324,6 +1605,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-draw-duration-reduced)"
       }
     },
     {
@@ -1337,6 +1621,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-duration)"
       }
     },
     {
@@ -1358,6 +1645,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-easing)"
       }
     },
     {
@@ -1371,6 +1661,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-delay)"
       }
     },
     {
@@ -1384,6 +1677,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-duration-reduced)"
       }
     },
     {
@@ -1397,6 +1693,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-exit-duration)"
       }
     },
     {
@@ -1418,6 +1717,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-exit-easing)"
       }
     },
     {
@@ -1431,6 +1733,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-exit-delay)"
       }
     },
     {
@@ -1444,6 +1749,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-surface-exit-duration-reduced)"
       }
     },
     {
@@ -1457,6 +1765,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-duration)"
       }
     },
     {
@@ -1478,6 +1789,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-easing)"
       }
     },
     {
@@ -1491,6 +1805,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-delay)"
       }
     },
     {
@@ -1504,6 +1821,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-expand-duration-reduced)"
       }
     },
     {
@@ -1517,6 +1837,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-step-duration)"
       }
     },
     {
@@ -1538,6 +1861,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-step-easing)"
       }
     },
     {
@@ -1551,6 +1877,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-step-delay)"
       }
     },
     {
@@ -1564,6 +1893,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-step-duration-reduced)"
       }
     },
     {
@@ -1577,6 +1909,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-duration)"
       }
     },
     {
@@ -1598,6 +1933,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-easing)"
       }
     },
     {
@@ -1611,6 +1949,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-delay)"
       }
     },
     {
@@ -1624,6 +1965,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/slow"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-duration-reduced)"
       }
     },
     {
@@ -1637,6 +1981,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-exit-duration)"
       }
     },
     {
@@ -1658,6 +2005,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-exit-easing)"
       }
     },
     {
@@ -1671,6 +2021,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-exit-delay)"
       }
     },
     {
@@ -1684,6 +2037,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/moderate"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-settle-exit-duration-reduced)"
       }
     },
     {
@@ -1697,6 +2053,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-duration)"
       }
     },
     {
@@ -1718,6 +2077,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/enter"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-easing)"
       }
     },
     {
@@ -1731,6 +2093,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-delay)"
       }
     },
     {
@@ -1744,6 +2109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/fast"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-duration-reduced)"
       }
     },
     {
@@ -1757,6 +2125,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-exit-duration)"
       }
     },
     {
@@ -1778,6 +2149,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/exit"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-exit-easing)"
       }
     },
     {
@@ -1791,6 +2165,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-exit-delay)"
       }
     },
     {
@@ -1804,6 +2181,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-pop-exit-duration-reduced)"
       }
     },
     {
@@ -1817,6 +2197,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-press-duration)"
       }
     },
     {
@@ -1838,6 +2221,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-press-easing)"
       }
     },
     {
@@ -1851,6 +2237,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-press-delay)"
       }
     },
     {
@@ -1864,6 +2253,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/motion/duration-reduced/instant"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-motion-preset-press-duration-reduced)"
       }
     }
   ]

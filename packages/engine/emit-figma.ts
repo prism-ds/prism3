@@ -14,7 +14,7 @@
  * `<root>/color/text/primary`, `<root>/font-fluid/display/sm`. #66's claim that variable names were
  * unchanged is no longer true of the current emission, and it is the sentence most likely to mislead
  * someone reading the old paragraph, so it is called out here rather than quietly dropped. The root is
- * `theme.root` (`prism` by default, `nbds` for NB) — brand-specific, which is why no read path spells
+ * `theme.root` (`prism` by default, `refds` for Ref Legacy) — brand-specific, which is why no read path spells
  * it and `figma-names.ts` reads names POSITIONALLY instead.
  *
  * STYLES ARE THE EXCEPTION, deliberately: a text/effect/paint STYLE name carries neither the root nor
@@ -34,7 +34,7 @@
  * Axes shipped:
  *   • COLOUR — `core` primitives (Default mode) + `color` semantics (4 modes),
  *     every semantic a VARIABLE_ALIAS into a `<root>/core/palette/…` variable. Byte-reproduces
- *     `fixtures/figma/nb/{palette,color.<mode>}.json` (variable names/scopes/aliases/values) —
+ *     `fixtures/figma/ref-legacy/{palette,color.<mode>}.json` (variable names/scopes/aliases/values) —
  *     modulo the root and the two tier prefixes, which `test.ts` states as a LITERAL translation on
  *     the engine's side and asserts are present BEFORE stripping them, since stripping an absent
  *     prefix is a no-op an emitter that dropped the namespace would satisfy.
@@ -69,7 +69,7 @@
  *     §5 variable-type ceiling). Shadow emits TWO style sets per step (light in
  *     `shadow/*`, dark in `shadow-dark/*`) because Figma Effect Styles don't
  *     support modes — a plugin/component swaps the pair by mode. Gradient emits
- *     Paint Styles for brands that opt in (empty for NB, populated for Aurora).
+ *     Paint Styles for brands that opt in (empty for Ref Legacy, populated for Aurora).
  *     Only stop COLOURS bind to palette variables; kind/angle/positions bake
  *     into the style. `sampledStops` (5-point sRGB pre-sample of the OKLCH
  *     curve) rides alongside so plugins can approximate OKLCH interpolation
@@ -88,7 +88,7 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Theme, brandTheme } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 import { buildTree } from './tree';
@@ -159,7 +159,7 @@ const json = (v: unknown): string => JSON.stringify(v, null, 2) + '\n';
  * script body can serve neither. Deriving both from one function is what stops them disagreeing about
  * what a brand's artifact set even is.
  *
- * Paths are relative to the brand's own directory (`core.palette.json`, not `out/figma/nb/…`), so the
+ * Paths are relative to the brand's own directory (`core.palette.json`, not `out/figma/ref-legacy/…`), so the
  * caller owns the root, and every filename is built from its file's own `$collection` label — never a
  * literal repeated here, which is how the #1097 collection renames carried through to the filenames for
  * free. The per-mode rules are the interesting part and are preserved exactly: a brand with no per-mode
@@ -269,7 +269,7 @@ const compileStandard = (file: string): Theme =>
   brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(here, `./examples/${file}`), 'utf8'))).input);
 
 if (isMain) {
-  // Generalise (docs/10 §7 item 6). NB is the byte-fixture regression target;
+  // Generalise (docs/10 §7 item 6). Ref Legacy is the byte-fixture regression target;
   // PRISM3 is the canonical default theme the studio and plugin open with (#1296), so
   // its Figma materialization is committed and gated like the others — and it is the
   // one brand whose headings are italic by default and whose 600 lands on two family
@@ -280,7 +280,7 @@ if (isMain) {
   // out/figma/<id>/. No new adapter code — the axes are already brand-agnostic;
   // this is where that claim gets exercised.
   const brands: Array<{ id: string; theme: Theme }> = [
-    { id: 'nb', theme: nbTheme() },
+    { id: 'ref-legacy', theme: refLegacyTheme() },
     { id: 'prism3', theme: compileNative('prism3.design.md') },
     { id: 'aurora', theme: compileNative('aurora.design.md') },
     // HARBOR (#1119, owner decision 2026-11-18 A): the plugin's brand picker offers it, so its Figma emission is

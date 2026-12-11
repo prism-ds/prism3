@@ -165,6 +165,15 @@ export const imageUnavailableLayers = (g: { viewBox: number; stroke: number; ins
   ];
 };
 
+/** IMAGE'S "NO IMAGE" MARKER (#5123, owner decision 6 of 2026-12-07). The empty-state marker draws at 180px on the
+ *  nominal frame and scales with it, far above the icon set's 56px cap, so it is no icon-set glyph: Image owns it, as
+ *  it owns the "image unavailable" glyph beside it. The picture is the icon set's `image` outline, one layer, so the
+ *  two states still read as one frame with a different mark. A brand that redraws `image` redraws the icon, not
+ *  this marker. */
+export const imageEmptyLayers = (): GlyphLayer[] => [
+  { id: 'picture', d: ICON_PATHS.image, ...(ICON_FILL_RULES.image ? { fillRule: ICON_FILL_RULES.image } : {}) },
+];
+
 /** The registry `anatomy-figma.ts` resolves a `vector` part's `glyph` against before the icon set. */
 export const COMPONENT_GLYPHS: Record<string, readonly GlyphLayer[]> = {
   spinner: spinnerLayers(),
@@ -175,9 +184,15 @@ export const COMPONENT_GLYPHS: Record<string, readonly GlyphLayer[]> = {
   'progress-ring-small': progressLayers(PROGRESS_GEOMETRY.band.small, true),
   'progress-ring-medium': progressLayers(PROGRESS_GEOMETRY.band.medium, true),
   'progress-stop': progressStopLayers(),
+  'image-empty': imageEmptyLayers(),
   'image-unavailable': imageUnavailableLayers(),
   'tooltip-arrow-down': tooltipArrowLayers('down'),
   'tooltip-arrow-up': tooltipArrowLayers('up'),
   'tooltip-arrow-start': tooltipArrowLayers('start'),
   'tooltip-arrow-end': tooltipArrowLayers('end'),
 };
+
+/** A component-owned glyph by name, or undefined. An own-key lookup: a brand glyph or map target may be named
+ *  `constructor`, which `COMPONENT_GLYPHS[name]` would find on `Object.prototype` (#4727). */
+export const componentGlyph = (name: string): readonly GlyphLayer[] | undefined =>
+  Object.prototype.hasOwnProperty.call(COMPONENT_GLYPHS, name) ? COMPONENT_GLYPHS[name] : undefined;

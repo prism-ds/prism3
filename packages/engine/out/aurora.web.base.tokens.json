@@ -2280,6 +2280,14 @@
           },
           "$description": "20px — dimension primitive"
         },
+        "22": {
+          "$type": "dimension",
+          "$value": {
+            "value": 22,
+            "unit": "px"
+          },
+          "$description": "22px — dimension primitive"
+        },
         "24": {
           "$type": "dimension",
           "$value": {
@@ -3009,22 +3017,22 @@
       "foreground": {
         "primary": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.050}",
+          "$value": "{ads.core.palette.neutral.025}",
           "$description": "Default surface placed on the page — a card"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.100}",
+          "$value": "{ads.core.palette.neutral.050}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.150}",
+          "$value": "{ads.core.palette.neutral.100}",
           "$description": "A third surface step"
         },
         "raised": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.050}",
+          "$value": "{ads.core.palette.neutral.025}",
           "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
         },
         "brand": {
@@ -3054,27 +3062,27 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{ads.core.palette.primary.100}",
+          "$value": "{ads.core.palette.primary.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{ads.core.palette.success.100}",
+          "$value": "{ads.core.palette.success.025}",
           "$description": "Subtle success tint surface — banners, badges, selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.100}",
+          "$value": "{ads.core.palette.warning.025}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.100}",
+          "$value": "{ads.core.palette.danger.025}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.100}",
+          "$value": "{ads.core.palette.info.025}",
           "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
@@ -3101,48 +3109,23 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{ads.core.palette.success.600}",
+          "$value": "{ads.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.600}",
+          "$value": "{ads.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.600}",
+          "$value": "{ads.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.600}",
+          "$value": "{ads.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.primary.450}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.success.450}",
-          "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.warning.450}",
-          "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.danger.450}",
-          "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.info.450}",
-          "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
         },
         "on-brand": {
           "$type": "color",
@@ -3172,27 +3155,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.600}",
+            "$value": "{ads.core.palette.accent.550}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.700}",
+            "$value": "{ads.core.palette.accent.650}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.900}",
+            "$value": "{ads.core.palette.accent.850}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.600}",
+            "$value": "{ads.core.palette.accent.550}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.800}",
+            "$value": "{ads.core.palette.accent.750}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3210,7 +3193,7 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.550}",
+          "$value": "{ads.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
         "brand": {
@@ -3220,23 +3203,23 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{ads.core.palette.success.500}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{ads.core.palette.success.450}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.500}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{ads.core.palette.warning.450}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.550}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{ads.core.palette.danger.450}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.500}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{ads.core.palette.info.450}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
@@ -3284,31 +3267,6 @@
           "$type": "color",
           "$value": "{ads.core.palette.info.500}",
           "$description": "info icon — 3:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.primary.450}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.success.450}",
-          "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.warning.450}",
-          "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.danger.450}",
-          "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.info.450}",
-          "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "on-brand": {
           "$type": "color",
@@ -3400,68 +3358,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.600}",
+              "$value": "{ads.core.palette.accent.550}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.800}",
+              "$value": "{ads.core.palette.accent.750}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.600}",
+              "$value": "{ads.core.palette.accent.550}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.800}",
+              "$value": "{ads.core.palette.accent.750}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.600}",
+              "$value": "{ads.core.palette.accent.550}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.800}",
+              "$value": "{ads.core.palette.accent.750}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.600}",
+              "$value": "{ads.core.palette.accent.550}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.800}",
+              "$value": "{ads.core.palette.accent.750}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -3492,10 +3450,10 @@
                   0.4863,
                   0.7333
                 ],
-                "alpha": 0.302,
+                "alpha": 0.102,
                 "hex": "#007cbb"
               },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)"
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         },
@@ -3717,6 +3675,36 @@
               "$type": "color",
               "$value": "{ads.core.palette.neutral.750}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.051,
+                    0.051,
+                    0.0549
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#0d0d0e"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.051,
+                    0.051,
+                    0.0549
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#0d0d0e"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
             }
           },
           "overlay": {
@@ -3975,31 +3963,6 @@
             "$value": "{ads.core.palette.info.450}",
             "$description": "info text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.primary.550}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.success.550}",
-            "$description": "Muted success text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.warning.550}",
-            "$description": "Muted warning text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.danger.550}",
-            "$description": "Muted danger text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.info.550}",
-            "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "link": {
             "default": {
               "$type": "color",
@@ -4115,31 +4078,6 @@
             "$type": "color",
             "$value": "{ads.core.palette.info.500}",
             "$description": "info icon — 3:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.primary.550}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.success.550}",
-            "$description": "Muted success icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.warning.550}",
-            "$description": "Muted warning icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.danger.550}",
-            "$description": "Muted danger icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.info.550}",
-            "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {
@@ -7314,8 +7252,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.3}",
-            "$description": "`control.size.sm` inset — 3px gap between the thumb and the track's boundary ((24px track − 18px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{ads.core.dimension.1}",
+            "$description": "`control.size.sm` inset — 1px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -7324,8 +7262,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.18}",
-            "$description": "`control.size.sm` thumb — 18px traveling thumb for a switch (0.75 × the 24px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{ads.core.dimension.22}",
+            "$description": "`control.size.sm` thumb — 22px traveling thumb for a switch (the 24px `track` less the 1px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",
@@ -7367,8 +7305,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.4}",
-            "$description": "`control.size.md` inset — 4px gap between the thumb and the track's boundary ((32px track − 24px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{ads.core.dimension.2}",
+            "$description": "`control.size.md` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 32px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -7377,8 +7315,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.24}",
-            "$description": "`control.size.md` thumb — 24px traveling thumb for a switch (0.75 × the 32px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{ads.core.dimension.28}",
+            "$description": "`control.size.md` thumb — 28px traveling thumb for a switch (the 32px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",
@@ -7420,8 +7358,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.5}",
-            "$description": "`control.size.lg` inset — 5px gap between the thumb and the track's boundary ((40px track − 30px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{ads.core.dimension.2}",
+            "$description": "`control.size.lg` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 40px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -7430,8 +7368,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{ads.core.dimension.30}",
-            "$description": "`control.size.lg` thumb — 30px traveling thumb for a switch (0.75 × the 40px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{ads.core.dimension.36}",
+            "$description": "`control.size.lg` thumb — 36px traveling thumb for a switch (the 40px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",

@@ -62,6 +62,187 @@ export type PropDef = {
 };
 
 // ---------------------------------------------------------------------------------------
+// THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C) — `ComponentDef.contentModel`. Every name approved
+// as drafted (owner approval 2026-12-07, comment 7470870997 on #5078).
+//
+// The vocabularies are closed `as const` lists, so `tsc` binds a def file and `contentModelErrors` binds anything that
+// arrives as data (a brand's own def, a test object), the same split `states` makes.
+
+/** What kind of value a prop holds. `items` is a slot prop's repeating children; `region` is free content placed in a
+ *  native slot box (the dialog body). */
+export const CONTENT_KINDS = ['text', 'richText', 'url', 'number', 'media', 'items', 'region'] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+/** The unit a length budget counts in. */
+export const BUDGET_UNITS = ['words', 'chars', 'sentences'] as const;
+/** What each kind does when its content does not fit, by kind. A kind absent here takes no `overflow`. A text value:
+ *  `wrap` takes more lines; `clamp` stops after the part's `lines` count with an ellipsis; `truncate` stays on one line
+ *  and ends in an ellipsis; `grow` stays on one line and the component widens. A list: its items `wrap` onto more rows,
+ *  the list `scroll`s, the middle `collapse`s behind one control, or the items `stack`. A region: the component `grow`s
+ *  taller, or the region `scroll`s. */
+export const CONTENT_OVERFLOWS = {
+  text: ['wrap', 'clamp', 'truncate', 'grow'],
+  richText: ['wrap', 'clamp'],
+  items: ['wrap', 'scroll', 'collapse', 'stack'],
+  region: ['grow', 'scroll'],
+} as const;
+export type TextOverflow = (typeof CONTENT_OVERFLOWS.text)[number];
+export type ItemsOverflow = (typeof CONTENT_OVERFLOWS.items)[number];
+export type RegionOverflow = (typeof CONTENT_OVERFLOWS.region)[number];
+
+/** A length target, in `unit`s. Advisory: past it, `overflow` says what happens. `max`, when stated, is the most the
+ *  value should hold; the Figma placeholder is held within `max`, or within `target` when there is no `max`. */
+export type ContentBudget = { unit: (typeof BUDGET_UNITS)[number]; target: number; max?: number };
+
+/** The authored facts for one prop: only what the def does not already state. */
+export type ContentFacts =
+  | { kind: 'text'; budget?: ContentBudget; overflow: TextOverflow }
+  | { kind: 'richText'; budget?: ContentBudget; overflow: (typeof CONTENT_OVERFLOWS.richText)[number] }
+  | { kind: 'url' }
+  | { kind: 'number' }
+  /** `alt` names the prop that carries the media's text alternative. */
+  | { kind: 'media'; alt: string }
+  | { kind: 'items'; overflow?: ItemsOverflow }
+  /** `part` names the native slot box (`contentSlot: true`) the content lands in: nothing else links the prop to it. */
+  | { kind: 'region'; part: string; overflow: RegionOverflow };
+
+/** `ComponentDef.contentModel`: prop name → its content facts. */
+export type ContentModel = Readonly<Record<string, ContentFacts>>;
+
+/** The keys each kind admits, `kind` included. Anything else on an entry is refused, so a misspelled `overflw` fails. */
+const CONTENT_KEYS: Record<ContentKind, readonly string[]> = {
+  text: ['kind', 'budget', 'overflow'],
+  richText: ['kind', 'budget', 'overflow'],
+  url: ['kind'],
+  number: ['kind'],
+  media: ['kind', 'alt'],
+  items: ['kind', 'overflow'],
+  region: ['kind', 'part', 'overflow'],
+};
+/** The kinds whose `overflow` is required. `items` takes one optionally (Dialog's actions set none). */
+const OVERFLOW_REQUIRED: readonly ContentKind[] = ['text', 'richText', 'region'];
+
+/** A prop type that holds a text value: a string, or a node (a rendered child such as a label). `PropDef.type` is prose,
+ *  so only its leading word is read. */
+const holdsText = (type: string) => /^(string|node)\b/.test(type.trim());
+
+/**
+ * The content model's refusals (#822), each naming the def, the prop and the rule. Called from `validateComponentDef`.
+ * Read against the def's own props and parts, never against the emitted model.
+ */
+export const contentModelErrors = (def: ComponentDef): string[] => {
+  const cm = (def as { contentModel?: unknown }).contentModel;
+  if (cm === undefined) return [];
+  const where = (k: string) => `contentModel.${k} (${def.id})`;
+  // The article for a kind name, as read aloud: "an 'items' entry", "a 'url' entry" (you-are-ell).
+  const an = (w: string) => (w === 'items' ? `an '${w}'` : `a '${w}'`);
+  if (!cm || typeof cm !== 'object' || Array.isArray(cm)) return [`contentModel (${def.id}) is not an object keyed by prop name`];
+  const errors: string[] = [];
+  const props = new Map((def.props ?? []).map((p) => [p.name, p]));
+  const parts = def.anatomy?.parts ?? {};
+  for (const [k, raw] of Object.entries(cm as Record<string, unknown>)) {
+    const prop = props.get(k);
+    if (!prop) { errors.push(`${where(k)}: '${k}' is not a prop of ${def.id} — a content entry is keyed by the prop it describes`); continue; }
+    const f = raw as Record<string, unknown> | null;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) { errors.push(`${where(k)} is not an object with a kind`); continue; }
+    const kind = f.kind as ContentKind;
+    if (!(CONTENT_KINDS as readonly string[]).includes(kind)) { errors.push(`${where(k)}: kind '${String(f.kind)}' is not one of ${CONTENT_KINDS.join(' | ')}`); continue; }
+    for (const key of Object.keys(f)) if (!CONTENT_KEYS[kind].includes(key)) errors.push(`${where(k)}: ${an(kind)} entry takes ${CONTENT_KEYS[kind].join(', ')}, not '${key}'`);
+    // The kind against the prop's type.
+    const type = prop.type ?? '';
+    const fits =
+      kind === 'text' || kind === 'richText' ? holdsText(type)
+      : kind === 'url' ? /^string\b/.test(type.trim())
+      : kind === 'number' ? /^number\b/.test(type.trim())
+      : kind === 'media' ? holdsText(type)
+      : kind === 'items' ? type === 'slot' && Array.isArray(prop.anyOf) && prop.anyOf.length > 0
+      : /^node\b/.test(type.trim());
+    if (!fits) {
+      const wants = kind === 'items' ? "a 'slot' prop with anyOf" : kind === 'url' ? "a 'string' prop" : kind === 'number' ? "a 'number' prop" : kind === 'region' ? "a 'node' prop" : "a 'string' or 'node' prop";
+      errors.push(`${where(k)}: kind '${kind}' does not fit prop '${k}' of type '${type}' — '${kind}' takes ${wants}`);
+    }
+    // Overflow: required or optional by kind, and from the kind's own set.
+    const words = (CONTENT_OVERFLOWS as Record<string, readonly string[] | undefined>)[kind];
+    if (f.overflow === undefined) {
+      if (OVERFLOW_REQUIRED.includes(kind)) errors.push(`${where(k)}: ${an(kind)} entry states its overflow (${words!.join(' | ')})`);
+    } else if (!words) errors.push(`${where(k)}: ${an(kind)} entry takes no overflow`);
+    else if (!words.includes(f.overflow as string)) errors.push(`${where(k)}: overflow '${String(f.overflow)}' is not one of ${words.join(' | ')} for ${an(kind)} entry`);
+    // Budget: text kinds only, `{ unit, target, max? }`.
+    if (f.budget !== undefined && (kind === 'text' || kind === 'richText')) {
+      const b = f.budget as Record<string, unknown> | null;
+      if (!b || typeof b !== 'object' || Array.isArray(b)) errors.push(`${where(k)}: budget is not an object { unit, target, max? }`);
+      else {
+        for (const key of Object.keys(b)) if (!['unit', 'target', 'max'].includes(key)) errors.push(`${where(k)}: budget takes unit, target and max, not '${key}'`);
+        if (!(BUDGET_UNITS as readonly string[]).includes(b.unit as string)) errors.push(`${where(k)}: budget unit '${String(b.unit)}' is not one of ${BUDGET_UNITS.join(' | ')}`);
+        if (!Number.isInteger(b.target) || (b.target as number) < 1) errors.push(`${where(k)}: budget target ${JSON.stringify(b.target)} is not a whole number of at least 1`);
+        if (b.max !== undefined && (!Number.isInteger(b.max) || (b.max as number) < (Number.isInteger(b.target) ? (b.target as number) : 1)))
+          errors.push(`${where(k)}: budget max ${JSON.stringify(b.max)} is not a whole number at least its target`);
+      }
+    }
+    // Media: `alt` names a text prop of this def.
+    if (kind === 'media') {
+      const alt = props.get(f.alt as string);
+      if (typeof f.alt !== 'string' || !alt || !/^string\b/.test(alt.type.trim())) errors.push(`${where(k)}: alt '${String(f.alt)}' is not a 'string' prop of ${def.id} — it names the prop that carries the text alternative`);
+    }
+    // Region: `part` names a native slot box.
+    if (kind === 'region') {
+      const p = parts[f.part as string] as { kind?: string; contentSlot?: true } | undefined;
+      if (typeof f.part !== 'string' || !p || p.kind !== 'box' || p.contentSlot !== true) errors.push(`${where(k)}: part '${String(f.part)}' is not a native slot box (a 'box' part with contentSlot: true) of ${def.id}`);
+    }
+  }
+  return errors;
+};
+
+/** One entry of the EMITTED content model: the authored facts joined with what the def already states. Field names
+ *  mirror the def: `required` from the prop, `accepts` / `min` / `max` from a slot prop's `anyOf` / `minItems` /
+ *  `maxItems`, `part` from the TEXT property that drives the prop (`figmaProperties.texts`) or a region's own `part`. */
+export type JoinedContent = {
+  kind: ContentKind;
+  required: boolean;
+  part?: string;
+  accepts?: string[];
+  min?: number;
+  max?: number;
+  alt?: string;
+  budget?: ContentBudget;
+  overflow?: string;
+};
+
+/**
+ * THE JOIN (#822 shape C). The def's authored `contentModel`, each entry completed with the facts its prop and the
+ * Figma properties already state, in `props` order. `undefined` when the def carries no model. Pure; it restates
+ * nothing, so a def that changes `required` or `maxItems` changes the emitted model with it.
+ */
+export const joinContentModel = (def: ComponentDef): Record<string, JoinedContent> | undefined => {
+  const cm = def.contentModel;
+  if (!cm) return undefined;
+  const texts = def.figmaProperties?.texts ?? {};
+  const out: Record<string, JoinedContent> = {};
+  for (const p of def.props) {
+    const f = cm[p.name];
+    if (!f) continue;
+    const e: JoinedContent = { kind: f.kind, required: p.required ?? false };
+    if (f.kind === 'text' || f.kind === 'richText') {
+      const t = texts[p.name];
+      if (t && !t.figmaOnly) e.part = t.part;
+      if (f.budget) e.budget = { unit: f.budget.unit, target: f.budget.target, ...(f.budget.max !== undefined ? { max: f.budget.max } : {}) };
+      e.overflow = f.overflow;
+    } else if (f.kind === 'items') {
+      e.accepts = [...(p.anyOf ?? [])];
+      if (p.minItems !== undefined) e.min = p.minItems;
+      if (p.maxItems !== undefined) e.max = p.maxItems;
+      if (f.overflow) e.overflow = f.overflow;
+    } else if (f.kind === 'region') {
+      e.part = f.part;
+      e.overflow = f.overflow;
+    } else if (f.kind === 'media') {
+      e.alt = f.alt;
+    }
+    out[p.name] = e;
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------------------------------
 // ANATOMY (#327, docs/28 §4) — the STRUCTURAL layer.
 //
 // `ComponentDef` already carried the semantic contract (props/states/variants/a11y) and the
@@ -811,8 +992,12 @@ export type PartFields = {
   /** For a `box`: the corner radius bound to the TOP two corners and the BOTTOM two apart (#2609, owner decision
    *  Q303.11: a center dialog rounds all four, a bottom sheet its top two, a full-screen dialog none). Binding keys,
    *  axis-templated like any other, so one part rounds per coordinate. Refused beside `radius` (one radius stated
-   *  twice) and on every kind but `box`. */
-  radiusEdges?: { top: string; bottom: string };
+   *  twice) and on every kind but `box`.
+   *
+   *  Or the START two corners and the END two apart (#5185): a single-value Slider's selected bar rounds its start,
+   *  where it begins the track, and stays square at its end, where it meets the thumb. Start and end are the
+   *  inline sides, left and right in the left-to-right Figma build; the part's `mirror` says what code reverses. */
+  radiusEdges?: { top: string; bottom: string } | { start: string; end: string };
   /** For a `slot`: take the node OUT OF FLOW and PIN it to one inline edge of its parent row (#1667, the
    *  button's "Locked to edges"). Figma: `layoutPositioning: 'ABSOLUTE'`, `x` at `inset` px from that edge,
    *  vertically centered, and `constraints.horizontal` `MIN` (start) or `MAX` (end), so the node stays on its
@@ -1419,6 +1604,23 @@ export type PartFields = {
    *  it at `x = (parent − bar) / 2`, and constrain it `SCALE`/`MAX`, so a designer's longer label keeps it at the same
    *  share and centered. Refused without `foot`, and outside (0, 1). */
   footShare?: number;
+  /** For a `box`: draw it OVER the start of its next in-flow sibling, out of the auto-layout flow (#4706, the focus
+   *  caret). The box keeps its own bound size and takes no cell, so the sibling sits where it sits on a member that
+   *  draws no box at all: the medium Text field's caret used to take 1px of the entry row at focus-visible and push the
+   *  placeholder from x=17 to x=18. Placed at the sibling's own x and y, the caret is where it was drawn before (the
+   *  insertion point, at the start of the first line) and the placeholder is where it is at rest, the way a browser
+   *  draws its native caret over the start of the text rather than beside it.
+   *
+   *  WHY NOT `pin`. A pin is a slot's, inset from its parent's edge and vertically centered, with a padding reserve
+   *  that holds its room; this box holds no room, and textarea's caret sits at the TOP of a box that grows with its
+   *  rows, where a centered pin would draw it halfway down.
+   *
+   *  PROJECTED as `FigmaNodePlan.atNextStart`. Both executors lift the node (`layoutPositioning: 'ABSOLUTE'`) as it is
+   *  appended, so it never counts in the hug, and after the flow pass place it at the next in-flow sibling's `x` and, on
+   *  the cross axis, where the row's alignment put it in the flow: centered on the sibling in a `CENTER` row (Text
+   *  field's caret), at the sibling's top otherwise (Textarea's), constrained `MIN`/`MIN`. Refused on a non-`box`, on the root, beside another placement (`corner`, `foot`), under a
+   *  parent that is not an auto-layout box, and on the LAST child, which has no next sibling to start at. */
+  atNextStart?: true;
   /** For a `vector` sized by `glyphPx`: take the glyph OUT of the auto-layout flow, CENTER it in its parent,
    *  and constrain it `SCALE`/`SCALE`, so it keeps its fraction of the parent when a designer resizes an
    *  instance (#2345). image-placeholder's marker is the case: a fixed 180px marker inside a 64px thumbnail
@@ -1509,7 +1711,7 @@ export type BoxKey =
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
   | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
-  | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset';
+  | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
   | 'verticalAlign' | 'wrap' | 'lines' | 'characters';
@@ -1992,8 +2194,9 @@ export type ComponentDef = {
   description: string;
   /** THE ONE-LINE SUMMARY — what the component is and the one rule a designer or agent most needs, in
    *  the plugin register (`docs/voice-standard.md` §4: one line, about 90 characters). The plugin writes
-   *  it as the Figma description of the component set (or of each component, for an `emitAsComponents`
-   *  def), which is the only def prose a designer sees in Figma.
+   *  it as the first line of the Figma description of the component set (or of each component, for an
+   *  `emitAsComponents` def), followed by `ai.whenToUse` and `ai.avoidWhen` on labeled lines (#4886,
+   *  `componentDescription` in `figma-description.ts`).
    *
    *  AUTHORED, NOT DERIVED from `description` (#1623 sign-off): a truncated paragraph cuts mid-rule, and
    *  `description` is written for a reader who has the rest of the def beside it. Validated as one line
@@ -2040,7 +2243,7 @@ export type ComponentDef = {
    *  cohort (`planSetLayout`) COMPARES members across runtime axes and HOLDS authoring axes fixed. Two
    *  members that differ only in an authoring choice never sit side by side as one instance's before and
    *  after, so a width difference between them is not a layout jump anyone sees (#1611: field-label's
-   *  `weight`, NB's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
+   *  `weight`, Ref Legacy's Medium setting 1px wider than Regular at `small`). The owner's direction on the case
    *  that looks like weight but is not: *"there are going to be instances where something goes bold when
    *  selected. That's fairly common."* — so weight is not exempt as a kind of axis; an axis is exempt only
    *  by being authoring, and a runtime axis that changes weight must reserve the bold width.
@@ -2219,6 +2422,21 @@ export type ComponentDef = {
     dialogPattern?: string;
     metaphorRules?: string;
   };
+
+  /** THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C). What each content-bearing prop HOLDS, as data,
+   *  so a block, an agent or a CMS can ask "can this hold a 60-character heading, and what happens at 200?" and get
+   *  an answer `content`'s prose cannot give. Keyed by PROP NAME, and authoring only the three facts the def does not
+   *  already state: the KIND of value, its length BUDGET and what it does on OVERFLOW. Everything else a reader needs
+   *  (required, accepted components, cardinality, the text part) is already in `props` and `figmaProperties`, and the
+   *  emitter JOINS it on the way out (`joinContentModel`), so nothing here restates a fact another field holds and no
+   *  copy can drift. `validateComponentDef` refuses a key that is not a prop, a kind that does not fit the prop's type,
+   *  an overflow word outside its kind's set, and a budget of the wrong shape (`contentModelErrors`). `test.ts` holds it
+   *  against the anatomy, the Figma placeholder, and a completeness list that may only shrink (#822 arms).
+   *
+   *  Populating lags (`docs/39` §8, "decide the shape now"): the pilot defs carry it, the rest are listed in `test.ts`.
+   *  The field, the kinds, the overflow words and the budget shape (`max` advisory) were approved as drafted (owner approval 2026-12-07,
+   *  comment 7470870997 on #5078). */
+  contentModel?: ContentModel;
 
   // ---- docs projection (docs/19 §6 — carried so docs are a projection, not a re-author) ----
   docs: {
@@ -2453,6 +2671,8 @@ export const validateComponentDef = (
     if (p.default !== undefined && (p.type === 'boolean' || p.type === 'number') && typeof p.default !== p.type)
       errors.push(`prop '${p.name}': type '${p.type}' with a ${typeof p.default} default (${JSON.stringify(p.default)}) — write the default as a ${p.type}, not a string, because it ships as written in components.ai.json (#2707)`);
   }
+  // The content model (#822): keyed by prop, its kind fitting the prop, its overflow and budget well-formed.
+  errors.push(...contentModelErrors(def));
 
   // states + variants
   req(Array.isArray(def.states), 'states must be an array (use [] for non-interactive)');
@@ -2539,7 +2759,7 @@ export const validateComponentDef = (
 
   // WEIGHT INTENT (#1602). Optional; when present it names an axis whose values the brand resolves. The
   // checks are RELATIONAL — the axis must be declared, its values must be known intents, and every type
-  // token keyed under it must sit in the declared category — so a def that hard-binds a role NB never
+  // token keyed under it must sit in the declared category — so a def that hard-binds a role Ref Legacy never
   // emits (the #1601 shape) is caught here rather than resolving to nothing at paste time.
   if (def.typeWeight) {
     const { group, intent } = def.typeWeight;
@@ -4780,10 +5000,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   // pressed and focus-visible and the plain one at rest, so its text style moves with the interaction state while
   // its geometry does not. Type only: a state-keyed height or padding would move a box between one instance's before
   // and after, which the footprint rule exists to refuse. Expanded over the def's declared states like an axis.
-  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. Both executors draw a stroke INSIDE
-  // the node and leave it out of the auto-layout size (`strokesIncludedInLayout: false`), so a state-keyed weight
-  // moves no box, which is the footprint rule's whole concern. AND A `strokeWidth` KEY (#3399, owner decision Q22 A), for
-  // the same reason: a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size.
+  // AND A `strokeEdges` KEY (#2695): the underline field's line thickens at focus. AND A `strokeWidth` KEY (#3399, owner
+  // decision Q22 A): a focused field's border becomes the 2px focus edge, drawn inside, so the box keeps its size. Since
+  // #4599 (owner decisions Q1 A and Q2 A on #4674) the border is IN the auto-layout size at the part's rest weight, as CSS
+  // lays out a border; at a state whose weight differs from rest the projector leaves the stroke out of layout and holds
+  // the rest weight as a literal reserve in the padding (`FigmaNodePlan.strokeInLayout`, `paddingPx`), so a state-keyed
+  // weight still moves no box and no content, which is the footprint rule's whole concern.
   const keyAxes = (p: PartFields, key: string): Record<string, readonly string[]> =>
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
@@ -5479,6 +5701,27 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         const pp = parent ? parts[parent] : undefined;
         if (!pp || pp.kind !== 'box' || !pp.layout)
           e.push(`anatomy part '${n}' declares 'foot' under '${parent ?? '(none)'}', which is not an auto-layout 'box' — Figma ignores 'layoutPositioning' on a child of a frame with no auto-layout, silently, so the bar would take a cell in the flow`);
+      }
+    }
+    // ---- THE START OF THE NEXT SIBLING (#4706, the focus caret) ----
+    // The foot pin's ways to project nothing or into the flow, plus the one this placement adds: a last child has no
+    // next sibling to be placed at.
+    if (p.atNextStart !== undefined) {
+      if (p.atNextStart !== true)
+        e.push(`anatomy part '${n}' declares atNextStart ${String(p.atNextStart)} — the field is a switch that is on or absent`);
+      if (p.kind !== 'box')
+        e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'atNextStart' — only a 'box' is drawn as the def's own frame at its own size and can be laid over its sibling`);
+      if (p.kind === 'box' && (p.corner !== undefined || p.foot !== undefined || p.grow !== undefined || p.crossAxisFill !== undefined))
+        e.push(`anatomy part '${n}' declares 'atNextStart' beside 'corner', 'foot', 'grow' or 'crossAxisFill' — it is out of the flow at its sibling's start, so it has no cell to fill and no second placement`);
+      if (n === a.root)
+        e.push(`anatomy part '${n}' is the anatomy ROOT and declares 'atNextStart' — a sibling belongs to a parent, and the root has none`);
+      else {
+        const parent = Object.keys(parts).find((k) => (parts[k]?.children ?? []).includes(n));
+        const pp = parent ? parts[parent] : undefined;
+        if (!pp || pp.kind !== 'box' || !pp.layout)
+          e.push(`anatomy part '${n}' declares 'atNextStart' under '${parent ?? '(none)'}', which is not an auto-layout 'box' — Figma ignores 'layoutPositioning' on a child of a frame with no auto-layout, silently, so the part would take a cell in the flow`);
+        else if ((pp.children ?? []).indexOf(n) === (pp.children ?? []).length - 1)
+          e.push(`anatomy part '${n}' declares 'atNextStart' but is the last child of '${parent}' — there is no next sibling to start at`);
       }
     }
     // `strokeInset` gets the same rule for the same reason: it is a compensation applied to `inset`, so

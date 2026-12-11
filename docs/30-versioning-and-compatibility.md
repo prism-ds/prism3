@@ -173,7 +173,7 @@ vary:
 
 | corpus member | what it varies |
 |---|---|
-| `nb` | the hand-built legacy system — `nbds.*` dialect, `rgb()` color format |
+| `ref-legacy` | the hand-built legacy system — `refds.*` dialect, `rgb()` color format |
 | `aurora` | engine-native brief, an extra brand color, 3:1 icon contrast (compact density until #1215) |
 | `harbor` | engine-native brief, a different lever combination |
 | `ref-standard` | **standard dialect** — a flat `colors:` map classified into anchors; a different typeface |
@@ -183,6 +183,7 @@ vary:
 | `minimal-weights` | the sparsest input with **narrowed weight sets**, demoting the declined weight roles (#1632, below) |
 | `minimal-compact` | the sparsest input at **compact density** — a test-only fixture, the corpus's only compact member since aurora moved to comfortable (#1215) |
 | `minimal-weight-swap` | the sparsest input with **eyebrow and code swapping their single weight**, demoting the swapped-out roles (#1639) |
+| `minimal-solid-tint` | the sparsest input on the **tinted outline wash**, `outlineInteraction: 'solid-tint'`, so its `subtle-fill.hover\|pressed` family is a brand-dependent name (#5208) |
 
 That intersection was **485 paths** when this section was written, with zero `$type` disagreements
 between any two members. The `guaranteed` set in `token-contract.json` holds the live count; a copy
@@ -190,20 +191,20 @@ of it in prose goes stale (see #1180 below).
 
 Two details are load-bearing:
 
-**Paths are compared *below* the configurable root.** The root is itself a lever (`nbds`, `ads`,
+**Paths are compared *below* the configurable root.** The root is itself a lever (`refds`, `ads`,
 `hds`), so comparing with it included yields an intersection of exactly zero — which is how this was
 nearly defined into meaninglessness on the first pass. A gate that computes an empty set passes
 everything.
 
 ### The root namespace: `prism` and `pds3` are RESERVED, and moving one is contract-invisible (#1283)
 
-Every brand roots its tokens at a single segment. New Balance has always used `nbds`, and the
-`<brand>ds` convention now holds across the whole shipped catalog: **aurora is `ads`, harbor is `hds`,
-ref-standard is `wds`**. All three had been sitting on `prism` — none of them by choosing it. Aurora and
+Every brand roots its tokens at a single segment. Ref Legacy uses `refds`, and each shipped brand
+takes a `<brand>ds` root of its own: **aurora is `ads`, harbor is `hds`, ref-standard is `rsds`**.
+Before #1283, all three sat on `prism` — none of them by choosing it. Aurora and
 harbor inherited the engine default; ref-standard is a *standard-spec* brief, and that dialect had no way to
 declare a root at all until this change added one to its `x-prism3` extension block. Three of the four
 brands sharing one namespace is what made a read path that hardcoded `prism/` correct in three cases
-out of four: the #1097 defect class, one layer up, with `nbds` the only thing keeping any of it honest.
+out of four: the #1097 defect class, one layer up, with `refds` the only thing keeping any of it honest.
 
 `prism` and `pds3` are now held for a future **canonical default theme**. The default theme is
 deliberately **not** authored here — this is the reservation, so the namespace is not taken before it
@@ -292,15 +293,15 @@ below, demotes it with the other weight roles a brand can decline.)
 `typography.weights` says which weight roles each type category ships. Narrowing a set is the lever's
 purpose, so a brand that doesn't use a weight gets no styles for it. The owner's rule: "if we are
 removing anything we are removing unused weights." No corpus member pulled this lever, so the default
-sets' `strong` composites stayed guaranteed, and nb-redesign missed 17 of them at its own settings:
+sets' `strong` composites stayed guaranteed, and ref-legacy-redesign missed 17 of them at its own settings:
 `type.{body,caption}.<size>.strong` and `-strong-link`, `type.display.sm.strong`, and
 `type.title.<size>.strong`. They're `brandDependent` now. The `minimal-weights` corpus member carries
-nb-redesign's weight sets verbatim on the sparse input, so the demotion is exactly the case that was
+ref-legacy-redesign's weight sets verbatim on the sparse input, so the demotion is exactly the case that was
 found. Landed under `CONTRACT_VERSION` 12.0.0 (MAJOR, a guaranteed removal with no migration).
 
 Components already cope: `field-label` resolves its `bold`/`regular` weight by intent against the roles
 the brand ships (#1601/#1602), and every other def binds `body.*.default`, `caption.md.default` or
-`label.*.emphasis`, which this member keeps. `lint-lever-sweep.ts` arm (b) checks nb-redesign's
+`label.*.emphasis`, which this member keeps. `lint-lever-sweep.ts` arm (b) checks ref-legacy-redesign's
 materialized bindings against its own emission under every setting.
 
 The residual: the `label`, `eyebrow` and `code` defaults (`emphasis`, `emphasis`, `default`) are
@@ -378,6 +379,13 @@ clamped along their own ramp where they miss their floor on the fill. An engine 
 `applyOutlineInteraction` rebinds it on Button, Icon button and Flush icon button only, so no def binds a
 `hover-fill` name directly. `test.ts` ("#3071 (E)") holds the guaranteed set free of the family.
 
+#### Decided (2026-12-08, #5185 slice B): `statusSubtleInks` removes the subtle inks, and they are brand-dependent
+
+The same shape as `outlineInteraction` and `typography.displayCeiling` above: a lever whose off setting removes paths.
+The twenty exist only for a brand that sets `statusSubtleInks: true`, so setting or unsetting it never moves
+`CONTRACT_VERSION` after 18.0.0. The reference brand sets it; its twenty paths are listed in the baseline's
+`brandDependent`. No engine def binds a subtle ink, so no component changes with the input.
+
 ### The spacing tokens leave the size tier (14.0.0, the spacing model)
 
 The owner's spacing model (`docs/28` §5.4, 2026-09-29) removes the shared size scale's spacing:
@@ -433,6 +441,7 @@ lands without a second bump.
 | `CONTRACT_VERSION` | PR | guaranteed paths added |
 |---|---|---|
 | 15.1.0 | (#3408, Q-HT1 A) | `space.550`, the 44px step beside the half steps `space.150` and `space.250`: the hit-target floor a medium or large Button binds in code |
+| 15.2.0 | #4332 (#2857, Q-MP7 option 3) | `motion.duration.{long,longer,longest}` and their `motion.duration-reduced.*` twins: the three long steps past `slower`, 900, 1100 and 1300ms at the standard tempo |
 | 15.3.0 | (#4110, OD-A3 A) | `icon.size.2xl`, 64px: Avatar's x-large size, one on-grid step past the icon ladder's five control-paired steps |
 | 15.4.0 | (#3510, Q-SP1 E) | `motion.spring-easing.{snappy,gentle,bouncy}` and `motion.spring-duration.{snappy,gentle,bouncy}`: each spring as CSS plays it, a `linear()` curve and its settle time |
 
@@ -471,6 +480,54 @@ roles → presets. The owner confirmed that nothing consumed the motion variable
   `spring-easing`, and `motion.duration-ms.{100,400,500}`, now reached by every brand.
 
 `CONTRACT_VERSION` 15.4.0 → 16.0.0, accepted with `token-contract.ts --accept` after the bump.
+
+### Additions since 16.0.0 (MINOR)
+
+| `CONTRACT_VERSION` | PR | guaranteed paths added |
+|---|---|---|
+| 16.1.0 | #4601 (#2857 phase 2, Q-PT3/4/7/13/14 A) | `motion.preset.{pop,press}` with their five slots each; each arriving preset's exit half (`fade`, `reveal`, `surface`, `settle`, `pop`), `motion.preset.<name>.exit.{duration,easing,delay,duration-reduced,transition}`; and `motion.delay.{hide,skip}`, 300ms at every tempo, with the `motion.duration-ms.300` primitive under them, brand-dependent until then. 38 paths |
+
+### Code styles ship only for a brand that names a code face (17.0.0, #4806)
+
+Owner decision, 2026-12-02 (option b on #4806): the code family is off by default, so no client developer receives a
+typography family and text styles the brand never uses.
+
+- An omitted `typography.families.code` now means what `code: null` meant: no `code` category. The brand ships no
+  `core.font.family.code`, no `type.code.*` styles and no default mono face. A brand that names a code face ships all
+  three, as before. Existing brands are included: the reference brand drops them, and the Prism3 template keeps its own
+  because its input names `code: JetBrains Mono`.
+- `minimal` now emits no code category, so two paths leave the guaranteed surface: `core.font.family.code` and the
+  default face's primitive, `core.font.typeface.jetbrains-mono`. Both are demoted to `brandDependent`, not deleted:
+  a brand that names that face still emits them. `type.code.*` was brand-dependent already (13.0.0, #1639).
+- A demotion is a guaranteed removal with no migration, so MAJOR: `CONTRACT_VERSION` 16.1.0 → 17.0.0, accepted with
+  `token-contract.ts --accept` after the bump. The 7.0.0 `DEPRECATIONS` entries pointing at the two paths stay: their
+  targets still exist, conditionally, and the gate reports them as conditional migrations.
+- The fallback for a brand with no code face is outside the token surface. The shadcn/ui and Tailwind themes omit
+  `--font-mono`, so the consumer's own default applies (`OPTIONAL_FONT_ROWS` in `web-themes.ts`). The plugin's usage
+  panels draw code spans in a system monospace that belongs to the plugin (`TOOL_MONO` in `apps/plugin/src/doc-block.ts`),
+  never a token.
+
+### Subtle inks are opt-in (18.0.0, #5185 slice B)
+
+Owner decision, 2026-12-08 (#5185 slice B), with the input named `statusSubtleInks` on 2026-12-09: the muted status and
+brand inks are off by default, so no client developer receives twenty colors no component reads.
+
+- A new brand input, `statusSubtleInks`, emits the twenty: `color.text.<status>-subtle` and `color.icon.<status>-subtle`,
+  and their `color.inverse.text|icon.<status>-subtle` forms (status: brand, success, warning, danger, info). Off, the
+  default, the engine emits none of them in any output: DTCG, the Figma variables, the CSS, `.ai.json` and the MCP. On,
+  the output is unchanged. The `color.foreground.<status>-subtle` tints are fills, not inks, are emitted either way, and
+  stay guaranteed. The reference brand opts in, because its own Figma export carries all twenty.
+- Every corpus member but the reference brand leaves it off, so the twenty leave the guaranteed surface (726 → 706)
+  and are demoted to `brandDependent`, not deleted: a brand that sets the input still emits them. A demotion is a
+  guaranteed removal with no migration, so MAJOR: `CONTRACT_VERSION` 17.0.0 → 18.0.0, accepted with
+  `token-contract.ts --accept` after the bump.
+- No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no one path to point at, since what a consumer binds instead
+  depends on what the ink was for. The 40 entries that point at the twenty (from 6.0.0, 8.0.0 and 9.0.0) stay: their
+  targets still exist, conditionally, and the gate reports them as conditional migrations.
+- The consumer migration is one of two. A brand that wants the muted inks sets `statusSubtleInks: true` and keeps every
+  binding. A consumer of a brand that leaves them off binds the bold status ink, `text|icon.<status>`, where the
+  color carries meaning, or `text.tertiary` where it only needs to recede. An override aimed at a subtle ink while the
+  input is off is refused rather than dropped, so a brand cannot lose one without a word.
 
 ## Deprecations
 
@@ -582,8 +639,11 @@ tell an added variant from a renamed one, and these two numbers can.
 **What the component contract records**, per registered def: its id, `name` and `status`; each prop's
 type, whether it is required, its default, its values, `deprecated`, and a slot prop's `anyOf`,
 `minItems` and `maxItems`; the def's states; its variant axes and their values; and its slot parts.
-An enum prop's type is recorded as `enum`, because its values already carry the API. Prose, tokens and
-geometry are not recorded: they are values, and values are not versioned.
+For a def built as standalone components (the icons, the provider logos, the spinner) it also records
+each component's name, `icon/status-warning`, because a placed instance and an import hold that name;
+and for the icon set, each deprecated name that still resolves and the name it resolves to (#5123, owner
+decision of 2026-12-07). An enum prop's type is recorded as `enum`, because its values already carry the
+API. Prose, tokens and geometry are not recorded: they are values, and values are not versioned.
 
 **What the component schema records** is the shape of one published entry, read from
 `schema/component-defs.schema.json` with its prose left out: types, consts, enum members, required
@@ -592,7 +652,8 @@ members, property names, refs and bounds. Its MAJOR.MINOR is that schema's `$id`
 
 | change to the component contract | level | why |
 |---|---|---|
-| a component, prop, prop value, state, variant axis, axis value or slot is **removed or renamed** | MAJOR | a reference in a file or in code resolves to nothing |
+| a component, prop, prop value, state, variant axis, axis value, slot or standalone component is **removed or renamed** | MAJOR | a reference in a file or in code resolves to nothing |
+| a deprecated alias is **removed**, or resolves to a different name | MAJOR | a name that still resolved stops resolving, or resolves to something else |
 | a prop is **retyped**, becomes **required**, or is added as required | MAJOR | an instance that did nothing wrong is now invalid |
 | a slot's `minItems` rises, or its `maxItems` falls or appears; an `anyOf` id is removed | MAJOR | content that was valid is not |
 | a status moves back to `draft` | MAJOR | a promise is withdrawn |
@@ -629,6 +690,12 @@ closes that hole for the token contract by reading the merge base; the component
 
 **Renames** keep going through `component-renames.ts`, which migrates Figma instances in place. A rename
 recorded there is still MAJOR here: a name in code or in an agent's notes does not move with it.
+
+**A renamed name can stay as a deprecated alias for one major** (#5123). The icon set's role rename kept
+every old glyph name in `ICON_ALIASES` (`icon-set.ts`): it resolves to its successor with a warning, in a
+def and in a brand's icon map (the code tier, #3408, reads the same table), and the contract records each
+alias, so the major that removes them is its own recorded MAJOR. The Figma component is renamed in place, so a placed instance never
+needs the alias.
 
 ## What this does *not* cover
 

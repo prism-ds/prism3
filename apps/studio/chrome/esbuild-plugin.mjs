@@ -11,8 +11,10 @@
  * it produces, plus the inputs they need, plus one rule of the product's own, [hover]:
  *
  *   [raw]       `chrome.css` carries a raw hex, color function, length, duration or shadow (v6 check 4), but a
- *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word, its value only
- *               chrome variables and its color the scrim (SHADOW_CANARIES: the recorded rule alone passes);
+ *               sanctioned shadow (T5), a SANCTIONED_SHADOWS rule (`spec.mjs`, #3113) word for word and whole, from a
+ *               rule start through its `}` (#4898), its value only chrome variables and its color the scrim
+ *               (SHADOW_CANARIES: the recorded rule alone passes, and at the end of a longer selector list fails;
+ *               SHADOW_SHAPE_CANARIES: the value shape still refuses a raw length or color, #4880);
  *               a named color, `currentColor`, a `var()` fallback, or a `url()` or `image-set()`
  *               source that is not a `data:` URI (`scanRawStrict`); or reads a variable that is not
  *               `--p3-*`.
@@ -24,10 +26,21 @@
  *               runtime variable (RUNTIME_VARS, a literal list) is defined by the shell instead; it must be
  *               read too, and the map may not define it as well (#2176).
  *   [brand]     a chrome color resolves through the brand palette or a brand, link or focus role, in
- *               either theme (v6 check 7), except `--p3-focus-ring` on `color.border.focus`, the one
- *               exception BRAND_ALLOW names (#2144); BRAND_ALLOW itself not exactly that one entry
- *               (BRAND_ALLOW_IS, #2156); and BRAND_CANARIES, which hold that entry to that one name and
- *               that one path.
+ *               either theme (v6 check 7), except the four exceptions BRAND_ALLOW names, each on its path per
+ *               theme: `--p3-focus-ring` on `color.border.focus` (#2144), `--p3-tool-accent` on
+ *               `core.palette.accent.600` / `.300` (#4810), and the rail's selected tile (#5135 R1), `--p3-rail-sel-fill`
+ *               on `core.palette.primary.050` / `.950` and `--p3-rail-sel-ink` on
+ *               `color.icon.brand`; BRAND_ALLOW itself not exactly those four entries (BRAND_ALLOW_IS, #2156); or
+ *               BRAND_CANARIES, which hold each entry to its one name and its paths.
+ *   [scoped]    a SCOPED_ALLOW variable (#4846: `--p3-tool-accent`, #4810, `--p3-held-fill`, #4803, and
+ *               `--p3-rail-sel-fill` and `--p3-rail-sel-ink`, #5135) is read by a
+ *               declaration in `chrome.css` that is not one of its typed [selector, property] reads, word for word with
+ *               its enclosing at-rules and nesting (so it cannot spread to a second rule unnoticed); a typed read does
+ *               not read it exactly once; a read the walk cannot place in a declaration; its map row reads other paths
+ *               than the light and dark ones typed there; another mapped color variable resolves to either typed
+ *               palette step in its theme (the step its typed path resolves to), by the same path or through an alias,
+ *               but a variable the entry names as sharing it; or a
+ *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
  *   [pairs]     a PAIRS entry (`spec.mjs`) whose two variables are both mapped measures under its
@@ -44,6 +57,8 @@
  *   [glyphs]    the chrome can be handed a code point the embedded UI face does not carry: in an engine
  *               decision note, a host verdict or the shell's own copy (`glyphs.mjs`, #1924).
  *   [map]       SHELL_VARS names a variable no mockup row maps.
+ *   [minify]    esbuild warns while minifying the generated sheet (`minify-css.mjs`, #4869). The sheet ships minified,
+ *               whitespace only, its comments kept; [offline] and [license] read that shipped text.
  *
  * WHY THE CHECKS ARE INDEPENDENT OF WHAT THEY CHECK (docs/34). The subject is the hand-written
  * `chrome.css` and the generated text. The oracles are the scan patterns in `tokens.mjs` (RAW, BRAND_RE),
@@ -63,6 +78,7 @@ import {
   scanRawStrict, ratio, fmtRatio,
 } from './tokens.mjs';
 import { chromeTexts, glyphGaps, glyphWatchFiles } from './glyphs.mjs';
+import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
 import { VARS_FOR, PRODUCT_FOR, ALIAS, SHELL_VARS, PAIRS as MOCKUP_PAIRS, PRODUCT_PAIRS, DECORATIVE, INACTIVE, SANCTIONED_SHADOWS } from './spec.mjs';
 
 const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
@@ -72,9 +88,8 @@ const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
  *  with where it is set. They are custom properties, so `test:chrome`'s inline-value check lets them through, as it
  *  does every custom property; the [variables] check still fails one `chrome.css` never reads, and one the map
  *  defines too.
- *   - `activity-h`: the open Activity drawer's height, as the person dragged it (`src/shell/activity.ts`, set on the
- *     frame while the drawer is open at the wide tier). */
-export const RUNTIME_VARS = ['activity-h'];
+ *   None since #4992 S4: `activity-h`, the Activity drawer's dragged height, went with the drawer. */
+export const RUNTIME_VARS = [];
 
 /** The only roles an INACTIVE variable may read (F1 A): the engine's cross-cutting disabled family. Typed here, not
  *  read from `spec.mjs`, so the list that grants the exemption cannot also set what qualifies for it. */
@@ -115,23 +130,60 @@ const ICON_PERMISSION = 'Permission is hereby granted, free of charge, to any pe
  */
 /**
  * T5'S SANCTIONED SHADOWS (#3113): the strict scan runs over `chrome.css` with each SANCTIONED_SHADOWS rule taken out, word
- * for word. Each recorded value must be the shape the owner sanctioned, typed here, not read from the rule: offsets and
+ * for word, where it stands as a whole rule (#4898). Each recorded value must be the shape the owner sanctioned, typed here, not read from the rule: offsets and
  * blur from chrome variables (`0`, `var(--p3-*)`, `calc(-1 * var(--p3-*))`), and the scrim as its color. Returns the text
  * to scan and what is wrong with a recorded rule, if anything.
  */
-const SHADOW_VALUE = /^0 calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-[a-z0-9-]+\) calc\(-1 \* var\(--p3-[a-z0-9-]+\)\) var\(--p3-scrim\)$/;
+// #4880: each length is one of the three forms named above (the tip's shadow casts down, so its y offset is a bare
+// variable), and the blur is never negated.
+const SHADOW_LEN = String.raw`(?:0|var\(--p3-[a-z0-9-]+\)|calc\(-1 \* var\(--p3-[a-z0-9-]+\)\))`;
+const SHADOW_VALUE = new RegExp(String.raw`^${SHADOW_LEN} ${SHADOW_LEN} (?:0|var\(--p3-[a-z0-9-]+\)) ${SHADOW_LEN} var\(--p3-scrim\)$`);
 export const withoutSanctionedShadows = (css, list = SANCTIONED_SHADOWS) => {
   let text = css.replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length));
   const problems = [];
   for (const { rule } of list) {
     const value = /\{\s*box-shadow:\s*([^;]+);\s*\}$/.exec(rule)?.[1] ?? null;
     if (!value || !SHADOW_VALUE.test(value)) problems.push(`a SANCTIONED_SHADOWS value is not chrome spacing variables and the scrim: ${JSON.stringify(value)}`);
-    else text = text.split(rule).join('');
+    // #4898: the rule is taken out only where it is a whole rule, from a rule start (the start of the text, or a `}`, then
+    // whitespace; a comment is blanked to whitespace above) through its own closing `}`. A selector list that ends in a
+    // recorded rule's text (`.p3-bar, <rule>`) keeps its box-shadow in the scanned text, so [raw] refuses it.
+    else text = text.replace(new RegExp(String.raw`(?<=^|\})(\s*)` + rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '$1');
   }
   return { text, problems };
 };
-/** The sanctioned shadows' own canary: [what, css, must be flagged]. The recorded rule alone passes [raw]. */
-export const SHADOW_CANARIES = SANCTIONED_SHADOWS.map(({ rule }, i) => [`sanctioned shadow ${i + 1} alone`, rule, false]);
+/** The sanctioned shadows' own canaries: [what, css, must be flagged]. The recorded rule alone passes [raw], and so does
+ *  the rule after whitespace, a comment or another rule's `}`; the rule's text at the end of a longer selector list, inside
+ *  another rule, or with a declaration added is refused (#4898). Every recorded rule is held to each case. */
+export const SHADOW_CANARIES = SANCTIONED_SHADOWS.flatMap(({ rule }, i) => {
+  const n = `sanctioned shadow ${i + 1}`;
+  const close = rule.lastIndexOf('}');
+  const open = rule.indexOf('{') + 1;
+  return [
+    [`${n} alone`, rule, false],
+    [`${n} after whitespace`, `\n\t  ${rule}`, false],
+    [`${n} after a comment`, `/* recorded */ ${rule}`, false],
+    [`${n} after another rule`, `.a { gap: var(--p3-x); }\n${rule}`, false],
+    [`${n} directly after another rule`, `.a { gap: var(--p3-x); }${rule}`, false],
+    [`${n} at the end of a selector list`, `.p3-bar, ${rule}`, true],
+    [`${n} at the end of a selector list across lines`, `.p3-bar,\n${rule}`, true],
+    [`${n} at the end of a selector list, after a comment`, `.p3-bar, /* recorded */ ${rule}`, true],
+    [`${n} at the end of a selector list, after another rule`, `.a { gap: var(--p3-x); }\n.p3-bar, ${rule}`, true],
+    [`${n} nested in another rule`, `.a { ${rule} }`, true],
+    [`${n} with a declaration before its shadow`, `${rule.slice(0, open)} gap: var(--p3-x);${rule.slice(open)}`, true],
+    [`${n} with a declaration after its shadow`, `${rule.slice(0, close)}gap: var(--p3-x); }`, true],
+  ];
+});
+/** The recorded-value shape's own canaries (#4880, when it took a downward offset): [what, value, must be refused]. A
+ *  shape that let a raw length, a raw color, a second layer or a negated blur through fails [raw] by name. */
+export const SHADOW_SHAPE_CANARIES = [
+  ['a raw length', '0 6px var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a raw color', '0 var(--p3-space-075) var(--p3-space-250) 0 rgba(0, 0, 0, .28)', true],
+  ['a chrome color that is not the scrim', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-text)', true],
+  ['a second layer', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim), 0 0 0 var(--p3-space-025) var(--p3-scrim)', true],
+  ['a negated blur', '0 var(--p3-space-075) calc(-1 * var(--p3-space-250)) 0 var(--p3-scrim)', true],
+  ['an inset shadow', 'inset 0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', true],
+  ['a downward offset in variables and the scrim passes', '0 var(--p3-space-075) var(--p3-space-250) 0 var(--p3-scrim)', false],
+];
 
 export const RAW_CANARIES = [
   ['a named color in a nested rule', '.a { gap: var(--p3-x); & .b { color: red } }', 'named color "red"'],
@@ -141,24 +193,265 @@ export const RAW_CANARIES = [
 ];
 
 /**
- * THE BRAND EXCEPTION'S OWN CANARIES (#2144), run on every build before the map is scanned. The real map has
- * exactly one variable on a brand path, the allowed one, so it cannot show the exception is still narrow: an
- * allowlist widened to a pattern, or to every variable reading `border.focus`, would pass it unchanged. Each
- * canary is a literal row, [what, row, must fail]. A row that should fail and passes, or the allowed row
- * failing, fails [brand] by name.
+ * THE BRAND EXCEPTIONS' OWN CANARIES (#2144, #4810, #5135), run on every build before the map is scanned. The real map
+ * has exactly four variables on a brand path, the allowed ones, so it cannot show the exceptions are still narrow: an
+ * allowlist widened to a pattern, to every variable reading `border.focus` or the accent palette, or to one path for
+ * both themes, would pass it unchanged. Each canary is a literal row, [what, row, must fail]; a row's path is one
+ * string for both themes or `{ light, dark }`, and each theme is measured with its own. A row that should fail and
+ * passes, or an allowed row failing, fails [brand] by name.
  */
 /**
  * WHAT BRAND_ALLOW HOLDS, typed here (#2156). The canaries test how `brandLeaks` reads the allowlist, not what the
- * allowlist holds: a second entry (`['edge-bar', 'color.border.focus']`, with `edge-bar` pointed there) passes
- * every canary, since none of them names it. So the build compares BRAND_ALLOW with this literal, and any widening
- * fails [brand] by name until this literal changes with it, in the same diff, where review sees it.
+ * allowlist holds: a third entry (`['edge-bar', …]`, with `edge-bar` pointed there) passes every canary, since none
+ * of them names it. So the build compares BRAND_ALLOW with this literal, and any widening fails [brand] by name until
+ * this literal changes with it, in the same diff, where review sees it.
  */
-export const BRAND_ALLOW_IS = [['focus-ring', 'color.border.focus']];
+export const BRAND_ALLOW_IS = [
+  ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
+  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }],
+];
+const ACCENT = { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' };
+const RAIL_FILL = { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' };
 export const BRAND_CANARIES = [
-  ['the focus ring on Prism3\'s focus color (the one exception)', ['focus-ring', 'color.border.focus', C], false],
+  ['the focus ring on Prism3\'s focus color (an exception)', ['focus-ring', 'color.border.focus', C], false],
   ['a sibling name on the focus color', ['focus-ring-hover', 'color.border.focus', C], true],
   ['a non-focus variable on the focus color', ['ctl-edge', 'color.border.focus', C], true],
   ['the focus ring pointed at the primary palette', ['focus-ring', 'core.palette.primary.600', C], true],
+  // #4810: the tool accent, on its two steps and nowhere else.
+  ['the tool accent on Prism3\'s accent, 600 in light and 300 in dark (an exception)', ['tool-accent', ACCENT, C], false],
+  ['the tool accent with its two steps swapped', ['tool-accent', { light: ACCENT.dark, dark: ACCENT.light }, C], true],
+  ['the tool accent on its light step in both themes', ['tool-accent', ACCENT.light, C], true],
+  ['the tool accent pointed at the primary palette', ['tool-accent', { light: 'core.palette.primary.600', dark: 'core.palette.primary.300' }, C], true],
+  ['the tool accent on the focus color', ['tool-accent', 'color.border.focus', C], true],
+  ['a sibling name on the tool accent\'s steps (a second color)', ['tool-accent-hover', ACCENT, C], true],
+  ['a non-accent variable on the tool accent\'s steps', ['ctl-edge', ACCENT, C], true],
+  ['the focus ring on the tool accent\'s steps', ['focus-ring', ACCENT, C], true],
+  // #5135 R1: the rail's selected tint and icon, each on its paths and nowhere else.
+  ['the rail tint on primary 050 in light and primary 950 in dark (an exception)', ['rail-sel-fill', RAIL_FILL, C], false],
+  ['the rail tint on the role in dark too (primary 900, the step the owner found heavy)', ['rail-sel-fill', 'color.foreground.brand-subtle', C], true],
+  ['the rail tint with its two paths swapped', ['rail-sel-fill', { light: RAIL_FILL.dark, dark: RAIL_FILL.light }, C], true],
+  ['a non-rail variable on the rail tint\'s paths', ['fill-1', RAIL_FILL, C], true],
+  ['the rail icon on the brand icon role (an exception)', ['rail-sel-ink', 'color.icon.brand', C], false],
+  ['the rail icon on the brand text role', ['rail-sel-ink', 'color.text.brand', C], true],
+  ['a sibling name on the brand icon role (a hover blue)', ['rail-sel-ink-hover', 'color.icon.brand', C], true],
+  ['a non-rail variable on the brand icon role', ['icon', 'color.icon.brand', C], true],
+  ['the rail icon on the tool accent\'s steps', ['rail-sel-ink', ACCENT, C], true],
+];
+/** One canary row's findings, each theme measured with its own path. */
+const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mode) =>
+  brandLeaks({ [mode]: modes[mode] }, [[name, typeof path === 'string' ? path : path[mode], kind]]));
+
+/**
+ * SCOPED VARIABLES (#4846, which folds #4810's TOOL_ACCENT_READS and #4803's SCOPED_ALLOW into one check): a chrome
+ * value made for one place, typed here with the path it must read in each theme and the declarations that may read it,
+ * each as [selector, property], the selector word for word with its enclosing preludes joined by " » " (so a rule
+ * inside `@media`, `@supports` or a nesting block is a different place from the same rule at the top level). Typed
+ * here, never read from `chrome.css` or `spec.mjs`, so neither can widen what it is held to. [scoped] fails:
+ *   · a declaration in `chrome.css` that reads the variable and is not one of its typed reads (a second rule, a
+ *     second property, another custom property carrying it, the same rule inside an at-rule);
+ *   · a typed read that does not read it exactly once;
+ *   · a read the walk cannot place in a declaration of a rule (at the top level, or inside a selector);
+ *   · the variable's map row (`spec.mjs`) on another path than the typed one in either theme, or missing;
+ *   · another mapped color variable whose path resolves, in that theme's tree, to either typed palette step: a copy
+ *     spelled with the same `core.palette` path, or one through a semantic alias that lands on that step (a row on
+ *     `color.foreground.tertiary` resolves to `neutral.150` / `.800`, the held fill's two steps), so the value cannot be
+ *     copied under a second name through the token tree (#4830's review nit; the alias case is #4857's review);
+ *   · a SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
+ * Widening an entry changes this literal in the same diff, where review sees it, and needs the owner's decision.
+ * NOT COVERED, on purpose: a value-only copy. A raw color literal in `chrome.css` is `[raw]`'s to refuse, not this
+ * check's; a different palette step, or another palette, whose hex happens to equal a typed step's passes here, since
+ * the binding is to the step, not the value.
+ * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on one rule.
+ *
+ * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided, shares]. `shares` names the
+ * variables, if any, that may resolve to the same step by an earlier decision of their own, each typed here: the rail's
+ * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
+ */
+export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
+const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
+const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
+export const SCOPED_ALLOW = [
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color']],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row'],
+  ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
+    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
+  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07; light on primary 050, item 8 on #5205, 2026-12-09)'],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
+];
+
+/**
+ * Every `var(--p3-<name>)` read in `css`. `reads` holds each one in a declaration, as { at: the enclosing preludes,
+ * whitespace folded, joined by " » "; prop: the property, lowercased; line }; a value that reads it twice is two reads.
+ * `unplaced` holds the line of each read outside a declaration of a rule: at the top level, in a selector or at-rule
+ * prelude (a declaration beside a nested rule, its ";" missing, lands there), or after the last "}". Comments and
+ * strings are blanked first, newlines kept, so neither can hide a brace or a read, and the lines hold. The walk keeps a
+ * stack of preludes, so `@supports` and nesting are read where they sit, not as the innermost rule alone.
+ */
+export function scopedReads(css, name) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+    .replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, (m) => m.replace(/[{};:]/g, ' '));
+  const read = new RegExp(`var\\(\\s*--p3-${name}(?![a-z0-9-])`, 'g');
+  const lineAt = (i) => code.slice(0, i).split('\n').length;
+  const reads = [];
+  const unplaced = [];
+  const stack = [];
+  let buf = '';
+  let start = 0;
+  const hits = () => [...buf.matchAll(read)].map((m) => ({ off: m.index, line: lineAt(start + m.index) }));
+  const decl = () => {
+    const i = buf.indexOf(':');
+    for (const h of hits()) {
+      if (stack.length && i > 0 && h.off > i) reads.push({ at: stack.join(' » '), prop: buf.slice(0, i).trim().toLowerCase(), line: h.line });
+      else unplaced.push(h.line);
+    }
+  };
+  for (let k = 0; k < code.length; k++) {
+    const ch = code[k];
+    if (ch !== '{' && ch !== '}' && ch !== ';') { buf += ch; continue; }
+    if (ch === '{') { for (const h of hits()) unplaced.push(h.line); stack.push(buf.trim().replace(/\s+/g, ' ')); }
+    else { decl(); if (ch === '}') stack.pop(); }
+    buf = '';
+    start = k + 1;
+  }
+  for (const h of hits()) unplaced.push(h.line);
+  return { reads, unplaced };
+}
+/** The [scoped] findings for one SCOPED_ALLOW entry over `css`, as { at, msg }: `at` names the place the finding is
+ *  about (a read's enclosing preludes, a typed selector that misses, or null for an unplaced read). */
+export function scopedFindings(css, where, [name, , allowed, why]) {
+  const { reads, unplaced } = scopedReads(css, name);
+  const lets = `SCOPED_ALLOW (esbuild-plugin.mjs) lets only ${allowed.map(([s, p]) => `"${s}" ${p}`).join(', ')} read it (${why})`;
+  const out = [];
+  for (const line of unplaced) out.push({ at: null, msg: `${where}:${line}: a read of --p3-${name} outside a declaration of a rule (at the top level, or in a selector: a declaration beside a nested rule, its ";" missing?); ${lets}` });
+  for (const r of reads) {
+    if (!allowed.some(([s, p]) => s === r.at && p === r.prop)) out.push({ at: r.at, msg: `${where}:${r.line}: "${r.at}" reads --p3-${name} on ${r.prop}; ${lets}; give this rule its own value, or add it there, with the owner's decision` });
+  }
+  for (const [s, p] of allowed) {
+    const n = reads.filter((r) => r.at === s && r.prop === p).length;
+    if (n !== 1) out.push({ at: s, msg: `${where}: "${s}" reads --p3-${name} on ${p} ${n} times, want once; ${lets}` });
+  }
+  return out;
+}
+/** The palette step a map path resolves to in one theme's tree: the last token on its alias chain, below `pds3.`. */
+export const stepOf = (tree, path) => resolve(tree, P(path)).chain.at(-1).slice(P('').length);
+/** The [scoped] findings for one SCOPED_ALLOW entry over the map's rows ({ light, dark }, as `shellRows` gives them)
+ *  and the trees they resolve in ({ light, dark }): its row on another path than the typed one, or missing; another
+ *  color row, not one the entry says `shares` it, whose path resolves, in that theme, to the step the typed path
+ *  resolves to (the typed path itself, for a palette step; #5135's rows type a role, so it is that role's step). */
+export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) {
+  const out = [];
+  for (const mode of ['light', 'dark']) {
+    const row = rows[mode].find((r) => Array.isArray(r) && r[0] === name);
+    if (!row) out.push(`SCOPED_ALLOW (esbuild-plugin.mjs) names --p3-${name}, which no ${mode} row maps`);
+    else if (row[1] !== paths[mode]) out.push(`--p3-${name} reads ${row[1]} in ${mode}, not ${paths[mode]}, the path SCOPED_ALLOW (esbuild-plugin.mjs) binds it to; moving it changes that literal too`);
+    const target = stepOf(trees[mode], paths[mode]);
+    for (const r of rows[mode]) {
+      if (!Array.isArray(r) || r[0] === name || r[2] !== C || shares.includes(r[0])) continue;
+      const step = stepOf(trees[mode], r[1]);
+      const via = step === r[1] ? '' : `, which resolves to ${step},`;
+      if (step === target) out.push(`--p3-${r[0]} reads ${r[1]}${via} in ${mode}, the step SCOPED_ALLOW (esbuild-plugin.mjs) binds to --p3-${name} alone; a second variable on it is --p3-${name}'s value under another name`);
+    }
+  }
+  return out;
+}
+
+/**
+ * THE SCOPED CHECK'S OWN CANARIES, run on every build before `chrome.css` is scanned. The real stylesheet reads each
+ * variable in its one place, so it cannot show the walk still bites on a second one. Each is hand-typed CSS, never
+ * read from `chrome.css`: [what, variable, css, flag], `flag` the place a finding must name (null for an unplaced
+ * read), or undefined for CSS that must pass. Each is a whole stylesheet, so the "exactly once" half runs too.
+ */
+const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); }`;
+const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
+const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
+const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
+const RAIL_HOVER = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:hover > .p3-tile-mark';
+export const SCOPED_CANARIES = [
+  // #4810's cases, on the tool accent.
+  ['the selected tab\'s underline alone', 'tool-accent', ACCENT_ONE, undefined],
+  ['the underline beside unrelated rules and a comment naming the variable', 'tool-accent', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ACCENT_ONE}`, undefined],
+  ['the accent on a second rule', 'tool-accent', `${ACCENT_ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, '.p3-seg-tab[aria-pressed="true"]'],
+  ['every tab row\'s selected underline (the rule unscoped from the top row)', 'tool-accent', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab[aria-selected="true"]'],
+  ['the top row and another tab row both reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, '.p3-docs-tabs .p3-tab[aria-selected="true"]'],
+  ['the selected tab reading the accent on a second property', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }`, TOP_TAB],
+  ['a nested rule reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, '.p3-nav » & .p3-tab'],
+  ['the accent\'s selector inside an at-rule', 'tool-accent', `${ACCENT_ONE} @media (min-width: 1px) { ${ACCENT_ONE} }`, `@media (min-width: 1px) » ${TOP_TAB}`],
+  ['another custom property carrying the accent', 'tool-accent', `${ACCENT_ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, '.p3-frame'],
+  ['a selector list that includes the tab', 'tool-accent', `${TOP_TAB}, .p3-step { border-bottom-color: var(--p3-tool-accent); }`, `${TOP_TAB}, .p3-step`],
+  ['the underline dropped', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-text); }`, TOP_TAB],
+  ['the accent read twice in its one declaration', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent, var(--p3-tool-accent)); }`, TOP_TAB],
+  ['the accent at the top level', 'tool-accent', `${ACCENT_ONE} --p3-x: var(--p3-tool-accent);`, null],
+  // #4803's cases, on the held fill.
+  ['the held fill\'s one rule', 'held-fill', HELD_ONE, undefined],
+  ['a second rule beside the held fill\'s', 'held-fill', `${HELD_ONE}\n.p3-chip { background: var(--p3-held-fill); }`, '.p3-chip'],
+  ['the held fill\'s selector widened by a list', 'held-fill', `${HELD_SELECTED}, .p3-chip { background-color: var(--p3-held-fill); }`, `${HELD_SELECTED}, .p3-chip`],
+  ['a second held-fill rule inside @media', 'held-fill', `${HELD_ONE}\n@media (min-width: 1px) { .p3-mode { background: var(--p3-held-fill) } }`, '@media (min-width: 1px) » .p3-mode'],
+  ['the held fill through a custom property inside @supports', 'held-fill', `${HELD_ONE}\n@supports (color: red) { .x { --p3-tmp: var(--p3-held-fill) } }`, '@supports (color: red) » .x'],
+  ['the held fill\'s rule with the selector cut short', 'held-fill', '.p3-seg-tab:is(:disabled, [aria-disabled="true"]) { background-color: var(--p3-held-fill); }', '.p3-seg-tab:is(:disabled, [aria-disabled="true"])'],
+  ['the held fill\'s rule reading it on its edge too', 'held-fill', `${HELD_SELECTED} { background-color: var(--p3-held-fill); border-color: var(--p3-held-fill); }`, HELD_SELECTED],
+  ['a held-fill read beside a nested rule', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill); & .b { gap: 0 } }`, '.a'],
+  ['a held-fill read beside a nested rule, its ";" missing', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill) & .b { gap: 0 } }`, null],
+  ['a sibling name of the held fill passes', 'held-fill', `${HELD_ONE}\n.a { color: var(--p3-held-fill-2); }`, undefined],
+  // #5135's cases, on the rail's selected tint and icon.
+  ['the rail tint\'s one rule', 'rail-sel-fill', RAIL_FILL_ONE, undefined],
+  ['the rail tint on the hover rule too', 'rail-sel-fill', `${RAIL_FILL_ONE}\n${RAIL_HOVER} { background: var(--p3-rail-sel-fill); }`, RAIL_HOVER],
+  ['the rail tint on every rail tile', 'rail-sel-fill', '.p3-rail .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }', '.p3-rail .p3-tile-mark'],
+  ['the rail tint read as the mark\'s edge too', 'rail-sel-fill', `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); border-color: var(--p3-rail-sel-fill); }`, RAIL_SEL_MARK],
+  ['the rail icon\'s one rule', 'rail-sel-ink', RAIL_INK_ONE, undefined],
+  ['the rail icon\'s blue on the label too', 'rail-sel-ink', `${RAIL_INK_ONE}\n${RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')} { color: var(--p3-rail-sel-ink); }`, RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')],
+  ['the rail icon\'s blue on a tab', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-nav .p3-tab[aria-selected="true"] { color: var(--p3-rail-sel-ink); }`, '.p3-nav .p3-tab[aria-selected="true"]'],
+  ['the rail icon\'s rule dropped', 'rail-sel-ink', `${RAIL_SEL_ICO} { color: var(--p3-icon-2); }`, RAIL_SEL_ICO],
+];
+/**
+ * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), resolved in the hand-typed trees below and
+ * measured against every SCOPED_ALLOW entry at once. The real map holds each variable on its paths and nothing else
+ * there, so it cannot show the binding still bites. [what, rows, flag]: `flag` text a finding must carry, or
+ * undefined for rows that must pass. The trees are typed here, never read from `packages/engine/out`: an alias in
+ * them is the shape the check must see through, not the engine's current mapping.
+ */
+const leaf = (v) => ({ $type: 'color', $value: v });
+const canaryTree = (tertiary, text, blue, subtle) => ({ pds3: {
+  core: { palette: {
+    accent: Object.fromEntries(['300', '400', '600'].map((s) => [s, leaf(`#a${s}`)])),
+    neutral: Object.fromEntries(['150', '200', '800', '850'].map((s) => [s, leaf(`#e${s}`)])),
+    primary: Object.fromEntries(['050', '450', '600', '900', '950'].map((s) => [s, leaf(`#b${s}`)])),
+  } },
+  color: { foreground: { tertiary: leaf(`{pds3.core.palette.${tertiary}}`), 'brand-subtle': leaf(`{pds3.core.palette.${subtle}}`) },
+    text: { primary: leaf(`{pds3.core.palette.${text}}`) },
+    icon: { brand: leaf(`{pds3.core.palette.${blue}}`) }, border: { focus: leaf(`{pds3.core.palette.${blue}}`) } },
+} });
+const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850', 'primary.600', 'primary.050'), dark: canaryTree('neutral.800', 'neutral.200', 'primary.450', 'primary.900') };
+const pathRows = (over = {}) => {
+  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'],
+    'rail-sel-fill': ['core.palette.primary.050', 'core.palette.primary.950'], 'rail-sel-ink': ['color.icon.brand', 'color.icon.brand'], 'focus-ring': ['color.border.focus', 'color.border.focus'], ...over };
+  const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
+  return { light: rowsOf(0), dark: rowsOf(1) };
+};
+export const SCOPED_PATH_CANARIES = [
+  ['each variable on its own paths', pathRows(), undefined],
+  ['the held fill\'s dark path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.850'] }), '--p3-held-fill reads core.palette.neutral.850 in dark'],
+  ['the held fill\'s light path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-held-fill reads core.palette.neutral.200 in light'],
+  ['the tool accent\'s dark path moved one ramp step', pathRows({ 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.400'] }), '--p3-tool-accent reads core.palette.accent.400 in dark'],
+  ['the tool accent\'s two steps swapped', pathRows({ 'tool-accent': ['core.palette.accent.300', 'core.palette.accent.600'] }), '--p3-tool-accent reads core.palette.accent.300 in light'],
+  ['the held fill missing from the map', pathRows({ 'held-fill': null }), 'names --p3-held-fill, which no light row maps'],
+  ['a second variable on the held fill\'s two steps', pathRows({ 'chip-gray': ['core.palette.neutral.150', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.150 in light'],
+  ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.800 in dark'],
+  ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
+  ['a second variable on a semantic alias that resolves to the held fill\'s steps', pathRows({ 'seg-gray': ['color.foreground.tertiary', 'color.foreground.tertiary'] }), '--p3-seg-gray reads color.foreground.tertiary, which resolves to core.palette.neutral.150, in light'],
+  ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],
+  // #5135: the rail's rows type a role, so the binding is to the step the role resolves to; the focus ring shares the
+  // icon's steps by name (`shares`), and nothing else does.
+  ['the rail tint\'s dark path back on the role (primary 900)', pathRows({ 'rail-sel-fill': ['core.palette.primary.050', 'color.foreground.brand-subtle'] }), '--p3-rail-sel-fill reads color.foreground.brand-subtle in dark'],
+  ['a second variable on the rail tint\'s dark step', pathRows({ 'x-navy': ['color.text.primary', 'core.palette.primary.950'] }), '--p3-x-navy reads core.palette.primary.950 in dark'],
+  ['a second variable on the rail tint\'s light step', pathRows({ 'x-wash': ['core.palette.primary.050', 'color.text.primary'] }), '--p3-x-wash reads core.palette.primary.050 in light'],
+  ['a second variable on the rail icon\'s role', pathRows({ 'tab-blue': ['color.icon.brand', 'color.icon.brand'] }), '--p3-tab-blue reads color.icon.brand, which resolves to core.palette.primary.600, in light'],
+  ['a second variable on the rail icon\'s dark step, by its palette path', pathRows({ 'x-blue': ['color.text.primary', 'core.palette.primary.450'] }), '--p3-x-blue reads core.palette.primary.450 in dark'],
+  ['a sibling of the focus ring on the rail icon\'s steps (only the focus ring shares them)', pathRows({ 'focus-ring-2': ['color.border.focus', 'color.border.focus'] }), '--p3-focus-ring-2 reads color.border.focus, which resolves to core.palette.primary.600, in light'],
 ];
 
 /**
@@ -345,9 +638,10 @@ const watchFiles = () => [
 /**
  * Builds the chrome CSS and runs every check. Returns `{ css, errors }`; `css` is null when anything
  * failed. Exported so a Node test can call it without esbuild. `names` defaults to SHELL_VARS. `outDir` is the
- * emission directory, given only by a test (#3914); the build reads `packages/engine/out`.
+ * emission directory, given only by a test (#3914); the build reads `packages/engine/out`. `minify: false` returns the
+ * sheet as written, given only by `test-shipped-css.mjs`, which compares it with the minified one (#4869).
  */
-export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_FILE, outDir } = {}) {
+export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_FILE, outDir, minify = true } = {}) {
   const errors = [];
   const fail = (check, msg) => errors.push(`[${check}] ${msg}`);
 
@@ -404,14 +698,13 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   const allowed = JSON.stringify([...BRAND_ALLOW]);
   if (allowed !== JSON.stringify(BRAND_ALLOW_IS)) fail('brand', `self-check: BRAND_ALLOW (tokens.mjs) is ${allowed}, not the one exception ${JSON.stringify(BRAND_ALLOW_IS)} (#2144); widening it changes BRAND_ALLOW_IS (esbuild-plugin.mjs) too`);
   for (const [label, row, mustFail] of BRAND_CANARIES) {
-    const got = brandLeaks(modes, [row]);
-    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${row[1]}); BRAND_ALLOW (tokens.mjs) allows one variable, focus-ring, by name, on color.border.focus only`);
+    const got = canaryLeaks(modes, row);
+    if (mustFail && !got.length) fail('brand', `self-check: brandLeaks no longer refuses ${label} (--p3-${row[0]} on ${JSON.stringify(row[1])}); BRAND_ALLOW (tokens.mjs) allows four variables, by name, each on its path per theme: focus-ring on color.border.focus, tool-accent on core.palette.accent.600 (light) and core.palette.accent.300 (dark), rail-sel-fill on color.foreground.brand-subtle (light) and core.palette.primary.950 (dark), rail-sel-ink on color.icon.brand`);
     if (!mustFail && got.length) fail('brand', `self-check: brandLeaks now refuses ${label}: ${got.join('; ')}`);
   }
   for (const mode of ['light', 'dark']) {
     for (const msg of brandLeaks({ [mode]: modes[mode] }, rows[mode])) fail('brand', msg);
   }
-
   // [raw] the scan itself first: its canaries (RAW_CANARIES).
   for (const [label, css, flag] of RAW_CANARIES) {
     const got = [];
@@ -426,6 +719,11 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     scanRawStrict(text, 'canary', got);
     if (mustFail && !got.length) fail('raw', `self-check: the sanctioned shadows no longer refuse ${label}`);
     if (!mustFail && got.length) fail('raw', `self-check: the sanctioned shadows now refuse ${label}: ${got.join('; ')}`);
+  }
+  for (const [label, value, mustRefuse] of SHADOW_SHAPE_CANARIES) {
+    const { problems } = withoutSanctionedShadows('', [{ rule: `.canary { box-shadow: ${value}; }` }]);
+    if (mustRefuse && !problems.length) fail('raw', `self-check: the sanctioned shadows' value shape no longer refuses ${label}`);
+    if (!mustRefuse && problems.length) fail('raw', `self-check: the sanctioned shadows' value shape now refuses ${label}: ${problems.join('; ')}`);
   }
   // [raw] the hand-written rules carry no raw value and read only chrome variables, but the sanctioned shadows' rules.
   const where = rel(chromeCssFile);
@@ -447,6 +745,25 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
     if (!flag && got.length) fail('hover', `self-check: the hover scan now refuses ${label}: ${got.map((g) => g.msg).join('; ')}`);
   }
   for (const { msg } of hoverFindings(src, where, HOVER_EXEMPT)) fail('hover', msg);
+
+  // [scoped] the check itself first: its canaries (SCOPED_CANARIES on the walk, SCOPED_PATH_CANARIES on the binding).
+  // Then each SCOPED_ALLOW variable's row reads its typed paths, alone, and only its typed declarations read it (#4846).
+  for (const [label, name, css, flag] of SCOPED_CANARIES) {
+    const entry = SCOPED_ALLOW.find(([n]) => n === name);
+    if (!entry) { fail('scoped', `self-check: the canary "${label}" names --p3-${name}, which SCOPED_ALLOW does not`); continue; }
+    const got = scopedFindings(css, 'canary', entry);
+    if (flag !== undefined && !got.some((g) => g.at === flag)) fail('scoped', `self-check: the scoped check no longer flags ${label} on --p3-${name} (want ${JSON.stringify(flag)}, got ${JSON.stringify(got.map((g) => g.msg))})`);
+    if (flag === undefined && got.length) fail('scoped', `self-check: the scoped check now refuses ${label} on --p3-${name}: ${got.map((g) => g.msg).join('; ')}`);
+  }
+  for (const [label, canaryRows, flag] of SCOPED_PATH_CANARIES) {
+    const got = SCOPED_ALLOW.flatMap((entry) => scopedPathFindings(canaryRows, PATH_TREES, entry));
+    if (flag !== undefined && !got.some((g) => g.includes(flag))) fail('scoped', `self-check: the path binding no longer refuses ${label} (want "${flag}", got ${JSON.stringify(got)})`);
+    if (flag === undefined && got.length) fail('scoped', `self-check: the path binding now refuses ${label}: ${got.join('; ')}`);
+  }
+  for (const entry of SCOPED_ALLOW) {
+    for (const msg of scopedPathFindings(rows, modes, entry)) fail('scoped', msg);
+    for (const { msg } of scopedFindings(src, where, entry)) fail('scoped', msg);
+  }
 
   // [variables] used against defined, both ways. A runtime variable (RUNTIME_VARS) counts as defined: the shell sets
   // it, so the map must not define it too, and like every other it must be read.
@@ -499,7 +816,7 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
 
   if (errors.length) return { css: null, errors };
 
-  const css = `/* Prism3 chrome variables, generated at build time from the default theme by
+  const written = `/* Prism3 chrome variables, generated at build time from the default theme by
    apps/studio/chrome/esbuild-plugin.mjs. Edit apps/studio/chrome/spec.mjs or chrome.css, not this. */
 :root {
 ${fontVarsCss(ALIAS)}
@@ -524,6 +841,15 @@ ${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
+
+  // [minify] the sheet as it ships (#4869): whitespace only, every comment kept word for word, and any esbuild warning
+  // a failure. After every check that reads `src`; the [offline] and [license] checks below read the shipped text.
+  let css = written;
+  if (minify) {
+    const m = minifyCssKeepingComments(written, 'the generated chrome stylesheet');
+    for (const w of m.warnings) fail('minify', w);
+    css = m.code;
+  }
 
   // [offline] nothing in the output may make a request. The chrome faces are data: URIs.
   const out = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -561,10 +887,21 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-/** The esbuild plugin. Add it to every entry that bundles `apps/studio/src`. */
+/** `styles.css`, the one stylesheet `src/entry.ts` imports as text beside the chrome's (#769). */
+export const STYLES_CSS_FILE = join(ROOT, 'apps', 'studio', 'src', 'styles.css');
+
+/** The esbuild plugin. Add it to every entry that bundles `apps/studio/src`. Since #4869 it also loads `styles.css`
+ *  minified (`minify-css.mjs`), since every such entry carries it: a warning fails the build, by name. Every gate that
+ *  reads `styles.css` (lint:contrast, lint:live-css) still reads the file as written. */
 export const chromeCss = () => ({
   name: 'p3-chrome-css',
   setup(build) {
+    build.onLoad({ filter: /[\\/]styles\.css$/ }, ({ path }) => {
+      if (path !== STYLES_CSS_FILE) return undefined;
+      const { code, warnings } = minifyCss(readFileSync(path, 'utf8'), rel(path));
+      if (warnings.length) return { errors: warnings.map((w) => ({ text: `[minify] ${w}` })) };
+      return { contents: code, loader: 'text' };
+    });
     build.onResolve({ filter: /^p3:chrome-css$/ }, () => ({ path: 'chrome-css', namespace: NAMESPACE }));
     build.onLoad({ filter: /.*/, namespace: NAMESPACE }, () => {
       const { css, errors } = buildChromeCss();

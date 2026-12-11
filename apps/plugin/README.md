@@ -46,8 +46,8 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   required under `dynamic-page`). Three passes: `core-palette` (hidden primitives) → `color` create
   (N modes, literal fallbacks) → `color` aliases (**per-mode** binding — the collapse-guard).
 - ✅ **Colour only** (`core-palette` + `color`), #108's scope when it landed. Today's write is listed in
-  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled NB
-  fixture (`nbThemeFrom(nbMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
+  [What gets written](../../docs/public/guides/apply-a-theme.md#what-gets-written). The theme is the bundled Ref Legacy
+  fixture (`refLegacyThemeFrom(refLegacyMeasured)`, JSON inlined) — `buildFigmaColor` bundles with **zero `node:`
   builtins** thanks to the node-free `packages/engine/emit-figma-color.ts`. A UI button fires `apply-theme`.
 - ✅ **Tested** without a live Figma: `test-write.ts` drives the executor against an in-memory
   `figma.variables` shim (twice — idempotency), asserting the materialisation contract. `npm test`.
@@ -76,7 +76,7 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   Both hosts paint the preview the same way, in a full DOM; the COMMIT seam (`hostCommit`,
   `apps/studio/src/write-adapter.ts`) differs — web downloads via the export bar, figma posts the live
   `BrandInput` to the main thread. esbuild DCEs the unused branch.
-- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled NB → live UI knobs):
+- ✅ **Write path = #108 verbatim**, only the theme source changed (bundled Ref Legacy → live UI knobs):
   `apply-theme` carries a `BrandInput`; the main thread runs `buildWritePlan(buildFigmaColor(brandTheme(input)))`
   → `applyWritePlan`. On boot it runs #109 read-back → a `seed-info` panel.
 - ✅ **Read-SEED is informational** — the `seed-info` panel reports whether an existing theme's contract
@@ -391,7 +391,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes
   nothing and returns a `previewHash`; the confirm echoes it and runs the Theme write through `ACTIONS.applyTheme`. A
   change that puts a contracted pair below its minimum refuses the whole list, by pair and ratio. Its verdict is
-  `override-result`, the Activity drawer's "Color override" row. `test-agent-link.ts`'s `set-override/*` arms hold it.
+  `override-result`, History's "Color override" row (the Activity drawer's until #4992 S4). `test-agent-link.ts`'s `set-override/*` arms hold it.
 - ✅ **Read-only node commands** (#3147 Phase 2a, Q3147.10 and .14 A) — `inspect`, `component-keys`, `audit-frames`
   and `snapshot` (`src/agent-reads.ts`) read any layer, so a file where Prism3 is open needs no second plugin for the
   reads an agent makes there: keys and properties in the master, the done check on a rebuild, a local picture. They
@@ -399,7 +399,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
   `unreadable` while its siblings are still read. The write commands (Phase 2b) are not here yet.
-- ✅ **`activity`** (#3309) — the Activity drawer's runs this session, newest first, so an agent can read the result of a
+- ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to
   the panel plus the panel's own summaries of a multi-set build and of Update file's run (`activity-note`). It posts no
@@ -420,8 +420,12 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   and publishes its own state to the `link` key. Commands queued before the link was switched on are
   answered `stale`, not run. The agent side is `agent-snippets.ts`, printed by
   `tools/figma-mcp/agent-link.ts` (runbook: `tools/figma-mcp/README.md` §5).
-- ✅ **Off by default, never persisted**; the panel shows whether it is listening and the last command's
-  headline. Commands are data mapped to handlers by name — nothing in a command is evaluated, in a release build.
+- ✅ **Off by default, never persisted in a release build**; the panel shows whether it is listening and the last
+  command's headline. A **dev build** (`dist/`) remembers the owner's switch across launches, per person and per machine
+  (#4994, pre-release); closing the plugin turns the link off without forgetting it. When a launch switches it back on
+  by itself, a one-line canvas notice says so (`AGENT_KEPT_ON_LINE`, owner decision C on #4998); a manual switch-on shows
+  none. The release builds carry none of that, and `lint-release-bundle.ts` checks it (`[dev-agent-link-kept]`,
+  `[dev-agent-link-kept-notice]`). Commands are data mapped to handlers by name — nothing in a command is evaluated, in a release build.
   A **dev build** (`dist/`, `PRISM3_DEV` true) answers one more, `run-code {code, timeoutMs?}`, which runs `code` in
   the main thread as the body of an async function and returns its value in `result.data.value` and its console
   lines in `result.logs` (#2530, owner Q239 A). A timeout stops the waiting, not the code: the run may still be going,
@@ -494,7 +498,7 @@ build's domains and adds the dev-only code (`PRISM3_DEV`), such as the agent lin
 
 **Privacy.** The network build sends a brand face's family name to Google Fonts when the preview can't paint that face,
 and Google receives the user's IP address with it. Nothing from the file is sent. The offline build makes no network
-calls. The panel says which at the foot of the Inspect menu, and each manifest's `reasoning` says it to Figma. The
+calls. The panel says which at the foot of the Appearance menu (and of More's, when a short window folds the rail's foot), and each manifest's `reasoning` says it to Figma. The
 network build's note is the owner's approved wording (#3147, Q3147.7 A and Q3147.17 A), and `lint-network-reach.ts`
 holds each build's bundle to its own note.
 
@@ -531,7 +535,7 @@ Only the owner publishes. Nothing in this repository publishes, tags or pushes a
   `releaseCheck`; tested in `test-git-stamp.ts` with stand-in git). It writes nothing when it refuses. A dev build keeps
   #3239's warning. Under `CI` (GitHub Actions, and every gate `verify.ts` runs) the release build is a gate, never
   published, so it warns with the same reasons and builds.
-- **The privacy note** (Q3147.17) is in the plugin at the foot of the Inspect menu. Paste the same text into the publish
+- **The privacy note** (Q3147.17) is in the plugin at the foot of the Appearance menu, and of More's when the rail is folded. Paste the same text into the publish
   page's description: it is printed in the release note below.
 
 **Each publish:**

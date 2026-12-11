@@ -33,6 +33,16 @@
  *      a fresh file (not `_Doc-block`, which cannot be built yet); nothing once set up; `_Doc-block` once the four sets
  *      are in; each deleted template and cell set, with `setUp` still true; nothing again after Set up file.
  *
+ *   7. `#4928` (JOB 129, JOB 132): an existing file holding Popover and Menu with no panel, and Veil with its own; then
+ *      Update file over the three. Popover and Menu are sets of one member, with no canvas furniture, and the check and
+ *      the apply reached a usage panel only through the furniture, so the census listed both panels and the run drew
+ *      neither. Each is now read due, drawn beside its own set, and named under its own set in the run's lines.
+ *
+ * #4900 (JOB 128): the owner's Mac drew Tag's panel, the first one waiting, straight after building `_Doc-block`, and its
+ * anatomy specimen kept the swap's Badge default: a new instance listed the template's Specimen property only from the
+ * host's next turn. The host here does the same (`propsListedNextTurn`), and `0b` and `1` read each waiting panel's
+ * specimen off the canvas (`specimensIn`). With that switch off, the build that drew them without waiting passes both.
+ *
  * THE HOST is #3323's (`test-update-owner-run.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`), so a
  * set that nests another finds it built. (`test-update-fresh.ts`'s patched search cannot build a nesting set: #3325.)
@@ -53,6 +63,8 @@
  * `_Doc-block` check dropped (`setup-incomplete.ts`) → `setup incomplete/doc block`, `setup incomplete/deleted`; its
  * "once it can be built" condition dropped → `setup incomplete/fresh`; its furniture-template checks dropped →
  * `setup incomplete/deleted`; the read not posted (`main.ts` `fileSets`) → every `setup incomplete/…` arm that lists.
+ * #4900: `docBlockNow` drawing the waiting panels without `docBlockListed`'s wait (`main.ts`), its probe answering true
+ * at once, or its wait not handing the thread back (`async () => {}`) → `#4900 panels-only: …` and `#4900 panels/on: …`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -63,7 +75,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { displayNameOf, groupsOf, toggleSets } from '../studio/src/state/component-groups';
-import { docBlockAlsoOf, queuedOf, runOrderOf } from '../studio/src/state/update-file';
+import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, recheckHolds, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
 import { leafForDef } from './src/file-taxonomy';
 import { themePlans } from './src/apply-theme';
@@ -101,12 +113,17 @@ const posted: any[] = [];
 const brand = Object.values(exampleBrands as Record<string, unknown>)[0] as BrandInput;
 const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
 // No opt-out: the strict host (#3215). `page` is the current page, where the shim's own `currentPage` appends.
+// #4892: the variables as a live set (`liveVars`), so one arm can model a file Theme has not run on, then put them back.
+const THEME_VARS = [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
+const themeVars = new Set(THEME_VARS);
 const shim = makeShim({
-  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+  liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true,
+  // #4900: the owner's Mac lists a set's new property on its instances only from the host's next turn (JOB 128).
+  propsListedNextTurn: true }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
 const sharedData = new Map<string, string>();
@@ -179,6 +196,28 @@ const queued = queuedOf(catalog, { present: [] }, queue);
 /** Every node on the file's pages. */
 const onPages = (): Node[] => { const out: Node[] = []; const walk = (n: Node) => { out.push(n); for (const c of (n.children as Node[] | undefined) ?? []) walk(c); }; for (const p of pages) for (const c of p.children) walk(c); return out; };
 const setNamed = (name: string): boolean => onPages().some((n) => n.type === 'COMPONENT_SET' && n.name === name);
+/**
+ * #4900: EACH SPECIMEN IN `def`'s LIVE USAGE PANEL, as what its block's `Specimen` property shows: `def` when it names a
+ * member of `def`'s set, the swap's default (a Badge member) otherwise, `none` with no property listed. Read off the
+ * panel's `Type=Specimen` block instances, in the order drawn, and the sets' members by id: the shim's instances carry
+ * none of their main's layers, so the swapped-in member is read from the property, as the panel wrote it.
+ */
+const specimensIn = (def: string): string[] => {
+  const ofSet = (id: unknown): string | undefined => onPages().find((n) => n.type === 'COMPONENT_SET' && (n.children as Node[] | undefined ?? []).some((m) => m.id === id))?.name as string | undefined;
+  const panel = onPages().find((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
+  const out: string[] = [];
+  const walk = (n: Node): void => {
+    const main = (n as { mainComponent?: { name?: string } }).mainComponent;
+    if (n.type === 'INSTANCE' && main?.name === 'Type=Specimen, Size=sm') {
+      const props = ((n as { componentProperties?: Record<string, { value: unknown }> }).componentProperties) ?? {};
+      const key = Object.keys(props).find((k) => k.startsWith('Specimen#'));
+      out.push(key ? ofSet(props[key].value) ?? `? ${String(props[key].value)}` : 'none');
+    }
+    for (const c of (n.children as Node[] | undefined) ?? []) walk(c);
+  };
+  if (panel) walk(panel);
+  return out;
+};
 const livePanels = (): string[] => onPages().flatMap((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' ? [t.def] : []; });
 /** Back to a fresh file: one empty page, no data. The shim keeps its own counters, which no assertion reads. */
 const freshFile = (): void => {
@@ -202,8 +241,170 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
 ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'badge', 'checkbox-group', 'checkbox-row', 'icon']),
   `fixture: the owner's ticks queue nine sets (${queued.join(', ')})`);
 
+/* ── 0. a new file: no usage panels added (#4809, owner decision 2026-12-03, item 1) ──────────────────────────────── */
+// No Docs record at all, as a new file has. The dialog's ask (`docBlock: true`, Update file's sets step) and the agent's
+// `build-components` (which makes the same ask, #3467 Q1 A) each build only the set asked for and the sets it nests: no
+// Badge, Tag, List item or Divider for `_Doc-block`, no `_Doc-block`, no panel, and no "No usage panels drawn" note.
+// MUTATIONS: no record (or an old one) read as added whatever the file holds (`storedDocSettingsOf`'s `hasPanels` for
+// `true`) → every `#4809 new file: …` arm; the build ignoring the added state (`panelsAdded` true in `main.ts`) →
+// `#4809 new file: dialog …` and `#4809 new file: agent …`.
+{
+  await setUp('#4809 new file');
+  const r = await build('link', true);
+  const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
+  ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn') || l.includes('_Doc-block')),
+    `#4809 new file: dialog: Link's build, asked as Update file asks, is clean and names no _Doc-block (${said(r)} ${JSON.stringify(lines.filter((l) => l.includes('_Doc-block') || l.startsWith('No usage')))})`);
+  ok(!['badge', 'tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
+    `#4809 new file: dialog: no Badge, Tag, List item, Divider or _Doc-block, and no usage panel (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
+  const f = await fileRead();
+  ok(f?.type === 'file-sets' && !('unpaneled' in f) && f.addablePanels === 2,
+    `#4809 new file: the read lists no panel to draw, and counts the two sets the add would give a panel, Link and the Focus Ring it nests (${JSON.stringify({ unpaneled: f?.unpaneled, addablePanels: f?.addablePanels })})`);
+  const posts: any[] = [];
+  const sink = { post: (m: unknown) => { posts.push(m); }, data: () => undefined };
+  await ROUTES['build-components']({ v: 1, id: 'agent-4809', cmd: 'build-components', args: { def: 'badge' }, issuedAt: new Date().toISOString() } as never, mainModule.ACTIONS, sink, {} as never);
+  const a = posts.find((m) => m?.type === 'component-result');
+  ok(a?.completed === true && a?.ok === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
+    `#4809 new file: agent: build-components badge builds Badge alone: no Tag, List item, Divider or _Doc-block, and no panel (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
+  ok(JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
+    `#4809 new file: the build keeps "not added" in the file's record, so the next build reads it there (${sharedData.get('prism3:prism3:docSettings')})`);
+}
+
+/* ── 0b. the owner's Mac check, step 4–5: Add, then a panels-only Update file (#4809, JOB 124) ─────────────────────── */
+// A new file, Link built with no panel, then Docs' add. The Mac run listed Link and Focus Ring as Due (reason panel) and
+// the badge rose by two, then Update file drew nothing: "this file has no _Doc-block", on every run after it, since
+// #3308's prerequisite rode only a queued build and this run queued none. Here the run is Update file's own, from the
+// panel's functions over the plugin's answers: the Usage panels group lists the two, the badge rises by one, and the run
+// builds `_Doc-block`'s four sets and `_Doc-block` before its update draws the panels. The update's apply over sets this
+// host built reads them as another's (a host limit: the same lines with the sets step left out), so the panel it then
+// draws is the Mac check's step 5; here, the template is in the file before the update, and the update names none missing.
+// MUTATIONS: `dueOf`'s format credit reading a set with no panel again (its `unpaneled` skip, `as-built-ledger.ts`) →
+// `#4809 panels-only: after the add …` and `… the badge …`; the prerequisite gated on a queue again (`panelsFirstOf`
+// returning null with nothing queued, `apps/studio/src/state/update-file.ts`) → `#4809 panels-only: the run …` and
+// every arm after it that reads the run's work.
+{
+  freshFile();
+  await setUp('#4809 panels-only');
+  const b = await build('link', true);
+  ok(b?.completed === true && b?.ok === true && livePanels().length === 0 && !setNamed('_Doc-block'),
+    `#4809 panels-only: Link built before the add: no panel, no _Doc-block (${said(b)}; ${livePanels().length} panels)`);
+  const saved = await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  ok(saved?.settings?.panels === true, `#4809 panels-only: the add saves panels added (${JSON.stringify(saved?.settings)})`);
+  const f = await fileRead();
+  const live = await send({ type: 'due-request', seq: 4809 }, ['file-due']);
+  ok(JSON.stringify(f?.unpaneled) === '["focus-ring","link"]' && f?.due?.link?.state === 'current' && f?.due?.['focus-ring']?.state === 'current'
+    && JSON.stringify(live?.due?.link) === '{"state":"current"}' && JSON.stringify(live?.due?.['focus-ring']) === '{"state":"current"}',
+    `#4809 panels-only: after the add, Link and Focus Ring have no panel and read current, not Due for their panel, in the read and the badge's recount (${JSON.stringify({ unpaneled: f?.unpaneled, link: f?.due?.link, focus: f?.due?.['focus-ring'], liveLink: live?.due?.link, liveFocus: live?.due?.['focus-ring'] })})`);
+  const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+  const liveView = { present: live?.present ?? [], theme: false, error: null, due: live?.due ?? {}, ...(live?.unpaneled ? { unpaneled: live.unpaneled, panelLeads: live.panelLeads } : {}) };
+  const panelSets = panelSetsOf(catalog, view, []);
+  ok(JSON.stringify(panelSets) === '["focus-ring","link"]' && dueSetsOf(catalog, view).length === 0,
+    `#4809 panels-only: after the add, the Usage panels group lists Link and Focus Ring, and Due lists nothing (${JSON.stringify({ panels: panelSets, due: dueSetsOf(catalog, view) })})`);
+  ok(badgeCount(catalog, view, null, []) === 1 && badgeCount(catalog, view, liveView, []) === 1,
+    `#4809 panels-only: after the add, the badge counts one item, from the read and the recount (${badgeCount(catalog, view, null, [])}, ${badgeCount(catalog, view, liveView, [])})`);
+  // Update file opens: the group ticked, the check reads its sets, and the run is planned from the answer.
+  const t = defaultTicks(catalog, view, []);
+  const scope = checkScopeOf(dueSetsOf(catalog, view), t, panelSets);
+  const answered = await send({ type: 'update-check-request', defs: scope }, ['update-check']);
+  const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
+  const first = panelsFirstOf(catalog, view, [], true, updatable.filter((id) => panelSets.includes(id)));
+  const steps = stepsOf({ ...t, update: new Set(updatable) }, view, first ?? [], first !== null);
+  ok(t.panels && JSON.stringify(updatable) === '["focus-ring","link"]' && JSON.stringify(first) === '["badge","tag","divider","list-item"]' && JSON.stringify(steps) === '["sets","update"]',
+    `#4809 panels-only: the run builds _Doc-block's four sets first, then updates Link and Focus Ring (${JSON.stringify({ ticked: t.panels, updatable, sets: first, steps })})`);
+  // The sets step, as the panel's build queue posts it: each set once, asking for `_Doc-block` first, a set an earlier
+  // build already made recorded, not posted (#3359).
+  const made = new Set<string>();
+  for (const id of first ?? []) {
+    if (made.has(id)) continue;
+    const r = await build(id, true);
+    for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x);
+    ok(r?.completed === true && r?.ok === true, `#4809 panels-only: sets/${id}: completed, clean (${said(r)})`);
+  }
+  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
+    `#4809 panels-only: the run built _Doc-block and its four sets (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  // JOB 126 (B): the sets step drew one panel each beside Badge, Tag and Divider, once the template was in. List item
+  // gets none: it is not its family's lead, and its family's one panel goes beside List (#2927), which this file lacks.
+  // Literal, sorted. (mutation: `docBlockNow` no longer drawing the waiting panels → this arm, `(none)`)
+  ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag"]' && panelFamily('list-item')?.lead === 'list',
+    `#4809 panels-only: the sets step draws one panel each beside Badge, Divider and Tag, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
+  // #4900 (JOB 128): each waiting panel was drawn once `_Doc-block`'s instances list its Specimen property, so each one's
+  // specimen is its own set. On the Mac, Tag's (drawn first) showed the swap's Badge default. Literal: one Specimen block
+  // each here, since the shim's instances carry no layers to mark more parts on. (mutation: `docBlockNow` drawing the
+  // waiting panels without `docBlockListed`'s wait, or that wait not handing the thread back → this arm, `none` each)
+  const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
+  ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
+    `#4900 panels-only: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
+  // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
+  const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
+  ok(!!again && recheckHolds(updatable, answered?.sets ?? [], again.sets ?? []),
+    `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
+  const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
+  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn')),
+    `#4809 panels-only: the update draws the panels, with no "No usage panels drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+}
+
+/* ── 0c. an unthemed file, panels added, no Theme step (#4892, the review nit on `panelsFirstOf`) ─────────────────── */
+// `panelsFirstOf` does not ask whether the file holds the theme `_Doc-block` binds. Measured here, it need not: in a
+// file with no variables and no text styles, the scoped check reads Link and Focus Ring as blocked by the theme, and
+// `updateDefsOf` keeps only the panel sets the check does not block, so `panelsFirstOf` is handed none, answers null, and
+// the run has no sets step. A build asked as that step asks (`docBlock: true`) builds the set alone: the build's own ask
+// reads the theme (`docBlockThemed`). Once Theme has run (the variables and styles put back), the same plan builds the
+// template's sets first, then `_Doc-block`, so the file converges on the next Update file. Expected values typed by hand.
+// MUTATIONS: `updateDefsOf` keeping a panel set the check blocks (its `!c.blocked` dropped, `update-file.ts`) →
+// `#4892 unthemed: the run …`; the build's ask not reading the theme (`docBlockThemed` dropped from `blockFirst`,
+// `main.ts`) → `#4892 unthemed: asked …`.
+{
+  freshFile();
+  const textStyles = (await shim.getLocalTextStylesAsync()) as unknown[];
+  const keptStyles = textStyles.splice(0);
+  themeVars.clear();
+  try {
+    await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+    await setUp('#4892 unthemed');
+    const b = await build('link', false);
+    ok(b?.completed === true && setNamed('link') && livePanels().length === 0 && !setNamed('_Doc-block'),
+      `#4892 unthemed: fixture: Link built in a file with no theme, with no panel and no _Doc-block (${said(b)})`);
+    const f = await fileRead();
+    const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+    const panelSets = panelSetsOf(catalog, view, []);
+    const t = defaultTicks(catalog, view, []);
+    const answered = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view), t, panelSets) }, ['update-check']);
+    const blocked = (answered?.sets ?? []).filter((c: any) => c.blocked && c.themeBlocked).map((c: any) => c.def).sort();
+    const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
+    const firstSets = panelsFirstOf(catalog, view, [], t.panels, updatable.filter((id) => panelSets.includes(id)));
+    const steps = stepsOf({ ...t, update: new Set(updatable) }, view, firstSets ?? [], firstSets !== null);
+    ok(t.panels && !t.theme && JSON.stringify(panelSets) === '["focus-ring","link"]' && JSON.stringify(f?.docBlockLacks) === '["badge","tag","list-item","divider"]'
+      && JSON.stringify(blocked) === '["focus-ring","link"]' && JSON.stringify(updatable) === '[]' && firstSets === null && !steps.includes('sets'),
+      `#4892 unthemed: the run, Theme unticked, updates no panel set the check blocks on the theme, so it builds none of _Doc-block's sets (${JSON.stringify({ panels: t.panels, theme: t.theme, panelSets, lacks: f?.docBlockLacks, blocked, updatable, first: firstSets, steps })})`);
+    const a = await build('badge', true);
+    ok(a?.completed === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
+      `#4892 unthemed: asked as the sets step asks, Badge's build builds Badge alone: no Tag, List item, Divider or _Doc-block (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  } finally {
+    for (const v of THEME_VARS) themeVars.add(v);
+    textStyles.push(...keptStyles);
+  }
+  // Theme has run: the next Update file's plan builds the three sets the file lacks, then the update.
+  const f2 = await fileRead();
+  const view2: FileSets = { present: f2?.present ?? [], setUp: f2?.setUp === true, error: null, due: f2?.due ?? {}, ...(f2?.docBlockLacks ? { docBlockLacks: f2.docBlockLacks } : {}), ...(f2?.unpaneled ? { unpaneled: f2.unpaneled, panelLeads: f2.panelLeads } : {}) };
+  const panelSets2 = panelSetsOf(catalog, view2, []);
+  const t2 = defaultTicks(catalog, view2, []);
+  const answered2 = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view2), t2, panelSets2) }, ['update-check']);
+  const updatable2 = updateDefsOf(t2, answered2 ?? { sets: [] }, panelSets2);
+  const first2 = panelsFirstOf(catalog, view2, [], t2.panels, updatable2.filter((id) => panelSets2.includes(id)));
+  const steps2 = stepsOf({ ...t2, update: new Set(updatable2) }, view2, first2 ?? [], first2 !== null);
+  ok(JSON.stringify(first2) === '["tag","divider","list-item"]' && JSON.stringify(steps2) === '["sets","update"]',
+    `#4892 unthemed: once Theme has run, the next run builds the three sets _Doc-block lacks first, then updates (${JSON.stringify({ updatable: updatable2, first: first2, steps: steps2 })})`);
+  const made = new Set<string>();
+  for (const id of first2 ?? []) { if (made.has(id)) continue; const r = await build(id, true); for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x); }
+  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
+    `#4892 unthemed: and that sets step builds _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+}
+
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
 {
+  freshFile();
+  // #4809: added in Docs, as the add saves it.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   await setUp('panels/on');
   const f = await fileRead();
   ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['badge', 'tag', 'list-item', 'divider']),
@@ -231,6 +432,13 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     // `alsoBuilt` → `panels/on: sets/badge: also built as data`)
     if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'list-item', 'divider']),
       `panels/on: sets/${id}: also built as data: the result carries the ids it built first (${JSON.stringify(r?.alsoBuilt ?? null)})`);
+    // #4900: main's queued path draws the same waiting panels, Tag's first, so the same holds. Literal, as in `0b`.
+    // (mutation: as `#4900 panels-only` → this arm)
+    if (i === 0) {
+      const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
+      ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
+        `#4900 panels/on: sets/${id}: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
+    }
   }
   ok(setNamed('_Doc-block'), 'panels/on: _Doc-block: the template is in the file');
   ok(['badge', 'tag', 'list-item', 'divider'].every(setNamed), `panels/on: the four sets _Doc-block is built from are in the file`);
@@ -339,6 +547,20 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   ok(setNamed('_Doc-block') && livePanels().includes('link'), `agent: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
 }
 
+/* ── 5b. old Docs records (#4809, owner decision 2026-12-03, item 2) ───────────────────────────────────────────── */
+// A record as a plugin from before #4809 wrote it (the old switch, `panels: true`) in a file with no panel counts as not
+// added. (An old record in a file WITH panels counts as added: that arm is in `test-build-completed.ts`, whose shim's
+// census sees panel frames; this shim's search finds none.) MUTATION: a legacy record read as added whatever the file
+// holds (`hasPanels` ignored, true) → `#4809 old record, no panels: …`.
+{
+  freshFile();
+  sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: true, cover: true, styleGuide: null }));
+  await setUp('#4809 old record, no panels');
+  const r = await build('badge', true);
+  ok(r?.completed === true && livePanels().length === 0 && !setNamed('_Doc-block') && JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
+    `#4809 old record, no panels: an old record in a file with no panel counts as not added: no panel, no _Doc-block, and "not added" kept (${said(r)}; ${sharedData.get('prism3:prism3:docSettings')})`);
+}
+
 /* ── 6. the setup-incomplete read (#3467 Q3 A, Q4 A) ─────────────────────────────────────────────────────────── */
 {
   freshFile();
@@ -365,6 +587,70 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const back = await fileRead();
   ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_scrim-backdrop', '_style-guide-spacing-cells', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
     `setup incomplete/repaired: Set up file builds what was listed, and the read lists nothing (${JSON.stringify(back?.setupIncomplete)})`);
+}
+
+/* ── 7. Popover's and Menu's usage panels on an existing file (#4928, JOB 129 and JOB 132) ────────────────────────── */
+// The owner's Mac, on a duplicate of the template: Update file listed usage panels for Popover and Menu, and the run drew
+// neither; its only panel line was Veil's. Popover and Menu are each a set of one member, so they have no canvas
+// furniture (#4008, #4007), and both the check and the apply reached a usage panel only through the furniture. So the
+// census listed the two panels, the check read both sets up to date, and the run drew nothing for them.
+// Here: the file holds Popover and Menu with no panel, and Veil with its own. Then Update file over the three, as the Mac
+// ran it. Popover and Menu are due, each gets its panel beside its own set, and the run names each under its own set.
+// Veil's line is its own panel's (on the Mac Veil was due for its settings), never one credited for another set.
+// Expected values are literals.
+// THE HOST: the run's read searches a page at a time when each page has its own search (`run-read.ts`), as
+// `test-update-kept-main.ts`'s pages do. These pages get one here, after the builds, so the update reads the sets the
+// builds made and not the shim's stand-ins. This arm runs last, so no arm above reads a page with it.
+// MUTATIONS: the check reading a panel only for a set with furniture again (`update-plan.ts`, its `|| t.doc`) →
+// `#4928 check: …` and `#4928 run: …`; the apply drawing a panel only beside furniture again (`furnishUpdate`'s
+// `labeled` skip, `canvas-furniture.ts`) → `#4928 drawn: …` and `#4928 after: …`.
+{
+  freshFile();
+  await setUp('#4928');
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  // Badge first, so its build makes `_Doc-block`. Then every set Popover and Menu nest, each in its own build, before
+  // them: the Mac's file had them all long before this run. Built as Popover's and Menu's own "Also built", a nested set
+  // gains its properties in the same run its parent's instances are made, and this host (`propsListedNextTurn`, #4900)
+  // lists them on those instances only once the thread has been handed back. Whether it has, inside one build, rests on
+  // the wall clock (`PACE_MS`), so the parent's as-built record could miss them and the check read every nested item as
+  // edited by hand: green here, red on a slower or faster runner (the merge group of #4963). Each build its own message,
+  // a turn passes between them. Checked both ways: `PACE_MS` set to 1e9 (never hands back) and to 5.
+  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button-neutral', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
+    const r = await build(id, true);
+    ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
+  }
+  const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+  for (const pg of pages) Object.assign(pg, { findAllWithCriteria(c: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) {
+    return below(pg).filter((n) => (!c.types || c.types.includes(String(n.type)))
+      && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+  } });
+  const f = await fileRead();
+  ok(livePanels().includes('veil') && !livePanels().includes('popover') && !livePanels().includes('menu') && JSON.stringify(f?.unpaneled) === '["popover","menu"]',
+    `#4928 fixture: the Mac's file: Veil has its panel, Popover and Menu have none, and the census lists those two (${JSON.stringify({ live: livePanels(), unpaneled: f?.unpaneled })})`);
+  const defs = ['veil', 'popover', 'menu'];
+  const c = await send({ type: 'update-check-request', defs }, ['update-check']);
+  const upToDate = JSON.stringify(Object.fromEntries((c?.sets ?? []).map((x: any) => [x.def, x.upToDate])));
+  // Veil's own state is not asserted: in this host every set reads due straight after its build (Badge and Tag too).
+  ok((c?.sets ?? []).length === 3 && (c?.sets ?? []).every((x: any) => !x.blocked) && /"popover":false,"menu":false/.test(upToDate),
+    `#4928 check: Update file's check reads Popover and Menu due for their panels, not up to date (${upToDate})`);
+  const u = await send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
+  const said3 = JSON.stringify(lines.filter((l) => /^(popover|menu):/.test(l)));
+  ok(u?.ok === true && said3 === '["popover: 1 usage panel drawn.","menu: 1 usage panel drawn."]',
+    `#4928 run: the run names Popover's and Menu's panels, each under its own set (${said(u)} ${said3})`);
+  // Each panel beside its own set: tagged with that set's id, and on that set's page.
+  const beside = (def: string): boolean => {
+    const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === def);
+    const ps = onPages().filter((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
+    return !!set && ps.length === 1 && readPanelTag(ps[0] as unknown as PNode)?.set === set.id && ps[0].parent === set.parent;
+  };
+  ok(beside('popover') && beside('menu') && beside('veil'),
+    `#4928 drawn: Popover, Menu and Veil each have one live panel, tagged with its own set and on that set's page (${JSON.stringify({ popover: beside('popover'), menu: beside('menu'), veil: beside('veil') })})`);
+  const c2 = await send({ type: 'update-check-request', defs }, ['update-check']);
+  const f2 = await fileRead();
+  const again = JSON.stringify(Object.fromEntries((c2?.sets ?? []).map((x: any) => [x.def, x.upToDate])));
+  ok(again === '{"veil":true,"popover":true,"menu":true}' && Array.isArray(f2?.unpaneled ?? []) && (f2?.unpaneled ?? []).length === 0,
+    `#4928 after: the next check reads all three up to date, and the census lists no panel to draw (${again}; ${JSON.stringify(f2?.unpaneled)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

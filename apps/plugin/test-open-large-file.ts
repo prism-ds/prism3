@@ -909,12 +909,18 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   ok(!!tdone() && kindWorst > 0 && kindWorst <= pageMax,
     `open/census-kept: no turn reads the type of more components and sets than the largest page holds (worst ${kindWorst}, in turn ${kindWorstTurn}; the largest page holds ${pageMax})`);
   const prints = tlog.filter((t) => t.stage === 'print');
-  const bigIds = tdefs.filter((d) => membersOf.get(d.id)! >= BIG && !d.figmaProperties!.emitAsComponents).map((d) => d.id);
+  // Only the sets this read projects: a set an earlier section of this file already printed is held in main's print memo
+  // (keyed by its def), so the read skips it, which is the memo's job, not a pacing fault. Link first crossed BIG with
+  // #4981's tone (256 members) and is held from an earlier section. The button and icon-button families are not, and
+  // must stay in, so the arm cannot shrink to nothing.
+  const printedIds = new Set(prints.map((t) => t.def));
+  const bigIds = tdefs.filter((d) => membersOf.get(d.id)! >= BIG && !d.figmaProperties!.emitAsComponents && printedIds.has(d.id)).map((d) => d.id);
+  const FAMILY = ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'];
   const spans = bigIds.map((id) => {
     const i = prints.findIndex((t) => t.def === id);
     return { id, span: i > 0 ? prints[i].turn - prints[i - 1].turn : i === 0 ? Infinity : -1 };
   });
-  ok(spans.length > 0 && spans.every((x) => x.span >= 2),
+  ok(FAMILY.every((id) => bigIds.includes(id)) && spans.every((x) => x.span >= 2),
     `open/print-paced: each set of ${BIG} members or more is projected across turns, never in one (${spans.map((x) => `${x.id} ${x.span < 0 ? 'not projected' : `${x.span} turns`}`).join(', ')})`);
   const plansLog = tlog.filter((t) => t.stage === 'plan');
   const light = bigIds.map((id) => {

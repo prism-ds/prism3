@@ -58,6 +58,12 @@ Build this component first, then leave it to hosts: every focusable component ne
 - 2.4.11 Focus Not Obscured (Minimum) — the page's concern, not the ring's: a focused control must not be entirely hidden by author content such as a sticky header or a banner. The ring cannot see the page it is on, so the layout meets this, not this component.
 - 2.4.13 Focus Appearance (AAA) — the intent, not gated: an indicator whose area and change of contrast are large enough to see. The offset and width tokens are the levers, and no gate measures a brand against this criterion.
 
+### Motion
+
+- **Enter:** None. The ring appears at once when focus lands, so a keyboard user sees where focus is the moment it moves. It never fades or grows in.
+- **Exit:** None. The ring leaves at once when focus moves on.
+- **Reduced motion:** The same as the default, since the ring never animates. The control under it keeps its own state change.
+
 ## Content guidelines
 
 The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds.

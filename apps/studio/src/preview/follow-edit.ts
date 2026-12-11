@@ -219,7 +219,7 @@ export const revealGroupAfterRepaint = (body: HTMLElement, palette: string): (()
 /** The preview section a lever section pairs with, where the owner renamed the lever's heading away from the
  *  preview's (see the header). Every other lever heading is its preview section's own (Q23). */
 export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
-  'Background fills': 'Background',
+  'Page background fills': 'Background',
   'Foreground fills': 'Foreground',
   // Type (TY1 A, #2190): the levers' Font families section became two, each titled by its lever; both reveal the
   // preview's Font families, which keeps its title.
@@ -231,6 +231,13 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   'Every text type': 'Weights and styles',
   // Shape (S7, owner decision D1 A): the base radius moves every radius size, so it reveals the preview's Radius.
   'Base radius': 'Radius',
+  // Color › Contrast (#4804): the floor moves the ground Foreground is drawn on, and the strict switch the inverse labels
+  // the Interactive section draws.
+  'Contrast background': 'Foreground',
+  'Strict interactive contrast': 'Interactive',
+  // Shape & depth (#4812): Shadow tint left Elevation's Show advanced for a section of its own, and still reveals the
+  // preview's Elevation, which draws the shadow color (QA-B9).
+  'Shadow tint': 'Elevation',
 };
 
 /** The preview section headed as the lever section `title` pairs with, in `body`, or null. */

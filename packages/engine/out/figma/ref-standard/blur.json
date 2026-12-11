@@ -3,14 +3,17 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/blur/glass",
+      "name": "rsds/blur/glass",
       "resolvedType": "FLOAT",
       "scopes": [
         "EFFECT_FLOAT"
       ],
       "description": "32px background blur — the glass effect style binds it",
       "value": 32,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-blur-glass)"
+      }
     }
   ]
 }

@@ -16,7 +16,7 @@
  *     removed paths the contract called guaranteed. #895 retired the lever; #957 demoted the 30 paths to
  *     `brandDependent` via the `minimal-levers` corpus member (docs/30, the two `Decided` headings).
  *   · COMPONENTS (#1608): `outlineInteraction: 'solid-tint' | 'none'` stops emitting the overlay wash
- *     that `button` and three other defs bound by name — 96 misses on the owner's NB file, found by
+ *     that `button` and three other defs bound by name — 96 misses on the owner's Ref Legacy file, found by
  *     building a button, not by any gate. #1601 added a `type.*` cross-check over the corpus at its own
  *     settings; this generalizes both to EVERY toggle and enum option.
  *
@@ -29,7 +29,7 @@
  *   · `minimal`     — `MINIMAL_BRAND`, the sparsest input (every lever at its default). A contract corpus member.
  *   · `harbor`      — an engine-native brief with its own lever choices (compact type scale, relaxed
  *                     tempo). A contract corpus member.
- *   · `nb-redesign` — the owner's NB shape: `body: [default, emphasis]` weights (the #1601 case), a
+ *   · `ref-legacy-redesign` — the owner's Ref Legacy shape: `body: [default, emphasis]` weights (the #1601 case), a
  *                     strong neutral emphasis. Not a corpus member, but its weight sets are: the contract's
  *                     `minimal-weights` carries them, so its declined `strong` roles are brand-dependent (#1632).
  *
@@ -117,14 +117,14 @@ import { applyIconMap } from './icon-map';
 const here = dirname(fileURLToPath(import.meta.url));
 type Value = string | number | boolean | readonly number[] | readonly unknown[];
 const same = (a: Value, b: Value): boolean => JSON.stringify(a) === JSON.stringify(b);
-type BrandId = 'minimal' | 'harbor' | 'nb-redesign';
+type BrandId = 'minimal' | 'harbor' | 'ref-legacy-redesign';
 
 // ── THE BRANDS ──────────────────────────────────────────────────────────────────────────────────────
 const brief = (f: string): BrandInput => parseDesignMd(readFileSync(resolve(here, 'examples', f), 'utf8')).input;
 const BRANDS: { id: BrandId; input: BrandInput; contractCorpus: boolean }[] = [
   { id: 'minimal', input: MINIMAL_BRAND, contractCorpus: true },
   { id: 'harbor', input: brief('harbor.design.md'), contractCorpus: true },
-  { id: 'nb-redesign', input: brief('nb-redesign.design.md'), contractCorpus: false },
+  { id: 'ref-legacy-redesign', input: brief('ref-legacy-redesign.design.md'), contractCorpus: false },
 ];
 const ALL_BRANDS: BrandId[] = BRANDS.map((b) => b.id);
 
@@ -145,17 +145,22 @@ const REQUIRED_KINDS = ['toggle', 'enum', 'slider', 'list'] as const;
 // so they state the bound independently of the schema (see the header). `refused` lengths must be refused;
 // `built` lengths must build. Every list lever ALSO gets the empty list.
 const SEVEN_FLOORS = [0, 360, 480, 768, 1024, 1440, 1920];
-const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; reason: string }> = {
+// `ruled` (#112): samples refused by a rule about WHICH items a list holds, not how many. They are swept like the rest,
+// each must match its REFUSALS entries by message (both directions), and they stay out of the count-floor check below.
+const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?: Value[]; reason: string }> = {
   'layout.breakpoints': {
     refused: [[0], [...SEVEN_FLOORS, 2560]],
     built: [[0, 768], SEVEN_FLOORS],
     reason: 'two to seven floors: two is the contract corpus\'s sparsest layout (`minimal-bp2`, #1479), seven is the last t-shirt name (#2198)',
   },
   // #3707 (owner decision A): at least one text type. The empty list dropped the six guaranteed body and caption link
-  // styles and left Link binding text styles nothing emitted. The built sample is the default pair, which keeps them.
+  // styles and left Link binding text styles nothing emitted. The built samples are the default pair, which keeps them,
+  // and (#112) the pair plus one sized entry, `title.xs`. The ruled samples are #112's and #4040's refusals: an unshipped
+  // size, a type listed bare and sized, a sized label, and a list without body or without caption.
   'typography.links': {
     refused: [[]],
-    built: [['body', 'caption']],
+    built: [['body', 'caption'], ['body', 'caption', 'title.xs']],
+    ruled: [['body', 'caption', 'title.2xs'], ['body', 'body.lg', 'caption'], ['body', 'caption', 'label.sm'], ['title'], ['body']],
     reason: 'at least one text type: an empty list ships no body or caption link style, which the contract guarantees and Link binds (#3707)',
   },
 };
@@ -166,7 +171,7 @@ const valuesOf = (l: Lever): Value[] => {
   if (l.control === 'slider') return l.min === undefined || l.max === undefined ? [] : [l.min, l.max];
   if (l.control === 'list') {
     const b = LIST_BOUNDARIES[l.key];
-    return [[], ...(b ? [...b.refused, ...b.built].filter((v) => !same(v, [])) : [])];
+    return [[], ...(b ? [...b.refused, ...b.built, ...(b.ruled ?? [])].filter((v) => !same(v, [])) : [])];
   }
   return [];
 };
@@ -193,14 +198,14 @@ const REFUSALS: Refusal[] = [
     reason: 'harbor runs the compact type scale, which already places a title at 16px (the lever description says so)' },
   // #3077: the seed's title ramp starts at a 20px title.2xs (titleFloor 16), so compact is refused for that pairing,
   // and its pinned sizes leave expressive room to build, so expressive is no longer a refusal.
-  { brand: 'nb-redesign', lever: 'typography.typeScale', value: 'compact', message: /titleFloor 16 is incompatible with typeScale 'compact'/,
-    reason: 'nb-redesign sets titleFloor 16 (its 20px title.2xs), and compact already places a title at 16px' },
-  { brand: 'nb-redesign', lever: 'typography.titleFloor', value: 18, message: /typography\.sizes\.title\.2xs: that rung is not in this brand's title set/,
-    reason: 'nb-redesign sets `sizes.title.2xs` (20px), and titleFloor 18 leaves that rung out, so the size names nothing' },
-  { brand: 'nb-redesign', lever: 'typography.captionFloor', value: 10, message: /caption\.md resolves to 10px, which is not larger than the previous rung \(10px\)/,
-    reason: 'nb-redesign sets caption.md to 10px (#3077), and captionFloor 10 adds a 10px caption.sm below it: two rungs on one px' },
-  { brand: 'nb-redesign', lever: 'typography.displayCeiling', value: 'sm', message: /typography\.sizes\.display\.md: that rung is not in this brand's display set \(sm\)/,
-    reason: 'nb-redesign sets `sizes.display.md`, and a ceiling of sm trims that rung, so the override names nothing' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.typeScale', value: 'compact', message: /titleFloor 16 is incompatible with typeScale 'compact'/,
+    reason: 'ref-legacy-redesign sets titleFloor 16 (its 20px title.2xs), and compact already places a title at 16px' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.titleFloor', value: 18, message: /typography\.sizes\.title\.2xs: that rung is not in this brand's title set/,
+    reason: 'ref-legacy-redesign sets `sizes.title.2xs` (20px), and titleFloor 18 leaves that rung out, so the size names nothing' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.captionFloor', value: 10, message: /caption\.md resolves to 10px, which is not larger than the previous rung \(10px\)/,
+    reason: 'ref-legacy-redesign sets caption.md to 10px (#3077), and captionFloor 10 adds a 10px caption.sm below it: two rungs on one px' },
+  { brand: 'ref-legacy-redesign', lever: 'typography.displayCeiling', value: 'sm', message: /typography\.sizes\.display\.md: that rung is not in this brand's display set \(sm\)/,
+    reason: 'ref-legacy-redesign sets `sizes.display.md`, and a ceiling of sm trims that rung, so the override names nothing' },
   // #3335 (Q3335.3 A): pressed must sit above hover. Swept one at a time, the other step is the method's default: every
   // brand here runs a neutral wash (10 hover, 20 pressed), so a pressed of 5 or 10 lands on or under hover, and a hover
   // of 40, the top step, leaves no step above it for pressed.
@@ -221,6 +226,21 @@ const REFUSALS: Refusal[] = [
   // #3707 (owner decision A): the schema's `minItems: 1` refuses an empty `typography.links` before the build path runs.
   ...ALL_BRANDS.map((brand): Refusal => ({ brand, lever: 'typography.links', value: [], message: /^schema: typography\.links has 0 item\(s\); it takes at least 1$/,
     reason: 'an empty list ships no body or caption link style, which the contract guarantees and Link binds (#3707)' })),
+  // #112 and #4040 (owner decisions 2026-12-06): each rule about which items `typography.links` holds, refused by the
+  // engine in its own sentence. title.2xs ships only with titleFloor 16, so ref-legacy-redesign (which sets it) BUILDS
+  // that sample, and only the other two brands refuse it.
+  ...(['minimal', 'harbor'] as const).map((brand): Refusal => ({ brand, lever: 'typography.links', value: ['body', 'caption', 'title.2xs'],
+    message: /^Link styles can't use title\.2xs: this brand doesn't ship that title size\.$/,
+    reason: 'title.2xs is a rung only under titleFloor 16, which this brand does not set, so a link style there names nothing (#112)' })),
+  ...ALL_BRANDS.flatMap((brand): Refusal[] => [
+    { brand, lever: 'typography.links', value: ['body', 'body.lg', 'caption'], message: /^Link styles list body twice: as every size and as body\.lg\. Keep one\.$/,
+      reason: 'body is listed at every size and at one size, so one of the two would be ignored (#112)' },
+    { brand, lever: 'typography.links', value: ['body', 'caption', 'label.sm'], message: /^Label link styles always cover every size, because a text button underlines its label\.$/,
+      reason: 'label is always underlined at every size, because Button binds label sm, md and lg (#2324, #112)' },
+    ...[['title'], ['body']].map((value): Refusal => ({ brand, lever: 'typography.links', value,
+      message: /^Body and caption link styles always cover every size, because inline links use them\.$/,
+      reason: 'a list without body or caption drops guaranteed link styles that Link binds (#4040 option 1)' })),
+  ]),
 ];
 
 // ── HELPERS ─────────────────────────────────────────────────────────────────────────────────────────
@@ -252,7 +272,7 @@ const figmaEmitted = (theme: Theme): Emitted => {
 // off the raw input like `controlShape`, with the brand's own size ladder; the ratio floor (Tag's) is last.
 const materialize = (def: ComponentDef, input: BrandInput, theme: Theme): ComponentDef =>
   applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'partial'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
     {
       icons: input.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
       content: input.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,

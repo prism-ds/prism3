@@ -293,7 +293,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // template is preceded by one of the report's heads, or by `write failed: ` (cut by its own rule). The two calls
 // outside a template are named: prune's stopped line (`PRUNE_COPY.stopped`, its own rule since #3865, held in 13; its thrown-prune line, `Clean up failed: ${failureDetail(e)}`, is a template since #4184)
 // and its version note (`PRUNE_COPY.noVersion`, whose head is checked in `prune-figma.ts`), and since #4205 the four
-// Update file catches (`const why = failureDetail(e)`: the check or apply, Record, Adopt, Draw specs), held in 11.
+// Update file catches (`const why = failureDetail(e)`: the check or apply, Record, Adopt, Draw specs), held in 11, and since
+// #4994 `update-file`'s (the agent's Update file), held in 11a too.
 {
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
@@ -303,7 +304,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const outside = [...src.matchAll(/failureDetail\(/g)].length - sites.length;
   const prune = fs.readFileSync(new URL('./src/prune-figma.ts', import.meta.url), 'utf8');
   // #4253 adds two outside a template, held in 12: Override's `threw` (`write failed: ${threw}`) and the restore error.
-  ok(sites.length >= 12 && unheaded.length === 0 && outside === 8 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
+  ok(sites.length >= 12 && unheaded.length === 0 && outside === 9 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
     `#3702 review: every head main.ts posts a failureDetail after is one the report cuts at (${sites.length} sites; unheaded ${JSON.stringify(unheaded.map((b) => b.slice(-40)))}; ${outside} outside a template)`);
 }
 
@@ -342,6 +343,8 @@ const HELD_4253 = ['apply-summary.ts: marking the leftovers also failed (${f.mar
   const proto = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(root), 'children');
   const runs: [string, (sink: unknown) => Promise<void>][] = [
     ['Update check', (sink) => A.updateComponents(undefined, null, undefined, undefined, sink)],
+    // #4994 PR A: the agent's `update-file`, whose read of the file throws as the panel's would.
+    ['update-file check', (sink) => (A as unknown as { updateFile: (h: null, c: undefined, s: unknown) => Promise<void> }).updateFile(null, undefined, sink)],
   ];
   // The four catches post `why` bare, with no head in front, so only `DETAIL`'s class rule cuts them: thrown as an
   // `…Error` and as a host's `DOMException`, which `DETAIL` admitted only as `…Error` before the #4257 review.
@@ -450,6 +453,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'doc-settings'", 'data', "Docs' settings error, not Activity"],
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
+  ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
   ['panel-census.ts', 'node.remove?.()', 'data', "Clean up's panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
   ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
@@ -502,6 +506,8 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
       ['the contrast note', `The saved brand did not resolve (${fd(e)}), so the contrast column reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
+      // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
+      ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],
       // The style guide's failed table posts `<title>: <reason>`, a title of the brand's choosing in front, so no
       // head is known; `DETAIL`'s class rule cuts it, for a class named …Error or …Exception, as Figma's are.
       ...(cls === 'Refusal' ? [] : [['a failed style-guide table', `Colors: ${fd(e)}`] as [string, string]]),

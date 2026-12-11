@@ -43,13 +43,13 @@
  */
 import { createServer } from 'node:http';
 import { appendFile, readFile } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
-import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, watchStalls } from './test-bounded.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -77,6 +77,9 @@ const ok = (cond, label) => {
   failures.push(label);
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws fails its arm by name (each top-level block below is one `hooks.arm`), and anything that
+// escapes an arm fails by name too, with the run's own report and summary (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 // The bundle this suite drives must be at least as new as its sources (#2067): a stale `dist/main.js` is
 // the old UI, measured and reported as this one. The check and its roots: `test-bundle-freshness.mjs`.
@@ -129,7 +132,7 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
  * Runs in the page rather than over a screenshot: a pixel diff would answer "did this change", and
  * the question here is "can this be read".
  */
-const LEGIBILITY_PROBE = (rootSel) => {
+const LEGIBILITY_PROBE = async (rootSel) => {
   /** Every computed color this probe could not read, by node and property (review of #1777). A node whose
    *  ink or ground could not be parsed used to be dropped by `if (!col) continue` — uncounted, the same
    *  silence as #1069's carve-out by another route — so it is RECORDED here and the suite fails on it by name.
@@ -230,6 +233,19 @@ const LEGIBILITY_PROBE = (rootSel) => {
    *  take focus (an `aria-disabled` control keeps its stop), whether activating it (`click()`) changes it or anything
    *  the page stores. A running write's control (`aria-busy`) is pending, not disabled, and is never activated here. */
   const offSeen = new Map();
+  /** ACTIVATION, AFTER THE WALK AND A FRAME LATER (#2230). Each off control that takes focus, and is not a running
+   *  write's (`aria-busy`), is queued here as the walk meets it, and activated once the walk is done: in the page, as
+   *  the platform performs it (`HTMLElement.prototype.click`, which Enter and Space also reach), then read again two
+   *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
+   *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
+   *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
+   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  activations run one after another, so a change that lands more than two frames after its click would be read as
+   *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
+  const activateOffs = [];
+  const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
+    !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+      .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
   const offControl = (el) => {
     const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
     if (!c || !(c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true')) return null;
@@ -239,23 +255,15 @@ const LEGIBILITY_PROBE = (rootSel) => {
     c.focus();
     const focusable = document.activeElement === c;
     if (focusable) { c.blur(); prev?.focus?.(); }
-    let clickChanged = null;
-    if (focusable && c.getAttribute('aria-busy') !== 'true') {
-      // What an activation could move, as `test:chrome`'s check reads it: the control, what the page stores, the place
-      // shown, whether the start window is up, and which windows and menus are open.
-      const snap = () => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-        !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
-          .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
-      const before = snap();
-      HTMLElement.prototype.click.call(c);
-      clickChanged = snap() !== before;
-    }
+    // Activated after the walk, and read two frames later (#2230): see `activateOffs` below.
+    const clickChanged = null;
     const o = {
       tag: c.tagName.toLowerCase(), cls: typeof c.className === 'string' ? c.className : '', hook: c.getAttribute('data-p3'), checked: c.getAttribute('aria-checked'),
       prop: c.disabled === true, aria: c.getAttribute('aria-disabled') === 'true', focusable, clickChanged,
       fill: cs.backgroundColor, ink: cs.color, edges: ['Top', 'Right', 'Bottom', 'Left'].map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
     };
     offSeen.set(c, o);
+    if (focusable && c.getAttribute('aria-busy') !== 'true') activateOffs.push([c, o]);
     return o;
   };
   const text = [];
@@ -353,6 +361,12 @@ const LEGIBILITY_PROBE = (rootSel) => {
       specimen: el.closest('[data-specimen]') !== null,
     });
   }
+  for (const [c, o] of activateOffs) {
+    const before = activationSnap(c);
+    HTMLElement.prototype.click.call(c);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    o.clickChanged = activationSnap(c) !== before;
+  }
   scratch?.remove();
   return { text, fields, unparsed, rootFound: true, scheme: getComputedStyle(document.documentElement).colorScheme };
 };
@@ -404,7 +418,39 @@ const CONTRAST_FLOOR = 2.0;
 const CHROME_TEXT_MIN = 4.5;
 const CHROME_LARGE_TEXT_MIN = 3;
 const isLargeText = (r) => r.px >= 24 || (r.px >= 18.66 && r.weight >= 700);
-const barOf = (r) => (r.specimen ? CONTRAST_FLOOR : isLargeText(r) ? CHROME_LARGE_TEXT_MIN : CHROME_TEXT_MIN);
+/**
+ * NON-TEXT MARKS: A DELIBERATE, NAMED EXEMPTION FROM THE TEXT BAR, NOT A SKIP. A glyph listed here is drawn as a
+ * character, so the text walk finds it, but it is a graphic: the text beside it carries the meaning. It is held to
+ * WCAG 1.4.11's 3:1 for non-text contrast instead of 1.4.3's 4.5:1, and to nothing lower. Each row is the exact node
+ * (class and text, chrome only), the floor it is held to, the issue and the owner's decision with its date.
+ *   · #5197, option C (the owner, 2026-12-09): the ratio badge's pass mark on Color › Surfaces & fills (and on Color ›
+ *     Interactive, the same badge) is a non-text mark at 3:1; the ratio beside it is the text. `badge-marks.ts` stamps
+ *     the mark in a chrome theme only where its icon color reaches `MARK_MIN`, the same rule, so the two cannot
+ *     disagree on what the mark is. The floor is typed here, not imported: the run reads `MARK_MIN` out of
+ *     `badge-marks.ts` and fails by name if it has moved off this row's floor (`non-text mark floor`, below).
+ * A row's node is measured in every state that draws it (`non-text mark`, per state) and must be drawn somewhere in the
+ * sweep, or the run fails naming the row as NOT EXERCISED. Only a glyph is ever listed: a word is text.
+ * MUTATIONS (#5197, each after a `wip:` commit): the mark's ink below 3:1 → `non-text mark #5197 … clears 3:1`; a
+ * second glyph under 4.5:1 → `every one of … chrome text nodes meets WCAG 1.4.3`, the row does not stretch to cover it.
+ * PINNED (#5240): `nonTextMarkOf` decides what is excused, so two checks hold it, neither through `nonTextMarkOf`. Per
+ * state, every node the sweep excuses must equal a row on class and text, compared inline, and be chrome
+ * (`the non-text mark exemption … excuses only its own node(s)`). Once, each row's shape: a floor of 3:1 or more, one
+ * non-alphanumeric glyph as its text, a plain `tag.class` selector, one row per node, an issue and a decision
+ * (`non-text mark row #…`). Those two read the rows, so a well-formed new row would be its own authority (#5240
+ * review B1). The rows and this matcher's line are therefore held to `non-text-marks.pinned.json`, an authored file
+ * the smoke only reads: a new mark edits both files, and needs its own owner decision first (`the non-text mark
+ * exemption names exactly the pinned marks`, `the non-text mark matcher is the pinned one`).
+ * MUTATIONS (#5240, each after a `wip:` commit): the matcher on class alone with a `•` planted in the ✓'s class
+ * (review mutation C on #5213) → `… excuses only its own node(s)`; a row's `min` set to 2, or its text to a word →
+ * `non-text mark row #5197 …`; a `•` planted and given a well-formed row (review W1b) → `… names exactly the pinned
+ * marks`; the matcher on text only (review W2) → `… matcher is the pinned one`.
+ */
+const NON_TEXT_MARKS = [
+  { cls: 'span.sg-ratio-mk', text: '✓', min: 3, issue: 5197, decided: 'the owner on #5197, 2026-12-09, option C' },
+];
+const nonTextMarkOf = (r) => (r.specimen ? null : NON_TEXT_MARKS.find((m) => m.cls === r.cls && m.text === r.text) ?? null);
+const markSeen = new Map(NON_TEXT_MARKS.map((m) => [m, { drawn: 0, worst: Infinity, where: null }]));
+const barOf = (r) => (r.specimen ? CONTRAST_FLOOR : nonTextMarkOf(r)?.min ?? (isLargeText(r) ? CHROME_LARGE_TEXT_MIN : CHROME_TEXT_MIN));
 
 /**
  * FORM CONTROLS TAKE THE SAME SPLIT (#779, the walk the split above did not reach).
@@ -471,7 +517,9 @@ const DISABLED_APPEARANCE = (o) => {
   // #2366 (owner decision A): every other segmented choice a derived mode holds takes the same mapping.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'outline' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
+  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
+  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
 const DISABLED_SKIN = (appearance, scheme) => {
@@ -609,41 +657,61 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
  *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
  *
+ *  ONLY THIS CLICK'S FILES (#4503). An export's downloads can still be arriving after the test moved on (#4487: 10 of
+ *  10 italic failures read the previous export's overlay), and a late file carries the same name as this export's. Keyed
+ *  by name alone, a late one could fill the count before this export's own copy arrived, and the set returned stale.
+ *  So each download is kept only when its URL is one this click's anchors pointed at: every file is its own anchor on
+ *  a fresh object URL (`download` in main.ts), and the page records each anchor it clicks from the reset below on. The
+ *  record is re-read while this waits, because an export that loads a chunk first (component specs) clicks its
+ *  anchors after the click returns. A download no anchor of this click started is refused, and named in `why`. Its
+ *  limit: an earlier export whose own anchors are still being clicked after the reset would read as this one's.
+ *
  *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
  *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
- *  15s ran out, and each file that arrived but could not be read, with the browser's failure. Without it a short set
- *  read the same whether the click started nothing, the browser dropped a file, or a download failed: #4596's "no base
- *  file" on one Mac, every run, could not be told apart. The started count is reported, never waited on or compared:
- *  the expected count stays the committed files', independent of the page (docs/34). */
+ *  15s ran out, any download refused as another click's (#4503), and each file that arrived but could not be read,
+ *  with the browser's failure. Without it a short set read the same whether the click started nothing, the browser
+ *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
+ *  started count is reported, never waited on or compared: the expected count stays the committed files',
+ *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
-  const got = new Map();
-  let on;
-  const all = new Promise((res) => {
-    on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= count) res(); };
-    page.on('download', on);
-  });
+  const seen = [];
+  const on = (dl) => { seen.push(dl); };
+  page.on('download', on);
   await page.evaluate(() => {
     if (!window.__p3Started) {
       window.__p3Started = [];
-      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push(e.target.download); }, true);
+      document.addEventListener('click', (e) => { if (e.target instanceof HTMLAnchorElement && e.target.hasAttribute('download')) window.__p3Started.push({ name: e.target.download, url: e.target.href }); }, true);
     }
     window.__p3Started.length = 0;
   });
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const inTime = await Promise.race([all.then(() => true), new Promise((res) => setTimeout(() => res(false), 15000))]);
+  let started = null;
+  const got = new Map();
+  const deadline = Date.now() + 15000;
+  let inTime = false;
+  for (;;) {
+    started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null) ?? started;
+    const ours = new Set((started ?? []).map((s) => s.url));
+    got.clear();
+    for (const dl of seen) if (ours.has(dl.url())) got.set(dl.suggestedFilename(), dl);
+    if (got.size >= count) { inTime = true; break; }
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
   page.off('download', on);
-  const started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null);
+  const ours = new Set((started ?? []).map((s) => s.url));
+  const refused = seen.filter((dl) => !ours.has(dl.url())).map((dl) => dl.suggestedFilename());
   const out = {};
   const unread = [];
   for (const [name, dl] of got) {
     try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch (e) {
-      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? String(e?.message ?? e).split('\n')[0]}`);
+      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
     }
   }
   Object.defineProperty(out, 'why', {
     enumerable: false,
-    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
   });
   return out;
 };
@@ -796,6 +864,7 @@ const SWEEP_FIELD_FLOOR = 100;   // S8.3: the sweep on the tabs reads every plac
 /** THE FLOORS ARE LITERALS, AND THIS SAYS SO BY NAME (S8.3, docs/34 shape 1). A floor computed from what it floors cannot
  *  fail: `SWEEP_STATE_FLOOR = statesVisited` would read "visited 0 states (floor 0)" as a pass. So the suite reads its own
  *  source and refuses, before it measures anything, any floor not declared once as an integer literal. */
+await hooks.arm('smoke arm 1 of 42', async () => {
 {
   const own = await readFile(fileURLToPath(import.meta.url), 'utf8');
   for (const name of ['STATE_NODE_FLOOR', 'SWEEP_NODE_FLOOR', 'SWEEP_STATE_FLOOR', 'SWEEP_FIELD_FLOOR']) {
@@ -804,6 +873,7 @@ const SWEEP_FIELD_FLOOR = 100;   // S8.3: the sweep on the tabs reads every plac
       `${name} is declared once, as an integer literal, never derived from what it floors (docs/34) — declared ${decls.length} time(s): ${decls.map((d) => JSON.stringify(d)).join(', ')}`);
   }
 }
+});
 /** The brand menu's own minimum, asserted per open (#1031). The popover carried Name and Namespace until UI
  *  redesign S3 moved them to Brand › Identity (chrome, measured by `test:chrome` in both themes, and by the
  *  Brand section below); what it still carries is `.bm-ta` once the import box is open, so one control is
@@ -919,6 +989,69 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   return { ctx, page, drain };
 };
 
+// #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, both
+// through `downloadSet`, as a caller that exports twice does. The first call asks for one file, so it returns on its
+// base and leaves its overlay in flight with that overlay's anchor RECORDED: the overlay is served late (its response
+// held 800ms), so it arrives inside the second call's wait, under the same name as the second export's overlay, which
+// the page clicks 1500ms after its base (as an export that loads a chunk first does). Every file but the late one is an
+// object-URL anchor, as `download` in main.ts writes them. EXPECTED: the first call returns its own base (generation 1),
+// the second both of its own files, and the late overlay is named as refused. MUTATIONS, each failing this check by
+// name: keep every download by name, whatever started it (the code before #4503) → the late overlay fills the count at
+// 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
+// call's recorded overlay URL as its own, and returns it.
+{
+  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
+      const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
+      const blob = (name, gen) => { const u = URL.createObjectURL(new Blob([JSON.stringify({ gen })], { type: 'application/json' })); fire(u, name); setTimeout(() => URL.revokeObjectURL(u), 0); };
+      let gen = 0;
+      document.querySelector('[data-p3="dialog-confirm"]').onclick = () => {
+        gen++;
+        if (gen === 1) { blob('fx.base.tokens.json', 1); fire('/late/fx.dark.overlay.tokens.json', 'fx.dark.overlay.tokens.json'); }
+        else { blob('fx.base.tokens.json', 2); setTimeout(() => blob('fx.dark.overlay.tokens.json', 2), 1500); }
+      };
+    </script>`;
+  const fx = createServer((req, res) => {
+    if (!req.url.startsWith('/late/')) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(FX_PAGE); return; }
+    setTimeout(() => {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${req.url.slice(6)}"` });
+      res.end(JSON.stringify({ gen: 1 }));
+    }, 800);
+  });
+  await new Promise((r) => fx.listen(0, '127.0.0.1', r));
+  const FX = `http://127.0.0.1:${fx.address().port}`;
+  const ctx = await browser.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  await page.goto(`${FX}/`);
+  const first = await downloadSet(page, 'fx', 1);   // the first export: its base back, its overlay left arriving
+  const set = await downloadSet(page, 'fx', 2);
+  const gensOf = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v?.gen]));
+  const gens = gensOf(set);
+  ok(JSON.stringify(gensOf(first)) === JSON.stringify({ 'fx.base.tokens.json': 1 })
+    && gens['fx.base.tokens.json'] === 2 && gens['fx.dark.overlay.tokens.json'] === 2 && /refused \d+ downloads? this click did not start \([^)]*fx\.dark\.overlay\.tokens\.json/.test(set.why),
+    `#4503 downloadSet keeps only the files its own click started: of two exports on one page, both through downloadSet, the first returns its own base (generation 1) and the second its own base and overlay (generation 2), refusing the first export's late overlay by name — first ${JSON.stringify(gensOf(first))}; second ${JSON.stringify(gens)}; ${set.why}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  fx.close();
+}
+
+// #2230: the exemption's activation check reads a change that lands a frame after the click. A fixture plants two focusable
+// `aria-disabled` buttons: "Late", whose click stores a value one frame later, and "Still", whose click does nothing.
+// EXPECTED: the probe reads Late as changed and Still as unchanged. MUTATION: the probe reads its snapshot in the same task
+// as the click (the code before #2230) → Late reads unchanged, keeps the exemption, and this check fails by name.
+{
+  const ctx = await browser.newContext();
+  await ctx.route('http://p3-2230.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><div id="fx2230"><button aria-disabled="true" id="late">Late</button> <button aria-disabled="true" id="still">Still</button></div><script>
+      document.getElementById('late').onclick = () => requestAnimationFrame(() => localStorage.setItem('p3-2230', 'late'));
+    </script>` }));
+  const page = await ctx.newPage();
+  await page.goto('http://p3-2230.test/');
+  const m = await page.evaluate(LEGIBILITY_PROBE, '#fx2230');
+  const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
+  const late = read('Late'), still = read('Still');
+  ok(late?.focusable === true && late.clickChanged === true && still?.focusable === true && still.clickChanged === false,
+    `#2230 test:smoke: the exemption's activation check reads a change a frame after the click: Late (stores a value a frame later) changed, Still (does nothing) unchanged — read Late ${JSON.stringify(late && { focusable: late.focusable, clickChanged: late.clickChanged })}, Still ${JSON.stringify(still && { focusable: still.focusable, clickChanged: still.clickChanged })}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
+
 // The corpus the studio actually offers — read from the page, never restated here. A restated list
 // would keep passing the day a brand is added to `schema/example-brands.json` and never loaded.
 const BRANDS = await (async () => {
@@ -938,6 +1071,7 @@ ok(BRANDS.length >= 2, `the start screen offers at least the two corpus brands (
 // bound, through a reporter of its own (the suite's `closeDead` and dead-page set are not touched). EXPECTED: the one
 // report names that function, a literal here. MUTATION: `watchStalls` left out of `openBrand` → the debugger is asked
 // for only once the page is stuck, and the report reads "no debugger session could be opened" → this check fails.
+await hooks.arm('smoke arm 2 of 42', async () => {
 {
   const { ctx, page } = await openBrand(BRANDS[0]);
   const said = [];
@@ -949,6 +1083,7 @@ ok(BRANDS.length >= 2, `the start screen offers at least the two corpus brands (
     `#2585 a page frozen before its first bounded input: the stall report names the function it was stuck in, frozenBeforeInput — reported ${JSON.stringify(said)}`);
   await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
 }
+});
 
 // =============================================================================================
 // 1. The sweep — every page, in every mode, on every corpus brand
@@ -969,7 +1104,7 @@ let statesVisited = 0;
 // says in one literal sentence that spacing follows the brand's density. Counted, so a sweep that never met the
 // per-mode knob cannot pass silently. UI redesign S7 moved the knob to Shape's Density lever, outside this sweep's
 // legacy pages, so section 1g counts it there.
-const PER_MODE_DENSITY_SENTENCE = 'Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.';
+const PER_MODE_DENSITY_SENTENCE = 'A mode’s density changes control heights only. Spacing follows the brand’s.';
 let perModeDensityKnobs = 0;
 const perModeDensityMissing = [];
 /** Paired specimens by class (#1652), and the brand × mode cells that previewed an exempt one. */
@@ -1003,9 +1138,10 @@ const SWEEP_PLACES = {
   'color-palettes': ['[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]'],
   'color-fills': ['[data-p3="tab-color"]', '[data-p3="color-sub-fills"]'],
   'color-interactive': ['[data-p3="tab-color"]', '[data-p3="color-sub-interactive"]'],
+  // #4804 (owner, 2026-12-02): Color › Contrast, after Interactive.
+  'color-contrast': ['[data-p3="tab-color"]', '[data-p3="color-sub-contrast"]'],
   type: ['[data-p3="tab-type"]'],
-  shape: ['[data-p3="tab-shape"]'],
-  depth: ['[data-p3="tab-depth"]'],
+  shape: ['[data-p3="tab-shape"]'],   // #4812: Shape & depth, Depth merged in
   // #4571 (Q-ME3 A): Motion, split from Depth & motion.
   motion: ['[data-p3="tab-motion"]'],
   layout: ['[data-p3="tab-layout"]'],
@@ -1056,10 +1192,11 @@ const offeredPlaces = async (page) => {
  * it. Its node only draws where the brand's faces are missing from the device (CI, a bare container), so a run that
  * never draws it says so by name rather than calling the row stale.
  */
-// EMPTY since #2091 closed its one row (the Type preview's font status, inked with the ground's text color). The
-// mechanism stays: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
+// EMPTY from #2091, which closed its one row (the Type preview's font status, inked with the ground's text color), to
+// #5193, which planted #5197's row until the owner's decision. The mechanism: a planted row `{ place, cls, text, atLeast, issue }` still excuses its exact node and still fails
 // as STALE once that node clears its bar (both re-proven by planting the #2091 row against the fix and against its
 // mutation, in that PR).
+// EMPTY again since #5197, which the owner decided as a non-text mark (`NON_TEXT_MARKS`, above), not a gap.
 const KNOWN_CONTRAST_GAPS = [];
 const knownGapOf = (place, r) => KNOWN_CONTRAST_GAPS.find((k) => k.place === place && k.cls === r.cls && k.text === r.text && r.ratio >= k.atLeast);
 const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 }]));
@@ -1076,8 +1213,9 @@ const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 
  * resolve on the device; ✓ only where one does, which in CI and a bare container is nowhere. So this sweep runs with
  * `INTER_INSTALLED`: an init script, in this test only, that answers the studio's canvas font probe as though Inter
  * were installed AND every other family as absent, whatever fonts the host has (#2837: a container that ships
- * JetBrains Mono otherwise drew no ⚠ at all). Every corpus brand uses Inter and also a second face (JetBrains Mono),
- * so each state draws both labels, and a state that drew either one zero times fails as NOT EXERCISED. The stub
+ * JetBrains Mono otherwise drew no ⚠ at all). Every corpus brand uses Inter, and each but Harbor a second face too, so
+ * each state draws both labels, and a state that drew either one zero times fails as NOT EXERCISED. Harbor names no
+ * code face since #4806 and emits Inter alone, so it must draw ⚠ zero times (`interOnly`, read from the emission). The stub
  * changes no shipped code: it answers `measureText` for the probe's font string (`72px "<family>", <base>`), which
  * is all `fontAvailable` reads: Inter's width widened, any other family's the bare base's.
  */
@@ -1105,6 +1243,7 @@ const fontStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { drawn
  *  mode strip, went with the legacy workspace in H12 (#2289), so every declared surface must be mounted. */
 const APP_SURFACES = ['brand-bar', 'error'];
 const sweptPlaces = new Set();
+await hooks.arm('smoke arm 3 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand, undefined, { interInstalled: true });
   const boot = drain();
@@ -1204,7 +1343,7 @@ for (const brand of BRANDS) {
         under.length ? ` — ${under.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (op ${u.op})`).join(' | ')}` : ''}`);
       const chrome = rows.filter((r) => !r.specimen);
       specimensMeasured += rows.length - chrome.length;
-      for (const r of chrome) if (r.ratio < worstChrome && !exemptText.includes(r)) { worstChrome = r.ratio; worstChromeWhere = `${where} — ${r.cls} "${r.text}"`; }
+      for (const r of chrome) if (r.ratio < worstChrome && !exemptText.includes(r) && !nonTextMarkOf(r)) { worstChrome = r.ratio; worstChromeWhere = `${where} — ${r.cls} "${r.text}"`; }
       for (const k of KNOWN_CONTRAST_GAPS) {
         if (k.place !== place) continue;
         const mine = chrome.filter((r) => r.cls === k.cls && r.text === k.text);
@@ -1229,8 +1368,23 @@ for (const brand of BRANDS) {
             off.length ? ` — drawn ${[...new Set(off.map((d) => `${d.color} (role ${d.role})`))].join(', ')}` : ''}`);
         }
       }
-      const chromeUnder = chrome.filter((r) => r.ratio < barOf(r) && !knownGapOf(place, r) && !exemptText.includes(r));
-      ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large), known gaps aside${
+      // #5197: each listed non-text mark, held to its own floor here, by name (`NON_TEXT_MARKS`).
+      for (const m of NON_TEXT_MARKS) {
+        const mine = chrome.filter((r) => nonTextMarkOf(r) === m);
+        const seen = markSeen.get(m);
+        seen.drawn += mine.length;
+        for (const r of mine) if (r.ratio < seen.worst) { seen.worst = r.ratio; seen.where = where; }
+        const low = mine.filter((r) => r.ratio < m.min);
+        ok(low.length === 0, `${where}: non-text mark #${m.issue} ${m.cls} "${m.text}" clears ${m.min}:1 (WCAG 1.4.11; ${m.decided}) in all ${mine.length} place(s) drawn${
+          low.length ? ` — ${low.slice(0, 3).map((u) => `${u.ratio}:1 (op ${u.op})`).join(' | ')}` : ''}`);
+      }
+      // #5240: what the matcher excused, held to the rows inline, never through `nonTextMarkOf`, so a widened matcher fails here.
+      const excused = rows.filter((r) => nonTextMarkOf(r) !== null);
+      const stray = excused.filter((r) => r.specimen || !NON_TEXT_MARKS.some((m) => r.cls === m.cls && r.text === m.text));
+      ok(stray.length === 0, `${where}: the non-text mark exemption (#5197) excuses only its own node(s), exact on class and text, in chrome only (#5240; ${excused.length - stray.length} of ${excused.length} excused)${
+        stray.length ? ` — STRAY: ${[...new Set(stray.map((u) => `${u.specimen ? 'specimen ' : ''}${u.cls} "${u.text}"`))].slice(0, 4).join(' | ')} matched no row exactly, so the matcher is wider than NON_TEXT_MARKS` : ''}`);
+      const chromeUnder = chrome.filter((r) => r.ratio < barOf(r) && !knownGapOf(place, r) && !exemptText.includes(r) && !nonTextMarkOf(r));
+      ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large), known gaps and named non-text marks aside${
         chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (${u.px}px/${u.weight}, op ${u.op}, needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
       const unmarked = rows.filter((r) => r.inlineInk && !r.specimen);
       ok(unmarked.length === 0, `${where}: every node inked by an inline style is marked data-specimen at its render site${
@@ -1297,20 +1451,79 @@ for (const brand of BRANDS) {
   console.log(`  ${brand}: ${places.length} places × ${modes.length} modes swept (${places.join(', ')})`);
   await ctx.close();
 }
+});
 
+/** #4806: whether a brand's committed emission names Inter as its only typeface. Under `INTER_INSTALLED` such a brand has
+ *  no absent face, so "⚠ Not installed" cannot draw for it. The oracle is the emission, read by the brand's name. */
+const interOnly = (brand) => {
+  let tree;
+  try { tree = JSON.parse(readFileSync(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return false; }
+  const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
+  const faces = Object.entries(tree[rootKey]?.core?.font?.typeface ?? {}).filter(([k]) => !k.startsWith('$')).map(([, v]) => v.$value);
+  return faces.length > 0 && faces.every((f) => f === 'Inter');
+};
+await hooks.arm('smoke arm 4 of 42', async () => {
 for (const lab of FONT_STATUS.labels) {
-  const cells = [...fontStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+  // #4806: a brand whose emission names Inter alone (Harbor, since code styles ship only for a brand that names a code
+  // face) must draw "⚠ Not installed" zero times; every other brand must draw it, and at least two states do.
+  const missingLabel = lab.cls.endsWith('.no');
+  const cellsAll = [...fontStatusSeen.keys()].filter((k) => k.endsWith(` / ${lab.text}`));
+  const interOnlyCells = missingLabel ? cellsAll.filter((c) => interOnly(c.split(' / ')[0])) : [];
+  const cells = cellsAll.filter((c) => !interOnlyCells.includes(c));
+  if (missingLabel) ok(interOnlyCells.every((c) => fontStatusSeen.get(c).drawn === 0) && cells.length >= 2,
+    `#4806: "${lab.text}" is drawn nowhere for a brand whose emission names Inter alone (${interOnlyCells.length} state(s)), and is expected in ${cells.length} other state(s)`);
   const unseen = cells.filter((c) => fontStatusSeen.get(c).drawn === 0).map((c) => c.slice(0, -(lab.text.length + 3)));
   const worst = Math.min(...cells.map((c) => fontStatusSeen.get(c)).filter((v) => v.drawn).map((v) => v.worst));
-  ok(cells.length >= BRANDS.length * 2 && unseen.length === 0,
+  ok(cells.length >= (missingLabel ? 2 : BRANDS.length * 2) && unseen.length === 0,
     `the font status "${lab.text}" was drawn, and so measured, on the Type page in every brand × mode swept (${cells.length - unseen.length} of ${cells.length}, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'})${
       unseen.length ? ` — NOT EXERCISED in ${unseen.slice(0, 4).join(', ')}${unseen.length > 4 ? ', …' : ''}: the label was never drawn there, so its check measured nothing` : ''}`);
   console.log(`  font status "${lab.text}" (#2091, #2103): drawn in ${cells.length - unseen.length} of ${cells.length} brand × mode states, lowest ${Number.isFinite(worst) ? `${worst}:1` : 'none'}`);
 }
+// #5197: the mark's floor and `badge-marks.ts`'s `MARK_MIN` are one rule, read here from the source, never imported.
+{
+  let markMin = null;
+  try { markMin = Number(/export const MARK_MIN = ([\d.]+);/.exec(readFileSync(join(ROOT, 'src/preview/badge-marks.ts'), 'utf8'))?.[1] ?? NaN); } catch { markMin = null; }
+  // #5240: each row's own shape, so a row cannot be widened into text or below WCAG 1.4.11's floor.
+  const glyphs = (s) => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].length;
+  for (const m of NON_TEXT_MARKS) {
+    const bad = [
+      !(typeof m.min === 'number' && m.min >= 3) && `min ${m.min} is under WCAG 1.4.11's 3:1`,
+      !(typeof m.text === 'string' && glyphs(m.text) === 1 && !/[\p{L}\p{N}\s]/u.test(m.text)) && `text "${m.text}" is not one non-alphanumeric glyph (a word is text)`,
+      !(typeof m.cls === 'string' && /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/.test(m.cls)) && `cls "${m.cls}" is not one plain tag.class selector`,
+      NON_TEXT_MARKS.filter((o) => o.cls === m.cls && o.text === m.text).length !== 1 && 'the same node is listed twice',
+      !(Number.isInteger(m.issue) && typeof m.decided === 'string' && m.decided.length > 0) && 'it names no issue and decision',
+    ].filter(Boolean);
+    ok(bad.length === 0, `non-text mark row #${m.issue} ${m.cls} "${m.text}" is one exact glyph node held to 3:1 or more, with its decision (#5240)${bad.length ? ` — ${bad.join('; ')}` : ''}`);
+  }
+  // #5240 review B1: the rows are their own authority, so a well-formed new row would pass every check above. They are
+  // held to `non-text-marks.pinned.json`, an authored file the smoke only reads, so a widening edits two files at once.
+  let pin = null;
+  try { pin = JSON.parse(readFileSync(join(ROOT, 'non-text-marks.pinned.json'), 'utf8')); } catch { pin = null; }
+  const key = (m) => JSON.stringify([m.cls, m.text, m.issue, m.decided]);
+  const listed = NON_TEXT_MARKS.map(key).sort();
+  const pinned = Array.isArray(pin?.marks) ? pin.marks.map(key).sort() : null;
+  const extra = pinned ? listed.filter((k) => !pinned.includes(k)) : listed;
+  const missing = pinned ? pinned.filter((k) => !listed.includes(k)) : [];
+  ok(pinned !== null && extra.length === 0 && missing.length === 0,
+    `the non-text mark exemption names exactly the pinned marks, ${pinned ? pin.marks.map((m) => `${m.cls} "${m.text}" (#${m.issue})`).join(', ') : 'NONE (non-text-marks.pinned.json unreadable)'} (#5240); a new row needs its own owner decision, added to non-text-marks.pinned.json in the same PR${
+      extra.length ? ` — NOT PINNED: ${extra.join(' | ')}` : ''}${missing.length ? ` — PINNED BUT NOT LISTED: ${missing.join(' | ')}` : ''}`);
+  // #5240 review N1: the matcher itself, as written, so a broader match that excuses nothing today still fails.
+  const matcherLine = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('const nonTextMarkOf ='));
+  ok(typeof pin?.matcher === 'string' && matcherLine === pin.matcher,
+    `the non-text mark matcher is the pinned one, exact on class and text, chrome only (#5240)${matcherLine === pin?.matcher ? '' : ` — the smoke has ${JSON.stringify(matcherLine ?? null)}, non-text-marks.pinned.json pins ${JSON.stringify(pin?.matcher ?? null)}`}`);
+  for (const [m, seen] of markSeen) {
+    if (m.cls === 'span.sg-ratio-mk') ok(markMin === m.min, `non-text mark floor #${m.issue}: the sweep holds ${m.cls} "${m.text}" to ${m.min}:1 and badge-marks.ts stamps it at MARK_MIN ${markMin}; the two are one rule (${m.decided})`);
+    ok(seen.drawn > 0, `non-text mark #${m.issue} ${m.cls} "${m.text}" was drawn, and so measured, in the sweep (${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'})${seen.drawn ? '' : ' — NOT EXERCISED: the exemption measured nothing'}`);
+    console.log(`  non-text mark #${m.issue} ${m.cls} "${m.text}" (${m.decided}): drawn ${seen.drawn} time(s), lowest ${Number.isFinite(seen.worst) ? `${seen.worst}:1 at ${seen.where}` : 'none'}, held to ${m.min}:1`);
+  }
+}
+});
+await hooks.arm('smoke arm 5 of 42', async () => {
 for (const [k, seen] of gapSeen) {
   if (seen.drawn === 0) console.log(`  known gap #${k.issue} (${k.place} / ${k.cls} "${k.text}"): not drawn on this machine, so not exercised`);
   else ok(seen.under > 0, `known contrast gap #${k.issue} (${k.place} / ${k.cls} "${k.text}") still occurs — STALE if not: drawn ${seen.drawn} time(s), ${seen.under} below the chrome bar. Delete the row from KNOWN_CONTRAST_GAPS with the fix`);
 }
+});
 
 // =============================================================================================
 // 1a. Brand — moved to the two panes (UI redesign S3), on its own hooks
@@ -1333,6 +1546,7 @@ const RESERVED_NS = { pds3: 'pds3 is the default theme’s placeholder. Set your
  *  sample opens it (#1942, owner decision Q67, S6.2), and the radius sample follows (owner decision D18 B, S7). */
 const STYLE_GUIDE_ROOTS = ['Type sample', 'Radius and shadow sample', 'Background', 'Foreground', 'Text color', 'Border', 'Icon', 'Disabled', 'Interactive'];
 let brandStates = 0;
+await hooks.arm('smoke arm 6 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'brand');
@@ -1417,13 +1631,14 @@ for (const brand of BRANDS) {
   const shown = await nsWarn();
   ok(shown === (RESERVED_NS[root] ?? null), `${brand}: a reserved namespace warns before export — "${root}" ${RESERVED_NS[root] ? `must say "${RESERVED_NS[root]}"` : 'must not warn'}, says ${JSON.stringify(shown)}`);
   for (const ns of Object.keys(RESERVED_NS)) {
-    await page.fill('[data-p3="brand-namespace"]', ns);
+    await hooks.fill(page.locator('[data-p3="brand-namespace"]'), ns);
     const said = await nsWarn();
     ok(said === RESERVED_NS[ns], `${brand}: a reserved namespace warns before export — a draft of "${ns}" must say "${RESERVED_NS[ns]}", says ${JSON.stringify(said)}`);
   }
-  await page.fill('[data-p3="brand-namespace"]', root);
+  await hooks.fill(page.locator('[data-p3="brand-namespace"]'), root);
   await ctx.close();
 }
+});
 ok(brandStates >= BRANDS.length * 2, `the Brand sweep visited ${brandStates} brand × mode states (floor ${BRANDS.length * 2})`);
 console.log(`  ${brandStates} brand × mode states on Brand: the Style guide's text, fields, paired specimens and grounds, and the namespace warning per brand.`);
 
@@ -1545,6 +1760,7 @@ const checkRamps = (where, want, shown) => {
 };
 let palettesStates = 0;
 let recolored = 0;
+await hooks.arm('smoke arm 7 of 42', async () => {
 for (const [bi, brand] of BRANDS.entries()) {
   const { ctx, page, drain } = await openBrand(brand);
   await hooks.need(page, '[data-p3="palettes-levers"]');
@@ -1604,6 +1820,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   checkRamps(`${brand} → ${next} / Palettes, ${kept} ramp(s) recolored in place`, await emittedRamps(next), after);
   await ctx.close();
 }
+});
 ok(recolored > 0, `the brand switches recolored ${recolored} ramp(s) in place, so the recolor path was measured`);
 ok(palettesStates >= BRANDS.length * 2, `the Palettes sweep visited ${palettesStates} brand × mode states (floor ${BRANDS.length * 2})`);
 
@@ -1642,7 +1859,9 @@ const EXPECT_SECTION_CHIPS = {
     'inverse.background.secondary', 'inverse.background.tertiary', 'scrim.default'],
   Foreground: ['foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'inverse.foreground.primary', 'inverse.foreground.secondary',
     'inverse.foreground.tertiary', ...SEM5.flatMap((s) => [`foreground.${s}`, `text.on-${s}`]), ...SEM5.flatMap((s) => [`foreground.${s}-subtle`, `text.${s}`])],
-  'Text color': ['text.primary', 'text.secondary', 'text.tertiary', ...SEM5.map((s) => `text.${s}`), ...SEM5.map((s) => `text.${s}-subtle`),
+  // No `text.<status>-subtle` since #5185 slice B: subtle inks are opt-in, no brand here opts in, and the section draws
+  // only what the brand emits.
+  'Text color': ['text.primary', 'text.secondary', 'text.tertiary', ...SEM5.map((s) => `text.${s}`),
     'text.link.default', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'text.link.focused'],
   Border: ['border.primary', 'border.secondary', 'border.tertiary', 'inverse.border.primary', 'border.focus', 'inverse.border.focus',
     ...SEM5.map((s) => `border.${s}`)],
@@ -1697,7 +1916,7 @@ const MUST_PAINT = ['background.primary', 'inverse.background.primary', 'foregro
 const MUST_PAINT_FIELDS = ['field.border.rest', 'field.border.hover', 'field.placeholder', 'inverse.field.border.rest', 'inverse.field.border.hover', 'inverse.field.placeholder'];
 /** Q23 on Surfaces & fills: each levers section and the preview section it is described as, by title. Background fills
  *  and Foreground fills are the owner's renames (Q26, Q44); Scrim and Fields are S4f's. Literal. */
-const FILLS_Q23 = [['Background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
+const FILLS_Q23 = [['Page background fills', 'Background'], ['Scrim', 'Scrim'], ['Foreground', 'Foreground'], ['Text color', 'Text color'], ['Border', 'Border'], ['Icon', 'Icon'], ['Fields', 'Fields']];
 /** A palette step's emitted hex (`neutral.050` → `core.palette.neutral.050`), for an `against` that names one. */
 const emittedPalette = async (brand) => {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -1840,6 +2059,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+await hooks.arm('smoke arm 8 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2008,7 +2228,7 @@ for (const brand of BRANDS) {
       const want = [graded(t.role, mode) ? [t.role] : [], graded(t.role, opp) ? [t.role] : [], []];
       return JSON.stringify(t.cols) !== JSON.stringify(want);
     }).map((t) => `${t.role} ${JSON.stringify(t.cols)}`);
-    ok(got.tcRows.length >= 18 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
+    ok(got.tcRows.length >= 13 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
   }
   // The Style guide itself (Brand's preview, lent by `main.ts`, S3) draws the same five sections.
   const typeOracle = await emittedType(brand);
@@ -2061,6 +2281,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
 ok(neutralPairs >= BRANDS.length * 2 * 3, `the Neutral on-fill badge arm measured ${neutralPairs} Neutral cards (floor ${BRANDS.length * 2 * 3})`);
@@ -2087,7 +2308,7 @@ const chooseMode = async (page, mode) => {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
     if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
-    else await page.locator('[data-p3="mode-select"]').selectOption(mode);
+    else await hooks.selectOption(page.locator('[data-p3="mode-select"]'), mode);
     await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
       || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
     await goPlace(page, 'components');
@@ -2111,14 +2332,20 @@ const chooseMode = async (page, mode) => {
 console.log(`\nColor › Interactive — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_INTERACTIVE = '[data-p3="preview-body"] [data-p3="interactive-style-guide"]';
 /** The preview's specimen roots, by title, in order. Literal (S5.2; Icons gone in S5.3, QA-I10). */
-const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Disabled', 'Links'];
+const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
 /** The shared sections Color › Interactive draws, by title, with the marker each module stamps. Literal. */
-const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Disabled: 'disabled', Links: 'links' };
+const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Links: 'links' };
+/** #4804: Color › Contrast's preview (approved, owner, 2026-12-03, on #4868): Foreground on the contrast floor, then Interactive and Disabled
+ *  on the page, each the shared module's. Literal. */
+const SG_CONTRAST = '[data-p3="preview-body"] [data-p3="contrast-style-guide"]';
+const EXPECT_CONTRAST_ROOTS = ['Foreground', 'Interactive', 'Disabled'];
+const EXPECT_CONTRAST_MARKER = { Foreground: 'foreground', Interactive: 'interactive', Disabled: 'disabled' };
 /** The Text row's ink per column, as drawn: [column name, [rest, hover, pressed] computed colors]. */
 const READ_TEXT_ROWS = (sel) => [...document.querySelectorAll(`${sel} [data-p3="style-guide-palette"]`)]
   .map((b) => [b.querySelector('.sg-rn')?.textContent, [...(b.querySelector('[data-p3="style-guide-text"]')?.querySelectorAll('[data-p3="style-guide-button"]') ?? [])].map((x) => getComputedStyle(x).color)])
   .filter(([n]) => n !== 'Disabled');
 let intStates = 0, intBadges = 0, intPaired = 0, intText = 0;
+await hooks.arm('smoke arm 9 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2156,8 +2383,9 @@ for (const brand of BRANDS) {
       if (!want) continue;
       if (rgbHex(n.css) !== want) offPaint.push(`${n.role} ${n.prop} is ${rgbHex(n.css) ?? n.css} (emitted ${want})`);
     }
-    // Floor 22: the links and the disabled cards. It was 25 until S5.3 took the Icons section's three cards out (QA-I10).
-    ok(got.paint.length >= 22 && offPaint.length === 0, `${where}: every painted link and card is its emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
+    // Floor 20: the links. It was 25 until S5.3 took the Icons section's three cards out (QA-I10), and 22 until #4804 took
+    // the disabled cards to Color › Contrast (held below).
+    ok(got.paint.length >= 20 && offPaint.length === 0, `${where}: every painted link and card is its emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
     // Paired specimens (#1652), as the sweep holds them on the Style guide.
     const probe = await page.evaluate(LEGIBILITY_PROBE, SG_INTERACTIVE);
     assertParsed(where, probe.unparsed);
@@ -2182,9 +2410,33 @@ for (const brand of BRANDS) {
       else if (b.below !== wantBelow) offBadge.push(`${b.role} is ${b.below ? '' : 'not '}marked below floor at ${want.toFixed(2)}:1 against min ${r.min}`);
     }
     ok(got.badges.length >= 60 && offBadge.length === 0, `${where}: every one of ${got.badges.length} ratio badges prints the emitted pair's ratio and marks its floor${offBadge.length ? ` — ${offBadge.slice(0, 3).join(' | ')}` : ''}`);
+    // #4804: Color › Contrast's preview in the same mode: the shared sections it draws, Interactive and Disabled on the
+    // emission's page color (Foreground sits on the contrast floor), and every painted card its emitted hex, the
+    // disabled cards (which left Interactive's preview) among them.
+    await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
+    await hooks.need(page, SG_CONTRAST);
+    await hooks.click(page.locator('[data-p3="contrast-view-sections"]'));   // #5120: the page opens on By ground
+    const con = await readSections(page, SG_CONTRAST);
+    const cw = `${brand} / Contrast / ${mode}`;
+    ok(JSON.stringify(con.sections.map((x) => x.name)) === JSON.stringify(EXPECT_CONTRAST_ROOTS), `${cw}: the preview draws exactly ${EXPECT_CONTRAST_ROOTS.join(', ')}, in order — drew ${con.sections.map((x) => x.name).join(', ')}`);
+    for (const name of ['Interactive', 'Disabled']) {
+      const sx = con.sections.find((x) => x.name === name);
+      ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
+    }
+    checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
+    const offCon = [];
+    for (const n of con.paint) {
+      const want = emission?.role(n.role, mode)?.hex;
+      if (want && rgbHex(n.css) !== want) offCon.push(`${n.role} ${n.prop} is ${rgbHex(n.css) ?? n.css} (emitted ${want})`);
+    }
+    const disabledPainted = con.paint.filter((n) => /^(inverse\.)?disabled\./.test(n.role)).length;
+    ok(disabledPainted >= 1 && offCon.length === 0, `${cw}: every painted card is its emitted hex, ${disabledPainted} disabled among them${offCon.length ? ` — ${offCon.slice(0, 3).join(' | ')}` : ''}`);
+    await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    await hooks.need(page, SG_INTERACTIVE);
   }
   await ctx.close();
 }
+});
 ok(intStates >= BRANDS.length * 2, `the Interactive sweep visited ${intStates} brand × mode states (floor ${BRANDS.length * 2})`);
 console.log(`  ${intStates} states, ${intText} Text-row inks, ${intPaired} paired specimens and ${intBadges} ratio badges checked against the emissions.`);
 // 1e. S4c: the surface controls edit the previewed mode (owner decision Q22), and a Fields edit reaches the
@@ -2226,8 +2478,20 @@ const { bounded, stats: inputStats } = makeBounded({ ok, isDead: (p) => deadPage
  *  blames a renamed hook). Returns whether it drew. */
 const drawn = (page, selector, label) => page.locator(selector).first().waitFor({ timeout: INPUT_MS })
   .then(() => true, () => { ok(false, `${label}: it did not draw within ${INPUT_MS}ms`); return false; });
-const settledClick = async (page, selector, label) => {
-  const deadline = Date.now() + SETTLE_CLICK_MS * 2;
+/** Why `settledClick` gave a page up (#2629), with where it stopped. Until #2629 its verdict was the bare "rendered no
+ *  frame within 15000ms", in every one of the three CI occurrences (previewMode light, 2026-11-18 to 2026-12-04), so
+ *  nothing told a layout loop from a starved compositor. Now the verdict carries `stallWhere`'s reading on the watched
+ *  page: whether the main thread still runs a script, whether a frame comes back, and then the debugger's stack and,
+ *  on Linux, what every browser process is doing (test-bounded.mjs). A page that draws again by the time this reads is
+ *  said to be busy, not stuck; it is still retired, since its input may be in flight. */
+const settleDeadWhy = async (page, what, ms) => {
+  if (await rendersFrame(page)) return `${what}; the page renders frames again now, so it was busy, not stuck, and is treated as dead because its input may still be in flight`;
+  const at = await stallWhere(page, Math.min(30000, ms));
+  return `${what}; the page rendered no frame${at ? `; ${at}` : ' (it is not watched, so where it stopped is unknown)'}, so it is treated as dead`;
+};
+/** `ms` and `onDead` default to the suite's bound and `closeDead`; only #2629's self-check passes its own. */
+const settledClick = async (page, selector, label, { ms = SETTLE_CLICK_MS, onDead = closeDead } = {}) => {
+  const deadline = Date.now() + ms * 2;
   const settled = await Promise.race([
     page.evaluate(async ([sel, cap]) => {
       const scrollerOf = (n) => {
@@ -2253,10 +2517,10 @@ const settledClick = async (page, selector, label) => {
         prev = now;
       }
       return { ok: false, why: prev === null ? 'it is not in the page' : `it was still moving after ${frames} frames (last box ${prev})` };
-    }, [selector, SETTLE_CLICK_MS]),
-    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), SETTLE_CLICK_MS + 1000)),
-  ]).catch((e) => ({ ok: false, why: String(e?.message ?? e).split('\n')[0] }));
-  if (settled.dead) { await closeDead(page, label); return false; }
+    }, [selector, ms]),
+    new Promise((r) => setTimeout(() => r({ ok: false, dead: true }), ms + 1000)),
+  ]).catch((e) => ({ ok: false, why: firstLineAndWhy(e) }));
+  if (settled.dead) { await onDead(page, label, await settleDeadWhy(page, `the settle before its click did not return within ${ms + 1000}ms`, ms)); return false; }
   if (!settled.ok) { ok(false, `${label}: ${selector} did not settle before its click — ${settled.why}`); return false; }
   try {
     await hooks.click(page.locator(selector), { timeout: Math.max(1000, deadline - Date.now()) });
@@ -2264,8 +2528,15 @@ const settledClick = async (page, selector, label) => {
   } catch (e) {
     // A renderer that froze AFTER the settle (measured: the click then times out, and the page is dead) is named
     // as dead here, at the first failure, rather than one call later.
-    if (!await rendersFrame(page)) { await closeDead(page, label); return false; }
-    ok(false, `${label}: the click on ${selector} did not land — ${String(e?.message ?? e).split('\n')[0]}`);
+    // #2629: a timed-out hooks.click already says where the page stopped, on its WHY line (actionReading); any other
+    // throw is read here.
+    if (!await rendersFrame(page)) {
+      const said = firstLineAndWhy(e, 160);
+      await onDead(page, label, said.includes(WHY) ? `the click on ${selector} failed (${said}), so it is treated as dead`
+        : await settleDeadWhy(page, `the click on ${selector} failed (${said})`, ms));
+      return false;
+    }
+    ok(false, `${label}: the click on ${selector} did not land — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -2274,7 +2545,7 @@ const previewMode = async (page, m) => {
   // #2909 Q2909.9 A: the web's preview header is narrower by the rail, so where the modes do not all fit it draws the
   // select of the same modes (the mode choice either way, as test:chrome's `pickMode` reads it).
   const select = page.locator('[data-p3="mode-select"]');
-  if (await select.isVisible()) await select.selectOption(m);
+  if (await select.isVisible()) await hooks.selectOption(select, m);
   else if (!await settledClick(page, sel, `previewMode ${m}`)) return false;
   // Bounded too: unbounded, a click that landed without taking effect was the same bare 30-second throw.
   const on = await page.waitForFunction(([s, mode]) => document.querySelector(s)?.getAttribute('aria-checked') === 'true'
@@ -2283,6 +2554,21 @@ const previewMode = async (page, m) => {
   if (!on) ok(false, `previewMode ${m}: the ${m} option was clicked and is still not checked after ${SETTLE_CLICK_MS}ms`);
   return on;
 };
+// #2629: `settledClick`'s dead verdict says where the page stopped. A page from `openBrand` is frozen by a loop the test
+// names, then given one settled click on a short bound, through an `onDead` of its own (the suite's `closeDead` and
+// dead-page set are not touched). EXPECTED: the one verdict carries `stallWhere`'s reading, down to that function.
+// MUTATION: the settle's dead path back to `closeDead(page, label)`, its bare default → the verdict carries no reading,
+// and this check fails by name.
+{
+  const { ctx, page } = await openBrand(BRANDS[0]);
+  const said = [];
+  await page.evaluate(() => { setTimeout(function frozenAtSettle() { for (;;) {} }, 0); });
+  await new Promise((r) => setTimeout(r, 300));
+  await settledClick(page, '[data-p3="frame"]', 'probe', { ms: 2000, onDead: async (_p, label, why) => { said.push(why ? `${label}: ${why}` : label); } });
+  ok(said.length === 1 && /^probe: the settle before its click did not return within 3000ms; the page rendered no frame; the main thread runs no script, .*running JavaScript: frozenAtSettle /.test(said[0]),
+    `#2629 a page that stops before a settled click: the verdict says where it stopped, down to the function it was stuck in, frozenAtSettle — reported ${JSON.stringify(said).slice(0, 600)}`);
+  await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+}
 // S4d (owner decision Q45): the Page (Primary since S4f, QA-B3) and the band step are step pickers; the band palette stays
 // a select. S4f (QA-B1): the contrast floor is a row, its control the step picker, writing what its select wrote.
 const SURF_HOOKS = { base: '[data-p3="levers-pane"] [data-p3="surface-base-pick"]', floor: '[data-p3="levers-pane"] [data-p3="surface-floor-pick"]',
@@ -2292,6 +2578,26 @@ const SURF_HOOKS = { base: '[data-p3="levers-pane"] [data-p3="surface-base-pick"
   'inverse-secondary': '[data-p3="levers-pane"] [data-p3="surface-inverse-secondary-pick"]', 'inverse-tertiary': '[data-p3="levers-pane"] [data-p3="surface-inverse-tertiary-pick"]' };
 const PICKED = new Set(['base', 'floor', 'band-step', 'secondary', 'tertiary', 'inverse-secondary', 'inverse-tertiary']);
 const SURF = (k) => SURF_HOOKS[k];
+/** #4804: the floor is on Color › Contrast, every other surface control on Surfaces & fills. Open the Color sub-page a
+ *  control `k` is on, if it is not the one shown (the mode is the store's, so it carries across). */
+const surfPage = async (page, k) => {
+  const [sub, levers] = k === 'floor' ? ['[data-p3="color-sub-contrast"]', '[data-p3="contrast-levers"]'] : ['[data-p3="color-sub-fills"]', '[data-p3="fills-levers"]'];
+  if (await page.locator(levers).count()) return;
+  await hooks.click(page.locator(sub));
+  await hooks.need(page, levers);
+};
+/** #5186 (owner decision A): in a picker on Auto, the step Auto resolves to is a no-op, so an arm that means to write
+ *  takes `want` unless it is that step, and then the next step along (the one before, at the end). The earlier edits
+ *  in this arm re-derive the theme, so which step is Auto is read off the open picker, never typed. */
+const notAutoStep = (page, want) => page.evaluate((w) => {
+  const pane = '[data-p3="levers-pane"] [data-p3="step-picker"]';
+  const keys = [...document.querySelectorAll(`${pane} [data-p3="step-picker-step"]`)].map((n) => n.dataset.step);
+  const onAuto = document.querySelector(`${pane} [data-p3="step-picker-auto"]`)?.disabled !== false;
+  const isAuto = onAuto && document.querySelector(`${pane} [data-p3="step-picker-step"][data-step="${w}"]`)?.getAttribute('aria-pressed') === 'true';
+  if (!isAuto) return w;
+  const i = keys.indexOf(w);
+  return keys[i + 1] ?? keys[i - 1] ?? w;
+}, want);
 s4cArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
@@ -2306,6 +2612,7 @@ s4cArm: for (const brand of BRANDS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4cArm; continue; }
     for (const [k, field, pick] of [['base', 'base', 3], ['floor', 'floorStep', 5], ['band-step', 'inverseBase', 4],
       ['secondary', 'secondary', 4], ['tertiary', 'tertiary', 6], ['inverse-secondary', 'inverseSecondary', 3], ['inverse-tertiary', 'inverseTertiary', 5]]) {
+      await surfPage(page, k);
       const before = (await inputAt(page))?.surfaces ?? {};
       let v;
       if (PICKED.has(k)) {
@@ -2315,7 +2622,7 @@ s4cArm: for (const brand of BRANDS) {
         if (!await bounded(page, `${at} opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         if (!await drawn(page, '[data-p3="levers-pane"] [data-p3="step-picker"]', `${at} draws its steps`)) continue;
         const keys = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"]').evaluateAll((ns) => ns.map((n) => n.dataset.step));
-        v = keys[Math.min(pick, keys.length - 1)];
+        v = await notAutoStep(page, keys[Math.min(pick, keys.length - 1)]);
         if (!await bounded(page, `${at} takes its ${v} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${v}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         // Bounded: a control that wrote the wrong key redraws on its old value, and the check below says so.
         await page.waitForFunction((vv) => document.querySelector(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${vv}"]`)?.getAttribute('aria-pressed') === 'true', v, { timeout: 5000 }).catch(() => {});
@@ -2323,7 +2630,7 @@ s4cArm: for (const brand of BRANDS) {
       } else {
         const values = await page.locator(SURF(k)).evaluate((x) => [...x.options].map((o) => o.value));
         v = values[Math.min(pick, values.length - 1)];
-        await page.locator(SURF(k)).selectOption(v);
+        await hooks.selectOption(page.locator(SURF(k)), v);
         await page.waitForFunction(([sel, vv]) => document.querySelector(sel)?.value === vv, [SURF(k), v], { timeout: 5000 }).catch(() => {});
       }
       const after = (await inputAt(page))?.surfaces ?? {};
@@ -2336,8 +2643,10 @@ s4cArm: for (const brand of BRANDS) {
   const derived = modes.find((m) => m.startsWith('hc-'));
   if (derived) {
     if (await previewMode(page, derived)) {
-      const dis = await page.evaluate((sels) => sels.map((x) => document.querySelector(x)?.disabled ?? null), Object.keys(SURF_HOOKS).map(SURF));
-      ok(dis.every((d) => d === true), `S4c ${brand}: previewing ${derived}, every surface control is disabled (${JSON.stringify(dis)})`);
+      const dis = [];
+      for (const k of Object.keys(SURF_HOOKS)) { await surfPage(page, k); dis.push(await page.evaluate((x) => document.querySelector(x)?.disabled ?? null, SURF(k))); }
+      await surfPage(page, 'base');
+      ok(dis.every((d) => d === true), `S4c ${brand}: previewing ${derived}, every surface control is disabled, the floor on Contrast included (${JSON.stringify(dis)})`);
     } else if (deadPages.has(page)) continue s4cArm;
   }
   // Every Fields row, in Dark and then in Light, writes its own role and no other (review of #1980: a row
@@ -2357,13 +2666,14 @@ s4cArm: for (const brand of BRANDS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4cArm; continue; }
     for (const [i, role] of ALL_FIELD_ROLES.entries()) {
       fieldEdits++;
-      const step = FIELD_STEPS[m][i];
+      let step = FIELD_STEPS[m][i];
       const before = (await inputAt(page))?.overrides ?? {};
       const rawBefore = await brandRaw(page);
       const row = `[data-p3="levers-pane"] [data-p3="field-rows"] .p3-fillrow[data-role="${role}"]`;
       // Every input bounded (#2589): a stall fails this row by name and the arm goes on, or skips a dead page.
       const at = `S4c ${brand}: previewing ${m}, the Fields row ${role}`;
       if (!await bounded(page, `${at}: its picker opens`, () => hooks.click(page.locator(`${row} [data-p3="fill-pick"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
+      step = await notAutoStep(page, step);
       if (!await bounded(page, `${at}: the ${step} step is taken`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${step}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
       // Bounded: an edit that writes nothing leaves the brand as it was, and the check below says so.
       await page.waitForFunction((was) => { try { return localStorage.getItem('prism3:brandInput') !== was; } catch { return false; } }, rawBefore, { timeout: 5000 }).catch(() => {});
@@ -2426,7 +2736,13 @@ s4eArm: for (const brand of BRANDS) {
   const wasStep = (/\.neutral\.([0-9]+)\}$/.exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
-  const floorAuto = () => page.evaluate(() => { const b = document.querySelector('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]'); return b?.getAttribute('title') ?? null; });
+  // #4804: read on Color › Contrast, the floor's page, then back to Surfaces & fills, where the arm edits.
+  const floorAuto = async () => {
+    await surfPage(page, 'floor');
+    const t = await page.evaluate(() => { const b = document.querySelector('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]'); return b?.getAttribute('title') ?? null; });
+    await surfPage(page, 'base');
+    return t;
+  };
   const TEXT_SEC = '[data-p3="levers-pane"] [data-p3="text-rows"] .p3-fillrow[data-role="text.secondary"] [data-p3="fill-pick"]';
   // Every input in this arm bounded (#2589): a stall fails one check by name. A helper returns null (or false) when
   // an input failed; its caller skips the brand when the page was retired (`deadPages`), else carries on and the
@@ -2552,7 +2868,9 @@ s4dArm: for (const brand of BRANDS) {
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4dArm; }
   ok(b in ICONS_PAIRED, `S4d ${brand}: the suite says whether this brand loads with icons paired (ICONS_PAIRED)`);
   const rows0 = await iconRowsAt(page);
-  ok(rows0.length === 31, `S4d ${brand}: the Icon section draws the 31 icon rows (read ${rows0.length})`);
+  // 21 since #5185 slice B: the ten subtle icon rows, page and inverse, are drawn only for a brand that opts in to subtle
+  // inks, and no brand here does (31 before).
+  ok(rows0.length === 21, `S4d ${brand}: the Icon section draws the 21 icon rows (read ${rows0.length})`);
   if (ICONS_PAIRED[b]) {
     const bad = rows0.filter((r) => !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`);
     ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and reads "Follows text.X"${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
@@ -2567,19 +2885,18 @@ s4dArm: for (const brand of BRANDS) {
     ok(note === 0, `S4d ${brand}: loads unpaired, so no Unpair note is drawn (${note})`);
   }
   const rows1 = await iconRowsAt(page);
-  // The nineteen that follow their text under both lever values: the seven that keep their text's 4.5:1 floor
-  // under "3:1" (#1982), and tertiary and the -subtle inks, page and inverse, whose text is held to the same 3:1
-  // floor as an icon (#2024). A literal typed here; 12 rows stay editable.
+  // The nine drawn rows that follow their text under both lever values: the seven that keep their text's 4.5:1 floor
+  // under "3:1" (#1982), and tertiary, page and inverse, whose text is held to the same 3:1 floor as an icon (#2024).
+  // The -subtle inks follow under the same rule, but since #5185 slice B no brand here draws them. A literal typed here;
+  // 12 rows stay editable.
   const FOLLOW_ALWAYS = [
     'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
     'icon.tertiary', 'inverse.icon.tertiary',
-    'icon.brand-subtle', 'icon.success-subtle', 'icon.warning-subtle', 'icon.danger-subtle', 'icon.info-subtle',
-    'inverse.icon.brand-subtle', 'inverse.icon.success-subtle', 'inverse.icon.warning-subtle', 'inverse.icon.danger-subtle', 'inverse.icon.info-subtle',
   ];
   const still = rows1.filter((r) => !FOLLOW_ALWAYS.includes(r.role) && (r.disabled || /^Follows/.test(r.text)));
-  ok(rows1.length === 31 && FOLLOW_ALWAYS.length === 19 && still.length === 0, `S4d ${brand}: unpaired, every icon row but the nineteen is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
+  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 9 && still.length === 0, `S4d ${brand}: unpaired, every icon row but the nine is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
   const loose = FOLLOW_ALWAYS.filter((role) => { const r = rows1.find((x) => x.role === role); return !r || !r.disabled || r.text !== `Follows ${ICON_TWIN(role)}`; });
-  ok(loose.length === 0, `S4d ${brand}: #1982/#2024 unpaired, the nineteen stay disabled and read "Follows text.X"${loose.length ? ` — not locked: ${loose.join(', ')}` : ''}`);
+  ok(loose.length === 0, `S4d ${brand}: #1982/#2024 unpaired, the nine stay disabled and read "Follows text.X"${loose.length ? ` — not locked: ${loose.join(', ')}` : ''}`);
   for (const [m, role, pal, step, sec] of S4D_EDITS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4dArm; continue; }
     const row = `[data-p3="levers-pane"] .p3-fillrow[data-role="${role}"]`;
@@ -2635,6 +2952,7 @@ const EXPECT_TYPE_SECTIONS = ['Type sample', 'Font families', 'Scale', 'Weights 
 const EXPECT_TYPE_PREVIEW_MARKER = { 'Type sample': 'type-sample', 'Font families': 'faces', Scale: 'type-scale', 'Weights and styles': 'weights-by-face',
   'Line height and letter spacing': 'line-spacing', 'Building blocks': 'building-blocks' };
 let typePreviewStates = 0;
+await hooks.arm('smoke arm 10 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2709,23 +3027,48 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand} / Type and Layout: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 1i. Layout — moved to the two panes (UI redesign S10), its preview against each brand's emission
 // =============================================================================================
-// The Layout preview draws Breakpoints, Grid and Containers (`preview/sections/`). Per corpus brand and per mode,
-// against the brand's COMMITTED EMISSION, never the page:
+// The Layout preview draws Grid, Breakpoints and Containers, then (#4812, from Shape's preview) the read-only Spacing and
+// Building blocks (`preview/sections/`). Per corpus brand and per mode, against the brand's COMMITTED EMISSION, never
+// the page:
 //   · the sections are exactly the listed ones, in order, each a specimen root on the emission's `background.primary`
 //     in that mode, and each carries the marker only its module stamps;
 //   · every breakpoint the emission carries (`breakpoint.<bp>`) is drawn, at its emitted px; every grid's columns,
 //     gutter and margin read the emitted `grid.<bp>.*` (an alias followed to its space step); the two container
 //     widths read `container.max` and `container.narrow`;
+//   · #4812: Spacing draws every `space.*`, and Building blocks every `border-width.*` and `icon.size.*`, at its
+//     emitted px, each sample painted its role's emitted hex (moved here from the Shape sweep, with the sections);
 //   · every text node clears its floor (the legibility probe), and inline ink is marked a specimen.
 console.log(`\nLayout — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_LAYOUT = '[data-p3="preview-body"] [data-p3="layout-style-guide"]';
 /** The Layout preview's sections, by title, in order, with the marker each module stamps. Literal (S10). */
-const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers'];  // #683 (Q111 A): Grid first.
-const EXPECT_LAYOUT_MARKER = { Breakpoints: 'breakpoints', Grid: 'grid', Containers: 'containers' };
+// #683 (Q111 A): Grid first. #4812 (owner, 2026-12-02): Spacing and Building blocks moved here from Shape's preview.
+const EXPECT_LAYOUT_SECTIONS = ['Grid', 'Breakpoints', 'Containers', 'Spacing', 'Building blocks'];
+const EXPECT_LAYOUT_MARKER = { Breakpoints: 'breakpoints', Grid: 'grid', Containers: 'containers', Spacing: 'spacing', 'Building blocks': 'shape-building-blocks' };
+/** The dimension rows a preview draws, by row hook: `[step, token pill, px, label]` each. */
+const readDimRows = (page, hostSel) => page.evaluate((sel) => Object.fromEntries(['radius-row', 'height-row', 'space-row', 'border-width-row', 'icon-size-row'].map((hk) =>
+  [hk, [...document.querySelectorAll(`${sel} [data-p3="${hk}"]`)].map((r) => {
+    const label = r.querySelector('[data-p3="shape-row-label"]')?.textContent ?? '';
+    // A pill size reads "Pill", no px (#2078): its value is read off the sample it draws instead.
+    const px = label === 'Pill' ? /^(\d+(?:\.\d+)?)px$/.exec(r.querySelector('.shp-sw')?.style.borderRadius ?? '')?.[1] : /(\d+(?:\.\d+)?)px/.exec(label)?.[1];
+    return [r.dataset.step, r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', Number(px), label];
+  })])), hostSel);
+/** One group of dimension rows against the emission: every token drawn, in its order, each at its emitted px. */
+const dimsAgainst = (where, mode, rows, label, hk, prefix, suffix, want) => {
+  const drawn = rows[hk];
+  const missing = want.filter(([k]) => !drawn.some(([st]) => st === k)).map(([k]) => `${prefix}${k}${suffix}`);
+  const extra = drawn.filter(([st]) => !want.some(([k]) => k === st)).map(([st]) => `${prefix}${st}${suffix}`);
+  const order = JSON.stringify(drawn.map(([st]) => st)) === JSON.stringify(want.map(([k]) => k));
+  const off = drawn.filter(([st, tok, v]) => { const w = want.find(([k]) => k === st); return w && (tok !== `${prefix}${st}${suffix}` || v !== w[1]); })
+    .map(([st, tok, v]) => `${tok} reads ${v}px, emitted ${want.find(([k]) => k === st)?.[1]}px`);
+  ok(want.length > 0 && missing.length === 0 && extra.length === 0 && order,
+    `${where}: ${label} draws every ${prefix}*${suffix} the emission carries, in its order (${want.length})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — extra ${extra.join(', ')}` : ''}${!order && !missing.length && !extra.length ? ` — out of order: ${drawn.map(([st]) => st).join(', ')}` : ''}`);
+  ok(off.length === 0, `${where}: each ${label} row is its emitted value in ${mode}${off.length ? ` — ${off.slice(0, 3).join(' | ')}` : ''}`);
+};
 /** The emitted layout tokens of `brand`: `{ bp: px }`, `{ bp: { columns, gutter, margin } }` (px), and the containers. */
 const emittedLayout = async (brand) => {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -2753,11 +3096,13 @@ const figmaTypeModes = async (brand) => {
     .map((v) => [v.name.split('/').pop(), /uses (mobile|desktop) type by default/.exec(v.description ?? '')?.[1] ?? null]));
 };
 let layoutStates = 0;
+await hooks.arm('smoke arm 11 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
   const want = await emittedLayout(brand);
   const wantType = await figmaTypeModes(brand);
+  const dims = await emittedDims(brand);
   ok(Object.keys(wantType).length === Object.keys(want.bps).length,
     `${brand} / Layout: the committed Figma emission describes ${Object.keys(wantType).length} breakpoints, the tokens carry ${Object.keys(want.bps).length} (the #2935 oracle)`);
   ok(Object.keys(want.bps).length >= 2 && Object.keys(want.grid).length === Object.keys(want.bps).length && want.max > 0,
@@ -2810,6 +3155,15 @@ for (const brand of BRANDS) {
       .map((k) => `breakpoint.${bp} ${k === 'text' ? 'reads' : 'is marked'} ${shown.types[bp]?.[k] ?? 'no'} type, Figma says ${t ?? 'none'}`));
     ok(typeOff.length === 0, `${where}: every breakpoint names the type mode the committed Figma description names (#2935)${typeOff.length ? ` — ${typeOff.slice(0, 4).join(' | ')}` : ''}`);
     ok(off.length === 0 && extra.length === 0, `${where}: every breakpoint, grid and container value reads the emission's${off.length || extra.length ? ` — ${[...off, ...extra.map((b) => `${b} drawn, not emitted`)].slice(0, 4).join(' | ')}` : ''}`);
+    // #4812: the read-only Spacing and Building blocks, moved here from Shape's preview, against the emission.
+    const dimRows = await readDimRows(page, SG_LAYOUT);
+    dimsAgainst(where, mode, dimRows, 'Spacing', 'space-row', 'space.', '', dims.space());
+    dimsAgainst(where, mode, dimRows, 'Building blocks (border widths)', 'border-width-row', 'border-width.', '', dims.border());
+    dimsAgainst(where, mode, dimRows, 'Building blocks (icon sizes)', 'icon-size-row', 'icon.size.', '', dims.icon());
+    const moved = [...(await readSections(page, `${SG_LAYOUT} [data-sg-section="spacing"]`)).paint, ...(await readSections(page, `${SG_LAYOUT} [data-sg-section="shape-building-blocks"]`)).paint];
+    const offMoved = moved.filter((n) => { const w = emission?.role(n.role, mode)?.hex; return !w || rgbHex(n.css) !== w; })
+      .map((n) => `${n.role} ${n.prop} ${rgbHex(n.css) ?? n.css} (emitted ${emission?.role(n.role, mode)?.hex})`);
+    ok(moved.length >= 10 && offMoved.length === 0, `${where}: every Spacing and Building blocks sample is painted its role's emitted hex (${moved.length} read)${offMoved.length ? ` — ${offMoved.slice(0, 3).join(' | ')}` : ''}`);
     await settle(page, where);
     const probe = await page.evaluate(LEGIBILITY_PROBE, SG_LAYOUT);
     assertParsed(where, probe.unparsed);
@@ -2825,6 +3179,7 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+});
 ok(layoutStates >= 2 * BRANDS.length, `Layout: ${layoutStates} brand × mode states measured against the emission (floor ${2 * BRANDS.length})`);
 ok(typePreviewStates >= BRANDS.length * 2, `the Type sweep visited ${typePreviewStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${typeSampleLines} lines on the Type preview and the Style guide (floor ${BRANDS.length * 2 * 2 * 5})`);
@@ -2832,14 +3187,14 @@ ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${t
 // =============================================================================================
 // 1g. Shape — moved to the two panes (UI redesign S7), its preview against each brand's emission
 // =============================================================================================
-// The Shape preview draws Density, Radius, Spacing and Building blocks from `preview/sections/`. Per corpus brand and
-// per mode, against the brand's COMMITTED EMISSION, never the page:
+// The Shape & depth preview draws Density, Radius and Elevation from `preview/sections/` (#4812: Depth's Elevation
+// joined it, and Spacing and Building blocks moved to Layout's, swept in 1i; Elevation's pieces are held in 1h). Per
+// corpus brand and per mode, against the brand's COMMITTED EMISSION, never the page:
 //   · the sections are exactly the listed ones, in order, each a specimen root on the emission's `background.primary`
 //     in that mode, and each carries the marker only its module stamps;
 //   · Radius draws every `radius.*` the emission carries, in its order, each at its emitted px in that mode (the
 //     mode's own value where the leaf carries one) — #1881's done-when, with #2053's hairline;
-//   · Density draws every `size.*.height`, each at its emitted px in that mode, and Building blocks every
-//     `border-width.*` and `icon.size.*` at its emitted px, and Spacing every `space.*`;
+//   · Density draws every `size.*.height`, each at its emitted px in that mode;
 //   · every painted sample is its role's emitted hex in that mode (D2 A);
 //   · in every mode but Light, the Density lever says the decided per-mode sentence (moved from the sweep).
 //
@@ -2848,11 +3203,11 @@ ok(typeSampleLines >= BRANDS.length * 2 * 2 * 5, `the type sample check read ${t
 console.log(`\nShape — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_SHAPE = '[data-p3="preview-body"] [data-p3="shape-style-guide"]';
 /** The Shape preview's sections, by title, in order, with the marker each module stamps. Literal (owner decision D1 A). */
-const EXPECT_SHAPE_SECTIONS = ['Density', 'Radius', 'Spacing', 'Building blocks'];
-const EXPECT_SHAPE_MARKER = { Density: 'control-heights', Radius: 'radius', Spacing: 'spacing', 'Building blocks': 'shape-building-blocks' };
+const EXPECT_SHAPE_SECTIONS = ['Density', 'Radius', 'Elevation'];   // #4812
+const EXPECT_SHAPE_MARKER = { Density: 'control-heights', Radius: 'radius' };
 /** The dimension tokens the emission carries, by group, each with its px in a mode: the leaf's own, or the mode's
  *  override where the leaf carries one. From the committed tree, never the page. */
-const emittedDims = async (brand) => {
+async function emittedDims(brand) {   // a declaration, so the Layout sweep (1i, above) reads it too
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = tree[Object.keys(tree)[0]];
   const px = (leaf, mode) => leaf?.$extensions?.prism3?.modes?.[mode]?.px ?? leaf?.$extensions?.prism3?.px;
@@ -2865,7 +3220,7 @@ const emittedDims = async (brand) => {
     border: () => leaves(root['border-width']).map(([k, v]) => [k, px(v)]),
     icon: () => leaves(root.icon?.size).map(([k, v]) => [k, px(v)]),
   };
-};
+}
 /** Open Shape through the tab row and wait for its levers. */
 const gotoShape = async (page) => {
   await tabClick(page, 'shape');
@@ -2874,6 +3229,7 @@ const gotoShape = async (page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 let shapeStates = 0;
+await hooks.arm('smoke arm 12 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -2900,24 +3256,8 @@ for (const brand of BRANDS) {
       .map((n) => `${n.role} ${n.prop} ${rgbHex(n.css) ?? n.css} (emitted ${emission?.role(n.role, mode)?.hex})`);
     ok(got.paint.length >= 20 && offPaint.length === 0, `${where}: every sample is painted its role's emitted hex (${got.paint.length} read)${offPaint.length ? ` — ${offPaint.slice(0, 3).join(' | ')}` : ''}`);
     // The rows against the emission, by group.
-    const rows = await page.evaluate((sel) => Object.fromEntries(['radius-row', 'height-row', 'space-row', 'border-width-row', 'icon-size-row'].map((hk) =>
-      [hk, [...document.querySelectorAll(`${sel} [data-p3="${hk}"]`)].map((r) => {
-        const label = r.querySelector('[data-p3="shape-row-label"]')?.textContent ?? '';
-        // A pill size reads "Pill", no px (#2078): its value is read off the sample it draws instead.
-        const px = label === 'Pill' ? /^(\d+(?:\.\d+)?)px$/.exec(r.querySelector('.shp-sw')?.style.borderRadius ?? '')?.[1] : /(\d+(?:\.\d+)?)px/.exec(label)?.[1];
-        return [r.dataset.step, r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', Number(px), label];
-      })])), SG_SHAPE);
-    const against = (label, hk, prefix, suffix, want) => {
-      const drawn = rows[hk];
-      const missing = want.filter(([k]) => !drawn.some(([s]) => s === k)).map(([k]) => `${prefix}${k}${suffix}`);
-      const extra = drawn.filter(([s]) => !want.some(([k]) => k === s)).map(([s]) => `${prefix}${s}${suffix}`);
-      const order = JSON.stringify(drawn.map(([s]) => s)) === JSON.stringify(want.map(([k]) => k));
-      const off = drawn.filter(([s, tok, v]) => { const w = want.find(([k]) => k === s); return w && (tok !== `${prefix}${s}${suffix}` || v !== w[1]); })
-        .map(([s, tok, v]) => `${tok} reads ${v}px, emitted ${want.find(([k]) => k === s)?.[1]}px`);
-      ok(want.length > 0 && missing.length === 0 && extra.length === 0 && order,
-        `${where}: ${label} draws every ${prefix}*${suffix} the emission carries, in its order (${want.length})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — extra ${extra.join(', ')}` : ''}${!order && !missing.length && !extra.length ? ` — out of order: ${drawn.map(([s]) => s).join(', ')}` : ''}`);
-      ok(off.length === 0, `${where}: each ${label} row is its emitted value in ${mode}${off.length ? ` — ${off.slice(0, 3).join(' | ')}` : ''}`);
-    };
+    const rows = await readDimRows(page, SG_SHAPE);
+    const against = (label, hk, prefix, suffix, want) => dimsAgainst(where, mode, rows, label, hk, prefix, suffix, want);
     against('Radius', 'radius-row', 'radius.', '', dims.radius(mode));
     // #2078 (owner, 2026-10-04, per #1177): the two pill sizes read "Pill", by which size each is (oracle: the names
     // round and capsule, literal), in every mode, wireframe's 0px included; every other size reads its px.
@@ -2926,9 +3266,9 @@ for (const brand of BRANDS) {
     ok(PILL_SIZES.every((p) => rows['radius-row'].some(([s]) => s === p)) && offLabel.length === 0,
       `${where}: Radius labels radius.round and radius.capsule "Pill" and every other size its px${offLabel.length ? ` — ${offLabel.join(' | ')}` : ''}`);
     against('Density', 'height-row', 'size.', '.height', dims.height(mode));
-    against('Spacing', 'space-row', 'space.', '', dims.space());
-    against('Building blocks (border widths)', 'border-width-row', 'border-width.', '', dims.border());
-    against('Building blocks (icon sizes)', 'icon-size-row', 'icon.size.', '', dims.icon());
+    // #4812: Spacing and Building blocks are Layout's now; Shape & depth draws none of their rows.
+    const strays = ['space-row', 'border-width-row', 'icon-size-row'].filter((hk) => rows[hk].length);
+    ok(strays.length === 0, `${where}: #4812 Shape & depth draws no Spacing or Building blocks row (Layout's)${strays.length ? ` — drew ${strays.join(', ')}` : ''}`);
     // The decided per-mode density sentence, in every mode but Light (the sweep counted it on the legacy page).
     const sentence = await page.evaluate(() => document.querySelector('[data-p3="levers-pane"] [data-p3="shape-density-mode"]')?.textContent ?? null);
     if (mode === 'light') hooks.absent(ok, { seen: (await page.locator('[data-p3="lever-density"]').count()) === 1, state: 'Shape\'s Density lever' }, sentence === null, `${where}: in Light the Density lever carries no per-mode sentence`);
@@ -2942,6 +3282,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand} / Shape: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(shapeStates >= BRANDS.length * 2, `the Shape sweep visited ${shapeStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(perModeDensityKnobs >= BRANDS.length && perModeDensityMissing.length === 0,
   `per-mode density: every per-mode Density lever (${perModeDensityKnobs} met, floor ${BRANDS.length}) says "${PER_MODE_DENSITY_SENTENCE}"${perModeDensityMissing.length ? ` — MISSING: ${perModeDensityMissing.slice(0, 3).join(' | ')}` : ''}`);
@@ -2962,13 +3303,13 @@ ok(perModeDensityKnobs >= BRANDS.length && perModeDensityMissing.length === 0,
 //   · each curve's role tags are the roles the emission points at it in that mode;
 //   · the preview's text and form controls through the legibility probe, at the bars the sweep above holds.
 console.log(`\nDepth & motion — the moved page, against each brand's emission\n${'='.repeat(78)}`);
-const SG_DEPTH = '[data-p3="preview-body"] [data-p3="depth-style-guide"]';
 /** #4571 (owner decision Q-ME3 A): Depth & motion split in two tabs, each with its own preview. */
 const SG_MOTION = '[data-p3="preview-body"] [data-p3="motion-style-guide"]';
 /** Each tab's preview sections, by title, in order (V4), and the marker each piece stamps, by the section it sits in.
  *  Literal. `fields` is whether the preview draws a form control (Motion's Slow motion select; Depth draws none). */
 const EXPECT_SPLIT = [
-  { tab: 'depth', sel: SG_DEPTH, sections: ['Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
+  // #4812: Depth merged into Shape & depth, whose preview draws Elevation after Density and Radius.
+  { tab: 'shape', sel: SG_SHAPE, sections: ['Density', 'Radius', 'Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
   { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' }, fields: true },
 ];
 /** Open Depth or Motion through the tab row (S9.2: it left the Pages menu for the two panes). */
@@ -3055,6 +3396,7 @@ const checkDepthMotion = (where, got, o) => {
   ok(got.cards.length === 6 && offTags.length === 0, `${where}: each of the six curves is tagged with the roles the emission points at it in this mode${offTags.length ? ` — ${offTags.join(' | ')}` : ''}`);
 };
 let depthStates = 0;
+await hooks.arm('smoke arm 13 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   const emission = await loadEmission(brand);
@@ -3064,7 +3406,7 @@ for (const brand of BRANDS) {
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   for (const mode of modes) {
     await chooseMode(page, mode);
-    const where = `${brand} / ${x.tab === 'depth' ? 'Depth' : 'Motion'} / ${mode}`;
+    const where = `${brand} / ${x.tab === 'shape' ? 'Shape & depth' : 'Motion'} / ${mode}`;
     depthStates++;
     const errs = drain();
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
@@ -3105,7 +3447,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await page.locator('[data-p3="motion-stage-preset"]').selectOption('surface', { timeout: 15000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
     for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
@@ -3123,10 +3465,28 @@ for (const brand of BRANDS) {
     const chrome = probe.text.filter((r) => !r.specimen);
     const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
     ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    // #4571 PR 5 (§4.3): the same stage with a track's editor open, opened from its name on the timeline. Represented,
+    // not counted: the panel's heading and each of its labels is among the nodes the probe measured, each held to
+    // WCAG 1.4.3 with the rest, and its form controls ink their values at the text bar.
+    const tw = `${brand} / Motion / a track's editor open`;
+    await hooks.click(page.locator('[data-motion-side="brand"] [data-p3="motion-timeline-edit"]').filter({ hasText: 'panel · transform' }));
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    await settle(page, tw);
+    const labels = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] :is(.mo-side-cap, .dm-desc, label)')]
+      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()).filter(Boolean));
+    const tp = await page.evaluate(LEGIBILITY_PROBE, x.sel);
+    assertParsed(tw, tp.unparsed);
+    const unseen = labels.filter((t) => !tp.text.some((r) => r.text === t.slice(0, 44)));
+    ok(labels.length >= 3 && unseen.length === 0, `${tw}: the probe measures the panel's heading and every label (${labels.join(' | ')}${unseen.length ? `; unmeasured: ${unseen.join(' | ')}` : ''})`);
+    const tu = tp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
+    ok(tu.length === 0, `${tw}: every one of ${tp.text.filter((r) => !r.specimen).length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${tu.length ? ` — ${tu.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
+    const tf = fieldsUnderBar(tp, tw);
+    ok(tp.fields.length >= 3 && tf.length === 0, `${tw}: every one of ${tp.fields.length} form control(s) in the panel inks its value at its text bar${tf.length ? ` — ${tf.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
   }
   await ctx.close();
 }
+});
 ok(depthStates >= BRANDS.length * 4, `the Depth and Motion sweep visited ${depthStates} tab × brand × mode states (floor ${BRANDS.length * 4})`);
 
 // =============================================================================================
@@ -3163,9 +3523,13 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
-/** The start-screen brands whose Hover fill is None (#4604 entry 2: the default theme), typed from the owner's entry:
- *  they emit no wash, so the wash arms hold them to drawing none rather than judging one. */
+/** The start-screen brands that emit no OVERLAY wash, typed from the owner's decisions: the default theme, which was
+ *  Hover fill None from #4604 entry 2 and is the solid-tint wash since #5185 slice E (owner, 2026-12-08), whose fill is
+ *  `subtle-fill`, not `overlay`. The overlay-row arm holds them to drawing no overlay row rather than judging one. */
 const NO_WASH_BRANDS = new Set(['Prism3']);
+/** The start-screen brands whose Hover fill is None, so the style guide's Outline cell paints no wash at all (#1629).
+ *  Empty since #5185 slice E: the default theme's solid-tint wash is judged like every other brand's. */
+const HOVER_NONE_BRANDS = new Set([]);
 const OVERLAY_PAL = (() => {
   const m = /const overlayPal\s*=\s*cfg\.family === 'light' \? '([\w-]+)' : '([\w-]+)'/.exec(modesSrc);
   if (!m) throw new Error('the overlayPal polarity ternary not found in packages/engine/modes.ts — this suite\'s oracle reads the wash palettes from there');
@@ -3323,7 +3687,7 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
-    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: Hover fill None draws no overlay-wash row (${rows.length})`); continue; }
+    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: a brand with no overlay wash draws no overlay-wash row (${rows.length})`); continue; }
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
     ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
@@ -3608,7 +3972,7 @@ s5aArm: for (const brand of BRANDS) {
   const err8 = await errState();
   ok(thrown8.length === 0 && err8.shown && /at most seven breakpoints/.test(err8.text) && JSON.stringify(rows8) === JSON.stringify(['0', '320', '480', '768', '1024', '1440', '1920', '2560']),
     `${brand}: #2513: eight breakpoints draw on the Layout page with the error line and no page error — rows ${JSON.stringify(rows8)}, line ${err8.shown ? `"${err8.text.slice(0, 80)}"` : 'not shown'}, ${thrown8.length} page error(s)${thrown8.length ? ` (${thrown8[0]})` : ''}`);
-  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${String(e?.message ?? e).split('\n')[0]}`));
+  await hooks.click(page.locator('[data-p3="bp-remove"]').nth(1), { timeout: 5000 }).catch((e) => thrown8.push(`Remove: ${firstLineAndWhy(e)}`));
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 7, null, { timeout: 5000 }).catch(() => {});
   const cleared8 = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints?.length === 7; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
@@ -3857,6 +4221,7 @@ const TEMPO_LABELS = Object.fromEntries((JSON.parse(await readFile(join(ROOT, '.
   .levers.find((l) => l.key === 'motionPersonality.tempo')?.options ?? []).map((o) => [String(o.value), o.label]));
 const LEVER_TEMPO_LABEL = (v) => TEMPO_LABELS[v] ?? v;
 let rampChecks = 0;
+await hooks.arm('smoke arm 14 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoMotion(page);
@@ -3920,6 +4285,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: driving the tempo raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // The "did it look?" floor, same discipline as SWEEP_NODE_FLOOR above: a comparison over an empty
 // set is true, and would print as coverage.
 ok(rampChecks >= 2 * 5 * 6, `${rampChecks} displayed durations compared against the resolved theme (floor: 2 brands × 3 Light and 2 Dark tempi × 6)`);
@@ -3979,6 +4345,7 @@ const readNewChips = (sel) => {
     small: radios.map((r) => r.getBoundingClientRect()).filter((b) => b.width < 24 || b.height < 24).length,
   };
 };
+await hooks.arm('smoke arm 15 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4037,7 +4404,9 @@ const readNewChips = (sel) => {
     ok(String(await persistedAt(page, key)) === 'solid-tint', `${where}: ArrowRight from None moves Hover fill to Wash, back on the wash color last shown, and writes solid-tint (wrote ${await persistedAt(page, key)})`);
   }
   // The reduced floor (Q37): four chips, written as numbers, drawn while the Full contrast switch is off (QA-I8),
-  // and not drawn while it is on.
+  // and not drawn while it is on. On Color › Contrast since #4804.
+  await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
+  await hooks.need(page, '[data-p3="contrast-levers"]');
   const dm = '[data-p3="lever-disabled-min"]';
   const fullSwitch = '[data-p3="disabled-full-switch"]';
   const fullOn = () => page.evaluate((s) => document.querySelector(s)?.getAttribute('aria-checked'), fullSwitch);
@@ -4070,18 +4439,29 @@ const readNewChips = (sel) => {
   // wide tier, this check would be passing on the two-pane layout squeezed to 380, not the narrow one.
   await page.setViewportSize({ width: 380, height: 900 });
   await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow', null, { timeout: 5000 }).catch(() => {});
-  const { tier, over } = await page.evaluate(() => ({
+  // #4804: the disabled floor chips on Contrast, then Interactive's own chip groups.
+  const chipFit = (levers) => page.evaluate((lv) => ({
     tier: document.querySelector('[data-p3="frame"]')?.dataset.w,
-    over: [...document.querySelectorAll('[data-p3="interactive-levers"] [role="radiogroup"]')].map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length,
-  }));
+    groups: document.querySelectorAll(`[data-p3="${lv}"] [role="radiogroup"]`).length,
+    over: [...document.querySelectorAll(`[data-p3="${lv}"] [role="radiogroup"]`)].map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length,
+  }), levers);
+  if (await fullOn() === 'true') await hooks.click(page.locator(fullSwitch));
+  await page.waitForFunction((s) => !!document.querySelector(s), dm, { timeout: 5000 }).catch(() => {});
+  const cf = await chipFit('contrast-levers');
+  ok(cf.tier === 'narrow' && cf.groups >= 1 && cf.over === 0, `${brand} / Contrast at 380: every chip group fits its panel (${cf.groups} group(s), ${cf.over} overflow, frame tier ${cf.tier})`);
+  await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await hooks.need(page, '[data-p3="interactive-levers"]');
+  const { tier, over } = await chipFit('interactive-levers');
   ok(tier === 'narrow' && over === 0, `${brand} / Interactive at 380: every chip group fits its panel (${over} overflow, frame tier ${tier})`);
   const errs = drain();
   ok(errs.length === 0, `${brand}: driving the Interactive chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // Tempo on Depth & motion (UI redesign S9.2), the same markup and the same contract: the legacy Motion page's chips
 // (#1675's CHIP_LEVERS row) moved here with the page. Its radio group's name adds the mode it edits (Q22).
+await hooks.arm('smoke arm 16 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4107,6 +4487,7 @@ const readNewChips = (sel) => {
   ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 3d. Easing per motion role reaches the export, per mode and on a one-mode brand (#2046, UI redesign S9.2)
@@ -4146,6 +4527,7 @@ const pickEasing = async (page, role, curve) => {
 const PRESET_ON_ROLE = { enter: 'fade', default: 'state' };
 const tracedCurve = async (page, role) => (await readDepthMotion(page)).traces.find((t) => t.name === PRESET_ON_ROLE[role]) ?? null;
 let easingTrips = 0;
+await hooks.arm('smoke arm 17 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -4182,6 +4564,8 @@ let easingTrips = 0;
   ok(errs.length === 0, `${brand} / easing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+await hooks.arm('smoke arm 18 of 42', async () => {
 {
   // A one-mode brand: Start blank makes a Light-only brand.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
@@ -4210,6 +4594,7 @@ let easingTrips = 0;
   ok(errs.length === 0, `one-mode brand / easing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(easingTrips === 2, `both easing round trips reached the export (${easingTrips} of 2)`);
 
 // =============================================================================================
@@ -4226,6 +4611,7 @@ const SHAPE_CHIPS = [
   { key: 'controlShape', group: '[data-p3="lever-control-shape"]', go: (page) => gotoComponents(page), at: 'Components' },
 ];
 let shapeChipGroups = 0;
+await hooks.arm('smoke arm 19 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   for (const c of SHAPE_CHIPS) {
@@ -4275,6 +4661,7 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: rendering and driving Shape's chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(shapeChipGroups >= SHAPE_CHIPS.length * 2, `${shapeChipGroups} Shape-lever chip groups checked (floor ${SHAPE_CHIPS.length * 2}: both levers on at least two brands)`);
 
 // =============================================================================================
@@ -4332,6 +4719,7 @@ async function gotoComponents(page) {
   await page.evaluate(() => document.fonts.ready);
 }
 let componentChipGroups = 0, buttonSpecimens = 0, minWidthSteps = 0, cornersChecked = 0;
+await hooks.arm('smoke arm 20 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoComponents(page);
@@ -4453,9 +4841,11 @@ for (const brand of BRANDS) {
   ok(errs.length === 0, `${brand}: driving the Components page raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRANDS.length && minWidthSteps >= 6 && cornersChecked >= BRANDS.length * 4 * 2 * 3,
   `the Components check met ${componentChipGroups} chip groups (floor ${COMPONENT_CHIPS.length * 2}), ${buttonSpecimens} specimens (one per brand), ${minWidthSteps} slider steps (floor 6) and ${cornersChecked} button sizes' corners (floor ${BRANDS.length * 4 * 2 * 3})`);
 // Narrow panels: the chips wrap inside the levers panel at 380px, the plugin's narrow width (#1675's check, moved here).
+await hooks.arm('smoke arm 21 of 42', async () => {
 {
   const { ctx, page } = await openBrand(BRANDS[0]);
   await gotoComponents(page);
@@ -4476,12 +4866,14 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
   ok(tier === 'narrow' && groups === 5 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
   await ctx.close();
 }
+});
 // #2812 S2: the Button options sit in the chrome's inks, never on a specimen ground, which is the brand's page for the
 // previewed mode: there the chrome's light inks measured 1:1 on a dark mode's page. Measured as rendered, in each mode,
 // under the Buttons row in the list (#2815 step 1) at the wide tier and at 380. The floor on the count keeps the ratio
 // assertion from passing over nothing.
 // MUTATION: the options' block given the light chrome ink as its ground (`.p3-icol.p3-cp-optsec { background: var(--p3-text) }`)
 // → `#2812 S2 … at 1280 …` and `… at 380 …`.
+await hooks.arm('smoke arm 22 of 42', async () => {
 {
   const OPTIONS_TEXT_FLOOR = 10;
   const { ctx, page } = await openBrand(BRANDS[0]);
@@ -4507,6 +4899,7 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
   }
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 4. Overlay surfaces — the brand-menu popover (#1031)
@@ -4555,6 +4948,7 @@ ok(componentChipGroups >= COMPONENT_CHIPS.length * 2 && buttonSpecimens === BRAN
 console.log(`\nBrand-menu popover (#1031)\n${'='.repeat(78)}`);
 
 let menuFields = 0;
+await hooks.arm('smoke arm 23 of 42', async () => {
 for (const brand of BRANDS) {
   for (const scheme of ['light', 'dark']) {
     const { ctx, page, drain } = await openBrand(brand, scheme);
@@ -4566,7 +4960,7 @@ for (const brand of BRANDS) {
     await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
     // TYPE INTO IT. An empty field renders no glyphs, so measuring a pristine input asserts a
     // computed pairing over ink that is not on screen; a value makes the row describe something drawn.
-    await page.fill('[data-p3="brand-menu"] [data-p3="import-text"]', 'smoke-brand');
+    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'smoke-brand');
 
     const where = `${brand} / brand menu / ${scheme} scheme`;
     // #1031's FIRST HALF, asserted directly — on the POPOVER and each of its controls. Until UI redesign S13.1
@@ -4645,6 +5039,7 @@ for (const brand of BRANDS) {
     await ctx.close();
   }
 }
+});
 ok(menuFields >= BRANDS.length * 2 * BRANDMENU_FIELD_FLOOR,
   `${menuFields} popover controls measured across ${BRANDS.length} brands × 2 color schemes`);
 console.log(`  ${BRANDS.length} brands × 2 color schemes, ${menuFields} popover controls measured.`);
@@ -4664,6 +5059,7 @@ console.log(`  ${BRANDS.length} brands × 2 color schemes, ${menuFields} popover
 // its confirm (concept v6, T2/Q9), which rebuilds. The path held here is unchanged: an identity change and
 // nothing else, then the persisted blob and the export.
 console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 24 of 42', async () => {
 {
   const NS = 'ttds';
   const NAME = 'ttds-brand';
@@ -4673,8 +5069,8 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
   // real handler (and the #1196 `syncIdentity`) runs — exactly a designer typing.
   await tabClick(page, 'brand');
   await hooks.need(page, '[data-p3="brand-namespace"]');
-  await page.fill('[data-p3="brand-name"]', NAME);         // Name      → lastGoodInput.name (persisted blob; #2915)
-  await page.fill('[data-p3="brand-namespace"]', NS);      // Namespace → a draft, until it is renamed
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), NAME);         // Name      → lastGoodInput.name (persisted blob; #2915)
+  await hooks.fill(page.locator('[data-p3="brand-namespace"]'), NS);      // Namespace → a draft, until it is renamed
   await hooks.click(page.locator('[data-p3="namespace-rename"]'));
   await hooks.click(page.locator('[data-p3="namespace-confirm-go"]'));   // → brandState.root, rebuilt (emission)
 
@@ -4718,6 +5114,7 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
   ok(errs.length === 0, `#1196: 0 console errors across the identity change + export${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 5. The overwrite-confirm SENTENCE (#1033)
@@ -4748,6 +5145,7 @@ console.log(`\nIsolated identity change reaches emission (#1196)\n${'='.repeat(7
 // boundary. The arriving `new` label stays held by hand measurement on the built plugin bundle.
 console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // A — both slots naming examples, which is the shape most reachable from the start screen.
+await hooks.arm('smoke arm 25 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;                        // loaded first, then replaced by the second
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -4755,7 +5153,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   // origin is already an example and only an EDIT is missing before the guard has something to protect.
   // The edit is a rename on Brand › Identity (S3 moved the Name field there from the menu).
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -4776,10 +5174,12 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await ctx.close();
   console.log(`  A "${said}"`);          // what RENDERED, so a red run's log is not the expectation
 }
+});
 
 // B — the AT-RISK slot naming `new`. This is the case #1033 regressed and the case the first version of
 // this section claimed no studio artifact could reach: enter through "Start blank" (origin `new`, no host
 // gate), edit, then click an example. Same three steps as A, one different entry path.
+await hooks.arm('smoke arm 26 of 42', async () => {
 {
   const arriving = BRANDS[0];
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
@@ -4792,7 +5192,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await hooks.click(page.locator('[data-p3="start-blank"]'));   // "Start blank" → loadBrand(NEW_BRAND(), { kind: 'new' })
   await hooks.need(page, '[data-p3="frame"]');   // the app view (Color › Palettes draws the two panes from S2)
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -4808,6 +5208,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   await ctx.close();
   console.log(`  B "${said}"`);
 }
+});
 
 // C — A RELOAD KEEPS THE GUARD (#3880, owner decision A): the origin and baseline are kept beside the brand, so edits
 // made before a reload still count after it. The issue's reproduction: edit an example, reload, pick another example.
@@ -4817,11 +5218,12 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // (entry.ts) → `#3880 after a reload, an example load over the edits still asks first`. The leave prompt agrees with the
 // confirm straight after the reload (#3982): dropping entry.ts's `syncLeaving()` after `initSession` fails
 // `#3982 after a reload with unsaved edits, leaving asks first` by name.
+await hooks.arm('smoke arm 27 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'renamed-in-smoke'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   await page.reload({ waitUntil: 'networkidle' });
   await hooks.need(page, '[data-p3="frame"]');
@@ -4841,6 +5243,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `reload guard: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // D — UNDO LOAD (#1037, owner decision Q319.2: "add an Undo load that restores the previous input until the next edit").
 // Load an example over edits, through the confirm; Undo load puts the edited brand back, still guarded; and a second
@@ -4849,6 +5252,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // a fresh provenance (`loadBrand` in place of `restoreInput`) → `after Undo load, a next example load still asks first`;
 // dropping the `identity` subscription (this case's edit is a rename) → `the first edit to the loaded brand ends the
 // Undo load offer`; the `brand` subscription is held by the lever-edit case below.
+await hooks.arm('smoke arm 28 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -4860,7 +5264,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   };
   ok(await page.locator(undo).count() === 0, 'Undo load is not offered before any load replaced edits');
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await loadOver(arriving);
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
@@ -4878,7 +5282,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
     await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
     await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
     await tabClick(page, 'brand');
-    await page.fill('[data-p3="brand-name"]', 'edited-after-the-load');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-after-the-load');
     await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
     ok(await page.locator(undo).count() === 0, 'the first edit to the loaded brand ends the Undo load offer');
   }
@@ -4886,16 +5290,18 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // D, the start window (review of 48e5a430). Q-BK2 A scopes Undo load to EVERY load the designer chooses, and New brand
 // reopens the start window over the current brand, so an example picked there can replace edits too. The case above
 // drives Replace brand only. Mutation that fails here BY NAME: the start window's `load` calling `loadBrand` in place of
 // `loadReplacing` (main.ts) → `#1037 Undo load is offered after a start-window load`.
+await hooks.arm('smoke arm 29 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new"]'));
   await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: arriving }).first());
@@ -4916,17 +5322,19 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load (start window): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 // D, a lever edit (review of f78d64b0). "Until the next edit" (Q319.2, Q-BK2 A) is wired by two subscriptions in
 // main.ts: `brand` for every lever edit, `identity` for the name and namespace. The first case ends its offer with a
 // rename, which holds only the `identity` one. Here the offer is ended by a lever: a click on the Control shape option
 // the loaded brand does not hold. Mutation that fails here BY NAME: `subscribe('brand', endUndoOnEdit)` dropped →
 // `#1037 a lever edit to the loaded brand ends the Undo load offer`.
+await hooks.arm('smoke arm 30 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
@@ -4948,6 +5356,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `Undo load (lever edit): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // E — SAVE BEFORE REPLACING, AND ASK BEFORE LEAVING (#3982, owner decision Q-WS1 A). The replace confirm offers the
 // Export area's two downloads, and neither closes it or loads: the designer saves, then answers. The browser's
@@ -4957,6 +5366,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // `sync(true)` only when dirty) → `#3982 after Replace brand loads an untouched example, leaving no longer asks`; a
 // download that also drops the staged load (`saveTokens` clearing `pendingLoad`) → `#3982 Download tokens leaves the
 // confirm open`. On main's source the arm fails `#3982 leaving after an edit asks first`.
+await hooks.arm('smoke arm 31 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;
   const { ctx, page, drain } = await openBrand(atRisk);
@@ -4964,7 +5374,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   const confirm = '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]';
   ok(await leaveAsks() === false, '#3982 leaving a just-opened example does not ask');
   await tabClick(page, 'brand');
-  await page.fill('[data-p3="brand-name"]', 'renamed-in-smoke');
+  await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   ok(await leaveAsks() === true, '#3982 leaving after an edit asks first');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
@@ -4984,6 +5394,119 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
   ok(errs.length === 0, `#3982 save before replacing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+
+// F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
+// Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
+// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
+// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
+// the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
+// before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
+// → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
+// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
+// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
+// keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
+// `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
+// draws Tabler's Restore`.
+await hooks.arm('smoke arm 32 of 42', async () => {
+{
+  const [atRisk] = BRANDS;
+  const { ctx, page, drain } = await openBrand(atRisk);
+  const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const view = () => page.evaluate(() => ({
+    shape: document.querySelector('[data-p3="tab-shape"]')?.getAttribute('aria-selected') === 'true' && !!document.querySelector('[data-p3="shape-levers"]'),
+    mode: document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null,
+  }));
+  const placed = await page.evaluate(() => {
+    const t = document.querySelector('[data-p3="bar-main"] > [data-p3="bar-reset"]');
+    return {
+      afterSwitcher: !!t?.previousElementSibling?.querySelector(':scope > [data-p3="brand-switcher"]'),
+      name: t?.getAttribute('aria-label') ?? null,
+      tip: t?.querySelector('[data-p3="bar-reset-tip"]')?.textContent ?? null,
+      icon: t?.querySelector('svg')?.dataset.icon ?? null,
+      first: t?.querySelector('svg path')?.getAttribute('d') ?? null,
+    };
+  });
+  ok(placed.afterSwitcher && placed.name === 'Reset to last save' && placed.tip === 'Reset to last save',
+    `#4808 web: Reset is a tile on the bar, immediately right of the brand switcher, named and tooltipped "Reset to last save" (${JSON.stringify(placed)})`);
+  ok(placed.icon === 'restore' && placed.first === 'M3.06 13a9 9 0 1 0 .49 -4.087', `#4808 web: Reset draws Tabler's Restore (icon ${placed.icon}, first path ${placed.first})`);
+  ok(await off() === true, `#4808 web: Reset is off on an untouched brand (aria-disabled ${await off()})`);
+  await page.locator('[data-p3="brand-switcher"]').focus();
+  await page.keyboard.press('Tab');
+  const tabbed = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+  ok(tabbed === 'bar-reset', `#4808 web: Tab from the brand switcher reaches Reset next, disabled or not (focus on ${tabbed})`);
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  const inMenu = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] button')].filter((b) => /reset/i.test(b.textContent ?? '')).length);
+  ok(inMenu === 0, `#4808 web: the brand menu holds no Reset (${inMenu} found)`);
+  await page.keyboard.press('Escape');
+  // The page and mode in view: Shape & depth, whose preview draws the mode control live (Palettes and Components pin
+  // Light), in the second mode. Chosen through the radios, or the select when they do not fit the header (`preview.ts`).
+  await tabClick(page, 'shape');
+  await hooks.need(page, SLIDER);
+  const modes = await page.locator('[data-p3="mode-control"] [data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
+  const second = modes[1] ?? null;
+  if (second) {
+    const viaSelect = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.closest('[data-fit]')?.getAttribute('data-fit') === 'select');
+    if (viaSelect) await hooks.selectOption(page.locator('[data-p3="mode-select"]'), second);
+    else await hooks.click(page.locator(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${second}"]`));
+    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', second, { timeout: 5000 }).catch(() => {});
+  }
+  const range = page.locator(SLIDER).first();
+  const orig = await range.inputValue();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(orig) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, orig], { timeout: 5000 }).catch(() => {});
+  const edited = await range.inputValue();
+  const before = await view();
+  ok(second !== null && before.shape && before.mode === second && edited !== orig && await leaveAsks() === true,
+    `#4808 web premise: on Shape & depth in mode ${before.mode}, a lever edit (radius ${orig} → ${edited}) leaves unsaved edits, so leaving asks`);
+  const onAfterEdit = await off() === false;
+  await hooks.click(page.locator(reset));
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
+  ok(await page.locator('[data-p3="overwrite-confirm"]').count() === 0, '#4808 web: Reset asks nothing first');
+  const after = await view();
+  ok(after.shape && after.mode === second, `#4808 web: Reset keeps the page and mode in view (Shape & depth ${after.shape}, mode ${after.mode}, was ${second})`);
+  const back = await page.locator(SLIDER).first().inputValue();
+  ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
+  ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
+  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
+  await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
+  const undone = await view();
+  ok(undone.shape && undone.mode === second, `#4808 web: Undo reset keeps the page in view (Shape & depth ${undone.shape}, mode ${undone.mode})`);
+  const again = await page.locator(SLIDER).first().inputValue();
+  ok(again === edited && await leaveAsks() === true, `#4808 web: Undo reset brings the edit back, still unsaved (radius ${again}, edited to ${edited})`);
+  // Reset on a page that forces Light (the review's should-fix, owner 2026-12-03): Color › Palettes shows Light while the
+  // chosen mode is kept for the way out (PM1 B). Reset there stays on Palettes, and leaving it for Shape & depth shows the
+  // mode chosen before (`second`), not Light. EXPECTED: `second`, typed above by the choice made through the radios.
+  // MUTATION: `invalidate('mode')` unconditional in `restoreInput` (`store.ts`) → `#4808 web: Reset on Light-pinned Palettes…`.
+  await tabClick(page, 'color');
+  await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
+  await hooks.need(page, '[data-p3="palettes-levers"]');
+  const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
+  const onPal = await off() === false;
+  if (onPal) await hooks.click(page.locator(reset));
+  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
+  await tabClick(page, 'shape');
+  await hooks.need(page, SLIDER);
+  const out = await view();
+  ok(onPal && pinned === 'light' && stayed && out.shape && out.mode === second,
+    `#4808 web: Reset on Light-pinned Palettes stays there, and leaving it shows the mode kept (${out.mode}, want ${second}; Palettes showed ${pinned}, Reset on ${onPal}, stayed ${stayed})`);
+  const errs = drain();
+  ok(errs.length === 0, `#4808 reset to last save: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
 
 // C — RETIRED IN UI REDESIGN S3. It held the Examples `.cur` marker live while the menu's Name field was typed
 // into (#1075): the field patched the bar without re-rendering the menu, so a render-time marker went stale in
@@ -5007,6 +5530,7 @@ console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
 // than the polarity arm passing blind.
 // =============================================================================================
 console.log(`\nStyle guide Outline hover on the inverse ground (#1629)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 33 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   // The Style guide is Brand's preview from UI redesign S3 (lent into `preview/brand.ts`).
@@ -5021,7 +5545,7 @@ for (const brand of BRANDS) {
     return out;
   });
   const onPage = await readOutline();
-  await page.selectOption('[data-p3="style-guide-ground"]', 'inverse.background.primary');
+  await hooks.selectOption(page.locator('[data-p3="style-guide-ground"]'), 'inverse.background.primary');
   await page.waitForFunction(() => document.querySelector('[data-p3="style-guide-ground"]')?.value === 'inverse.background.primary');
   const onBand = await readOutline();
   const where = `#1629 / ${brand}`;
@@ -5034,7 +5558,7 @@ for (const brand of BRANDS) {
   };
   for (const st of ['hover', 'pressed']) {
     // Hover fill None (#4604): the Outline cell keeps its rest look, a transparent fill, on both grounds.
-    if (NO_WASH_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
+    if (HOVER_NONE_BRANDS.has(brand)) { ok(onPage[st] === 'rgba(0, 0, 0, 0)' && onBand[st] === 'rgba(0, 0, 0, 0)', `${where}/${st}: Hover fill None paints no Outline wash on either ground — page ${onPage[st]}, band ${onBand[st]}`); continue; }
     const p = polarity(onPage[st]), b = polarity(onBand[st]);
     ok(p !== null && b !== null, `${where}/${st}: both grounds paint a translucent Outline wash — page ${onPage[st]}, band ${onBand[st]}`);
     ok(p !== null && b !== null && Math.sign(p) === -Math.sign(b) && p !== 0,
@@ -5045,6 +5569,7 @@ for (const brand of BRANDS) {
   await ctx.close();
   console.log(`  ${brand}: page hover ${onPage.hover} → band hover ${onBand.hover}`);
 }
+});
 
 // =============================================================================================
 // 6. The inverse band's pill is still readable as a DIFFERENT token from its twin (#1147)
@@ -5214,6 +5739,7 @@ const TWIN_PAIRING_FLOOR = 20;
 const TWIN_HAZARD_FLOOR = 5;
 const PILL_CAPS = [200, 130];
 
+await hooks.arm('smoke arm 34 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   // The legacy pages first, through the Pages menu, until S8.2 left the web none (section 1): the moved pages below.
@@ -5242,10 +5768,11 @@ for (const brand of BRANDS) {
   // Depth & motion (UI redesign S9.2): the shadow, duration, easing, transition and spring pills the legacy Elevation and
   // Motion pages drew, in its preview now.
   // #4571 (Q-ME3 A): split in two, Depth's shadow pills and Motion's duration, easing, transition and spring pills.
+  // #4812: Depth's shadow pills are on Shape & depth's preview now.
   await gotoSplit(page, EXPECT_SPLIT[0]);
-  await hooks.need(page, '[data-p3="depth-style-guide"] [data-p3="token-pill"]');
+  await hooks.need(page, '[data-p3="shape-style-guide"] [data-p3="token-pill"]');
   await walkPills();
-  pages.push('Depth');
+  pages.push('Shape & depth');
   await gotoMotion(page);
   await hooks.need(page, '[data-p3="motion-style-guide"] [data-p3="token-pill"]');
   await walkPills();
@@ -5343,6 +5870,7 @@ for (const brand of BRANDS) {
     + `${naturalHits.length} colliding at the design width; ${capSummary.join(', ')}.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 7. The outline EDGE is authorable, and it can leave the ink behind (#576)
@@ -5524,6 +6052,7 @@ const READ_LINKS = () => {
   };
 };
 
+await hooks.arm('smoke arm 35 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await gotoInteractive(page);
@@ -5555,6 +6084,7 @@ for (const brand of BRANDS) {
   console.log(`  ${brand}: ${shown.rows.length} link rows, ${shown.rows.reduce((n, r) => n + r.states.length, 0)} state cells drawn.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // 8b. The link palette lever (#1496) — decouple links + the WCAG 1.4.1 warning
@@ -5566,6 +6096,7 @@ for (const brand of BRANDS) {
 // warning, and Auto (owner decision Q36) follows the action palette again. The studio reads the engine's OWN
 // decision (theme.notes) to fire the warning, so this asserts the studio SURFACES the engine's flag.
 console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 36 of 42', async () => {
 {
   const brand = BRANDS[0];
   const { ctx, page, drain } = await openBrand(brand);
@@ -5579,17 +6110,17 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
     ink: (() => { const n = document.querySelector('[data-p3="interactive-style-guide"] [data-sg-role="text.link.default"]'); return n ? getComputedStyle(n).color : null; })(),
   }));
   const before = await read();
-  await sel.selectOption('neutral');
+  await hooks.selectOption(sel, 'neutral');
   await page.waitForFunction(() => /1\.4\.1/.test(document.querySelector('[data-p3="link-palette-warning"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const neu = await read();
   ok(neu.warn === true, `${brand}: selecting a neutral link palette surfaces the WCAG 1.4.1 underline warning on the lever (warn, not force)`);
   const warnSeen = { seen: neu.warn === true, state: 'the WCAG 1.4.1 warning on the Link palette lever, after selecting neutral' };
   hooks.absent(ok, warnSeen, before.warn === false, `${brand}: no WCAG 1.4.1 warning before a non-distinct link palette is chosen`);
   ok(neu.ink && neu.ink !== before.ink, `${brand}: the resting link the preview draws moves when links are repointed to neutral (${before.ink} → ${neu.ink})`);
-  await sel.selectOption('primary');
+  await hooks.selectOption(sel, 'primary');
   await page.waitForFunction(() => !document.querySelector('[data-p3="link-palette-warning"]'), null, { timeout: 5000 }).catch(() => {});
   hooks.absent(ok, warnSeen, (await read()).warn === false, `${brand}: a colour-distinct (primary) link palette shows no warning`);
-  await sel.selectOption('');
+  await hooks.selectOption(sel, '');
   await page.waitForFunction(() => document.querySelector('[data-p3="link-palette-select"]')?.value === '', null, { timeout: 5000 }).catch(() => {});
   const auto = await read();
   ok(auto.ink === before.ink && (await persistedAt(page, 'linkPalette')) === null, `${brand}: Auto follows the action palette again and unsets the key (ink ${auto.ink}, persisted ${JSON.stringify(await persistedAt(page, 'linkPalette'))})`);
@@ -5598,6 +6129,7 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
   console.log(`  ${brand}: link palette lever drives neutral→warn, primary→clear, Auto→follows.`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 // N. Per-breakpoint grid readout + editable column overrides (#1532)
@@ -5624,6 +6156,7 @@ console.log(`\nThe link palette lever (#1496)\n${'='.repeat(78)}`);
 //   M2 (override application) `buildLayout`'s `resolveColumns(overrides[b.name], cols(i))` → `cols(i)`
 //      (ignore the override). Setting md's override no longer moves md's readout off the ladder value, so
 //      the OVERRIDE arm fails BY NAME while the untouched breakpoints stay green.
+await hooks.arm('smoke arm 37 of 42', async () => {
 if (BRANDS.includes('aurora')) {
   console.log(`\nPer-breakpoint grid readout + column overrides (#1532)\n${'='.repeat(78)}`);
   // The oracle: the engine's own emitted Figma grid styles for aurora — { bp: columns }.
@@ -5665,6 +6198,7 @@ if (BRANDS.includes('aurora')) {
 
   await ctx.close();
 }
+});
 
 // The facePin control (#1467) — a typed style cut reaches brand input AND the emitted DTCG
 //
@@ -5678,6 +6212,7 @@ if (BRANDS.includes('aurora')) {
 // read from the row the control SHOWS, and the style is the string this test types — so a write that
 // stored the wrong family (empty / the style / a different face) or the wrong style fails BY NAME.
 console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 38 of 42', async () => {
 {
   const STYLE = 'Light Condensed';   // a WIDTH cut — precisely the case a numeric weight cannot reach, which is why facePin exists
   const brand = BRANDS[0];
@@ -5715,7 +6250,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
 
   // Type the STYLE and commit (change fires on blur — the caret-preserving wiring, not per keystroke).
   const input = row.locator('[data-p3="pin-cut-input"]');
-  await input.fill(STYLE);
+  await hooks.fill(input, STYLE);
   await input.evaluate((el) => el.blur());
 
   // WRITE: read the pin back out of the PERSISTED blob (the same localStorage key #1196 reads), not any
@@ -5759,7 +6294,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
 
   // CLEARING deletes the key — a blank input must not leave `{ role: undefined }`, which the engine
   // refuses as a present-but-empty pin. Same slot, emptied.
-  await input.fill('');
+  await hooks.fill(input, '');
   await input.evaluate((el) => el.blur());
   const cleared = await page.waitForFunction(({ c, r }) => {
     try { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); return (o?.input?.typography?.faces?.[c]?.[r] ?? null) === null; } catch { return false; }
@@ -5771,6 +6306,7 @@ console.log(`\nfacePin — Pin a cut control (#1467)\n${'='.repeat(78)}`);
   console.log(`  ${brand}: pinned ${cat} · ${role} → "${STYLE}" (face ${boundFace}), verified in brand input + ${emitted?.length ?? 0} emitted leaves, then cleared.`);
   await ctx.close();
 }
+});
 
 // The italic chips (UI redesign S6.3, owner decision Q6): each chip, round-tripped through the EXPORTED DTCG.
 //
@@ -5787,6 +6323,7 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
 // same transition as before: both, both → only, both → only → upright) and exports once. And the read waits for the
 // base by name, not the first download: within one export the base sometimes lands after the overlays (22 of 174
 // exports in a local loop), and an overlay read as the export has no `type.<text type>` leaves (CI's `()`).
+await hooks.arm('smoke arm 39 of 42', async () => {
 {
   const brand = BRANDS[0];
   const G = 'caption';
@@ -5833,6 +6370,7 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
   }
   ok(errs.length === 0, `${brand}: driving the italic chips raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
 }
+});
 
 // =============================================================================================
 // 9. A saved brand the engine refuses boots to a usable studio, and says so (#1989)
@@ -5870,6 +6408,7 @@ const readNotice = (page) => page.evaluate(() => {
   const n = document.querySelector('[data-p3="refused-brand"]');
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
+await hooks.arm('smoke arm 40 of 42', async () => {
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -5948,6 +6487,7 @@ for (const c of REFUSED_CASES) {
   ok(errs.length === 0, `#1989 ${c.label}: 0 console errors after the boot${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // ---- #2942: the Custom underline switch, its two % fields and the Link line (owner Q800 A, Q801 A) ----------
 // The panel half of the underline lever, driven as a designer would. Every expected value is typed HERE: the switch
@@ -5957,6 +6497,7 @@ for (const c of REFUSED_CASES) {
 // review's item 4). None is read from `UNDERLINE_ON_DEFAULT` or `UNDERLINE_BOUNDS` (docs/34): a
 // switch that stored whole percents (5 for 0.05) fails here by name, as the engine clamps it silently to 20% and 50%.
 console.log(`\n#2942 — Custom underline: the switch, the two % fields and the Link line\n${'='.repeat(78)}`);
+await hooks.arm('smoke arm 41 of 42', async () => {
 {
   // An auto brand: the committed Prism3 example sets no underline.
   const brand = BRANDS.find((b) => b.toLowerCase() === 'prism3') ?? BRANDS[0];
@@ -6007,7 +6548,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   // design.md never carries an out-of-range one. 40 → 0.2, 60 → 0.5.
   for (const [f, typed, back, share] of [['thickness', '40', '20', 0.2], ['offset', '60', '50', 0.5]]) {
     const was = await stored();
-    await field(f).fill(typed);
+    await hooks.fill(field(f), typed);
     await field(f).press('Enter');
     await settle(was);
     await page.waitForFunction(([sel, v]) => document.querySelector(sel)?.value === v, [FIELD_SEL[f], back], { timeout: 5000 }).catch(() => {});
@@ -6034,6 +6575,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   ok(errs.length === 0, `#2942 ${brand}: 0 console errors across the underline edits${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // ---- #2080: keyboard focus survives the mode control's repaint ------------------------------------------------
 // The preview header's mode control repaints on every mode AND every brand (verdict) update: one `paint`, subscribed
@@ -6042,6 +6584,7 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
 // which focuses the next option and selects it, so that paint redraws the newly focused button. EXPECTED: that same
 // node still holds focus after the paint, and the paint reached it (its `data-sig` changed, so the arm is not
 // vacuous). BY-NAME MUTATION: make `paint` rebuild the radios every call → the same-node arm fails.
+await hooks.arm('smoke arm 42 of 42', async () => {
 {
   const { ctx, page, drain } = await openBrand(BRANDS[0]);
   // On Surfaces & fills: on the opening Palettes the mode control is held (PM1 B, #2321).
@@ -6075,13 +6618,20 @@ console.log(`\n#2942 — Custom underline: the switch, the two % fields and the 
   ok(errs.length === 0, `#2080 0 console errors in the focus check${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
 
 // =============================================================================================
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. Called early by the
+ *  net, a binding declared further down may not exist yet, so the margin line reads it in a `try`. */
+async function finish() {
 // #2547/#2550: how close the bounded inputs came to their limit, so a run under load shows its margin.
+try {
 console.log(`\nBounded inputs (#2547, #2550): ${inputStats.inputs} went through, the slowest in ${inputStats.slowestMs}ms of ${INPUT_MS}ms (${inputStats.slowestLabel || 'none'})`);
+} catch { console.log('\nBounded inputs (#2547, #2550): the run stopped before the bounded inputs were set up'); }
 
 console.log(`\nStable test hooks (F1)\n${'='.repeat(78)}`);
 hooks.report(ok);
@@ -6166,3 +6716,4 @@ if (summaryPath) {
 }
 
 process.exit(failed === 0 ? 0 : 1);
+}

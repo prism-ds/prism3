@@ -34,6 +34,15 @@ on:
   merge_group:
     types: [checks_requested]
 
+# #4126: THE TOKEN SCOPE. Without this key every job's `GITHUB_TOKEN` gets the repository's default workflow
+# permissions, a setting nobody sees in review that can be read-write. No step here writes through the token: no
+# step names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API, and none of `.github/scripts/` does either. The
+# summary and outputs are runner files, and `actions/cache` and `upload-artifact`/`download-artifact` use the runner's
+# own runtime token, not this one's scopes. So every job reads the repository and nothing more. A job that ever needs
+# more widens on that job only, and `lint-doc-gates.ts` (`permissionGaps`) fails until the grant is registered there.
+permissions:
+  contents: read
+
 # #4106: the merge group's parent commit, empty on every other event. Workflow-level, so no job can miss it.
 env:
   MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
@@ -81,7 +90,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Decide the docs-only exemption (#3698 R4)
@@ -110,11 +119,11 @@ jobs:
       # `0` rather than `2`: depth-2 gives HEAD~1, which is the base only when the branch is exactly one
       # commit long. A merge base against `origin/main` needs the branch point, and that is an unbounded
       # number of commits back — `docs/44` §6.6 proposed `2` before that was measured.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
@@ -123,8 +132,42 @@ jobs:
       # workspaces need esbuild + typescript. `tsx` is an EXACT root devDependency (#3698 R4), so `npm ci`
       # installs the one version the lockfile names and every `npx tsx` below runs it, and Node is the exact
       # version in `.node-version`. Before, steps named `tsx@4` and Node `22`, both floating.
+      # #4115: THE INSTALLED TREE, CACHED. `setup-node`'s `cache: npm` restores npm's download cache only, so `npm ci`
+      # still unpacks and links every package in every job. So `node_modules` itself (the root's, with the workspace
+      # links, and any workspace's own) is cached, keyed on everything `npm ci` reads to decide that tree: the Node
+      # version, the lockfile and every manifest. A manifest in the key keeps `npm ci`'s own check that each manifest
+      # agrees with the lockfile: a changed manifest misses, and `npm ci` runs and checks it. On an exact hit the tree is
+      # the one `npm ci` wrote for those inputs, so `npm ci` is skipped; on a miss it runs as before, then the tree is
+      # saved AT ONCE, before any step can write into it. The skip is in the step's shell, not a step `if:` (arm 10).
+      # WHAT IT SAVES, measured: little today. On the two main runs after #5203 (48299010202, 48304971169) `npm ci` took
+      # 2-6 s a job with the download cache warm, and the restore takes 1-4 s (#5222's run 48347784684), so a hit saves
+      # 0-3 s a job. It earns more when `npm ci` is slow: 26-48 s a job on the three main runs before #5203.
+      # ONE DEFINITION: every job installs through these three steps, with this key and these paths, and
+      # `lint-doc-gates.ts` arm 11 holds each job to them by name, so no job can drop an input from its key and restore a
+      # stale tree after the next lockfile change.
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # ---- the gates, cheapest-first so a fast failure reports fast -------------------------
 
@@ -138,10 +181,10 @@ jobs:
       - name: MCP conformance + journey
         run: npx tsx packages/engine/mcp-test.ts
 
-      # Reproduces New Balance perceptually from the schema alone; every step within its ΔE00
+      # Reproduces Ref Legacy perceptually from the schema alone; every step within its ΔE00
       # ceiling, plus the contrast contracts. Exits non-zero on any regression.
-      - name: NB regression
-        run: npx tsx packages/engine/nb-regression.ts
+      - name: Ref Legacy regression
+        run: npx tsx packages/engine/ref-legacy-regression.ts
 
       # The ONLY gate that reads the COMMITTED artifacts. Every other one runs the engine live and
       # compares it against itself, so a stale committed artifact passes them all (#281). Snapshots,
@@ -279,16 +322,25 @@ jobs:
       # brand's token CSS with the same stock Style Dictionary, the tarball is installed into a temp
       # folder outside the repo, and the installed CSS must define every guaranteed name from
       # token-contract.json under `--pds3-` in `:root` and every `[data-theme]` block. The contract,
-      # the prefix and the mode list are the oracle; none is read off the build.
+      # the prefix and the mode list are the oracle; none is read off the build. Then check-code-syntax.mjs (#4667): every
+      # Figma variable the house brand emits names that CSS's property for its token as its WEB code syntax, or has none
+      # and is on the owner's UNSHIPPED list.
       - name: Token package gate (the packed @prism3/tokens installs and defines the contract's names)
         run: npm run -w @prism3/tokens check:package
 
       # #2997 gate 5 — the engine's Tailwind v4 theme, compiled by the stock Tailwind CLI pinned in packages/tokens
       # against a typed fixture. A utility that does not compile fails `<utility> utility unresolved` by name; a dimension
       # or font that computes to the wrong value, or a variable `.dark` does not set, fails naming it. Color values are
-      # gate 2's (the shadcn round trip reads this file too).
+      # gate 2's (the shadcn round trip reads this file too). The same script then runs qa/registry-css.test.mjs (#4785):
+      # the render QA's writer for a registry item's css, held to every value shape the committed items carry.
       - name: The Tailwind v4 theme compiles in a stock Tailwind (#2997)
         run: npm run -w @prism3/tokens check:shadcn
+
+      # #4657 — qa/render-qa.mjs borrows the engine's bound from @prism3/engine/shadcn-browser under plain node, and
+      # qa:render is kept out of CI. This loads that module the same way and fails by name when the load breaks (an
+      # exports entry dropped, an extensionless import added). Its own step, so lint-doc-gates holds its wiring.
+      - name: The render QA's borrowed bound loads under plain node (#4657)
+        run: npm run -w @prism3/tokens check:bound-loads
 
       # Shipped SKILLS make factual claims about the engine, and were the last shipped surface with
       # no gate (#492) — out/**, the emitted contracts and apps/studio/dist are all scanned, skills/**
@@ -380,7 +432,7 @@ jobs:
         run: npx tsx packages/engine/lint-decisions-index.ts
 
       # A leaf that later needs siblings is a MAJOR contract break — we paid one for `border.inverse`
-      # in #891 (a major, two DEPRECATIONS entries, and a new NB_KNOWN_RENAMES mechanism). A group with
+      # in #891 (a major, two DEPRECATIONS entries, and a new REF_LEGACY_KNOWN_RENAMES mechanism). A group with
       # one child is verbosity. Asymmetric costs, so the default is the cheap error and the expensive
       # one is argued for in `LEAF_OK` with a reason (#892).
       - name: A context node is a group unless a stated reason says otherwise
@@ -618,7 +670,7 @@ jobs:
 
       # #807: CLAUDE.md principle 5 says a schema file kept out of regen must be hand-named in both
       # prose gates — a rule that lived in prose and was carried out by whoever remembered. Three files
-      # (`nb-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
+      # (`ref-legacy-measured`, `payload-manifest`, `theme-schema.example`) were in neither gate with no record
       # of a decision, so nothing distinguished "deliberately exempt" from "nobody looked" — the same
       # membership-by-location defect `payload-manifest.json` itself exists to remove, one tier up.
       # This asserts every file in `schema/` is classified: in SCHEMA_ARTIFACTS, hand-named in BOTH
@@ -660,7 +712,7 @@ jobs:
       # offset (`focus.ring.offset-field` is 0 by design) must be admitted in ZERO_OK with a reason —
       # authored, for the same argument as `payload-manifest.json`: a gate that decided for itself which
       # zeroes were intended would have waved #801's through. Mutation-verified: `focus.ring.offset`
-      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, nb-regression,
+      # 2 → 0 fails this gate 18× by name while test.ts, token-contract, ref-legacy-regression,
       # lint-overlay-completeness, the plugin suite and `regen --check` all stay green.
       - name: An absolutely-positioned part lands outside its parent
         run: npx tsx packages/engine/lint-absolute-inset.ts
@@ -748,7 +800,7 @@ jobs:
       # "measures nothing and calls it clean".
       #
       # Mutation-verified, ten ways, and two of them are the point: templating the glyph so all 39
-      # members draw `check` leaves `test.ts` at 2274 passed / 0 failed (its sample member IS `check`),
+      # members draw `check` leaves `test.ts` green with no failure (its sample member IS `check`),
       # and `fill="none"` on every path leaves every area and count check green. Both fail here by name.
       # It CANNOT see the subtree Figma returns — there is no SVG importer in Node; that is the
       # executors' runtime `NO VECTOR` miss, and the gate's header says so rather than implying cover.
@@ -760,6 +812,12 @@ jobs:
       # (version.ts, docs/00-progress.md) is out of scope; this covers the shipping icon metadata only.
       - name: The icon def's metadata states no stale glyph count
         run: npx tsx packages/engine/lint-icon-count.ts
+
+      # #5123 (owner decision 6, 2026-12-07): no icon-set glyph is bound or drawn above 56px, in every example brand at
+      # every density. EXPECTED is the owner's number, typed in the gate; ACTUAL is the projection and each brand's px.
+      # The `icon.size` ladder is not capped: Avatar binds `2xl` for its box, never for a glyph.
+      - name: No icon glyph is bound or drawn above the 56px cap
+        run: npx tsx packages/engine/lint-icon-cap.ts
 
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
@@ -798,7 +856,7 @@ jobs:
       # corpus runs almost every lever at its default, so a lever that deletes something OFF its default
       # sits where no gate is handed the input (#895, #957, and #1608's 96 button misses, found by a
       # designer building a button). Sweeps every toggle and enum option, one at a time, over minimal +
-      # harbor + nb-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
+      # harbor + ref-legacy-redesign. Arm (a): a guaranteed path from the COMMITTED token-contract.json that the
       # brand's base emits and the setting does not must match the REMOVALS allowlist EXACTLY, both
       # directions (a stale entry fails). Arm (b): every component def materialized for the setting
       # (applyControlShape / applyWeightIntent / applyOutlineInteraction) binds only variables and styles
@@ -880,7 +938,7 @@ jobs:
       # are the SUBJECT, the code the ORACLE: every **bold** UI label is a whole string literal (or HTML text) in
       # apps/studio/src, apps/plugin/src or apps/tokenpress/src, comments not counted; every `<!-- src: path@"…".."…" -->`
       # names a git-tracked file and lines in it by their text, never their numbers (#4455), and the cited lines still hold one of the quoted strings, code
-      # spans or labels of the claim it backs; every "<n> component sets" equals componentDefs; and every guide the
+      # spans or labels of the claim it backs; every "<n> component sets" equals componentDefs, written by regen into a GUIDE_ARTIFACTS guide, and a floor fails (#4517); and every guide the
       # index lists is read and cites something, each source tree yields literals.
       - name: The designer guides still describe the app (#3264)
         run: npx tsx packages/engine/lint-guide-claims.ts
@@ -980,13 +1038,20 @@ jobs:
       - name: One version of a published format names one shape (#4458)
         run: npx tsx packages/engine/lint-format-history.ts
 
-      # #4645 phase 1 — a ratchet on client names and fixture ids. Every tracked file's path and contents is matched
-      # against the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never
-      # spells one out) and held per file and rule to schema/client-id-baseline.json, written by `--accept` only. A
-      # count that rises, a new file with hits, or a count that falls fails by path and line. History paths are
-      # allowlisted; a planted arm file and six represented surfaces prove the walk sees.
-      - name: No client name or fixture id spreads further (#4645)
+      # #4645 — no client name or fixture id in the tree. Every tracked file's path and contents is matched against
+      # the deny-list in client-ids.ts (patterns, plus SHA-256 hashes for any further name, so the list never spells
+      # one out). Since phase 5 it is absolute: every hit fails by path and line, with no baseline. History paths are
+      # allowlisted, and a few named lines and rule-scoped paths keep a hit on purpose; a planted arm file and six
+      # represented surfaces prove the walk sees.
+      - name: No client name or fixture id outside the allowlist (#4645)
         run: npx tsx packages/engine/lint-client-ids.ts
+
+      # #4703 — the hand-built reference trees, read from the files and never through the engine: every JSON parses,
+      # every DTCG alias resolves in each mode, every raw-figma alias id and name names a real variable, and each DTCG
+      # variableId is unique, exists in raw-figma, names the same variable as the token's path, and aliases what the
+      # raw variable aliases in that mode. Brands are discovered; `git ls-files reference/` proves each was walked.
+      - name: The reference trees parse, resolve and link (#4703)
+        run: npx tsx packages/engine/lint-reference-trees.ts
 
       # #2997 gate 3 — shadcn/ui's theme variable names are an external contract. The role map's keys are held to the
       # pinned set in schema/shadcn-vars.json both ways (UNMAPPED / UNPINNED by name), and the pin to SHADCN_MAP_VERSION;
@@ -1050,6 +1115,12 @@ jobs:
       - name: The production-freshness check decides by the commits Vercel would build (#4634)
         run: npx tsx .github/scripts/test-deploy-freshness.ts
 
+      # #4660 — the test for `.github/scripts/registry-served.mjs`, the daily check (`deploy-freshness.yml`'s second step)
+      # that production serves each hosted shadcn registry item as committed. Not a merge gate; this tests its verdict
+      # with a local server on 127.0.0.1 and its git half in a throwaway repo in $TMPDIR. No outside network.
+      - name: The registry-served check names each missing or stale item (#4660)
+        run: npx tsx .github/scripts/test-registry-served.ts
+
   studio:
     # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
     needs: [changes]
@@ -1058,17 +1129,38 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # esbuild (and therefore the Vercel build) does not typecheck. These do.
       - name: Typecheck web
@@ -1126,12 +1218,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1219,17 +1311,38 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Two contexts, checked separately: the main thread (figma.*, no DOM) and the UI iframe (DOM,
       # no figma.*). CONTRIBUTING §3 documents both as a plugin gate; missing from this workflow's
@@ -1292,12 +1405,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1441,17 +1554,38 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # The two bundles this suite drives, built here: a build takes seconds (see the comment on `jobs:`).
       - name: Build web
@@ -1467,12 +1601,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1501,7 +1635,7 @@ jobs:
           CHROME_SHARD: ${{ matrix.shard }}
         run: npm run -w @prism3/studio test:chrome
       - name: Hand the shard's record to chrome-shards (#2898)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: chrome-record-${{ matrix.shard }}
           path: apps/studio/chrome-record/
@@ -1518,20 +1652,41 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       - name: Collect every shard's record (#2898)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: chrome-record-*
           path: apps/studio/chrome-record
@@ -1548,17 +1703,38 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
 
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
       - name: Install workspace deps
-        run: npm ci
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
       # Both bundles, built here: the gates below read both (see the comment on `jobs:`).
       - name: Build web
@@ -1574,12 +1750,12 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1592,7 +1768,7 @@ jobs:
       # BYTE-IDENTICAL, and both are the committed out/<id>.tokens.json byte for byte. Drives both built
       # bundles in Chromium through the person's own path (start screen → Export → Download, default
       # settings) over every committed brand a UI can load, discovered from out/*.tokens.json and placed
-      # in both directions (nb, the regression fixture, is excluded with its reason). The expected file
+      # in both directions (ref-legacy, the regression fixture, is excluded with its reason). The expected file
       # is the engine's Node CLI emission, which runs no studio code, so a defect shared by both bundles
       # still fails. AFTER BOTH BUILDS. The browser comes from the verdict step.
       - name: "The web and plugin token exports agree, byte for byte (#2351)"
@@ -1604,6 +1780,19 @@ jobs:
       # The preview's own timing helper is never read. AFTER THE WEB BUILD. The browser comes from the verdict step.
       - name: "The motion stage plays the emitted presets (#4571)"
         run: npm run -w @prism3/studio test:plays-the-data
+
+      # #4902: the ACCEPT path of the live-css gate, run end to end. `lint:live-css` (studio job) checks styles.css
+      # against live-css.json and never sweeps, so #4894's first head broke `--accept` ("opened no frame carrying
+      # apps/studio/src/styles.css": the sweep's fingerprint was read from the source, and a frame holds the minified
+      # sheet) with every gate green. This runs the real accept, `--dry-run` so nothing is written: it rebuilds both
+      # bundles, rides test:smoke, test:verdict and test:start under the sweep, and refuses by name when a suite opens
+      # no frame it recognizes, when a corner (web/figma x light/dark) drew no frame, or when the sweep would forget a
+      # live rule. test:chrome, the fourth suite a real accept rides, is left out for time (CI shards it three ways);
+      # these three already reach every corner. AFTER BOTH BUILDS (it rebuilds them itself, as a real accept does).
+      # The browser comes from the install step above.
+      - name: "The live-css accept path sees every corner's frame (#4902)"
+        timeout-minutes: 30
+        run: npm run -w @prism3/studio check:live-css-accept
 
       # TokenPress's own 263 assertions, ported from vitest onto tsx (the suite it arrived with). It
       # runs the exporter end to end against Figma-shaped fixtures, so it is the only thing here that
@@ -1682,7 +1871,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Every gate job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}

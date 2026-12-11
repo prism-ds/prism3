@@ -136,10 +136,11 @@ in IDE/Cursor, AI-powered interactive coded prototypes). The stated bets:
 **What it is.** The public tool operationalizing the components-as-data POV
 (github.com/DirectedEdges/specs; KB GLOSSARY + 15). Reviewed here to answer the
 owner's question: could it be leveraged to *build* components in Figma from data,
-LLM-free? **Verified against the repo: it is extraction-only.** `init` → `fetch` →
+LLM-free? **Verified against the repo on 2026-07-03: it was extraction-only then** (see the
+correction at the end of this section). `init` → `fetch` →
 `scan` → `generate` reads a Figma file via the REST API (PAT auth) and emits
 schema-valid YAML/MD specs *from* it; its stated workflow is "Update Figma →
-Generate specs → Agents refine → Update component." There is no
+Generate specs → Agents refine → Update component." On 2026-07-03 it had no
 build-Figma-from-specs direction. Its virtue is determinism: scripted, **"0 AI
 tokens per component"** (vs ~25k for agentic extraction).
 
@@ -148,7 +149,7 @@ tokens per component"** (vs ~25k for agentic extraction).
 1. **The read-back-verifier seat.** Extraction-diff as the component-tier
    regression gate: materialize components from our data → extract specs from the
    resulting file → diff against the source. Deterministic, zero-LLM round-trip —
-   the `nb-regression` pattern at the component tier. Full contract in `14` §4.
+   the `ref-legacy-regression` pattern at the component tier. Full contract in `14` §4.
 2. **`@directededges/specs-schema` as the reference schema** (JSON Schema + TS
    types — `Component`, `Element`, `AnyProp`): the shape to stay
    conformant-or-mappable to, same follow-don't-fork posture as `design.md`.
@@ -156,9 +157,23 @@ tokens per component"** (vs ~25k for agentic extraction).
    producing) Figma component sets" read was optimistic; its own "verify the
    current scope at the repo" caveat did its job. KB-side correction flagged.
 
-**Where we're ahead:** the write leg. Specs CLI's world keeps Figma as the
+~~**Where we're ahead:** the write leg. Specs CLI's world keeps Figma as the
 authoring surface; ours makes Figma an *output* — the deterministic
-data→plugin materialization (`14` §3) is the direction it doesn't have.
+data→plugin materialization (`14` §3) is the direction it doesn't have.~~
+
+**Corrected 2026-12-06 (#877): we are not ahead on the write leg; we are upstream of it.** The
+2026-07-03 reading was true when it was made, and the tool has moved since. Nathan Curtis's
+*Spec-driven UI component development* (August 2026) describes a `render` command that builds a
+Figma asset from specs through a bridge and a cache of system data (styles, props, tokens, prop
+bindings across variants, layout, slots with default content), checked by specs → Figma → specs
+round trips, plus a `transform` command that emits CSS, a TypeScript contract, a React scaffold and
+Storybook stories. So the build-Figma-from-specs direction recorded above as absent now exists.
+What is unaffected is the start of the pipeline: Curtis's specs begin where a designer or engineer
+has already expressed intent, and Prism3 **generates the token layer from a small brand input**,
+before any of that. The two takeaways above stand, and the article confirms both: the read-back
+verifier (`14` §4, #874) and the reference schema. **Nothing watches claims about an external
+tool's capabilities**, so this section goes stale on that tool's release schedule, with no signal;
+re-verify it before quoting it.
 
 ## 4. Southleft — "the site is the pitch" theme console (essay + live site, reviewed 2026-07-25)
 
@@ -501,7 +516,7 @@ Product detail pages are bespoke per brand and genuinely vary — but they share
 title/price/rating, variant selection, quantity and add-to-cart, delivery promise, specification accordions,
 reviews, recommendations, and the sticky mobile buy bar), which is exactly the condition that makes a block
 family worth deriving rather than hand-building each time. Worth stating that **the engine's own reference
-brand is a commerce brand**: New Balance is a shoe PDP, so the corpus we regress against is already the case
+brand is a commerce brand**: Ref Legacy is a shoe PDP, so the corpus we regress against is already the case
 this library does not serve. Filed as scope on #693 and as a practice-side note in KB `09` §1.36.
 
 **Status: nothing committed.** Field note plus a filed axis-derivation run (#693); the axis work is next, and

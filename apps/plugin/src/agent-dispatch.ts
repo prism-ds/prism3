@@ -29,9 +29,11 @@
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
-import type { ActivityArgs, UpdateChoiceArgs } from './agent-protocol';
+import type { ActivityArgs, AgentArgs, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
+import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
+import type { FactsHost } from './file-facts-figma';
 import type { MainToUi, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
@@ -49,17 +51,19 @@ export type ActionSink = {
  *  `summary` (#2177), and without `causes`, the drawer's marks (#3326; an agent reads the same facts as `activity`'s
  *  `problems`, #3309). Destructured, so every other key keeps its place and the envelope is the one agents always had. */
 export const forAgent = (m: MainToUi): MainToUi => {
-  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m)) return m;
+  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m) && !('groups' in m)) return m;
   // #1909: `collisions` and `chosen` are the panel's alone (its Skip or Rename list); `main.ts` sends them only to the
-  // panel, and this drops them too, so an agent's verdict keeps its keys whatever posts it.
-  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, ...rest } = m as MainToUi & { lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown };
+  // panel, and this drops them too, so an agent's verdict keeps its keys whatever posts it. #4878: `groups`, a prune
+  // preview's rows for Clean up, likewise (an agent reads the same items in `prunePlan`).
+  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, groups: _cleanRows, ...rest } = m as MainToUi & { lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown; groups?: unknown };
   return rest as MainToUi;
 };
 
 /** The main-thread handlers the UI's buttons reach — built by `main.ts` from its own functions. */
 export type AgentActions = {
   /** `choices` (#1909): the panel's Skip or Rename per collision, before the sink (every action's sink is its last
-   *  argument, which the run guard reads). The agent link passes none, so an agent's apply that collides is refused. */
+   *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
+   *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
   applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void>;
   /** `options.docBlock`: Update file's sets step (#3308 Q3308.3 A) and the agent's build (#3467 Q1 A) both pass it, so a
    *  first build on a themed file builds `_Doc-block` first, as the panel's first run does. */
@@ -75,6 +79,13 @@ export type AgentActions = {
    *  `input`: the brand the panel's check measured (Q699 A); an agent's update sends none and reads the file's. Before
    *  `sink`, which the run guard reads as the last argument. */
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
+  /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
+  updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
+  /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */
+  updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
+  addQueue(ids: readonly string[], on: boolean, sink: ActionSink): Promise<void>;
+  panelsAdd(sink: ActionSink): Promise<void>;
+  styleGuideSelect(a: AgentArgs['style-guide-select'], sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
   /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, the panel's Draw specs
@@ -152,6 +163,8 @@ type Deps = {
   activity?(args: ActivityArgs): unknown;
   /** #3300 B: the main thread's facts for the read-only `context` command (the stored brand, the variables, the ledger). */
   contextFacts?(): Promise<ContextFacts>;
+  /** #2853, dev builds only: the host the `scan-facts` command reads (`figma` in `main.ts`). Asked at each op. */
+  factsHost?(): FactsHost;
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
   onProgress?(id: string, p: AgentProgress): void;
@@ -175,6 +188,14 @@ type Deps = {
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
   refuse?(c: ValidCommand): { message: string; post: MainToUi } | null;
+  /** #4992 S5 (board B9): whether a person stopped run `id` short from the Updates drawer (`agent-stop.ts`), read once,
+   *  after the run and its `onFinish`. Its answer is the result's `stopped`, and the result is then not `ok`. */
+  stopped?(id: string): { by: 'person'; at: string } | null;
+};
+
+const factsHost = (d: Deps): FactsHost => {
+  if (!d.factsHost) throw new Error('this plugin build gives the scan-facts command no host');
+  return d.factsHost();
 };
 
 const readHost = (d: Deps): ReadHost => {
@@ -186,7 +207,12 @@ const readHost = (d: Deps): ReadHost => {
 type Route = (c: ValidCommand, a: AgentActions, sink: ActionSink, d: Deps) => Promise<void>;
 export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   status: async (_c, _a, sink, d) => { sink.data(await d.status()); },
-  'apply-theme': (c, a, sink) => a.applyTheme((c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args.input, undefined, sink),
+  // #4994 PR B: with Apply's collision choices when the agent sends them, as the panel's `apply-theme` carries them.
+  'apply-theme': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'apply-theme' }>).args; return a.applyTheme(args.input, args.collisions, sink); },
+  'add-queue': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'add-queue' }>).args; return a.addQueue(args.ids, args.on, sink); },
+  'updates-off': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'updates-off' }>).args; return a.updatesOff(args.def, args.off, sink); },
+  'panels-add': (_c, a, sink) => a.panelsAdd(sink),
+  'style-guide-select': (c, a, sink) => a.styleGuideSelect((c as Extract<ValidCommand, { cmd: 'style-guide-select' }>).args, sink),
   // #3467 Q1 A: the same `docBlock` ask as Update file's sets step (`apps/studio/src/main.ts`), through the same handler.
   'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink, { docBlock: true }),
   'file-setup': (_c, a, sink) => a.fileSetup(sink),
@@ -198,6 +224,10 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'update-components': (c, a, sink) => {
     const args = (c as Extract<ValidCommand, { cmd: 'update-components' }>).args;
     return a.updateComponents(args.def, args.confirm ? args.previewHash : null, args.confirm ? args.choices : undefined, undefined, sink);
+  },
+  'update-file': (c, a, sink) => {
+    const args = (c as Extract<ValidCommand, { cmd: 'update-file' }>).args;
+    return a.updateFile(args.confirm ? args.previewHash ?? null : null, args.choices, sink);
   },
   'capture-baseline': (c, a, sink) => a.captureBaseline((c as Extract<ValidCommand, { cmd: 'capture-baseline' }>).args.def, sink),
   'adopt-members': (c, a, sink) => a.adoptMembers((c as Extract<ValidCommand, { cmd: 'adopt-members' }>).args.def, sink),
@@ -267,6 +297,10 @@ const teeConsole = async <T>(sink: (line: string) => void, run: () => Promise<T>
  */
 export const createDispatcher = (deps: Deps) => {
   const now = deps.now ?? (() => new Date());
+  // #2853: the scan's run lives here, for as long as the plugin stays loaded; a dev build's only. Made at its first
+  // command, inside the `PRISM3_DEV &&` branch below, never here: a suite that loads `main.ts` without the build's
+  // define would throw on the bare name, and a release build folds the branch, and this module, away.
+  let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
     const next = queue.then(() => runOne(raw, transport));
@@ -286,6 +320,15 @@ export const createDispatcher = (deps: Deps) => {
         ? { ok: false, id: parsed.id, cmd: parsed.cmd, error: { code: 'bad-args', message: rc } }
         : { ok: true, command: { v: r.v, id: r.id, cmd: RUN_CODE, args: rc, issuedAt: r.issuedAt } };
     }
+    // #2853, dev builds only, the same way: the file facts scan a step at a time (`scan-facts.ts`).
+    if (PRISM3_DEV && !parsed.ok && parsed.error.code === 'unknown-command' && parsed.cmd === SCAN_FACTS) {
+      const r = raw as { v: number; id: string; args?: unknown; issuedAt: string };
+      const a = r.args === undefined ? {} : r.args;
+      const sf = a && typeof a === 'object' && !Array.isArray(a) ? parseScanFacts(a as Record<string, unknown>) : 'args for \'scan-facts\' must be an object';
+      parsed = typeof sf === 'string'
+        ? { ok: false, id: parsed.id, cmd: parsed.cmd, error: { code: 'bad-args', message: sf } }
+        : { ok: true, command: { v: r.v, id: r.id, cmd: SCAN_FACTS, args: sf, issuedAt: r.issuedAt } };
+    }
     if (!parsed.ok) {
       return failedResult({ id: parsed.id ?? '', cmd: parsed.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, parsed.error);
     }
@@ -302,12 +345,15 @@ export const createDispatcher = (deps: Deps) => {
     let logsDropped = 0;
     const sink: ActionSink = {
       post(m) {
-        if (m.type === 'component-progress' || m.type === 'style-guide-progress') {
+        if (m.type === 'component-progress' || m.type === 'style-guide-progress' || (m.type === 'run-progress' && (m.run === 'apply-theme' || m.run === 'update'))) {
           // A style-guide reading (#1778) is progress, not a verdict: it streams as phase `table`, never into
-          // `verdicts`, where 41 readings would each count as an earlier verdict.
+          // `verdicts`, where 41 readings would each count as an earlier verdict. So does an Apply Theme or update
+          // reading (#4656), as its run's name: the bridge hears the run is alive from it.
           const p: AgentProgress = m.type === 'component-progress'
             ? { at: now().toISOString(), phase: m.phase, done: m.done, total: m.total, chunkMs: m.chunkMs }
-            : { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs };
+            : m.type === 'style-guide-progress'
+              ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
+              : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
           deps.onProgress?.(c.id, p);
         } else {
@@ -324,14 +370,16 @@ export const createDispatcher = (deps: Deps) => {
       deps.onLog?.(c.id, line);
     };
     try {
-      deps.onStart?.(c.id, c.cmd, c.cmd === 'update-components' && c.args.confirm === true, c.cmd === 'build-components' ? c.args.def : undefined,
+      deps.onStart?.(c.id, c.cmd, (c.cmd === 'update-components' || c.cmd === 'update-file') && c.args.confirm === true, c.cmd === 'build-components' ? c.args.def : undefined,
         (c.args as { confirm?: unknown } | undefined)?.confirm === true);
     } catch { /* a reader; see `forward` */ }
     try {
       // #2530: the dev command is a dev build's only; in a release the branch is folded away with `dev-commands.ts`.
       await teeConsole(onLine, () => (PRISM3_DEV && c.cmd === RUN_CODE
         ? runCode((c as Extract<ValidCommand, { cmd: 'run-code' }>).args, sink.data)
-        : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
+        : PRISM3_DEV && c.cmd === SCAN_FACTS
+          ? (scanFacts ??= createScanFacts())(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
+          : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
@@ -361,14 +409,18 @@ export const createDispatcher = (deps: Deps) => {
     // A write command that posted no verdict at all is not a success: the panel would still say pending.
     // A read posts no verdict: `status`, the read-only commands (#3147, #3309), and in a dev build its dev command, whose
     // value is its data (#2530).
-    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && c.cmd === RUN_CODE);
+    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && (c.cmd === RUN_CODE || c.cmd === SCAN_FACTS));
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
-    const ok = (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
+    // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
+    let stopped: { by: 'person'; at: string } | null = null;
+    try { stopped = deps.stopped?.(c.id) ?? null; } catch { /* a reader; see `forward` */ }
+    const ok = !stopped && (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
     return {
       v: AGENT_PROTOCOL_VERSION, id: c.id, cmd: c.cmd, ok,
       startedAt, finishedAt: now().toISOString(), engineVersion: ENGINE_VERSION, transport,
       result: { verdict, data, logs },
       ...(progress.length ? { progress } : {}),
+      ...(stopped ? { stopped: { by: stopped.by, at: stopped.at } } : {}),
     };
   };
   return dispatch;

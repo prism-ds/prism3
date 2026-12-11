@@ -12,6 +12,8 @@
  *
  * On main's push run the merge base is HEAD itself, so there the first parent is the base instead
  * (`comparison-base.ts`, #2556; replayed by `lint-push-base.ts`).
+ * On a PR into an integration branch that merges `main` in, the base is the newest `main` the PR carries
+ * (`integrationBase`, #3833, #4850).
  *
  * ── TWO REGISTERS RECORD A RENAME, AND THIS GATE READS BOTH (#1140) ─────────────────────────────
  *
@@ -57,7 +59,7 @@
  * reach even that state silently, so there is no skip path in this file at all.
  *
  * **This is the first gate in the repo that needs git HISTORY.** Every other git-reading gate uses
- * `git ls-files`, which reads the index and needs none, so `actions/checkout@v4`'s depth-1 default has
+ * `git ls-files`, which reads the index and needs none, so `actions/checkout`'s depth-1 default has
  * never mattered before. `ci.yml` gains `fetch-depth: 0` in the same change — without it this gate
  * would pass locally, where history exists, and be unable to run in CI, which is the failure mode where
  * the author sees green for a reason CI does not share.
@@ -85,7 +87,7 @@ import {
   type VarKey,
 } from './materialization-renames';
 import { deriveVariableRenames } from './rename-map';
-import { comparisonBase, mergeGroupBase } from './comparison-base';
+import { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(HERE, '..', '..');
@@ -204,7 +206,7 @@ if (!baseRef)
     '  base it has nothing to compare and would report clean over the entire corpus it could not see —',
     '  `docs/34` shape 9. So it fails instead.',
     '',
-    '  In CI: `actions/checkout@v4` defaults to a DEPTH-1 shallow clone with no history and no remote',
+    '  In CI: `actions/checkout` defaults to a DEPTH-1 shallow clone with no history and no remote',
     '  branches. `ci.yml` sets `fetch-depth: 0` for this gate; if you are seeing this in CI, that setting',
     '  is missing or was reverted.',
     '  Locally: `git fetch origin main`.',
@@ -223,7 +225,11 @@ if (!mb.ok || !mb.out.trim())
   ]);
 // On the base branch the merge base is HEAD itself, and the first parent is compared instead (#2556):
 // `comparison-base.ts` has the reason, and `lint-push-base.ts` replays it against this gate.
-const cmp = comparisonBase(git, mb.out.trim(), die);
+// On a PR into an integration branch that carries `main` its base lacks, the before is the newest `main` it
+// carries (`integrationBase`, #3833, #4850): `main`'s own emission moves were judged by `main`'s runs, and read
+// again from the branch's merge base, a span holding a brand rename and a deletion paired files across brands
+// and stopped this gate at CANNOT RUN. `test.ts`'s #3833 replay holds the #4850 arm.
+const cmp = integrationBase(git, baseRef!, mb.out.trim()) ?? comparisonBase(git, mb.out.trim(), die);
 const base = cmp.base;
 
 // Every emitted file the merge base TRACKED — `ls-tree` at that commit, so a file added on this branch
@@ -458,12 +464,13 @@ const listing = (label: string, xs: readonly string[]): string[] =>
 // ---- THE STYLE ACCOUNTING (#1040, `docs/44` §10.1) -------------------------------------------------
 //
 // The same whole-set accounting over the three style collections, with the style register. No root (a style name
-// carries none), no contract claims (no app resolves a style name), no collection moves (a style never changes
-// collection). Its own floor is above; its own report section is below, so a style failure names the style
-// register and never sends a reader to the variable rules.
+// carries none): the BRAND id goes where the root would, which a style rule ignores and a style deletion reads, so a
+// style one brand drops and another keeps is deleted for the first only (#4806). No contract claims (no app resolves
+// a style name), no collection moves (a style never changes collection). Its own floor is above; its own report
+// section is below, so a style failure names the style register and never sends a reader to the variable rules.
 const stylePer = brands.map((brand) => ({
   brand,
-  a: accountFor(styleBeforeByBrand.get(brand) ?? empty, styleAfterByBrand.get(brand) ?? empty, STYLE_RENAMES, parseVarKey, '', [], STYLE_DELETIONS),
+  a: accountFor(styleBeforeByBrand.get(brand) ?? empty, styleAfterByBrand.get(brand) ?? empty, STYLE_RENAMES, parseVarKey, brand, [], STYLE_DELETIONS),
 }));
 const styleAcct = {
   removed: stylePer.flatMap((p) => tag(p.brand, p.a.removed)),
@@ -502,7 +509,7 @@ if (!isTotal(acct)) {
     `    base ${base.slice(0, 8)} (${baseRef}, ${cmp.label}) · ${acct.beforeCount} keys → working tree · ${acct.afterCount} keys`,
     // The roots are printed because a wrong one changes every claim silently: with the root mis-read, the
     // #1097 rule's domain matches every live name and the report fills with contradictions that have
-    // nothing to do with the diff. Seeing `nb@nbds` rules that out in one glance.
+    // nothing to do with the diff. Seeing `ref-legacy@refds` rules that out in one glance.
     `    brand roots (from the DTCG trees, not the emission): ${per.map((p) => `${p.brand}@${p.root}`).join(' · ')}`,
     `    ${acct.removed.length} removed · ${acct.added.length} added · ${claimTally}`,
     '',

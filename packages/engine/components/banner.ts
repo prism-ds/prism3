@@ -42,7 +42,8 @@
  * `richBody` so its SLOT property no longer takes the name `body`, which the boolean needs (a set holds one property per
  * name; held as DRAFT in the PR). Update carries placed instances across (`slot-text` in `component-renames.ts`).
  *
- * NEUTRAL. A fifth tone, last on the axis so info stays the default: `background.secondary` fill, `border.tertiary`
+ * NEUTRAL. A fifth tone, last on the axis so info stays the default: `foreground.primary` fill (the first surface step;
+ * `background.secondary` until the owner moved component fills off the page ladder, 2026-12-08, #5185), `border.tertiary`
  * edge, `text.primary` ink, and no glyph (a neutral message carries no status). 5 × 2 = 10 members.
  *
  * INLINE LINK. One Link (inline, default weight, medium) after the body's last word, in a body row that wraps
@@ -120,9 +121,10 @@ export const banner: ComponentDef = {
     'danger.fill': 'color.foreground.danger-subtle',
     'danger.border': 'color.border.danger',
     'danger.icon': 'color.icon.danger',
-    // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The page's secondary ground and the neutral edge contracted at the
+    // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The first surface step (#5185; it was the page's secondary ground,
+    // the same value in every example brand) and the neutral edge contracted at the
     // non-text bar on every ground (#2569, #1745); no glyph, so no `neutral.icon`.
-    'neutral.fill': 'color.background.secondary',
+    'neutral.fill': 'color.foreground.primary',
     'neutral.border': 'color.border.tertiary',
     // ── INK (Q327.4 A): the title and the body in primary text, in every tone.
     'label': 'color.text.primary',
@@ -181,12 +183,13 @@ export const banner: ComponentDef = {
         children: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph', 'content', 'close'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
-      // FieldMessage's glyph per status (its header measures the artwork): the exclamation in a triangle for the most
-      // serious tone, in a circle for a warning. Held for the owner: the proposal listed the glyph names in tone order.
-      infoGlyph: toneGlyph('info', 'info-circle', 'an i in a circle'),
-      successGlyph: toneGlyph('success', 'check-circle', 'a check in a circle'),
-      warningGlyph: toneGlyph('warning', 'error-circle', 'an exclamation in a circle'),
-      dangerGlyph: toneGlyph('danger', 'warning-triangle', 'an exclamation in a triangle'),
+      // FieldMessage's glyph per status (its header measures the artwork), each named for its tone (#5123): the
+      // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
+      // 2026-12-07). Until #5123 the two were the other way round.
+      infoGlyph: toneGlyph('info', 'status-info', 'an i in a circle'),
+      successGlyph: toneGlyph('success', 'status-success', 'a check in a circle'),
+      warningGlyph: toneGlyph('warning', 'status-warning', 'an exclamation in a triangle'),
+      dangerGlyph: toneGlyph('danger', 'status-danger', 'an exclamation in a circle'),
       content: {
         kind: 'box',
         role: 'presentation',
@@ -237,7 +240,7 @@ export const banner: ComponentDef = {
         nests: 'link',
         optional: true,
         // The body tier (Q297.1): inline, so it is underlined at every state and never told apart by color alone.
-        nesting: { kind: 'nest-fixed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', selection: 'unselected', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' } },
         // Q-BN4.3 A ("Link text", DRAFT approved): Link's own default, stated so it survives a change to Link's.
         overrides: { texts: { label: 'Link text' } },
         note: 'The inline link: a Link, inline, default weight, medium, after the body\'s last word. Off by default, and never shown with the action.',
@@ -475,14 +478,14 @@ export const banner: ComponentDef = {
   },
 
   motion: {
-    enter: 'Fades in. A banner inserted at the top of a page reserves its space, so the content below does not jump.',
-    exit: 'Collapses its height and fades on motion.duration.fast with motion.easing-role.exit, so the content below moves up smoothly.',
+    enter: 'Fades in on motion.preset.fade. A banner inserted at the top of a page reserves its space, so the content below does not jump.',
+    exit: 'Collapses its height and fades on motion.preset.fade.exit, so the content below moves up smoothly.',
     reduceMotion: 'Under prefers-reduced-motion it fades only, on motion.preset.fade.duration-reduced to appear and motion.preset.fade.exit.duration-reduced to go, and its height changes at once when it is dismissed.',
   },
 
   notes: {
     contested: [
-      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (danger: the exclamation in a triangle; warning: in a circle), where the proposal listed the glyph names in tone order; the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
+      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
       'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
       'HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
@@ -502,6 +505,7 @@ export const banner: ComponentDef = {
       '#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root\'s `minWidth`; in code clamped to the host.',
       'Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6\'s two actions; the full width made visibly different (Q533.4).',
       'Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.',
+      '2026-12-08 (#5185, owner): the neutral tone fills with color.foreground.primary, the first surface step, off the page ladder (it was color.background.secondary). The status tones keep their foreground.<tone>-subtle tints; no neutral tint exists, so the neutral tone takes the surface step at the same depth. The next step, foreground.secondary, was measured and refused: the inline link and the primary action fell to 4.06:1 on it (ref-standard dark). On foreground.primary they clear 4.56:1 or more in every brand and mode, as before, and the contract that holds them moved to that ground.',
     ],
   },
 };

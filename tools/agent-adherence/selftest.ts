@@ -55,6 +55,8 @@
  * 103 assertions run.
  * #3595: `kindOf`'s bold threshold back to `px >= 18.66` → `R4/bold-below-14pt`; made `px >= 18.67` →
  * `R4/bold-at-14pt` (1 of 105 each). 105 assertions run.
+ * #4624: `toCss`'s 2025.10 color branch dropped → `oracle/committed-floor` (423 per mode), `oracle/committed-values`; its
+ * `{ value, unit }` branch dropped → the same two (728 per mode). 108 assertions run.
  */
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -99,6 +101,29 @@ try {
     'oracle/components: ids, props, variants and enum values from components.ai.json');
 } catch (e) {
   ok(false, `oracle/load: ${(e as Error).message}`);
+}
+
+// #4624: the oracle built from the COMMITTED tree, not the pin. Since #4360 that tree writes colors as
+// `{ colorSpace, components, hex, alpha? }` and dimensions as `{ value, unit }`; `toCss` read neither, so each mode's oracle
+// fell from 803 names to 255 with no arm noticing. The floor is a literal (896 per mode resolved when this landed, of 950
+// tree names; the rest are cubic-bezier, transition and gradient values the scorer does not compare), and the three
+// values are typed by hand from the DTCG forms: a 2025.10 color, the same with alpha 0.502 (0x80), a `{ value, unit }`.
+console.log('\noracle — built from the committed tree (#4624)');
+try {
+  const OUT = resolve(HERE, '../../packages/engine/out');
+  const read = (f: string) => JSON.parse(readFileSync(resolve(OUT, f), 'utf8'));
+  const c = buildOracle({ commit: 'working-tree', tree: read('prism3.tokens.json'), base: read('prism3.base.tokens.json'),
+    overlays: { dark: read('prism3.dark.overlay.tokens.json'), 'hc-light': read('prism3.hc-light.overlay.tokens.json'), 'hc-dark': read('prism3.hc-dark.overlay.tokens.json') },
+    components: read('components/components.ai.json') });
+  const sizes = Object.entries(c.modes).map(([m, v]) => `${m} ${Object.keys(v).length}`);
+  ok(Object.keys(c.modes).length === 4 && Object.values(c.modes).every((v) => Object.keys(v).length >= 850),
+    `oracle/committed-floor: every mode of the committed tree's oracle resolves at least 850 names (${sizes.join(', ')})`);
+  const L = c.modes.light;
+  ok(L['pds3-core-palette-white'] === '#ffffff' && L['pds3-core-palette-black-alpha-50'] === '#00000080' && L['pds3-core-dimension-0'] === '0px'
+    && /^#[0-9a-f]{6}$/.test(L['pds3-color-interactive-primary-fill-rest'] ?? ''),
+    `oracle/committed-values: a 2025.10 color is its hex, with alpha below 1 as two more hex digits, and { value, unit } is the number and unit (${L['pds3-core-palette-white']}, ${L['pds3-core-palette-black-alpha-50']}, ${L['pds3-core-dimension-0']}, ${L['pds3-color-interactive-primary-fill-rest']})`);
+} catch (e) {
+  ok(false, `oracle/committed-floor: ${(e as Error).message}`);
 }
 
 console.log('\nindependence — the scorer never reads the skill (docs/34)');

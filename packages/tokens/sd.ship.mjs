@@ -20,8 +20,10 @@
  * (each spring's `linear()` curve, #3510). DTCG has no type for them, so the projection leaves them out (#642);
  * this build is the one reader that can use them, and it does so with no transform.
  *
- *   dist/prism3/<mode>.css   one file per mode, straight out of Style Dictionary
- *   dist/prism3.css          those files joined in order (`:root` first), so one import carries every mode
+ *   dist/prism3/<mode>.css           one file per mode, straight out of Style Dictionary
+ *   dist/prism3/reduced-motion.css   the reduced-motion block (#4146), below
+ *   dist/prism3.css                  those files joined in order (`:root` first, reduced motion last), so one import
+ *                                    carries every mode
  *
  * The base is the WEB flavor (#4155, owner decision B): the conforming base with each typeface's fallback stack
  * as its DTCG array `$value`, so `--pds3-core-font-typeface-inter` reads `Inter, system-ui, …, sans-serif` and a
@@ -35,9 +37,34 @@
  * sources, written outside `dist/` and appended to `dark.css`: the same file plumbing as the join, no format. A page
  * or subtree that sets `data-theme` keeps the theme it asked for, because the selector excludes it.
  *
+ * THE REDUCED-MOTION BLOCK (#4146, owner decisions A of 2026-11-19 and 2026-12-04). `reduced-motion.css` is the
+ * engine's `prism3.reduced-motion.media.tokens.json` (each duration and preset duration re-pointed at its reduced
+ * twin), written by stock `css/variables` nested under `@media (prefers-reduced-motion: reduce)`. It is joined LAST
+ * into `prism3.css`, because it has to win over every block before it. Three stock options make it hold only the
+ * overlay's names:
+ *   - the web base rides as `include`, so the overlay's aliases resolve, and the overlay is the one `source`;
+ *   - `filter: { isSource: true }`, Style Dictionary's object form of a file filter (a token is written when it
+ *     matches the object), keeps only the leaves from `source`. It is data, not a hook: nothing is registered or run;
+ *   - `formatting: { commentStyle: 'none' }` drops the comment each leaf would inherit from the base, which states
+ *     the full-length duration.
+ * Writing the whole base under the media query would put the light colors back on every themed subtree.
+ * The selector (`REDUCED_SELECTOR`) reaches every block that restates the durations: `:root`, any `[data-theme]`,
+ * and `:root:not([data-theme])`, which the system-dark rule uses and which outranks `:root` on specificity.
+ *
  * Joining finished files is file plumbing after Style Dictionary has run, not a format: no client runs it.
- * Modes are discovered from the engine's `out/`, so a new overlay ships the day it is emitted;
+ * Modes are discovered from the input folder, so a new overlay ships the day it is emitted;
  * `check-package.mjs` asserts the promised ones by name.
+ *
+ * ANY BRAND (#5117, owner decision A on #4180). The same stock runs build any brand the engine emits:
+ *
+ *   node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]
+ *
+ * reads `<dir>/<id>.web.base.tokens.json`, its overlays, `<id>.css-only.json` and `<id>.reduced-motion.media.tokens.json`
+ * (the files `cli.ts` writes), and writes `<out>/<id>.css` and `<out>/<id>/<mode>.css`. With no arguments it builds the
+ * house brand from the engine's `out/` into `dist/`, which is the package. The names keep the brand's own root as stock
+ * Style Dictionary writes it, `--<root>-…`: nothing in this file knows a brand. The engine reaches this file, rather than
+ * a copy of it, for `cli.ts --css` and `export_theme` `include: ["css"]` (`packages/engine/brand-css.ts`).
+ * A build clears only its own brand's files from `--out`, never the folder.
  */
 import StyleDictionary from 'style-dictionary';
 import { readdirSync, readFileSync, writeFileSync, appendFileSync, rmSync, mkdtempSync, realpathSync } from 'node:fs';
@@ -56,6 +83,12 @@ const OUT_ROOT = resolve(here, '../engine/out');
 export const DIST = resolve(here, 'dist');
 export const BRAND = 'prism3';
 /**
+ * What a build reads and writes, as `[brand, inDir, dist]`: the brand, the folder its emitted files are in, and the
+ * folder the CSS goes to. An array, not an object: `check-consumability.mjs` holds every object key in this file to the
+ * stock Style Dictionary options (#3879), and these are not options.
+ */
+const HOUSE = [BRAND, OUT_ROOT, DIST];
+/**
  * The light defaults' selector. `:root` makes them the page default; `[data-theme="light"]` makes them
  * reachable on a subtree, as every other mode is, so a light section inside a `data-theme="dark"` page
  * switches back (#4135). One stock `selector` option, one rule.
@@ -68,25 +101,30 @@ const BASE_SELECTOR = ':root, [data-theme="light"]';
  */
 const SYSTEM_SELECTORS = new Map([['dark', ['@media (prefers-color-scheme: dark)', ':root:not([data-theme])']]]);
 
-/** `base` first, then every overlay the engine emits for the brand, sorted. */
-export const discoverModes = () => [
-  'base',
-  ...readdirSync(OUT_ROOT)
-    .map((f) => f.match(new RegExp(`^${BRAND}\\.([\\w-]+)\\.overlay\\.tokens\\.json$`))?.[1])
-    .filter(Boolean)
-    .sort(),
-];
+/** The reduced-motion block (#4146): the stock nested `selector`, and the file it ships as. See the header. */
+const REDUCED_SELECTOR = ['@media (prefers-reduced-motion: reduce)', ':root, :root:not([data-theme]), [data-theme]'];
+export const REDUCED_FILE = 'reduced-motion';
+
+/** `base` first, then every overlay the engine emits for the brand, sorted. The id is matched as a literal. */
+export const discoverModes = ([brand, inDir] = HOUSE) => {
+  const prefix = `${brand}.`, suffix = '.overlay.tokens.json';
+  return ['base', ...readdirSync(inDir)
+    .filter((f) => f.startsWith(prefix) && f.endsWith(suffix))
+    .map((f) => f.slice(prefix.length, -suffix.length))
+    .filter((m) => /^[\w-]+$/.test(m))
+    .sort()];
+};
 
 /** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath/<mode>.css`. */
-const runMode = async (mode, buildPath, selector, showFileHeader = true) => {
+const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader = true) => {
   const sd = new StyleDictionary({
     source: [
-      resolve(OUT_ROOT, `${BRAND}.web.base.tokens.json`),
-      ...(mode === 'base' ? [] : [resolve(OUT_ROOT, `${BRAND}.${mode}.overlay.tokens.json`)]),
+      resolve(inDir, `${brand}.web.base.tokens.json`),
+      ...(mode === 'base' ? [] : [resolve(inDir, `${brand}.${mode}.overlay.tokens.json`)]),
       // The CSS-only source (#3510): each spring's `linear()` curve, which DTCG has no type for, so the
       // conforming projection above omits it. Stock Style Dictionary has no transform for its type and writes the
       // string as it stands. Every mode reads it, so every block defines the names; none of them varies by mode.
-      resolve(OUT_ROOT, `${BRAND}.css-only.json`),
+      resolve(inDir, `${brand}.css-only.json`),
     ],
     usesDtcg: true,
     // The overlay overriding the base is the mechanism working; SD reports each override as a collision.
@@ -103,26 +141,82 @@ const runMode = async (mode, buildPath, selector, showFileHeader = true) => {
   return resolve(buildPath, `${mode}.css`);
 };
 
-const buildMode = async (mode, systemDir) => {
-  const file = await runMode(mode, resolve(DIST, BRAND), mode === 'base' ? BASE_SELECTOR : `[data-theme="${mode}"]`);
+const buildMode = async (at, mode, systemDir) => {
+  const file = await runMode(at, mode, resolve(at[2], at[0]), mode === 'base' ? BASE_SELECTOR : `[data-theme="${mode}"]`);
   const system = SYSTEM_SELECTORS.get(mode);
-  if (system) appendFileSync(file, '\n' + readFileSync(await runMode(mode, systemDir, system, false), 'utf8'));
+  if (system) appendFileSync(file, '\n' + readFileSync(await runMode(at, mode, systemDir, system, false), 'utf8'));
   return file;
 };
 
-export const buildShip = async () => {
-  rmSync(DIST, { recursive: true, force: true });
+/** One stock run of the reduced-motion overlay alone, the base as `include` so its aliases resolve (#4146). */
+const buildReducedMotion = async ([brand, inDir, dist]) => {
+  const sd = new StyleDictionary({
+    include: [resolve(inDir, `${brand}.web.base.tokens.json`)],
+    source: [resolve(inDir, `${brand}.reduced-motion.media.tokens.json`)],
+    usesDtcg: true,
+    log: { warnings: 'disabled', verbosity: 'silent' },
+    platforms: {
+      css: {
+        transformGroup: 'css',
+        buildPath: `${resolve(dist, brand)}/`,
+        files: [{
+          destination: `${REDUCED_FILE}.css`,
+          format: 'css/variables',
+          filter: { isSource: true },
+          options: { outputReferences: true, selector: REDUCED_SELECTOR, formatting: { commentStyle: 'none' } },
+        }],
+      },
+    },
+  });
+  await sd.buildAllPlatforms();
+  return resolve(dist, brand, `${REDUCED_FILE}.css`);
+};
+
+/** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
+export const buildShip = async (at = HOUSE) => {
+  const [brand, , dist] = at;
+  // Only this brand's files: `--out` may be a folder that holds other things.
+  rmSync(resolve(dist, brand), { recursive: true, force: true });
+  rmSync(resolve(dist, `${brand}.css`), { force: true });
   const systemDir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-ship-system-'));
   const files = [];
   try {
-    for (const mode of discoverModes()) files.push(await buildMode(mode, systemDir));
+    for (const mode of discoverModes(at)) files.push(await buildMode(at, mode, systemDir));
+    // LAST (#4146): the reduced-motion block wins over every block above it, at equal or higher specificity.
+    files.push(await buildReducedMotion(at));
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }
-  writeFileSync(resolve(DIST, `${BRAND}.css`), files.map((f) => readFileSync(f, 'utf8')).join('\n'));
-  return resolve(DIST, `${BRAND}.css`);
+  writeFileSync(resolve(dist, `${brand}.css`), files.map((f) => readFileSync(f, 'utf8')).join('\n'));
+  return resolve(dist, `${brand}.css`);
+};
+
+/** `--brand <id> --in <dir> [--out <dir>]`, all optional; `--out` defaults to `dist/`. A brand needs its folder. */
+const parseArgs = (argv) => {
+  let [brand, inDir, dist] = HOUSE;
+  const given = new Map();
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i], value = argv[i + 1];
+    if (!['--brand', '--in', '--out'].includes(flag)) throw new Error(`unknown argument ${flag}; it takes --brand <id>, --in <dir> and --out <dir>`);
+    if (!value || value.startsWith('--')) throw new Error(`${flag} needs a value`);
+    given.set(flag, value);
+    i++;
+  }
+  if (given.has('--brand') && !given.has('--in')) throw new Error('--brand needs --in, the folder that holds that brand\'s emitted files');
+  // Not all dots: `.` or `..` would make `buildShip`'s `rmSync(resolve(dist, brand), { recursive: true })` clear
+  // `--out` itself or its parent.
+  if (given.has('--brand') && !/^(?!\.+$)[\w.-]+$/.test(given.get('--brand'))) throw new Error(`--brand is ${JSON.stringify(given.get('--brand'))}; it takes a brand id, such as harbor`);
+  if (given.has('--brand')) brand = given.get('--brand');
+  if (given.has('--in')) inDir = resolve(given.get('--in'));
+  if (given.has('--out')) dist = resolve(given.get('--out'));
+  try { readFileSync(resolve(inDir, `${brand}.web.base.tokens.json`)); }
+  catch { throw new Error(`no ${brand}.web.base.tokens.json in ${inDir}; run the engine's cli.ts for the brand first`); }
+  return [brand, inDir, dist];
 };
 
 if (isEntry()) {
-  console.error(`built ${await buildShip()}`);
+  let at;
+  try { at = parseArgs(process.argv.slice(2)); }
+  catch (e) { console.error(`sd.ship.mjs: ${e.message}`); process.exit(2); }
+  console.error(`built ${await buildShip(at)}`);
 }

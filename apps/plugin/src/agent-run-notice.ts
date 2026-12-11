@@ -31,12 +31,14 @@ import { guardFor } from './run-guard';
  *  copy, because the main thread does not bundle the shell; `test-agent-link.ts`'s `#2368 words` keeps them equal. */
 export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
-  prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'capture-baseline': 'Record the sets',
+  prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
+  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
+  'updates-off': 'Updates off',
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */
-const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components']);
+const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components', 'update-file']);
 
 /** Whether a call of `cmd` is announced: it writes the file. */
 export const announces = (cmd: string, confirm: boolean): boolean =>
@@ -46,6 +48,12 @@ const words = (cmd: string): string => AGENT_RUN_WORDS[cmd] ?? cmd;
 
 /** How long the finish notice stays up, in ms: the run notice's (#533). The start notice stays until the finish. */
 export const AGENT_DONE_MS = 6000;
+
+/** The notice when a DEVELOPMENT build switches the link on by itself at launch, because the owner left it on (#4994,
+ *  owner decision C, 2026-12-06). A manual switch-on shows nothing: the owner just did it. Shown only from `main.ts`'s
+ *  dev-only restore, so a release build drops it (`lint-release-bundle.ts` `[dev-agent-link-kept-notice]`). Wording is a
+ *  DRAFT for the owner, not covered by the 2026-11-18 approval above. */
+export const AGENT_KEPT_ON_LINE = 'Agent link on — left on last time.';
 
 /** The start notice and the busy mark's description. */
 export const agentStartLine = (cmd: string): string => `Agent running ${words(cmd)} — closing Prism3 now stops it partway.`;

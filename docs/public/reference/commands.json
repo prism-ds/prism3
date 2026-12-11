@@ -265,7 +265,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Token refs the output used. Brace syntax, root-qualified or root-relative all accepted."
+                "description": "Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var()."
               },
               "pairs": {
                 "type": "array",
@@ -308,7 +308,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in."
                 },
                 "contracts": {
                   "type": "object",
@@ -455,7 +455,7 @@
         {
           "name": "export_theme",
           "title": "Write the token system to disk",
-          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme). `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all six. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). Arguments: { brand, outDir, include }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.",
+          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). Arguments: { brand, outDir, include }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -469,7 +469,7 @@
               },
               "include": {
                 "type": "array",
-                "description": "Artifact families to write, replacing the default [\"tokens\", \"aiMetadata\", \"figma\"]. componentSpecs, shadcn and tailwind are written only when named, so pass all six for everything.",
+                "description": "Artifact families to write, replacing the default [\"tokens\", \"aiMetadata\", \"figma\"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.",
                 "items": {
                   "type": "string",
                   "enum": [
@@ -478,7 +478,8 @@
                     "figma",
                     "componentSpecs",
                     "shadcn",
-                    "tailwind"
+                    "tailwind",
+                    "css"
                   ]
                 }
               }
@@ -634,7 +635,7 @@
         {
           "name": "get_component",
           "title": "Get one component's contract",
-          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
+          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), what its props hold (contentModel: each content prop's kind, length budget and what happens when it does not fit, where the component has one) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -692,6 +693,14 @@
                 "values": {
                   "type": "object",
                   "description": "With brand: each named token's value for the brand."
+                },
+                "contentModel": {
+                  "type": "object",
+                  "description": "Where the component has one: each content prop, by name, with its kind, whether it is required, its length budget and what happens when it does not fit (overflow); a list adds the components it accepts and their count, a text or region the part it lands in."
+                },
+                "content": {
+                  "type": "object",
+                  "description": "Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any."
                 },
                 "whenToUse": {
                   "type": "string"
@@ -763,7 +772,7 @@
       "capabilitiesByRevision": {
         "tasks": "Offered only to a session that negotiated 2025-11-25. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call."
       },
-      "elicitation": "Before an update-components confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated 2025-06-18 or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.",
+      "elicitation": "Before an update-components or update-file confirm that overwrites hand edits, brings variants with no as-built record to the plan or marks variants deprecated, or a prune confirm, the bridge asks the person with a form elicitation naming what it changes, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated 2025-06-18 or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.",
       "skills": [
         {
           "uri": "skill://prism3-rebind/SKILL.md",
@@ -776,13 +785,25 @@
         {
           "uri": "skill://prism3-bridge/SKILL.md",
           "source": "skills/prism3-bridge/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-build-screens/SKILL.md",
+          "source": "skills/prism3-build-screens/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-motion/SKILL.md",
+          "source": "skills/prism3-motion/SKILL.md"
+        },
+        {
+          "uri": "skill://prism3-theme/SKILL.md",
+          "source": "skills/prism3-theme/SKILL.md"
         }
       ],
       "source": "tools/figma-bridge/server.ts#isMain",
       "tools": [
         {
           "name": "figma_status",
-          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run.",
+          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run's causes and Update file's steps, and what is running now. `commands` lists the commands the connected plugin's build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -796,7 +817,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -814,6 +835,7 @@
                   "prune",
                   "readback",
                   "update-components",
+                  "update-file",
                   "capture-baseline",
                   "adopt-members",
                   "draw-specs",
@@ -824,16 +846,28 @@
                   "activity",
                   "panels-clean",
                   "context",
-                  "set-override"
+                  "set-override",
+                  "add-queue",
+                  "updates-off",
+                  "panels-add",
+                  "style-guide-select"
                 ]
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
-                "description": "Default 600000 (a full catalog build takes minutes)."
+                "description": "Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes."
+              },
+              "saveTo": {
+                "type": "string",
+                "description": "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists."
+              },
+              "overwrite": {
+                "type": "boolean",
+                "description": "With saveTo: replace a file that already exists. Default false."
               }
             },
             "required": [
@@ -903,7 +937,7 @@
       "source": "apps/plugin/src/agent-protocol.ts#AgentCommand"
     },
     "result": {
-      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress? }",
+      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
       "source": "apps/plugin/src/agent-protocol.ts#AgentResult"
     },
     "transports": {
@@ -913,12 +947,18 @@
         "keys": {
           "inbox": "inbox",
           "claimed": "claimed",
+          "unread": "unread",
           "results": "results",
           "link": "link",
           "result": "result:<id>",
           "resultChunk": "result:<id>:<n>"
         },
+        "version": 2,
+        "readAck": "A send at this revision stamps its entry mailbox: version, and the plugin stamps that result the same. A full read of a stamped result removes its entry from inbox, and the plugin then clears the result. A read of one subtree acks nothing; the done script acks after it. An entry with no stamp keeps its result until retention drops it.",
+        "holder": "One plugin session holds the mailbox: its id is in link.session, and it rewrites link every beatMs. Another session with the link on in the same file claims nothing until that record is removed or has not changed for leaseMs.",
         "pollMs": 1000,
+        "beatMs": 10000,
+        "leaseMs": 30000,
         "keep": 20,
         "chunkBytes": 90000,
         "source": "apps/plugin/src/agent-protocol.ts#MAILBOX"
@@ -983,13 +1023,17 @@
       },
       {
         "name": "apply-theme",
-        "args": "{ input: BrandInput }",
-        "description": "A full `BrandInput`, as the UI's Apply sends it.",
+        "args": "{ input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }",
+        "description": "A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key` in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen` holds the choices already used, to send back with the new one.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.apply-theme",
         "writes": "Variables, collections, text styles and effect styles for the brand, as the panel's Apply does.",
         "refuses": [
           {
             "message": "apply-theme needs args.input: a BrandInput object, as the UI's Apply sends it (the object the MCP tools call brand)",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
+          },
+          {
+            "message": "apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.apply-theme"
           }
         ],
@@ -1134,6 +1178,28 @@
         "devOnly": false
       },
       {
+        "name": "update-file",
+        "args": "{ confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }",
+        "description": "The Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them, against the file's stored brand. `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due, blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.update-file",
+        "writes": "With confirm: false (or none), nothing: the check of the sets Update file lists as due, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as Update file does, and saves a named version first; refused when the file no longer hashes the same.",
+        "refuses": [
+          {
+            "message": "update-file takes args.confirm: false (or none) to check, true to apply",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
+          },
+          {
+            "computed": "choices",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
+          },
+          {
+            "message": "update-file with confirm: true needs args.previewHash: the previewHash its check returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-file"
+          }
+        ],
+        "devOnly": false
+      },
+      {
         "name": "capture-baseline",
         "args": "{ def?: string }",
         "description": "Record the as-built baseline on members built before it existed. No `def` means every set.",
@@ -1262,7 +1328,7 @@
       {
         "name": "activity",
         "args": "{ since?: number; limit?: number }",
-        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], built: { commit, build } }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. Result data: { runs, total, latest }.",
+        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is Update file's, empty for every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. Result data: { runs, total, latest, running }.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.activity",
         "writes": "Nothing. Reads the Activity drawer's runs this session from the plugin's memory; nothing is kept in the file.",
         "refuses": [
@@ -1323,6 +1389,77 @@
         "devOnly": false
       },
       {
+        "name": "add-queue",
+        "args": "{ ids: string[]; on: boolean }",
+        "description": "Components' boxes and Update file's Remove: put `ids` in the file's add queue (`on: true`) or take them out (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the sets the file lacks and the engine builds: { type: add-queue, queued, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.add-queue",
+        "writes": "The file's add queue only (shared plugin data): no layer, no named version.",
+        "refuses": [
+          {
+            "message": "add-queue needs args.ids: one or more component def ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          },
+          {
+            "message": "add-queue needs args.on: true to add, false to remove",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "updates-off",
+        "args": "{ def: string; off: boolean }",
+        "description": "Update file's \"Turn off updates\" (`off: true`) and \"Turn updates back on\" (`off: false`) on `def`'s set, as the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.updates-off",
+        "writes": "The set's updates-off mark only (plugin data on the set).",
+        "refuses": [
+          {
+            "message": "updates-off needs args.def: a component def id",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.updates-off"
+          },
+          {
+            "message": "updates-off needs args.off: true to turn updates off, false to turn them back on",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.updates-off"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "panels-add",
+        "args": "Record<string, never>",
+        "description": "Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws them, and Update file lists the sets that have none. The verdict is Docs' settings as kept: { type: doc-settings, settings: { panels, cover, styleGuide }, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-add",
+        "writes": "Docs' settings in the file's plugin data: usage panels added.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "style-guide-select",
+        "args": "{ tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }",
+        "description": "Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every collection), `titles` the title box. `add: true` is the page's add: Update file's style-guide queue becomes the selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide-select",
+        "writes": "Docs' settings in the file's plugin data: the style-guide selection, and with add the style-guide queue.",
+        "refuses": [
+          {
+            "message": "style-guide-select takes args.tables: table keys, or null for every table",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.view: a collection id, or null for every collection",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.titles: the title box, as text",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.add: true to queue the selected tables for Update file",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          }
+        ],
+        "devOnly": false
+      },
+      {
         "name": "run-code",
         "args": "{ code: string; timeoutMs?: number }",
         "description": "Dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`).",
@@ -1336,6 +1473,48 @@
           {
             "message": "run-code takes args.timeoutMs: milliseconds from 1 to 600000",
             "source": "apps/plugin/src/dev-commands.ts#runCode"
+          }
+        ],
+        "devOnly": true
+      },
+      {
+        "name": "scan-facts",
+        "args": "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
+        "description": "Dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload.",
+        "source": "apps/plugin/src/scan-facts.ts#parseScanFacts",
+        "writes": "Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin's memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.",
+        "refuses": [
+          {
+            "message": "scan-facts start needs args.scope: 'file', 'selection', or a non-empty array of page or layer ids",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.budgetMs: a whole number from 100 to 20000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts takes args.sliceBytes: a whole number from 1000 to 40000",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts batch needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.run: the run id its start returned",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts slice needs args.k: a slice number from 0",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts clear takes args.run: the run id its start returned, or none for any run",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
+          },
+          {
+            "message": "scan-facts needs args.op: 'start', 'batch', 'slice' or 'clear'",
+            "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
           }
         ],
         "devOnly": true
@@ -1359,6 +1538,10 @@
         },
         {
           "flag": "--component-specs",
+          "source": "packages/engine/cli.ts#argv"
+        },
+        {
+          "flag": "--css",
           "source": "packages/engine/cli.ts#argv"
         },
         {
@@ -1638,7 +1821,7 @@
       "summary": "figma-bridge — the agent link's TRANSPORT B: a local MCP server that drives the RUNNING Prism3 plugin in the owner's Figma desktop app over a localhost WebSocket.",
       "usage": [
         {
-          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG)",
+          "text": "npx tsx tools/figma-bridge/server.ts [--port 17331] [--grace-ms 120000] [--config <file>] [--rotate] [--pair] [--record <file>] [--elicit-timeout-ms 600000] [--save-root <dir>]   (or PRISM3_BRIDGE_PORT, PRISM3_BRIDGE_GRACE_MS, PRISM3_BRIDGE_CONFIG, PRISM3_BRIDGE_SAVE_ROOT)",
           "source": "tools/figma-bridge/server.ts#header"
         }
       ],
@@ -1670,6 +1853,10 @@
         {
           "flag": "--rotate",
           "source": "tools/figma-bridge/server.ts#argv"
+        },
+        {
+          "flag": "--save-root",
+          "source": "tools/figma-bridge/server.ts#argv"
         }
       ]
     },
@@ -1683,6 +1870,10 @@
         },
         {
           "text": "npx tsx tools/figma-mcp/agent-link.ts read <id> [--path result.data.apply.misses]",
+          "source": "tools/figma-mcp/agent-link.ts#header"
+        },
+        {
+          "text": "npx tsx tools/figma-mcp/agent-link.ts done <id>",
           "source": "tools/figma-mcp/agent-link.ts#header"
         },
         {

@@ -210,7 +210,9 @@ stated in `verify.ts`'s header:
    built bundle (run early they scan a stale one — #302, #310), the exporter gate executes TokenPress's
    real exporter, and the `node:`-builtin check reads the plugin's `dist/main.js`.
 4. **A gate that did not run is never printed as a pass** — SKIP is its own outcome, a skipped gate
-   makes the whole run non-green, and a table shorter than the list is itself a failure. Represented,
+   makes the whole run non-green, and a table shorter than the list is itself a failure. A gate a signal
+   ended from outside (an out-of-memory kill, a container stop) is **KILLED**, naming the signal, and is
+   never a pass or a SKIP either (#5151). Represented,
    not counted, the same discipline `lint-us-english.ts` applies to its own surfaces.
 5. **A gate that hangs fails at its time limit, by name (#2537).** A full run once sat in `smoke` for
    two hours. Each gate has a limit, a default plus longer ones for `chrome` (each shard gets it) and
@@ -259,7 +261,7 @@ No build, no `npm install` for the engine — it's self-contained TypeScript run
 ```bash
 npx tsx packages/engine/test.ts                     # unit tests — report the N/N
 npx tsx packages/engine/mcp-test.ts                 # the MCP surface over real stdio — report the N/N
-npx tsx packages/engine/nb-regression.ts            # must exit 0 (the New Balance reproduction)
+npx tsx packages/engine/ref-legacy-regression.ts     # must exit 0 (the Ref Legacy reproduction)
 npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + every mode contrast contract passes
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
@@ -1062,13 +1064,12 @@ npx tsx packages/engine/lint-glyph-geometry.ts      # a `vector` part submits an
                                                     # introduces points toward "measures nothing and
                                                     # calls it clean". Ten mutations; two are the
                                                     # argument: all 39 members drawing `check` leaves
-                                                    # test.ts at 2274 passed / 0 failed (its sample
+                                                    # test.ts green with no failure (its sample
                                                     # member IS check), and fill="none" everywhere
                                                     # leaves every area and count check green.
-                                                    # 2274 is an ABSOLUTE count and is already stale
-                                                    # (the suite reports 2696), pinned in two places
-                                                    # no gate reads — #1111. The mutation's finding
-                                                    # is "the suite did not move", not the number.
+                                                    # The finding is "the suite did not fail", not
+                                                    # a total: an absolute count goes stale with the
+                                                    # next assertion added anywhere (#1111).
                                                     # MUST_COVER and DUPLICATE_SHAPES are AUTHORED, both
                                                     # directions, same argument as ZERO_OK: three
                                                     # -fill files draw their -line sibling (a pure
@@ -1118,6 +1119,12 @@ npx tsx packages/engine/lint-icon-count.ts          # the icon def's METADATA PR
                                                     # The provider-logo def (#2343) is held one notch
                                                     # stricter: its prose states NO count of marks at all,
                                                     # because the provider list is data (Q-B7 amended).
+npx tsx packages/engine/lint-icon-cap.ts            # no icon-set glyph is bound or drawn above 56px (#5123,
+                                                    # owner decision 6), in every example brand at every
+                                                    # density. EXPECTED is the owner's number typed in the
+                                                    # gate, never the icon.size ladder it caps (2xl stays
+                                                    # for Avatar's box). A glyph a component owns is not
+                                                    # an icon: Image's 180px marker became one in #5123.
 npx tsx packages/engine/lint-mark-provenance.ts     # every provider logo under marks/ has one record in
                                                     # marks/provenance.json and every record a file
                                                     # (#2343): EXPECTED is the folder walked from disk,
@@ -1187,7 +1194,7 @@ npx tsx packages/engine/lint-hit-target.ts          # every interactive control 
 npx tsx packages/engine/lint-lever-sweep.ts         # no lever setting silently deletes a guaranteed
                                                     # path or a component binding (#957). Sweeps every
                                                     # toggle + enum option, ONE AT A TIME, over minimal +
-                                                    # harbor + nb-redesign. (a) a guaranteed path from the
+                                                    # harbor + ref-legacy-redesign. (a) a guaranteed path from the
                                                     # COMMITTED token-contract.json that the base emits
                                                     # and the setting does not must match REMOVALS
                                                     # EXACTLY, both directions (a stale entry fails);
@@ -1206,6 +1213,11 @@ npx tsx packages/engine/lint-figma-descriptions.ts  # every Figma variable + sty
                                                     # has no emission); every Figma file kind
                                                     # represented. Also: no
                                                     # DTCG description names Prism 2 or an issue.
+                                                    # Components (#4886): each def's description is
+                                                    # its summary, then "Use when:" / "Avoid when:"
+                                                    # lines holding its ai.whenToUse / ai.avoidWhen,
+                                                    # backticks dropped (SUMMARY, USE-WHEN,
+                                                    # AVOID-WHEN, LINES, HAND-TYPED); ≥70 defs.
 npx tsx packages/engine/lint-tool-neutral-prose.ts  # consumer prose names no tool (#2411, owner Q167):
                                                     # DTCG $description (token, group, per mode),
                                                     # decisions[], the .ai.json guidance fields and the
@@ -1303,7 +1315,9 @@ npx tsx packages/engine/lint-guide-claims.ts        # the designer guides still 
                                                     # PR that inserts lines above it leaves it alone; a
                                                     # marker gone, or held twice, fails by name.
                                                     # --convert rewrites a line-number citation.
-                                                    # COUNT: "<n> component sets" equals componentDefs.
+                                                    # COUNT: "<n> component sets" equals componentDefs;
+                                                    # regen.ts writes it into each GUIDE_ARTIFACTS
+                                                    # guide, and a floor fails (#4517).
                                                     # SCOPE: every guide index.md lists is read and cites
                                                     # something; each source tree yields literals.
                                                     # FINGERPRINT (#3417): a claim that quotes nothing
@@ -1404,13 +1418,20 @@ npx tsx packages/engine/lint-format-history.ts      # one version of a published
                                                     # conflict on the record; kept both, DUPLICATE; kept
                                                     # one, SHAPE. A raise: bump the constant and the $id,
                                                     # then --accept --note "<what it adds>" (appends).
-npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture id spreads further (#4645):
-                                                    # every tracked path and file is matched against the
-                                                    # deny-list in client-ids.ts and held, per file and
-                                                    # rule, to schema/client-id-baseline.json. A rise or a
-                                                    # new file fails by path:line; a fall fails until
-                                                    # --accept lowers the baseline. A further client name
-                                                    # goes in only as a hash: --hash "<name>".
+npx tsx packages/engine/lint-client-ids.ts          # no client name or fixture id outside the allowlist
+                                                    # (#4645): every tracked path and file is matched
+                                                    # against the deny-list in client-ids.ts, and every hit
+                                                    # fails by path:line. No baseline: a name kept on
+                                                    # purpose needs a named line or a rule-scoped path in
+                                                    # the gate's allowlist. A further client name goes in
+                                                    # only as a hash: --hash "<name>".
+npx tsx packages/engine/lint-reference-trees.ts     # the reference trees parse, resolve and link (#4703):
+                                                    # every JSON under reference/ parses, every DTCG alias
+                                                    # resolves per mode, every raw-figma alias id and name
+                                                    # is a real variable, and each DTCG variableId is
+                                                    # unique, names the same variable as its token's path
+                                                    # and aliases what raw-figma aliases. Brands are
+                                                    # discovered; git ls-files proves each was walked.
 npx tsx packages/engine/shadcn-vars.ts --check      # the shadcn map covers the pinned shadcn variable set
                                                     # (#2997): every pinned name mapped, every extra
                                                     # declared, the map version equal to the pin's; only
@@ -1546,6 +1567,16 @@ npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was remove
                                             #   moves only by `-- --accept`, which re-sweeps and
                                             #   refuses to forget a rule the DOM still draws unless
                                             #   it is named with `--allow '<key>'`
+npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
+                                            #   --dry-run` over test:smoke, test:verdict and
+                                            #   test:start, which reach all four corners. Writes
+                                            #   nothing. Fails by name when a suite opens no frame
+                                            #   the sweep recognizes, a corner drew no frame, or the
+                                            #   sweep would forget a live rule. #4894's first head
+                                            #   broke the accept (fingerprint read from the source,
+                                            #   not the shipped CSS) with every gate green. AFTER
+                                            #   BOTH BUILDS; it rebuilds them, as an accept does.
+                                            #   CI: the `surfaces` job.
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)
 npm run test      -w @prism3/plugin      # write / readback / persist / float / styles shims
 npm run build     -w @prism3/plugin      # dist/main.js must contain 0 `node:` builtins — asserted by
@@ -1705,7 +1736,7 @@ npx tsx apps/plugin/lint-bundle-prose.ts
                                           # this reads both bundles against the REAL defs (the strip is not
                                           # imported), so a strip that did nothing fails by name. Also: no
                                           # "Prism 2" inside any component module region, and every def's
-                                          # one-line `summary` (the Figma description) present. Runs after
+                                          # one-line `summary` (the Figma description's first line) present. Runs after
                                           # the plugin build. Mutation: drop the plugin from build.mjs's
                                           # main entry, rebuild — arm A fires once per notes/codeOnly string.
 npx tsx apps/plugin/lint-bundle-prose.ts --web
@@ -1785,7 +1816,7 @@ npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a
                                           # the 0: the arm compares `$type`, so it falsifies a rule's
                                           # `reason` only when the error CHANGES A TYPE. Swapping the
                                           # grid rule's gutter<->margin orphans nothing, keeps both
-                                          # sides `dimension`, and passes FULLY GREEN — while nb's two
+                                          # sides `dimension`, and passes FULLY GREEN — while ref-legacy's two
                                           # values differ at 3 of its 5 breakpoints. A green
                                           # `paired types` means the two sides agree on type, NOT that
                                           # the pairing is right
@@ -1826,13 +1857,24 @@ npm run check:package -w @prism3/tokens       # #3408 S1, docs/35 §9.3: the SHI
                                           # (#3563): each name holds the engine's value for its
                                           # mode, read from out/prism3.tokens.json, which the
                                           # build never reads. [OWN FILE] (#3877): each per-mode
-                                          # file (prism3/<mode>.css) runs the same arms itself
+                                          # file (prism3/<mode>.css) runs the same arms itself.
+                                          # Then check-code-syntax.mjs (#4667): every Figma
+                                          # variable in out/figma/prism3 whose property that CSS
+                                          # declares carries it as its WEB code syntax, every code
+                                          # syntax names a declared property, and every variable
+                                          # without one is on the owner's UNSHIPPED list
 npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailwind v4 theme, compiled
                                           # by the stock Tailwind CLI pinned in this package against
                                           # a typed fixture (bg-primary, text-muted-foreground,
                                           # outline-ring, shadow-md, rounded-lg, p-2, font-sans);
                                           # each utility resolves to the brand's own value, and
                                           # each color and shadow is set in :root and .dark.
+                                          # Then qa/registry-css.test.mjs (#4785): the render QA
+                                          # writes a registry item's css the way `shadcn add`
+                                          # merges it, every committed item's value shapes included.
+npm run check:bound-loads -w @prism3/tokens   # #4657: loads @prism3/engine/shadcn-browser under plain
+                                          # node, the way qa/render-qa.mjs does, and fails by name
+                                          # when the load breaks (exports entry, extensionless import).
 npx tsx packages/engine/lint-us-english.ts # run AFTER the web AND plugin builds — its scope is both
                                           # built bundles: apps/studio/dist/*.js and, since #937,
                                           # apps/plugin/dist (main.js + ui.html), where the component
@@ -1873,6 +1915,10 @@ npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness
                                           # production-freshness monitor (#4634), which is not a merge
                                           # gate: its decision by literal cases, its git half in a
                                           # throwaway repo in $TMPDIR with the real vercel-ignore.sh
+npx tsx .github/scripts/test-registry-served.ts # the test for registry-served.mjs, the daily
+                                          # check that production serves each hosted shadcn registry
+                                          # item as committed (#4660), not a merge gate: a local server
+                                          # on 127.0.0.1 and a throwaway repo in $TMPDIR
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four
                                           # browser jobs run (#2981). A stand-in install and dpkg
                                           # lock in $TMPDIR: no browser, no network. Its stall/…
@@ -2080,7 +2126,7 @@ natively — they sort together in the picker, and they keep the axes from readi
 
 | Lane | Covers | Gated by |
 |---|---|---|
-| `lane:engine` | The pure core **and `emit-figma`** | Engine tests, NB regression, byte-repro fixture, `out/*` discipline |
+| `lane:engine` | The pure core **and `emit-figma`** | Engine tests, Ref Legacy regression, byte-repro fixture, `out/*` discipline |
 | `lane:studio` | The dashboard / theme studio (`apps/studio`, `@prism3/studio`) | `tsc` + build, headless drive |
 | `lane:plugin` | The Figma plugin workspace | Two-context typecheck, shim tests, 0 `node:` builtins, live drive |
 | `lane:figma` | **Canvas craft** — building components *in Figma*, canvas docs, library structure, Code Connect authoring | Design review; no code gates |

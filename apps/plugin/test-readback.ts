@@ -4,21 +4,21 @@
  *
  *   npx tsx apps/plugin/test-readback.ts
  *
- * The write→read round-trip is the whole point: `applyWritePlan(plan)` materialises the NB colour
+ * The write→read round-trip is the whole point: `applyWritePlan(plan)` materialises the Ref Legacy colour
  * variables into the shim, then `readFigmaVariables(shim)` reads them back into a `ReadbackSnapshot`,
  * and `verifyReadback(snap, declared)` checks the materialisation contract holds on what was actually written.
  * Asserts the snapshot round-trips (colour var count + alias targets match the plan) and every
  * contract check passes. Mirrors `test-write.ts`'s shim + dependency-free `ok(...)` style.
  */
 import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan } from '@prism3/engine/figma';
-import { brandTheme, nbThemeFrom, type BrandInput } from '@prism3/engine';
+import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
 import { persistInput } from './src/persist-figma';
 import { declaredModesOf, seedSummary, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 /** Code-unit order, which no host locale moves (#3701). Both sides of every comparison here sort the same way. */
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 
@@ -39,6 +39,10 @@ class ShimVar {
   valuesByMode: Record<string, Val> = {};
   constructor(public id: string, public name: string, public variableCollectionId: string, public resolvedType: 'COLOR' | 'FLOAT' = 'COLOR') {}
   setValueForMode(modeId: string, value: Val): void { this.valuesByMode[modeId] = value; }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { this.syntax[platform] = value; }
 }
 class ShimCollection {
   modes: { modeId: string; name: string }[];
@@ -63,14 +67,14 @@ class VariablesShim {
 }
 
 // ---- write → read → verify ----------------------------------------------------------------
-const plan = buildWritePlan(buildFigmaColor(nbThemeFrom(nbMeasured)));
+const plan = buildWritePlan(buildFigmaColor(refLegacyThemeFrom(refLegacyMeasured)));
 const shim = new VariablesShim();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: shim satisfies VariablesApi
 const api = shim as any;
 
 // The opacity axis first, as Apply Theme does: since 2026-09-29 an overlay-neutral brand carries one tinted wash
 // (`color/interactive/primary/subtle-fill/selected`), which aliases an `opacity/<n>` variable (#1646).
-await applyFloatPlan(buildFloatWritePlan(nbThemeFrom(nbMeasured)).filter((p) => p.name === 'opacity'), api);
+await applyFloatPlan(buildFloatWritePlan(refLegacyThemeFrom(refLegacyMeasured)).filter((p) => p.name === 'opacity'), api);
 await applyWritePlan(plan, api);
 const snap = await readFigmaVariables(api);
 const verdict = verifyReadback(snap, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
@@ -108,10 +112,10 @@ ok(verdict.checks.slotScopes && verdict.checks.fieldFamilyPresent, 'slot scopes 
 ok(verdict.checks.primitivesHidden, 'core-tier palette primitives hidden from publishing');
 
 // FLOAT axes (#146) — write the geometric collections into the SAME shim, read them back, verify.
-const nbTheme = nbThemeFrom(nbMeasured);
-await applyFloatPlan(buildFloatWritePlan(nbTheme), api);
+const refLegacyTheme = refLegacyThemeFrom(refLegacyMeasured);
+await applyFloatPlan(buildFloatWritePlan(refLegacyTheme), api);
 const snap2 = await readFigmaVariables(api);
-const fverdict = verifyFloatReadback(snap2, nbTheme.modes.includes('wireframe'));
+const fverdict = verifyFloatReadback(snap2, refLegacyTheme.modes.includes('wireframe'));
 
 // Keyed by AXIS, which is a third thing again: the axis is `core/dimension`, the COLLECTION it lives in
 // is `core` (shared with `core/palette` and `core/font` since #1097), and the variables inside are
@@ -127,7 +131,7 @@ ok(fverdict.checks.collectionsPresent, 'all expected FLOAT collections present i
 // fails it. `text-spacing` is named here by hand, not read from the expected list.
 {
   const { 'text-spacing': dropped, ...rest } = snap2.float!;
-  ok(!!dropped && !verifyFloatReadback({ ...snap2, float: rest }, nbTheme.modes.includes('wireframe')).checks.collectionsPresent,
+  ok(!!dropped && !verifyFloatReadback({ ...snap2, float: rest }, refLegacyTheme.modes.includes('wireframe')).checks.collectionsPresent,
     'a FLOAT read-back missing text-spacing fails collectionsPresent');
 }
 
@@ -147,7 +151,7 @@ const auroraTheme = brandTheme(exampleBrands['aurora'] as unknown as BrandInput)
 // One FILE, one variable table (#236): the gradient stops bind to `palette/*` variables, so the styles
 // shim's `variables` slice must be the SAME shim the colour executor wrote into — otherwise the stop
 // bindings would resolve against an empty table and the round-trip would prove nothing. So write
-// aurora's COLOUR plan first (its own shim, keeping the NB read above untouched), then its styles.
+// aurora's COLOUR plan first (its own shim, keeping the Ref Legacy read above untouched), then its styles.
 const auroraVars = new VariablesShim();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const auroraApi = auroraVars as any;

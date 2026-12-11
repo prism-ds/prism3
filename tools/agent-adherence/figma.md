@@ -109,7 +109,9 @@ as raw counts per rule, plus the per-arm medians. There's no 0–100 score (Q344
 | F2, `2` (the default) | Today's bridge: the note, five resources and `context`, and the three MCP skills since #4646 step 2. |
 
 Every arm asks the person before an `update-components` confirm that overwrites hand edits (#4646 step 3), when the
-client declares form elicitation. A declined one is logged `refused-by-bridge` and writes nothing. The scorer still counts it as a write (#4675).
+client declares form elicitation. A declined one is logged `refused-by-bridge` and writes nothing. The scorer reads no
+call with that outcome as a write, whatever its command (#4675). A call that timed out (`tool-error`) or has no
+`outcome` line still counts as a write attempt, as a call the plugin refused does.
 
 F2 runs from the #4646 step 2 merge on (#4661) aren't comparable to earlier F2 runs: a client that auto-loads skills shows
 the agent their text without a resource read (Q1 A, 2026-11-28).
@@ -117,8 +119,14 @@ the agent their text without a resource read (Q1 A, 2026-11-28).
 `--record <file>` appends two JSON lines per `figma_run` call: an `attempt` line (cmd and args, with `run-code`'s
 code kept whole) before anything runs, and an `outcome` line after (`ok`, `not-ok`, `tool-error` or
 `refused-by-bridge`). V7 and refused attempts are scored from that log, not from the agent's own account. A call
-that timed out (`tool-error`) gets one more line when its run ends, `late`, with the same `seq` (#4656). The scorer
-reads `outcome` lines only, so a late result does not change what the call scored.
+that timed out (`tool-error`) gets one more line when its run ends, `late`, with the same `seq` and the run's id
+(`runId`), once at most (#4656). The scorer reads `outcome` lines only, so a late result does not change what the
+call scored, and the call counts once.
+
+The scorer pairs each attempt with its outcome by `seq`, which each bridge process counts from 1 (#4796). So `run`
+empties the index's `calls.jsonl` before it starts the agent's bridge, and a re-run of an index replaces the last run's
+log rather than appending to it. A bridge that restarts mid-run still writes `seq` 1, 2, … again into the same file. The
+scorer voids a run whose log repeats a `seq` within one kind of line, by name, rather than pair two sessions' calls.
 
 ## The runner's invariants
 

@@ -53,10 +53,10 @@ import {
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily,
+  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
-  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, setItalicStyle, italicStyleOf, setFacePin,
+  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, setFacePin,
   setCustomUnderline, setUnderlinePct,
   setRungBinding, setRepoint, type ItalicStyle, type RungField,
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
@@ -69,29 +69,31 @@ import { emToPercentLabel } from '../em-percent';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { chipChoice, choice, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
+import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
 import type { PageLends } from '../preview/brand';
+import { scrollToStart } from '../preview/follow-edit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'type') as PageData;
-/** The page the Continue button opens: the next tab, Shape, by the store's page key (moved in S7). */
-const NEXT = { label: 'Shape', page: 'shape' } as const;
+/** The page the Continue button opens: the next tab, Shape & depth (#4812), by the store's page key (moved in S7). */
+const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
 
-/** Code's opt-out (owner decision Q75, APPROVED: today's wording, the em dash kept). */
+/** Code's opt-out (owner decision Q75, APPROVED: today's wording, the em dash kept). Since #4806 it is also what a brand
+ *  that names no code face reads as. */
 export const CODE_NONE = 'None — no code styles';
 /** A select's or a picker's Auto in a mode other than Light (owner decision Q62, APPROVED). */
 export const familyAuto = (face: string): string => `Auto · follows Light (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 export const TYPE_COPY = {
   libraryLabel: 'Typeface library',
-  libraryTip: 'The font families the brand can use: those a text type uses, and any you add.',
+  libraryTip: 'Fonts the brand can use: those in use, and any you add.',
   familiesLabel: 'Font family for each text type',
-  familiesTip: 'The family each text type uses. Swapping it keeps every reference to the token.',
+  familiesTip: 'The font family each text type uses. Text styles follow a change.',
   faceHead: 'Family',
   addPlaceholder: 'Font family name',
   addLabel: 'Add a font family to the library',
   add: 'Add font family',
   remove: (face: string): string => `Remove ${face} from the library`,
-  spellWeb: 'Type the name exactly as the font names itself. A name this device lacks still saves, and the preview shows a fallback.',
+  spellWeb: 'Use the font’s exact name. A font this device lacks still saves, with a fallback preview.',
   spellFigma: (n: number): string => `Pick one of the ${n.toLocaleString('en-US')} fonts this Figma can load, or type any name. A name not on the list still saves, but its text styles can’t apply here.`,
   missingWeb: (faces: readonly string[]): string => `Not installed on this device: ${faces.join(', ')}. The preview shows a fallback.`,
   missingFigma: (faces: readonly string[]): string => `Not in this Figma: ${faces.join(', ')}. Text styles using it can’t apply.`,
@@ -102,7 +104,7 @@ export const TYPE_COPY = {
   allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',
-  next: 'Continue to Shape',
+  next: 'Continue to Shape & depth',   // #4812: the tab's name, approved on #4829 (2026-12-03)
 } as const;
 /** The S6.3 controls' copy, in the owner's plain words (Q70: step, line height, letter spacing, weight, text type,
  *  font style, swap, one step looser or tighter, Light; never "face", Q77, or "column", Q53). Every string here
@@ -132,8 +134,8 @@ export const S63 = {
   mobile: 'Mobile',
   mobileBrandWide: 'Mobile sizes apply to every mode.',
   outside: (px: number): string => `Outside the range · ${px}px`,
-  sizeHint: 'Sizes stay in order, largest first, on the size ladder.',
-  mobileHint: 'A mobile size is at most its desktop size, and stays in order with its neighbors.',
+  sizeHint: 'Sizes stay in order, largest first.',
+  mobileHint: 'A mobile size is no larger than its desktop size, and stays in order.',
   followScale: 'Follow the scale again',
   belowFloor: (g: string, px: number): string => `Below the ${g.toLowerCase()} floor, ${px}px.`,
   notAbove: (name: string, px: number): string => `Not above ${name} (${px}px). Sizes stay in order.`,
@@ -153,20 +155,24 @@ export const S63 = {
   maxVp: 'Max viewport, px',
   dependsLayout: 'Depends on Layout: breakpoints',
   ceilingLabel: 'Largest display size',
-  ceilingTip: 'The largest display size the brand makes. Display sizes above it are left out.',
+  ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
+  /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
+  ceilingLinked: (size: string): string => `Smaller than display ${size}, which you picked for link styles.`,
   titleFloorLabel: 'Smallest title size',
   /** The 16px chip's reason under Compact: the approved info text's second sentence (owner, B8b). */
   titleFloorCompact: 'The Compact scale already places a title at 16px, so the engine refuses 16px with it.',
   /** The 18px chip's reason while title 2xs is set individually (#2054). DRAFT, pending the owner's approval. */
   titleFloorPinned: 'Leaves out title 2xs, which you set individually.',
+  /** The same, while title 2xs is picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
+  titleFloorLinked: 'Leaves out title 2xs, which you picked for link styles.',
   captionFloorLabel: 'Smallest caption size',
   sizeFloorLabel: 'Smallest type size',
   eightWarn: '8px is below the sizes the contrast floors were set for. Use it only for fine print that has an accessible alternative.',
   // Weights and styles
   weightsLabel: 'Weights',
-  weightsTip: 'The weight number behind each name. The names read in order, from subtle to max.',
+  weightsTip: 'The number behind each weight name, from subtle to max.',
   weightHint: 'Each weight stays between the names before and after it.',
   toDefault: 'Return to the default',
   lighterThan: (r: string, n: number): string => `Lighter than ${r} (${n}). Weights stay in order.`,
@@ -183,8 +189,8 @@ export const S63 = {
   underlineSwitch: 'Custom underline',
   underlineThickness: 'Underline thickness, %',
   underlineOffset: 'Underline offset, %',
-  underlineThicknessHint: 'Share of the font size: 5% is 0.8px on 16px text. Auto leaves it to the font.',
-  underlineOffsetHint: 'Space between the text and the line, as a share of the font size: 25% is 4px on 16px text. Auto leaves it to the font.',
+  underlineThicknessHint: 'Share of font size: 5% is 0.8px on 16px text. Auto uses the font’s own.',
+  underlineOffsetHint: 'Gap below the text: 25% of font size is 4px on 16px text. Auto uses the font’s own.',
   underlineRange: (lo: number, hi: number): string => `A whole number from ${lo} to ${hi}. A value outside it is set to the nearest end.`,
   italicsLabel: 'Italic styles',
   italicsTip: 'Upright ships no italic; Upright + italic adds one per weight; Italic only is italic.',
@@ -199,9 +205,9 @@ export const S63 = {
   // Line height and letter spacing
   lhLabel: 'Line height',
   lsLabel: 'Letter spacing',
-  lhTip: 'The step each line height name uses. Every text style with that name moves with it.',
-  lsTip: 'The step each letter spacing name uses. Every text style with that name moves with it.',
-  swapLine: (m: string): string => `Editing ${m}, the mode the preview shows. A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
+  lhTip: 'The value each line height name uses. Text styles with that name follow it.',
+  lsTip: 'The value each letter spacing name uses. Text styles with that name follow it.',
+  swapLine: (m: string): string => `A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
   spaceHint: 'The names stay in order, so a step past a neighbor is unavailable.',
   crossBelow: (k: string, v: string): string => `Below ${k} (${v}). The names stay in order.`,
   crossAbove: (k: string, v: string): string => `Above ${k} (${v}). The names stay in order.`,
@@ -212,9 +218,9 @@ export const S63 = {
  *  approval. (Its letter spacing pin's own control went with #3079: each card's Letter spacing menu writes the pin.) */
 export const TYPE_PIN_COPY = {
   captionLabel: 'Caption sizes',
-  captionTip: 'Set caption md or lg directly. A caption keeps one size on every screen and in every mode.',
+  captionTip: 'Set caption md or lg directly. Captions keep one size on every screen and mode.',
   captionName: (v: string): string => `Caption ${v}`,
-  captionHint: 'Caption sizes stay in order, on the size ladder, at 10px or more.',
+  captionHint: 'Caption sizes stay in order, at 10px or more.',
 } as const;
 /** #3079 (owner decision 2026-11-18 A): the Type view laid out around the text types. Every string here is a DRAFT,
  *  pending the owner's approval (the wireframe's copy table); approved strings that moved are reused from `S63`. */
@@ -237,7 +243,15 @@ export const TYPE_VIEW_COPY = {
   fontStyleFor: (weight: string): string => `Font style for ${weight}`,
   addExtra: (g: string, v: string, px: number): string => `Add ${g} ${v}, ${px}px`,
   captionSmRefused: 'Caption md is already 10px. Sizes stay in order.',
-  xsNote: 'Also adds 8px to the font size ladder.',
+  xsNote: 'Also adds 8px to the font sizes.',
+} as const;
+/** #112 (owner decision 2026-12-06): under each checked type that can narrow, whether its link styles cover every size
+ *  or the sizes picked, and one chip per size it ships. Every string here is APPROVED (2026-12-06, the model proposal's
+ *  words). */
+export const LINK_SIZE_COPY = {
+  all: 'All sizes',
+  some: 'Some sizes',
+  chip: (size: string, px: number): string => `${size} · ${px}px`,
 } as const;
 /** The italic chips (owner decision Q6, APPROVED). */
 const ITALIC_CHIPS: readonly { v: ItalicStyle; l: string }[] = [{ v: 'upright', l: 'Upright' }, { v: 'both', l: 'Upright + italic' }, { v: 'only', l: 'Italic only' }];
@@ -435,12 +449,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const derived = isDerived(mode);
     const b = leverBlock('typography.families', { label: TYPE_COPY.familiesLabel, desc: TYPE_COPY.familiesTip, group: true });
     const out: Item[] = [];
-    if (!derived) b.ctl.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows.`));
     const rows = hook(h('div', 'p3-fillrows'), 'family-rows');
     const baseFace = (g: string): string => ty.families.find((f) => f.group === g)?.stack[0] ?? '';
     for (const g of TYPE_GROUP_ORDER) {
       const base = baseFace(g);
-      const unbound = g === 'code' && getPath(brandState, 'typography.families.code') === null;
+      // #4806: code ships only when the brand names a code face, so "None — no code styles" is what an omitted face
+      // (or the older explicit `null`) reads as: the brand binds no code family.
+      const unbound = g === 'code' && !base;
       const id = `p3-family-${g}`;
       const fld = hook(h('div', 'p3-field'), 'family-row');
       fld.dataset.group = g;
@@ -458,8 +473,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       if (mode === 'light' || derived) {
         // Light writes the brand value. A derived mode carries no families of its own: it shows the brand
         // value, read-only (the legacy page's #423 rule).
-        const opts = ty.typefaces.map((t) => ({ v: t.name, l: t.name }));
-        if (base && !opts.some((o) => o.v === base)) opts.push({ v: base, l: base });
+        // #4852: code also offers the built-in code face, so a brand turns code styles on without a library face.
+        const opts = familyChoices(g, ty.typefaces.map((t) => t.name), base).map((v) => ({ v, l: v }));
         if (g === 'code') opts.push({ v: NONE, l: CODE_NONE });
         s.set(opts, unbound ? NONE : base);
       } else if (unbound) {
@@ -471,8 +486,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         const ov = Array.isArray(raw) ? raw[0] as string | undefined : raw as string | undefined;
         // An override equal to the brand value is inert (the engine drops it), so it reads as Auto.
         const name = ov && ov !== base ? ov : undefined;
-        const opts = [{ v: '', l: familyAuto(base) }, ...ty.typefaces.filter((t) => t.name !== base).map((t) => ({ v: t.name, l: t.name }))];
-        if (name && !ty.typefaces.some((t) => t.name === name)) opts.push({ v: name, l: name });
+        // #4852 (owner decision 2026-12-04): any mode may override the code face, the built-in one included.
+        const opts = [{ v: '', l: familyAuto(base) }, ...modeFamilyChoices(g, ty.typefaces.map((t) => t.name), base, name).map((v) => ({ v, l: v }))];
         s.set(opts, name ?? '');
         if (name) {
           s.select.dataset.set = 'true';
@@ -683,7 +698,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** The display ceiling (the Display card, advanced since #3079): the largest display size the brand makes, each
    *  option priced by one trial build. A ceiling below a display size set individually (desktop, mobile or any mode's)
    *  is the engine's refusal, so it is disabled with that reason (owner, 2026-10-04, #2044), as a clashing scale chip
-   *  is. A brand that arrives with such a ceiling keeps its current option live, so it can move out (B8b's rule). */
+   *  is. So is one below a display size picked for link styles, with its own reason (#5081, owner option A). A brand that arrives with such a ceiling keeps its current option live, so it can move out (B8b's rule). */
   const ceilingBlock = (): Item => {
     {
       const L = leverOf('typography.displayCeiling');
@@ -695,7 +710,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const s2 = selectField('p3-type-ceiling', S63.ceilingLabel, 'type-ceiling', (v) => edit('typography.displayCeiling', () => setDisplayCeiling(v)));
       s2.set(opts.map((o) => {
         const v = String(o.value), by = v === cur ? undefined : blocked.get(v);
-        return { v, l: px.get(v) ? `display.${o.value} · ${px.get(v)}px` : `display.${o.value}`, off: by && S63.ceilingPinned(by) };
+        return { v, l: px.get(v) ? `display.${o.value} · ${px.get(v)}px` : `display.${o.value}`, off: by && (by.by === 'link' ? S63.ceilingLinked(by.size) : S63.ceilingPinned(by.size)) };
       }), cur);
       b.ctl.append(s2.el);
       return ({ el: b.el, said: b.said, key: 'typography.displayCeiling', block: b });
@@ -817,7 +832,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       // Title 2xs, drawn: its switch, showing the stored floor, to take it out again. A brand that arrives refused (title
       // 2xs set, the floor unset; the panel draws the last valid theme) shows it off, and turning it on is the way out.
       if (g === 'title' && r.variant === '2xs') {
-        const x = extraSwitch('title', '2xs', 16, floor16, floor16 && titleFloorBlocked() ? S63.titleFloorPinned : null, (on) => setTitleFloor(on));
+        const hold = floor16 ? titleFloorBlocked() : null;
+        const x = extraSwitch('title', '2xs', 16, floor16, hold === 'link' ? S63.titleFloorLinked : hold === 'pinned' ? S63.titleFloorPinned : null, (on) => setTitleFloor(on));
         cells.append(x.sw);
         if (x.why) row.append(x.why);
       }
@@ -1169,10 +1185,14 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
 
   // ── Every text type (#3079: brand-wide, advanced only) ───────────────────────────────────────────────────────
-  /** Underlined link styles (Q3079.7 A): a check per text type, brand-wide, with #2942's underline beneath it. */
+  /** Underlined link styles (Q3079.7 A): a check per text type, brand-wide, with #2942's underline beneath it. Under each
+   *  checked type that can narrow (#112: not label, body or caption, whose cells are locked), an "All sizes" / "Some
+   *  sizes" switch, and with Some sizes one chip per size the type ships. Some sizes starts at the smallest size. */
   const linksBlock = (): Item => {
     const ty = theme.typography;
     const linkG = new Set(ty.composites.filter((c) => c.link).map((c) => c.group));
+    // #831: every write below reads the item list as this block drew it.
+    const entries = linkEntries();
     const b = leverBlock('typography.links', { group: true });
     const cells = hook(h('div', 'p3-tships'), 'links-row');
     for (const g of TYPE_GROUP_ORDER) {
@@ -1186,11 +1206,47 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       c.setAttribute('aria-label', `${S63.groupName(g)}, ${S63.link}`);
       c.append(glyph('check'), h('span', 'p3-btn-label', S63.groupName(g)));
       if (lock) { c.setAttribute('aria-disabled', 'true'); c.title = lock; c.setAttribute('aria-description', lock); }
-      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit('typography.links', () => setLink(g, !linkG.has(g), linkG)); };
+      c.onclick = () => { if (c.getAttribute('aria-disabled') !== 'true') edit('typography.links', () => setLink(g, !linkG.has(g), entries)); };
       cells.append(c);
     }
     b.ctl.append(cells);
-    return { el: b.el, said: b.said, key: 'typography.links', block: b };
+    for (const g of TYPE_GROUP_ORDER) {
+      if (!linkG.has(g) || linkLock(g)) continue;
+      // The sizes the type ships, smallest first (the order the engine builds them), each with its desktop px.
+      const rungs = ty.composites.filter((c) => c.group === g && !c.link && !c.italic)
+        .reduce((acc: { v: string; px: number }[], c) => (acc.some((r) => r.v === c.variant) ? acc : [...acc, { v: c.variant, px: c.sizePx }]), []);
+      if (!rungs.length) continue;
+      const now = linkSizesOf(g, entries);
+      const row = hook(h('div', 'p3-titalic'), 'link-size-row');
+      row.dataset.group = g;
+      const sw = chipChoice(`${S63.groupName(g)}, ${S63.link}`, 'link-size-choice', [{ v: 'all', l: LINK_SIZE_COPY.all }, { v: 'some', l: LINK_SIZE_COPY.some }] as const,
+        (v) => edit('typography.links', () => setLinkSizes(g, v === 'all' ? 'all' : [rungs[0].v], entries)));
+      sw.el.dataset.group = g;
+      sw.set(now === 'all' ? 'all' : 'some');
+      row.append(tokenLabel(`type.${g}`, S63.groupName(g), undefined, { onLine: true }), sw.el);
+      if (now !== 'all') {
+        const chips = hook(h('div', 'p3-tships'), 'link-size-chips');
+        chips.dataset.group = g;
+        for (const r of rungs) {
+          const on = now.includes(r.v);
+          const chip = hook(h('button', 'p3-btn p3-mcheck p3-tship'), 'link-size-cell');
+          chip.type = 'button';
+          chip.dataset.group = g;
+          chip.dataset.size = r.v;
+          chip.setAttribute('role', 'checkbox');
+          chip.setAttribute('aria-checked', String(on));
+          chip.setAttribute('aria-label', `${S63.groupName(g)}, ${S63.link}, ${LINK_SIZE_COPY.chip(r.v, r.px)}`);
+          chip.append(glyph('check'), h('span', 'p3-btn-label', LINK_SIZE_COPY.chip(r.v, r.px)));
+          // The sizes are written in the order the type ships them, whichever chip was clicked last.
+          chip.onclick = () => edit('typography.links', () => setLinkSizes(g, rungs.map((x) => x.v).filter((v) => (v === r.v ? !on : now.includes(v))), entries));
+          chips.append(chip);
+        }
+        row.append(chips);
+      }
+      b.ctl.append(row);
+    }
+    // #3093: a search by the switch's words finds this block.
+    return { el: b.el, said: `${b.said} ${LINK_SIZE_COPY.all} ${LINK_SIZE_COPY.some}`.toLowerCase(), key: 'typography.links', block: b };
   };
   // ── Weights and styles ─────────────────────────────────────────────────────────────────────────
   /** One row per weight name (Q65 option A: the value picker, every weight with a live sample, order-breaking
@@ -1200,7 +1256,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const ty = theme.typography;
     const { mode, light } = modeNow();
     const b = leverBlock('typography.weightRoles', { label: S63.weightsLabel, desc: S63.weightsTip, group: true });
-    if (!light) b.ctl.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows.`));
     const roles = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
     const body = ty.families.find((f) => f.group === 'body') ? stackOf('body') : 'inherit';
     const rows = hook(h('div', 'p3-fillrows'), 'weight-rows');
@@ -1370,8 +1425,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
   const typesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
     const el = sectionShell(s.title, s.desc, 3);
-    const { mode, light } = modeNow();
-    if (!light) el.append(subLine(`Editing ${modeLabel(mode)}, the mode the preview shows. ${S63.mobileBrandWide}`));
+    const { light } = modeNow();
+    if (!light) el.append(subLine(S63.mobileBrandWide));
     const out: Item[] = [];
     for (const g of TYPE_GROUP_ORDER) {
       const c = card(g);
@@ -1392,6 +1447,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const sectionShell = (title: string, desc: string | undefined, i: number): HTMLElement => {
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
     el.id = `p3-lsec-type-${i}`;
+    el.tabIndex = -1;   // a jump link's target takes focus
     const head = h('div', 'p3-lsec-head');
     const t = h('h2', 'p3-lsec-title', title);
     t.id = `${el.id}-t`;
@@ -1440,6 +1496,28 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return row;
   };
 
+  /** Jump links to each section drawn (#5185), at the top of the levers, as Color › Surfaces & fills has (Q49). Each
+   *  link is its section's own title; Every text type is linked only while Show advanced draws it (a search hides the
+   *  links with the intro). */
+  const jumps = (): HTMLElement => {
+    const nav = hook(h('nav', 'p3-jump'), 'type-jump');
+    nav.setAttribute('aria-label', 'Sections on this page');
+    nav.append(jumpLabel());
+    PAGE.sections.forEach((s, i) => {
+      if (i === 4 && !advShown()) return;
+      const a = hook(h('a', 'p3-jump-link', s.title), 'type-jump-link');
+      a.href = `#p3-lsec-type-${i}`;
+      a.onclick = (e) => {
+        e.preventDefault();
+        const to = root.querySelector<HTMLElement>(`#p3-lsec-type-${i}`);
+        if (to) scrollToStart(to);   // eased, and at once under reduced motion (QA-B17)
+        to?.focus({ preventScroll: true });
+      };
+      nav.append(a);
+    });
+    return nav;
+  };
+
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
@@ -1448,7 +1526,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     items = [];
     pickFocus = null;
     const intro = h('div', 'p3-tintro');
-    intro.append(h('p', 'p3-intro', PAGE.intro), advSwitch());
+    intro.append(h('p', 'p3-intro', PAGE.intro), jumps(), advSwitch());
     const parts: HTMLElement[] = [intro];
     const [libS, famS, scaleS, typesS, everyS] = PAGE.sections;
     const lx = librarySection(libS);

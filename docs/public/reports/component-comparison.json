@@ -2318,46 +2318,61 @@
           "arrow-up",
           "arrow-up-left",
           "arrow-up-right",
+          "bag",
+          "calendar",
+          "cart",
           "check",
-          "check-circle",
-          "check-circle-filled",
+          "chevron-double-left",
+          "chevron-double-right",
           "chevron-down",
           "chevron-left",
           "chevron-right",
           "chevron-up",
+          "clear",
           "close",
-          "close-filled",
-          "error-circle",
-          "error-circle-filled",
-          "external-link-filled",
-          "eye",
-          "eye-filled",
-          "eye-off",
-          "eye-off-filled",
-          "FPO-default-icon",
+          "copy",
+          "delete",
+          "download",
+          "drag-handle",
+          "edit",
+          "external-link",
+          "favorite",
+          "filter",
+          "help",
+          "hide",
           "home",
           "image",
-          "info-circle",
-          "info-circle-filled",
           "link",
+          "location",
+          "mail",
           "menu",
           "minus",
-          "minus-filled",
-          "more-horizontal-filled",
-          "more-vertical-filled",
+          "more-horizontal",
+          "more-vertical",
+          "notification",
           "organization",
-          "pause-circle",
+          "pause",
           "person",
-          "play-circle",
+          "placeholder",
+          "play",
           "plus",
-          "plus-circle",
-          "plus-circle-filled",
-          "plus-filled",
+          "rating",
           "resize-grip",
           "search",
+          "settings",
+          "share",
+          "show",
           "slash",
-          "warning-triangle",
-          "warning-triangle-filled"
+          "sort",
+          "status-danger",
+          "status-danger-solid",
+          "status-info",
+          "status-info-solid",
+          "status-success",
+          "status-success-solid",
+          "status-warning",
+          "status-warning-solid",
+          "upload"
         ],
         "tone": [
           "inherit",
@@ -2383,46 +2398,61 @@
             "arrow-up",
             "arrow-up-left",
             "arrow-up-right",
+            "bag",
+            "calendar",
+            "cart",
             "check",
-            "check-circle",
-            "check-circle-filled",
+            "chevron-double-left",
+            "chevron-double-right",
             "chevron-down",
             "chevron-left",
             "chevron-right",
             "chevron-up",
+            "clear",
             "close",
-            "close-filled",
-            "error-circle",
-            "error-circle-filled",
-            "external-link-filled",
-            "eye",
-            "eye-filled",
-            "eye-off",
-            "eye-off-filled",
-            "FPO-default-icon",
+            "copy",
+            "delete",
+            "download",
+            "drag-handle",
+            "edit",
+            "external-link",
+            "favorite",
+            "filter",
+            "help",
+            "hide",
             "home",
             "image",
-            "info-circle",
-            "info-circle-filled",
             "link",
+            "location",
+            "mail",
             "menu",
             "minus",
-            "minus-filled",
-            "more-horizontal-filled",
-            "more-vertical-filled",
+            "more-horizontal",
+            "more-vertical",
+            "notification",
             "organization",
-            "pause-circle",
+            "pause",
             "person",
-            "play-circle",
+            "placeholder",
+            "play",
             "plus",
-            "plus-circle",
-            "plus-circle-filled",
-            "plus-filled",
+            "rating",
             "resize-grip",
             "search",
+            "settings",
+            "share",
+            "show",
             "slash",
-            "warning-triangle",
-            "warning-triangle-filled"
+            "sort",
+            "status-danger",
+            "status-danger-solid",
+            "status-info",
+            "status-info-solid",
+            "status-success",
+            "status-success-solid",
+            "status-warning",
+            "status-warning-solid",
+            "upload"
           ]
         },
         {
@@ -2927,9 +2957,9 @@
           "default",
           "inverse"
         ],
-        "selection": [
-          "unselected",
-          "selected"
+        "tone": [
+          "interactive",
+          "neutral"
         ]
       },
       "props": [
@@ -2966,8 +2996,12 @@
           ]
         },
         {
-          "name": "current",
-          "default": false
+          "name": "tone",
+          "default": "interactive",
+          "values": [
+            "interactive",
+            "neutral"
+          ]
         },
         {
           "name": "surface",
@@ -3275,56 +3309,34 @@
       "sizes": []
     },
     {
-      "id": "page-nav",
-      "name": "PageNav",
+      "id": "nav-item",
+      "name": "NavItem",
       "category": "navigation",
-      "states": [],
-      "projectedStates": [],
-      "axes": {
-        "size": [
-          "medium",
-          "small"
-        ]
-      },
-      "props": [
-        {
-          "name": "items"
-        },
-        {
-          "name": "label"
-        },
-        {
-          "name": "size",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium"
-          ]
-        },
-        {
-          "name": "renderLink"
-        }
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible"
       ],
-      "sizes": [
-        "medium",
-        "small"
+      "projectedStates": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible"
       ],
-      "sizeDefault": "medium"
-    },
-    {
-      "id": "page-nav-item",
-      "name": "PageNav.Item",
-      "category": "navigation",
-      "states": [],
-      "projectedStates": [],
       "axes": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
         "selection": [
           "unselected",
           "selected"
         ],
-        "size": [
-          "medium",
-          "small"
+        "expansion": [
+          "none",
+          "collapsed",
+          "expanded"
         ]
       },
       "props": [
@@ -3339,19 +3351,62 @@
           "default": false
         },
         {
-          "name": "size",
-          "default": "medium",
+          "name": "orientation",
+          "default": "horizontal",
           "values": [
-            "small",
-            "medium"
+            "horizontal",
+            "vertical"
           ]
+        },
+        {
+          "name": "expanded"
+        },
+        {
+          "name": "defaultExpanded",
+          "default": false
+        },
+        {
+          "name": "onExpandedChange"
+        },
+        {
+          "name": "children"
+        },
+        {
+          "name": "leadingIcon"
+        },
+        {
+          "name": "count"
+        },
+        {
+          "name": "asChild",
+          "default": false
         }
       ],
-      "sizes": [
-        "medium",
-        "small"
+      "sizes": []
+    },
+    {
+      "id": "page-nav",
+      "name": "PageNav",
+      "category": "navigation",
+      "states": [],
+      "projectedStates": [],
+      "axes": {
+        "orientation": [
+          "horizontal"
+        ]
+      },
+      "props": [
+        {
+          "name": "items"
+        },
+        {
+          "name": "label"
+        },
+        {
+          "name": "renderLink"
+        }
       ],
-      "sizeDefault": "medium"
+      "sizes": []
     },
     {
       "id": "pagination",
@@ -6345,7 +6400,6 @@
       "members": [
         "list-item",
         "menu-item",
-        "page-nav-item",
         "pagination-item",
         "tab-item"
       ],
@@ -6472,6 +6526,7 @@
       "icon-button-neutral",
       "link",
       "menu-item",
+      "nav-item",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6519,6 +6574,7 @@
       "icon-button-neutral",
       "link",
       "menu-item",
+      "nav-item",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6582,6 +6638,7 @@
       "icon-button-neutral",
       "link",
       "menu-item",
+      "nav-item",
       "pagination-item",
       "radio-control",
       "radio-row",
@@ -6628,6 +6685,7 @@
       "icon-button-neutral",
       "link",
       "menu-item",
+      "nav-item",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6769,6 +6827,16 @@
         "components": [
           "_accordion-indicator",
           "accordion"
+        ]
+      },
+      {
+        "values": [
+          "collapsed",
+          "expanded",
+          "none"
+        ],
+        "components": [
+          "nav-item"
         ]
       }
     ],
@@ -6918,8 +6986,17 @@
         ],
         "components": [
           "divider",
+          "nav-item",
           "step-item",
           "steps"
+        ]
+      },
+      {
+        "values": [
+          "horizontal"
+        ],
+        "components": [
+          "page-nav"
         ]
       }
     ],
@@ -7013,8 +7090,7 @@
           "unselected"
         ],
         "components": [
-          "link",
-          "page-nav-item",
+          "nav-item",
           "pagination-item",
           "segmented-control-segment",
           "tab-item",
@@ -7166,8 +7242,6 @@
           "badge",
           "breadcrumb-item",
           "breadcrumbs",
-          "page-nav",
-          "page-nav-item",
           "progress",
           "skeleton",
           "step-item",
@@ -7406,6 +7480,15 @@
         ],
         "components": [
           "icon"
+        ]
+      },
+      {
+        "values": [
+          "interactive",
+          "neutral"
+        ],
+        "components": [
+          "link"
         ]
       }
     ],
@@ -7800,6 +7883,10 @@
       {
         "id": "link",
         "default": false
+      },
+      {
+        "id": "nav-item",
+        "default": false
       }
     ],
     "autoComplete": [
@@ -7895,6 +7982,9 @@
         "id": "list-item"
       },
       {
+        "id": "nav-item"
+      },
+      {
         "id": "popover"
       },
       {
@@ -7934,6 +8024,9 @@
     ],
     "count": [
       {
+        "id": "nav-item"
+      },
+      {
         "id": "pagination"
       },
       {
@@ -7942,11 +8035,7 @@
     ],
     "current": [
       {
-        "id": "link",
-        "default": false
-      },
-      {
-        "id": "page-nav-item",
+        "id": "nav-item",
         "default": false
       },
       {
@@ -7978,6 +8067,10 @@
     "defaultExpanded": [
       {
         "id": "accordion",
+        "default": false
+      },
+      {
+        "id": "nav-item",
         "default": false
       }
     ],
@@ -8305,6 +8398,11 @@
         ]
       }
     ],
+    "expanded": [
+      {
+        "id": "nav-item"
+      }
+    ],
     "expansion": [
       {
         "id": "_accordion-indicator",
@@ -8500,7 +8598,7 @@
         "id": "menu-item"
       },
       {
-        "id": "page-nav-item"
+        "id": "nav-item"
       },
       {
         "id": "pagination-item"
@@ -8950,10 +9048,10 @@
         "id": "menu-item"
       },
       {
-        "id": "page-nav"
+        "id": "nav-item"
       },
       {
-        "id": "page-nav-item"
+        "id": "page-nav"
       },
       {
         "id": "pagination",
@@ -9068,6 +9166,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "nav-item"
       },
       {
         "id": "password-field"
@@ -9245,46 +9346,61 @@
           "arrow-up",
           "arrow-up-left",
           "arrow-up-right",
+          "bag",
+          "calendar",
+          "cart",
           "check",
-          "check-circle",
-          "check-circle-filled",
+          "chevron-double-left",
+          "chevron-double-right",
           "chevron-down",
           "chevron-left",
           "chevron-right",
           "chevron-up",
+          "clear",
           "close",
-          "close-filled",
-          "error-circle",
-          "error-circle-filled",
-          "external-link-filled",
-          "eye",
-          "eye-filled",
-          "eye-off",
-          "eye-off-filled",
-          "FPO-default-icon",
+          "copy",
+          "delete",
+          "download",
+          "drag-handle",
+          "edit",
+          "external-link",
+          "favorite",
+          "filter",
+          "help",
+          "hide",
           "home",
           "image",
-          "info-circle",
-          "info-circle-filled",
           "link",
+          "location",
+          "mail",
           "menu",
           "minus",
-          "minus-filled",
-          "more-horizontal-filled",
-          "more-vertical-filled",
+          "more-horizontal",
+          "more-vertical",
+          "notification",
           "organization",
-          "pause-circle",
+          "pause",
           "person",
-          "play-circle",
+          "placeholder",
+          "play",
           "plus",
-          "plus-circle",
-          "plus-circle-filled",
-          "plus-filled",
+          "rating",
           "resize-grip",
           "search",
+          "settings",
+          "share",
+          "show",
           "slash",
-          "warning-triangle",
-          "warning-triangle-filled"
+          "sort",
+          "status-danger",
+          "status-danger-solid",
+          "status-info",
+          "status-info-solid",
+          "status-success",
+          "status-success-solid",
+          "status-warning",
+          "status-warning-solid",
+          "upload"
         ]
       },
       {
@@ -9529,6 +9645,11 @@
         "id": "image"
       }
     ],
+    "onExpandedChange": [
+      {
+        "id": "nav-item"
+      }
+    ],
     "onLoad": [
       {
         "id": "image"
@@ -9604,6 +9725,14 @@
     "orientation": [
       {
         "id": "divider",
+        "default": "horizontal",
+        "values": [
+          "horizontal",
+          "vertical"
+        ]
+      },
+      {
+        "id": "nav-item",
         "default": "horizontal",
         "values": [
           "horizontal",
@@ -10416,22 +10545,6 @@
         ]
       },
       {
-        "id": "page-nav",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium"
-        ]
-      },
-      {
-        "id": "page-nav-item",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium"
-        ]
-      },
-      {
         "id": "pagination",
         "default": "medium",
         "values": [
@@ -10982,6 +11095,14 @@
           "warning",
           "danger",
           "info"
+        ]
+      },
+      {
+        "id": "link",
+        "default": "interactive",
+        "values": [
+          "interactive",
+          "neutral"
         ]
       }
     ],
@@ -11554,14 +11675,6 @@
     },
     {
       "kind": "state set",
-      "subject": "role peers: *.Item",
-      "components": [
-        "page-nav-item"
-      ],
-      "detail": "page-nav-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
-    },
-    {
-      "kind": "state set",
       "subject": "substrate: button",
       "components": [
         "flush-icon-button"
@@ -11792,6 +11905,16 @@
     },
     {
       "kind": "axis values",
+      "subject": "axis expansion",
+      "components": [
+        "_accordion-indicator",
+        "accordion",
+        "nav-item"
+      ],
+      "detail": "the expansion axis takes 2 value sets — [collapsed, expanded] in _accordion-indicator, accordion; [collapsed, expanded, none] in nav-item"
+    },
+    {
+      "kind": "axis values",
       "subject": "axis inset",
       "components": [
         "button",
@@ -11809,6 +11932,18 @@
         "toast"
       ],
       "detail": "the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast"
+    },
+    {
+      "kind": "axis values",
+      "subject": "axis orientation",
+      "components": [
+        "divider",
+        "nav-item",
+        "page-nav",
+        "step-item",
+        "steps"
+      ],
+      "detail": "the orientation axis takes 2 value sets — [horizontal, vertical] in divider, nav-item, step-item, steps; [horizontal] in page-nav"
     },
     {
       "kind": "axis values",
@@ -11835,8 +11970,7 @@
       "subject": "axis selection",
       "components": [
         "checkbox-control",
-        "link",
-        "page-nav-item",
+        "nav-item",
         "pagination-item",
         "radio-control",
         "segmented-control-segment",
@@ -11846,7 +11980,7 @@
         "toggle-button",
         "toggle-icon-button"
       ],
-      "detail": "the selection axis takes 4 value sets — [selected, unselected] in link, page-nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control"
+      "detail": "the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control"
     },
     {
       "kind": "axis values",
@@ -11895,8 +12029,6 @@
         "link",
         "list",
         "list-item",
-        "page-nav",
-        "page-nav-item",
         "pagination",
         "pagination-item",
         "password-field",
@@ -11926,7 +12058,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, page-nav, page-nav-item, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -11981,9 +12113,10 @@
       "components": [
         "badge",
         "banner",
-        "icon"
+        "icon",
+        "link"
       ],
-      "detail": "the tone axis takes 2 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon"
+      "detail": "the tone axis takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link"
     },
     {
       "kind": "axis values",
@@ -12223,22 +12356,6 @@
     },
     {
       "kind": "size order",
-      "subject": "page-nav",
-      "components": [
-        "page-nav"
-      ],
-      "detail": "page-nav declares its sizes as [medium, small], not smallest first"
-    },
-    {
-      "kind": "size order",
-      "subject": "page-nav-item",
-      "components": [
-        "page-nav-item"
-      ],
-      "detail": "page-nav-item declares its sizes as [medium, small], not smallest first"
-    },
-    {
-      "kind": "size order",
       "subject": "pagination",
       "components": [
         "pagination"
@@ -12459,7 +12576,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 56 of 57 sized components default to medium"
+      "detail": "field-label defaults size to small; 54 of 55 sized components default to medium"
     },
     {
       "kind": "prop default",
@@ -12670,14 +12787,6 @@
     },
     {
       "kind": "axis without prop",
-      "subject": "link",
-      "components": [
-        "link"
-      ],
-      "detail": "link has the variant axis selection and no prop of that name"
-    },
-    {
-      "kind": "axis without prop",
       "subject": "menu-group",
       "components": [
         "menu-group"
@@ -12686,11 +12795,19 @@
     },
     {
       "kind": "axis without prop",
-      "subject": "page-nav-item",
+      "subject": "nav-item",
       "components": [
-        "page-nav-item"
+        "nav-item"
       ],
-      "detail": "page-nav-item has the variant axis selection and no prop of that name"
+      "detail": "nav-item has the variant axes selection and expansion and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "page-nav",
+      "components": [
+        "page-nav"
+      ],
+      "detail": "page-nav has the variant axis orientation and no prop of that name"
     },
     {
       "kind": "axis without prop",

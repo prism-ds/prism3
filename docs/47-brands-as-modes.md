@@ -120,7 +120,7 @@ happens when a second brand's new modes would take a name the file already has i
 
 From the proposal's §5, with the owner's answers applied. Each phase is one or two PRs off `main` that merge
 on their own; none is based on another unmerged PR. **With no second brand declared, every artifact stays
-byte-identical**, and each engine phase proves it with `regen --check` and `nb-regression`.
+byte-identical**, and each engine phase proves it with `regen --check` and `ref-legacy-regression`.
 
 1. **Design record.** This page, its rows in `docs/42-current-decisions.md` and `packages/engine/schema/decisions-index.json`,
    and its entry in `REQUIRED_DECISION_DOCS` (`packages/engine/lint-decisions-index.ts`). Merged as #4673.

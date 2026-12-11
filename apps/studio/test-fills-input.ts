@@ -74,7 +74,9 @@ const withoutBrandB = (b: BrandInput): BrandInput => {
 /** And without the owner's #4604 refinements (its light tint overrides, and Hover fill None), for the same reason:
  *  these fixtures compare the whole override map, so they start from none, on the default wash. */
 const withoutRefinements = (b: BrandInput): BrandInput => { const { overrides: _o, outlineInteraction: _i, ...rest } = b; return rest as BrandInput; };
-const prism3 = withoutRefinements(withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3));
+/** And opted in to subtle inks (#5185 slice B): they are off by default, and this file's rows include the twenty subtle-ink
+ *  rows, whose writes and icon locks it checks. The shipped Prism3 brand stays off; section 4 asserts that. */
+const prism3 = { ...withoutRefinements(withoutBrandB((exampleBrands as Record<string, BrandInput>).prism3)), statusSubtleInks: true } as BrandInput;
 const PRISTINE = JSON.stringify(prism3);
 const reset = (input: BrandInput = prism3): void => store.initSession(structuredClone(input), { kind: 'example', id: 'prism3' });
 const pristine = (): boolean => JSON.stringify(store.brandState) === PRISTINE;
@@ -299,6 +301,19 @@ const emittedFills: Array<{ role: string; light: string; dark: string }> = [];
 for (const fam of FILLS_FAMILIES) {
   leaves(tokens[ROOT].color[fam], [fam], emittedFills);
   leaves(tokens[ROOT].color.inverse?.[fam], ['inverse', fam], emittedFills);
+}
+/** The twenty subtle inks (#5185 slice B), literal: opt-in, so the shipped Prism3 emission carries none of them. Their
+ *  rows are drawn only for a brand that opts in (`row` returns null for a role the mode lacks), so their oracle is the
+ *  engine's own build of this file's opted-in fixture, read the same way, with the alias the DTCG tree would write. */
+const SUBTLE_INKS = ['', 'inverse.'].flatMap((g) => ['text', 'icon'].flatMap((f) => ['brand', 'success', 'warning', 'danger', 'info'].map((st) => `${g}${f}.${st}-subtle`)));
+const shippedSubtle = emittedFills.filter((e) => SUBTLE_INKS.includes(e.role)).map((e) => e.role);
+ok(SUBTLE_INKS.length === 20 && shippedSubtle.length === 0, `#5185 B: the shipped Prism3 emission carries no subtle ink (carries ${shippedSubtle.join(', ') || 'none'})`);
+{
+  const on = resolveAllModes(brandTheme(structuredClone(prism3)));
+  const at = (mode: string, role: string): string | undefined => (on.find((m) => m.mode === mode)?.roles as Record<string, { path?: string } | undefined>)?.[role]?.path;
+  const missing = SUBTLE_INKS.filter((r) => !at('light', r) || !at('dark', r));
+  ok(missing.length === 0, `#5185 B: opted in, the engine emits all twenty subtle inks in light and dark${missing.length ? ` — MISSING: ${missing.join(', ')}` : ''}`);
+  for (const role of SUBTLE_INKS) if (!missing.includes(role)) emittedFills.push({ role, light: `{${at('light', role)}}`, dark: `{${at('dark', role)}}` });
 }
 const fillsRoles = emittedFills.filter((e) => !INTERACTIVES.test(e.role));
 /** The six grounds, set by the Background fills controls, not by an override (the engine refuses one). The four
@@ -867,10 +882,14 @@ ok(F.floorResetNotice('dark') === null, '#2250 and the notice is Light\'s alone'
 // role the engine stops measuring on the floor each fail, by the group's name (docs/34 shape 1). ACTUAL is
 // `floorGroups` over the engine's own `resolveAllModes`, for every mode of every example brand, so the count the
 // page prints ("The background 47 …") is the one asserted. A role the engine starts measuring on the floor fails
-// too, through `other` and the total. Then the "not checked" line (Q3366.5 A) is held to the engine: no field
-// border, no button border and no focus ring is measured on the floor in any of those modes.
+// too, through `other` and the total. Then the "not checked" line (Q3366.5 A, redrafted in #5185) is held to the engine:
+// primary and subtle text and icons, button text and every border but the disabled one are measured on a page background in every one of
+// those modes, and text and icons on a fill on that fill.
 // Mutations (each fails here by name): drop `disabled` from FLOOR_GROUPS → `… the "disabled" group (Disabled text, icon and
-// border) holds exactly …`; a field border measured on the floor → `… the "not checked" line …`.
+// border) holds exactly …`; another border measured on the floor → `… the only borders the floor governs are …`.
+// #5185 B: the subtle class checked regardless of `hasSubtleInks` → `prism3 light: the "not checked" line holds for subtle text
+// and icons: each of 0 …` (13 modes); the opted-in fixture dropped → `#5185 B: the "not checked" line's subtle class was
+// held, non-empty, in the opted-in fixture's 5 modes — held in 0`.
 console.log('\n12. The contrast floor\'s groups: every role the engine measures on the floor, in six groups (#3366, Q3366.4 A; oracle: literals)');
 const FLOOR_EXPECTED: Record<string, { label: string; roles: string[] }> = {
   links: { label: 'Links', roles: ['text.link.default', 'text.link.hover', 'text.link.visited', 'text.link.focused', 'text.link.pressed',
@@ -886,8 +905,15 @@ const FLOOR_ORDER = ['links', 'status', 'secondary', 'disabled', 'bold', 'button
 const FLOOR_TOTAL = 48;  // 47 until #2750 measured disabled.border on the floor
 const sortJ = (xs: readonly string[]): string => JSON.stringify([...xs].sort());
 let floorModes = 0;
-for (const brand of ['prism3', 'aurora', 'harbor']) {
-  for (const md of resolveAllModes(brandTheme(structuredClone((exampleBrands as Record<string, BrandInput>)[brand])))) {
+// #5185 B: no example brand opts in to the subtle inks, so one opted-in fixture joins the sweep, or the "not checked"
+// line's subtle class would be checked only for its absence (docs/34: a claim held nowhere is vacuous).
+let subtleModes = 0;
+const FLOOR_BRANDS: Array<[string, BrandInput]> = [
+  ...['prism3', 'aurora', 'harbor'].map((b): [string, BrandInput] => [b, structuredClone((exampleBrands as Record<string, BrandInput>)[b])]),
+  ['prism3 (statusSubtleInks)', { ...structuredClone((exampleBrands as Record<string, BrandInput>).prism3), statusSubtleInks: true } as BrandInput],
+];
+for (const [brand, input] of FLOOR_BRANDS) {
+  for (const md of resolveAllModes(brandTheme(input))) {
     floorModes++;
     const at = `${brand} ${md.mode}`;
     const g = F.floorGroups(md.roles as Record<string, F.FillRole | undefined>);
@@ -899,16 +925,61 @@ for (const brand of ['prism3', 'aurora', 'harbor']) {
         `${at}: the "${id}" group (${want.label}) holds exactly its ${want.roles.length} roles — read ${JSON.stringify(got ? { label: got.label, roles: got.roles, sample: got.sample } : null)}`);
     }
     ok(g.other.length === 0 && g.total === FLOOR_TOTAL, `${at}: every role measured on the floor is in a group, ${FLOOR_TOTAL} in all — read total ${g.total}, ungrouped ${JSON.stringify(g.other)}`);
-    const floor = (md.roles as Record<string, { against?: string }>)['foreground.brand']?.against;
-    const notChecked = Object.keys(md.roles).filter((k) => /^(inverse\.)?(field\.border\.|interactive\.[^.]+\.border\.|border\.focus$)/.test(k));
-    const onFloor = notChecked.filter((k) => (md.roles as Record<string, { against?: string }>)[k]?.against === floor);
-    ok(notChecked.some((k) => k.startsWith('field.border.')) && notChecked.some((k) => /^interactive\.[^.]+\.border\./.test(k)) && notChecked.includes('border.focus') && onFloor.length === 0,
-      `${at}: the "not checked" line holds: no field border, button border or focus ring is measured on the floor (${floor}) — on it: ${JSON.stringify(onFloor)}; seen ${notChecked.length}`);
+    // #5185: the "not checked" line (`FLOOR_COPY.notChecked`, DRAFT) says primary and subtle text and icons, button text
+    // and every border are measured on a page background, and text and icons on a fill on that fill. Each claim is held
+    // here against the engine's own grounds, by role name, and each class is required to be present, so an empty
+    // match cannot pass.
+    const rs = md.roles as Record<string, { against?: string; min?: number } | undefined>;
+    const floor = rs['foreground.brand']?.against;
+    // A page background is a page tier, or its inverse twin for an inverse role (the inverse band's page).
+    const PAGE_GROUNDS = ['primary', 'secondary', 'tertiary'].flatMap((t) => [`background.${t}`, `inverse.background.${t}`]);
+    // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
+    // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
+    const FLOOR_BORDERS = ['disabled.border'];
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
+    ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
+    const classes: Array<[string, (k: string) => boolean]> = [
+      ['primary text and icons', (k) => /^(text|icon)\.primary$/.test(k)],
+      ['subtle text and icons', (k) => /^(text|icon)\.[^.]+-subtle$/.test(k)],
+      ['button text', (k) => /^interactive\.[^.]+\.text\.[^.]+$/.test(k)],
+      ['every other border', (k) => isBorder(k) && !FLOOR_BORDERS.includes(k)],
+    ];
+    // The subtle class is opt-in (#5185 B): present exactly when the mode has subtle inks, and then held like the rest;
+    // absent otherwise, which is what `FLOOR_COPY.notChecked(hasSubtleInks)` drops from the line.
+    const subtle = F.hasSubtleInks(rs);
+    if (subtle) subtleModes++;
+    for (const [name, takes] of classes) {
+      const ks = Object.keys(rs).filter(takes);
+      const off = ks.filter((k) => !PAGE_GROUNDS.includes(rs[k]?.against ?? '') || rs[k]?.against === floor);
+      if (name === 'subtle text and icons' && !subtle) {
+        ok(ks.length === 0, `${at}: without subtle inks the "not checked" line names none, and the mode has none — read ${JSON.stringify(ks)}`);
+        continue;
+      }
+      ok(ks.length > 0 && off.length === 0, `${at}: the "not checked" line holds for ${name}: each of ${ks.length} is measured on a page background, never the floor (${floor}) — off it: ${JSON.stringify(off.map((k) => [k, rs[k]?.against]))}`);
+    }
+    const onFill = Object.keys(rs).filter((k) => /^(text|icon)\.on-/.test(k));
+    const onFillOff = onFill.filter((k) => !/^(foreground|interactive)\./.test(rs[k]?.against ?? ''));
+    ok(onFill.length > 0 && onFillOff.length === 0, `${at}: the "not checked" line holds for text and icons on a fill: each of ${onFill.length} is measured on its fill — off it: ${JSON.stringify(onFillOff.map((k) => [k, rs[k]?.against]))}`);
+    ok(F.hasSubtleInks(rs) === Object.keys(rs).some((k) => /^text\.[^.]+-subtle$/.test(k)), `${at}: hasSubtleInks reads whether the mode has subtle inks`);
+    // #5185: border.tertiary's fill-row picker carries the extra ground the engine holds it to at its own floor, and
+    // inverse.foreground.tertiary's only where that ground's bar is its own (HC, 4.5:1 both): in light and dark it is
+    // held to 3:1 and its ink to 4.5:1, a bar the picker does not draw, so it is left out.
+    const btAlso = F.alsoGroundsOf(rs['border.tertiary'] as F.FillRole, rs as Record<string, F.FillRole | undefined>);
+    const btGround = (rs['border.tertiary'] as F.FillRole).alsoAgainst?.against;
+    ok(!!btGround && btAlso.length === 1 && btAlso[0] === (rs[btGround] as F.FillRole | undefined)?.hex,
+      `${at}: border.tertiary's picker is also rated on ${btGround} (${(rs[btGround ?? ''] as F.FillRole | undefined)?.hex}) — read ${JSON.stringify(btAlso)}`);
+    const ift = rs['inverse.foreground.tertiary'] as F.FillRole | undefined;
+    const iftSame = ift?.alsoAgainst?.min === ift?.min;
+    ok(!!ift?.alsoAgainst && F.alsoGroundsOf(ift, rs as Record<string, F.FillRole | undefined>).length === (iftSame ? 1 : 0),
+      `${at}: inverse.foreground.tertiary's second ground (${ift?.alsoAgainst?.against} at ${ift?.alsoAgainst?.min}:1, its own floor ${ift?.min}:1) is in its picker ${iftSame ? 'as the bars match' : 'not at all, as the bars differ'}`);
   }
 }
 // Floor (docs/34 shape 9): the sweep ran over every mode it claims to, three brands with four modes each, plus prism3's
 // Brand B (#1729).
-ok(floorModes === 13, `the floor's groups were checked in 13 brand modes — checked ${floorModes}`);
+// Plus the opted-in Prism3 fixture's five (#5185 B), the only modes where the subtle class is non-empty.
+ok(floorModes === 18, `the floor's groups were checked in 18 brand modes — checked ${floorModes}`);
+ok(subtleModes === 5, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 5 modes — held in ${subtleModes}`);
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

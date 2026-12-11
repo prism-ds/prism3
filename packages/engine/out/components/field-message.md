@@ -21,8 +21,8 @@ Shown on the default member: status `default`.
 
 1. **Glyph cell** — The status glyph's cell. Where the caption's line is taller than the glyph, it sets the glyph down so the glyph's middle is the first line's middle.
 2. **Caption cell** — The caption's column. It fills the row beside the glyph and, where the glyph is taller than the caption's line, sets the caption down so its first line centers on the glyph.
-3. **Error glyph** — The error icon, an exclamation in a triangle, decorative because the message carries the meaning; the triangle tells error from warning when the colors are hard to tell apart.
-4. **Warning glyph** — The warning icon, an exclamation in a circle, decorative because the message carries the meaning.
+3. **Error glyph** — The error icon, an exclamation in a circle, decorative because the message carries the meaning; the circle tells error from warning when the colors are hard to tell apart.
+4. **Warning glyph** — The warning icon, an exclamation in a triangle, decorative because the message carries the meaning.
 5. **Success glyph** — The success icon, a check in a circle, decorative because the message carries the meaning.
 6. **Label** — The message itself, in the status's text color.
 
@@ -65,9 +65,10 @@ Place directly below a field to carry persistent helper guidance (default status
 
 ### Motion
 
-- **Enter:** A short fade as the message is inserted. The field grows to hold it and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field's label.
-- **Exit:** none
-- **Reduced motion:** Under prefers-reduced-motion the message snaps in with no fade. The row reserves the glyph's height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.
+- **Patterns:** `fade/in`
+- **Enter:** The element fades in on motion.preset.fade. The field grows to hold the message and pushes the content below down (dynamic expansion). Never positioned absolutely to avoid that shift — it would overlap the next field's label.
+- **Exit:** None.
+- **Reduced motion:** Under prefers-reduced-motion, the element fades in on motion.preset.fade.duration-reduced. The row reserves the glyph's height in every status, so a status change moves nothing; inserting or removing the message still shifts the layout below it.
 
 ## Content guidelines
 
@@ -91,7 +92,7 @@ Say what is wrong and how to fix it, with the constraint stated: "Enter a valid 
 | --- | --- | --- | --- | --- |
 | `status` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role. |
 | `message` | string \| node | — | yes | The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — "Enter a valid email, e.g. name@example.com", not "Invalid input". |
-| `icon` | slot | — | no | Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a triangle for error, in a circle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one. |
+| `icon` | slot | — | no | Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a circle for error, in a triangle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one. |
 | `id` | string | — | no | Set by the host so it can reference this node from the field's aria-describedby chain. Auto-generated with useId when composed inside TextField. |
 
 ## Specs
@@ -168,9 +169,9 @@ Keyed by `status`.
 
 ### Nesting and properties
 
-- `message/glyphCell/errorGlyph` nests `icon/warning-triangle`
-- `message/glyphCell/warningGlyph` nests `icon/error-circle`
-- `message/glyphCell/successGlyph` nests `icon/check-circle`
+- `message/glyphCell/errorGlyph` nests `icon/status-danger`
+- `message/glyphCell/warningGlyph` nests `icon/status-warning`
+- `message/glyphCell/successGlyph` nests `icon/status-success`
 
 | Property | Type | Default |
 | --- | --- | --- |

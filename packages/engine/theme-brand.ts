@@ -9,11 +9,11 @@ import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
-import { iconMapErrors } from './icon-map';
+import { currentIconNames, iconMapErrors } from './icon-map';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
-import { buildMotion, checkCurveForRole, REDUCED_CAP_MS, type MotionAxis } from './theme-motion';
+import { buildMotion, modeEasings, REDUCED_CAP_MS, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
@@ -297,6 +297,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'interactiveGround', value: input.interactiveGround, options: INTERACTIVE_GROUND_VALUES },
     { path: 'radioDot', value: input.radioDot, options: RADIO_DOT_SHARES },
   ];
+  if (input.statusSubtleInks !== undefined && typeof input.statusSubtleInks !== 'boolean')
+    throw new Error(`statusSubtleInks: ${JSON.stringify(input.statusSubtleInks)} is invalid — must be true or false`);
   for (const { path, value, options } of enumLevers) {
     if (value !== undefined && !(options as readonly unknown[]).includes(value))
       throw new Error(`${path}: ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
@@ -632,23 +634,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     }
   }
   if (Object.keys(motionByMode).length) motion.motionByMode = motionByMode;
-  // Per-mode EASING RE-POINT (#522) — role → another curve, validated against what actually exists so a
-  // typo cannot resolve to nothing. Self-maps are dropped, the same no-diff suppression every other axis
-  // uses, so an inert declaration cannot mint a mode entry or a spurious override.
-  const CURVES = Object.keys(motion.easing);
-  const ROLES = motion.easingRoles.map((r) => r.role);
-  const easingRolesByMode: Record<string, Record<string, string>> = {};
-  for (const [m, lev] of Object.entries(modeLevers)) {
-    const pairs = Object.entries(lev?.easings ?? {}).filter(([, v]) => v) as [string, string][];
-    for (const [role, curve] of pairs) {
-      if (!ROLES.includes(role)) throw new Error(`modeLevers.${m}.easings: unknown motion role '${role}' (have: ${ROLES.join(', ')})`);
-      if (!CURVES.includes(curve)) throw new Error(`modeLevers.${m}.easings.${role}: unknown easing curve '${curve}' (have: ${CURVES.join(', ')})`);
-      checkCurveForRole(role, curve, motion.easing, motion.brandCurves, `modeLevers.${m}.easings.${role}`);
-    }
-    const base = Object.fromEntries(motion.easingRoles.map((r) => [r.role, r.curve]));
-    const diff = pairs.filter(([role, curve]) => curve !== base[role]);
-    if (diff.length) easingRolesByMode[m] = Object.fromEntries(diff);
-  }
+  // Per-mode EASING RE-POINT (#522): each mode's role → curve, checked, and the modes whose curve differs
+  // (`modeEasings`, beside `buildMotion` so the motion editor's `motionRefusal` runs the same check).
+  const easingRolesByMode = modeEasings(motion, modeLevers);
   if (Object.keys(easingRolesByMode).length) {
     motion.easingRolesByMode = easingRolesByMode;
     notes.push(`motion: easing roles use a different curve per mode — ${Object.entries(easingRolesByMode).map(([m, r]) => `${m} (${Object.entries(r).map(([k, v]) => `${k} → ${v}`).join(', ')})`).join('; ')}; the curves themselves are the same in every mode.`);
@@ -698,7 +686,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const gradient = buildGradient(input.gradients, palettes, root);
   const [firstGradient] = gradient.gradients;
   if (firstGradient) {
-    // Kind, angle and interpolation sit in $extensions because DTCG has no field for them (#101).
+    // Kind, angle and interpolation sit in $extensions because DTCG has no field for them (an open design-tokens CG gap; see `theme-gradient.ts`).
     notes.push(`gradient: ${gradient.gradients.length} brand gradient(s) — ${gradient.gradients.map((g) => `${g.name} (${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ''}, ${g.stops.length} stops)`).join(', ')}. Stops alias the color ramps and blend in ${firstGradient.interpolation}; a tool that blends only in sRGB gets a ${firstGradient.sampled.length}-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.`);
   } else {
     notes.push('gradient: none — the brand declares no gradients, and none are added by default.');
@@ -1009,7 +997,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
 
   // Action anchor step (M-06): honour the brand's PINNED accent when `actionPalette` names a
-  // brandColor — resolve the action role at that accent's own step (matching the nbTheme fixture's
+  // brandColor — resolve the action role at that accent's own step (matching the refLegacyTheme fixture's
   // semantics, action=550=accent step), not the hardcoded 500 pivot which silently discarded the
   // brand's chosen shade while the note claimed the decision was honoured. `pickBrand` still nudges
   // to clear AA on the floor, so accessibility is preserved regardless. 'primary' → the primary
@@ -1121,10 +1109,14 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const strictInteractiveContrast = input.strictInteractiveContrast ?? false;
   notes.push(`strict interactive contrast: ${strictInteractiveContrast ? 'on — text on inverse primary and destructive fills is the neutral extreme, clearing AA in every state.' : 'off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.'}`);
 
+  // Subtle inks (#5185 slice B, owner 2026-12-08): opt-in, off by default.
+  const statusSubtleInks = input.statusSubtleInks ?? false;
+  notes.push(`subtle inks: ${statusSubtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
+
   return {
     id: input.id, root, namespace: `${root}.${CORE_TIER}.palette`, colorFormat: 'hex', modes: modesAll, palettes, roleToPalette, notes,
     ...(customModes.length ? { customModes } : {}),
-    ...(input.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
+    ...(input.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: currentIconNames(input.icons) } : {}),
     ...(Object.keys(radiusByMode).length || Object.keys(familiesByMode).length || Object.keys(weightRolesByMode).length || Object.keys(lineHeightRepointByMode).length || Object.keys(letterSpacingRepointByMode).length || Object.keys(motionByMode).length || Object.keys(easingRolesByMode).length || Object.keys(shadowByMode).length || Object.keys(sizesByMode).length ? { modeLevers } : {}),
     roleAnchorStep: { brand: anchorStep, neutral: 500, success: 500, warning: 500, danger: 500, info: 500, action: actionAnchorStep },
     linkPalette, linkAnchorStep,
@@ -1138,7 +1130,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     outlineInteraction: input.outlineInteraction ?? 'overlay-neutral',
     ...(outlineHoverFill ? { outlineHoverFill } : {}),
     ...(outlineWash ? { outlineWash } : {}),
-    neutralEmphasis, strictInteractiveContrast, interactivePalettes,
+    neutralEmphasis, strictInteractiveContrast, statusSubtleInks, interactivePalettes,
     ...(input.raisedSurface ? { raisedSurface: input.raisedSurface } : {}),
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),

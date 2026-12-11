@@ -17,6 +17,10 @@ cd /path/to/prism3 && npm ci
 claude mcp add prism3-figma -- npx tsx /path/to/prism3/tools/figma-bridge/server.ts
 ```
 
+To let `figma_run` save results to files (`saveTo`, below), name the one directory it may write under when you
+register it: add `--save-root /path/to/private/dir` after `server.ts`, or set `PRISM3_BRIDGE_SAVE_ROOT`. The directory
+must exist. Without it, the bridge saves nothing and refuses every `saveTo` by name.
+
 Since #4646 the bridge runs on the official MCP SDK, `@modelcontextprotocol/server`, pinned exactly in
 the root `package.json`. In a checkout without `npm ci` the server stops at start with a "Cannot find
 package" error, before it opens the socket. Run `npm ci` again after a pull that moves the pin.
@@ -76,13 +80,38 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    4409, and that file reads `Listening · mailbox` until the holder leaves. Its retries back off from 2 s
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
-2. `figma_status` — `connected: true`, plus the link state the plugin last reported.
+2. `figma_status` — `connected: true`, plus the link state the plugin last reported, and `commands`: the commands the
+   connected build answers. A dev build adds `run-code` and `scan-facts`; with no plugin connected, the list is the
+   commands every build answers (#4690).
 3. `figma_run { cmd: "status" }` — confirms the round trip, the engine version and the plugin build.
 4. `figma_run { cmd, args, timeoutMs }` for each command. The result is the protocol's result
    envelope, unchanged: `result.verdict` is the panel's own verdict, `result.data` the structured
    facts, `result.logs` the console lines, `progress` the build readings. A command that was not run
    comes back with `error` (`unknown-command`, `bad-version`, `bad-args`, `link-off`,
    `handler-threw`).
+   **To save a result instead of reading it back** (#4753), add `saveTo` (and `overwrite: true` to replace a file
+   that exists). The bridge writes the result envelope to that file, byte for byte the text a plain call returns,
+   and answers with a short envelope: the run's `id`, `cmd` and `ok`, `savedTo` (the file's real path), `bytes` (its
+   UTF-8 length), `fnv` (its FNV-1a hash, the hash `scan-facts` reports for a text), and `fields` (the number, boolean
+   and null fields of `result.data`, such as a slice's `slices`, `slice` and `length`). `fields` never holds a
+   string, however short: a slice's `text`, a layer name or any other string of the result stays in the file. A failed
+   result is saved too, and the envelope says `ok: false` with the error's code (a string, cut to 64 characters;
+   any other value is dropped) and the first 200 characters of its message. Use it for any result you only need
+   on disk, such as each `scan-facts` slice: the agent never re-emits it.
+   - **Where it may write.** Only under the save root the bridge was started with (`--save-root`). A relative path is
+     read from that root. The directory must exist: the bridge makes none.
+   - **Refused by name, before the command runs:** no save root; a `..` segment anywhere in the path; a path outside
+     the root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link (even
+     with `overwrite`); a directory that doesn't exist; a path that ends in a slash; a file that already exists,
+     unless `overwrite: true`; and, with `overwrite`, a file that has another hard link.
+   - **The file** is owner-only (mode 0600), an overwritten one too. The checks run again just before the write, and
+     the write opens the file with `O_NOFOLLOW`, and with `O_EXCL` unless overwriting. `O_NOFOLLOW` covers only the
+     last part of the path: a file put in place as a link after the check is refused rather than followed, but a
+     parent directory swapped for a link between the second check and the open is followed. The bridge is a local
+     tool that writes the disk of the person who runs it, so that window is noted, not closed. Windows has no
+     `O_NOFOLLOW`, so there only the checks refuse a link.
+   - **A timeout** keeps the run, as below, and its result is still saved to the file when it lands.
+   - **No network and no dependency:** the bridge writes the local file with `node:fs`, and nothing else.
 5. `figma_logs { since }` — the console and progress lines streamed during runs. Pass the `last` value
    from the previous call to read only new lines. While a `figma_run` is in flight, the same lines
    arrive as `notifications/message`, and progress arrives as `notifications/progress` when the
@@ -91,12 +120,12 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    that only ever increases, as MCP requires. No `total` is sent, since the run's total is not known
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
-Commands: `status`, `apply-theme {input}`, `build-components {def?}`, `file-setup`,
-`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `capture-baseline`,
-`adopt-members`, `draw-specs` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
+Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
+`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
+`adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, titles?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
-drawer's runs this session) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
+drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
 
@@ -111,7 +140,29 @@ thread as the body of an async function, so it may `await` and `return`, and rea
 error, a throw or a timeout (30 s by default, `timeoutMs` up to 600000) comes back as `error.code: 'handler-threw'`.
 **A timeout stops the waiting, not the code:** the run may still be going, and a write it makes afterwards can still
 land, so read the file again before relying on its state. This server needs no change for it: `figma_run` passes any
-`cmd` through. A release build answers it `unknown-command`.
+`cmd` through. A release build answers it `unknown-command`, and `figma_status` lists it only while a dev build is
+connected (#4690).
+
+**A dev build also answers `scan-facts {op, …}`** (#2853): the file facts scan (#2075 part 1) a step at a time, with
+the run kept in the plugin's memory between calls: `start` (the scope), `batch` until `next` is `slice`, then each
+`slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,
+so that path would paste the whole scan into every call. The steps, the limits it keeps and the join are in
+`tools/file-seed-comparison/README.md`, "Capture, on the Mac mini, through the desktop bridge". A plugin closed or
+reloaded loses the run. A release build answers it `unknown-command`, like `run-code`. Each `slice` call passes
+`saveTo` (#4753), so the bridge writes the slice to its file and the agent never re-emits it.
+
+**What a bridge session leaves in the file** (#4735). Results come back over the socket and are never stored in the
+file. The plugin's one record is the agent link's `link` key in the root's shared plugin data (namespace
+`prism3agent`). It is written when the link is switched on, when the bridge connects or drops, after each
+command, and every 10 s while this window holds the file's mailbox (the heartbeat, `MAILBOX.beatMs`, #4539). A
+window on standby, because another one holds the mailbox, writes nothing. Switching the link off, or closing the plugin, removes it. A command still running at that moment does
+not write it back. So once the link is off, a session of read-only commands, such as a `scan-facts` capture,
+leaves no Agent-link key behind (`apps/plugin/test-agent-link.ts`, `bridge-read-only`). Each write while the link
+is on is still a change to the file. One exception: if the file's mailbox inbox already holds commands when the
+link is switched on, the plugin answers each one `stale` and keeps those answers for the mailbox agent
+(`tools/figma-mcp/README.md` §5). If the plugin is force-quit or crashes instead of closing, the host never runs
+its close handler, so the record stays, still reading `on: true`, and a mailbox agent reads the link as listening. A
+relaunch starts with the link off and doesn't touch it. Switching the link on and then off clears it.
 
 One command runs at a time. `figma_run` fails as a tool error (`isError`) only when no result can
 come back: no plugin connected, a timeout (default 600 s), or the plugin not coming back after a
@@ -120,8 +171,10 @@ result.
 
 ## Long runs: tasks and `figma_result` (#4646)
 
-Apply Theme, or a full `build-components` or `update-components` on a large file, can take longer than
-any call should wait. Two things keep the result:
+Apply Theme, or an `update-components` with no `def` on a large file, can take longer than
+any call should wait. `build-components` builds the `def` named in `args.def`, or Button with no `def`,
+and any sets it needs that the file lacks. A first build into a new file can take minutes.
+Two things keep the result:
 
 - **`figma_run` as a task.** The bridge declares the MCP `tasks` capability (`2025-11-25`), and
   `figma_run` has `execution.taskSupport: "optional"`. A client that sends `task` with the call gets
@@ -130,20 +183,32 @@ any call should wait. Two things keep the result:
   `statusMessage`. The call's `progressToken` keeps getting `notifications/progress` while the task
   runs, and `notifications/tasks/status` goes out when it ends. `tasks/result` waits for the run and
   returns what the plain call would have: the plugin's result envelope, tied to the task. A task
-  `failed` only when the bridge gave up on the run (no plugin, or a drop it did not come back from),
-  and `statusMessage` says why. `tasks/list` lists them. There is no `tasks/cancel`: the plugin
+  `failed` only when the bridge gave up on the run (no plugin, a drop it did not come back from, or a
+  hung run, below), and `statusMessage` says why. `tasks/list` lists them. There is no `tasks/cancel`: the plugin
   cannot stop a command once it has it.
 - **A timeout keeps the run.** A plain call still waits `timeoutMs`. When that runs out, the error
   names the run's id (`runId`), and the command goes on in the plugin. Don't send it again:
   `figma_result {id}` returns the result envelope once it lands, or the run's status and last
   progress while it is still running. A result that lands late is kept as the run's result. The
   bridge keeps the last 200 runs that ended, and every run still working.
-- **A hung run has no bound** (#4656). A run ends only when the plugin answers or the bridge gives up on
-  it, and the bridge gives up only when the plugin drops and does not come back within `--grace-ms`. So
-  a plugin that stays connected but never answers leaves its run `working`: `figma_status` lists it
-  under `running`, `figma_result` and `tasks/get` say `working`, and the run is never dropped from the
-  200 kept. It clears when the plugin's socket drops past the grace, or when the bridge restarts. It
-  does not block later commands: the queue moves on after the call's `timeoutMs`.
+- **A hung run ends** (#4656). A plugin that stays connected but sends nothing for a run would leave it
+  `working` for good. So once the plugin has sent nothing for a run for the call's `timeoutMs` plus
+  `--grace-ms` (12 minutes with both defaults), the bridge fails it, timed out. The error starts
+  `timed out: run <id> ('<cmd>')` and names the wait. `figma_result` and `tasks/result` return that
+  error, `tasks/get` says `failed` with it as `statusMessage`, and `figma_status` stops listing the run
+  under `running`. A progress or console line for the run, or a reconnect whose hello holds it, starts
+  the wait again, so a long command that reports progress is never cut off. The plugin runs one command
+  at a time, so a command sent while another runs waits its turn there: a line or the result for the
+  command ahead of it starts its wait again too, and its own wait runs from the moment the one ahead
+  ends. Apply Theme and `update-components`, the check and the apply, report over the agent link for
+  this: a reading at each stage or set, said again at most once a second inside a long one, as progress
+  phase `apply-theme` or `update`. A command queued behind a mailbox command, which the bridge hears
+  nothing about, can still be timed out while it waits. The wait pauses while the
+  plugin is away, where `--grace-ms` is the bound, as before. A result that lands after the run failed
+  is logged and ignored: the run stays failed, and the plugin may have written to the file, so read
+  the file before relying on its state. The bound is no new setting: it is the caller's own wait plus
+  the same grace a plugin that dropped gets to come back. A hung run never blocked later commands:
+  the queue moves on after the call's `timeoutMs`.
 
 A reconnect mid-run (#2497, `awaitingReconnect`) keeps the same run, so a task goes on being the same
 task, and `figma_result` reads the result the plugin re-sends.
@@ -173,13 +238,14 @@ harmless.
 
 ## Asking before an overwrite: elicitation (#4646 step 3)
 
-An `update-components` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
-`choices.sets`, replaces hand edits with the plan. Before the bridge sends one, it asks the person
+An `update-components` or `update-file` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
+`choices.sets`, replaces hand edits with the plan (`update-file` hands its `choices` to the same update, #4994 PR A). Before the bridge sends one, it asks the person
 through the client with a form `elicitation/create` that has no fields, just accept, decline or cancel:
 
 - **What it says.** The command, and each set whose hand edits the overwrite replaces, with how many
-  variants are hand-edited. The counts come from the check: the newest `update-components` check this
-  bridge ran whose `previewHash` the confirm echoes, each set's choice resolved as the plugin resolves it
+  variants are hand-edited. The counts come from the check: the newest check of the same command this
+  bridge ran whose `previewHash` the confirm echoes (`update.sets[]` for `update-components`, `updateFile.sets[]`
+  for `update-file`), each set's choice resolved as the plugin resolves it
   (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
   started, can't be read, and the question says so. It also says the plugin saves a named version first,
   which it does before every update.
@@ -221,6 +287,19 @@ question and a timeout write nothing, a preview the bridge can't read is said, n
 that found nothing stale isn't asked about, and a task is made only after an accept. The suite's
 `prune/…` arms hold this.
 
+**So is an update confirm's other work** (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
+`update-file` confirm, whatever its hand-edit choice, also brings each variant with no as-built record to the plan
+(the default, `noBaseline: "update"`), where a hand edit can't be told from the plan, and keeps and marks deprecated
+each variant the plan no longer has (the check's `drop`). The question names each set with unrecorded variants it
+brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it, and each set where it marks
+variants deprecated, with counts from the same check. `update-file`'s check names a set only by its def id, while the
+plugin resolves a per-set choice by the Figma set name (#5114), so for `update-file` a per-set `skip` leaves no set out
+and a per-set `update` counts for every set: it errs toward asking. With a hand-edit overwrite as well, it is one question: the
+approved overwrite lines first, then these. With no check to read, it says what the confirm may do and that it can't
+list them. A confirm whose check found neither, and no hand edits to overwrite, isn't asked about. The same sessions
+are asked, and decline, cancel, a failed question and a timeout write nothing. The wording, and asking when there is
+no check to read, are owner-approved 2026-12-07 (#5110). The suite's `unrecorded/…` arms hold this.
+
 `panels-clean` and any other write that removes nodes aren't asked about yet.
 
 ## What an agent reads on connecting (#3300)
@@ -250,17 +329,19 @@ more:
   Each file is under `skills/` or `docs/public/`, so it is text that is already public. Nothing is read
   live from the Figma file as a resource.
 
-- **Three skills over MCP** (#4646 step 2): `prism3-rebind` and `prism3-build-ui`, served through the MCP
+- **Six skills over MCP** (#4646 step 2): `prism3-rebind` and `prism3-build-ui`, served through the MCP
   Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) from the same checkout files as their
   `prism3://skills/…` resources, and `prism3-bridge` (Q3 A, 2026-11-28), whose body is the note above
-  verbatim plus `figma_run`'s line on long runs, and which is not a `prism3://` resource. A client that speaks the extension finds them with `skills/list`, gets
+  verbatim plus `figma_run`'s line on long runs, and which is not a `prism3://` resource, and
+  `prism3-build-screens` (#4662), `prism3-motion` and `prism3-theme` (owner decision of 2026-12-02), also
+  skills only. A client that speaks the extension finds them with `skills/list`, gets
   one with `skills/get` (its frontmatter and the list of its files, each with a digest), and reads each
   file at `skill://<name>/<path>`, for example `skill://prism3-rebind/consistency-audit.js`. They load
   when the agent needs them. The bridge reads them from the checkout once, when it starts, so an edit
   to a skill shows after a restart. A skill file it does not serve fails with -32002, as an unknown
   `prism3://` URI does. The skill files are not listed in
   `resources/list`, which stays the five resources above, and an older client keeps reading the
-  `prism3://` URIs. `prism3-build-screens` joins once its skill is on `main` (#4632).
+  `prism3://` URIs.
 
 The bridge points at the engine MCP server (`prism3-engine`) rather than proxying its tools (Q3300.4 A).
 
@@ -278,8 +359,10 @@ what an agent is shown. So does the question before an overwrite (#4646 step 3),
 resources. A value other than these three stops the server from starting. `--record <file>` appends one `attempt` line per
 `figma_run` call before it runs, and one `outcome` line after it ends, refused calls included. A plain
 call that times out ends `tool-error`, but its run goes on, so when that run ends a `late` line with the same
-`seq` records how (`ok`, `not-ok` or `tool-error`; #4656). It is its own kind, so the `outcome` line stays the
-one the agent saw.
+`seq` and the run's id (`runId`) records how (`ok`, `not-ok`, or `tool-error` when the bridge gave up on it,
+a hung run included; #4656). It is its own kind, so the `outcome` line stays the one the agent saw. A run
+ends once, so it writes one `late` line at most: a result the plugin sends again, or one that lands after a
+hung run timed out, writes none.
 `apps/plugin/test-agent-bridge.ts` (`arm/…`, `record/…`) checks both. Its sentinels are written in the test, not read
 from `BRIDGE_INSTRUCTIONS`.
 

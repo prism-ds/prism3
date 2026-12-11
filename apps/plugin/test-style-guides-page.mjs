@@ -22,7 +22,7 @@
  *   · #4480 (Q1 A, Q2 A): a collection in view narrows what is drawn to its ticked tables, and Update file's Style guides
  *     row counts, before the run, the tables the run then draws.
  *   · Q668 A, Q412 A: Clean up lists the retired tables and removes them only on its confirm.
- *   · Q667 A, #2977: the Usage panels and Cover switches save the whole record with that switch flipped.
+ *   · #4809, #2977: the Usage panels add and the Cover switch save the whole record, panels added or the switch flipped.
  *   · #2995: two switches flipped before the host answers the first both stick.
  *   · Q2909.21 A: at 380 the tabs are a select.
  * RETIRED with the run UI (#2909, Q2909.23 A): P1, P6, P7, P9, P11 (the page's run, Draw it again, Cancel, the pinned
@@ -126,6 +126,7 @@ const read = (page) => page.evaluate(() => {
     warningButton: !!q('[data-p3="sg-setup-warning"] button'),
     summary: text('[data-p3="sg-summary"]'),
     pageButtons: [...(q('[data-p3="style-guides"]')?.querySelectorAll('.p3-btn-primary') ?? [])].length,
+    sgAdd: q('[data-p3="sg-add"]')?.textContent ?? null,
     kinds: { color: box(q('[data-p3="sg-kind-color"]')), dimension: box(q('[data-p3="sg-kind-dimension"]')), font: box(q('[data-p3="sg-kind-font"]')), text: box(q('[data-p3="sg-kind-text"]')) },
     mode: (() => { const s = q('[data-p3="sg-mode"]'); return s ? { disabled: s.disabled, options: [...s.options].map((o) => o.textContent) } : null; })(),
     collections: [...(q('[data-p3="sg-collection"]')?.options ?? [])].map((o) => o.textContent),
@@ -228,9 +229,10 @@ console.log('\nopening Documentation, and a file not set up (Q667 A, Q2909.21 A,
   await post(page, { type: 'style-guide-catalog', catalog: { ...CAT, setUp: false } });
   await until(page, 'the not-set-up warning drawn', () => !!document.querySelector('[data-p3="sg-setup-warning"]'));
   st = await read(page);
-  ok(st.warning && st.warningText === 'This file isn’t set up yet. The first Update file sets it up, then draws these tables.' && !st.warningButton,
+  ok(st.warning && st.warningText === 'This file isn’t set up yet. The first Update file sets it up.' && !st.warningButton,
     `P8 (#2909): not set up: the warning says the first Update file sets the file up, and carries no button of its own (${JSON.stringify({ w: st.warningText, button: st.warningButton })})`);
-  ok(st.pageButtons === 0, `Q2909.23 A: the page draws no filled action (no Draw): settings only (${st.pageButtons})`);
+  // #4762 (owner decision, 2026-12-02): its one filled action is the add, which queues for Update file; still no Draw.
+  ok(st.pageButtons === 1 && st.sgAdd !== null, `Q2909.23 A, #4762: the page draws no Draw; its one filled action is the add (${st.pageButtons}, ${JSON.stringify(st.sgAdd)})`);
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await until(page, 'the set-up catalog adopted: no warning', () => !document.querySelector('[data-p3="sg-setup-warning"]'));
   st = await read(page);
@@ -290,7 +292,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   st = await read(page);
   ok(st.kinds.color === 'false' && st.groups.find((g) => g.name === 'color')?.box === 'false' && st.groups.find((g) => g.name === 'core')?.box === 'mixed' && st.summary?.startsWith('3 tables'),
     `P2: the color kind box clears every color table: the color collection unchecks, core goes mixed, the summary counts 3 (${JSON.stringify({ kinds: st.kinds, summary: st.summary })})`);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, titles: '', opt: DEFAULT_OPT } }),
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, titles: '', opt: DEFAULT_OPT, added: [] } }),
     `Q2909.23 A: the change is kept in the file, the whole record: both switches as the file had them, the tables by key, the defaults (${JSON.stringify(lastSave(st))})`);
   ok(JSON.stringify(st.groupsShown) === JSON.stringify(['all', 'dimension', 'font', 'text']) && st.rem === false,
     `options: with no color selected, no Color group; REM shows for the lengths (${st.groupsShown})`);
@@ -298,7 +300,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   // words. The three kinds are then checked again, so the record below is the one the color case left.
   for (const sel of ['[data-p3="sg-kind-dimension"]', '[data-p3="sg-kind-font"]', '[data-p3="sg-kind-text"]']) await hooks.click(page.locator(sel));
   st = await read(page);
-  ok(st.summary === 'Pick a collection or a kind to see the tables Update file will draw.', `#3553 Q-UI5 A: an empty selection says what produces the tables (${JSON.stringify(st.summary)})`);
+  ok(st.summary === 'Pick a collection or a kind to see the tables you can add to Update file.', `#3553 Q-UI5 A: an empty selection says what produces the tables (${JSON.stringify(st.summary)})`);
   for (const sel of ['[data-p3="sg-kind-dimension"]', '[data-p3="sg-kind-font"]', '[data-p3="sg-kind-text"]']) await hooks.click(page.locator(sel));
   st = await read(page);
   ok(st.summary?.startsWith('3 tables'), `#3553 Q-UI5 A: premise, checking the three kinds again restores the 3 tables (${JSON.stringify(st.summary)})`);
@@ -309,7 +311,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   ok(st.kinds.color === 'mixed' && st.kinds.dimension === 'false' && st.summary?.startsWith('3 tables'),
     `P2: checking the color collection in the tree and clearing core leaves the color kind mixed (${JSON.stringify(st.kinds)}, ${st.summary})`);
   await hooks.click(page.locator('[data-p3="sg-titles"] summary'));
-  await page.locator('[data-p3="sg-titles-input"]').fill('Text\nNope');
+  await hooks.fill(page.locator('[data-p3="sg-titles-input"]'), 'Text\nNope');
   await until(page, 'the title box read', () => (document.querySelector('[data-p3="sg-titles-error"]')?.textContent ?? '') !== '');
   st = await read(page);
   ok(st.summary === '1 table · 2 variables' && st.titlesError === 'No table is titled “Nope”.' && st.kinds.color === 'mixed',
@@ -344,40 +346,53 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
 // asserted whole, by literal: the options a run takes, not the page's own spelling of them.
 console.log('\na saved record restored, and Update file draws with it (Q2909.23 A)');
 const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, titles: '', opt: { ...DEFAULT_OPT, tokenNames: 'short', rem: true } };
+/** #4762 (owner decisions, 2026-12-02): SAVED with its two tables queued by Docs' add action, as the file keeps it. */
+const QUEUED = { ...SAVED, added: [ALL_KEYS[1], ALL_KEYS[3]] };
 /** Open Update file on a set-up file holding every set, and run its Style guides item alone. The file's tables are
  *  answered as the overlay opens, before the file's sets, so the checklist is drawn with them heard: `ticks.count` is
  *  the Style guides row's count as the checklist shows it before the run (#4480 Q2 A), null when the row shows none, and
  *  `ticks.asked` how many times opening Update file asked the main thread for the file's tables. */
-const runGuides = async (page) => {
+/** #4762 (owner decisions): Update file lists Style guides, ticked, while a queued table is missing or a drawn one is
+ *  stale. `catalog` is the file's tables as the host answers both the opening and the step, `drawn` typed per table. */
+const drawnAs = (d) => ({ ...CAT, tables: CAT.tables.map((t, i) => (d[i] ? { ...t, drawn: d[i] } : { ...t })) });
+const ALL_CHANGED = drawnAs(CAT.tables.map(() => 'changed'));
+const runGuides = async (page, catalog = CAT) => {
   const before = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await posted(page, 'file-sets-request', 1);
-  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await post(page, { type: 'style-guide-catalog', catalog });
   await post(page, { type: 'file-sets', present: [], setUp: true });
-  await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-check-guides"]'));
-  const ticks = await page.evaluate(() => ({ theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked'), guides: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked'),
-    count: document.querySelector('[data-p3="update-item-guides"] [data-p3="update-guides-count"]')?.textContent ?? null }));
+  // #4992 S1: a row in the Queue reads as ticked ('true'), one under Not in this update as unticked ('false').
+  await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'));
+  const ticks = await page.evaluate(() => ({ theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : 'false', guides: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : 'false',
+    count: document.querySelector('[data-p3="update-row-guides"] [data-p3="update-guides-count"]')?.textContent ?? null }));
   // The checklist is drawn after the panel heard the answers to this opening's posts, so every post it made is caught.
   ticks.asked = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length - before;
   // #3023 Q701 B: unticking Theme checks the file again; it is answered as the first read was. Since #3422 (Q44 A) Theme
   // opens unticked on a file that matches the brand, so there may be nothing to untick.
   if (ticks.theme === 'true') {
-    await hooks.click(page.locator('[data-p3="update-check-theme"]'));
+    await hooks.click(page.locator('[data-key="remove-item=theme"]'));
     await posted(page, 'file-sets-request', 2);
     await post(page, { type: 'file-sets', present: [], setUp: true });
-    await until(page, 'the checklist drawn again', () => !!document.querySelector('[data-p3="update-check-guides"]'));
+    await until(page, 'the checklist drawn again', () => !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'));
   }
-  await hooks.click(page.locator('[data-p3="update-check-guides"]'));
+  // #4762: Style guides open ticked while listed, so nothing is ticked by hand here. Re-review nit 1: the row is read as
+  // ticked right before Update file's action, so a shell that lists it unticked fails here by name, not by a timeout on
+  // a disabled button. (mutation: the shell's tick-follow line forcing `guides: false` → `#4762 ticked before the run`)
+  const tick = await page.evaluate(() => (document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null));
+  ok(tick === 'true', `#4762 ticked before the run: Update file's Style guides row is ticked as Update file is chosen (${JSON.stringify(tick)})`);
   // The step asks for the file's tables afresh as it starts: one more request than before Update file's action.
   const asked = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
+  // The badge's name as Update file is chosen: while the run goes the button names the run instead (#4992 S2).
+  ticks.badge = await page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null);
   await hooks.click(page.locator('[data-p3="update-go"]'));
   await posted(page, 'style-guide-catalog-request', asked + 1);
-  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await post(page, { type: 'style-guide-catalog', catalog });
   await posted(page, 'style-guide', 1);
   return ticks;
 };
 {
-  const { page, errors } = await openPage(1280, 820, { panels: true, cover: false, styleGuide: SAVED });
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: false, styleGuide: QUEUED });
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await treeDrawn(page);
   let st = await read(page);
@@ -385,36 +400,40 @@ const runGuides = async (page) => {
     `Q2909.23 A: on open the page restores the file's record: Primary and Text, color mixed, Token names Short (${JSON.stringify({ summary: st.summary, kinds: st.kinds, tokenNames: st.tokenNames })})`);
   ok(sentOf(st, 'doc-settings-save').length === 0, `Q2909.23 A: restoring saves nothing (${sentOf(st, 'doc-settings-save').length})`);
   const ticks = await runGuides(page);
-  ok(ticks.theme === 'false' && ticks.guides === 'false', `Q2909.5 A, #3422 Q44 A: on a set-up file that matches the brand the checklist opens with neither the theme nor the style guides ticked (${JSON.stringify(ticks)})`);
+  ok(ticks.theme === 'false' && ticks.guides === 'true', `#3422 Q44 A, #4762: on a set-up file that matches the brand the checklist opens with the theme unticked and the two queued style guides ticked (${JSON.stringify(ticks)})`);
   // #2366 (owner decision A; #4086 review): while the run holds Style guides' Options (`fieldset.p3-sg-plain` disabled),
   // every segmented choice in it draws Prism3's disabled skin by the `.p3-mode` mapping, as every other held control
-  // does: the checked one the outline skin (disabled text, no fill, the disabled-icon edge), the others the text skin
-  // (disabled text, no edge). Expected colors come from the roles, resolved on a probe, never from the rule under test.
-  // On main's CSS these choices drew their live skin while held.
+  // does: the others the text skin (disabled text, no edge); the checked one, since #4803 (the owner, 2026-12-02 and
+  // 2026-12-03), keeps the body ink with its edge dimmed to `held-edge` (`color.border.secondary`, #5205; the hairline `line-1` before) on a gray fill, `held-fill`, the one
+  // chrome value made for it, visibly darker than the live page fill (never the live fill itself). Expected
+  // colors come from the roles, resolved on a probe, never from the rule under test. On main's CSS these choices drew
+  // their live skin while held.
   const held = await page.evaluate(() => {
     const probe = document.createElement('span');
     document.body.append(probe);
     const role = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-    const want = { text: role('--p3-disabled-text'), edge: role('--p3-disabled-icon') };
+    const want = { text: role('--p3-disabled-text'), selFill: role('--p3-held-fill'), liveFill: role('--p3-bg-page'), selInk: role('--p3-text'), selEdge: role('--p3-held-edge') };
     probe.remove();
     const tabs = [...document.querySelectorAll('[data-p3^="sg-opt-"].p3-seg-tab')];
     const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
     const on = (n) => ['aria-checked', 'aria-pressed', 'aria-selected'].some((a) => n.getAttribute(a) === 'true');
     const bad = tabs.flatMap((n) => {
       const c = getComputedStyle(n);
-      const ok = n.matches(':disabled') && c.color === want.text && clear(c.backgroundColor) && (on(n) ? c.borderTopColor === want.edge : clear(c.borderTopColor));
+      const ok = n.matches(':disabled') && (on(n)
+        ? c.color === want.selInk && c.backgroundColor === want.selFill && c.backgroundColor !== want.liveFill && c.borderTopColor === want.selEdge
+        : c.color === want.text && clear(c.backgroundColor) && clear(c.borderTopColor));
       return ok ? [] : [`${n.getAttribute('data-p3')} (${on(n) ? 'checked' : 'unchecked'}): disabled ${n.matches(':disabled')}, ink ${c.color}, fill ${c.backgroundColor}, edge ${c.borderTopColor}`];
     });
     return { n: tabs.length, checked: tabs.filter(on).length, bad, want };
   });
   ok(held.n >= 4 && held.checked >= 1 && held.bad.length === 0,
-    `#2366 held options: while the run holds Style guides' Options, each segmented choice draws the .p3-mode mapping: checked, the outline skin; the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
+    `#2366 held options: while the run holds Style guides' Options, each segmented choice draws the .p3-mode mapping: checked, a gray fill (not the live one), the live ink and a dimmed edge (#4803); the others, the text skin (${held.n} read, ${held.checked} checked) — ${held.bad.slice(0, 3).join('; ') || JSON.stringify(held.want)}`);
   st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
   const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: true, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',
     fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'short', tables: [ALL_KEYS[1], ALL_KEYS[3]] };
-  ok(canon(drawn) === canon(WANT), `Q2909.23 A: Update file draws the saved selection by key, with the saved options (${JSON.stringify(drawn)})`);
-  ok(ticks.count === '2 tables', `#4480 Q2 A: with a saved record of 2 tables, Update file's Style guides row says "2 tables" before the run (${JSON.stringify(ticks.count)})`);
+  ok(canon(drawn) === canon(WANT), `Q2909.23 A, #4762: Update file draws the queued tables by key, with the saved options (${JSON.stringify(drawn)})`);
+  ok(ticks.count === '2 tables', `#4480 Q2 A: with 2 tables queued, Update file's Style guides row says "2 tables" before the run (${JSON.stringify(ticks.count)})`);
   ok(sentOf(st, 'apply-theme').length === 0 && sentOf(st, 'build-components').length === 0, `an unticked item is not run: no theme, no sets (${sentOf(st, 'apply-theme').length}, ${sentOf(st, 'build-components').length})`);
   // The run's table list, as the main thread sends it before drawing (#2561 reads the verdict pill this run leaves).
   await post(page, { type: 'style-guide-tables', tables: [{ key: ALL_KEYS[1], title: 'Primary', page: '↳ Semantic tokens' }, { key: ALL_KEYS[3], title: 'Text', page: '↳ Semantic tokens' }] });
@@ -422,6 +441,10 @@ const runGuides = async (page) => {
   await until(page, "Update file idle after the run's verdict", () => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true');
   const busy = await page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy'));
   ok(busy !== 'true', `the run ends with the style guide's verdict: Update file is idle again (aria-busy ${busy})`);
+  // #4762: the run drew both queued tables, so they leave the queue; the settings stay as saved.
+  st = await read(page);
+  ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === '[]' && JSON.stringify(lastSave(st)?.styleGuide?.tables) === JSON.stringify([ALL_KEYS[1], ALL_KEYS[3]]) && lastSave(st)?.styleGuide?.opt?.tokenNames === 'short',
+    `#4762 drawn leaves the queue: after the run, the file's record keeps its settings and queues nothing (${JSON.stringify(lastSave(st)?.styleGuide)})`);
   // #2561 (owner decision A): the verdict pill is one step down the chrome's type scale (12px to 10px) with tighter sides
   // (12px to 8px), and stays a 24px target: it is a button. Expected px typed here, never read from the stylesheet.
   await until(page, 'the verdict pill drawn', () => !!document.querySelector('[data-p3="sg-verdict"]'));
@@ -446,14 +469,22 @@ const runGuides = async (page) => {
   }));
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await treeDrawn(page);
-  await page.selectOption('[data-p3="sg-collection"]', 'C:core');
+  await hooks.selectOption(page.locator('[data-p3="sg-collection"]'), 'C:core');
   await until(page, 'core alone in view', () => document.querySelectorAll('[data-p3="sg-group"][data-id^="C:color:"]').length === 0);
   await hooks.click(page.locator('[data-p3="sg-select-all"]'));
   await hooks.click(page.locator('[data-p3="sg-kind-color"]'));
   await posted(page, 'doc-settings-save', 3);
   let st = await read(page);
-  ok(st.summary?.startsWith('2 tables') && lastSave(st)?.styleGuide?.view === 'C:core',
-    `#4480 Q1 A: with core in view, Deselect all then Color, the page says it draws 2 tables, and keeps the core view in the file (${JSON.stringify({ summary: st.summary, saved: lastSave(st)?.styleGuide })})`);
+  ok(st.summary?.startsWith('2 tables') && lastSave(st)?.styleGuide?.view === 'C:core' && JSON.stringify(lastSave(st)?.styleGuide?.added) === '[]',
+    `#4480 Q1 A, #4762: with core in view, Deselect all then Color, the page says it draws 2 tables, keeps the core view in the file, and queues nothing yet (${JSON.stringify({ summary: st.summary, saved: lastSave(st)?.styleGuide })})`);
+  // #4762 (owner decision, 2026-12-02): the add action queues what the page shows. (mutation: the add saving no queue →
+  // `#4762 add queues`, and the run below drawing nothing)
+  const addText = await page.locator('[data-p3="sg-add"]').textContent();
+  await hooks.click(page.locator('[data-p3="sg-add"]'));
+  await posted(page, 'doc-settings-save', 4);
+  st = await read(page);
+  ok(addText === 'Add 2 tables to file' && JSON.stringify(lastSave(st)?.styleGuide?.added) === JSON.stringify([ALL_KEYS[0], ALL_KEYS[1]]),
+    `#4762 add queues: Docs' add action ("${addText}") queues core's two color tables by key (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
   const ticks = await runGuides(page);
   st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
@@ -465,17 +496,138 @@ const runGuides = async (page) => {
   await page.close();
 }
 {
-  // CONTROL: nothing saved draws every table with the defaults, and no tables filter, so the run judges superseded tables.
+  // CONTROL: nothing saved, every table drawn and stale (a file drawn before Docs kept a record, or by an agent): every
+  // table is due, drawn with the defaults and no tables filter, so the run judges superseded tables.
   const { page, errors } = await openPage();
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await treeDrawn(page);
-  const ticks = await runGuides(page);
+  const ticks = await runGuides(page, ALL_CHANGED);
   const st = await read(page);
   const drawn = sentOf(st, 'style-guide')[0]?.options;
-  ok(ticks.count === '7 tables', `#4480 Q2 A, control: with nothing saved, Update file's Style guides row says "7 tables", every table in the file (${JSON.stringify(ticks.count)})`);
+  ok(ticks.count === '7 tables' && ticks.guides === 'true', `#4480 Q2 A, #4762, control: with nothing saved and every table stale, Update file's Style guides row says "7 tables", ticked (${JSON.stringify(ticks)})`);
   const WANT = { header: 'dark', aliases: true, description: true, titleCell: false, rem: false, valueFormat: 'hex', display: 'auto', dimensionDisplay: 'filled',
     fontDisplay: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' };
-  ok(canon(drawn) === canon(WANT), `Q2909.23 A, control: with nothing saved, Update file draws every table with the defaults and no tables filter (${JSON.stringify(drawn)})`);
+  ok(canon(drawn) === canon(WANT), `Q2909.23 A, control: with nothing saved and every table stale, Update file draws every table with the defaults and no tables filter (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // Re-review finding 2 a (owner, 2026-12-02): THE ADD REPLACES THE QUEUE. Every table is selected on open, so the first
+  // add queues all seven; then, with core in view, Deselect all and Color, the second add queues core's two color tables
+  // and no other. Expected keys typed by index. (mutation: the shell's add appending to the queue → `#4762 add replaces`)
+  const { page, errors } = await openPage();
+  await page.evaluate(() => window.addEventListener('message', (e) => {
+    const m = e.data && e.data.pluginMessage;
+    if (m && m.type === 'doc-settings-save') window.postMessage({ pluginMessage: { type: 'doc-settings', settings: m.settings } }, '*');
+  }));
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  const wide = await page.locator('[data-p3="sg-add"]').textContent();
+  const n = (await read(page)).sent.filter((m) => m.type === 'doc-settings-save').length;
+  await hooks.click(page.locator('[data-p3="sg-add"]'));
+  await posted(page, 'doc-settings-save', n + 1);
+  let st = await read(page);
+  ok(wide === 'Add 7 tables to file' && canon(lastSave(st)?.styleGuide?.added) === canon(ALL_KEYS),
+    `#4762 add queues: with every table selected, the add ("${wide}") queues all seven (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
+  await hooks.selectOption(page.locator('[data-p3="sg-collection"]'), 'C:core');
+  await until(page, 'core alone in view', () => document.querySelectorAll('[data-p3="sg-group"][data-id^="C:color:"]').length === 0);
+  await hooks.click(page.locator('[data-p3="sg-select-all"]'));
+  await hooks.click(page.locator('[data-p3="sg-kind-color"]'));
+  await until(page, 'the add counting 2 tables', () => document.querySelector('[data-p3="sg-add"]')?.textContent === 'Add 2 tables to file');
+  st = await read(page);
+  const fromAdd = sentOf(st, 'doc-settings-save').slice(n);
+  ok(fromAdd.length > 1 && fromAdd.every((m) => canon(m.settings?.styleGuide?.added) === canon(ALL_KEYS)),
+    `#4762 settings only: changing the view and the kinds keeps the queue as the add left it (${JSON.stringify(sentOf(st, 'doc-settings-save').map((m) => m.settings?.styleGuide?.added?.length))})`);
+  // The view and kind changes each save the record (queue kept), and the last may still be on its way, so the add's own
+  // save is waited for by what it holds, bounded, never by a count: a queue other than the seven, or none.
+  await hooks.click(page.locator('[data-p3="sg-add"]'));
+  try {
+    await page.waitForFunction((k) => window.__sent.filter((m) => m.type === 'doc-settings-save').some((m) => JSON.stringify(m.settings?.styleGuide?.added) !== k), JSON.stringify(ALL_KEYS), { timeout: 3000 });
+  } catch { /* reported below, by name */ }
+  st = await read(page);
+  ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === JSON.stringify([ALL_KEYS[0], ALL_KEYS[1]]),
+    `#4762 add replaces: a second add with core's two color tables in view queues exactly those two, not the seven queued before (${JSON.stringify(lastSave(st)?.styleGuide?.added)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // Re-review finding 3 (owner, 2026-12-02): THE BADGE AFTER A RUN. Nothing saved, every table drawn and stale, so the
+  // badge counts ", style guides" and the run redraws every table. Docs is closed first (Export open), as the page's own
+  // re-request would otherwise mask the step's. When the step ends the panel asks for the file's tables again; answered
+  // with every table current, the badge no longer counts style guides. (mutation: no re-request when the guides step
+  // ends → `#4762 asked after the run` and `#4762 badge after the run`)
+  const { page, errors } = await openPage();
+  await page.evaluate(() => window.addEventListener('message', (e) => {
+    const m = e.data && e.data.pluginMessage;
+    if (m && m.type === 'doc-settings-save') window.postMessage({ pluginMessage: { type: 'doc-settings', settings: m.settings } }, '*');
+  }));
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  await hooks.click(page.locator('[data-p3="rail-export"]'));
+  await until(page, 'Docs closed', () => !document.querySelector('[data-p3="style-guides"]'));
+  const badge = () => page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null);
+  const ticks = await runGuides(page, ALL_CHANGED);
+  const before = ticks.badge;
+  ok(ticks.guides === 'true' && /, style guides$/.test(before ?? ''), `#4762 badge before the run: with every table stale the badge's name ends ", style guides" (${JSON.stringify(before)})`);
+  const n = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
+  await post(page, { type: 'style-guide-tables', tables: CAT.tables.map((t) => ({ key: t.key, title: t.title, page: `↳ ${t.page}` })) });
+  await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 7 tables', summary: '7 tables updated in place' });
+  await until(page, "Update file idle after the run's verdict", () => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true');
+  let asked = false;
+  try { await page.waitForFunction((k) => window.__sent.filter((m) => m.type === 'style-guide-catalog-request').length > k, n, { timeout: 3000 }); asked = true; } catch { /* reported below */ }
+  ok(asked, `#4762 asked after the run: when the Style guides step ends the panel asks the main thread for the file's tables again (${(await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length - n} asked)`);
+  if (asked) await post(page, { type: 'style-guide-catalog', catalog: drawnAs(CAT.tables.map(() => 'current')) });
+  let after = null;
+  try { await page.waitForFunction(() => !/style guides/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, { timeout: 3000 }); } catch { /* reported below */ }
+  after = await badge();
+  ok(!/style guides/.test(after ?? ''), `#4762 badge after the run: once the run redrew every stale table, the badge no longer counts style guides (${JSON.stringify(after)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #4762 (owner decisions, 2026-12-02): Style guides in Update file, as Components ─────────────────────────────────
+// The file's tables and Docs' record are typed here. A fresh file with nothing added and nothing drawn lists no Style
+// guides; nor does a saved setting with nothing added. Queued tables list the row, ticked, whether the file lacks them
+// or holds them (re-review finding 1 a); with nothing added, every table current lists none; one drawn table stale lists
+// it, ticked. (mutations: the shell listing the row whatever `guides`
+// says → `#4762 first run` and `#4762 current`; a saved setting counted as queued → `#4762 settings only`; `guidesTickedOf`
+// false → `#4762 queued` and `#4762 needs an update`.)
+console.log('\nStyle guides in Update file: queued by the add, then when stale (#4762)');
+{
+  const openWith = async (page, catalog, setUp) => {
+    const n = (await read(page)).sent.filter((m) => m.type === 'file-sets-request').length;
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await posted(page, 'file-sets-request', n + 1);
+    await post(page, { type: 'style-guide-catalog', catalog });
+    await post(page, { type: 'file-sets', present: [], setUp });
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+    const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'), tick: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null }));
+    await page.keyboard.press('Escape');
+    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-go"]'));
+    return row;
+  };
+  const fresh = await openPage(1280, 820, { panels: true, cover: false, styleGuide: null });
+  const first = await openWith(fresh.page, CAT, false);
+  ok(!first.listed && first.tick === null, `#4762 first run: on a fresh file with nothing added and no style guide drawn, Update file lists no Style guides (${JSON.stringify(first)})`);
+  ok(fresh.errors.length === 0, `no console errors (${fresh.errors.slice(0, 2).join(' · ')})`);
+  await fresh.page.close();
+  const settingsOnly = await openPage(1280, 820, { panels: true, cover: false, styleGuide: SAVED });
+  const only = await openWith(settingsOnly.page, CAT, true);
+  ok(!only.listed, `#4762 settings only: a saved Docs setting with nothing added lists no Style guides (${JSON.stringify(only)})`);
+  const current = await openWith(settingsOnly.page, drawnAs(CAT.tables.map(() => 'current')), true);
+  ok(!current.listed, `#4762 current: with nothing added, every table drawn and current lists no Style guides (${JSON.stringify(current)})`);
+  ok(settingsOnly.errors.length === 0, `no console errors (${settingsOnly.errors.slice(0, 2).join(' · ')})`);
+  await settingsOnly.page.close();
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: false, styleGuide: QUEUED });
+  const queued = await openWith(page, CAT, true);
+  ok(queued.listed && queued.tick === 'true', `#4762 queued: two tables added in Docs and not drawn list Style guides, ticked (${JSON.stringify(queued)})`);
+  // Re-review finding 1 a (owner, 2026-12-02): the add means "draw these". Two tables added in Docs that the file
+  // already holds, current, are listed, ticked, so a run redraws them with Docs' options as they are now.
+  // (mutation: `guidesQueuedOf` skipping drawn tables → `#4762 draw these`)
+  const redraw = await openWith(page, drawnAs(CAT.tables.map(() => 'current')), true);
+  ok(redraw.listed && redraw.tick === 'true', `#4762 draw these: two tables added in Docs and already drawn, current, list Style guides, ticked (${JSON.stringify(redraw)})`);
+  const stale = await openWith(page, drawnAs(CAT.tables.map((_, i) => (i === 5 ? 'changed' : 'current'))), true);
+  ok(stale.listed && stale.tick === 'true', `#4762 needs an update: one drawn table stale lists Style guides, ticked, queued or not (${JSON.stringify(stale)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -488,84 +640,94 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
     retired: [{ id: '12:34', name: 'Style guide — Inverse' }, { id: '12:99', name: 'Style guide — Legacy' }] });
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-tables"]'));
-  const offer = await page.evaluate(() => ({ text: document.querySelector('[data-p3="clean-tables"]')?.textContent ?? '', names: [...document.querySelectorAll('[data-p3="clean-tables"] li')].map((li) => li.textContent),
-    label: document.querySelector('[data-p3="clean-tables-confirm"]')?.textContent ?? null }));
+  // #4878 (owner decision A): the tables are Clean up's "Style-guide tables" row, its names under the row's disclosure, and
+  // the one Remove takes them.
+  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
+  const offer = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-tables"]')?.textContent ?? '', names: [...document.querySelectorAll('#p3-upd-clean-tables li')].map((li) => li.textContent),
+    label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
   let st = await read(page);
-  ok(offer.text.includes('2 style-guide tables Prism3 no longer draws.') && JSON.stringify(offer.names) === JSON.stringify(['Style guide — Inverse', 'Style guide — Legacy']) && sentOf(st, 'style-guide-cleanup').length === 0,
-    `Q668 A, Q412 A: Clean up lists each retired table by name, and removes nothing (${JSON.stringify(offer)})`);
-  await hooks.click(page.locator('[data-p3="clean-tables-confirm"]'));
+  ok(offer.row === 'Style-guide tables · 2' && JSON.stringify(offer.names) === JSON.stringify(['Style guide — Inverse', 'Style guide — Legacy']) && sentOf(st, 'style-guide-cleanup').length === 0,
+    `Q668 A, Q412 A, #4878: Clean up lists each retired table by name, under its row, and removes nothing (${JSON.stringify(offer)})`);
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);
-  ok(offer.label === 'Remove 2 tables' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
+  ok(offer.label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
     `Q412 A: "${offer.label}" asks the main thread to remove exactly the listed tables, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
   await post(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['12:34', '12:99'], summary: '2 tables removed: Style guide — Inverse, Style guide — Legacy' });
-  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-tables"]'));
-  ok(await page.locator('[data-p3="clean-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
+  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-row-tables"]'));
+  ok(await page.locator('[data-p3="clean-row-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
 
-// ── Q667 A, #2977: the Usage panels and Cover switches ────────────────────────────────────────────
-console.log('\nthe Usage panels and Cover switches (Q667 A, #2977)');
+// ── #4809, #2977: the Usage panels add and the Cover switch ────────────────────────────────────────
+// #4809 (owner decisions 2026-12-02, 2026-12-03): Usage panels has no switch. Not added, it offers "Add N panels to file"
+// (DRAFT), N the sets the host counts (`addablePanels`); the add saves the whole record with panels added, and once the
+// host says so the add is gone. EXPECTED typed here. MUTATIONS: the add saving the record unchanged (`saveWith({ panels:
+// true })` dropped, `documentation.ts`) → `#4809 add saves`; the add drawn once added (`add.hidden = added` dropped) →
+// `#4809 added hides the add`.
+console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
 {
-  const record = { panels: true, cover: true, styleGuide: SAVED };
+  const record = { panels: false, cover: true, styleGuide: SAVED };
   const { page, errors } = await openPage(1280, 820, record);
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  const on = await page.evaluate(() => ({ sw: document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked'), off: document.querySelector('[data-p3="docs-panels-off"]')?.hidden }));
-  ok(on.sw === 'true' && on.off === true, `Q667 A: Usage panels reads the file's switch, on, and no off line (${JSON.stringify(on)})`);
-  await hooks.click(page.locator('[data-p3="docs-panels-switch"]'));
+  await hooks.need(page, '[data-p3="docs-panels-add"]');
+  await post(page, { type: 'file-sets', present: ['badge', 'tag', 'divider'], setUp: true, queued: [], due: {}, addablePanels: 3 });
+  await until(page, 'the add counted', () => document.querySelector('[data-p3="docs-panels-add"]')?.textContent === 'Add 3 panels to file');
+  const first = await page.evaluate(() => ({ add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(),
+    sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
+  ok(first.add === 'Add 3 panels to file' && first.shown && !first.sw, `#4809 not added: Usage panels offers "Add 3 panels to file" (DRAFT), and no switch (${JSON.stringify(first)})`);
+  await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: true, styleGuide: SAVED }), `Q667 A: the switch saves the whole record, panels off, the rest as the file had it (${JSON.stringify(lastSave(st))})`);
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: SAVED } });
-  await until(page, 'the panels switch off', () => document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked') === 'false');
-  const offLine = await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-panels-off"]'); return n && !n.hidden ? n.textContent : null; });
-  ok(offLine === 'Off: Update file draws no new panels. Panels already in the file stay.', `Q667 A: off, the line says what Update file does (${JSON.stringify(offLine)})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: SAVED }), `#4809 add saves: the add saves the whole record, panels added, the rest as the file had it (${JSON.stringify(lastSave(st))})`);
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
+  await until(page, 'the add gone', () => !document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  const added = await page.evaluate(() => !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  ok(!added, `#4809 added hides the add: once the file has panels added, there is nothing to add (${added})`);
   await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
   await hooks.need(page, '[data-p3="docs-cover-switch"]');
   await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
   await posted(page, 'doc-settings-save', 2);
   st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: false, styleGuide: SAVED }), `#2977: the cover switch saves the whole record, cover off, panels as the file now has them (${JSON.stringify(lastSave(st))})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED }), `#2977: the cover switch saves the whole record, cover off, panels as the file now has them (${JSON.stringify(lastSave(st))})`);
   await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   const specs = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? null);
-  ok(specs === 'Spec drawingsMeasured specs for each component set on this page, drawn beside its usage panel. Build and Update file never draw them.Draw specs… Drawing specs',
+  ok(specs === 'Spec drawingsMeasured drawings of each set on this page, beside its usage panel. Drawn only from here.Draw specs… Drawing specs',
     `#2830 Q2830.3 A: Specs offers Draw specs, its words DRAFT placeholders (Q685 A) (${JSON.stringify(specs)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
 
-// ── #2995 (nit 6): two switches flipped before the host answers the first ────────────────────────
-// Each save is built from the page's own unanswered save, not the host's last echo. EXPECTED is typed here: both off,
-// in the second save and on screen through both answers. MUTATION: `saveWith` built from `lend.read()` again
-// (`documentation.ts`) → `#2995: the second save keeps the first switch's change`.
-console.log('\ntwo switches before the host answers (#2995)');
+// ── #2995 (nit 6): two saves before the host answers the first ───────────────────────────────────
+// Each save is built from the page's own unanswered save, not the host's last echo. EXPECTED is typed here: panels added
+// and cover off, in the second save and on screen through both answers. MUTATION: `saveWith` built from `lend.read()`
+// again (`documentation.ts`) → `#2995: the second save keeps the first change`.
+console.log('\ntwo saves before the host answers (#2995)');
 {
-  const record = { panels: true, cover: true, styleGuide: SAVED };
+  const record = { panels: false, cover: true, styleGuide: SAVED };
   const { page, errors } = await openPage(1280, 820, record);
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  await hooks.click(page.locator('[data-p3="docs-panels-switch"]'));
+  await hooks.need(page, '[data-p3="docs-panels-add"]');
+  await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
   await hooks.need(page, '[data-p3="docs-cover-switch"]');
   await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
   await posted(page, 'doc-settings-save', 2);
   const st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: false, cover: false, styleGuide: SAVED }),
-    `#2995: the second save keeps the first switch's change, panels and cover both off (${JSON.stringify(lastSave(st))})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED }),
+    `#2995: the second save keeps the first change, panels added and cover off (${JSON.stringify(lastSave(st))})`);
   // The first answer lands: the cover switch the designer just turned off stays off.
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: SAVED } });
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const mid = await page.evaluate(() => document.querySelector('[data-p3="docs-cover-switch"]')?.getAttribute('aria-checked'));
   ok(mid === 'false', `#2995: the first save's answer does not turn the cover back on (cover switch ${mid})`);
-  await post(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: SAVED } });
+  await post(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: SAVED } });
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-  await hooks.need(page, '[data-p3="docs-panels-switch"]');
-  const end = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-switch"]')?.getAttribute('aria-checked'));
-  ok(end === 'false', `#2995: once both are answered, both switches stick off (panels switch ${end})`);
+  await hooks.need(page, '[data-p3="docs-panels"]');
+  const end = await page.evaluate(() => !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
+  ok(!end, `#2995: once both are answered, panels stay added, with no add drawn (${end})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -581,7 +743,7 @@ console.log('\nat 380 (Q2909.21 A)');
     return { tabs: shown('[data-p3="docs-tabs"]'), select: shown('[data-p3="docs-select"]') };
   });
   ok(!narrow.tabs && narrow.select, `Q2909.21 A: at 380 Documentation's tabs are a select (${JSON.stringify(narrow)})`);
-  await page.selectOption('[data-p3="docs-select"]', 'cover');
+  await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'cover');
   await hooks.need(page, '[data-p3="docs-cover"]');
   ok(await page.locator('[data-p3="docs-cover"]').count() === 1, 'Q2909.21 A: choosing Cover in the select shows the Cover tab');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);

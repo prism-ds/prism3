@@ -17,9 +17,10 @@
  *
  * THE EMPTIED LISTS (#2006). An emptied `italics`, `italicDefault`, a category's `weights` and a zero nudge
  * are UNSET, so a tick then untick leaves the brand byte-identical. `links` is the exception, because the
- * engine reads an absent `links` as its default (`TYPE_LINK_DEFAULT`, body and caption), not as none: an
- * emptied `links` is written `[]` (the only way to say "no underlined links"), and a list equal to the
- * default, as a set, is UNSET. Both rules leave the emitted tokens unchanged.
+ * engine reads an absent `links` as its default (`TYPE_LINK_DEFAULT`, body and caption), not as none: a list
+ * equal to the default, as a set, is UNSET, which leaves the emitted tokens unchanged. Since #4040 (owner option 1)
+ * body and caption can't be cleared, so the list is never emptied here. An item is a type name or, since #112,
+ * `<type>.<size>` for one size.
  *
  * TWO BYTE-LEVEL TRAPS, KEPT ON PURPOSE (the S6 scoping report; changing either is a behavior change):
  *   · `responsive.fluid` is always written, `true` included, even where the default is already true;
@@ -28,7 +29,7 @@
  *     before a full repaint reads the set as it was drawn, not as the first click left it. That is the legacy
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
-import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
+import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
 import { brandState, theme, getPath, setPath, setModeLever } from './store';
 import { must } from '../must';
 
@@ -73,18 +74,44 @@ export const removeLibraryFace = (slug: string): void => {
   const next = libraryFaces().filter((n) => typefaceSlug(n) !== slug);
   setPath(brandState, 'typography.typefaceLibrary', next.length ? next : undefined);
 };
-/** A category's face. In Light: a face name writes `typography.families.<cat>`, `null` writes "no code
- *  styles" (only `code` offers it), and an empty string writes nothing. In another mode: a face writes
- *  `modeLevers[mode].families.<cat>`, and `''` or `undefined` (Auto) clears it, pruned. */
+/** A category's face. In Light: a face name writes `typography.families.<cat>`, `null` means "no code
+ *  styles" (only `code` offers it) and removes the key, since an omitted code face ships no code styles (#4806), and
+ *  an empty string writes nothing. In another mode: a face writes `modeLevers[mode].families.<cat>`, and `''` or
+ *  `undefined` (Auto) clears it, pruned. */
 export const setFamily = (mode: string, cat: string, face: string | null | undefined): void => {
   if (mode === 'light') {
-    if (face === null) { setPath(brandState, `typography.families.${cat}`, null); return; }
+    if (face === null) {
+      setPath(brandState, `typography.families.${cat}`, undefined);
+      // Turning code styles off is brand-wide (owner decision 2026-12-04, #4852), so None also clears every mode's
+      // override of the category: the engine refuses a mode that names a category the brand binds no face for.
+      for (const m of Object.keys(brandState.modeLevers ?? {})) setModeLever(m, `families.${cat}`, undefined);
+      return;
+    }
     if (!face) return;
     setPath(brandState, `typography.families.${cat}`, face);
     return;
   }
   setModeLever(mode, `families.${cat}`, face || undefined);
 };
+/** The one built-in code face (owner decision 2026-12-03, #4852): the engine's default code face before #4806. The
+ *  Code family select offers it for any brand, so picking it turns code styles on in one step, without adding a face
+ *  to the library first. It is a Google font, so the web preview can load it and Figma serves it. */
+export const CODE_BUILTIN_FACE = 'JetBrains Mono';
+/** The faces a category's Light select offers, in order: the brand's typefaces (the library and every bound face), the
+ *  category's bound face when that list lacks it, and, for `code` only, the built-in code face when neither names it
+ *  (matched by slug). The code row's None is the page's, not a face. */
+export const familyChoices = (cat: string, faces: readonly string[], bound: string): string[] => {
+  const out = [...faces];
+  if (bound && !out.includes(bound)) out.push(bound);
+  if (cat === 'code' && !out.some((n) => typefaceSlug(n) === typefaceSlug(CODE_BUILTIN_FACE))) out.push(CODE_BUILTIN_FACE);
+  return out;
+};
+/** The faces a category's select offers in a mode other than Light, after its Auto: the brand's typefaces but the
+ *  Light face itself (choosing it would be Auto), the mode's own override when that list lacks it, and, for `code`,
+ *  the built-in code face as in Light (owner decision 2026-12-04, #4852: any mode may override the code face). A brand
+ *  with no code face has nothing to override, so the page offers no list there: code is turned on in Light. */
+export const modeFamilyChoices = (cat: string, faces: readonly string[], base: string, override?: string): string[] =>
+  familyChoices(cat, [...faces, base].filter(Boolean), override && override !== base ? override : '').filter((n) => n !== base);
 /** "Apply to all": one face for every category but `code`, brand-wide. An empty choice writes nothing. */
 export const setAllFamilies = (face: string): void => {
   if (!face) return;
@@ -132,20 +159,46 @@ export const setItalic = (g: string, on: boolean, current: ReadonlySet<string>):
   const next = toggled(g, on, current);
   setPath(brandState, 'typography.italics', next.length ? next : undefined);
 };
-/** Why a category's Link cell cannot be cleared, or undefined when it can (#2324): labels are always underlined,
- *  because a text button underlines its label. DRAFT words, for the owner. */
+/** Why a category's Link cell cannot be cleared, or undefined when it can. Labels are always underlined, because a text
+ *  button underlines its label (#2324; DRAFT words). Body and caption always cover every size (#4040, owner option 1,
+ *  2026-12-06): the cell says the engine's own refusal sentence (approved 2026-12-06), so the lock and the refusal
+ *  can't disagree about the reason. */
 export const linkLock = (g: string): string | undefined =>
-  ((TYPE_LINK_ALWAYS as readonly string[]).includes(g) ? 'Always on for labels: a text button’s label is underlined.' : undefined);
+  (TYPE_LINK_ALWAYS as readonly string[]).includes(g) ? 'Always on for labels: a text button’s label is underlined.'
+    : (TYPE_LINK_REQUIRED as readonly string[]).includes(g) ? 'Body and caption link styles always cover every size, because inline links use them.'
+      : undefined;
 /** Whether `list` holds exactly the engine's default link categories, in any order. */
 const isLinkDefault = (list: readonly string[]): boolean =>
   list.length === TYPE_LINK_DEFAULT.length && TYPE_LINK_DEFAULT.every((x) => list.includes(x));
-/** The underlined-link variants. A list equal to the engine's default UNSETS `typography.links` (#2006); an
- *  emptied list is written `[]`, because the engine reads an absent `links` as the default, not as none. */
-export const setLink = (g: string, on: boolean, current: ReadonlySet<string>): void => {
-  // A category the engine always underlines (#2324: labels) is never written: it is not the brand's to set, and
-  // writing it would make a list that is otherwise the default read as a change.
-  const next = toggled(g, on, current).filter((x) => !(TYPE_LINK_ALWAYS as readonly string[]).includes(x));
+/** The type a `typography.links` item names: `title` for both `title` and `title.xs` (#112). */
+const linkGroupOf = (item: string): string => { const dot = item.indexOf('.'); return dot < 0 ? item : item.slice(0, dot); };
+/** The stored `typography.links` items, or the engine's default when unset: what the link controls are drawn from. */
+export const linkEntries = (): string[] => [...((getPath(brandState, 'typography.links') as string[] | undefined) ?? TYPE_LINK_DEFAULT)];
+/** Writes `items` in category order (a type's sizes keep the order given), unset when they equal the default (#2006).
+ *  A category the engine always underlines (#2324: labels) is never written: it is not the brand's to set, and
+ *  writing it would make a list that is otherwise the default read as a change. */
+const writeLinks = (items: readonly string[]): void => {
+  const rank = (x: string): number => (TYPE_GROUP_ORDER as readonly string[]).indexOf(linkGroupOf(x));
+  const next = items.filter((x) => !(TYPE_LINK_ALWAYS as readonly string[]).includes(linkGroupOf(x)))
+    .map((x, i) => [x, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([x]) => x);
   setPath(brandState, 'typography.links', isLinkDefault(next) ? undefined : next);
+};
+/** A type's Link cell. On adds the type at every size; off removes it, its sizes included. `current` is the item list
+ *  the control was drawn from (`linkEntries()` at draw time, #831: a second click before a repaint reads the list as
+ *  drawn). Body and caption can't be turned off (#4040), so their cells are locked. */
+export const setLink = (g: string, on: boolean, current: readonly string[]): void => {
+  const rest = current.filter((x) => linkGroupOf(x) !== g);
+  writeLinks(on ? [...rest, g] : rest);
+};
+/** The sizes a type's link styles cover, from the item list (#112): `'all'` for a bare type name, else the sizes listed. */
+export const linkSizesOf = (g: string, current: readonly string[]): 'all' | string[] =>
+  current.includes(g) ? 'all' : current.filter((x) => linkGroupOf(x) === g && x !== g).map((x) => x.slice(g.length + 1));
+/** #112 (owner decision 2026-12-06): the "All sizes" / "Some sizes" switch and its size chips. `'all'` writes the bare
+ *  type name back; a list writes one `<type>.<size>` item per size, in the order given. An empty list removes the
+ *  type, as unticking its cell does: a type with no link sizes has no link styles. */
+export const setLinkSizes = (g: string, sizes: 'all' | readonly string[], current: readonly string[]): void => {
+  const rest = current.filter((x) => linkGroupOf(x) !== g);
+  writeLinks(sizes === 'all' ? [...rest, g] : [...rest, ...sizes.map((v) => `${g}.${v}`)]);
 };
 
 /** #2942 (owner Q800 A) — the "Custom underline" switch. On writes the starting values, 5% thickness and 25% offset,
@@ -280,31 +333,46 @@ const releasedBrand = (): BrandInput => {
 };
 /** The display ceiling, written as the rung name the select holds. */
 export const setDisplayCeiling = (v: string): void => { setPath(brandState, 'typography.displayCeiling', v); };
-/** The ceilings the engine would refuse because they trim a display size set individually (#2044), each mapped
- *  to the largest such size: the one the reason names. A display size counts as set wherever the engine reads
- *  one: `typography.sizes.display`, a desktop or mobile `sizeOverrides.display` endpoint, and any mode's
- *  `modeLevers[mode].typeSizes.display`. The engine's own rule, no trial build: `displayCeiling` keeps the
- *  display rungs up to its position in `DISPLAY_VARIANTS` and refuses a size set on any rung above it. */
-export const ceilingBlocked = (): Map<string, string> => {
+/** What blocks a ceiling or the title floor: a size set individually (`'pinned'`, #2044, #2054), or a size picked under
+ *  Underlined link styles (`'link'`, #5081, owner option A, 2026-12-07). The engine refuses both alike, a size on a
+ *  rung the brand no longer makes; the reason says which, because only one of them was set individually. */
+export type SizeHold = 'pinned' | 'link';
+/** The sizes of `g` a sized link entry names (#112): `display.3xl` names 3xl. A bare type name covers every size the
+ *  brand makes, so it follows the rungs and holds none. */
+const linkedSizes = (g: string): string[] => { const s = linkSizesOf(g, linkEntries()); return s === 'all' ? [] : s; };
+/** The ceilings the engine would refuse because they trim a display size the brand holds (#2044, #5081), each mapped
+ *  to the largest such size, the one the reason names, and what holds it. A display size counts as set individually
+ *  wherever the engine reads one: `typography.sizes.display`, a desktop or mobile `sizeOverrides.display` endpoint,
+ *  and any mode's `modeLevers[mode].typeSizes.display`. A sized link entry (`display.3xl` in `typography.links`)
+ *  holds its size too. When both hold the largest size, the reason is the pin's. The engine's own rule, no trial
+ *  build: `displayCeiling` keeps the display rungs up to its position in `DISPLAY_VARIANTS` and refuses a size set,
+ *  or a link entry, on any rung above it. */
+export const ceilingBlocked = (): Map<string, { size: string; by: SizeHold }> => {
   const set = new Set<string>(Object.keys(brandState.typography?.sizes?.display ?? {}));
   for (const [v, ov] of Object.entries(brandState.typography?.sizeOverrides?.display ?? {}))
     if (ov?.desktop !== undefined || ov?.mobile !== undefined) set.add(v);
   for (const lev of Object.values(brandState.modeLevers ?? {}))
     for (const v of Object.keys(lev?.typeSizes?.display ?? {})) set.add(v);
   const order: readonly string[] = DISPLAY_VARIANTS;
-  const top = Math.max(-1, ...[...set].map((v) => order.indexOf(v)));
+  const topOf = (vs: Iterable<string>): number => Math.max(-1, ...[...vs].map((v) => order.indexOf(v)));
+  const pinTop = topOf(set), linkTop = topOf(linkedSizes('display'));
+  const top = Math.max(pinTop, linkTop);
   const ceiling = order[top];
-  return new Map(top < 0 || ceiling === undefined ? [] : order.slice(0, top).map((c) => [c, ceiling]));
+  if (top < 0 || ceiling === undefined) return new Map();
+  const hold = { size: ceiling, by: (pinTop === top ? 'pinned' : 'link') as SizeHold };
+  return new Map(order.slice(0, top).map((c) => [c, hold]));
 };
-/** Whether the 18px title floor is refused because title 2xs is set individually (#2054). Only the 16px floor
- *  makes title 2xs, and the engine refuses a size set on a rung the brand does not make. It counts as set
- *  wherever the engine reads one: `typography.sizes.title`, a desktop or mobile `sizeOverrides.title` endpoint,
- *  and any mode's `modeLevers[mode].typeSizes.title`. The engine's own rule, no trial build. */
-export const titleFloorBlocked = (): boolean => {
+/** What refuses the 18px title floor, or null when it builds (#2054, #5081). Only the 16px floor makes title 2xs, and
+ *  the engine refuses a size set, or a link entry, on a rung the brand does not make. Title 2xs counts as set
+ *  individually wherever the engine reads one: `typography.sizes.title`, a desktop or mobile `sizeOverrides.title`
+ *  endpoint, and any mode's `modeLevers[mode].typeSizes.title`. A `title.2xs` link entry holds it too; when both
+ *  hold it, the reason is the pin's. The engine's own rule, no trial build. */
+export const titleFloorBlocked = (): SizeHold | null => {
   const ty = brandState.typography;
   const ov = ty?.sizeOverrides?.title?.['2xs'];
-  return ty?.sizes?.title?.['2xs'] !== undefined || ov?.desktop !== undefined || ov?.mobile !== undefined
-    || Object.values(brandState.modeLevers ?? {}).some((lev) => lev?.typeSizes?.title?.['2xs'] !== undefined);
+  if (ty?.sizes?.title?.['2xs'] !== undefined || ov?.desktop !== undefined || ov?.mobile !== undefined
+    || Object.values(brandState.modeLevers ?? {}).some((lev) => lev?.typeSizes?.title?.['2xs'] !== undefined)) return 'pinned';
+  return linkedSizes('title').includes('2xs') ? 'link' : null;
 };
 /** The heading sizes whose mobile size is set individually, as `<group> <size>` in group order (#2055). The
  *  engine refuses a mobile size (`sizeOverrides.<group>.<size>.mobile`) while `responsive.fluid` is off, so

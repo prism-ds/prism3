@@ -94,6 +94,7 @@
  * the outcome's; only the mechanism is shared.
  */
 import { ComponentDef } from '../component-schema';
+import { motionOf } from '../motion-patterns';
 
 export const switchRow: ComponentDef = {
   id: 'switch-row',
@@ -194,7 +195,7 @@ export const switchRow: ComponentDef = {
     'size.medium.control-box': 'type.body.sm.line-box',
 
     // ── THE NESTED CONTROL'S OWN HEIGHT (#1299-style pin). The `control` nest part binds this as its
-    // `height` so the nested instance is PINNED to the switch TRACK height — 24/32 on nb, 16/24 on aurora
+    // `height` so the nested instance is PINNED to the switch TRACK height — 24/32 on ref-legacy, 16/24 on aurora
     // (#1425) — and does NOT stretch to fill the `control-box` line box it is centered within. The pin
     // agrees with the atom's own intrinsic track height (both read `control.size.*.track`), so it fixes
     // the height without resizing the control. The control is NON-SQUARE (a track is 2:1), so the Row pins
@@ -453,12 +454,13 @@ export const switchRow: ComponentDef = {
     planned: ['card'],
   },
 
-  // KB switch brief §8. The thumb slide itself is `switch-control`'s motion; the Row's is the async outcome.
-  motion: {
-    enter: 'none (present on mount)',
-    exit: 'none',
-    reduceMotion: 'The nested control carries the thumb travel (motion.preset.move; at once under prefers-reduced-motion, with the track color fading). The Row\'s motion is the async outcome: on an optimistic toggle the thumb snaps to the new state and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained. Under prefers-reduced-motion the slide back snaps too; the message still appears.',
-  },
+  // KB switch brief §8. The thumb slide is the nested `switch-control`'s pattern, named here as the control names it
+  // (#3665), so the default motion reads under enter and only its substitute under reduceMotion. The Row adds the
+  // async outcome, in its own notes.
+  motion: motionOf(['switch/toggle'], {
+    enter: 'The Row adds the async outcome: on an optimistic toggle the thumb moves to the new state at once and a spinner cross-fades onto it while pending; on failure the thumb slides back, the track flashes the error color, and a message says what did not happen, so the reversal is explained.',
+    reduceMotion: 'When a change fails, the thumb snaps back too, and the message still appears.',
+  }),
 
   notes: {
     // #2411 (owner Q167 call 3): how a consumer-facing fact is projected into the design file — maintainer-only.

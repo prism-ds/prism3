@@ -1,9 +1,9 @@
 /**
  * `@prism3/engine` — THE ENGINE'S PUBLIC ENTRY FOR THE SURFACES (#3698 F4, R5 item 3).
  *
- * The studio (`apps/studio`) and the plugin (`apps/plugin`) import the engine through four entries and nothing
+ * The studio (`apps/studio`) and the plugin (`apps/plugin`) import the engine through five entries and nothing
  * else; `lint-engine-facade.ts` fails a deep path (`@prism3/engine/theme`) or a relative one into this package.
- * A file move or split inside the engine then edits one of these four files and no surface.
+ * A file move or split inside the engine then edits one of these five files and no surface.
  *
  *   `@prism3/engine`             this file — the token core: theme, color, modes, tree, scale, levers, design.md,
  *                                and the component rename record. Web-safe: no module here defines a component or
@@ -19,6 +19,9 @@
  *                                file facts, and the variable and style rename records. None is in the web bundle.
  *   `@prism3/engine/harness`     `index-harness.ts` — node-only helpers for the surfaces' tests and gates (fixtures
  *                                read from disk, the MCP server's identity, the comparison base). Never bundled.
+ *   `@prism3/engine/paste`       `index-paste.ts` — the CLI and MCP paste shell, a plan turned into plugin JS for
+ *                                `figma_execute` (#5000). For `apps/plugin/mcp-paste.ts` and its tests; never under a
+ *                                bundled root, so no payload template reaches a plugin bundle.
  *
  * Each entry re-exports, by name, only what a surface uses: no `export *`, so the list is the seam. Adding a
  * name is a one-line edit in its entry's file. The engine's own modules never import an entry; they import each
@@ -32,8 +35,8 @@ export {
   ALL_MODES, CAPTION_SIZE_FLOOR, DISPLAY_VARIANTS, EASING_ROLE_DEFAULTS, GLASS_ROLE_NAME, HEADING_SIZE_FLOOR,
   LETTER_SPACING_KEYS, LETTER_SPACING_LADDER, LINE_HEIGHT_KEYS, LINE_HEIGHT_LADDER, LOOP_ROLES,
   OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, PER_MODE_SIZE_GROUPS, REQUIRED_WEIGHT_ROLES, SHIPPED_GLASS_ROLE,
-  SPIN_ROLE, TRACKING_SHIFT_KEYS, TYPE_LINK_ALWAYS, TYPE_LINK_DEFAULT, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT,
-  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, nbThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
+  SPIN_ROLE, SWEEP_ROLE, TRACKING_SHIFT_KEYS, TYPE_LINK_ALWAYS, TYPE_LINK_DEFAULT, TYPE_LINK_REQUIRED, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT,
+  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, refLegacyThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
   weightAvailability,
 } from './theme';
 export type {
@@ -63,7 +66,13 @@ export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories
 export type { EasingSource, PresetAdvisory, SlotTarget } from './motion-editor';
 // The motion previews (#4571 PR 3): a spring as the CSS `linear()` curve a preview plays it on, the patterns' track key.
 export { springLinearEasing } from './spring';
-export { reducedKindOf, trackKey } from './motion-patterns';
+export { MOTION_PATTERNS, reducedKindOf, trackKey } from './motion-patterns';
+// The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
+export { trackTargets } from './motion-editor';
+// The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
+export { motionRefusal } from './motion-editor';
+// The "everywhere" write (#4571 PR 5): each preset half's default slots, so a lever change writes only what moves.
+export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 export { parseDesignMd, toDesignMd } from './design-md';
@@ -86,7 +95,7 @@ export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
   COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty,
-  slotMigrationOf, slotTextMigrationOf,
+  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.

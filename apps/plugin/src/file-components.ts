@@ -23,7 +23,7 @@
  * posture): a face this Figma lacks (e.g. "Inter Semi Bold") leaves the text in Figma's default face and
  * the run says which face was missing, rather than throwing mid-build.
  *
- * MATCHED BY NAME, IN ANY CASE (#1711 follow-up). Both of the owner's NB files carry the header set as
+ * MATCHED BY NAME, IN ANY CASE (#1711 follow-up). Both of the owner's Ref Legacy files carry the header set as
  * `_section-header` (lowercase s), measured live on 2026-09-27. Every lookup of either set — the page
  * header's set search and its main-component check, and file setup's "already built" check — goes through
  * `isTemplateSet`, so a file keeps whatever case its sets have and is never given a second pair. The
@@ -232,6 +232,31 @@ export const paintSetBorder = (set: FNode): void => {
   set.cornerRadius = SET_BORDER.radius;
 };
 
+/**
+ * THE FILE COMPONENTS PAGE'S ONE PLACEMENT RULE (#4917). Every set or component the plugin builds onto that page goes
+ * right of everything the page already holds, 160 clear (the visible gap between sets, #2723), the tops in line with the
+ * page's top-most node, and a run that builds several places them left to right in the order given. Measured once the
+ * nodes are built, so each `width` is what it hugs to. Nothing already on the page moves.
+ *
+ * WHY ONE RULE: four builders put nodes on this page, and each placed its own. `buildFileComponents` placed none, so
+ * `_Section-header` and `_Headings` both sat at 0,0, one over the other, in every file Set up file built (#4917). The
+ * other three each had a copy of the rule, one of them with a different top. One function, called by each, is the rule.
+ */
+export const TEMPLATE_GAP = 160;
+type Placed = { x?: unknown; y?: unknown; readonly width?: unknown };
+export const placeClear = (page: { readonly children?: readonly unknown[] }, fresh: readonly object[]): void => {
+  const mine = new Set<unknown>(fresh);
+  const others = ((page.children ?? []) as Placed[]).filter((n) => !mine.has(n));
+  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  let x = others.length ? Math.max(...others.map((n) => num(n.x) + num(n.width))) + TEMPLATE_GAP : 0;
+  const y = others.length ? Math.min(...others.map((n) => num(n.y))) : 0;
+  for (const n of fresh as Placed[]) {
+    n.x = x;
+    n.y = y;
+    x += num(n.width) + TEMPLATE_GAP;
+  }
+};
+
 const SET_ITEM_SPACING = 80;
 const SET_PADDING = 40;
 export const stackVariants = (set: FNode, members: readonly FNode[]): void => {
@@ -386,11 +411,12 @@ const buildHeadings = (
 
 /**
  * Build the two file components onto the given page. Loads the three Inter faces up front, records any
- * that will not load, and reports which sets were built. Placement (the page) is `file-setup`'s.
+ * that will not load, and reports which sets were built. The page is `file-setup`'s; the two sets are placed on it
+ * clear of what it holds, side by side (`placeClear`, #4917).
  */
 export const buildFileComponents = async (
   api: FileComponentsApi,
-  page: { appendChild(child: unknown): void },
+  page: { readonly children?: readonly unknown[]; appendChild(child: unknown): void },
 ): Promise<FileComponentsResult> => {
   const fontMisses: string[] = [];
   const loaded = new Set<string>();
@@ -403,6 +429,7 @@ export const buildFileComponents = async (
   built.push(String(sh.name ?? SECTION_HEADER_SET));
   const hd = buildHeadings(api, page, loaded, fontMisses);
   built.push(String(hd.name ?? HEADINGS_SET));
+  placeClear(page, [sh, hd]);
   // De-dupe the per-node font misses into one line per missing face.
   const uniqueMisses = [...new Set(fontMisses.map((m) => m.split(' unavailable')[0]))].filter((face) => !loaded.has(face)).map((face) => `${face} unavailable — used ${fontKey(REGULAR)}`);
   return { built, fontMisses: uniqueMisses };
@@ -410,23 +437,44 @@ export const buildFileComponents = async (
 
 /** The page file setup builds onto: a real `PageNode` satisfies it (`findOne` searches the whole page). */
 export interface FileComponentsPage {
+  readonly children?: readonly unknown[];
   appendChild(child: unknown): void;
   findOne?(predicate: (node: unknown) => boolean): unknown;
 }
 
 /**
+ * THE LEFTOVER PAIR (#4919, owner decision B). Before #4917, `buildFileComponents` placed neither set, so a file set up
+ * then holds `_Headings` over `_Section-header`, both at 0,0. When the page's top-level `_Section-header` and `_Headings`
+ * are BOTH still at 0,0, where that build left them, `_Headings` moves clear by the page's one rule (`placeClear`). A pair
+ * someone has moved is left alone, as is every other set, and a moved `_Headings` is no longer at 0,0, so a second run
+ * moves nothing. Returns whether it moved.
+ */
+export const tidyLeftoverPair = (page: { readonly children?: readonly unknown[] }): boolean => {
+  type Top = { type?: unknown; name?: unknown; x?: unknown; y?: unknown };
+  const top = (page.children ?? []) as Top[];
+  const find = (set: string): Top | undefined => top.find((n) => n.type === 'COMPONENT_SET' && isTemplateSet(n.name, set));
+  const atOrigin = (n: Top | undefined): n is Top => n?.x === 0 && n.y === 0;
+  const sh = find(SECTION_HEADER_SET);
+  const hd = find(HEADINGS_SET);
+  if (!atOrigin(sh) || !atOrigin(hd)) return false;
+  placeClear(page, [hd]);
+  return true;
+};
+
+/**
  * File setup's IDEMPOTENT build: skip when the page already holds either template set, in any case, so a
  * re-run does not stack a second `_Section-header`/`_Headings` beside the first — and a file whose set is
- * `_section-header` is not given a second one beside it. Builds both otherwise.
+ * `_section-header` is not given a second one beside it. Builds both otherwise. A skip first moves the leftover
+ * pair apart, once (`tidyLeftoverPair`, #4919).
  */
 export const ensureFileComponents = async (
   api: FileComponentsApi,
   page: FileComponentsPage,
-): Promise<{ skipped: true } | ({ skipped: false } & FileComponentsResult)> => {
+): Promise<{ skipped: true; tidied: boolean } | ({ skipped: false } & FileComponentsResult)> => {
   const already = page.findOne?.((node) => {
     const n = node as { type?: unknown; name?: unknown };
     return n.type === 'COMPONENT_SET' && (isTemplateSet(n.name, SECTION_HEADER_SET) || isTemplateSet(n.name, HEADINGS_SET));
   });
-  if (already) return { skipped: true };
+  if (already) return { skipped: true, tidied: tidyLeftoverPair(page) };
   return { skipped: false, ...(await buildFileComponents(api, page)) };
 };

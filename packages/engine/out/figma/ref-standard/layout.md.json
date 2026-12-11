@@ -3,57 +3,72 @@
   "$mode": "md",
   "variables": [
     {
-      "name": "wds/breakpoint/sm",
+      "name": "rsds/breakpoint/sm",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Min-width 0px (mobile-first). A frame at this breakpoint uses mobile type by default",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-sm)"
+      }
     },
     {
-      "name": "wds/breakpoint/md",
+      "name": "rsds/breakpoint/md",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Min-width 768px (mobile-first). A frame at this breakpoint uses mobile type by default",
       "value": 768,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-md)"
+      }
     },
     {
-      "name": "wds/breakpoint/lg",
+      "name": "rsds/breakpoint/lg",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Min-width 1024px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1024,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-lg)"
+      }
     },
     {
-      "name": "wds/breakpoint/xl",
+      "name": "rsds/breakpoint/xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Min-width 1440px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1440,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-xl)"
+      }
     },
     {
-      "name": "wds/breakpoint/2xl",
+      "name": "rsds/breakpoint/2xl",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Min-width 1920px (mobile-first). A frame at this breakpoint uses desktop type by default",
       "value": 1920,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-breakpoint-2xl)"
+      }
     },
     {
-      "name": "wds/grid/columns",
+      "name": "rsds/grid/columns",
       "resolvedType": "FLOAT",
       "scopes": [],
       "description": "Grid columns by breakpoint: sm 4 · md 8 · lg–2xl 12",
@@ -61,7 +76,7 @@
       "alias": null
     },
     {
-      "name": "wds/grid/gutter",
+      "name": "rsds/grid/gutter",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -70,11 +85,11 @@
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/space/200"
+        "name": "rsds/space/200"
       }
     },
     {
-      "name": "wds/grid/margin",
+      "name": "rsds/grid/margin",
       "resolvedType": "FLOAT",
       "scopes": [
         "GAP"
@@ -83,38 +98,47 @@
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/space/300"
+        "name": "rsds/space/300"
       }
     },
     {
-      "name": "wds/container/max",
+      "name": "rsds/container/max",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Content width cap — 1440px (fluid below it)",
       "value": 1440,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-max)"
+      }
     },
     {
-      "name": "wds/container/narrow",
+      "name": "rsds/container/narrow",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Reading measure — 720px",
       "value": 720,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-narrow)"
+      }
     },
     {
-      "name": "wds/container/min",
+      "name": "rsds/container/min",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
       ],
       "description": "Narrowest column — 320px, the reflow width",
       "value": 320,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-container-min)"
+      }
     }
   ]
 }

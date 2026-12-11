@@ -72,6 +72,16 @@
  * → `… track '<k>' reduced …: off, it does not transition`; Compare's default built at Standard tempo (Q-ME5 B) → the
  * fixture's `dark: Compare: … default side …` arms.
  *
+ * THE LOOPS (#4693, owner decision A): the stage's Loops row draws the spinner's turn and the progress sweep, each beside
+ * its reduced-motion substitute. In every mode of every brand: at rest, and after a Motion edit's play, none of the four
+ * runs; after Play each runs on `motion.duration.<role>` or `motion.duration-reduced.<role>` and its curve
+ * (`motion.easing.linear` for the turn, `motion.easing.calm` for the sweep, the gate's own reading of the Spinner's and
+ * Progress's motion notes), resolved from the emitted tree, for a finite count of passes. Mutations, each failing by
+ * name: the loops started at draw → `<brand> <mode>: loop 'spin' full at rest: still until Play …`; started by the
+ * stage's `play`, which a Motion edit calls → `… loop 'spin' full after a Motion edit: still until Play …`; the reduced
+ * cell dropped → `<brand> <mode>: loop 'spin': its reduced substitute is drawn …`; the substitute on the full period →
+ * `… loop 'spin' reduced after Play: duration …`.
+ *
  * Mutation this fails by name: a duration hard-coded in the stage (`trackTiming` returning 300 for one preset, or one
  * element's transition written as a literal) → `<brand> <mode>: pattern '<p>' track '<element.property>' (<css>):
  * duration …`. A mode's tempo or easing role not reaching the stage → the fixture's dark arms. A track override not
@@ -79,7 +89,6 @@
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
  *   · what a reduced or off element LOOKS like at its end (where it rests): the transitions are held, the looks are drawn;
- *   · the spinner's and the progress sweep's reduced loops: the stage draws no loop (a question on the PR, Q-ME4.4);
  *   · the plugin: it runs Studio's UI whole (`apps/plugin/src/ui/entry.ts`), and `test:export-parity` holds the two
  *     bundles to one source; this gate drives the web bundle;
  *   · what an element moves (its distance, its start scale): the track's own properties, drawn, not timed;
@@ -95,7 +104,7 @@ import { chromium, type Page } from 'playwright';
 import { parseDesignMd, toDesignMd, type BrandInput } from '@prism3/engine';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -331,12 +340,12 @@ const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<voi
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
-  await page.locator('[data-p3="motion-stage-preset"]').selectOption(preset, { timeout: 15000 });
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), preset, { timeout: 15000 });
   await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLSelectElement | null)?.value === p, preset, { timeout: 5000 });
 };
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
-  if (await sel.isVisible()) await sel.selectOption(mode);
+  if (await sel.isVisible()) await hooks.selectOption(sel, mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || (document.querySelector('[data-p3="mode-select"]') as HTMLSelectElement | null)?.value === m, mode, { timeout: 5000 });
@@ -370,11 +379,78 @@ const press = async (page: Page): Promise<string> => {
   await hooks.click(btn);
   return label;
 };
-/** How many CSS transitions are running on the stage's elements of `pattern` (on one side, or either): more than none once
- *  it plays. With `element` and `prop`, only that element's transitions of that property. */
-const runningOn = (page: Page, pattern: string, side: string | null = null, element: string | null = null, prop: string | null = null) => page.evaluate(([p, sd, elm, pr]) => [...document.querySelectorAll<HTMLElement>('[data-motion-pattern]')]
-  .filter((x) => x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd) && (elm === null || x.dataset.motionElement === elm))
-  .flatMap((x) => x.getAnimations()).filter((a) => a.constructor.name === 'CSSTransition' && a.playState === 'running' && (pr === null || (a as CSSTransition).transitionProperty === pr)).length, [pattern, side, element, prop] as const);
+/** #4816: from now on, log every CSS transition that starts playing on the page (`transitionstart`: its active phase
+ *  began, so one cancelled before it began is not logged). A read of what runs right after a press was a race on a
+ *  loaded machine: a short transition could start and finish before the read, and both sides read 0. Read with
+ *  `playedOn` instead. Each call starts a fresh log. */
+const logTransitions = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOn?: boolean };
+  w.__p3Tx = [];
+  if (w.__p3TxOn) return;
+  w.__p3TxOn = true;
+  document.addEventListener('transitionstart', (e) => { w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
+});
+/** #4816: how many CSS transitions on the stage's elements of `pattern` (on each side asked, `null` for either; with
+ *  `element` and `prop`, only that element's transitions of that property) have started playing since the last
+ *  `logTransitions`. Waits, bounded (5 s), for every side asked to have one, then reads. */
+const playedOn = async (page: Page, pattern: string, sides: (string | null)[], element: string | null = null, prop: string | null = null): Promise<number[]> => {
+  const count = ([p, sds, elm, pr]: readonly [string, (string | null)[], string | null, string | null]) => {
+    const log = (window as unknown as { __p3Tx?: { t: EventTarget | null; prop: string }[] }).__p3Tx ?? [];
+    return sds.map((sd) => log.filter((r) => {
+      const x = r.t as HTMLElement | null;
+      return !!x?.dataset && x.dataset.motionPattern === p && (sd === null || x.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd)
+        && (elm === null || x.dataset.motionElement === elm) && (pr === null || r.prop === pr);
+    }).length);
+  };
+  const args = [pattern, sides, element, prop] as const;
+  // The same count, as a predicate: a page function cannot close over `count`, so it travels as its source.
+  await page.waitForFunction(`(${count.toString()})(${JSON.stringify(args)}).every((n) => n > 0)`, null, { timeout: 5000 }).catch(() => {});
+  return page.evaluate(count, args);
+};
+/** The Loops row (#4693): each loop's role, the curve its component names, typed here (docs/34). */
+const LOOP_CURVES: Record<string, string> = { spin: 'linear', sweep: 'calm' };
+/** Each loop element on the stage: its role and kind, its computed animation, and how many animations run on it. */
+type Looped = { role: string; kind: string; name: string; duration: string; easing: string; count: string; running: number };
+const loopsOf = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-loops"] [data-motion-loop-el]')].map((e) => {
+  const cs = getComputedStyle(e);
+  return { role: e.closest<HTMLElement>('[data-motion-loop]')?.dataset.motionLoop ?? '', kind: e.dataset.motionLoopEl ?? '', name: cs.animationName,
+    duration: cs.animationDuration, easing: cs.animationTimingFunction, count: cs.animationIterationCount,
+    running: e.getAnimations().filter((a) => a.playState === 'running').length };
+})) as Promise<Looped[]>;
+/** The browser's own serialization of an animation's duration and curve, for the expected side. */
+const normalizeAnim = (page: Page, v: { duration: string; easing: string }) => page.evaluate((x) => {
+  const d = document.createElement('div');
+  d.style.animationDuration = x.duration;
+  d.style.animationTimingFunction = x.easing;
+  document.body.append(d);
+  const cs = getComputedStyle(d);
+  const out = { duration: cs.animationDuration, easing: cs.animationTimingFunction };
+  d.remove();
+  return out;
+}, v);
+/** Every loop, both kinds: drawn, and still (`when` is at rest, or after a Motion edit) or running on its emitted timing. */
+const checkLoops = async (page: Page, e: Emitted, at: string, mode: string, when: string, playing: boolean): Promise<void> => {
+  const got = await loopsOf(page);
+  for (const [role, curve] of Object.entries(LOOP_CURVES)) {
+    const kinds = got.filter((x) => x.role === role).map((x) => x.kind);
+    ok(kinds.includes('full'), `${at}: loop '${role}' is drawn on the Loops row (kinds ${JSON.stringify(kinds)})`);
+    ok(kinds.includes('reduced'), `${at}: loop '${role}': its reduced substitute is drawn beside it (kinds ${JSON.stringify(kinds)})`);
+    for (const kind of ['full', 'reduced']) {
+      const x = got.find((y) => y.role === role && y.kind === kind);
+      if (!x) continue;
+      const where = `${at}: loop '${role}' ${kind} ${when}`;
+      if (!playing) { ok(x.running === 0 && x.name === 'none', `${where}: still until Play, nothing loops on its own (R8; ${x.running} running, animation ${x.name})`); continue; }
+      const want = await normalizeAnim(page, {
+        duration: css(resolve(e.tree, `${e.root}.motion.${kind === 'full' ? 'duration' : 'duration-reduced'}.${role}`, mode), role),
+        easing: css(resolve(e.tree, `${e.root}.motion.easing.${curve}`, mode), curve),
+      });
+      ok(x.running > 0, `${where}: it runs (${x.running} running)`);
+      ok(x.duration === want.duration, `${where}: duration ${want.duration}${x.duration === want.duration ? '' : `, got ${x.duration}`}`);
+      ok(x.easing === want.easing, `${where}: easing ${want.easing}${x.easing === want.easing ? '' : `, got ${x.easing}`}`);
+      ok(x.count !== 'infinite' && Number(x.count) >= 1, `${where}: a set number of passes, then it stops (R8; ${x.count})`);
+    }
+  }
+};
 /** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
 const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
   const moved = await movedOn(page, pattern, side);
@@ -454,7 +530,7 @@ try {
       if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
       else {
         await hooks.need(page, '[data-p3="start-paste"]');
-        await page.fill('[data-p3="start-paste"]', b.paste!);
+        await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
         await hooks.click(page.locator('[data-p3="start-import"]'));
       }
       await hooks.need(page, '[data-p3="frame"]');
@@ -489,6 +565,10 @@ try {
       let edits = 0;
       for (const mode of modes) {
         await chooseMode(page, mode);
+        // THE LOOPS (#4693): still on a fresh paint, running on their emitted timings once Play is pressed.
+        await checkLoops(page, e, `${b.label} ${mode}`, mode, 'at rest', false);
+        pressed.add(await press(page));
+        await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after Play', true);
         let patternsSeen = 0;
         let tracksSeen = 0;
         for (const [pi, pattern] of patternNames.entries()) {
@@ -519,9 +599,12 @@ try {
           pressed.add(label);
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, `after ${label}`);
           // Once per mode, on its first pattern: a Motion edit plays the stage by itself (D9 A); then Replay.
+          if (pi === 0) await logTransitions(page);
           if (pi === 0 && await motionEdit(page)) {
             edits++;
-            ok(await runningOn(page, pattern) > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (its transitions are running)`);
+            const [played] = await playedOn(page, pattern, [null]);
+            ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
+            await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
             const again = await press(page);
             ok(again === 'Replay', `${b.label} ${mode}: after a Motion edit the stage's button says Replay (says ${again})`);
@@ -572,8 +655,8 @@ try {
           const label = await press(page);
           await checkReduced(page, `${b.label} ${mode}`, pattern, tracks, rw, `after ${label}`);
           // A fade really fades: the element's opacity is moving once Play is pressed.
-          for (const t of tracks.filter((x) => x.reduced === 'fade')) await press(page).then(async (l) =>
-            ok(await runningOn(page, pattern, 'brand', t.element, 'opacity') > 0, `${at} reduced: track '${t.element}.${t.property}' fades: its element's opacity moves after ${l}`));
+          for (const t of tracks.filter((x) => x.reduced === 'fade')) await logTransitions(page).then(() => press(page)).then(async (l) =>
+            ok((await playedOn(page, pattern, ['brand'], t.element, 'opacity'))[0] > 0, `${at} reduced: track '${t.element}.${t.property}' fades: its element's opacity moves after ${l}`));
           reducedSeen++;
         }
         ok(reducedSeen === patternNames.length && kinds.has('keep') && kinds.has('off'), `#4571 ${b.label} ${mode}: every pattern played reduced (${reducedSeen} of ${patternNames.length}; kinds ${[...kinds].join(', ')})`);
@@ -633,10 +716,11 @@ try {
             const pre = `${b.label} ${mode}: ${tag}`;
             await check(page, `${pre}: brand side`, pattern, bt, bw, 'at rest', 'brand');
             await check(page, `${pre}: default side`, pattern, dt, dw, 'at rest', 'default');
+            await logTransitions(page);
             const label = await press(page);
             if (pi === 0 || !reduced) {
-              const [rb, rd] = [await runningOn(page, pattern, 'brand'), await runningOn(page, pattern, 'default')];
-              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions running)`);
+              const [rb, rd] = await playedOn(page, pattern, ['brand', 'default']);
+              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions played)`);
             }
             await check(page, `${pre}: brand side`, pattern, bt, bw, `after ${label}`, 'brand');
             await check(page, `${pre}: default side`, pattern, dt, dw, `after ${label}`, 'default');
@@ -652,7 +736,7 @@ try {
       ok(edits > 0, `${b.label}: the stage was read after a Motion edit in ${edits} mode(s)`);
       ok(errors.length === 0, `${b.label}: no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
     } catch (x) {
-      ok(false, `${b.label}: the run reached its end (${(x as Error).message.split('\n')[0]})`);
+      ok(false, `${b.label}: the run reached its end (${firstLineAndWhy(x)})`);
     } finally { await ctx.close(); }
   }
 } finally {

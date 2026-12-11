@@ -207,7 +207,7 @@ export const TRACKING_SHIFT_KEYS = ['tighter', 'tight', 'snug', 'normal', 'wide'
  *  or the name lies, which is exactly why value-editing had to go.
  *
  *  Sized from field research, not taste. Both reference systems already ship this two-tier shape —
- *  Prism2 (`lineheight.105…175` + `mostcompact/compact/default/relaxed` aliases) and NB
+ *  Prism2 (`lineheight.105…175` + `mostcompact/compact/default/relaxed` aliases) and Ref Legacy
  *  (`lineheight.1p1…1p5` + `xs/sm/md/lg/xl`) — and the engine's previous six values WERE Prism2's
  *  ladder, flattened into one tier. The density comes from where brands actually need to move: the KB's
  *  archetype guidance ("approachable → generous body 1.5–1.6; expert → controlled headings") was
@@ -292,12 +292,13 @@ const asStack = (fam: string | string[] | undefined, fallbackFace: string, fallb
 export type TypographyInput = {
   /** The face each CATEGORY draws from (#415) — keyed by category, not by an abstract role. A lone
    *  name auto-pads a system fallback stack; a full array is trusted verbatim. Unset categories take
-   *  the engine default (Inter, or JetBrains Mono for `code`), so a brand states only what it chooses.
+   *  the engine default (Inter), so a brand states only what it chooses.
    *
-   *  `code: null` OPTS OUT of code styles entirely — most brands have no mono face, and a brand
-   *  without one ships no `code` category. It replaces the old `mono: null`, which said the same thing
-   *  one tier up. Omitted (undefined) keeps the default, so a brand that never mentions code is
-   *  unaffected. */
+   *  `code` is the exception: it ships only when the brand NAMES a code face (#4806, owner decision
+   *  2026-12-02). Omitted, or `null`, the brand ships no `code` category — no `core.font.family.code`
+   *  and no `type.code.*` styles — because most brands have no mono face and an unused family is token
+   *  bloat for every client developer. `null` is kept as the explicit spelling of the same thing (it
+   *  replaced the old `mono: null`). */
   families?: Partial<Record<TypeGroup, string | string[] | null>> & { variable?: boolean | Partial<Record<TypeGroup, boolean>> };
   /** Faces the brand HAS, independent of which job any of them does (#287). Before this, a typeface
    *  existed only if a role bound it — "add a typeface" and "bind a typeface to a role" were the same
@@ -392,8 +393,8 @@ export type TypographyInput = {
   /** Per-(category, weight-role) VERBATIM FACE PIN (#1368). A slot may name the exact Figma face —
    *  `{ family, style }` — it should bind, OVERRIDING the numeric-weight → style-name derivation for
    *  that slot only. This is the WIDTH-cut escape hatch: `subtle` (300) otherwise resolves plain
-   *  "Light", never NB's *Light Condensed* (`ITCGaramondStd-LtCond`). The mechanism is general (any
-   *  slot the category ships can name a face) but is populated a slot at a time — NB pins display/subtle
+   *  "Light", never Ref Legacy's *Light Condensed* (`ITCGaramondStd-LtCond`). The mechanism is general (any
+   *  slot the category ships can name a face) but is populated a slot at a time — Ref Legacy pins display/subtle
    *  and title/subtle only.
    *
    *  Constraints (all enforced in `buildComposites`, each with its own by-name refusal): the category
@@ -403,9 +404,12 @@ export type TypographyInput = {
    *  so a divergent family would be dropped at the host). Only the STYLE changes; the numeric weight the
    *  slot binds is untouched and stays truthful. Omit for none (byte-identical). */
   faces?: Partial<Record<TypeGroup, Partial<Record<WeightRoleName, FacePin>>>>;
-  /** Which roles get an underlined `.link` variant for every size×weight. Default
-   *  `['body','caption']`. Underline is baked; the link colour stays `text.link.*`. */
-  links?: TypeGroup[];
+  /** Which roles get an underlined `.link` variant. An item is a type name, which covers every size×weight, or
+   *  `<type>.<size>` (#112, owner decision 2026-12-06, option A), which covers that one size's weights only:
+   *  `['body', 'caption', 'title.xs']`. Default `['body','caption']`. Body and caption always stay in at every size
+   *  (#4040 option 1), and label is always on (#2324), so sizes narrow display, title, eyebrow and code only. Each
+   *  rule is refused by name in `buildComposites`. Underline is baked; the link colour stays `text.link.*`. */
+  links?: LinkEntry[];
   /** #2942 (owner Q1/Q4/Q5/Q800/Q801 A) — the underline every `-link` style draws: thickness and offset, each a
    *  unitless SHARE OF THE FONT SIZE (0.05 = 5%), or `'auto'`, which leaves it to the font. Default auto for both,
    *  so a brand that never sets it is byte-identical. A set value is held to a whole percent and CLAMPED to its
@@ -485,6 +489,8 @@ export const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: st
   display: { face: 'Inter', fallback: SANS_FALLBACK }, title: { face: 'Inter', fallback: SANS_FALLBACK },
   label: { face: 'Inter', fallback: SANS_FALLBACK }, eyebrow: { face: 'Inter', fallback: SANS_FALLBACK },
   body: { face: 'Inter', fallback: SANS_FALLBACK }, caption: { face: 'Inter', fallback: SANS_FALLBACK },
+  // #4806: `code` takes no default face (an omitted code face ships no code category); its entry keeps the
+  // mono fallback tail a named code face is padded with. The face is never read for `code`.
   code: { face: 'JetBrains Mono', fallback: MONO_FALLBACK },
 };
 // Weight is a CONFIGURABLE AXIS on every role (not a single baked weight): each
@@ -540,7 +546,7 @@ export const withLabelDefault = (t: TypographyInput | undefined): TypographyInpu
  *
  * Read off `composites` — the same array `tree.ts` emits `type.*` from — so the availability the
  * projection resolves against is the availability a designer's file actually carries. A brand that
- * ships `body: [default, emphasis]` (NB, its heaviest body cut Medium/500) yields `body → [default,
+ * ships `body: [default, emphasis]` (Ref Legacy, its heaviest body cut Medium/500) yields `body → [default,
  * emphasis]` here, and `bold` resolves to `emphasis`, not a `strong` the brand never wanted. Ordered
  * lightest→heaviest by `WEIGHT_ROLE_ORDER` and de-duplicated (link/italic modifiers share a weight
  * role, so they collapse to one entry). Groups the brand does not bind at all are absent.
@@ -562,6 +568,12 @@ export const TYPE_LINK_DEFAULT: readonly TypeGroup[] = ['body', 'caption'];
  *  the text appearance underlines its label at rest and in every state, and the underline is fixed, not a brand
  *  setting. Its color is the button's own ink (`interactive.<family>.text.*`), not `text.link.*`. */
 export const TYPE_LINK_ALWAYS: readonly TypeGroup[] = ['label'];
+/** #4040 (owner decision 2026-12-06, option 1): the types `typography.links` must list, bare, at every size. Link binds
+ *  the body link styles and the contract guarantees the body and caption ones, so a list that leaves either out, or
+ *  narrows either to a size, is refused by name rather than dropping guaranteed names. */
+export const TYPE_LINK_REQUIRED: readonly TypeGroup[] = ['body', 'caption'];
+/** One `typography.links` item (#112): a type name (every size) or `<type>.<size>` (that size only). */
+export type LinkEntry = TypeGroup | `${TypeGroup}.${string}`;
 /** #2942 (owner Q801 A) — the underline bounds, in whole percents of the font size. A set value outside them is
  *  corrected to the nearest bound, not refused: the Studio's number field can reach it, and the column-count clamp
  *  set that precedent for a UI knob. The Studio's two fields read these bounds from here, so the panel and the clamp
@@ -816,12 +828,33 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
       throw new Error(`typography.weights.${g}: the '${g}' category must include '${req.role}', because ${req.why}. Add '${req.role}' back (the set given is ${roles.join('/')}).`);
   }
   // #3707 (owner decision A, 2026-11-18): an empty `links` is refused, as the schema's `minItems: 1` refuses it, so an
-  // in-memory brief cannot ship with no link style at all. It does not guarantee the body and caption link styles the
-  // contract names: a non-empty list without them (`links: ['title']`) still builds, which is #4040 (#4214 item 3).
-  // Wording follows Q-RF1 A's pattern; DRAFT for the owner.
+  // in-memory brief cannot ship with no link style at all. Wording follows Q-RF1 A's pattern; DRAFT for the owner.
   if (Array.isArray(t.links) && t.links.length === 0)
     throw new Error('Link styles must name at least one text type: typography.links is empty.');
-  const linkGroups = new Set([...(t.links ?? TYPE_LINK_DEFAULT), ...TYPE_LINK_ALWAYS]);
+  // #112 (owner decision 2026-12-06, option A): an item is a type name (every size) or `<type>.<size>` (that size only).
+  // `linkAll` holds the types linked at every size, `linkSizes` the sized ones. Each rule below is refused by name with
+  // its own sentence (all four approved 2026-12-06), in this order: a type listed both ways, a sized
+  // label, a body or caption missing or sized. A size the brand doesn't ship is refused after the build, below, because
+  // only the built set knows which rungs titleFloor, displayCeiling, sizeFloor and captionFloor left in.
+  const linkAll = new Set<string>(TYPE_LINK_ALWAYS);
+  const linkSizes = new Map<string, Set<string>>();
+  const linkItems: readonly string[] = t.links ?? TYPE_LINK_DEFAULT;
+  for (const item of linkItems) {
+    const dot = item.indexOf('.');
+    if (dot < 0) { linkAll.add(item); continue; }
+    const g = item.slice(0, dot);
+    if (!linkSizes.has(g)) linkSizes.set(g, new Set());
+    linkSizes.get(g)!.add(item.slice(dot + 1));
+  }
+  for (const [g, sizes] of linkSizes) {
+    if (linkItems.includes(g))
+      throw new Error(`Link styles list ${g} twice: as every size and as ${g}.${[...sizes][0]}. Keep one.`);
+    if ((TYPE_LINK_ALWAYS as readonly string[]).includes(g))
+      throw new Error('Label link styles always cover every size, because a text button underlines its label.');
+  }
+  if (TYPE_LINK_REQUIRED.some((g) => !linkItems.includes(g) || linkSizes.has(g)))
+    throw new Error('Body and caption link styles always cover every size, because inline links use them.');
+  const linkOnAt = (group: string, variant: string): boolean => linkAll.has(group) || !!linkSizes.get(group)?.has(variant);
   const italicGroups = new Set(t.italics ?? []);   // default none — italics are opt-in per role
   // #1296 — categories whose DEFAULT cut is italic (default none). Each is a refusal-checked choice: an
   // unknown category name, and a category also listed in `italics`, fail here by name.
@@ -851,7 +884,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
       if (pin.family !== familyPrimary)
         throw new Error(`typography.faces.${g}.${role}: family '${pin.family}' must match the category's bound family '${familyPrimary}' — a pin names a WIDTH/STYLE cut WITHIN the face, not a different family. The Text Style binds fontFamily to the category's variable, so a divergent family is dropped at the host.`);
       // #1296 — one method per job. Italic is the italics levers' job; a pin is for the cuts the engine
-      // cannot derive (a width cut like NB's "Light Condensed", an optical size). A pin binds its style
+      // cannot derive (a width cut like Ref Legacy's "Light Condensed", an optical size). A pin binds its style
       // VERBATIM and changes nothing else, so an italic pin rendered italic in Figma and upright in code.
       // `isItalicCut` is the recognition rule; see its header for why it is a substring match.
       if (isItalicCut(pin.style))
@@ -900,7 +933,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
     // italic × link are orthogonal: a role that ships both gets the full cross
     // (bare / italic / link / italic-link). A role shipping neither gets just the bare weight.
     const italicStates = italicGroups.has(group) ? [false, true] : [false];
-    const linkOn = linkGroups.has(group);
+    const linkOn = linkOnAt(group, variant);
     for (const weightRole of weightsMap[group]) {
       for (const italic of italicStates) {
         emit(weightRole, false, italic);
@@ -973,6 +1006,13 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
         const shipped = [...new Set(out.filter((c) => c.group === g).map((c) => c.variant))];
         throw new Error(`typography.sizes.${g}.${variant}: that rung is not in this brand's ${g} set${shipped.length ? ` (${shipped.join('/')})` : ''} — ${g === 'caption' ? 'caption sizes cover md and lg' : 'it is trimmed by displayCeiling or not enabled by titleFloor'}. A size override re-sizes a rung that exists; it never adds one.`);
       }
+  // #112 — a sized link entry names a rung this brand ships, or it is refused by name: the rung may be trimmed by
+  // displayCeiling, not added by titleFloor, sizeFloor or captionFloor, or not a rung at all. Read from the built set, as
+  // the two unconsumed checks here are, so a link can never add a size the type set doesn't have.
+  for (const [g, sizes] of linkSizes)
+    for (const v of sizes)
+      if (!out.some((c) => c.group === g && c.variant === v))
+        throw new Error(`Link styles can't use ${g}.${v}: this brand doesn't ship that ${g} size.`);
   // #1587 — a per-viewport override rung that never landed (trimmed by displayCeiling, or not enabled by
   // titleFloor) is a typo, not a silent no-op. `consumedOverrides` records the (group, variant) pairs the
   // build actually resolved a desktop or mobile pin for above; anything named but unconsumed is rejected,
@@ -1035,6 +1075,9 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
         throw new Error(`typography.families.${group}: null opts a category out of the system entirely, and only 'code' may do that — every other category is load-bearing. Omit the key to take the default face, or name one.`);
       continue;
     }
+    // #4806 (owner decision 2026-12-02): code styles are OFF unless the brand names a code face. An
+    // omitted `code` means the same as `code: null`; every other category takes its default face.
+    if (group === 'code' && chosen === undefined) continue;
     const d = TYPE_FAMILY_DEFAULT[group];
     const face = (Array.isArray(chosen) ? chosen[0] : chosen) ?? d.face;
     out.push({ group, stack: asStack(chosen, d.face, tailFor(face, d.fallback)), variable: isVar(group) });
@@ -1062,7 +1105,7 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
 };
 
 /** Collapse a set of family bindings into the distinct TYPEFACE primitives they bind, UNIONED with the
- *  brand's authored typeface library (#287). Two categories on the same face share one primitive (NB
+ *  brand's authored typeface library (#287). Two categories on the same face share one primitive (Ref Legacy
  *  binds every category to Inter); `variable` ORs, since it is a property of the face, not the binding.
  *
  *  BINDING SETS ARE WALKED FIRST, LIBRARY LAST, and that order is load-bearing twice over:

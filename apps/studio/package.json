@@ -10,18 +10,19 @@
     "build:site": "node build-site.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npx tsx ../../run-suites.ts",
-    "test:smoke": "node test-smoke.mjs && node test-site-headers.mjs",
+    "test:smoke": "node test-hooks-stall.mjs && node test-smoke.mjs && node test-site-headers.mjs",
     "test:chrome": "node test-chrome.mjs",
     "test:chrome-shards": "node test-chrome-shards.mjs",
     "test:export-parity": "node test-export-parity.mjs",
     "test:plays-the-data": "npx tsx test-plays-the-data.ts",
     "test:site-headers": "node test-site-headers.mjs",
     "lint:contrast": "node lint-contrast.mjs",
-    "lint:live-css": "node lint-live-css.mjs && node test-live-css.mjs",
+    "lint:live-css": "node lint-live-css.mjs && node test-live-css.mjs && node test-live-css-sweep.mjs && node test-shipped-css.mjs",
+    "check:live-css-accept": "node lint-live-css.mjs --accept --dry-run --suites test:smoke,test:verdict,test:start",
     "check:ignore": "node vercel-ignore-check.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.25.0",
     "playwright": "^1.62.1",
     "typescript": "^5.6.3"
   }

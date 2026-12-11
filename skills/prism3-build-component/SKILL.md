@@ -87,7 +87,7 @@ The brief's sections follow one locked spine, so each lands in a known place:
 | §4 States and variants | `states`, `variants`, `axisKinds`. A brief state or axis the def omits is a `contested` entry in `notes` that says so. A component with no interaction states of its own, including a container whose states live on its children, declares `states: []`, never `['rest']` (the validator refuses it) |
 | §5 Usage guidance | `docs` (`usage`, `do`, `dont`; the build rules go in its `implementation` list, below) |
 | §6 Accessibility | `accessibility` (`role`, `wcag`, `keyboard`, `focus`, `aria`) |
-| §7 Content guidelines | `content` (`labelPattern`, `errorPattern`, `emptyPattern`, `dialogPattern`, `metaphorRules` — a closed key list) and `docs.contentGuidelines` |
+| §7 Content guidelines | `content` (`labelPattern`, `errorPattern`, `emptyPattern`, `dialogPattern`, `metaphorRules` — a closed key list) and `docs.contentGuidelines` for the prose; `contentModel` for what each content prop holds (below) |
 | §8 Motion and transition | `motion` (`enter`, `exit`, `reduceMotion`) |
 | §9 Internationalization | `accessibility` `aria` (translatable names, what mirrors) and `anatomy.codeOnly` entries led by `RTL —` or `text expansion —` (the schema has no i18n field) |
 | §10 Naming | `aliases` (kebab-case ids) and `ai.triggerKeywords` (phrases) |
@@ -127,7 +127,7 @@ the PR.
 Write the fields in the order the corpus uses, so a reader finds each one where the other defs keep it:
 identity (`id`, `name`, `aliases`, `category`, `status`), `inherits` where the def has one, `summary`,
 `description`, then `props`, `states`, `variants`, `axisKinds`, `weightIntent`, the paint declarations
-(`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `docs`, `ai`,
+(`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `contentModel`, `docs`, `ai`,
 `composition`, `motion` and `notes`. `summary` comes before `description`. Button's factory and the Icon
 button factory write them the other way round; do not copy that (#2712). Which keys to write empty is still open there; the one empty
 value that is already a statement is `figmaProperties.booleans` (§6). Never write `brandGlyphs`: `applyIconMap`
@@ -153,9 +153,10 @@ agent generating UI with it, and a developer building it in code. One test sorts
 - The ARIA contract? The `accessibility` `aria` field.
 - What Figma cannot carry, or its history? `anatomy.codeOnly` / `notes`, which do not ship.
 
-`summary` is the one line a designer reads in Figma: the plugin writes it as the component
-set's description (each component's, for an `emitAsComponents` def) and as the description on
-the page's section header. Author it — do not cut it from `description` — at about 90
+`summary` is the first line a designer reads in Figma: the plugin writes it as the first line
+of the component set's description (each component's, for an `emitAsComponents` def), followed
+by the def's `ai.whenToUse` and `ai.avoidWhen` on "Use when:" and "Avoid when:" lines, and
+alone as the description on the page's section header. Author it — do not cut it from `description` — at about 90
 characters, at most 100, one line, ending in a period (validated).
 
 **Every other field ships, and is written for people.** `packages/engine/regen.ts` projects each
@@ -179,10 +180,10 @@ maintainer channels, a part's `note` included, is also in the plugin bundle a de
   guarantee;
 - code in backticks, and only code (owner Q-UG2b A, #3552): an element (`<button>`), an attribute or
   prop with its value (`type="number"`, `surface=inverse`), an ARIA attribute, a selector, a prop name
-  (`htmlFor`), a token path or a literal value, so the usage panel draws it in the code style. An English
+  (`htmlFor`), a token path or a literal value, so the usage panel draws it in the code style (or the plugin's own mono, for a brand with no code face). An English
   word stays plain, even one that is also code (the role button, required, checked). `summary`,
-  `description` and prop descriptions carry no span: the summary is the Figma description, which prints
-  backticks as they are;
+  `description` and prop descriptions carry no span: the summary is the first line of the Figma
+  description, which prints backticks as they are;
 - Button's implementation `do` items are held as they are (owner Q362); the register gate exempts
   them by name until the owner decides where they belong.
 
@@ -485,21 +486,20 @@ whose actual value comes from the host, not from the plan.
   **A selection mark on the page is a shape, so it binds `color.interactive.<c>.indicator.*`, never a text role and
   never the outline edge** (#3346, owner 2026-11-03; narrowed by Q-CC13 A, 2026-11-11). That covers the selected
   outline above, a selected tab's bar, a checked radio's ring, a switch's off thumb, a slider's disc and its
-  selected bar (#3398 A), and Pagination.Item's current-page underline (Q-CC12 A). The indicator matches the label's color, overrides included,
+  selected bar (#3398 A), Pagination.Item's current-page underline (Q-CC12 A), and NavItem's current-page bar and
+  vertical start edge (#4981 Q1). The indicator matches the label's color, overrides included,
   and a brand that quiets its outline edges (`border.*`) leaves it alone. A mark that sits on a fill takes the fill's
   side instead: a switch's on thumb, on the filled track, binds `interactive.<c>.on-fill`, and a checked radio's dot
-  is fill-colored (`interactive.<c>.fill.selected`). One named exception: Link's current-page bar, which PageNav.Item
-  inherits, binds `color.icon.link.*`, because link roles have no indicator twin and the edge setting does not reach
-  `icon.link.*` (Q-CC12 A). No shape binds `interactive.<c>.text.*`, even where the values match.
+  is fill-colored (`interactive.<c>.fill.selected`). Link's current-page bar, the one named exception that bound
+  `color.icon.link.*`, retired with Link's `selection` axis (#4981): navigation rows are NavItem. No shape binds `interactive.<c>.text.*`, even where the values match.
   The text cursor (caret) is the one shape exempt from that rule, by owner decision (#3397 A): it keeps the field's
   value ink, `color.text.primary`, matching CSS `caret-color: currentColor`.
 
   **The one exception to the constant weight: a choice between peers in a row** (Tab, the Segmented control's
-  segment, and Pagination.Item's current page, Q381; owner decisions). There the selected label takes the emphasis
+  segment, Pagination.Item's current page, Q381, and NavItem's current page, #4981 Q4; owner decisions). There the selected label takes the emphasis
   weight, and an invisible copy of the label in that weight holds the label box at its bold width in both states,
   so selecting one never moves its neighbors. The copy is a second text part the label's text property drives
-  through `also`, so it always spells the label. Tag and other in-place toggles keep the constant weight, and so
-  does PageNav.Item (Q8 A, Q-CC14 A): its current page is a Link, which keeps Link's constant weight.
+  through `also`, so it always spells the label. Tag and other in-place toggles keep the constant weight.
 - **Glyph ink binds an icon role, never a text role (#1471).** A `vector` or an icon `slot` paints from an
   `icon.*` role (`color.icon.primary`, or the interactive `icon.*` twin the engine mints beside `text.*`),
   never a `text.*` role — even where the two resolve to the same value. The label beside the glyph keeps
@@ -525,7 +525,7 @@ library. Its `ai.whenToUse` opens with one of two wordings: "Only as a child of 
 …". The prefixed set is `_accordion-indicator`, `_breadcrumb-separator` and `_slider-thumb`. A native slot's preferred item never takes the prefix
 (Q394): a designer inserts it from the assets panel, which works only for a published set, so it stays
 unprefixed even where its `ai.whenToUse` says "Only as a child of …". The slot items are `tab-item`,
-`list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `page-nav-item`,
+`list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `nav-item`,
 `step-item`, `code-input-cell`, `radio-row` and `menu-item`. The checkbox and radio controls (`checkbox-control`,
 `radio-control`) stay unprefixed because they may be used on their own.
 
@@ -558,8 +558,8 @@ exception is a part that is never placed on its own: field-label dims through it
 **Axis and state names are closed vocabularies.** `VARIANT_AXES` in
 `packages/engine/component-schema.ts` closes the axis names (the validator refuses any other, and
 `lint-axis-values` holds its register to them), and `STATES` in
-`packages/engine/component-schema.ts` closes the state names — it has no `selected`, for example. Axis values stay open. A component that seems to need a new name (a tooltip
-`placement` axis, a `selected` state for a tag or a segmented control) is asking for a schema change,
+`packages/engine/component-schema.ts` closes the state names — it has no `selected`, for example. Axis values stay open. A component that seems to need a new name (a table
+`density` axis, a `selected` state for a tag or a segmented control) is asking for a schema change,
 which is an owner decision: flag it in the PR with the case for it, and never add it to either list
 to clear a validator error.
 
@@ -671,6 +671,27 @@ slot replaced them. A Figma-only toggle that does not stand for a child is still
 component needs one (the Segmented control's label toggle): mark it `figmaOnly: true` and give it a
 `figmaName`, since it has no prop to take its panel name from.
 
+### What a content prop holds: `contentModel` (#822, owner decision 2026-12-06, shape C)
+
+`content` is prose for a writer. `contentModel` is the same facts as data, for a block, an agent or a CMS asking
+"can this hold a 60-character heading, and what happens at 200?". It is keyed by prop name and carries only what the
+def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`, `items`, `region`), a `budget`
+(`{ unit: 'words' | 'chars' | 'sentences', target, max? }`, text kinds only) and `overflow` (text: `wrap`, `clamp`,
+`truncate`, `grow`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
+`anyOf`, `minItems`/`maxItems` or the text part: the emitter joins them from `props` and `figmaProperties.texts`
+(`joinContentModel`). A `region` names its native slot box in `part`, since nothing else links `children` to it.
+
+- **A budget comes from the brief or the def's own prose, never a guess.** "≤3 words" is `{ unit: 'words', target: 3 }`.
+  No number stated, no budget: the number is the owner's.
+- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate` and `grow` need it not to,
+  `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
+  while the file holds one line (Button) is an admission in `packages/engine/test.ts`, with its reason.
+- **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
+- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
+  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
+- Every name in the model was approved as drafted (owner, 2026-12-07, on #5078): `max` stays advisory, checked only
+  against the Figma placeholder, and a single icon slot is not content.
+
 ### The `figmaProperties` fields beyond the basics
 
 Most defs need only `variantAxes`, `swaps`, `texts` and `booleans`. Reach for the others when the case
@@ -725,7 +746,7 @@ Each entry names only the parts and keys that setting rewrites, and the validato
 | `buttonLabelWeight` | `{ labels: true }`: "Control label weight" reaches a def outside the button family, rebinding each size's label type | Tag |
 | `dialogTitleSize` | `{ titleType: 'title-type' }`, the key holding the title's `type.label.<rung>.<role>` | Dialog |
 | `bannerStyle` | `{ fills: ['info.fill', …] }`, the per-tone fills Outlined rebinds | Banner |
-| `currentIndicator` | `{ bar: 'bar' }`, the foot bar Partial draws at half the title's width | Link |
+| `currentIndicator` | `{ bar: 'bar' }`, the foot bar Partial draws at half the item's width | NavItem |
 | `outlineInteraction` | `{ opaqueFill: true }`, the outline/text hover takes the opaque fill under `opaque-fill` | the button families |
 
 Joining a setting changes what the def draws under it, so it is the owner's call, the same as the setting itself.
@@ -755,6 +776,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `interactiveGround` | value | interactive role values move: the fills, disabled text and icon, field borders, the destructive outline and the field status borders are measured on the page instead of the contrast floor, in light and dark; no binding or name changes |
 | `glassRoles` | value | adds brand-dependent `color.glass.<name>` fills; a def binds `glass.surface`, never a brand's own glass role |
 | `strictInteractiveContrast` | value | swaps the inverse label ink token |
+| `statusSubtleInks` | value | adds or removes the twenty brand-dependent subtle inks, `color.(inverse.)text\|icon.<status>-subtle`; a def binds none of them |
 | `linkStateRungs` | value |  |
 | `radiusScale` | value |  |
 | `density` | value |  |
@@ -764,7 +786,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `tagStyle` | structural | pill outline or underline: two tag anatomies, with a 2px selected line |
 | `dialogTitleSize` | value | one text-style binding moves: the dialog title reads the large, medium or small label style |
 | `bannerStyle` | value | one fill binding per tone moves: the banner fills with the tone's tint or the page color |
-| `currentIndicator` | value | the current-page bar's width moves: the title's width or half of it, centered (Link's bar, so a PageNav item's too); one markup, the same states |
+| `currentIndicator` | value | the current-page bar's width moves: the item's width or half of it, centered (NavItem's horizontal bar, so a PageNav item's too); one markup, the same states |
 | `radioDot` | value | three tokens' values move: `control.size.{sm,md,lg}.dot`, which Radio's dot binds, hold a share of the box edge |
 | `buttonIcons` | structural | icons beside the label, or pinned to the edges with the label centered between: two layouts |
 | `buttonContentSize` | value | a medium button reads the small label style and icon size |

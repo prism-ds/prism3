@@ -29,14 +29,16 @@
  * MUTATION: map `muted-foreground` → `color.text.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
  * 4.5` by name. Emit prism3's dark `primary` as `oklch(0.25 0.1 266.7)` and it fails `prism3 dark: primary on background
  * 1.19 < 4.5 — BELOW ACCEPTED 4.24` by name: a known pair is held to the ratio the owner accepted, not muted at any ratio.
- * Darken nb's light `muted` and it fails `nb light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
+ * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
  * Delete the ring rule from `SHADCN_BASE_CSS` (`emit-shadcn.ts`) and it fails `<brand> <mode>: ring/50 <form> on
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
  * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Drop the rule's invalid exclusion and it
  * fails `<brand> <mode>: an invalid field lost its destructive/20 ring with the rule …` by name. Raise a `FADED` entry's floor in `KNOWN` above its measured ratio (or lower the ratio
  * under it) and it fails `… destructive/90 on card … — BELOW ACCEPTED …` by name. Lower a floor in a commit
  * (`prism3 light: destructive/90 on card` 3.97 → 3.00) and it fails `prism3 light: destructive/90 on card 3.97 < 4.5 —
- * FLOOR LOWERED KNOWN: floor 3, the base's floor 3.97 …` by name (#4587). Run it with no base ref (`GITHUB_BASE_REF`
+ * FLOOR LOWERED KNOWN: floor 3, the base's floor 3.97 …` by name (#4587). The owner lowered that floor to 3.91 on #5205
+ * (`lowered`): measure the pair at 3.90 and it fails `… — BELOW ACCEPTED 3.91 …`; drop the `lowered` record and it fails
+ * `… — FLOOR LOWERED KNOWN: floor 3.91, the base's floor 3.97 …`, both by name. Run it with no base ref (`GITHUB_BASE_REF`
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
 import { spawnSync } from 'node:child_process';
@@ -161,8 +163,13 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
  * two places. A known pair that falls BELOW its accepted floor fails by name, so the entry mutes the pair the owner saw,
  * not any ratio on any brand forever (docs/34, a gate with no memory). An entry whose pair now passes, or whose brand is
  * gone, fails as STALE. The floors are written here by hand from that measurement, never read back from a run.
+ *
+ * `lowered` records a floor the OWNER lowered (#5205, owner decision 2, 2026-12-09): the base's floor it replaces, and
+ * the decision. A floor below the base's passes the FLOOR LOWERED arm only when `lowered.from` is exactly the base's floor
+ * for that key, so the record names the one step the owner accepted: lowered again, or lowered from a number the base
+ * never held, it fails as before. BELOW ACCEPTED still holds the new floor from underneath.
  */
-export type Accepted = { floor: number; why: string };
+export type Accepted = { floor: number; why: string; lowered?: { from: number; decision: string } };
 export const KNOWN: Readonly<Record<string, Accepted>> = {
   'aurora dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'aurora dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
@@ -170,12 +177,12 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
   'harbor dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'harbor dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
   'harbor dark: primary on background': { floor: 4.23, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
-  'nb dark: destructive on background': { floor: 4.24, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'nb dark: destructive on card': { floor: 4.24, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'nb dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
+  'ref-legacy dark: destructive on background': { floor: 4.24, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
+  'ref-legacy dark: destructive on card': { floor: 4.24, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
+  'ref-legacy dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
   'prism3 dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'prism3 dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'prism3 dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
+  'prism3 dark: primary on background': { floor: 4.26, why: 'Q2997.8 A — primary is a fill under white ink; #4279. 4.26 on the #026DFD primary (#5185 slice E)' },
   'ref-standard dark: destructive on background': { floor: 4.22, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
   'ref-standard dark: destructive on card': { floor: 4.22, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
   'ref-standard dark: primary on background': { floor: 4.04, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
@@ -185,9 +192,9 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
   'harbor light: destructive/90 on card': { floor: 3.97, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'harbor dark: destructive/90 on card': { floor: 3.63, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'harbor dark: muted-foreground on input/30 over background': { floor: 3.79, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
-  'nb dark: destructive/90 on card': { floor: 3.61, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'nb dark: muted-foreground on input/30 over background': { floor: 3.8, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
-  'prism3 light: destructive/90 on card': { floor: 3.97, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
+  'ref-legacy dark: destructive/90 on card': { floor: 3.61, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
+  'ref-legacy dark: muted-foreground on input/30 over background': { floor: 3.8, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'prism3 light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden. 3.91 since the derived danger of #5185 slice E: owner decision 2 on #5205, 2026-12-09", lowered: { from: 3.97, decision: 'Owner decision 2 on #5205, 2026-12-09: accept 3.91 for the stock Alert; status colors stay automatic' } },
   'prism3 dark: destructive/90 on card': { floor: 3.62, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'prism3 dark: muted-foreground on input/30 over background': { floor: 3.78, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
   'ref-standard light: destructive/90 on card': { floor: 3.95, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
@@ -199,7 +206,7 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
  * said. Same key and shape as `KNOWN`; the floor is the 3.77 the owner saw, written by hand. Printed on every run.
  */
 export const KNOWN_PENDING: Readonly<Record<string, Accepted>> = {
-  'nb light: muted-foreground on muted': { floor: 3.77, why: 'Owner decision 2026-11-19 A — legacy fixture, not engine-derived' },
+  'ref-legacy light: muted-foreground on muted': { floor: 3.77, why: 'Owner decision 2026-11-19 A — legacy fixture, not engine-derived' },
 };
 
 /**
@@ -212,7 +219,8 @@ export const KNOWN_PENDING: Readonly<Record<string, Accepted>> = {
  * with nothing failing. The measured ratio alone cannot tell that edit from a pair that improved under an unchanged
  * floor, so the floor is compared with the SAME entry's floor in the base's copy of this file (`base`, read from git by
  * `baseFloors`, a record this gate never writes):
- *   · lower than the base's floor → `failing`, `FLOOR LOWERED KNOWN|PENDING`, whatever the measured ratio.
+ *   · lower than the base's floor → `failing`, `FLOOR LOWERED KNOWN|PENDING`, whatever the measured ratio, unless the
+ *     entry's `lowered.from` is exactly the base's floor: the owner's recorded lowering (#5205), held by BELOW ACCEPTED.
  *   · no entry at the base (a new entry), and more than `SLACK_MAX` below the measured ratio floored to two places →
  *     `failing`, `SLACK KNOWN|PENDING`: a new floor is written from the measurement, not under it.
  *   · at or above the base's floor, and more than `SLACK_MAX` below the measured ratio → it passes with a `warning`: the
@@ -230,7 +238,7 @@ export const judgeBelowFloor = (key: string, r: number, known: Readonly<Record<s
   if (!entry) return { verdict: 'failing', note: '', listed: false };
   if (r < entry.floor) return { verdict: 'failing', note: ` — BELOW ACCEPTED ${entry.floor} (${entry.why})`, listed: true };
   const table = k ? 'KNOWN' : 'PENDING', was = base[key], held = floor2(r);
-  if (was !== undefined && cents(entry.floor) < cents(was)) {
+  if (was !== undefined && cents(entry.floor) < cents(was) && !(entry.lowered && cents(entry.lowered.from) === cents(was))) {
     return { verdict: 'failing', note: ` — FLOOR LOWERED ${table}: floor ${entry.floor}, the base's floor ${was}, so the pair could fall to ${entry.floor} unseen. Put ${was} back`, listed: true };
   }
   const slack = cents(held) - cents(entry.floor) > cents(SLACK_MAX);

@@ -14,7 +14,7 @@
  * designer's work.
  *
  * Three arms. The SYNTHETIC arm states the namespace policy crisply on hand-built data — the gate. The
- * REAL-PLAN arm drives the same detector off the shipped NB plans, so `root` derivation and the
+ * REAL-PLAN arm drives the same detector off the shipped Ref Legacy plans, so `root` derivation and the
  * `<root>/…` names are the engine's actual ones, not a fixture that could drift from them. The
  * CONFIG-SHRINK arm (#1570) is end-to-end: it APPLIES a 6-breakpoint config with the real executors, then
  * a 2-breakpoint one, then prunes — so the detector is held to a file the engine itself wrote, and the
@@ -25,8 +25,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildTextStylePlan, buildGridStylePlan, buildStylesPlan, rootOf } from '@prism3/engine/figma';
-import { nbThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
-import { NB_MEASURED_JSON as nbMeasured } from '@prism3/engine/harness';
+import { refLegacyThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
+import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyFloatPlan } from './src/write-figma';
 import { applyGridStylePlan } from './src/write-grid-styles';
@@ -117,7 +117,7 @@ class PruneShim {
 // =============================================================================================
 // SYNTHETIC ARM — the namespace policy, stated crisply. This is the gate.
 // =============================================================================================
-const ROOT = 'nbds';
+const ROOT = 'refds';
 const modes = (...names: string[]): { modeId: string; name: string }[] =>
   names.map((name, i) => ({ modeId: `m${i}-${name}`, name }));
 /** The #1570 damage itself: a collection carrying TWO modes called `sm`, which is what the pre-fix
@@ -347,7 +347,7 @@ ok(/layout → sm, lg/.test(preview),
 // --- variables NAMED, grouped by collection (#1585) --------------------------------------------
 // The prune's most numerous arm used to show only a count; a destructive action names its targets. Arm (a):
 // the offered variable renders BY NAME under the collection it lives in. Dropping `varNote` fails this by
-// name — no other note produces `color → nbds/color/…` (`modeNote` is `layout → …`, `styleNote` is a kind).
+// name — no other note produces `color → refds/color/…` (`modeNote` is `layout → …`, `styleNote` is a kind).
 ok(preview.includes(`The variables are color → ${ROOT}/color/text/legacy`),
   `prunePreviewSummary NAMES the offered variables grouped by collection (#1585) — the by-name pin ("${preview.slice(preview.indexOf('The variables'))}")`);
 
@@ -418,11 +418,11 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
   const color = new RColl('C:1', 'color');
   const stale = new RColl('C:2', 'color.stale');
   const rafVars = [
-    new RVar('V:1', 'nbds/color/old-a', 'C:1'),
-    new RVar('V:2', 'nbds/color/keep', 'C:1'),
-    new RVar('V:3', 'nbds/color/old-b', 'C:1'),
-    new RVar('V:4', 'nbds/color/old-c', 'C:1'),
-    new RVar('V:5', 'nbds/color/stale/x', 'C:2'),
+    new RVar('V:1', 'refds/color/old-a', 'C:1'),
+    new RVar('V:2', 'refds/color/keep', 'C:1'),
+    new RVar('V:3', 'refds/color/old-b', 'C:1'),
+    new RVar('V:4', 'refds/color/old-c', 'C:1'),
+    new RVar('V:5', 'refds/color/stale/x', 'C:2'),
   ];
   const rafShim = new PruneShim([color, stale], rafVars, {
     text: [new RStyle('display/2xl'), new RStyle('display/xl'), new RStyle('body/old'), new RStyle('body/md')],
@@ -433,7 +433,7 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
   let rafRes: Awaited<ReturnType<typeof applyPrunePlan>> | undefined;
   const thrown = await applyPrunePlan(
     {
-      variables: [{ collection: 'color', names: ['nbds/color/old-a', 'nbds/color/old-b', 'nbds/color/old-c'] }],
+      variables: [{ collection: 'color', names: ['refds/color/old-a', 'refds/color/old-b', 'refds/color/old-c'] }],
       collections: ['color.stale'],
       modes: [],
       styles: [
@@ -451,7 +451,7 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
   ok(rafRes?.styles === 5 && rafRes?.variables === 3 && rafRes?.collections === 1 && rafRes?.modes === 0,
     `read-after-remove: the counts are 5 styles, 3 variables, 1 collection, 0 modes (got ${rafRes ? `${rafRes.styles}/${rafRes.variables}/${rafRes.collections}/${rafRes.modes}` : 'no result'})`);
   ok(rafRes?.misses.length === 0 && rafRes?.failed.length === 0, `read-after-remove: no misses and no failed removals (${rafRes ? [...rafRes.misses, ...rafRes.failed].join(', ') || 'none' : 'no result'})`);
-  ok([...rafShim.liveVarNames()].sort().join(',') === 'nbds/color/keep',
+  ok([...rafShim.liveVarNames()].sort().join(',') === 'refds/color/keep',
     `read-after-remove: only the kept variable is live, the stale collection's went with it (${[...rafShim.liveVarNames()].sort().join(',')})`);
   ok([...rafShim.liveCollNames()].join(',') === 'color', `read-after-remove: only the owned collection is live (${[...rafShim.liveCollNames()].join(',')})`);
   ok([...rafShim.liveStyleNames('text')].join(',') === 'display/xl,body/md'
@@ -461,18 +461,18 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
     'read-after-remove: every planned style is gone in every kind, and every other style is live');
 
   // --- duplicate groups: an object two plan groups both name is removed ONCE, the second naming a miss ---
-  // Two text groups name `display/2xl`; two variable groups for `color` name `nbds/color/old`. The shim's
+  // Two text groups name `display/2xl`; two variable groups for `color` name `refds/color/old`. The shim's
   // second `remove()` throws, as the host has nothing left to remove, so an executor without the
   // removed-once guard throws here rather than double-counting quietly.
-  const dupVars = [new RVar('V:11', 'nbds/color/old', 'C:11'), new RVar('V:12', 'nbds/color/keep', 'C:11')];
+  const dupVars = [new RVar('V:11', 'refds/color/old', 'C:11'), new RVar('V:12', 'refds/color/keep', 'C:11')];
   const dupStyles = [new RStyle('display/2xl'), new RStyle('display/xl')];
   const dupShim = new PruneShim([new RColl('C:11', 'color')], dupVars, { text: dupStyles, effect: [], paint: [], grid: [] });
   let dupRes: Awaited<ReturnType<typeof applyPrunePlan>> | undefined;
   const dupThrown = await applyPrunePlan(
     {
       variables: [
-        { collection: 'color', names: ['nbds/color/old'] },
-        { collection: 'color', names: ['nbds/color/old'] },
+        { collection: 'color', names: ['refds/color/old'] },
+        { collection: 'color', names: ['refds/color/old'] },
       ],
       collections: [],
       modes: [],
@@ -488,8 +488,8 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
     `duplicate groups: a style named by two text groups and a variable named by two groups for one collection are each removed without a second remove()${dupThrown ? ` (threw "${dupThrown}")` : ''}`);
   ok(dupRes?.styles === 1 && dupRes?.variables === 1,
     `duplicate groups: each is counted once — 1 style, 1 variable (got ${dupRes ? `${dupRes.styles}/${dupRes.variables}` : 'no result'})`);
-  ok(dupRes?.misses.join(',') === 'var:color/nbds/color/old,text-style:display/2xl',
-    `duplicate groups: the second naming of each is a miss, "var:color/nbds/color/old,text-style:display/2xl" (got "${dupRes ? dupRes.misses.join(',') : 'no result'}")`);
+  ok(dupRes?.misses.join(',') === 'var:color/refds/color/old,text-style:display/2xl',
+    `duplicate groups: the second naming of each is a miss, "var:color/refds/color/old,text-style:display/2xl" (got "${dupRes ? dupRes.misses.join(',') : 'no result'}")`);
   ok(dupStyles[0].removed && !dupStyles[1].removed && dupVars[0].removed && !dupVars[1].removed,
     'duplicate groups: the named style and variable are gone, and their neighbors are live');
 }
@@ -551,9 +551,9 @@ ok(missRes.misses.some((m) => m.startsWith('mode:layout/')) && missRes.misses.so
 
 
 // =============================================================================================
-// REAL-PLAN ARM — the shipped NB plans, so `root` and the `<root>/…` names are the engine's own.
+// REAL-PLAN ARM — the shipped Ref Legacy plans, so `root` and the `<root>/…` names are the engine's own.
 // =============================================================================================
-const theme = nbThemeFrom(nbMeasured);
+const theme = refLegacyThemeFrom(refLegacyMeasured);
 const wp = buildWritePlan(buildFigmaColor(theme));
 const floatPlan = buildFloatWritePlan(theme);
 const fontPlan = buildFontVarPlan(theme);
@@ -565,7 +565,7 @@ const plannedVariables = [
   ...fontPlan.flatMap((p) => p.rows.map((r) => r.name)),
 ];
 const realRoot = rootOf(plannedVariables[0]);
-ok(realRoot === 'nbds' && plannedVariables.every((n) => rootOf(n) === realRoot),
+ok(realRoot === 'refds' && plannedVariables.every((n) => rootOf(n) === realRoot),
   `real plans: every emitted variable shares one brand root (${realRoot}) — the namespace the guard reads`);
 
 // A file that IS the plan, plus one in-namespace ghost and one hand-added foreign var, both dumped into
@@ -608,7 +608,7 @@ const withBps = (breakpoints: number[]): BrandInput =>
 const signatureBrands: { label: string; theme: Theme }[] = [
   { label: 'aurora', theme: brandTheme(exampleBrands['aurora'] as unknown as BrandInput) },
   { label: 'harbor', theme: brandTheme(exampleBrands['harbor'] as unknown as BrandInput) },
-  { label: 'nb', theme },
+  { label: 'ref-legacy', theme },
 ];
 /** Every style the engine plans for a theme, per kind, as (name, description) — the four writers' rows. */
 const emittedStyles = (t: Theme): Record<StyleKind, { name: string; description: string }[]> => {
@@ -654,7 +654,7 @@ ok(crossMatched.length === 0,
 const committedKinds: Record<StyleKind, string> = { grid: 'grid-styles', effect: 'shadow-styles', text: 'text-styles', paint: 'gradient-styles' };
 let committedSwept = 0;
 const committedMissed: string[] = [];
-for (const brand of ['nb', 'aurora', 'harbor', 'ref-standard']) {
+for (const brand of ['ref-legacy', 'aurora', 'harbor', 'ref-standard']) {
   for (const kind of STYLE_KINDS) {
     const url = new URL(`../../packages/engine/out/figma/${brand}/${committedKinds[kind]}.json`, import.meta.url);
     if (!existsSync(url)) continue;                 // a brand with no gradients commits no gradient file
@@ -666,7 +666,7 @@ for (const brand of ['nb', 'aurora', 'harbor', 'ref-standard']) {
   }
 }
 ok(committedSwept > 150 && committedMissed.length === 0,
-  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (nb/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
+  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (ref-legacy/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
 
 // THE LEGACY WORDS (#1623 sign-off). A client file applied before the Figma register moved still holds
 // styles described in the engine's OLD words, and a stranded one of those is exactly what this arm prunes.
@@ -742,6 +742,10 @@ class ShrinkVar {
     if (this.removed) throw dead('variable', this.id, 'setValueForMode');
     this.valuesByMode[modeId] = value;
   }
+  /** #4667: readonly on the host, written through `setVariableCodeSyntax` only. */
+  private syntax: Record<string, string> = {};
+  get codeSyntax(): Record<string, string> { if (this.removed) throw dead('variable', this.id, 'codeSyntax'); return { ...this.syntax }; }
+  setVariableCodeSyntax(platform: string, value: string): void { if (this.removed) throw dead('variable', this.id, 'setVariableCodeSyntax'); this.syntax[platform] = value; }
   remove(): void { removeOnce(this, 'variable'); }
 }
 /** One shim satisfying BOTH ports — `VariablesApi` for the write, `PruneApi` for the delete. Deliberately
@@ -931,19 +935,19 @@ ok(prunePlanCount(rescan) === 0,
 console.log('\n#3697 R6 — each removal tried, running counts, the confirm guard');
 {
   // A throw at removal 2 of 4: removals 1, 3 and 4 still run, and the one that threw is in `failed`, not a miss.
-  const vs = [1, 2, 3, 4].map((i) => new RVar(`V:6${i}`, `nbds/color/old-${i}`, 'C:61'));
+  const vs = [1, 2, 3, 4].map((i) => new RVar(`V:6${i}`, `refds/color/old-${i}`, 'C:61'));
   const realRemove = vs[1].remove.bind(vs[1]);
   vs[1].remove = () => { throw new Error('host refused'); };
   const sh = new PruneShim([new RColl('C:61', 'color')], vs, { text: [], effect: [], paint: [], grid: [] });
   const r = await applyPrunePlan({ variables: [{ collection: 'color', names: vs.map((v) => v.name) }], collections: [], modes: [], styles: [] }, sh as any as PruneApi);
-  ok(r.variables === 3 && r.failed.length === 1 && /^var:color\/nbds\/color\/old-2 \(host refused\)$/.test(r.failed[0]) && r.misses.length === 0
-    && [...sh.liveVarNames()].join(',') === 'nbds/color/old-2',
+  ok(r.variables === 3 && r.failed.length === 1 && /^var:color\/refds\/color\/old-2 \(host refused\)$/.test(r.failed[0]) && r.misses.length === 0
+    && [...sh.liveVarNames()].join(',') === 'refds/color/old-2',
     `R6/throw at removal 2: the other three are removed and the one that threw is reported (${r.variables} removed, failed ${JSON.stringify(r.failed)}, live ${[...sh.liveVarNames()].join(',')})`);
   ok(pruneAppliedSummary(r) === `Removed 3 stale items: 3 variables. ${PRUNE_COPY.failed(1)}`, `R6/summary: the verdict counts the removals and names the failure (${pruneAppliedSummary(r)})`);
   vs[1].remove = realRemove;
 
   // A throw OUTSIDE a removal, after two variables went: the caller's `counts` still holds them.
-  const ws = [1, 2].map((i) => new RVar(`V:7${i}`, `nbds/color/gone-${i}`, 'C:71'));
+  const ws = [1, 2].map((i) => new RVar(`V:7${i}`, `refds/color/gone-${i}`, 'C:71'));
   const c71 = new RColl('C:71', 'color', [{ modeId: 'm0', name: 'light' }, { modeId: 'm1', name: 'old' }]);
   // The mode arm's first read of the live mode list throws, after the variable arm has removed both.
   Object.defineProperty(c71, 'modes', { get: () => { throw new Error('host lost the collection'); } });
@@ -980,7 +984,7 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
     `R6/each kind tried: a throw at one mode, one collection and one style leaves its sibling removed (escaped ${JSON.stringify(escaped)}, modes ${r3.modes}, collections ${r3.collections}, styles ${r3.styles}, failed ${JSON.stringify(r3.failed)})`);
 
   // The confirm guard: input held, then the hash, both literal.
-  const plan = { variables: [{ collection: 'color', names: ['nbds/color/a'] }], collections: [], modes: [], styles: [] };
+  const plan = { variables: [{ collection: 'color', names: ['refds/color/a'] }], collections: [], modes: [], styles: [] };
   const h = prunePreviewHashOf(plan, []);
   ok(pruneConfirmRefusal({ holdsInput: true, previewHash: h, currentHash: h }) === null, 'R6/guard: the file holds the input and the hash matches → go ahead');
   ok(pruneConfirmRefusal({ holdsInput: false, previewHash: h, currentHash: h }) === "Nothing removed — the file doesn't hold this brand yet. Run Update file with Theme ticked, then check again.",
@@ -1002,10 +1006,10 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
   ok(JSON.stringify(got) === JSON.stringify([{ kind: 'text', names: ['body/zz (Prism3)'], byProvenance: [] }]),
     `#3860 orphanStyles spares a renamed style: \`body/md (Prism3)\`, twice-renamed too, is the plan's; \`body/zz (Prism3)\` is still offered (${JSON.stringify(got)})`);
   const plan = computePrunePlan({
-    collections: [{ name: 'core', variableNames: ['nbds/core/palette/white', 'nbds/core/palette/white (Prism3)', 'nbds/core/palette/zz (Prism3)'], modes: [] }],
-    styles: none, plannedVariables: ['nbds/core/palette/white'], plannedCollections: ['core'], plannedStyles: none, plannedModes: [], root: 'nbds',
+    collections: [{ name: 'core', variableNames: ['refds/core/palette/white', 'refds/core/palette/white (Prism3)', 'refds/core/palette/zz (Prism3)'], modes: [] }],
+    styles: none, plannedVariables: ['refds/core/palette/white'], plannedCollections: ['core'], plannedStyles: none, plannedModes: [], root: 'refds',
   });
-  ok(JSON.stringify(plan.variables) === JSON.stringify([{ collection: 'core', names: ['nbds/core/palette/zz (Prism3)'] }]),
+  ok(JSON.stringify(plan.variables) === JSON.stringify([{ collection: 'core', names: ['refds/core/palette/zz (Prism3)'] }]),
     `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan's; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
   ok(JSON.stringify(unlessRenamedPlanned(['a (Prism3)', 'b', 'a (Prism3)x'], ['a', 'b'])) === JSON.stringify(['b', 'a (Prism3)x']),
     '#3869 unlessRenamedPlanned strips trailing suffixes only, and leaves an unsuffixed name to the caller');

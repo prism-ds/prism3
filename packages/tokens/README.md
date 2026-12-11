@@ -48,10 +48,26 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
 | `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b`, `dark`, `hc-dark`, `hc-light`. `dark.css` also holds the system-preference block below |
+| `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it last if you import blocks one by one |
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply
 under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])`, with no script and no flash of light. A page
 or subtree that sets `data-theme` keeps the theme it asked for. The high-contrast modes are opt-in only, by attribute.
+
+**Reduced motion (#4146).** The CSS follows the system's reduced-motion setting, with no work on your side. Under
+`@media (prefers-reduced-motion: reduce)`, each duration role (`--pds3-motion-duration-<role>`) and each preset's
+duration (`--pds3-motion-preset-<name>-duration`) takes its reduced value. So does every
+`--pds3-motion-preset-<name>-transition` built on one, and so does any `transition` of yours that uses those
+names. The block comes last in `prism3.css` and covers `:root` and every `data-theme` subtree. Two roles keep their
+length: `spin` and `sweep` are loops, not transitions. A spinner that should slow down under reduced motion
+uses `--pds3-motion-duration-reduced-spin` in its own media query. The reduced values are also there by name
+(`--pds3-motion-duration-reduced-<role>`, `--pds3-motion-preset-<name>-duration-reduced`), for a component that
+picks one itself, such as a shorter exit than its entrance.
+
+```css
+.dialog { transition: opacity var(--pds3-motion-preset-fade-duration) var(--pds3-motion-preset-fade-easing); }
+/* Nothing else to write: under reduced motion the duration is the reduced one. */
+```
 
 **With the shadcn/ui theme.** The shadcn/ui theme the engine exports switches on the `.dark` class, not on
 `data-theme`, and doesn't follow the system setting. On a page that uses both, set `class="dark"` and
@@ -73,12 +89,23 @@ references (`var(--pds3-…)`), so a primitive changed in one place moves every 
 
 `sd.ship.mjs` builds it with the same stock Style Dictionary and the same no-custom-code rule as the
 gate below. It's a separate file so the gate's configuration never bends to suit the deliverable.
+
+The same build makes the token CSS for any brand the engine emits (#5117):
+`node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]` reads that brand's files from `<dir>` and writes
+`<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. `cli.ts --css` and the MCP's
+`export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
+`harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every
 guaranteed name, in every mode block. It also checks each name's value against the engine's value for
 that mode, read from `packages/engine/out/prism3.tokens.json`, which the build never reads (#3563).
 That check ignores spelling (`#0000001a` or `rgba(0, 0, 0, 0.1)`, quoted or not), but not order: a
 reversed `cubic-bezier( )` or reordered shadow layers fail it. Each per-mode file
 (`prism3/<mode>.css`) gets the same checks on its own, not only the joined file (#3877). A non-DTCG type isn't in the projection (#642).
+Its [REDUCED] arm holds the reduced-motion block to the same contract: each duration role but `spin` and `sweep`,
+and each preset duration, pointed at its reduced twin and nothing else, in the last rule of the file, at a
+specificity no other rule beats (#4146). The block is built from the engine's
+`prism3.reduced-motion.media.tokens.json`. Its `.media.` suffix keeps every theme-mode reader from taking it for a
+theme.
 
 ### Springs (#3510)
 
@@ -263,7 +290,7 @@ a manifest of which files belong to a distribution. Membership is a separate con
 
 ## Scope — every brand, and why that mattered
 
-The gate originally measured **one** brand (`nb`), which answered "can a stranger consume `nb`?" and
+The gate originally measured **one** brand (`ref-legacy`), which answered "can a stranger consume `ref-legacy`?" and
 was silent on the other three. #635 widened it to the whole corpus.
 
 Brands are **discovered** from `packages/engine/out/`, so a new one is covered the day it lands. Every
@@ -274,14 +301,14 @@ the corpus unnoticed. The table below is that list; `[SCOPE-DOC]` fails if it an
 
 | brand | what it exercises that the others do not |
 |---|---|
-| `nb` | the legacy `nbds.*` dialect, and the hand-authored regression target |
+| `ref-legacy` | the legacy `refds.*` dialect, and the hand-authored regression target |
 | `prism3` | the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand |
 | `aurora` | gradients (Paint Styles) + a decoupled action palette |
 | `harbor` | a third input profile |
 | `ref-standard` | the standard-dialect front door (`parseStandard` + classifier) |
 
 **Every expectation is derived per brand.** Leaf counts, mode lists and the token root all differ —
-`nb` roots at `nbds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
+`ref-legacy` roots at `refds`, `prism3` at `pds3`, and each other brand at its own root — so a shared literal
 would be one measurement standing in for all of them. The page-background check reads the root off each brand's own tree and compares the
 canonical build against that brand's dark projection, rather than asserting a hard-coded color.
 
@@ -295,7 +322,7 @@ string `[object Object]` — Style Dictionary's output for a composite type it h
 | `spring` | all four | 3 each | a Prism3 type with no DTCG equivalent, so no consumer has a transform for it |
 | `gradient` | `aurora` | 2 | a **standard DTCG composite type** — a conforming consumer reading a conforming type gets garbage |
 
-**Three of them were in `nb`, the brand the gate already measured.** It reported 556 leaves → 556
+**Three of them were in `ref-legacy`, the brand the gate already measured.** It reported 556 leaves → 556
 variables, a perfect 1:1, while three of those 556 were unusable. The count was right and the output
 was broken — which is the precise shape of defect a count is structurally unable to see, and the
 reason the value-integrity assertion exists at all.
@@ -483,17 +510,25 @@ record of what stock output does. Each pin fails by name the day a fix changes i
 ### Which Style Dictionary version (#2425's preset question)
 
 Measured, not assumed, by `tools/sd-version-matrix/`. It runs this config under 3.9.2, 4.0.0, 4.4.0,
-5.0.0, 5.5.0 (this repo's lockfile) and 5.6.0, each installed in its own temp directory.
+5.0.0, 5.3.3, 5.4.0, 5.5.0 (this repo's lockfile), 5.6.0 and 5.8.0, each installed in its own temp
+directory. Last run 2026-12-09 (#5202, #5239).
 
-- **4.0.0 is the minimum that needs no preset.** Every version from 4.0.0 to 5.6.0 carries every
-  base token to every platform, and every per-type verdict is the same on all of them.
+- **5.4.0 is the minimum that needs no preset.** "No preset" means you get what this repo's gates pin:
+  every base token on every platform, with 5.5.0's per-type verdicts. 5.4.0 and 5.5.0 give the same
+  verdict in every cell. 5.3.3, the last release before 5.4.0, carries every token but breaks CSS and
+  SCSS dimensions and shadows, so the floor is measured on both sides, not inferred.
+- **Earlier versions don't read every value.** The emitted DTCG writes some colors and dimensions as
+  objects, which 4.x and 5.0.0 print as `[object Object]`. On native, 4.x also throws. The October run
+  (#2424) put the minimum at 4.0.0, before those values were objects.
+- **5.8.0 changes CSS and SCSS durations.** It transforms 97 of the 487 duration tokens to seconds
+  (`200ms` becomes `0.2s`), which 5.5.0 and 5.6.0 emit as written.
 - **3.9.2 reads none of it.** 3.x has no `usesDtcg` and reads only `value`. Renaming the keys (the
   least a preset could do, measured as a not-stock experiment) gets the tokens into JS, Swift, Android
   and Compose. But the CSS and SCSS builds then throw on composite values, and on native it breaks more
   than 4.x does: colors come out as unconverted strings, because 3.x picks transforms by the token's
   path (`color.*`, `size.*`), and ours start at the brand root.
 
-So a consumer on 4.0 or later needs no preset. A preset for 3.x would have to rewrite paths and
+So a consumer on 5.4 or later needs no preset. A preset for 3.x would have to rewrite paths and
 values, not only keys, so it would be a second emitter. And no preset fixes native: what breaks
 there are Style Dictionary transforms that our DTCG is already correct for.
 

@@ -111,7 +111,7 @@ per-brand-per-mode.
 (A) **merge model**: each brand emits a self-contained token set (shared values duplicated
 across brands, one source of truth in the inputs); (B) **reference model**: a shared
 `system.*` layer emitted once + per-brand tokens that alias into it (DTCG-native, exactly
-the legacy `nbds.pds.*` `shared/` + `brand-theme.json` shape). Recommendation: A first
+the legacy `refds.pds.*` `shared/` + `brand-theme.json` shape). Recommendation: A first
 (delivers the value, is the prerequisite for B), B as a later emit-mode when output
 duplication actually bites.
 
@@ -156,19 +156,19 @@ tokens/
 ├── <modeA>/     <collection>.json   ← a collection that varies by mode (e.g. color light/dark)
 └── <modeB>/     <collection>.json
 ```
-Confirmed in-repo: NB's single-mode `color` sits in `shared/`; its desktop/mobile `typography`
+Confirmed in-repo: Ref Legacy's single-mode `color` sits in `shared/`; its desktop/mobile `typography`
 splits into per-mode dirs. **So the export layout is a direct function of the mode config
 (Pillar 1)** — a light-only brand emits flat/shared; enabling dark pushes the color collection
 into `light/`+`dark/`. (The reason is SD's file-globber: two files with the same DTCG path and
 different `$value` per mode → last-write-wins / stack overflow. Per-mode dirs keep each mode's
 source set collision-free.)
 
-**Leaf + file shape** (confirmed against `reference/New Balance/tokens/tokens/shared/radius.json`):
+**Leaf + file shape** (confirmed against `reference/ref-legacy/tokens/tokens/shared/radius.json`):
 - Leaf: `{ $type, $value, $extensions.figma: { variableId, collection, scopes, codeSyntax } }`.
   `$value` is a raw value **or** a `{namespace.path}` alias.
 - File-level `$extensions`: `generator { name, version }` + `figma { collection {id,name,defaultModeId}, mode }`.
-- **Namespace is a single segment** (`nbds` in this export) — *aligns with #34*. The plugin's
-  `namespace` option supports dotted (`nbds.pds` for Prism2), but the engine emits single-segment.
+- **Namespace is a single segment** (`refds` in this export) — *aligns with #34*. The plugin's
+  `namespace` option supports dotted (`refds.pds` for Prism2), but the engine emits single-segment.
 
 **Presets** (Token Press §3.1) the engine's export should mirror so a dev's package and a
 designer's export agree byte-for-byte:
@@ -182,7 +182,7 @@ designer's export agree byte-for-byte:
 **The engine delta (Pillar 4 work):** `emit-dtcg` today emits a *single* `<id>.tokens.json` tree.
 Aligning = split it into per-collection files under the shared/per-mode layout, stamp the file-level
 `generator`+`figma` extensions, and expose the DTCG-spec / Style-Dictionary presets + extra-file
-toggles. Values already match (that's the NB regression); this aligns the *packaging*. `emit-figma`
+toggles. Values already match (that's the Ref Legacy regression); this aligns the *packaging*. `emit-figma`
 is the raw-Figma sibling and should share the same collection/mode partitioning.
 
 **Deferred (decide when building Pillar 4):** whether a single **pure, shared export module** can

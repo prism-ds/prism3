@@ -8,7 +8,9 @@
  *
  * SHORTER THAN THE PAGE (Q406.2 A). The panel draws every section the model returns except `PANEL_OMITS` (Building it
  * in code, which is site-only), and inside the rest:
- *   - Overview: the summary as the lede under the title, then the model's rows, each cut to two sentences;
+ *   - Overview: the summary as the lede under the title, then the model's rows, each cut to two sentences except
+ *     Avoid when, drawn in full (`PANEL_FULL_ROWS`; #4930, owner decision A, 2026-12-05): each of its sentences routes
+ *     to a different component, so a cut drops whole alternatives;
  *   - Anatomy: the default member as a live specimen with a numbered marker on each part the build named, then each
  *     part with its caption cut to one sentence. The caption is the model's, so a note in the maintainer register,
  *     or one naming a tool, is a part name with no caption (the model holds it back);
@@ -79,7 +81,8 @@ import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
 import { readSpecTag } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
-import { CAPTION, CHIP_SLOTS, CODE_STYLE, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
+import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
+import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
 export const DOC_PANEL_NS = 'prism3';
 export const DOC_PANEL_KEY = 'docPanel';
@@ -129,6 +132,9 @@ export const SPEC_GAP = PANEL_GAP;
 export const PANEL_REACH = PANEL_GAP + PANEL_WIDTH + SPEC_GAP + SPEC_WIDTH;
 /** The sections the panel leaves to the docs site (Q406.2 A). */
 export const PANEL_OMITS: readonly DocSectionId[] = ['code'];
+/** The Overview rows drawn in full, not cut to two sentences (#4930, owner decision A, 2026-12-05): each Avoid when
+ *  sentence routes to a different component, so a cut drops whole alternatives. */
+export const PANEL_FULL_ROWS: readonly string[] = ['Avoid when'];
 export const PANEL_DO_ITEMS = DO_ROWS;
 /** The modes the Theming section shows side by side, when the file's color collection has them (Q406.6 A). */
 export const PANEL_MODES = ['light', 'dark'] as const;
@@ -142,10 +148,12 @@ const SIZE: DocBlockSize = 'sm';
  *  width written to a layer inside an instance and 4–6's widths never held in a real file (#3205, owner review 2026-11-13).
  *  8: the anatomy markers as `_Label`-ink discs with one direct leader per part, each ending in a dot on its part's
  *  edge, and no brackets (#3773, owner decision B). 9: each anatomy entry's number drawn as its marker's disc, not
- *  as text in its label (#2927, owner decision Q2927-R1 A).
+ *  as text in its label (#2927, owner decision Q2927-R1 A). 10: every frame the panel makes hugs its height, so
+ *  Theming's row of modes no longer clips a member taller than 100px (#5241); and each mode's example is a member that
+ *  reads on that mode's ground, so a provider's black mark is no longer drawn on the dark one (#5242), and its caption names the style it shows (`Dark · White`) when that is not the default.
  *  The as-built ledger records it per set (`panel`, `main.ts` `ledgerNow`), so a raise
  *  makes a lead set due in Update file's check even when its set is current (#3205, the format-due credit). */
-export const PANEL_FORMAT = 9;
+export const PANEL_FORMAT = 10;
 /** THE TITLES (#2970 item 5, owner decision): the panel's title and each section's, in px, with their letter-spacing
  *  in percent. The tracking is the studio's: its 20px page titles take `ls-tightest` (−4%) and its 16px section titles
  *  `ls-tighter` (−3%), the default theme's values (`theme.ts` `LETTER_SPACINGS`). Written over the block's text style,
@@ -245,7 +253,8 @@ export const nameInFamily = (name: string, page: string): string => (name.starts
 const sentence = (s: string): string => { const t = s.replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 /** Prose as the panel plans it: whitespace folded, code spans kept in their backticks (#3552 Q-UG2 A). The draw writes
  *  each line without them and draws each span in the brand's inline code style (`CODE_STYLE`, `codeRuns`), so
- *  `<button>` reads as code; a file without the style gets the text plain, and the run names the style. */
+ *  `<button>` reads as code; a file without the style, a brand with no code face (#4806), draws it in the tool's own
+ *  mono (`TOOL_MONO`). */
 export const plain = (s: string): string => s.replace(/\s+/g, ' ').trim();
 /** CODE AS CODE (#3552 Q-UG2 A): a planned line as the panel writes it, its backticks removed, with the range of each code
  *  span in the written text. A backtick with no partner is dropped and starts no span. */
@@ -387,7 +396,7 @@ export const planDocPanel = (def: ComponentDef, ctx: { modes?: readonly string[]
     let row = false;
     switch (s.id) {
       case 'overview':
-        if (s.fields.length) for (const f of s.fields) field(f.label, f.text[0], 2);
+        if (s.fields.length) for (const f of s.fields) field(f.label, f.text[0], PANEL_FULL_ROWS.includes(f.label) ? Infinity : 2);
         else blocks.push({ type: 'Paragraph', text: firstSentences(s.description, 2), size: SIZE });
         break;
       case 'anatomy': {
@@ -499,6 +508,7 @@ export interface PNode {
   setRangeListOptions?(start: number, end: number, options: { type: 'ORDERED' | 'UNORDERED' | 'NONE' }): void;
   setRangeTextDecoration?(start: number, end: number, decoration: 'NONE' | 'UNDERLINE' | 'STRIKETHROUGH'): void;
   setRangeTextStyleIdAsync?(start: number, end: number, styleId: string): Promise<void>;
+  setRangeFontName?(start: number, end: number, fontName: { family: string; style: string }): void;
   visible?: boolean;
   fills?: unknown;
   strokes?: unknown;
@@ -544,7 +554,11 @@ export interface PanelParent {
   getSharedPluginData?(ns: string, key: string): string;
   setSharedPluginData?(ns: string, key: string, value: string): void;
 }
-export interface PanelVariable { id: string; name: string; variableCollectionId?: string }
+export interface PanelVariable {
+  id: string; name: string; variableCollectionId?: string;
+  /** Its value in each mode, by mode id: a color (0–1 channels) or an alias to another variable (#5242). */
+  readonly valuesByMode?: Readonly<Record<string, unknown>>;
+}
 export interface PanelApi {
   root: { findAllWithCriteria(criteria: { types: ('COMPONENT' | 'COMPONENT_SET' | 'INSTANCE' | 'FRAME')[]; sharedPluginData?: { namespace: string; keys: string[] } }): readonly unknown[] };
   loadFontAsync(font: { family: string; style: string }): Promise<void>;
@@ -592,6 +606,9 @@ export interface PanelOutcome {
   marked?: number;
   /** Text a font kept from being written, a part the specimen does not name, a variable or member not found. */
   misses: string[];
+  /** A mode whose example stays the default though it reads under the floor there (#5242): each is its own clause,
+   *  since that example was written, not missed. The wording is the owner's (2026-12-10 on #5244), not DRAFT. */
+  grounds?: string[];
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -621,6 +638,81 @@ export const docPanelReach = (api: Pick<PanelApi, 'root'>, set?: PNode): number 
 /** Each set's reach, as `pageSetMoves` takes it: 0 when the file cannot draw a panel, so the template is looked up once. */
 export type PanelReach = number | ((set: unknown) => number);
 export const docPanelReaches = (api: Pick<PanelApi, 'root'>): PanelReach => (findDocBlock(api) ? (set) => panelReachFor(set as PNode) : 0);
+
+/**
+ * THE EXAMPLE FOR ITS GROUND (#5242). Theming shows the default member in each mode, pinned, and a member whose colors
+ * follow the theme reads in either. A provider's own colors do not follow it (a wallet's or a sign-in button's, a
+ * mark's): Apple Pay's black logo stays black on the dark frame, where it all but vanishes. The provider's rule is to
+ * pick the style for the ground, a light one on a dark ground, so each mode's example is picked the same way:
+ *
+ *   · a member whose visible paint is all literal (`fixedInk`) is judged by its dominant color, the fill of its largest
+ *     painted layer, against the stage's ground in that mode (`groundIn`), at WCAG's non-text floor (`NON_TEXT_FLOOR`);
+ *   · under it, the example is the first member, in the set's order, that differs from the default on one axis only,
+ *     never `state` alone (an example shows a member at rest), the value sharing most of the default's (`button/apple-pay-black` before `button/google-pay-white`), and clears it;
+ *   · a member with any bound color follows the mode, and stays as it is, `surface=inverse` included: that is a ground
+ *     inside one mode, not the dark mode itself, so picking it there would draw the reverse of this bug.
+ *
+ * Measured off the members as the file holds them, never listed by def, so a provider added to a set is judged the day
+ * it lands. A mode with no member that clears the floor keeps the default, and says so in the run, in its own clause.
+ */
+export const NON_TEXT_FLOOR = 3;
+type Paint = { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number }; boundVariables?: { color?: unknown } };
+const shownPaints = (v: unknown): Paint[] =>
+  (Array.isArray(v) ? (v as Paint[]) : []).filter((p) => p && p.type === 'SOLID' && p.visible !== false && (p.opacity ?? 1) > 0);
+/** The color a member shows when every paint it shows is literal: the fill of its largest painted layer, 0–255. `null`
+ *  when it shows a bound color (it follows the mode) or no fill at all (nothing to judge). */
+export const fixedInk = (member: PNode): RGB | null => {
+  let best: { area: number; c: RGB } | null = null;
+  let bound = false;
+  const visit = (n: PNode): void => {
+    if (n.visible === false || bound) return;
+    for (const p of [...shownPaints(n.fills), ...shownPaints(n.strokes)]) if (p.boundVariables?.color) bound = true;
+    const fill = shownPaints(n.fills)[0];
+    const area = Number(n.width ?? 0) * Number(n.height ?? 0);
+    if (fill?.color && !fill.boundVariables?.color && (!best || area > best.area)) best = { area, c: { r: fill.color.r * 255, g: fill.color.g * 255, b: fill.color.b * 255 } };
+    for (const c of n.children ?? []) visit(c);
+  };
+  visit(member);
+  return bound || !best ? null : (best as { c: RGB }).c;
+};
+/** A color variable's value in `modeId`, 0–255, its aliases followed (an alias into another collection reads that
+ *  variable's own first mode when it has no `modeId`). `null` when it cannot be read. */
+export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: string): RGB | null => {
+  let v = byTail(vars, tail);
+  for (let hops = 0; v && hops < 8; hops++) {
+    const all = v.valuesByMode ?? {};
+    const val = (modeId in all ? all[modeId] : Object.values(all)[0]) as { type?: string; id?: string; r?: number; g?: number; b?: number } | undefined;
+    if (val && typeof val.r === 'number' && typeof val.g === 'number' && typeof val.b === 'number') return { r: val.r * 255, g: val.g * 255, b: val.b * 255 };
+    if (val?.type !== 'VARIABLE_ALIAS') return null;
+    v = vars.find((x) => x.id === val.id);
+  }
+  return null;
+};
+/** A mode's caption when its example is not the default member (#5242, owner decision B on #5244): the mode, then
+ *  each value the shown member changes, as `Dark · White`. A mode that shows the default keeps its caption. */
+export const groundCaption = (caption: string, member: PNode | undefined, shown: PNode | undefined): string => {
+  if (!member || !shown || shown === member) return caption;
+  const was = variantValues(member.name);
+  const now = variantValues(shown.name);
+  const moved = Object.keys(now).filter((k) => now[k] !== was[k]).map((k) => sentence(now[k]));
+  return moved.length ? [caption, ...moved].join(' \u00b7 ') : caption;
+};
+/** The member to show on `ground` (above): the default when it reads there or follows the mode, else its nearest
+ *  one-axis sibling that does, never one that differs only by `state` (an example is a member at rest); `null` when the default does not read and no sibling does. */
+export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | null => {
+  const ink = fixedInk(member);
+  if (!ink || contrast(ink, ground) >= NON_TEXT_FLOOR) return member;
+  const was = variantValues(member.name);
+  const shared = (a: string, b: string): number => { let k = 0; while (k < a.length && a[k] === b[k]) k++; return k; };
+  const near = (set.children ?? []).flatMap((m, order) => {
+    if (m === member) return [];
+    const now = variantValues(m.name);
+    const keys = new Set([...Object.keys(was), ...Object.keys(now)]);
+    const diff = [...keys].filter((k) => was[k] !== now[k]);
+    return diff.length === 1 && diff[0] !== 'state' ? [{ m, order, score: shared(was[diff[0]] ?? '', now[diff[0]] ?? '') }] : [];
+  }).sort((a, b) => b.score - a.score || a.order - b.order);
+  return near.find(({ m }) => { const k = fixedInk(m); return !!k && contrast(k, ground) >= NON_TEXT_FLOOR; })?.m ?? null;
+};
 
 /** The modes Theming shows: those of the file's color collection (the one holding `color/background/primary`) that
  *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. */
@@ -1191,7 +1283,7 @@ export const drawDocPanel = async (
   def: ComponentDef,
   opts: { names?: (id: string) => string; releases?: PanelReleases } = {},
 ): Promise<PanelOutcome> => {
-  const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
+  const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
@@ -1211,6 +1303,17 @@ export const drawDocPanel = async (
   }
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
+  /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
+  const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId); return g ? [[m, g] as const] : []; }));
+  /** The member a mode's example shows (#5242): one that reads on that mode's ground. */
+  const exampleFor = (mode: string | undefined): PNode | undefined => {
+    const ground = mode ? grounds.get(mode) : undefined;
+    if (!member || !ground) return member;
+    const m = groundExample(set, member, ground);
+    const ink = m ? null : fixedInk(member);
+    if (ink) out.grounds!.push(`The ${mode} example of ${def.id} is drawn at ${formatRatio(contrast(ink, ground))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no member of its set clears it, so it shows the default`);
+    return m ?? member;
+  };
   const paint = (tail: string): unknown[] => {
     const v = byTail(vars, tail);
     if (!v || !api.variables) { out.misses.push(tail); return []; }
@@ -1222,21 +1325,35 @@ export const drawDocPanel = async (
     f.fills = [];
     f.layoutMode = dir;
     f.itemSpacing = gap;
+    hugY(f);
     return f;
   };
+  /** HUG ITS HEIGHT (#5241), as the spec panel's frames do (#4883): a frame the plugin creates keeps `createFrame`'s
+   *  fixed 100px height unless told to hug, so Theming's row of modes clipped a member taller than that (a text field cut
+   *  off at its foot). Its padding stays the block's own, the same above and below. */
+  const hugY = (n: PNode): void => { try { n.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout */ } };
   const fill = (n: PNode): void => { try { n.layoutSizingHorizontal = 'FILL'; } catch { /* outside auto layout */ } };
-  /** The file's code style and its font loaded, looked up once, at the first code span (#3552 Q-UG2 A); null when the
-   *  file lacks it or its font, a miss named once. */
-  let codeStyle: { id: string } | null | undefined;
-  const codeStyleOf = async (): Promise<{ id: string } | null> => {
-    if (codeStyle !== undefined) return codeStyle;
+  /** How a code span is drawn, looked up once, at the first code span (#3552 Q-UG2 A): the file's code style with its font
+   *  loaded; else, when the file has no code style because the brand names no code face (#4806), the tool's own mono
+   *  (`TOOL_MONO`, the first face the host loads); null when neither can be drawn, a miss named once. */
+  type CodeDraw = { style: string } | { font: { family: string; style: string } };
+  let codeDraw: CodeDraw | null | undefined;
+  const codeDrawOf = async (): Promise<CodeDraw | null> => {
+    if (codeDraw !== undefined) return codeDraw;
     const s = byTail((await api.getLocalTextStylesAsync?.()) ?? [], CODE_STYLE);
-    codeStyle = s ?? null;
-    if (!s) out.misses.push(`the ${CODE_STYLE} text style, so code is drawn as plain text`);
-    else if (s.fontName) {
-      try { await api.loadFontAsync(s.fontName); } catch { out.misses.push(`${s.fontName.family} ${s.fontName.style} unavailable, so code is drawn as plain text`); codeStyle = null; }
+    if (s) {
+      codeDraw = { style: s.id };
+      if (s.fontName) {
+        try { await api.loadFontAsync(s.fontName); } catch { out.misses.push(`${s.fontName.family} ${s.fontName.style} unavailable, so code is drawn as plain text`); codeDraw = null; }
+      }
+      return codeDraw;
     }
-    return codeStyle;
+    for (const font of TOOL_MONO) {
+      try { await api.loadFontAsync(font); codeDraw = { font }; return codeDraw; } catch { /* the next face */ }
+    }
+    out.misses.push(`no monospace face (${TOOL_MONO.map((f) => f.family).join(', ')}), so code is drawn as plain text`);
+    codeDraw = null;
+    return codeDraw;
   };
   /** Write `text` into a layer, and when `type` is given, its size and letter-spacing over the block's text style. A code
    *  span in it is written without its backticks and drawn in the code style (#3552 Q-UG2 A). */
@@ -1248,9 +1365,13 @@ export const drawDocPanel = async (
     const shown = codeRuns(text);
     n.characters = shown.text;
     if (shown.runs.length) {
-      const code = await codeStyleOf();
+      const code = await codeDrawOf();
       if (code) for (const [a, b] of shown.runs) {
-        try { await n.setRangeTextStyleIdAsync?.(a, b, code.id); } catch { out.misses.push(`${what}: code not drawn in ${CODE_STYLE}`); }
+        if ('style' in code) {
+          try { await n.setRangeTextStyleIdAsync?.(a, b, code.style); } catch { out.misses.push(`${what}: code not drawn in ${CODE_STYLE}`); }
+        } else {
+          try { n.setRangeFontName?.(a, b, code.font); } catch { out.misses.push(`${what}: code not drawn in ${code.font.family}`); }
+        }
       }
     }
     if (type) {
@@ -1511,10 +1632,12 @@ export const drawDocPanel = async (
         }
         break;
       }
-      case 'Specimen':
-        await showSpecimen(i, member, b.mode, b.caption);
+      case 'Specimen': {
+        const shown = exampleFor(b.mode);
+        await showSpecimen(i, shown, b.mode, b.caption && b.mode ? groundCaption(b.caption, member, shown) : b.caption);
         if (b.marks?.length) await markSpecimens(into, i, b.marks);
         break;
+      }
     }
   };
 
@@ -1780,7 +1903,7 @@ export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unkno
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
-  const parts = [...o.skipped];
+  const parts = [...o.skipped, ...(o.grounds ?? [])];
   for (const k of o.kept) parts.push(`The usage panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the panel`);
   if (o.drawn && o.misses.length) parts.push(`Parts of the usage panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;

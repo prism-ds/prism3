@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/size/xs/height",
+      "name": "rsds/size/xs/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -12,11 +12,14 @@
       "value": 28,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/28"
+        "name": "rsds/core/dimension/28"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-xs-height)"
       }
     },
     {
-      "name": "wds/size/sm/height",
+      "name": "rsds/size/sm/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -25,11 +28,14 @@
       "value": 36,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/36"
+        "name": "rsds/core/dimension/36"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-sm-height)"
       }
     },
     {
-      "name": "wds/size/md/height",
+      "name": "rsds/size/md/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -38,11 +44,14 @@
       "value": 44,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/44"
+        "name": "rsds/core/dimension/44"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-md-height)"
       }
     },
     {
-      "name": "wds/size/md/min-height",
+      "name": "rsds/size/md/min-height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -51,11 +60,14 @@
       "value": 44,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/44"
+        "name": "rsds/core/dimension/44"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-md-min-height)"
       }
     },
     {
-      "name": "wds/size/lg/height",
+      "name": "rsds/size/lg/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -64,11 +76,14 @@
       "value": 56,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/56"
+        "name": "rsds/core/dimension/56"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-lg-height)"
       }
     },
     {
-      "name": "wds/size/xl/height",
+      "name": "rsds/size/xl/height",
       "resolvedType": "FLOAT",
       "scopes": [
         "WIDTH_HEIGHT"
@@ -77,7 +92,10 @@
       "value": 68,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/68"
+        "name": "rsds/core/dimension/68"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-size-xl-height)"
       }
     }
   ]

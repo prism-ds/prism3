@@ -15,7 +15,9 @@
 // Also here, because every build enforces them: the raw-value scan (no hex, color function, length,
 // duration or shadow in chrome CSS; the product adds named colors, `currentColor`, `var()` fallbacks
 // and non-`data:` URLs in `scanRawStrict`), the brand-leak check (no chrome color through the brand palette
-// or a brand, link or focus role, but for the focus ring's one named exception, #2144), WCAG contrast, and the embedded chrome fonts.
+// or a brand, link or focus role, but for the named exceptions: the focus ring, #2144, the tool accent, #4810, and the
+// rail's selected tile, #5135),
+// WCAG contrast, and the embedded chrome fonts.
 //
 // Zero dependencies, no network.
 
@@ -161,6 +163,8 @@ export const TILE_VARS = [
   // the status counter) at 10px, a step under `fs-12`; its UI-face text stays 12. Its leading is the drawer's own
   // unitless `lh-normal`, so it scales with the size.
   ['fs-10', 'core.font.size.10', D],
+  // #5198 slice 1 (owner, 2026-12-09): the Updates Queue's muted second line, a step under its 12px name.
+  ['fs-11', 'core.font.size.11', D],
   ['fw-default', 'core.font.weight-role.default', N], ['fw-emphasis', 'core.font.weight-role.emphasis', N],
   ['fw-strong', 'core.font.weight-role.strong', N],
   ['lh-compact', 'core.font.line-height-role.compact', N],
@@ -195,24 +199,40 @@ export const themeBlock = (tree, vars) => vars.map((v) => `  --p3-${v[0]}: ${css
 // ── no brand in the chrome ─────────────────────────────────────────────────────────────────────
 export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.link\.|border\.focus/;
 /**
- * THE ONE EXCEPTION (#2144, owner decision FR1 A, 2026-10-05): the chrome's focus ring reads Prism3's
- * `color.border.focus`, which resolves through `core.palette.primary`. Keeping brand color out of the chrome is
- * a preference for a minimal frame, not a ban, and focus rings are the accepted exception.
+ * THE EXCEPTIONS, four, each a named variable bound to the token path it may read in each theme.
  *
- * Keyed by the variable's NAME, matched exactly, and bound to the one token path it may read. A pattern here
- * (`/focus/`, a prefix, any name that reads `border.focus`) would let a second chrome variable through the
- * brand palette unnoticed, so the build runs BRAND_CANARIES (`esbuild-plugin.mjs`) against this function
- * before it scans the map: a sibling name on the same path, the named variable on another brand path, and a
- * non-focus variable on `border.focus` must each still fail.
+ * - `focus-ring` (#2144, owner decision FR1 A, 2026-10-05): the chrome's focus ring reads Prism3's
+ *   `color.border.focus`, which resolves through `core.palette.primary`. Keeping brand color out of the chrome is
+ *   a preference for a minimal frame, not a ban, and focus rings are the accepted exception.
+ * - `tool-accent` (#4810, the owner's option B, 2026-12-03): the tool's own accent, Prism3's accent (violet until
+ *   #5185 slice E, teal since: owner decision 7, 2026-12-09, #5205), `core.palette.accent.600` in light and
+ *   `core.palette.accent.300` in dark. It revisits FR1 A for this one color
+ *   only. The chrome is built from Prism3's default theme alone, so the loaded brand never moves it. Two steps, so the
+ *   entry binds a path per theme: the light step in dark, or the dark step in light, fails like any other path.
+ * - `rail-sel-fill` and `rail-sel-ink` (#5135, the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the
+ *   rail's current tile, a soft blue tint (`core.palette.primary.050` in light since item 8 on #5205, 2026-12-09; `core.palette.primary.950` in dark,
+ *   softer than the role's primary 900, owner-approved 2026-12-07, #5138 to follow) behind a blue icon
+ *   (`color.icon.brand`, both themes). Prism3's default primary, from the default theme alone, like the two above. It replaces Q2909.24 A's neutral `fill-2`.
+ *
+ * Keyed by the variable's NAME, matched exactly, and bound per theme to the one token path it may read. A pattern
+ * here (`/focus/`, a prefix, any name that reads `border.focus` or the accent palette) would let a second chrome
+ * variable through the brand palette unnoticed, so the build runs BRAND_CANARIES (`esbuild-plugin.mjs`) against this
+ * function before it scans the map: a sibling name on an allowed path, an allowed name on another brand path, and
+ * another variable on an allowed path must each still fail.
  */
-export const BRAND_ALLOW = new Map([['focus-ring', 'color.border.focus']]);
+export const BRAND_ALLOW = new Map([
+  ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
+  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }],
+]);
 /** One message per chrome color variable that resolves through a brand token, in any mode. */
 export function brandLeaks(modes, vars) {
   const errors = [];
   for (const mode of Object.keys(modes)) {
     for (const v of vars) {
       if (v[2] !== C) continue;
-      if (BRAND_ALLOW.has(v[0]) && BRAND_ALLOW.get(v[0]) === v[1]) continue;
+      if (BRAND_ALLOW.get(v[0])?.[mode] === v[1]) continue;
       const { chain } = resolve(modes[mode], P(v[1]));
       const bad = chain.find((p) => BRAND_RE.test(p));
       if (bad) errors.push(`chrome var --p3-${v[0]} (${mode}) resolves through brand token ${bad}`);

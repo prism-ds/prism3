@@ -4,9 +4,9 @@
 // match what the engine emits (#281).
 //
 // Why this exists: regeneration used to be four separate commands, and only `emit-dtcg.ts`
-// (nb/aurora/harbor) was in the habitual path — so `tokens.html` and the ref-standard artifacts rotted
+// (ref-legacy/aurora/harbor) was in the habitual path — so `tokens.html` and the ref-standard artifacts rotted
 // silently across many merged PRs. Nothing caught it because every other gate (`test.ts`,
-// `nb-regression.ts`, alias resolution, contrast contracts) runs the engine LIVE and compares it
+// `ref-legacy-regression.ts`, alias resolution, contrast contracts) runs the engine LIVE and compares it
 // against itself; none of them ever reads the committed file.
 //
 //   npx tsx packages/engine/regen.ts            # regenerate everything, in place
@@ -35,8 +35,8 @@ const repoRoot = resolve(here, '..', '..');
 // #2583). See `ON_DEMAND_OUT` below.
 export type Step = { label: string; args: string[] };
 const STEPS: Step[] = [
-  { label: 'emit-dtcg      (nb · prism3 · aurora · harbor)', args: ['packages/engine/emit-dtcg.ts'] },
-  { label: 'nb-regression  (regression report)', args: ['packages/engine/nb-regression.ts'] },
+  { label: 'emit-dtcg      (ref-legacy · prism3 · aurora · harbor)', args: ['packages/engine/emit-dtcg.ts'] },
+  { label: 'ref-legacy-regression  (regression report)', args: ['packages/engine/ref-legacy-regression.ts'] },
   { label: 'cli            (ref-standard + fidelity)', args: ['packages/engine/cli.ts', 'packages/engine/examples/ref-standard.design.md', '--out', 'packages/engine/out', '--fidelity', '--committed'] },
   // #2997 PR 4 (Q2997.5 B) — the shadcn/ui theme and the Tailwind v4 theme, projected from the handoff files the two
   // steps above write (emit-dtcg for four brands, cli for ref-standard), so they come after both.
@@ -59,6 +59,9 @@ const STEPS: Step[] = [
   { label: 'emit-spec-supplement (out/specs/**)', args: ['packages/engine/emit-spec-supplement.ts'] },
   // #2651 — the analysis reports. Last, because the token report reads `out/prism3.tokens.json`, which emit-dtcg writes.
   { label: 'emit-analysis-reports (docs/public/reports/**)', args: ['packages/engine/emit-analysis-reports.ts'] },
+  // #4517 (owner decision 2026-12-09, option B) — the component-set count in the designer guides, written from the def
+  // registry. Reads nothing another step writes, so it has no ordering dependency.
+  { label: 'emit-guide-counts (docs/public/guides/build-components.md)', args: ['packages/engine/emit-guide-counts.ts'] },
 ];
 
 // Files under `out/` that are BUILT ON DEMAND, never committed and never written by `regen` (Q319.6, #2583).
@@ -111,9 +114,9 @@ export const renderUncommitted = (): { files: string[] } | { error: string } => 
 
 // Committed generated artifacts that live at the ENGINE ROOT rather than under `out/`. Both were
 // outside the comparison until now: `modes-report.md` was regenerated (emit-dtcg writes it) but never
-// CHECKED, and `nb-regression-report.md` was neither regenerated nor checked — so this file's own
+// CHECKED, and `ref-legacy-regression-report.md` was neither regenerated nor checked — so this file's own
 // claim to cover "every committed artifact" was an overclaim. Both are gated now.
-export const ENGINE_ARTIFACTS = ['modes-report.md', 'nb-regression-report.md', 'icon-glyphs.ts', 'provider-logo-glyphs.ts'];
+export const ENGINE_ARTIFACTS = ['modes-report.md', 'ref-legacy-regression-report.md', 'icon-glyphs.ts', 'provider-logo-glyphs.ts'];
 //
 // `icon-glyphs.ts` is a generated MODULE rather than a report, and it belongs here rather than under
 // `out/` for a reason worth stating: `icon.ts` IMPORTS it, and the plugin bundles that import into a
@@ -169,6 +172,14 @@ export const REPORT_ARTIFACTS = [
 export const REFERENCE_DIR = 'docs/public/reference';
 export const REFERENCE_ARTIFACTS = ['figma-conventions.json'];
 
+// The GUIDES WITH A COMPUTED COUNT (#4517, owner decision 2026-12-09, option B). The designer guides are hand-written,
+// but the number in each "<n> component sets" is the engine's: `emit-guide-counts.ts` rewrites it from `componentDefs`
+// and leaves every other byte alone. A guide is listed here only because regen writes into it, so `--check` fails
+// when a def lands without a regenerate. A list of its own for the reports' reason: the guides carry no engine
+// version. `lint-guide-claims.ts` COUNT reads this list to fail a guide that states the count and is not on it.
+export const GUIDES_DIR = 'docs/public/guides';
+export const GUIDE_ARTIFACTS = ['build-components.md'];
+
 // Every file under `out/`, repo-relative, sorted — the comparison universe. Walks rather than
 // globbing so `out/figma/<brand>/*.json` is covered without naming each brand.
 const walk = (dir: string, root = dir): string[] => {
@@ -190,6 +201,7 @@ const artifactPaths = (): string[] => [
   ...ENGINE_ARTIFACTS.map((f) => join(here, f)),
   ...REPORT_ARTIFACTS.map((f) => join(repoRoot, REPORTS_DIR, f)),
   ...REFERENCE_ARTIFACTS.map((f) => join(repoRoot, REFERENCE_DIR, f)),
+  ...GUIDE_ARTIFACTS.map((f) => join(repoRoot, GUIDES_DIR, f)),
 ].filter((p) => existsSync(p));
 
 const mtimes = (): Map<string, number> => new Map(artifactPaths().map((p) => [p, statSync(p).mtimeMs]));
@@ -328,11 +340,13 @@ export const check = (steps: readonly Step[] = STEPS, { quiet = false }: { quiet
   const reportDir = join(repoRoot, REPORTS_DIR);
   const referenceSnap = join(tmp, 'reference');
   const referenceDir = join(repoRoot, REFERENCE_DIR);
+  const guideSnap = join(tmp, 'guides');
+  const guideDir = join(repoRoot, GUIDES_DIR);
   const report: CheckReport = { inSync: false, failed: null, silent: [], unwritten: [], checked: 0 };
   // Set once every snapshot is complete. The restore runs only then: a restore from a half-taken snapshot would delete
   // what it never copied. Nothing is aged or regenerated before it is set.
   let snapped = false;
-  let reportsBefore: string[] = [], referenceBefore: string[] = [];
+  let reportsBefore: string[] = [], referenceBefore: string[] = [], guidesBefore: string[] = [];
   const drifted: string[] = [];
   const added: string[] = [];
   const removed: string[] = [];
@@ -369,6 +383,9 @@ export const check = (steps: readonly Step[] = STEPS, { quiet = false }: { quiet
     mkdirSync(referenceSnap, { recursive: true });
     referenceBefore = REFERENCE_ARTIFACTS.filter((f) => existsSync(join(referenceDir, f)));
     for (const f of referenceBefore) cpSync(join(referenceDir, f), join(referenceSnap, f), { preserveTimestamps: true });
+    mkdirSync(guideSnap, { recursive: true });
+    guidesBefore = GUIDE_ARTIFACTS.filter((f) => existsSync(join(guideDir, f)));
+    for (const f of guidesBefore) cpSync(join(guideDir, f), join(guideSnap, f), { preserveTimestamps: true });
     snapped = true;
     // An on-demand file's mtime, or null when there is none — compared after regenerate() to catch a step that writes it.
     const onDemandStamp = (f: string): number | null => (existsSync(join(outDir, f)) ? statSync(join(outDir, f)).mtimeMs : null);
@@ -396,7 +413,7 @@ export const check = (steps: readonly Step[] = STEPS, { quiet = false }: { quiet
     // Stale IN PLACE (#1059): regen deletes nothing before it writes, so a file no step emits any more is still on
     // disk and `after` holds it. `unwritten` is what makes this arm reachable; the line above alone never fired.
     for (const f of unwritten) if (f.startsWith('packages/engine/out/') && !UNCOMMITTED_OUT.includes(f.slice('packages/engine/out/'.length))) removed.push(f);
-    // The named lists (schema/, engine root, reports, reference): fixed paths, compared pairwise, so before #1059 they
+    // The named lists (schema/, engine root, reports, reference, guides): fixed paths, compared pairwise, so before #1059 they
     // had no removal concept at all. A named artifact no step wrote is stale exactly as an `out/` one is.
     namedUnwritten = unwritten.filter((f) => !f.startsWith('packages/engine/out/'));
     // out/ — the on-demand files: regen must not write them at all (Q319.6).
@@ -423,7 +440,12 @@ export const check = (steps: readonly Step[] = STEPS, { quiet = false }: { quiet
       if (!referenceBefore.includes(f)) { added.push(`${REFERENCE_DIR}/${f}`); continue; }
       if (!readFileSync(join(referenceSnap, f)).equals(readFileSync(join(referenceDir, f)))) drifted.push(`${REFERENCE_DIR}/${f}`);
     }
-    report.checked = after.size + SCHEMA_ARTIFACTS.length + MAINTAINER_ARTIFACTS.length + ENGINE_ARTIFACTS.length + REPORT_ARTIFACTS.length + REFERENCE_ARTIFACTS.length;
+    // docs/public/guides — the guides whose component-set count regen writes (#4517); the rest are hand-written.
+    for (const f of GUIDE_ARTIFACTS) {
+      if (!guidesBefore.includes(f)) { added.push(`${GUIDES_DIR}/${f}`); continue; }
+      if (!readFileSync(join(guideSnap, f)).equals(readFileSync(join(guideDir, f)))) drifted.push(`${GUIDES_DIR}/${f}`);
+    }
+    report.checked = after.size + SCHEMA_ARTIFACTS.length + MAINTAINER_ARTIFACTS.length + ENGINE_ARTIFACTS.length + REPORT_ARTIFACTS.length + REFERENCE_ARTIFACTS.length + GUIDE_ARTIFACTS.length;
   } catch (e) {
     if (!(e instanceof StepFailed)) throw e;
     report.failed = e.message;
@@ -446,6 +468,10 @@ export const check = (steps: readonly Step[] = STEPS, { quiet = false }: { quiet
         for (const f of REFERENCE_ARTIFACTS) {
           if (referenceBefore.includes(f)) cpSync(join(referenceSnap, f), join(referenceDir, f), { preserveTimestamps: true });
           else rmSync(join(referenceDir, f), { force: true });
+        }
+        for (const f of GUIDE_ARTIFACTS) {
+          if (guidesBefore.includes(f)) cpSync(join(guideSnap, f), join(guideDir, f), { preserveTimestamps: true });
+          else rmSync(join(guideDir, f), { force: true });
         }
       }
     } finally {

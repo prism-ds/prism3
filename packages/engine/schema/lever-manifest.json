@@ -39,7 +39,7 @@
       "label": "Primary brand color",
       "control": "color",
       "required": true,
-      "tip": "The brand's exact color, placed on its ramp by its lightness and never shifted.",
+      "tip": "The brand’s exact color, never shifted. Its shades are built around it.",
       "description": "The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness."
     },
     {
@@ -53,6 +53,7 @@
       "max": 360,
       "step": 1,
       "unit": "°",
+      "tip": "The hue the grays lean toward, to tie them to the brand.",
       "description": "Hue the grays lean toward (a small chroma tints them to the brand for cohesion).",
       "stops": {
         "warm": 60,
@@ -69,6 +70,7 @@
       "min": 0,
       "max": 0.03,
       "step": 0.001,
+      "tip": "How strongly the grays lean toward their hue. 0 is pure gray.",
       "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray.",
       "stops": {
         "pure": 0,
@@ -83,7 +85,7 @@
       "kind": "value",
       "label": "Pin a neutral",
       "control": "color",
-      "tip": "A brand gray kept exactly; the gray ramp is built around it. Leave off to derive one.",
+      "tip": "A brand gray, kept exactly. The other grays are built around it.",
       "description": "Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma."
     },
     {
@@ -93,7 +95,7 @@
       "label": "Additional brand colors",
       "control": "list",
       "itemLabel": "brand color (a name and an OKLCH color)",
-      "tip": "Secondary and accent colors. Each gets its own ramp and can drive buttons.",
+      "tip": "Secondary and accent colors. Each gets its own shades and can make a button set.",
       "description": "Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions."
     },
     {
@@ -112,7 +114,7 @@
       "kind": "value",
       "label": "Link palette",
       "control": "palette-ref",
-      "tip": "The palette links use. Defaults to the action color; links always meet the 4.5:1 floor.",
+      "tip": "The palette links use. Defaults to the button color; links always meet 4.5:1.",
       "description": "Which palette drives link color. Defaults to following the action color, including a roleColors.action override; point at primary, neutral, or an accent to give links their own color. The contrast floor holds either way. A link palette that is not color-distinct from body text (e.g. neutral) prompts a warning to underline links for WCAG 1.4.1 — pair it with an underlined link role."
     },
     {
@@ -122,6 +124,7 @@
       "label": "Success color",
       "control": "color",
       "advanced": true,
+      "tip": "Optional. Off makes a green from a standard hue.",
       "description": "Optional measured override; omit to let the engine synthesize from a canonical hue."
     },
     {
@@ -131,6 +134,7 @@
       "label": "Warning color",
       "control": "color",
       "advanced": true,
+      "tip": "Optional. Off makes an amber from a standard hue.",
       "description": "Optional measured override; omit to synthesize."
     },
     {
@@ -140,6 +144,7 @@
       "label": "Danger color",
       "control": "color",
       "advanced": true,
+      "tip": "Optional. Off reuses the brand red, if there is one, or makes a red.",
       "description": "Optional measured override; omit to reuse the brand red (if red) or carve a dedicated one."
     },
     {
@@ -149,6 +154,7 @@
       "label": "Info color",
       "control": "color",
       "advanced": true,
+      "tip": "Optional. Off makes a blue from a standard hue.",
       "description": "Optional measured override; omit to synthesize from the canonical blue hue."
     },
     {
@@ -158,7 +164,7 @@
       "label": "Page surfaces",
       "control": "object",
       "advanced": true,
-      "tip": "Page and inverse backgrounds per mode. The contrast floor follows the second one.",
+      "tip": "Page and inverse backgrounds per mode. Contrast is checked on the second one.",
       "description": "Non-default page and inverse surfaces per mode. The contrast floor follows the second tier."
     },
     {
@@ -249,13 +255,24 @@
       "description": "Opt-in (off by default). The inverse filled button steps its fill per state; the primary and destructive labels’ colored ink clears AA at rest but dips on the transient hover/pressed steps. On swaps both inverse labels to the neutral high-contrast ink so every state clears AA over brand color."
     },
     {
+      "key": "statusSubtleInks",
+      "group": "color",
+      "kind": "value",
+      "label": "Subtle text and icons",
+      "control": "toggle",
+      "advanced": true,
+      "default": false,
+      "tip": "Muted text and icon colors for each status and the brand. Large text and icons only, 3:1.",
+      "description": "Opt-in (off by default). Adds a muted text and icon color for each status and the brand, on the page and on the inverse band, held to 3:1: large text and icons only. No component uses them, so off they are not emitted. The subtle status fills are emitted either way."
+    },
+    {
       "key": "linkStateRungs",
       "group": "color",
       "kind": "value",
       "label": "Link states",
       "control": "object",
       "advanced": true,
-      "tip": "How far hover, pressed and visited links step from the resting link, in ramp steps.",
+      "tip": "How far hover, pressed and visited links shift from the resting link, in shades.",
       "description": "Optional. Set how far each engaged link state — hover, pressed, visited — steps from the resting link, one state at a time, as a count of ramp steps. An unset state keeps the tuned walk; the resting link and its focus follow the link palette. Each step is held to the link’s contrast floor, so it respaces a state without dropping the link below 4.5:1."
     },
     {
@@ -444,7 +461,7 @@
       "kind": "value",
       "label": "Current page indicator",
       "control": "enum",
-      "default": "partial",
+      "default": "full",
       "options": [
         {
           "value": "full",
@@ -455,8 +472,8 @@
           "label": "Partial"
         }
       ],
-      "tip": "The line under the current page in page navigation: full width or half width.",
-      "description": "The 2px line under the current page in a page navigation. Full width runs under the whole title; Partial is half the title’s width, centered under it."
+      "tip": "The bar under the current item in a horizontal navigation: full width or half width.",
+      "description": "The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered."
     },
     {
       "key": "radioDot",
@@ -797,8 +814,8 @@
       "control": "list",
       "advanced": true,
       "itemLabel": "type role",
-      "tip": "Which text types get an underlined link style. Labels are always included.",
-      "description": "Which text types get an underlined link style. The default is body and caption. Labels are always included: a text button’s label is underlined."
+      "tip": "Which text types and sizes get an underlined link style. Labels are always included.",
+      "description": "Which text types get an underlined link style, at every size or at the sizes you pick: `title` covers every title size, and `title.xs` covers that one size. Body and caption are always listed at every size, because inline links use them. Labels are always included at every size: a text button’s label is underlined."
     },
     {
       "key": "typography.underline",
@@ -879,7 +896,7 @@
       "min": 0,
       "max": 2,
       "step": 0.1,
-      "tip": "How soft every shadow is: low keeps edges crisp, high blurs them past their offset.",
+      "tip": "How soft every shadow is, from crisp edges (low) to a wide blur (high).",
       "description": "How soft every shadow is: low keeps edges crisp, high blurs them wider than they’re offset.",
       "stops": {
         "crisp": 0.4,
@@ -967,7 +984,7 @@
       "key": "iconContrast",
       "group": "advanced",
       "kind": "value",
-      "label": "Icon contrast floor",
+      "label": "Icon contrast",
       "control": "enum",
       "default": "text",
       "options": [
@@ -980,7 +997,7 @@
           "label": "Non-text floor (3:1)"
         }
       ],
-      "tip": "Icons match text contrast by default, or use the 3:1 floor for icons that stand alone.",
+      "tip": "Icons match text contrast by default, or meet 3:1 when they stand alone.",
       "description": "Whether icons mirror text contrast or run against the WCAG 1.4.11 non-text floor. Matching text is the default on purpose: icons usually sit beside text, and an icon that is lighter than the label next to it reads as a mistake even though 3:1 conforms. Choose the non-text floor when icons stand alone or you want them to recede."
     },
     {
@@ -1000,14 +1017,14 @@
           "label": "Reduced contrast (3:1 minimum)"
         }
       ],
-      "tip": "Full keeps disabled text at 4.5:1; Reduced dims it to a floor you set, at least 3:1.",
+      "tip": "Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.",
       "description": "Full guarantees AA text on disabled controls — legibility is certain, but the disabled look then rests on fill / border / cursor rather than dimming. Reduced dims it to a floor you set, never below 3:1."
     },
     {
       "key": "disabledMin",
       "group": "advanced",
       "kind": "value",
-      "label": "Reduced contrast floor",
+      "label": "Reduced contrast",
       "control": "slider",
       "default": 3,
       "min": 3,

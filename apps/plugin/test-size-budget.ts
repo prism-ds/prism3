@@ -19,8 +19,10 @@
  * a file the build stopped writing fails as missing, by name, never as 0 bytes. The comparison proves it can fail
  * first, on a reading typed over its ceiling.
  *
- * THE NUMBERS ARE A DRAFT: #4233 proposed them and the owner confirms them (`status` in the file says so). They are its
- * "after the minify issues land" ceilings, about 10% over the sizes measured once #4231 and #4232 minified the bundles.
+ * THE NUMBERS ARE THE OWNER'S: #4233 proposed them as its "after the minify issues land" ceilings, about 10% over the
+ * sizes measured once #4231 and #4232 minified the bundles, and the owner confirmed every one on 2026-12-07 (`status`
+ * in the file says so). `plugin-release-main` was raised to 2,500,000 B first, after #4995's trim (owner decision
+ * 2026-12-06, on #4233); its `why` says so.
  *
  * Mutation this fails by name: a 400 KB string constant exported from a module the plugin UI renders (#4233) →
  * `plugin-release-ui: apps/plugin/release/ui.html is within its ceiling` (and the offline row).

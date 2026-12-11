@@ -4,8 +4,8 @@
  *
  * WHAT IT DRAWS, from the page's sections in `shell/pages.ts`: the intro and jump links to each section (Q49);
  * **Background fills** (one set for the mode the preview shows, Q22, as rows in the Foreground rows' pattern since
- * S4f, QA-B1: under "Default" Primary, Secondary, Tertiary and the contrast floor with its own info text, QA-B3,
- * QA-B6; under "Inverse" the inverse fill's palette select, then Inverse primary,
+ * S4f, QA-B1: under "Default" Primary, Secondary and Tertiary, QA-B3 (the contrast floor sat there until #4804 moved it
+ * to Color › Contrast, `domains/color-contrast.ts`); under "Inverse" the inverse fill's palette select, then Inverse primary,
  * secondary and tertiary; each row names its token, Q41, and opens the step picker, Q45); **Scrim** (S4f, QA-B10:
  * the scrim's strength, Standard / Strong (#3050), and its read-only row, out of Background fills; then, #3093, the panel
  * over it, `foreground.raised`, read-only, with a link that opens Dialog surface, its one home in Components › Dialog);
@@ -26,11 +26,10 @@
  * for that mode wrote, byte for byte on the persisted brand: since S4c the surface controls write the
  * previewed mode's `surfaces` key, where S4a drew a Light group and a Dark group. The Fields rows are new
  * writes (`setRoleOverride`, the one `field.fill` always had), and so are S4d's rows. The Primary (was Page) and
- * band step pickers write what the selects they replace wrote (Q45), and since S4f the contrast floor's picker
- * writes what its select wrote. Where this page differs from concept v6, it is
+ * band step pickers write what the selects they replace wrote (Q45). Where this page differs from concept v6, it is
  * by the owner's decision (`docs/superpowers/ui-redesign/decisions-2026-10-01-qa.md`):
  *   · every control edits the mode the preview shows (Q19, Q22), not light only as v6's R5 had it;
- *   · the options are the legacy page's: every neutral step for the page and the floor, the inverse band as
+ *   · the options are the legacy page's: every neutral step for the page, the inverse band as
  *     a palette and a step, one palette per row in the step picker (Q21).
  *
  * HOW IT REPAINTS: by store subscription only (plan §5). A control writes through `fills-input.ts` and calls
@@ -42,13 +41,12 @@
 import { brandState, currentMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
+  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
   iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageKeyOf, pageSteps, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
   setBandPalette, setBandStep, setCenter, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
-  SCRIM_ROLE, SURFACE_TOKENS, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, floorResetNotice, setInverseTier, setSurfaceBase, setSurfaceFloor, setSurfaceTier, floorGroundSteps, floorGroups, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
+  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
-import { floorNoneText } from '../state/floor-refusal';
 import { GLASS_NAME_HINT, GLASS_SOURCES, addGlassRole, glassLabel, glassNameRefusal, readGlassRoles, removeGlassRole, setGlassAlpha, setGlassSource, sourceOf } from '../state/glass-input';
 import { DOMAINS, ICONS_DESC, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { componentsPage, setComponentsPage } from '../state/components-page';
@@ -56,27 +54,13 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, selectField, setText, stateLine, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, selectField, setText, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
-import { fmtRatio, stepPicker, type StepPickerOpts } from '../ui/step-picker';
+import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
 /** The page the Continue button opens: the next Color sub-page, by the store's page key. */
 const NEXT = { label: 'Interactive', page: 'interactive' } as const;
-
-/** The contrast floor's own sub-heading (#3366, owner decisions Q3366.1 A and Q3366.6 A: the DRAFT copy as rendered).
- *  It replaces QA-B6's info text, which said "most text, icon and fill colors" behind a button: the line is always
- *  shown, and names the count the engine measures in the previewed mode. */
-export const FLOOR_COPY = {
-  heading: 'Contrast floor',
-  label: 'Measured on',
-  sub: 'A setting, not a token',
-  line: (n: number): string => `The background ${n} text, icon and fill colors are checked against for contrast. A step further from the page moves them further from it too. Auto uses background.secondary.`,
-  group: (label: string, n: number): string => `${label} (${n})`,
-  notChecked: 'Field borders, button borders and the focus ring are not checked against it.',
-} as const;
-/** The contrast floor row's `data-role`: it sets a setting, not a token, so it names the setting. */
-const FLOOR_ROW = 'surfaces.floorStep';
 
 /** #3093: the panel over the scrim, set by Dialog surface (`raisedSurface`), whose one home is Components › Dialog. */
 const RAISED_ROLE = 'foreground.raised';
@@ -119,14 +103,15 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     rebuild();
   };
 
-  // ── Background fills: the page, its tiers, the contrast floor and the inverse fill, for the previewed mode ──
+  // ── Background fills: the page, its tiers and the inverse fill, for the previewed mode ──
   // One set of controls (owner decision Q22), where S4a drew a Light group and a Dark group: each control
   // writes `surfaces.<the previewed mode>`, as that mode's group did. A custom mode, which has no surfaces of its own,
   // shows the ones it is drawn from, disabled, with its own line. A derived mode shows them too, and the frame holds
   // the whole panel read-only under its one line (N-3 A, #1984).
   // S4f (the owner's QA-B1, QA-B3, QA-B6, QA-B7): the controls are rows in the Foreground rows' pattern, a swatch,
   // the name with its token under it, then the step picker, under two sub-headings at the rows' sub-heading size:
-  // "Default" (Primary, which was "Page", Secondary, Tertiary and the contrast floor, with its own info text) and
+  // "Default" (Primary, which was "Page", Secondary and Tertiary; the contrast floor sat here too, and moved to Color ›
+  // Contrast in #4804) and
   // "Inverse" (the inverse fill's palette, then its three tiers; BG1 A shortened both). Every control
   // writes exactly what the control it replaces wrote (the floor's step picker the floor select's value).
   const surfaces = (): Item[] => {
@@ -134,8 +119,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // title says it once (BG1 A, `promoteLever`), as Gradients' does. Its info text is the owner's (approved 2026-10-02), for this page
     // only: the manifest's description is the engine's, shared with MCP and the emission, and stays as it is.
     const b = leverBlock('surfaces', {
-      label: 'Background fills',
-      desc: 'The page, its tiers and the inverse fill for the mode the preview shows.',
+      label: 'Page background fills',
+      desc: 'The page, its tiers and the inverse.',
     });
     const { source: m, family, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);
@@ -148,7 +133,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
      *  picker under the row while it is open. `key` is the picker's slot in `openRole`. `info` adds the row's own
      *  info button beside its name, its note drawn under the row (QA-B6). */
     const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; now: string;
-      full?: string; follows?: string | null; info?: string; sub?: string; ax?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'role'> & { role?: string } }): HTMLElement => {
+      full?: string; follows?: string | null; info?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'role'> & { role?: string } }): HTMLElement => {
       const wrap = h('div', 'p3-fillrow-wrap');
       // Every row is the one grid: swatch, name, and the picker on the right (#2179: the contrast floor's picker sat
       // under its name).
@@ -174,8 +159,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
           line.append(t.button);
         }
         nm.append(line);
-        // #3366: a setting says so where a row's token sits (Q3366.6 A), in the page's secondary line, not in mono.
-        if (o.sub) nm.append(hook(h('span', 'p3-sub', o.sub), 'surface-floor-sub'));
       } else nm = tokenLabel(o.token, o.label, o.id);
       const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), o.hk);
       btn.type = 'button';
@@ -185,7 +168,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       // The accessible name starts with the visible label, word for word (WCAG 2.5.3). An Auto floor on a tier's step adds
       // the role it follows (owner, option 1 on #2193): "Contrast floor, Light: Auto · neutral 050, follows
       // background.secondary. Pick a step". `full` is the tooltip (FL1 A: the floor's full sentence, or its step).
-      btn.setAttribute('aria-label', `${o.ax ?? o.label}, ${modeLabel(currentMode)}: ${o.now}${o.follows ? `, follows ${o.follows}` : ''}. Pick a step`);
+      btn.setAttribute('aria-label', `${o.label}, ${modeLabel(currentMode)}: ${o.now}${o.follows ? `, follows ${o.follows}` : ''}. Pick a step`);
       if (o.full) btn.title = o.full;
       btn.append(h('span', 'p3-btn-label', o.now), glyph('chev'));
       btn.disabled = !editable;
@@ -230,7 +213,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     };
     const grp = hook(h('div', 'p3-modegroup'), 'surfaces-group');
     grp.dataset.mode = m;
-    if (!isDerived(currentMode)) grp.append(editable ? editingLine() : subLine('Custom modes keep the surfaces they were given when they were made.'));
+    if (!isDerived(currentMode) && !editable) grp.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
 
     // ── Default (BG1 A, approved copy: the section title already says "background fills") ──
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');
@@ -251,61 +234,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     for (const [tier, label] of [['secondary', 'Secondary'], ['tertiary', 'Tertiary']] as const) {
       def.append(tierRow(tier, label, `surface-${tier}-pick`, [{ palette: nPal, steps: pageSteps() }], (_p, step) => setSurfaceTier(m, tier, step)));
     }
-    // ── Contrast floor (#3366, owner decision Q3366.1 A): its own sub-heading between Default and Inverse, so it no
-    // longer reads as a fourth page tier. The row is "Measured on", and "A setting, not a token" sits where a tier's
-    // token does. Under it, always shown: the line naming how many colors it checks, the groups those colors fall in
-    // with a sample of each, and what it does not check (Q3366.5 A). The count and the groups are read now, from the
-    // engine's resolved roles in the previewed mode (Q3366.4 A, `floorGroups`). The step button keeps the name the owner
-    // chose for it (option 1 on #2193: "Contrast floor, Light: Auto · …"), so it says what it sets out of context too.
-    // Auto names the floor the engine derives, and the tier when it is that tier's step (`floorAutoLabel`, S4e). A step
-    // writes what the floor select wrote for it (`setSurfaceFloor`, the step's number), and Return to Auto what its Auto
-    // option wrote (`''`, which unsets `floorStep`).
-    const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
-    const flrHead = h('h3', 'p3-rows-sub', FLOOR_COPY.heading);
-    flr.append(flrHead);
-    const floorSteps = stepsOf(nPal);
-    const floorGround = floorGroundSteps(m);
-    const floorKey = cur?.floorStep == null ? null : floorSteps.find((s) => Number(s) === Number(cur.floorStep)) ?? String(cur.floorStep);
-    const autoFloor = stepOfPath(`palette.${roles['foreground.brand']?.against ?? ''}`);
-    const floorAt = floorKey != null ? { palette: nPal, step: floorKey } : autoFloor && autoFloor.palette === nPal ? autoFloor : null;
-    flr.append(surfRow({
-      key: 'surface:floor', id: 'p3-surf-floor', hk: 'surface-floor-pick', label: FLOOR_COPY.label, token: null, rowRole: FLOOR_ROW,
-      hex: (floorAt && stepHex(floorAt.palette, floorAt.step)) ?? roles[SURFACE_TOKENS.secondary]?.hex ?? '#ffffff',
-      now: floorKey != null ? `${nPal} ${floorKey}` : floorAutoShortLabel(m),
-      full: floorKey != null ? `${nPal} ${floorKey}` : floorAutoLabel(m),
-      follows: floorKey != null ? null : floorAutoFollows(m),
-      sub: FLOOR_COPY.sub, ax: FLOOR_COPY.heading,
-      picker: {
-        role: 'Contrast floor', palettes: [{ palette: nPal, steps: floorGround }], current: floorAt,
-        against: null, overridden: floorKey != null,
-        onPick: (_p, step) => edit('surfaces', () => setSurfaceFloor(m, step)), onAuto: () => edit('surfaces', () => setSurfaceFloor(m, '')),
-      },
-    }));
-    // No ground on a neutral step (Q70 A): the picker offers Auto alone, and the line says why. A background that
-    // moved off a set floor reset it to Auto (Q69 A), and the line says so until the next edit.
-    if (!floorGround.length) flr.append(hook(stateLine(floorNoneText(m)), 'surface-floor-none'));
-    const reset = floorResetNotice(m);
-    if (reset) flr.append(hook(stateLine(reset), 'surface-floor-reset'));
-    // What it checks, in the mode the preview shows (a custom or derived mode is resolved in its own right).
-    const gov = floorGroups(rolesIn(currentMode));
-    const shown = gov.other.length ? [...gov.groups, { id: 'other', label: 'Other', roles: gov.other, sample: gov.other[0] }] : gov.groups;
-    const what = hook(h('div', 'p3-floor-what'), 'surface-floor-what');
-    what.append(hook(h('p', 'p3-sub', FLOOR_COPY.line(gov.total)), 'surface-floor-line'));
-    const list = hook(h('ul', 'p3-floor-groups'), 'surface-floor-groups');
-    const live = rolesIn(currentMode);
-    for (const g of shown) {
-      const li = h('li', 'p3-floor-group');
-      li.dataset.group = g.id;
-      const sw = h('span', 'p3-floor-sw');
-      sw.setAttribute('aria-hidden', 'true');
-      sw.dataset.content = '';   // the brand's color, as a fill row's swatch: content, not chrome
-      sw.style.backgroundColor = live[g.sample]?.hex ?? 'transparent';
-      li.append(sw, h('span', undefined, FLOOR_COPY.group(g.label, g.roles.length)));
-      list.append(li);
-    }
-    what.append(list, hook(h('p', 'p3-sub', FLOOR_COPY.notChecked), 'surface-floor-not'));
-    flr.append(what);
-
     // ── Inverse (BG1 A, approved copy) ──
     const inv = hook(h('div', 'p3-fillrows'), 'surface-inverse-rows');
     inv.append(h('h3', 'p3-rows-sub', 'Inverse'));
@@ -338,9 +266,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     for (const [tier, label] of [['inverseSecondary', 'Inverse secondary'], ['inverseTertiary', 'Inverse tertiary']] as const) {
       inv.append(tierRow(tier, label, `surface-${tier === 'inverseSecondary' ? 'inverse-secondary' : 'inverse-tertiary'}-pick`, bandSteps, (p, step) => setInverseTier(m, tier, p, step)));
     }
-    grp.append(def, flr, inv);
+    grp.append(def, inv);
     b.ctl.append(grp);
-    return [{ el: b.el, said: `${b.said} default inverse background fills primary secondary tertiary contrast floor measured on inverse fill palette ${Object.values(SURFACE_TOKENS).join(' ')}`, key: 'surfaces', block: b }];
+    return [{ el: b.el, said: `${b.said} default inverse background fills primary secondary tertiary inverse fill palette ${Object.values(SURFACE_TOKENS).join(' ')}`, key: 'surfaces', block: b }];
   };
 
   /** The Scrim section (S4f, QA-B10): out of Background fills into its own section, as the preview's Scrim section is.
@@ -609,12 +537,16 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const transparent = !!tf && ov === undefined;
     const groundHex = roles[tf?.ground ?? 'background.primary']?.hex ?? '#ffffff';
     // What the role is measured against, and its floor. A field fill is judged by its value ink on it.
+    // A role held to its floor on more grounds than its own (`border.tertiary`, #5185) passes them as `also`, so the
+    // picker rates each step at its worst across all of them and says so, and the row's ratio is that worst too.
+    const also = tf ? [] : alsoGroundsOf(res, roles);
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
-        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min! }
+        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
         : null;
-    const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number' ? res.ratio : null;
+    const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number'
+      ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
     const below = ratio !== null && (res.min ?? 0) > 0 && ratio + 1e-9 < res.min!;
 
     const el = hook(h('div', 'p3-fillrow'), rowHook(r.role));
@@ -674,8 +606,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return { el: wrap, said: `${r.label} ${r.role}`.toLowerCase(), key: `row:${r.role}`, refmark };
   };
 
-  const editingLine = (): HTMLElement => subLine(`Editing ${modeLabel(currentMode)}, the mode the preview shows.`);
-
   /** A focus ring, read-only until #1966: a fill row's swatch, name and role, and in place of the picker the step
    *  it resolves to in the previewed mode. */
   const focusRow = (role: string, label: string): Item | null => {
@@ -699,8 +629,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], tail: (sub: string | undefined) => Item[] = () => []): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), `${key === 'fills' ? 'fill' : key === 'fields' ? 'field' : key}-rows`);
     const out: Item[] = [];
-    // A derived mode edits nothing here, so no line names a mode; the frame's line says why (N-3 A).
-    if (!isDerived(currentMode)) box.append(editingLine());
     box.append(...lead);
     let sub: string | undefined;
     const close = (): void => { for (const it of tail(sub)) { box.append(it.el); out.push(it); } };

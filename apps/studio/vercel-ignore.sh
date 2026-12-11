@@ -11,22 +11,31 @@
 # apps/studio/README.md: vercel.json is JSON and cannot hold the reasoning. The reasoning is the part that
 # stops someone "simplifying" this into a stale deploy.
 #
-# WHAT CAN CHANGE THE SITE. Vercel runs `build:site --workspace @prism3/studio`, which bundles
-# `apps/studio/src/entry.ts` (which imports `main.ts`) and copies `apps/studio/index.html`. Measured against esbuild's own metafile, that
-# bundle's only out-of-`apps/studio/` inputs are `packages/engine/**`, `packages/engine/schema/**` and ONE plugin
-# file, `apps/plugin/src/causes.ts`: the Activity cause phrases and their merge, which Studio imports at run time
-# (#3326 PR 1). The rest of the Figma plugin is NOT part of this build and cannot affect the deployed site, so
-# `apps/plugin/**` is absent from the trigger list except for that one file. Its own imports are type-only, so
-# nothing else of the plugin's comes with it.
+# WHAT CAN CHANGE THE SITE. Vercel runs `build:site --workspace @prism3/studio` (`build-site.mjs`). It bundles
+# `apps/studio/src/entry.ts` (which imports `main.ts`) and the component specs chunk, runs its own build code and plugins
+# (`apps/plugin/strip-maintainer-prose.mjs` among them), and copies `apps/studio/index.html`, all of `docs/public/` and
+# each hosted registry item (`registry-hosted.mjs`). It is configured by files it never imports: `vercel.json`, the root
+# `package.json` and `package-lock.json`, Studio's and the engine's `package.json`, and each `tsconfig.json` esbuild
+# applies. Measured against esbuild's own metafile, the bundle's only out-of-`apps/studio/` inputs are
+# `packages/engine/**`, `packages/engine/schema/**` and four plugin files. `apps/plugin/src/causes.ts`: the Activity
+# cause phrases and their merge, which Studio imports at run time (#3326 PR 1); its own imports are type-only.
+# `apps/plugin/src/agent-run-notice.ts` (an agent's run's words) and `apps/plugin/src/agent-stop.ts` (which runs offer
+# Stop), which the Updates drawer's agent row reads (#4992 S5), and `apps/plugin/src/run-guard.ts`, which
+# `agent-run-notice.ts` imports. The rest of the Figma plugin is NOT part of this build and cannot affect the deployed
+# site, so `apps/plugin/**` is absent from the trigger list except for those files. What is skipped is
+# EXCLUDED (engine files) and EXCLUDED_PATHS (whole classes, #4921), below; `vercel-ignore-check.mjs` holds both against
+# every one of those inputs.
 #
-# WHY EXCLUSIONS RATHER THAN A LIST OF BUNDLED FILES. Only 26 of the engine's 52 `.ts` files are
+# WHY EXCLUSIONS RATHER THAN A LIST OF BUNDLED FILES. Only some of the engine's `.ts` files are
 # actually imported by the bundle; the rest are CLI entry points, emitters, gates and the test
-# suite. Listing the 26 would be more precise and would fail in the DANGEROUS direction: a new
+# suite. Listing the imported ones would be more precise and would fail in the DANGEROUS direction: a new
 # engine file that the bundle does import would be missing from the list, so its changes would skip
-# the build and the site would go quietly stale. Listing the 26 excluded fails the other way — a new
-# file is unlisted, so it triggers a build it may not need. A wasted build is cheap; a stale deploy is
-# the bug we are fixing. `apps/studio/vercel-ignore-check.mjs` gates the list against the real metafile so an
-# excluded file that later gets imported is caught in CI rather than in production.
+# the build and the site would go quietly stale. Listing the excluded ones (`EXCLUDED`, plus the
+# `EXCLUDED_PATHS` classes) fails the other way — a new file is unlisted, so it triggers a build it may
+# not need. A wasted build is cheap; a stale deploy is the bug we are fixing. This comment deliberately
+# states no sizes for either list: they move with the engine (#4967). `apps/studio/vercel-ignore-check.mjs`
+# gates both lists against the real metafile so an excluded file that later gets imported is caught in CI
+# rather than in production.
 #
 # THREE FILES CAME OFF THIS LIST IN #804, and the reason is worth stating because the obvious reading
 # of it is wrong. `apps/studio/src/main.ts` now imports `figmaAnatomySet` to derive which component defs
@@ -66,15 +75,16 @@ EXCLUDED=(
   emit-preview.ts
   eval-run.ts
   fidelity.ts
-  lint-skills.ts
-  lint-us-english.ts
+  figma-animation-styles.ts
+  index-harness.ts
   materialise-to-figma.ts
   mcp-test.ts
   mcp.ts
-  nb-fixture.ts
-  nb-regression.ts
+  ref-legacy-fixture.ts
+  ref-legacy-regression.ts
   read-back.ts
   regen.ts
+  shadcn-browser.ts
   test.ts
   token-contract.ts
   visualize.ts
@@ -82,12 +92,38 @@ EXCLUDED=(
 )
 # --- end excluded
 
+# WHOLE CLASSES THE SITE BUILD NEVER READS (#4921). Measured over 50 main commits: 44 deployed, and 19 of those built
+# a site byte-identical to the commit before. Most of the 19 were triggered only by files of these classes, which most
+# PRs now carry (a change note, a test arm) or which only CI runs (Studio's tests, the engine's gates). Each entry is a
+# git `glob` pathspec, so `*` stops at a `/`: `apps/studio/test-*` is Studio's top-level test files, never a file under
+# `src/`. `vercel-ignore-check.mjs` holds every entry against every input of the site build (the web bundle, the
+# build's own code, the files it copies and the configs it reads) and fails, naming the file, if one of them falls
+# under an entry here.
+# --- begin excluded paths
+EXCLUDED_PATHS=(
+  'packages/engine/changes/**'
+  'packages/engine/test-arms/**'
+  'packages/engine/lint-*.ts'
+  'apps/studio/test-*'
+  'apps/studio/suites.json'
+  'apps/studio/README.md'
+  # #660: the engine's top-level prose (its README, the CHANGELOG, the two committed reports). No site input is one,
+  # and the check fails by name the day one becomes one. Top level only: `*` stops at a `/`, so engine markdown below
+  # it (an example brand's `.design.md`, say) still builds, as before.
+  'packages/engine/*.md'
+)
+# --- end excluded paths
+
 # `docs/public` is copied whole to the site's `/docs` by `build-site.mjs` (#2637), so a docs change is a site change.
-# `apps/plugin/src/causes.ts` is the one plugin file the web bundle reads (#3326 PR 1; see the header).
+# `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts` and `run-guard.ts` are the plugin files the web
+# bundle reads (#3326 PR 1, #4992 S5; see the header).
 # `apps/plugin/strip-maintainer-prose.mjs` is a build plugin, not a bundle input: `build-site.mjs` runs it over the
 # component specs chunk it deploys (#3429, `component-specs-build.mjs`), so a change to it alone changes the site.
-PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public apps/plugin/src/causes.ts apps/plugin/strip-maintainer-prose.mjs)
+# `apps/plugin/package.json` is the manifest esbuild reads for those plugin files (`type`, `sideEffects`), found by the
+# check's nearest-config lookup (#4925 review).
+PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
 for f in "${EXCLUDED[@]}"; do PATHS+=(":(exclude)packages/engine/$f"); done
+for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 
 # WHAT THE DIFF IS AGAINST (#1953). Not `HEAD^`: a branch whose newest commit touches only docs (a progress
 # fragment after the commit that changed the app) was skipped while its earlier commits changed the site, so

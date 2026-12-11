@@ -5,7 +5,7 @@ import { SEM, el, palSection, specimen, subHead, type SgCtx } from './kit';
 
 export const textColorSection = (c: SgCtx): HTMLElement => {
   const { cur, opp, paint, fails } = c;
-  const secText = palSection('Text color', 'Every text color at one size, shown on the current surface and its inverse counterpart. On-color text lives with the fills above.');
+  const secText = palSection('Text color', 'Every text color, on the page and on its inverse. Text on fills is set above.');
   secText.dataset.sgSection = 'text-color';   // the shared-section marker (`kit.ts`'s header)
   const curLabel = c.modeLabel(cur), oppLabel = c.modeLabel(opp);
   const lbg = paint(cur, 'background.primary'), dbg = paint(opp, 'background.primary');
@@ -26,7 +26,11 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     ['Semantic — subtle', SEM.map(([n, s]) => [n, `text.${s}-subtle`] as [string, string]), false],
     ['Links', [['Link', 'text.link.default'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
   ];
-  for (const [glab, items, ul] of tcGroups) {
+  for (const [glab, all, ul] of tcGroups) {
+    // A role the brand does not emit is not drawn: the subtle inks are opt-in (#5185 slice B, `statusSubtleInks`), so a brand
+    // that leaves them off has no "Semantic — subtle" group at all, rather than a group of unpainted rows.
+    const items = all.filter(([, k]) => c.role(cur, k) !== undefined);
+    if (!items.length) continue;
     secText.append(subHead(glab));
     const g = el('div', 'sg-tcg'); g.style.setProperty('--lbg', lbg); g.style.setProperty('--dbg', dbg);
     g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.tertiary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.tertiary')), tcHead('Token', 'sg-t', 'var(--faint)'));

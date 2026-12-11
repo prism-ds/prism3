@@ -355,7 +355,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
     'size.large.height': 'size.lg.height',
-    'size.large.pad-x': 'space.300',
+    // #5185 (owner, 2026-12-08): large keeps the 16px inline padding the other two rungs use, so a large field's text
+    // and glyphs line up with a medium one's; it was `space.300` (24px).
+    'size.large.pad-x': 'space.200',
     'size.large.pad-y': 'space.100',
     'size.large.gap': 'space.100',
     'size.large.type': 'type.body.lg.default',
@@ -545,8 +547,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         ...leadingStart,
         note: 'An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.',
       },
-      // THE ENTRY — caret, placeholder and value in a GAP-0 row, so the caret sits immediately before the
-      // placeholder rather than a content gap away. Structure only; it hugs whichever layers the state shows.
+      // THE ENTRY — caret, placeholder and value in a GAP-0 row, so the caret sits at the placeholder's start
+      // rather than a content gap away (out of the flow, over it, #4706). Structure only; it hugs whichever layers the state shows.
       entry: {
         kind: 'box',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
@@ -555,7 +557,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       },
       // THE FOCUS CARET (owner decision, 2026-09-26) — present only at focus-visible (`presentWhen` on the
       // state, the schema's `STATE_GATE`). A childless bar painting its own `caret` slot. One hairline wide and
-      // one value line tall at each size, so it adds no height, and 1px of width inside the control.
+      // one value line tall at each size, so it adds no height. Out of the flow at the placeholder's start
+      // (`atNextStart`, #4706), so it takes no width either: in the flow it pushed the placeholder 1px right of
+      // where it sits at rest.
       caret: {
         kind: 'box',
         role: 'presentation',
@@ -563,6 +567,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         width: 'caret-width',
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
+        atNextStart: true,
         presentWhen: { state: ['focus-visible'] },
         // Maintainer detail, out of the reader caption (#3610): The insertion point on the focused empty field,
         // immediately before the placeholder, in the value ink. Code draws the native caret, colored by `caret-

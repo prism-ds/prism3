@@ -28,6 +28,7 @@ import type { WriteCmd } from './run-guard';
 import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
+import type { ActivityStep, ActivityRunning } from './activity-log';
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
 export type UiToMain =
@@ -67,7 +68,7 @@ export type UiToMain =
    *  offers only ids it derived from `componentDefs`, so a bad one means the two sides disagree about the
    *  catalogue, and the designer needs to be told that rather than watch a build never answer. */
   | { type: 'build-components'; def?: string;
-      /** #3308 (Q3308.3 A): Update file's sets step asks it. While Documentation has the usage panels on and the file has
+      /** #3308 (Q3308.3 A): Update file's sets step asks it. While usage panels are added in this file (#4809) and it has
        *  no `_Doc-block`, the build first makes the sets the template is built from that the file lacks, then the
        *  template, so this set and each of those gets its usage panel. Absent, the build is as it was. */
       docBlock?: true }
@@ -121,7 +122,7 @@ export type UiToMain =
    *  is missing or no longer matches a fresh read, or whose `input` the file does not hold. */
   | { type: 'prune'; input: BrandInput; confirm: false } | { type: 'prune'; input: BrandInput; confirm: true; previewHash: string }
   /** The owner's AGENT LINK switch (`agent-link.ts`). The ONLY way the link turns on: an agent cannot send
-   *  this, because only the panel posts to the main thread. Not persisted — the link is off at every launch. */
+   *  this, because only the panel posts to the main thread. Not persisted in a release build — the link is off at every launch; a development build remembers it (#4994, `main.ts`). */
   | { type: 'agent-link'; on: boolean }
   /** A command the desktop bridge delivered (transport B), relayed by the panel's socket. Unvalidated here —
    *  the main thread's dispatcher parses it exactly as it parses a mailbox entry, and answers `agent-result`.
@@ -154,14 +155,23 @@ export type UiToMain =
   | { type: 'set-activity-height'; px: number }
   /** Documentation's settings (#2909, owner decisions Q667 A and Q2909.23 A; the cover switch, #2977), kept in the
    *  file's root plugin data so they travel with it (`doc-settings.ts`). The main thread normalizes them, keeps them and
-   *  answers `doc-settings` with what it kept. */
-  | { type: 'doc-settings-save'; settings: unknown }
+   *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
+   *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
+   *  the queue, `again` when the queue already holds it. */
+  | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
   | { type: 'draw-specs' }
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
+  /** #4881 (owner decision A): Docs › Spec drawings asks which family leads' sets are on the current page, so Draw specs
+   *  can say what it will draw, or stay off where it would draw nothing. Answered with one `spec-page`. */
+  | { type: 'spec-page-request' }
+  /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
+   *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
+   *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
+  | { type: 'saved-input-request' }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -175,8 +185,9 @@ export type UiToMain =
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
-   *  builds, so an Update file run ends with one carrying no ids. Answered with one `add-queue`. */
-  | { type: 'add-queue'; ids: string[]; on: boolean }
+   *  builds, so an Update file run ends with one carrying no ids. Answered with one `add-queue`. `add`: Components' own
+   *  adds (a box turned on, a tier's Select all, #4940), which the add notice confirms; Update file's writes never carry it. */
+  | { type: 'add-queue'; ids: string[]; on: boolean; add?: true }
   /** #2956 (owner decisions 2026-11-17): Update file's "Turn off updates" (`off` true) and "Turn updates back on" (`off`
    *  false) on the set for `def`. Writes the set's mark only (`updates-off.ts`). Guarded; answered with one `updates-off`. */
   | { type: 'updates-off'; def: string; off: boolean }
@@ -187,7 +198,13 @@ export type UiToMain =
   /** #3309: the panel's own summary of a run of several writes, which only the panel computes: a build of several sets
    *  (`components`) or Update file's run (`update`), as the Activity drawer and the status strip show it. Kept in the
    *  main thread's activity log for the agent link's `activity` command. Writes nothing; never refused. */
-  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[] }
+  | { type: 'activity-note'; op: 'components' | 'update'; ok: boolean; headline: string; lines: string[];
+      /** #4875: the run's causes as the drawer draws them (a build of several sets), and Update file's steps (`update`),
+       *  from the reading the drawer draws the run from. */
+      causes?: Cause[]; steps?: ActivityStep[] }
+  /** #4875: what the Activity drawer shows running now, each row with its phase and progress, posted by the panel each
+   *  time the list changes, for the agent link's `activity`. Writes nothing; never refused. */
+  | { type: 'activity-running'; rows: ActivityRunning[] }
   /** #533 (Q110 A): a run the panel started has ended, and `line` is the Activity drawer's short line for it. The main
    *  thread shows it through `figma.notify` only while the window is the link strip (`run-notice.ts`). Writes nothing. */
   | { type: 'run-ended'; line: string }
@@ -208,6 +225,10 @@ export type UiToMain =
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
+  /** #4992 S5 (board B9): a person's Stop on the agent's run `id`, from the Updates drawer. The run stops at its next safe
+   *  place (`agent-stop.ts` `STOPPABLE`), and the agent's result says a person stopped it. A Stop for a run that is no
+   *  longer out, or one with no safe place to stop, is dropped. */
+  | { type: 'agent-stop'; id: string }
   /** #3137 Q3137.7 A: Update file › Clean up's usage panels, while Documentation has panels off. `confirm: false` counts
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the
@@ -232,6 +253,17 @@ export type CheckedSet = {
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };
 };
+/** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
+ *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,
+ *  the stranded collections, and the stale canvas labels and backdrops as the set each was drawn for (one entry each). */
+export type PruneGroups = {
+  styles: { kind: string; names: string[]; renamed: string[] }[];
+  variables: { collection: string; names: string[] }[];
+  modes: { collection: string; names: string[] }[];
+  collections: string[];
+  furniture: string[];
+};
+
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
@@ -266,7 +298,7 @@ export interface StyleGuideOptions {
   description?: boolean;
   /** Override the COLOR specimen chosen from each token's role. `auto` (default) chooses per row. */
   display?: 'auto' | SwatchType;
-  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — nbds") or its key, in any
+  /** Draw only these tables (#1778), each named by its title as drawn ("Primary — refds") or its key, in any
    *  case; absent means every table. A name that matches no table is reported by name. A filtered run covers
    *  only the tables it draws: no other table is stale, replaced or deleted by it. */
   tables?: string[];
@@ -288,7 +320,7 @@ export interface StyleGuideOptions {
    *  on rerun (owner decision 15). Default off (proposed). */
   titleCell?: boolean;
   /** What the Token column prints (#2372, owner decision Q135 B): `full` (default), the whole Figma variable or style
-   *  name, `nbds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
+   *  name, `refds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
    *  prefix, `primary` under Text. Absent means `full`. */
   tokenNames?: 'full' | 'short';
 }
@@ -306,6 +338,10 @@ export interface StyleGuideCatalogTable {
   /** The page it is drawn on, without the taxonomy's leading "↳ ": "Primitive tokens", "Semantic tokens". */
   page: string;
   rows: number;
+  /** #4762 (owner decision B, 2026-12-02): the table as the file holds it now. Absent while the file holds no table Prism3
+   *  drew under this key; `current` when the rows it holds are the rows a run would draw; `changed` when a run would
+   *  redraw them (`diffRows` over its `ROWS_KEY` record). Update file offers Style guides only from these. */
+  drawn?: 'current' | 'changed';
 }
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
@@ -330,6 +366,8 @@ export interface StyleGuideCatalogCollection {
   gradientStyles?: true;
   /** #3171: the file's grid styles, as one more entry. */
   gridStyles?: true;
+  /** #4815: the file's animation styles, as one more entry: an item per row of the table, a pattern folder each. */
+  animationStyles?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
@@ -493,6 +531,9 @@ export type MainToUi =
   | { type: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string;
       /** A preview's hash, which its delete echoes (#3697 R6). */
       previewHash?: string;
+      /** #4878 (owner decision A): a preview's items by kind, for Clean up's rows. The panel's alone: an agent reads
+       *  `prunePlan` and `staleFurniture` instead (`forAgent` drops this). */
+      groups?: PruneGroups;
       /** Set on an AGENT's preview (the agent link): show it as a pill, never open the confirm dialog. The
        *  dialog's Confirm would prune against the panel's own knobs, not the input the agent previewed. */
       pillOnly?: boolean }
@@ -541,7 +582,8 @@ export type MainToUi =
    *  `done` of `total` finished before it; `finish`, the run's work items are done (`done` of them), its closing writes
    *  remain. `item`: the def id an update is writing, the stage key Apply Theme is writing (`APPLY_STAGES`), or null.
    *  Posted at every boundary and again at each yield inside one, so the panel hears from a long set. Its own kind for
-   *  the `component-progress` reason: a reading is not a verdict. Never sent for an agent's update or Apply Theme.
+   *  the `component-progress` reason: a reading is not a verdict. An agent's update or Apply Theme posts it to its own
+   *  sink, never to the panel, and the dispatcher streams it over the agent link as progress (#4656).
    *  #3189: also an agent's Capture baseline (`capture`) and Adopt (`adopt`), which the panel never starts: `check`, the
    *  file being read; `work`, the def `item` reached, `done` of `total` before it; `finish`, every def done. */
   | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number; throttled?: true }
@@ -632,12 +674,21 @@ export type MainToUi =
   /** The Activity drawer's height this person last chose (`set-activity-height`, #2176), read from `clientStorage` on
    *  `ui-ready`. Not sent when nothing was kept: the drawer opens at its own height. Read by the plugin's UI entry. */
   | { type: 'activity-height'; px: number }
+  /** #4864: the add notice's View updates: open Update file. Read by the plugin's UI entry (`ui/entry.ts`), not the shared body. */
+  | { type: 'open-update-file' }
   /** The file's Documentation settings (#2909, `doc-settings.ts`): on `ui-ready`, and as the answer to each
    *  `doc-settings-save`, with `error` when the save was refused (the settings are then the file's, unchanged). */
-  | { type: 'doc-settings'; settings: DocSettings; error?: string }
+  | { type: 'doc-settings'; settings: DocSettings; error?: string; ok?: false }
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
+  /** #4881: the family leads whose set is on the current page, by def id, in the order `specTargets` reads them: what
+   *  Documentation › Specs' Draw specs would draw. On `spec-page-request`, on every page change in Figma, and after each
+   *  components write, which can land a set on the page. Empty on a page that holds no lead set. */
+  | { type: 'spec-page'; defs: readonly string[] }
+  /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
+   *  when the stored blob could not be read (this build does not recognize it). */
+  | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
@@ -659,27 +710,31 @@ export type MainToUi =
        *  the `↳ File Components` page, a page-furniture template, a style-guide cell set, or `_Doc-block` once it can be
        *  built. Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
       setupIncomplete?: string[];
-      /** #3137 Q3137.3 A: while Documentation has panels on, the present sets that lead a panel family and have no live
-       *  panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent on the
-       *  ledger's read at open, which loads no page, and while panels are off. */
+      /** #3137 Q3137.3 A: while usage panels are added in this file (#4809), the present sets that lead a panel family and
+       *  have no live panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent
+       *  on the ledger's read at open, which loads no page, and while panels are not added. */
       unpaneled?: string[];
       /** #3137: beside `unpaneled`, how many present sets lead a panel family, the count it is out of. */
-      panelLeads?: number }
+      panelLeads?: number;
+      /** #4809: while usage panels are not added, how many present sets that lead a family have no panel: the N of Docs'
+       *  "Add N panels to file". In place of `unpaneled`, never beside it. */
+      addablePanels?: number }
   /** #3081 Q810 A: the answer to `due-request`, by its `seq`: the sets the file holds (as the last `file-sets` read found
    *  them, or read again after a write), each read against the ledger under the panel's brand, and `theme`: the file does
    *  not hold that brand, so Apply Theme would change it. `error` when the file could not be read. */
   | { type: 'file-due'; seq: number; present: string[]; theme: boolean; due: Record<string, SetDue>; error?: string; queued: string[];
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
-       *  Documentation has panels off. */
+       *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
-      panelLeads?: number }
+      panelLeads?: number;
+      addablePanels?: number }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
   | { type: 'panels-clean-result'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string }
   /** #3129 Q833 A: the answer to `add-queue`: the queue after the write, read as `file-sets`' `queued` is. `error` when the
    *  write was refused; `queued` is then the queue as the file holds it. */
-  | { type: 'add-queue'; queued: string[]; error?: string }
+  | { type: 'add-queue'; queued: string[]; error?: string; ok?: false }
   /** #2956: the answer to `updates-off`: the set and what was asked; `error` when it could not be written. */
   | { type: 'updates-off'; def: string; off: boolean; ok: boolean; error?: string }
   /** #3119: whether the file holds `def`'s set, posted after every Build set (the panel's or an agent's) and when a

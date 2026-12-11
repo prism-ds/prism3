@@ -23,6 +23,9 @@
  *   · routes/<cmd>: the UI message and the agent command reach the same `ACTIONS` entry
  *   · specs/panel, specs/agent: Documentation › Specs' `draw-specs` reaches `ACTIONS.drawSpecs` for the current page, the
  *     agent's for the whole file (#2830 Q2830.3 A)
+ *   · specs/activity-panel, specs/activity-agent, specs/activity-update (#4893): `activity` logs the panel's and an agent's
+ *     Draw specs as op 'specs', the drawer's Specs row, and a component update after it as 'components' (mutation:
+ *     `drawSpecs` posting through its bare sink, no `asSpecs` → the first two fail)
  *   · parity/<cmd>: the agent's `result.verdict` is byte-for-byte what the UI path posted, less the panel's `lines`
  *   · #2177 agent/<cmd>, #2177 panel/<cmd>: the Activity drawer's one-line-per-item copy of a summary (`lines`) reaches
  *     the panel, and never the agent: the agent's verdict has exactly the keys, in order, its kind had before #2177 (a
@@ -71,6 +74,16 @@
  *     panel's line, 6000 ms, not the error style, and Restore as its button, which restores the window; with the full
  *     window up, or after Restore, nothing is shown (mutation: `runNotice` ignoring `minimized` → run-notice/full-window
  *     and run-notice/after-restore fail by name).
+ *   · add-notice/<arm> (#4864, the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04): a Docs add
+ *     (`doc-settings-save` with `add: 'new'`) shows one `figma.notify` for 5000 ms, "Added for the next file update."
+ *     with View updates, whose action posts `open-update-file`; a re-add (`add: 'again'`) says "Already in the next file
+ *     update." with the same button; a second add cancels the first add's notice and neither the run notice nor an
+ *     agent run's; a save that is not an add, or an add the file refuses, shows none (mutations: `prev?.cancel()`
+ *     dropped → add-notice/one-at-a-time; the line's period dropped → add-notice/shown; the notice shown before the
+ *     save → add-notice/refused, each by name). Components' adds (#4940): `add-queue` marked `add` (a box turned on,
+ *     Select all) shows "Added…" when the file's queue changes and "Already in…" when it held every set; unmarked, or
+ *     refused, none (mutations: the mark ignored → add-notice/components-new; every queue write noticed →
+ *     add-notice/queue-unmarked; the pick inverted → add-notice/components-again and add-notice/components-mixed).
  *   · strip/<arm> (#2949): minimizing to the link strip resizes the window and nothing else — the link stays on, the
  *     poll stays armed and a command sent while minimized is run; the strip skips the 380×420 floor, is never kept as
  *     the window size, ignores a late drag, and Restore returns to the size from before; Turn off (the link switched
@@ -93,16 +106,55 @@
  *     for reach → strip-place/spot-off; the canvas top-left fallback dropped → strip-place/both-off)
  *   · strip-relaunch (#3416; review of #3420, S1): a second launch of `main.ts`, into a host whose root plugin data and
  *     `clientStorage` already hold this file's id and spot, reads the spot at start, and its first Minimize lands on it
- *     (mutation: the start-up read dropped → strip-relaunch/return fails by name). Last in the suite.
+ *     (mutation: the start-up read dropped → strip-relaunch/return fails by name). Its Restore, a read-only session's,
+ *     keeps the dragged spot under the file's existing id and writes nothing to the file (#4720; strip-relaunch/kept).
+ *   · strip-read-only (#4720): a third launch, into a file with no id, that has run no write: from launch on, through
+ *     Minimize then Restore, it writes no plugin data to the file (the root's stored state read back too) and keeps no
+ *     spot in `clientStorage`; the next Minimize in that session still lands on the dragged spot (mutations:
+ *     `fileId(guard.ran())` back to `fileId(true)` → strip-read-only/no-write and /no-key; the start-up `fileId(false)`
+ *     to `fileId(true)` → strip-read-only/no-write, /no-key, /still-none and /no-id, each by name).
  *   · strip-text: the strip's line for each state, against literals (Q2 A, Q3 A)
  *   · reads (#3147 Phase 2a, #3309): `mailbox/<cmd>`, `envelope/<cmd>` and `no-write/<cmd>` for inspect, component-keys,
  *     audit-frames, snapshot and activity (its two panel notes and `activityExpected` in the fixture too, and an agent's own run, `activity/agent`), against `NodeShim` and the literals in `agent-read-fixture.ts`; plus inspect/unreadable,
  *     inspect/cap, keys/fixture, audit/each-count/<count>, audit/clean, audit/legacy-lists, snapshot/scale and
  *     refuse/<case>. (mutations: `readOne` assigning `n.name = n.name` → `no-write/inspect`; `locked` dropped from its
  *     entry → `envelope/inspect`, each by name)
- *   · switch-off: with the link off again, nothing new is run
+ *   · switch-off: with the link off again, nothing new is run; switch-off/no-link: the link record is removed (#4735);
+ *     switch-off/result-kept: a mailbox result stored while on is still stored, listed in `results` and readable after
+ *     switch-off, read back from the root's own store against hand-typed keys (mutation: switch-off also clearing every
+ *     stored result → switch-off/result-kept, by name)
+ *   · bridge-read-only (#4735): a fresh launch into an empty file, its root keeping and logging every plugin-data write
+ *     in any namespace: link on, bridge connected, a whole `scan-facts` capture over transport B, bridge disconnected,
+ *     link off. /ran: the capture joins; /only-link: while on, the link record is the one key written or held, so no
+ *     result is stored in the file; /no-residue: once off, the root holds no key at all (read back from its store);
+ *     /late-result: a command still running at switch-off answers and writes no record after it; /close: closing the
+ *     plugin with the link on removes the record. (mutations: `setOn(false)` writing `on: false` instead of removing
+ *     the record → switch-off/no-link, bridge-read-only/no-residue, /late-result and /close; `publish` writing while
+ *     off → bridge-read-only/late-result, each by name)
+ *   · holder/<arm> (#4539, the owner's option A, 2026-12-07): two sessions of the real `createAgentLink` over one file,
+ *     each on its own clock: /one, /standby-writes-nothing, /no-claim (a command polled by both runs once, in the
+ *     holder), /alive (a beating holder is never taken over), /takeover (at exactly 30 000 ms after the standby first read
+ *     the holder's last record, not 1 ms before, and what waited is answered stale), /takeover-runs, /step-down,
+ *     /standby-off, /switch-off, /released, /legacy-record, /orphan-stale (a holder that dies mid-command leaves a claimed
+ *     id with no result, which the window that takes over answers stale), /orphan-drained, /orphan-cycles (25 cycles after
+ *     it leave nothing behind). (mutations, each failing by name: no orphan answered at takeover → /orphan-stale,
+ *     /orphan-drained, /orphan-cycles; no standby at switch-on →
+ *     /one, /standby-writes-nothing, /no-claim and five more; the lease never expiring → /takeover, /takeover-runs and
+ *     three more; the lease timed from the first sight, not the last change → /alive, /takeover, /takeover-runs, /step-down)
+ *   · ack/<arm> (#4747, the owner's option A, 2026-12-07): /send, /unread, /read, /cleared (a full read, then one poll,
+ *     leaves only `link`), /legacy-unstamped, /legacy-kept (an older script's entry dropped from the inbox unread keeps
+ *     its result), /legacy-readable, /unread-kept (a reader that never acks loses nothing), /send-keeps, /path,
+ *     /done-pending, /done, /off, /switch-on, /retention-unread (in the holder block: a result never read and dropped by
+ *     retention leaves `unread`, and the next send drops its entry). (mutations, each failing by name: the sweep disabled → /cleared, /done,
+ *     /switch-on; every entry treated as acking → /legacy-unstamped, /legacy-kept, /legacy-readable; the send script
+ *     dropping unread entries → /send-keeps, /path, /done; retention not pruning `unread` → /retention-unread)
  *   · state: the panel receives the link state and the last command's headline
  *   · snippets: every agent-side script is short
+ *   · #4656 update/progress, update/not-verdicts, update/streamed: an agent's update readings stream through the
+ *     dispatcher as progress, phase `update`, never as verdicts; #4656 set-override/progress, set-override/not-verdicts:
+ *     a set-override's Theme write passes its stage readings on as progress (mutations: the dispatcher streaming
+ *     `apply-theme` readings only → `update/progress`, `update/not-verdicts`; `setOverride`'s inner sink keeping
+ *     `run-progress` → `set-override/progress`, each by name)
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 /** Code-unit order, which no host locale moves (#3701). */
@@ -112,8 +164,8 @@ import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, AGENT_PROTOCOL_VERSION, resultK
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
-import { storeResult } from './src/agent-link';
-import { envelope, sendSnippet, readSnippet, linkSnippet } from './agent-snippets';
+import { storeResult, createAgentLink } from './src/agent-link';
+import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './agent-snippets';
 import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripText, agentAge, AGENT_CMD_WORDS } from './src/agent-link-ui';
 import { AGENT_RUN_WORDS, nextAgentBusy } from './src/agent-run-notice';
 import type { AgentBusy } from './src/agent-run-notice';
@@ -150,6 +202,8 @@ const root = {
   children: [] as unknown[],
   findAllWithCriteria: () => [],
   getSharedPluginData: (ns: string, key: string) => store.get(k(ns, key)) ?? '',
+  // #4940: the add queue is read by its keys (`readQueue`).
+  getSharedPluginDataKeys: (ns: string) => [...store.keys()].filter((x) => x.startsWith(`${ns}\u0000`)).map((x) => x.split('\u0000')[1]),
   getPluginData: (key: string) => store.get(k('', key)) ?? '',
   setPluginData: (key: string, v: string) => { if (v === '') store.delete(k('', key)); else store.set(k('', key), v); },
   setSharedPluginData: (ns: string, key: string, v: string) => {
@@ -191,8 +245,11 @@ let timerSeq = 0;
 const main = await import('./src/main');
 // A 0 ms timer is the plugin handing back the thread (`breathe`; #3170's `ui-ready` starts its reads that way), not a
 // poll: it runs on a turn of its own, so only the poll loop's timers are held here.
-g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; timers.set(id, fn); return id; }) as unknown as typeof setTimeout;
-g.clearTimeout = ((id: number) => { timers.delete(id); }) as unknown as typeof clearTimeout;
+// #4539: the holder's heartbeat (`MAILBOX.beatMs`) is held apart, in `beats`, so `tick` stays one poll and every count of
+// `timers` below stays the poll loop's. The `holder` section fires a beat by hand where it needs one.
+const beats = new Map<number, () => void>();
+g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
+g.clearTimeout = ((id: number) => { timers.delete(id); beats.delete(id); }) as unknown as typeof clearTimeout;
 const settle = () => new Promise<void>((r) => setImmediate(r));
 
 /** One poller tick: fire what is scheduled, then wait until the loop has re-armed (the poll finished). */
@@ -295,8 +352,24 @@ section('status');
   ok(st?.file?.themed === false && st?.file?.brandInput === 'absent', "and the file's themed state (unthemed here)");
   ok(st?.link?.on === true, 'and the link state');
   // A dev build (`PRISM3_DEV` true here) answers its dev command after the stable ones (#2530); a release lists none.
-  ok(JSON.stringify(st?.commands) === JSON.stringify([...AGENT_COMMANDS, 'run-code']), `and the commands this build answers: the stable ones, then run-code (${JSON.stringify(st?.commands)})`);
+  ok(JSON.stringify(st?.commands) === JSON.stringify([...AGENT_COMMANDS, 'run-code', 'scan-facts']), `and the commands this build answers: the stable ones, then the dev ones, run-code and scan-facts (${JSON.stringify(st?.commands)})`);
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
+  // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
+  // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
+  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
+    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
+  for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, release]] as const) {
+    g.PRISM3_DEV = dev;
+    const { id: sid } = await send('status', {}, `cmds-${build}`);
+    await tick();
+    const sr = ((await read(sid)) as AgentResult).result?.data as { status?: { commands?: unknown } };
+    const rec = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
+    const panel = posted.filter((m) => m.type === 'agent-link-state').pop()?.state as AgentLinkState | undefined;
+    ok([sr?.status?.commands, rec.commands, panel?.commands].every((c) => JSON.stringify(c) === JSON.stringify(want)),
+      `#4690 commands/${build}: status, the link record and the panel's state list the ${build} build's ${want.length} commands (${JSON.stringify([sr?.status?.commands, rec.commands, panel?.commands].map((c) => (c as string[] | undefined)?.length))})`);
+  }
+  g.PRISM3_DEV = true;
 }
 
 /* ── routes + parity, per command ───────────────────────────────────────────────────────────────────── */
@@ -306,8 +379,8 @@ type Case = { cmd: string; args: Record<string, unknown>; ui: Record<string, unk
 const withoutLines = (m: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
   if (!m) return m;
   // #3326: `causes` is the drawer's too, dropped with `lines` (`forAgent`). #1909: so is a refusal's `collisions`, the
-  // panel's Skip or Rename list.
-  const { lines: _drawer, causes: _marks, collisions: _panel, ...rest } = m;
+  // panel's Skip or Rename list. #4878: and a prune preview's `groups`, Clean up's rows.
+  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, ...rest } = m;
   return rest;
 };
 /** Each verdict kind's keys as the agent link read them before #2177, in order: typed here, never read from the code. */
@@ -330,7 +403,11 @@ const CASES: Case[] = [
 // have their own section below rather than a parity case. `draw-specs`' panel twin is scoped to the current page, so it
 // is not one either (`specs/panel`, below).
 // `set-override` (#3394) is the agent link's alone (Q3394.2 A): its own section below, `set-override/*`.
-const AGENT_ONLY = ['update-components', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override'];
+// #4994: `update-file`'s panel twin is Update file's run of several messages, so it is no parity case either:
+// `test-update-file-command.ts` plans one file through both and holds each to typed groups.
+// #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
+// held beside the panel's path in `test-panel-actions-command.ts`.
+const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
 ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below)');
 const results: AgentResult[] = [];
@@ -364,6 +441,13 @@ for (const c of CASES) {
   if (uiVerdict && 'causes' in uiVerdict) {
     ok(Array.isArray(uiVerdict.causes) && !('causes' in (r.result?.verdict ?? {})),
       `#3326 causes/${c.cmd}: the panel's verdict carries its causes, the agent's does not (${JSON.stringify(uiVerdict.causes)})`);
+  }
+  // #4878: a prune preview's items by kind reach the panel (Clean up's rows), and never the agent, whose envelope keeps the
+  // keys it had (it reads the same items in `prunePlan`). MUTATION: `forAgent` keeping `groups` → this arm, by name.
+  if (c.verdictType === 'prune-result' && uiVerdict && !uiVerdict.applied) {
+    const g = uiVerdict.groups as Record<string, unknown> | undefined;
+    ok(!!g && Array.isArray(g.styles) && Array.isArray(g.variables) && Array.isArray(g.furniture) && !('groups' in (r.result?.verdict ?? {})),
+      `#4878 groups/${c.cmd}: the panel's preview carries its items by kind, the agent's verdict does not (${JSON.stringify(g)})`);
   }
   // PILLS (the owner's call): the panel shows an agent's verdict as it shows a button's — the same message,
   // except that a prune PREVIEW goes pill-only, so it can never open the confirm dialog on the owner's screen.
@@ -434,12 +518,31 @@ section('update — the dry run and the baseline capture reach their handlers, r
     const vS = posted.filter((m) => m.type === 'component-update-result').pop() as { headline?: string; summary?: string } | undefined;
     ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'page' && vS?.headline === '✗ no sets to spec' && /on this page/.test(String(vS?.summary)),
       `specs/panel: the panel's draw-specs reaches ACTIONS.drawSpecs for the current page, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
+    // #4893: what `activity` logs for it, read through the link's own command. Typed here: the drawer's Specs row.
+    const newest = async (): Promise<{ op?: string; by?: string; cmd?: string | null; verdict?: { type?: string } }> => {
+      const a = await send('activity', { limit: 1 });
+      await tick();
+      return (((await read(a.id)) as AgentResult).result?.data as { runs?: any[] } | undefined)?.runs?.[0] ?? {};
+    };
+    const rP = await newest();
+    ok(rP.op === 'specs' && rP.by === 'panel' && rP.cmd === null && rP.verdict?.type === 'component-update-result',
+      `specs/activity-panel: the panel's Draw specs is logged as op 'specs', as the drawer's Specs row shows it (${JSON.stringify({ op: rP.op, by: rP.by, cmd: rP.cmd })})`);
     seenS.length = 0;
     const ds = await send('draw-specs', {});
     await tick();
     await read(ds.id);
     actions.drawSpecs = origS;
     ok(seenS.length === 1 && seenS[0][1] === 'file', `specs/agent: the agent's draw-specs reaches the same entry for the whole file (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))})`);
+    const rA = await newest();
+    ok(rA.op === 'specs' && rA.by === 'agent' && rA.cmd === 'draw-specs',
+      `specs/activity-agent: an agent's draw-specs is logged as op 'specs' (${JSON.stringify({ op: rA.op, by: rA.by, cmd: rA.cmd })})`);
+    // A component update after it stays the components row's.
+    const uc = await send('update-components', { def: 'no-such-def' });
+    await tick();
+    await read(uc.id);
+    const rU = await newest();
+    ok(rU.op === 'components' && rU.cmd === 'update-components',
+      `specs/activity-update: a component update, after a Draw specs, is logged as op 'components' (${JSON.stringify({ op: rU.op, cmd: rU.cmd })})`);
   }
   // No def: every set the engine projects, none of which this file holds. (That a check writes nothing is
   // `test-update-components.ts`'s, which has sets to write to.)
@@ -545,11 +648,11 @@ section('style-guide — tables reach the handler; a table reading is progress, 
     sink.post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 2 tables', summary: '2 tables updated in place' });
   };
   posted.length = 0;
-  const { id } = await send('style-guide', { tables: ['Primary — nbds', 'Text — pds3'] });
+  const { id } = await send('style-guide', { tables: ['Primary — refds', 'Text — pds3'] });
   await tick();
   const r = (await read(id)) as AgentResult;
   actions.styleGuide = orig;
-  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — nbds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — refds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
   ok(r.ok && (r.result?.verdict as { type?: string } | null)?.type === 'style-guide-result' && !('earlierVerdicts' in (r.result?.data ?? {}))
     && JSON.stringify((r.progress ?? []).map((p) => `${p.phase} ${p.done}/${p.total} ${p.chunkMs}ms`)) === JSON.stringify(['table 0/2 0ms', 'table 1/2 12ms', 'table 2/2 7ms']),
     `style-guide: each table reading streams as progress phase "table", and the verdict is the result alone (${JSON.stringify(r.progress?.map((p) => p.phase))})`);
@@ -931,6 +1034,43 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
 }
 
+/* ── #4656 update progress ──────────────────────────────────────────────────────────────────────────── */
+section('#4656 update progress — an agent\'s update readings stream as progress, phase update, never as verdicts');
+{
+  // The handler posts what `main.ts`'s `agentReadings(sink, 'update')` posts (that it does is `test-run-progress.ts`'s
+  // `apply/agent`): two check readings, one work reading, then its verdict. EXPECTED is typed here, not read from the
+  // dispatcher. MUTATION: the dispatcher streaming `run-progress` for `apply-theme` only → `#4656 update/progress` and
+  // `#4656 update/not-verdicts` fail by name.
+  const noop = async () => undefined;
+  const VERDICT = { type: 'component-update-result', ok: true, headline: 'Checked', summary: 'checked', lines: [] };
+  const streamed: { id: string; phase: string; done: number; total: number }[] = [];
+  const d = createDispatcher({
+    actions: {
+      updateComponents: async (_def: unknown, _hash: unknown, _choices: unknown, _input: unknown, sink: { post(m: unknown): void }) => {
+        sink.post({ type: 'run-progress', run: 'update', phase: 'check', item: 'tag', done: 1, total: 2 });
+        sink.post({ type: 'run-progress', run: 'update', phase: 'check', item: 'chip', done: 2, total: 2 });
+        sink.post({ type: 'run-progress', run: 'update', phase: 'work', item: 'chip', done: 0, total: 2 });
+        sink.post(VERDICT);
+      },
+      applyTheme: noop, buildComponents: noop, fileSetup: noop, styleGuide: noop, prune: noop, seedFromFile: noop, captureBaseline: noop, adoptMembers: noop, drawSpecs: noop, panelsClean: noop,
+    } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}),
+    census: async () => null,
+    onProgress: (id: string, p: { phase: string; done: number; total: number }) => { streamed.push({ id, phase: p.phase, done: p.done, total: p.total }); },
+  });
+  const r = await d(envelope('update-components', {}), 'bridge');
+  const got = (r.progress ?? []).map((p) => ({ phase: p.phase, done: p.done, total: p.total }));
+  ok(r.ok === true && JSON.stringify(got) === JSON.stringify([{ phase: 'update', done: 1, total: 2 }, { phase: 'update', done: 2, total: 2 }, { phase: 'update', done: 0, total: 2 }]),
+    `#4656 update/progress: an agent's update-components streams its three readings as progress, phase update (${JSON.stringify(got)})`);
+  const verdict = r.result?.verdict as { type?: string } | null;
+  const earlier = (r.result?.data as { earlierVerdicts?: { type?: string }[] } | undefined)?.earlierVerdicts ?? [];
+  ok(verdict?.type === 'component-update-result' && earlier.length === 0 && ![verdict, ...earlier].some((v) => v?.type === 'run-progress'),
+    `#4656 update/not-verdicts: no run-progress among the verdicts; the one verdict is component-update-result (${verdict?.type}, ${earlier.map((v) => v.type).join(', ') || 'no earlier'})`);
+  const U = (done: number) => ({ id: r.id, phase: 'update', done, total: 2 });
+  ok(JSON.stringify(streamed) === JSON.stringify([U(1), U(2), U(0)]),
+    `#4656 update/streamed: each reading reaches onProgress, the hook the bridge streams from, as it arrives (${JSON.stringify(streamed)})`);
+}
+
 /* ── order ──────────────────────────────────────────────────────────────────────────────────────────── */
 section('order — one command per poll, in send order');
 {
@@ -1018,7 +1158,7 @@ section('failures — answered, never silent');
     const rb = (await read(sb.id)) as AgentResult;
     ok(rb.ok === false && rb.error?.code === 'bad-args' && re.test(rb.error.message) && calls.length === 0, `style-guide with ${what} → bad-args, and the style guide is not run`);
   }
-  for (const [tables, what] of [['Primary — nbds', 'a string'], [[], 'an empty list'], [['Primary — nbds', ''], 'an empty name'], [['Primary — nbds', '   '], 'a name of spaces alone']] as const) {
+  for (const [tables, what] of [['Primary — refds', 'a string'], [[], 'an empty list'], [['Primary — refds', ''], 'an empty name'], [['Primary — refds', '   '], 'a name of spaces alone']] as const) {
     calls.length = 0;
     const st = await send('style-guide', { tables });
     await tick();
@@ -1027,7 +1167,8 @@ section('failures — answered, never silent');
   }
 
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.
-  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox));
+  // #4747: a full read removes the inbox key once the inbox is empty, so a missing key reads as an empty inbox here.
+  const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox) || '[]');
   agentSide = true;
   root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, JSON.stringify([...q, { v: 1, cmd: 'status' }]));
   agentSide = false;
@@ -1068,6 +1209,209 @@ section('retention');
   ok(kept.length === MAILBOX.keep && kept[kept.length - 1] === ids[ids.length - 1], `only the last ${MAILBOX.keep} results are indexed (${kept.length})`);
   ok(!root.getSharedPluginData(MAILBOX.ns, resultKey(ids[0])), 'an evicted result is cleared');
   ok(!kept.includes('big-1') && !mailboxKeys().some((x) => x.startsWith(resultKey('big-1'))), 'an evicted chunked result leaves no manifest and no chunk behind');
+}
+
+/* ── holder (#4539, the owner's option A, 2026-12-07) ────────────────────────────────────────────────── */
+section('holder — one plugin session holds the file\'s mailbox, and a second one claims nothing (#4539)');
+{
+  // Two sessions of the REAL `createAgentLink` over one file of their own, each with its own clock and timers, as two
+  // windows on two computers would be. Every expected value is typed here: the session ids, the times in ms, the keys.
+  const store2 = new Map<string, string>();
+  const writes2: string[] = [];
+  const T0 = Date.parse('2026-12-07T12:00:00.000Z');
+  const port = (who: string) => ({
+    getSharedPluginData: (ns: string, key: string) => store2.get(k(ns, key)) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes2.push(`${who} ${key}`); if (v === '') store2.delete(k(ns, key)); else store2.set(k(ns, key), v); },
+  });
+  const fileRoot = { getSharedPluginData: port('agent').getSharedPluginData, setSharedPluginData: port('agent').setSharedPluginData };
+  const window = (session: string, hang = false) => {
+    let t = T0;
+    const ran: string[] = [];
+    const beats: Array<() => void> = [];
+    const link = createAgentLink({
+      root: port(session), session, engineVersion: ENGINE_VERSION, build: 'holder test', now: () => new Date(t),
+      // `hang`: a window that dies mid-command — the dispatcher never answers, as when the plugin is closed or crashes.
+      dispatch: async (raw) => { const e = raw as { id: string; cmd: string }; ran.push(e.id); if (hang) await new Promise<never>(() => undefined); const at = new Date(t).toISOString(); return { v: 1, id: e.id, cmd: e.cmd, ok: true, startedAt: at, finishedAt: at, engineVersion: ENGINE_VERSION, transport: 'mailbox', result: { verdict: null, data: { by: session }, logs: [] } }; },
+      schedule: (fn, ms) => { if (ms === MAILBOX.beatMs) beats.push(fn); return 1; },
+      cancel: () => undefined,
+    });
+    return { link, ran, at: (ms: number) => { t = T0 + ms; }, beat: () => { const fn = beats.pop(); fn?.(); } };
+  };
+  const agent2 = (js: string): Promise<any> => new AsyncFn('figma', js)({ root: fileRoot });
+  const send2 = async (id: string) => { await agent2(sendSnippet(envelope('status', {}, id))); return id; };
+  const holderNow = () => { try { return JSON.parse(store2.get(k(MAILBOX.ns, MAILBOX.link)) ?? 'null')?.session ?? null; } catch { return null; } };
+  const a = window('win-a');
+  const b = window('win-b');
+
+  a.link.setOn(true);
+  b.link.setOn(true);
+  ok(a.link.state().standby === false && a.link.state().transports.mailbox === true && b.link.state().standby === true && b.link.state().transports.mailbox === false
+    && b.link.state().on === true && holderNow() === 'win-a',
+    `holder/one (#4539): the first window to switch on holds the mailbox and the second stands by (a standby ${a.link.state().standby}, b standby ${b.link.state().standby}, record names ${holderNow()})`);
+  ok(!writes2.some((w) => w.startsWith('win-b ')), `holder/standby-writes-nothing (#4539): the standby window wrote nothing to the file (${writes2.filter((w) => w.startsWith('win-b ')).join(', ') || 'nothing'})`);
+
+  const c1 = await send2('hold-1');
+  for (let i = 0; i < 3; i++) { await b.link.poll(); await a.link.poll(); }
+  ok(a.ran.join() === c1 && b.ran.length === 0,
+    `holder/no-claim (#4539): a command sent while both windows poll runs once, in the holder (a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
+
+  // The holder beats: its record changes every beat, so the standby never sees it still for 30 s, however long it waits.
+  a.at(10_000); a.beat(); b.at(10_000); await b.link.poll();
+  a.at(20_000); a.beat(); b.at(29_000); await b.link.poll();
+  a.at(30_000); a.beat(); b.at(39_999); await b.link.poll();
+  b.at(45_000); await b.link.poll();
+  ok(b.link.state().standby === true && holderNow() === 'win-a',
+    `holder/alive (#4539): while the holder beats, the standby window stays on standby past 30 s on its own clock (b standby ${b.link.state().standby}, record names ${holderNow()})`);
+
+  // The holder's window dies: no more beats, no more polls. Its last record is the 30 000 ms beat, which b first read at
+  // 39 999 on its own clock, so b takes over at 39 999 + 30 000 = 69 999, and not a millisecond before.
+  const c2 = await send2('hold-2');
+  b.at(69_998); await b.link.poll();
+  const before = b.link.state().standby;
+  b.at(69_999); await b.link.poll();
+  const stale2 = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(c2))) ?? 'null') as AgentResult | null;
+  ok(before === true && b.link.state().standby === false && holderNow() === 'win-b' && stale2?.error?.code === 'stale' && b.ran.length === 0,
+    `holder/takeover (#4539): 30 000 ms after it first read the holder's last record, the standby window takes the mailbox over, and what waited meanwhile is answered stale (at 69 998 standby ${before}; at 69 999 standby ${b.link.state().standby}, record names ${holderNow()}, ${c2}: ${stale2?.error?.code})`);
+  const c3 = await send2('hold-3');
+  await b.link.poll();
+  ok(b.ran.join() === c3 && a.ran.join() === c1, `holder/takeover-runs (#4539): the window that took over runs the next command (b ran [${b.ran.join()}])`);
+
+  // The old holder comes back (its window was only frozen): it finds the record naming b and steps down before claiming.
+  const c4 = await send2('hold-4');
+  a.at(70_000); await a.link.poll();
+  await b.link.poll();
+  ok(a.link.state().standby === true && a.ran.join() === c1 && b.ran.join() === [c3, c4].join(),
+    `holder/step-down (#4539): a holder that finds another window's record stands by before it claims, so the next command runs once (a standby ${a.link.state().standby}, a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
+
+  // A standby window switching off leaves the holder's record alone; the holder switching off removes it, and the
+  // standby one takes over at its next poll, with no wait.
+  a.link.setOn(false);
+  ok(holderNow() === 'win-b', `holder/standby-off (#4539): a standby window switching off leaves the holder's record (record names ${holderNow()})`);
+  a.link.setOn(true);
+  b.link.setOn(false);
+  ok(store2.get(k(MAILBOX.ns, MAILBOX.link)) === undefined, 'holder/switch-off (#4539): the holder switching off removes its record');
+  await a.link.poll();
+  ok(a.link.state().standby === false && holderNow() === 'win-a', `holder/released (#4539): the standby window takes the released mailbox at its next poll (record names ${holderNow()})`);
+
+  // A record from a build before #4539 names no session, so it is no lease: a new window takes the mailbox, as before.
+  a.link.setOn(false);
+  store2.set(k(MAILBOX.ns, MAILBOX.link), JSON.stringify({ v: 1, on: true, since: '2026-12-07T11:00:00.000Z', pollMs: 1000 }));
+  const c = window('win-c');
+  c.link.setOn(true);
+  ok(c.link.state().standby === false && holderNow() === 'win-c', `holder/legacy-record (#4539): a record with no session is not a lease (record names ${holderNow()})`);
+  c.link.setOn(false);
+
+  // The holder's window dies MID-COMMAND (review of #5122): the id is claimed and listed in unread, and no result is ever
+  // written. The window that takes over answers it stale, so it drains like any other result, and nothing is left behind.
+  store2.clear();
+  const keys2 = () => [...store2.keys()].filter((x) => x.startsWith(`${MAILBOX.ns}\u0000`)).map((x) => x.slice(MAILBOX.ns.length + 1)).sort();
+  const list2 = (key: string): string[] => { try { return (JSON.parse(store2.get(k(MAILBOX.ns, key)) ?? '[]') as unknown[]).map((e) => (typeof e === 'string' ? e : (e as { id: string }).id)); } catch { return []; } };
+  const d = window('win-d', true);
+  const e = window('win-e');
+  d.link.setOn(true);
+  e.link.setOn(true);
+  const o1 = await send2('orphan-1');
+  void d.link.poll();   // claims orphan-1 and never comes back: the window is gone
+  await settle();
+  const claimedBefore = list2(MAILBOX.claimed).join();
+  e.at(MAILBOX.leaseMs); await e.link.poll();
+  const orphanR = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(o1))) ?? 'null') as AgentResult | null;
+  ok(claimedBefore === o1 && d.ran.join() === o1 && e.link.state().standby === false && orphanR?.error?.code === 'stale'
+    && orphanR.error.message === 'The Prism3 window that took this command stopped before answering, so it may not have finished. Check the file, then send it again if needed.' && orphanR.mailbox === MAILBOX.version && e.ran.length === 0,
+    `holder/orphan-stale (#4539): a command its holder claimed and never answered is answered stale by the window that takes over, and is not run again (claimed before [${claimedBefore}], ${o1}: ${orphanR?.error?.code} "${orphanR?.error?.message}", e ran [${e.ran.join()}])`);
+  const orphanRead = (await agent2(readSnippet(o1))) as AgentResult;
+  await e.link.poll();
+  ok(orphanRead.error?.code === 'stale' && keys2().join() === 'link',
+    `holder/orphan-drained (#4539): once the agent reads it, claimed, unread, inbox and its result are all gone at the next poll (keys left: ${keys2().join()})`);
+  for (let i = 1; i <= 25; i++) {
+    const id = await send2(`cycle-${i}`);
+    await e.link.poll();
+    await agent2(readSnippet(id));
+    await e.link.poll();
+  }
+  ok(e.ran.length === 25 && keys2().join() === 'link',
+    `holder/orphan-cycles (#4539): 25 send-and-read cycles after the takeover leave no entry, claim or unread id behind (e ran ${e.ran.length}, keys left: ${keys2().join()})`);
+
+  // Retention prunes unread (review of #5122): a stamped result never read is dropped after MAILBOX.keep newer ones, and
+  // its id leaves unread with it, so the next send drops its entry from the inbox and nothing holds it forever.
+  const never = await send2('never-read');
+  await e.link.poll();
+  const unreadAt0 = list2(MAILBOX.unread).includes(never);
+  for (let i = 1; i <= MAILBOX.keep; i++) { await send2(`newer-${i}`); await e.link.poll(); }
+  const unreadAfter = list2(MAILBOX.unread).includes(never);
+  const resultAfter = store2.has(k(MAILBOX.ns, resultKey(never)));
+  await send2('after-retention');
+  ok(unreadAt0 && !unreadAfter && !resultAfter && !list2(MAILBOX.results).includes(never) && !list2(MAILBOX.inbox).includes(never),
+    `ack/retention-unread (#4747): a revision-2 result never read and dropped by retention leaves unread, and the next send drops its entry from the inbox (unread before ${unreadAt0}, after ${unreadAfter}; result kept ${resultAfter}; inbox [${list2(MAILBOX.inbox).slice(0, 2).join()}, …])`);
+  e.link.setOn(false);
+}
+
+/* ── read-ack (#4747, the owner's option A, 2026-12-07) ──────────────────────────────────────────────── */
+section('read-ack — a full read clears a result at the next poll; a result an older script has not read stays (#4747)');
+{
+  // A clean mailbox for this section: every key but the link record, cleared. The link is on and held by this session.
+  for (const key of mailboxKeys()) if (key !== MAILBOX.link) store.delete(k(MAILBOX.ns, key));
+  const listed = (key: string): string[] => { try { return JSON.parse(root.getSharedPluginData(MAILBOX.ns, key) || '[]'); } catch { return []; } };
+  const inbox = () => listed(MAILBOX.inbox).map((e) => (e as unknown as { id: string }).id);
+
+  // Revision 2, read whole: the result says so, the read removes its entry, and the next poll clears the rest.
+  const { id } = await send('status', {}, 'ack-1');
+  ok(JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox))[0].mailbox === 2, 'ack/send (#4747): the send script stamps its entry mailbox: 2');
+  await tick();
+  ok(listed(MAILBOX.unread).join() === 'ack-1' && inbox().join() === 'ack-1', `ack/unread (#4747): a claimed revision-2 entry is listed in unread and stays in the inbox until it is read (unread ${listed(MAILBOX.unread).join()}, inbox ${inbox().join()})`);
+  const r = (await read(id)) as AgentResult;
+  ok(r.ok === true && r.mailbox === 2 && !root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox),
+    `ack/read (#4747): the result carries mailbox: 2, and reading it whole removes its entry, and the inbox key once empty (mailbox ${r.mailbox}, inbox "${root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox)}")`);
+  await tick();
+  ok(mailboxKeys().sort().join() === 'link',
+    `ack/cleared (#4747): at the next poll the read result, its id in results, claimed and unread, and each emptied key are gone (keys left: ${mailboxKeys().sort().join()})`);
+
+  // An older send script: no `mailbox` stamp, and it drops claimed entries before anything reads them. Its result stays.
+  agentSide = true;
+  root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, JSON.stringify([{ v: 1, id: 'old-1', cmd: 'status', args: {}, issuedAt: '2026-12-07T12:00:00.000Z' }]));
+  agentSide = false;
+  await tick();
+  const oldR = JSON.parse(root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) || 'null') as AgentResult | null;
+  ok(oldR?.ok === true && oldR.mailbox === undefined && listed(MAILBOX.unread).length === 0,
+    `ack/legacy-unstamped (#4747): an older script's entry is run, and its result carries no mailbox stamp and is not listed in unread (${JSON.stringify(oldR?.mailbox)}, unread [${listed(MAILBOX.unread).join()}])`);
+  agentSide = true;
+  root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, '[]');   // the older send script dropping the claimed entry, unread
+  agentSide = false;
+  await tick(); await tick();
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) && listed(MAILBOX.results).includes('old-1'),
+    `ack/legacy-kept (#4747): an older script's result whose entry left the inbox unread is still stored and listed (results [${listed(MAILBOX.results).join()}])`);
+  const oldRead = (await read('old-1')) as AgentResult;
+  ok(oldRead.ok === true && oldRead.id === 'old-1', 'ack/legacy-readable (#4747): and it still reads back whole');
+
+  // A reader that never acks (a read script from before #4747) leaves a revision-2 result where it is, poll after poll.
+  const never = (await send('status', {}, 'ack-2')).id;
+  for (let i = 0; i < 3; i++) await tick();
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey(never)) && listed(MAILBOX.unread).includes(never) && inbox().includes(never),
+    `ack/unread-kept (#4747): a revision-2 result nobody has acked stays stored, in unread and in the inbox, three polls on (unread [${listed(MAILBOX.unread).join()}])`);
+  const next = await send('status', {}, 'ack-3');
+  ok(inbox().join() === [never, 'ack-3'].join() && next.sent.waiting === 1,
+    `ack/send-keeps (#4747): the next send keeps the unread entry and counts only what waits to run (inbox ${inbox().join()}, waiting ${next.sent.waiting})`);
+  await tick();
+
+  // A --path read is partial and acks nothing; `done` acks it.
+  const part = (await read(never, ['ok'])) as boolean;
+  await tick();
+  ok(part === true && !!root.getSharedPluginData(MAILBOX.ns, resultKey(never)), 'ack/path (#4747): a --path read acks nothing, so the result stays');
+  const notYet = await agent(doneSnippet('ack-none'));
+  ok(notYet.done === false && notYet.pending === true, 'ack/done-pending (#4747): done refuses an id with no result yet, which would stop it from running');
+  const done = await agent(doneSnippet(never));
+  await tick();
+  ok(done.done === true && !root.getSharedPluginData(MAILBOX.ns, resultKey(never)) && !listed(MAILBOX.unread).includes(never),
+    `ack/done (#4747): done acks it, and the next poll clears it (unread [${listed(MAILBOX.unread).join()}])`);
+
+  // Read while the link is off: nothing is cleared until the next switch-on, which clears it before anything else.
+  await toUi({ type: 'agent-link', on: false });
+  pluginWrites = [];
+  await read('ack-3');
+  ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey('ack-3')) && pluginWrites.length === 0, 'ack/off (#4747): a result read while the link is off stays until the link is on again, and the plugin writes nothing');
+  await toUi({ type: 'agent-link', on: true });
+  ok(!root.getSharedPluginData(MAILBOX.ns, resultKey('ack-3')), 'ack/switch-on (#4747): switching on clears it');
+  await read('old-1');
 }
 
 /* ── state ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -1204,6 +1548,9 @@ section('strip — minimizing resizes the window and never touches the link or i
   ok(offTrail() === 0, `strip/no-bounce: from Minimize to Restore the link never published off, to the panel or the record (${offTrail()} off)`);
   root.setSharedPluginData = origLinkSet;
 
+  // #4720: this launch has already run writes (the parity, busy and foreign arms above), so it is a writing session and
+  // Restore makes the file's id. A session that has written nothing makes none: `strip-read-only` below. (mutation: the
+  // run guard never noting a write, `ran = true` dropped in `run-guard.ts` → strip/kept-spot fails by name.)
   const fid = root.getSharedPluginData('prism3', 'prism3:file-id');   // #4154: the id is a shared record
   const spot = kept.filter(([key]) => key.startsWith('prism3:strip-at:'));
   ok(fid.length > 0 && JSON.stringify(spot) === JSON.stringify([[`prism3:strip-at:${fid}`, { x: 1200, y: 800 }]]),
@@ -1269,6 +1616,115 @@ section('run-notice — a run that ends while minimized shows one short host not
   ok(notices.length === 1, `run-notice/after-restore: once restored, a run's end shows no notice (${notices.length} shown)`);
 
   ui.resize = origResize;
+  delete host.notify;
+}
+
+/* ── add-notice (#4864, the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04) ─────────────────────────── */
+section('add-notice — a Docs or Components add shows one host notice with View updates, which opens Update file; the next add cancels it');
+{
+  // The expected words and the timeout are typed here (approved verbatim on #4926), never read from `add-notice.ts`.
+  type Notice = { message: string; timeout?: number; button?: { text: string; action: () => boolean | void }; cancelled: boolean };
+  const notices: Notice[] = [];
+  host.notify = (message: string, o: Omit<Notice, 'message' | 'cancelled'> = {}) => {
+    const n: Notice = { message, ...o, cancelled: false };
+    notices.push(n);
+    return { cancel: () => { n.cancelled = true; } };
+  };
+  const rec = { panels: false, cover: true, styleGuide: null };
+  // The adds below mark panels added, which a save never lowers (#4809), so the file's record is put back after.
+  const keptDocs = root.getSharedPluginData('prism3', 'prism3:docSettings');
+  const lines = (from: number) => JSON.stringify(notices.slice(from).map((x) => x.message));
+
+  await toUi({ type: 'doc-settings-save', settings: rec });
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, cover: false } });
+  ok(notices.length === 0, `add-notice/setting: a settings change that is not an add shows no notice (${notices.length} shown)`);
+
+  // A REFUSED SAVE, sent as an add: the file throws, so the panel hears the error and no notice confirms it.
+  const write = root.setSharedPluginData;
+  posted.length = 0;
+  root.setSharedPluginData = () => { throw new Error('test host: this file is read-only'); };
+  try { await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true }, add: 'new' }); } finally { root.setSharedPluginData = write; }
+  const answer = posted.find((m) => m.type === 'doc-settings') as { error?: unknown } | undefined;
+  ok(notices.length === 0 && typeof answer?.error === 'string',
+    `add-notice/refused: an add whose save the file refuses shows no notice, and the panel hears the error (${notices.length} shown, ${JSON.stringify(answer?.error ?? null)})`);
+
+  // Notices that are not an add's: the run notice, shown minimized, and an agent run's start notice, up while its
+  // write runs. An add made while each is up cancels neither.
+  await toUi({ type: 'minimize-ui', minimized: true });
+  await toUi({ type: 'run-ended', line: 'Update file finished.' });
+  await toUi({ type: 'minimize-ui', minimized: false });
+  let agentNotice: { message: string; cancelled: boolean } | null = null;
+  duringCall = () => {
+    (host.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'doc-settings-save', settings: { ...rec, panels: true }, add: 'new' });
+    const n = notices.find((x) => x.message.startsWith('Agent running'));
+    agentNotice = n ? { message: n.message, cancelled: n.cancelled } : null;
+  };
+  const go = await send('file-setup', {}, 'run-4864-a');
+  await tick();
+  duringCall = null;
+  await read(go.id);
+  const runNoticeKept = notices.find((x) => x.message === 'Update file finished.');
+  ok(!!runNoticeKept && !runNoticeKept.cancelled && agentNotice !== null && (agentNotice as { cancelled: boolean }).cancelled === false,
+    `add-notice/others-kept: an add cancels neither the run notice nor the agent-run notice (${JSON.stringify({ run: runNoticeKept?.cancelled ?? 'none', agent: agentNotice })})`);
+
+  // A NEW ADD: the queue changes.
+  const other = notices.length;
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true, styleGuide: { added: ['t1'] } }, add: 'new' });
+  const first = notices[other];
+  ok(notices.length === other + 1 && first?.message === 'Added for the next file update.',
+    `add-notice/shown: a new add shows one notice, "Added for the next file update." (${lines(other)})`);
+  ok(first?.button?.text === 'View updates' && typeof first?.button?.action === 'function', `add-notice/action: its one button is View updates (${JSON.stringify(first?.button?.text)})`);
+  ok(first?.timeout === 5000, `add-notice/timeout: it stays up 5000 ms (${JSON.stringify(first?.timeout)})`);
+
+  // A RE-ADD: the queue already holds it.
+  await toUi({ type: 'doc-settings-save', settings: { ...rec, panels: true, styleGuide: { added: ['t1'] } }, add: 'again' });
+  const second = notices[other + 1];
+  ok(notices.length === other + 2 && second?.message === 'Already in the next file update.' && second?.button?.text === 'View updates' && second?.timeout === 5000,
+    `add-notice/again: a re-add shows "Already in the next file update." with View updates, 5000 ms (${JSON.stringify(second && { m: second.message, b: second.button?.text, t: second.timeout })})`);
+  ok(first?.cancelled === true && second?.cancelled === false,
+    `add-notice/one-at-a-time: a second add cancels the first add's notice before showing its own (${JSON.stringify(notices.slice(other).map((x) => ({ m: x.message, c: x.cancelled })))})`);
+
+  posted.length = 0;
+  second?.button?.action();
+  for (let i = 0; i < 5; i++) await settle();
+  ok(posted.filter((m) => m.type === 'open-update-file').length === 1, `add-notice/open: View updates posts one open-update-file to the panel (${JSON.stringify(posted.map((m) => m.type))})`);
+
+  // COMPONENTS' ADDS (#4940, the owner's decision B of 2026-12-05): `add-queue` marked `add` (a box turned on, Select
+  // all) is an add; unmarked (a box turned off, Deselect all, Update file's Add all, Remove, Remove all) is not. The line
+  // is "Already in…" when the file's queue held every set named, else "Added…". The queue's keys are typed here.
+  const qKey = (id: string) => `addQueue.${id}`;
+  const keptQueue = ['textarea', 'avatar'].map((id) => [id, root.getSharedPluginData('prism3', qKey(id))] as const);
+  for (const [id] of keptQueue) root.setSharedPluginData('prism3', qKey(id), '');
+  const atQueue = notices.length;
+  await toUi({ type: 'add-queue', ids: ['textarea', 'avatar'], on: true });
+  await toUi({ type: 'add-queue', ids: ['avatar'], on: false });
+  await toUi({ type: 'add-queue', ids: ['textarea'], on: false });
+  const unmarkedKept = ['textarea', 'avatar'].map((id) => !!root.getSharedPluginData('prism3', qKey(id)));
+  ok(notices.length === atQueue && JSON.stringify(unmarkedKept) === '[false,false]',
+    `add-notice/queue-unmarked: Add all, a box turned off and Remove, unmarked, write the queue and show no notice (${lines(atQueue)})`);
+  await toUi({ type: 'add-queue', ids: ['textarea'], on: true, add: true });
+  const boxOn = notices[atQueue];
+  ok(notices.length === atQueue + 1 && boxOn?.message === 'Added for the next file update.' && boxOn?.button?.text === 'View updates' && boxOn?.timeout === 5000
+    && !!root.getSharedPluginData('prism3', qKey('textarea')),
+    `add-notice/components-new: a box turned on queues its set and shows "Added for the next file update." with View updates, 5000 ms (${JSON.stringify(boxOn && { m: boxOn.message, b: boxOn.button?.text, t: boxOn.timeout })})`);
+  // Select all over Textarea (queued now) and Avatar (not): the queue changes, so it is new, as #4926's widened add.
+  await toUi({ type: 'add-queue', ids: ['textarea', 'avatar'], on: true, add: true });
+  ok(notices.length === atQueue + 2 && notices[atQueue + 1]?.message === 'Added for the next file update.' && boxOn?.cancelled === true,
+    `add-notice/components-mixed: Select all over a queued set and a new one says "Added for the next file update." and replaces the last notice (${lines(atQueue)})`);
+  // A box turned on for a set the file's queue already holds (queued by a teammate since this panel read it).
+  await toUi({ type: 'add-queue', ids: ['avatar'], on: true, add: true });
+  ok(notices.length === atQueue + 3 && notices[atQueue + 2]?.message === 'Already in the next file update.' && notices[atQueue + 2]?.button?.text === 'View updates',
+    `add-notice/components-again: re-adding a set already queued says "Already in the next file update." with View updates (${lines(atQueue)})`);
+  root.setSharedPluginData('prism3', qKey('avatar'), '');
+  posted.length = 0;
+  root.setSharedPluginData = () => { throw new Error('test host: this file is read-only'); };
+  try { await toUi({ type: 'add-queue', ids: ['avatar'], on: true, add: true }); } finally { root.setSharedPluginData = write; }
+  const qAnswer = posted.find((m) => m.type === 'add-queue') as { error?: unknown } | undefined;
+  ok(notices.length === atQueue + 3 && typeof qAnswer?.error === 'string',
+    `add-notice/components-refused: a Components add the file refuses shows no notice, and the panel hears the error (${lines(atQueue)}, ${JSON.stringify(qAnswer?.error ?? null)})`);
+  for (const [id, v] of keptQueue) root.setSharedPluginData('prism3', qKey(id), v);
+
+  root.setSharedPluginData('prism3', 'prism3:docSettings', keptDocs);
   delete host.notify;
 }
 
@@ -1409,7 +1865,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   h.variables.getVariableByIdAsync = (id: string) => fx.getVariableByIdAsync(id);
   /** Every plugin-data and shared-plugin-data value on the root outside the mailbox's own namespace. */
   const otherData = () => JSON.stringify([...store.entries()].filter(([key]) => !key.startsWith(`${MAILBOX.ns}\u0000`)).sort());
-  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
+  const MAILBOX_OWN = (key: string) => key === MAILBOX.claimed || key === MAILBOX.unread || key === MAILBOX.results || key === MAILBOX.link || key.startsWith(MAILBOX.resultPrefix);
   const run = async (cmd: string, args: unknown) => {
     const before = otherData();
     const w0 = fx.writes.length;
@@ -1492,9 +1948,12 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const want = {
       runs: [{ seq: at0.latest + 1, op: 'components', by: 'agent', cmd: 'build-components', at: AT, verdict: { type: 'component-result', ok: false },
         headline: '✗ unknown def', summary, lines: [summary.replace(/ Built from .*$/, '').replace(/\.$/, ''), 'Built from tree-test0000 at 2026-09-25T00:00:00Z.'],
-        problems: [], built: { commit: null, build: '2026-09-25T00:00:00Z tree-test0000' } }],
+        // #4875: the verdict's cause, as the drawer draws it: no set named, what happened, the sentence as its one reason.
+        problems: [], causes: [{ kind: 'bad', subject: null, what: 'unknown def', reasons: [summary.replace(/ Built from .*$/, '').replace(/\.$/, '')] }], publish: null, steps: [],
+        built: { commit: null, build: '2026-09-25T00:00:00Z tree-test0000' } }],
       total: Math.min(at0.total + 1, ACTIVITY_KEEP),
       latest: at0.latest + 1,
+      running: [],
     };
     ok(canon(atRead(got)) === canon(want),
       `activity/agent: an agent's build-components is logged as the agent's run, named by its command — got ${canon(atRead(got)).slice(0, 300)}`);
@@ -1786,6 +2245,8 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   const target = vars.find((x: any) => x.id === v?.valuesByMode?.[light?.modeId]?.id);
   ok(target?.name === 'ads/core/palette/neutral/400', `set-override/variable: light's border aliases ads/core/palette/neutral/400 (${target?.name})`);
   ok(versions.length === 1, `set-override/version: the Theme write saved one version first (${versions.join(' | ')})`);
+  // 1060, not 980, since #5185: each status and brand ink carries its own tint as a second pair (4 families × 5 inks × 4 modes).
+  // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 980 of 980 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
@@ -1794,6 +2255,14 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   const runRow = (await activityRuns()).find((x: any) => x.op === 'override' && x.verdict?.ok === true);
   ok(runRow?.by === 'agent' && runRow?.cmd === 'set-override' && JSON.stringify(runRow?.lines) === JSON.stringify(['Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.26:1)']),
     `set-override/activity: one run, the agent's, its line before → after (${JSON.stringify(runRow?.lines)})`);
+  // #4656: the Theme write's readings go on to the agent's sink, so the bridge hears the run is alive while it writes. EXPECTED,
+  // typed here: Apply Theme's seven stage readings, each a boundary (so none is throttled), as phase apply-theme, and none
+  // among the verdicts. MUTATION: `setOverride`'s inner sink keeping `run-progress` to itself → `#4656 set-override/progress`.
+  const goStages = (go.progress ?? []).filter((p) => (p.phase as string) === 'apply-theme').map((p) => `${p.done}/${p.total}`);
+  ok(JSON.stringify([...new Set(goStages)]) === JSON.stringify(['0/7', '1/7', '2/7', '3/7', '4/7', '5/7', '6/7']),
+    `#4656 set-override/progress: the Theme write's stage readings reach the agent as progress, phase apply-theme (${JSON.stringify(goStages)})`);
+  const goVerdicts = [verdictOf(go), ...((dataOf(go).earlierVerdicts ?? []) as { type?: string }[])];
+  ok(!goVerdicts.some((x) => x?.type === 'run-progress'), `#4656 set-override/not-verdicts: no run-progress among its verdicts (${goVerdicts.map((x) => x?.type).join(', ')})`);
   ok(OP_TITLE.override === 'Color override', `set-override/row: the drawer names the row "Color override" (${OP_TITLE.override})`);
 
   // The designer edits Theme while the agent's write runs: the panel keeps the edit, and is not sent the stored brand.
@@ -1844,18 +2313,76 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   await toUi({ type: 'due-request', seq: 4 });
 }
 
+/* ── stopped by a person ────────────────────────────────────────────────────────────────────────────── */
+section('stop — a person stops an agent\'s run from the Updates drawer, and its result says so (#4992 S5, board B9)');
+{
+  // The update's own work is a stand-in, held mid-run. Its one boundary reads the person's Stop the way an applied update's
+  // set boundary does (`agentStop.asked`, then `took` on the halt, `main.ts`), so what runs for real is the route from the
+  // drawer's `agent-stop` message through `main.ts`'s switch, the dispatcher's envelope, the mailbox and the read script.
+  // Expected values are literals, never read from the protocol module (docs/34). (mutations: the dispatcher's `stopped`
+  // left off the envelope → `#4932 B9 stop/stopped`; `main.ts`'s `agent-stop` case dropped → the same arm; the case asking
+  // for any id rather than the run out now's → `#4932 B9 stop/other-run`)
+  const realUpdateFile = actions.updateFile;
+  const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+  const runWith = async (id: string, stopFor: string | null): Promise<any> => {
+    let open!: () => void;
+    const wait = new Promise<void>((r) => { open = r; });
+    actions.updateFile = (async (_h: unknown, _c: unknown, sink: { post: (m: unknown) => void }) => {
+      await wait;
+      const stop = main.agentStop.asked();
+      if (stop) main.agentStop.took();
+      sink.post({ type: 'component-update-result', ok: !stop, headline: stop ? '⚠ stopped before the first set' : '✓ updated 2 sets', summary: 'stand-in', lines: ['stand-in'] });
+    }) as unknown as (...a: unknown[]) => Promise<void>;
+    try {
+      await send('update-file', { confirm: true, previewHash: 'abcdef01' }, id);
+      void tick();
+      for (let i = 0; i < 60 && !posted.some((m) => m.type === 'agent-started' && m.id === id); i++) await settle();
+      if (stopFor) await toUi({ type: 'agent-stop', id: stopFor });
+      open();
+      for (let i = 0; i < 2000 && !store.get(`prism3agent\u0000result:${id}`); i++) await settle();
+      for (let i = 0; i < 40; i++) await settle();
+    } finally { actions.updateFile = realUpdateFile; }
+    return { stored: store.get(`prism3agent\u0000result:${id}`) ?? '', read: await read(id) };
+  };
+  const st = await runWith('stop-by-person', 'stop-by-person');
+  const r = st.read as AgentResult;
+  ok(JSON.stringify(Object.keys(r?.stopped ?? {})) === '["by","at"]' && r?.stopped?.by === 'person' && ISO.test(r?.stopped?.at ?? '') && r?.ok === false
+    && st.stored.includes('"stopped":{"by":"person","at":"'),
+    `#4932 B9 stop/stopped: a person's Stop from the drawer on the agent's Update file writes "stopped": { "by": "person", "at": <ISO> } to the mailbox result, which reads not ok (${JSON.stringify({ stopped: r?.stopped, ok: r?.ok, stored: st.stored.slice(0, 40) })})`);
+  const free = (await runWith('no-stop', null)).read as AgentResult;
+  ok(free?.ok === true && !('stopped' in (free ?? {})), `#4932 B9 stop/none: a run nobody stopped carries no "stopped" and stays ok (${JSON.stringify({ ok: free?.ok, stopped: (free as any)?.stopped })})`);
+  const other = (await runWith('stop-other', 'an-earlier-run')).read as AgentResult;
+  ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run's id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
+}
+
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */
 section('switch-off');
 {
+  // A mailbox result stored while the link is on outlives the switch-off (#4735): the plugin cannot tell whether the
+  // agent has read it, so switch-off removes only the link record. Read back from the root's own store, against
+  // hand-typed keys, not the mailbox's code (docs/34). (mutation: switch-off also clearing every stored result →
+  // switch-off/result-kept, by name)
+  const keptId = 'kept-at-switch-off';
+  await send('status', {}, keptId);
+  await tick();
+  const storedOn = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
   await toUi({ type: 'agent-link', on: false });
+  const storedOff = store.get(`prism3agent\u0000result:${keptId}`) ?? '';
+  let listed: unknown = null;
+  try { listed = JSON.parse(store.get('prism3agent\u0000results') ?? 'null'); } catch { /* reported below */ }
+  const keptRead = await read(keptId);
+  ok(storedOn !== '' && storedOff === storedOn && Array.isArray(listed) && listed.includes(keptId)
+    && keptRead?.id === keptId && keptRead?.ok === true && keptRead?.pending !== true,
+    `switch-off/result-kept: a mailbox result stored while on is still stored, listed in results, and readable after switch-off, #4735 (${JSON.stringify({ on: storedOn.length, off: storedOff.length, listed: Array.isArray(listed) && listed.includes(keptId), read: { id: keptRead?.id, ok: keptRead?.ok, pending: keptRead?.pending } })})`);
   ok(timers.size === 0, 'switching off stops the poll loop');
   pluginWrites = [];
   calls.length = 0;
   const { id } = await send('readback');
   await main.agentLink.poll();
   ok(calls.length === 0 && (await read(id)).pending === true && pluginWrites.length === 0, 'a command sent while off is not run and nothing is written');
-  const link = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
-  ok(link.on === false, 'the link record says off');
+  // #4735: the record is removed at switch-off, not rewritten as off; an agent reads a missing record as off.
+  ok(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link) === '' && !mailboxKeys().includes(MAILBOX.link),
+    `switch-off/no-link: the link record is gone (${JSON.stringify(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)).slice(0, 80)})`);
 }
 
 /* ── snippets ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -1864,8 +2391,9 @@ section('snippets — short enough to paste');
   const s = sendSnippet(envelope('status', {}));
   const r = readSnippet('a0000000-0000', ['result', 'verdict']);
   const l = linkSnippet();
-  ok(s.length < 1000 && r.length < 1000 && l.length < 600, `send ${s.length}, read ${r.length}, link ${l.length} characters (plus a command's own args)`);
-  ok(![s, r, l].some((x) => /setPluginData\(|eval\(|Function\(/.test(x)), 'none uses setPluginData (refused under use_figma) or evaluates anything');
+  const d = doneSnippet('a0000000-0000');
+  ok(s.length < 1000 && r.length < 1000 && l.length < 600 && d.length < 600, `send ${s.length}, read ${r.length}, link ${l.length}, done ${d.length} characters (plus a command's own args)`);
+  ok(![s, r, l, d].some((x) => /setPluginData\(|eval\(|Function\(/.test(x)), 'none uses setPluginData (refused under use_figma) or evaluates anything');
 }
 
 g.setTimeout = realSetTimeout;
@@ -1946,13 +2474,14 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   const back = posted.find((m) => m?.type === 'doc-settings');
   ok(back?.settings?.panels === false && back?.settings?.cover === false && back?.settings?.styleGuide?.view === 'Theme',
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
-  // A malformed switch reads as on, the default, never as off.
+  // A malformed value reads as the default: the cover on, never off; usage panels not added (#4809), never added by a
+  // save that did not say so.
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === true && def?.settings?.cover === true && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed record reads as both switches on — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === true && def?.settings?.styleGuide === null,
+    `doc-settings/defaults: a malformed record reads as the defaults, the cover on and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */
@@ -1965,6 +2494,8 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
 {
   const relaunchStore = new Map<string, string>([['prism3:file-id', 'f-relaunch']]);
   const asked: string[] = [];
+  const kept2: [string, unknown][] = [];
+  const rootWrites: string[] = [];
   const places: [number, number][] = [];
   // As in the strip section: window px (0,0) is canvas (100,200), zoom 2, the window at window (300,100).
   const win = { x: 300, y: 100 };
@@ -1977,13 +2508,14 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
       set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
       resize: () => undefined,
       getPosition: () => ({ windowSpace: { ...win }, canvasSpace: { x: 100 + win.x / 2, y: 200 + win.y / 2 } }),
-      reposition: (x: number, y: number) => { places.push([x, y]); },
+      reposition: (x: number, y: number) => { places.push([x, y]); win.x = (x - 100) * 2; win.y = (y - 200) * 2; },
     },
     clientStorage: {
       getAsync: async (key: string) => { asked.push(key); return key === 'prism3:strip-at:f-relaunch' ? { x: 1200, y: 800 } : undefined; },
-      setAsync: async () => undefined,
+      setAsync: async (key: string, v: unknown) => { kept2.push([key, v]); },
     },
-    root: { ...root, getPluginData: (key: string) => relaunchStore.get(key) ?? '', setPluginData: (key: string, v: string) => { relaunchStore.set(key, v); },
+    root: { ...root, getPluginData: (key: string) => relaunchStore.get(key) ?? '', setPluginData: (key: string, v: string) => { rootWrites.push(`private ${key}`); relaunchStore.set(key, v); },
+      setSharedPluginData: (ns: string, key: string, v: string) => { rootWrites.push(`${ns} ${key}`); root.setSharedPluginData(ns, key, v); },
       // #4154: the file id is a shared record, so this file's id is read there.
       getSharedPluginData: (ns: string, key: string) => (ns === 'prism3' && key === 'prism3:file-id' ? relaunchStore.get(key) ?? '' : root.getSharedPluginData(ns, key)) },
     viewport: { bounds: { x: 100, y: 200, width: 800, height: 500 }, zoom: 2 },
@@ -1996,6 +2528,75 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
   for (let i = 0; i < 20; i++) await settle();
   // The window at canvas (250,250), window (300,100); the kept spot window (1200,800): 250+(1200-300)/2, 250+(800-100)/2.
   ok(JSON.stringify(places) === '[[700,600]]', `strip-relaunch/return: the first Minimize after a relaunch puts the strip on the spot this file kept (${JSON.stringify(places)})`);
+  // #4720: this launch has run no write, so it is a read-only session; the file already holds an id, so Restore still
+  // keeps the dragged spot under it, and writes nothing to the file. (mutation: the spot kept only by a writing session,
+  // `if (id && guard.ran())` → strip-relaunch/kept fails by name.)
+  win.x = 1000; win.y = 600;
+  rootWrites.length = 0;
+  (onmessage as unknown as (m: unknown) => void)({ type: 'minimize-ui', minimized: false });
+  for (let i = 0; i < 20; i++) await settle();
+  const spots2 = kept2.filter(([key]) => key.startsWith('prism3:strip-at:'));
+  ok(JSON.stringify(spots2) === JSON.stringify([['prism3:strip-at:f-relaunch', { x: 1000, y: 600 }]]) && rootWrites.length === 0,
+    `strip-relaunch/kept: on a file that holds an id, a read-only session's Restore keeps the spot under that id and writes nothing to the file (${JSON.stringify({ spots2, rootWrites })})`);
+  g.figma = host;
+}
+
+/* ── strip-read-only (#4720) ─────────────────────────────────────────────────────────────────────────── */
+// In a read-only session (a facts capture, a review) the strip writes nothing to the file. Minimize then Restore on a
+// file with no id once made one in `figma.root`'s plugin data, an edit to the file. So a third launch, into a host
+// whose root holds no id, keeps what is written to it and records every plugin-data write from launch on, minimizes,
+// is dragged, and restores; the root's stored state is read back at the end, not only the calls (docs/34).
+// (mutations: `fileId(guard.ran())` back to `fileId(true)` in `setMinimized` → strip-read-only/no-write and /no-key fail
+// by name; the start-up `fileId(false)` changed to `fileId(true)` → strip-read-only/no-write, /no-key, /still-none and /no-id.)
+section('strip-read-only — a session that has written nothing leaves the file untouched across Minimize and Restore');
+{
+  const writes: string[] = [];
+  const kept: [string, unknown][] = [];
+  const places: [number, number][] = [];
+  const win = { x: 300, y: 100 };
+  let onmessage: null | ((m: unknown) => void) = null;
+  // The root's own stores: the private and the shared plugin data this file holds, empty at launch.
+  const roPrivate = new Map<string, string>();
+  const roShared = new Map<string, string>();
+  const roRoot = { ...root,
+    getPluginData: (key: string) => roPrivate.get(key) ?? '',
+    getSharedPluginData: (ns: string, key: string) => roShared.get(`${ns} ${key}`) ?? (key === 'prism3:file-id' ? '' : root.getSharedPluginData(ns, key)),
+    setPluginData: (key: string, v: string) => { writes.push(`private ${key}`); roPrivate.set(key, v); },
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes.push(`${ns} ${key}`); roShared.set(`${ns} ${key}`, v); } };
+  const launch3: Record<string, unknown> = {
+    ...host,
+    ui: {
+      postMessage: () => undefined,
+      get onmessage() { return onmessage; },
+      set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
+      resize: () => undefined,
+      getPosition: () => ({ windowSpace: { ...win }, canvasSpace: { x: 100 + win.x / 2, y: 200 + win.y / 2 } }),
+      reposition: (x: number, y: number) => { places.push([x, y]); win.x = (x - 100) * 2; win.y = (y - 200) * 2; },
+    },
+    clientStorage: { getAsync: async () => undefined, setAsync: async (key: string, v: unknown) => { kept.push([key, v]); } },
+    root: roRoot,
+    viewport: { bounds: { x: 100, y: 200, width: 800, height: 500 }, zoom: 2 },
+  };
+  g.figma = launch3;
+  await import('./src/main?readonly');
+  for (let i = 0; i < 20; i++) await settle();
+  const msg = (m: unknown) => (onmessage as unknown as (m: unknown) => void)(m);
+  // The write record is NOT cleared here: it covers the whole session from launch, so a write at start-up fails too.
+  msg({ type: 'minimize-ui', minimized: true });
+  for (let i = 0; i < 20; i++) await settle();
+  win.x = 1200; win.y = 800;   // the user drags the strip
+  msg({ type: 'minimize-ui', minimized: false });
+  for (let i = 0; i < 20; i++) await settle();
+  ok(writes.length === 0, `strip-read-only/no-write: Minimize then Restore on a file with no id writes no plugin data to the file (${JSON.stringify(writes)})`);
+  ok(!kept.some(([key]) => key.startsWith('prism3:strip-at:')), `strip-read-only/no-key: with no id, no spot is kept in clientStorage under one (${JSON.stringify(kept)})`);
+  // The spot still holds for the rest of this session, in memory: the window centered at canvas (275,275), window
+  // (350,150); the dragged spot window (1200,800): 275+(1200-350)/2, 275+(800-150)/2.
+  msg({ type: 'minimize-ui', minimized: true });
+  for (let i = 0; i < 20; i++) await settle();
+  ok(JSON.stringify(places.at(-1)) === '[700,600]', `strip-read-only/session: the next Minimize in the same session still puts the strip where it was dragged (${JSON.stringify(places)})`);
+  ok(writes.length === 0, `strip-read-only/still-none: and the second Minimize writes nothing either (${JSON.stringify(writes)})`);
+  ok(roRoot.getSharedPluginData('prism3', 'prism3:file-id') === '' && roRoot.getPluginData('prism3:file-id') === '',
+    `strip-read-only/no-id: read back at the end, the file's root holds no file id (${JSON.stringify({ shared: [...roShared], private: [...roPrivate] })})`);
   g.figma = host;
 }
 
@@ -2109,6 +2710,109 @@ section('mode limit — a file whose Figma plan allows fewer modes than Apply Th
     for (const key of Object.keys(host)) if (!(key in saved)) delete host[key];
     Object.assign(host, saved);
   }
+}
+
+/* ── bridge-read-only (#4735) ────────────────────────────────────────────────────────────────────────── */
+// A read-only bridge session leaves nothing in the file. A fresh launch into a file whose root holds nothing, with a root
+// that keeps what is written to it and logs every plugin-data write in any namespace from launch on: the link switched
+// on, the bridge connected, a whole `scan-facts` capture (start, every batch, every slice, clear) sent the way the panel
+// relays transport B, the bridge disconnected, the link switched off. The root's own store is read back at the end, not
+// the calls (docs/34): no key may remain. Then a command still running when the link goes off, and a close with the
+// link on. (mutations, each failing by name: `setOn(false)` writing `on: false` again instead of removing the record →
+// bridge-read-only/no-residue and /close; `publish` writing while off → /late-result.)
+section('bridge-read-only — a read-only bridge session leaves no Agent-link record in the file (#4735)');
+{
+  const writes: string[] = [];
+  const brStore = new Map<string, string>();
+  const handlers: Record<string, () => void> = {};
+  const toPanel: any[] = [];
+  let onmessage: null | ((m: unknown) => void) = null;
+  const layer = (id: string, type: string, children?: unknown[]) => ({ id, type, name: `${type} ${id}`, visible: true, x: 0, y: 0, width: 100, height: 40, fills: [], strokes: [], effects: [], ...(children ? { children } : {}) });
+  const page = { ...layer('0:1', 'PAGE', [layer('1:1', 'FRAME', [layer('1:2', 'RECTANGLE'), layer('1:3', 'FRAME', [])])]), loadAsync: async () => undefined, selection: [] };
+  const brRoot = {
+    name: 'bridge read-only file', type: 'DOCUMENT', children: [page], findAllWithCriteria: () => [],
+    getPluginData: (key: string) => brStore.get(`private ${key}`) ?? '',
+    getSharedPluginData: (ns: string, key: string) => brStore.get(`${ns} ${key}`) ?? '',
+    getPluginDataKeys: () => [...brStore.keys()].filter((x) => x.startsWith('private ')).map((x) => x.slice(8)),
+    getSharedPluginDataKeys: (ns: string) => [...brStore.keys()].filter((x) => x.startsWith(`${ns} `)).map((x) => x.slice(ns.length + 1)),
+    setPluginData: (key: string, v: string) => { writes.push(`private ${key}`); if (v === '') brStore.delete(`private ${key}`); else brStore.set(`private ${key}`, v); },
+    setSharedPluginData: (ns: string, key: string, v: string) => { writes.push(`${ns} ${key}`); if (v === '') brStore.delete(`${ns} ${key}`); else brStore.set(`${ns} ${key}`, v); },
+  };
+  const launch4: Record<string, unknown> = {
+    ...host,
+    on: (ev: string, fn: () => void) => { handlers[ev] = fn; },
+    ui: {
+      postMessage: (m: unknown) => { toPanel.push(m); },
+      get onmessage() { return onmessage; },
+      set onmessage(f: null | ((m: unknown) => void)) { onmessage = f; },
+      resize: () => undefined,
+    },
+    root: brRoot,
+    currentPage: page,
+    variables: { getLocalVariableCollectionsAsync: empty, getLocalVariablesAsync: empty, getVariableByIdAsync: async () => null, getVariableCollectionByIdAsync: async () => null },
+    getStyleByIdAsync: async () => null,
+  };
+  g.figma = launch4;
+  await import('./src/main?bridge-read-only');
+  const msg = async (m: unknown) => { (onmessage as unknown as (m: unknown) => void)(m); for (let i = 0; i < 20; i++) await settle(); };
+  let n = 0;
+  /** One command over transport B, as the panel relays it; resolves to the result the panel is sent back. */
+  const bridge = async (cmd: string, args: unknown = {}): Promise<AgentResult> => {
+    const id = `br-${++n}`;
+    await msg({ type: 'agent-command', command: envelope(cmd, args, id) });
+    for (let i = 0; i < 2000 && !toPanel.some((m) => m.type === 'agent-result' && m.result?.id === id); i++) await settle();
+    return toPanel.find((m) => m.type === 'agent-result' && m.result?.id === id)?.result as AgentResult;
+  };
+  const keysLeft = () => [...brStore.keys()];
+  await msg({ type: 'ui-ready' });
+  await msg({ type: 'agent-link', on: true });
+  await msg({ type: 'agent-bridge', connected: true });
+  const data = (r: AgentResult | undefined) => (r?.result?.data ?? {}) as Record<string, any>;
+  const steps: AgentResult[] = [];
+  const start = await bridge('scan-facts', { op: 'start', scope: 'file' });
+  steps.push(start);
+  const run = data(start).run as string;
+  let next = data(start).next as string;
+  for (let i = 0; next === 'batch' && i < 200; i++) { const b = await bridge('scan-facts', { op: 'batch', run }); steps.push(b); next = data(b).next as string; }
+  let text = '';
+  const first = await bridge('scan-facts', { op: 'slice', run, k: 0 });
+  steps.push(first);
+  text += String(data(first).text ?? '');
+  for (let k2 = 1; k2 < Number(data(first).slices ?? 0); k2++) { const sl = await bridge('scan-facts', { op: 'slice', run, k: k2 }); steps.push(sl); text += String(data(sl).text ?? ''); }
+  const clear = await bridge('scan-facts', { op: 'clear' });
+  steps.push(clear);
+  let report: { coverage?: { pages?: number } } | null = null;
+  try { report = JSON.parse(text); } catch { /* reported below */ }
+  ok(steps.every((r) => r?.ok === true && r.transport === 'bridge') && next === 'slice' && report?.coverage?.pages === 1,
+    `bridge-read-only/ran: the capture ran over the bridge, start to clear, and its slices join into the report (${steps.map((r) => `${data(r).op ?? '?'}:${r?.ok}`).join(' ')}; ${text.slice(0, 80)})`);
+  // While the link is on, the one record the session writes is the link's own (#4735's PR body lists when).
+  const during = [...new Set(writes)];
+  ok(JSON.stringify(during) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && JSON.stringify(keysLeft()) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]),
+    `bridge-read-only/only-link: while the link is on, the session writes the link record and nothing else, and no result is stored in the file (${JSON.stringify({ during, held: keysLeft() })})`);
+  await msg({ type: 'agent-bridge', connected: false });
+  await msg({ type: 'agent-link', on: false });
+  ok(keysLeft().length === 0 && brRoot.getSharedPluginDataKeys(MAILBOX.ns).length === 0,
+    `bridge-read-only/no-residue: with the link off, the file's root holds no plugin data at all, no Agent-link key among it (${JSON.stringify(keysLeft())})`);
+  // A command still running when the link goes off finishes afterwards: its result reaches the panel, and the link
+  // record is not written back.
+  writes.length = 0;
+  await msg({ type: 'agent-link', on: true });
+  const lateId = 'br-late';
+  (onmessage as unknown as (m: unknown) => void)({ type: 'agent-command', command: envelope('status', {}, lateId) });
+  (onmessage as unknown as (m: unknown) => void)({ type: 'agent-link', on: false });
+  for (let i = 0; i < 2000 && !toPanel.some((m) => m.type === 'agent-result' && m.result?.id === lateId); i++) await settle();
+  for (let i = 0; i < 20; i++) await settle();
+  const late = toPanel.find((m) => m.type === 'agent-result' && m.result?.id === lateId)?.result as AgentResult | undefined;
+  ok(late?.ok === true && keysLeft().length === 0,
+    `bridge-read-only/late-result: a command running when the link goes off still answers, and writes no record after the switch-off (${JSON.stringify({ ok: late?.ok, held: keysLeft(), writes })})`);
+  // Closing the plugin with the link on removes the record too.
+  await msg({ type: 'agent-link', on: true });
+  await bridge('status');
+  const heldOn = keysLeft();
+  handlers.close?.();
+  ok(JSON.stringify(heldOn) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && keysLeft().length === 0,
+    `bridge-read-only/close: closing the plugin with the link on removes the link record (on: ${JSON.stringify(heldOn)}; after close: ${JSON.stringify(keysLeft())})`);
+  g.figma = host;
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

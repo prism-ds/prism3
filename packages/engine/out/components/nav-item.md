@@ -1,0 +1,519 @@
+# NavItem
+
+> One destination in a navigation, neutral at rest, with a bar on the item for the current page.
+
+- **ID:** `nav-item`
+- **Category:** navigation
+- **Status:** draft
+- **Also known as:** nav-link, navigation-item, header-menu-item, side-nav-link, tab-nav
+
+## Overview
+
+One destination in a navigation: a header, a page navigation, a side navigation or a mobile drawer. The whole item is the link. It is neutral at rest and steps its text color at hover. The current page carries a 2px bar on the item and a bold label, never color alone, and every item keeps the width of its bold label, so marking one current never moves its neighbors. Horizontal items sit in a row with the bar along the bottom edge, a clear gap below the label. Vertical items fill their column, with the bar along the start edge and a light tint behind the current one. A vertical item can open a second level: it shows a chevron and expands in place. Every item in a list shares one height, inset and type, so plain and expandable rows line up.
+
+- **Purpose:** Show one destination in a navigation, with the current page marked by a bar on the item, a bold label and `aria-current="page"`.
+- **Use when:** A row of a navigation that has a current location: a header item (horizontal), a page navigation item (horizontal, usually through PageNav), or a side navigation or mobile drawer row (vertical), including a row that expands to a second level.
+- **Avoid when:** A link in running text, a standalone link or a footer list with no current page (use Link), a breadcrumb ancestor (use Breadcrumbs), a panel that switches in place (use Tabs), a command (use Menu), or an action in a navigation column (use Button). For a row of sibling pages, generate PageNav, which places the items.
+
+## Anatomy
+
+Shown on the default member: orientation `horizontal`, selection `unselected`, expansion `none`.
+
+1. **Container** — The item: the whole box is the link. Horizontal items hug their label; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.
+2. **Content** — The optional leading icon, the label and the optional count.
+3. **Leading visual** (optional) — An optional icon before the label.
+4. **Label box** — Holds the label at the width of its bold weight, so marking an item current never moves the items beside it.
+5. **Reserve** — A zero-height frame that clips the bold copy of the label: it takes the bold width and shows nothing.
+6. **Label reserve** — A hidden copy of the label in the bold weight, which holds each item at its current width.
+7. **Label** — The destination's name in the neutral ink: regular, or bold on the current item.
+8. **Count** (optional) — An optional count after the label, the shared count badge.
+9. **Collapsed glyph** — The chevron of a closed vertical item that has a second level, at the end of the row.
+10. **Expanded glyph** — The chevron of an open vertical item, at the end of the row.
+11. **Bar** — The current page's 2px bar along the bottom edge of a horizontal item, a clear gap below the label. Out of the flow, so the item keeps its size.
+12. **Focus ring** — The shared focus ring, drawn inside the item's edge on keyboard focus, so items that touch never clip it. It is a ring, not a bar, so it never reads as the current page.
+
+## Styles
+
+| Axis | Values | Changes | Description |
+| --- | --- | --- | --- |
+| `orientation` | `horizontal`, `vertical` | once, when authored | Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item. |
+| `selection` | `unselected`, `selected` | at runtime | — |
+| `expansion` | `none`, `collapsed`, `expanded` | at runtime | — |
+
+### States
+
+`rest`, `hover`, `pressed`, `focus-visible`
+
+## Usage guidelines
+
+Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.
+
+**In RTL.** The layout mirrors: the start edge is on the right.
+
+### Do
+
+- Mark the page the user is on as the current item
+- Use each destination's page title as its label
+- Build every row of a drawer from vertical Nav items
+- Move items that do not fit in a horizontal row into a More disclosure
+
+### Don't
+
+- Mix Accordion headers and Link rows in one drawer; they do not line up
+- Disable an item; leave the destination out instead
+- Make more than one item current at the page level
+- Use a Nav item for an action in place; that is a button
+
+## Accessibility
+
+- **Keyboard:** Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level. No arrow keys.
+- **Focus:** The shared focus ring, drawn inside the item's edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.
+- **Screen readers:** listitem holding a link (a real `<a href>` that fills the item); a row that only opens a second level is a button with `aria-expanded`
+
+  aria-current="page" on the current page's link, never on the list item; aria-current="true" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A count is part of the item's name. The chevron and icons are aria-hidden. The label is translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides.
+
+### WCAG
+
+- 1.3.1 Info and Relationships (each destination is a list item in a named navigation)
+- 1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)
+- 1.4.3 Contrast (targets 4.5:1 for the label against the page, at rest and when current)
+- 1.4.11 Non-text Contrast (targets 3:1 for the bar against the page)
+- 2.4.4 Link Purpose (the label is the destination's name)
+- 2.4.7 Focus Visible (the shared focus ring, distinct from the bar)
+- 2.4.8 Location (the current page is marked)
+- 2.5.8 Target Size (the whole item is the target, at least 44px tall on comfortable and spacious density)
+- 4.1.2 Name, Role, Value (the link role, and the expanded state of a second level)
+
+### Motion
+
+- **Enter:** None. At hover and press the text color steps on motion.duration.fast. A second level opens with Accordion's height motion and the chevron turns with it.
+- **Exit:** None. A second level closes with Accordion's height motion.
+- **Reduced motion:** The color changes on motion.duration-reduced.fast, and a second level opens and closes without the height motion.
+
+## Content guidelines
+
+Page titles, one to three words, sentence case. Horizontal labels stay on one line; vertical labels wrap to two lines at most.
+
+- **Labels:** One to three words, noun-led, matching the destination's page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.
+
+## Related components
+
+- **Built from:** `badge`, `focus-ring`
+- **Instead, consider:** `link`
+- **Often used with:** `page-nav`, `icon`, `tabs`
+- **Replaces:**
+  - a body link reused as a navigation row with a current state
+  - a drawer built from Accordion headers and Link rows
+  - role="menu" or roving tabindex on a site navigation
+  - a current page told apart by color alone
+
+## Building it in code
+
+- Put aria-current on the link, not the list item
+- Use a disclosure button for a second level, not a menu
+
+### Props
+
+| Name | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `label` | string | — | yes | The destination's name, as its page titles itself. One to three words. |
+| `href` | string | — | yes | The destination's address. The current item keeps its href, so it stays a link. A row that only opens a second level is a button and has none. |
+| `current` | boolean | `false` | no | Marks the page the user is on: the bar, the bold label and aria-current="page". Usually set from the route by the navigation that holds the item. |
+| `orientation` | enum: 'horizontal' \| 'vertical' | `horizontal` | no | Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item. |
+| `expanded` | boolean | — | no | For a vertical item with a second level: whether the level is open. Leave it unset on an item with no second level. |
+| `defaultExpanded` | boolean | `false` | no | Whether a vertical item's second level starts open, when the item manages its own state. |
+| `onExpandedChange` | function | — | no | Called with the new value when a person opens or closes the second level. |
+| `children` | slot | — | no | The second level: further Nav items, revealed when the item expands. Vertical items only. |
+| `leadingIcon` | slot | — | no | An icon before the label. Decorative: the label carries the meaning. Common in a side navigation. |
+| `count` | number | — | no | A count after the label, drawn as a count badge and read as part of the item's name, such as "Inbox, 3 unread". |
+| `asChild` | boolean | `false` | no | Merges the item's styling and accessibility onto a router's link child, so one anchor renders and the component depends on no router. |
+
+## Specs
+
+Generated from the plan that builds the design-file component: 32 members. Values are token names; a px value appears only where the build writes a number.
+
+### Anatomy
+
+| Part | Kind | In |
+| --- | --- | --- |
+| `container` | frame | every member |
+| `container/content` | frame | every member |
+| `container/content/leadingVisual` | swap | every member |
+| `container/content/labelBox` | frame | every member |
+| `container/content/labelBox/reserve` | frame | every member |
+| `container/content/labelBox/reserve/labelReserve` | text | every member |
+| `container/content/labelBox/label` | text | every member |
+| `container/content/count` | instance | every member |
+| `container/focusRing` | instance | state=focus-visible |
+| `container/bar` | frame | 4 of 32 members |
+| `container/collapsedGlyph` | instance | expansion=collapsed |
+| `container/expandedGlyph` | instance | expansion=expanded |
+
+### Spacing and size
+
+Padding reads top / right / bottom / left when its sides differ.
+
+Keyed by `orientation`, `selection`.
+
+**orientation=horizontal, selection=unselected**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
+| `container/content` | — | `space.100` | — | — | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
+
+**orientation=horizontal, selection=selected**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
+| `container/content` | — | `space.100` | — | — | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
+| `container/bar` | — | — | `border-width.thick` | — | — | — |
+
+**orientation=vertical, selection=unselected**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
+| `container/content` | — | `space.100` | — | — | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+
+**orientation=vertical, selection=selected**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | `space.150` / `space.200` / `space.150` / `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.thick` |
+| `container/content` | — | `space.100` | — | — | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+
+### Type
+
+Keyed by `selection`.
+
+| Members | Part | Text style |
+| --- | --- | --- |
+| selection=unselected | `container/content/labelBox/reserve/labelReserve` | `type.label.md.emphasis` |
+| selection=unselected | `container/content/labelBox/label` | `type.label.md.default` |
+| selection=selected | `container/content/labelBox/reserve/labelReserve` | `type.label.md.emphasis` |
+| selection=selected | `container/content/labelBox/label` | `type.label.md.emphasis` |
+
+### Color
+
+Keyed by `orientation`, `selection`, `expansion`, `state`.
+
+**orientation=horizontal, selection=unselected, expansion=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=horizontal, selection=unselected, expansion=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+
+**orientation=horizontal, selection=unselected, expansion=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+
+**orientation=horizontal, selection=unselected, expansion=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=horizontal, selection=selected, expansion=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/bar` | `color.interactive.primary.indicator.rest` | — | — | — |
+
+**orientation=horizontal, selection=selected, expansion=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/bar` | `color.interactive.primary.indicator.hover` | — | — | — |
+
+**orientation=horizontal, selection=selected, expansion=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/bar` | `color.interactive.primary.indicator.pressed` | — | — | — |
+
+**orientation=horizontal, selection=selected, expansion=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/bar` | `color.interactive.primary.indicator.rest` | — | — | — |
+
+**orientation=vertical, selection=unselected, expansion=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=vertical, selection=unselected, expansion=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+
+**orientation=vertical, selection=unselected, expansion=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+
+**orientation=vertical, selection=unselected, expansion=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=vertical, selection=unselected, expansion=collapsed, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=unselected, expansion=collapsed, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+
+**orientation=vertical, selection=unselected, expansion=collapsed, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+
+**orientation=vertical, selection=unselected, expansion=collapsed, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=unselected, expansion=expanded, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=unselected, expansion=expanded, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+
+**orientation=vertical, selection=unselected, expansion=expanded, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+
+**orientation=vertical, selection=unselected, expansion=expanded, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=selected, expansion=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=vertical, selection=selected, expansion=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.hover` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+
+**orientation=vertical, selection=selected, expansion=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.pressed` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+
+**orientation=vertical, selection=selected, expansion=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+
+**orientation=vertical, selection=selected, expansion=collapsed, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=selected, expansion=collapsed, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.hover` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+
+**orientation=vertical, selection=selected, expansion=collapsed, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.pressed` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+
+**orientation=vertical, selection=selected, expansion=collapsed, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/collapsedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=selected, expansion=expanded, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+**orientation=vertical, selection=selected, expansion=expanded, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.hover` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+
+**orientation=vertical, selection=selected, expansion=expanded, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.pressed` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+
+**orientation=vertical, selection=selected, expansion=expanded, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
+| `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
+| `container/expandedGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+
+### Nesting and properties
+
+- `container/content/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `leading icon`
+- `container/content/count` nests `badge` at `type=count, style=contained, size=medium, emphasis=bold, tone=neutral`
+- `container/focusRing` nests `focus-ring` at `surface=default`
+- `container/collapsedGlyph` nests `icon/chevron-down`
+- `container/expandedGlyph` nests `icon/chevron-up`
+
+| Property | Type | Default |
+| --- | --- | --- |
+| `label` | text | `Nav item` |
+| `leading icon` | boolean | `false` |
+| `↳ swap leading icon` | instance swap | — |
+| `count` | boolean | `false` |
+
+---
+
+Generated from the `nav-item` component definition.

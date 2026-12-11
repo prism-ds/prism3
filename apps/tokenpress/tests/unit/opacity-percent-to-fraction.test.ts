@@ -24,8 +24,8 @@
  * the assertions below are on values and on the range, and the type assertion stays where it is.
  *
  * THE EXPECTED VALUES ARE NOT DERIVED FROM THE CODE UNDER TEST (docs/34). Each one is the DTCG
- * fraction for a percent that prism3's engine actually emits — `packages/engine/out/nb.tokens.json`
- * holds `nbds.opacity.5 = 0.05` and `packages/engine/out/figma/nb/opacity.json` holds
+ * fraction for a percent that prism3's engine actually emits — `packages/engine/out/ref-legacy.tokens.json`
+ * holds `nbds.opacity.5 = 0.05` and `packages/engine/out/figma/ref-legacy/opacity.json` holds
  * `opacity/5 = 5`. The pairs below are transcribed from those two committed artifacts, so the
  * expectation is an independent measurement of the round-trip's two ends rather than a restatement
  * of what the converter happens to compute.
@@ -53,7 +53,7 @@ function convert(value: number, scopes: string[] = ['OPACITY']): unknown {
 /**
  * The percent→fraction pairs prism3 actually round-trips, transcribed from the two committed
  * artifacts named in the header (Figma emission → canonical DTCG). This is the full opacity ramp
- * for `nb`: 12 tokens, and the 11 non-zero ones are #709's measured count.
+ * for `ref-legacy`: 12 tokens, and the 11 non-zero ones are #709's measured count.
  */
 const RAMP: Array<[percent: number, fraction: number]> = [
   [0, 0],

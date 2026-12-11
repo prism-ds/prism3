@@ -31,6 +31,10 @@
  *  that plays otherwise than the default's is marked changed; the Reset that undoes it is the preset row's, on the levers.
  *  Both switches are view state, kept by the caller and never written to the brand.
  *
+ *  LOOPS (#4693, owner decision A, 2026-12-04). Under the timeline, a Loops row: the spinner's turn and the progress
+ *  sweep, each beside its reduced-motion substitute (`loopsRow`). They stand still until the stage's own Play or Replay
+ *  is pressed, and a Motion edit's play never starts them: nothing loops on its own (R8, WCAG 2.2.2).
+ *
  *  Each moving element carries `data-motion-pattern` (the pattern's name, or `specimen:<preset>`) and
  *  `data-motion-element`, each timeline row and bar `data-motion-track`, each bar `data-preset`, a reduced row its kind
  *  in `data-reduced`, and each side's scene and timeline `data-motion-side` (`brand`, `default`): what the gate finds
@@ -39,9 +43,9 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
  *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
-import { el, hook, subHead, viewOnly, type SgCtx } from './kit';
+import { el, hook, specimen, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
 
@@ -52,7 +56,7 @@ export type TrackTiming = { ms: number; delayMs: number; easing: string };
 
 /** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage.
  *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, with its own easing and delay,
- *  as phase 3's "… / reduced" Figma styles bind them (`figma-animation-styles.ts`). */
+ *  as phase 3's "…/reduced" Figma styles bind them (`figma-animation-styles.ts`). */
 export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false): TrackTiming => {
   const exit = presetPath.endsWith('.exit');
   const name = exit ? presetPath.slice(0, -'.exit'.length) : presetPath;
@@ -110,6 +114,28 @@ export type StageCopy = {
   /** #4571 PR 4: the two view switches, Compare's two sides, the changed mark, and a reduced track's kind. */
   readonly reducedView: string; readonly compare: string; readonly brandSide: string; readonly defaultSide: string;
   readonly changed: string; readonly kind: { readonly fade: string; readonly off: string };
+  /** #4571 PR 5: the track editor (§4.3, wireframe B). DRAFT, the owner's. */
+  readonly track: {
+    readonly preset: string; readonly distance: string; readonly px: string; readonly scale: string; readonly reduced: string;
+    readonly dflt: (v: string) => string; readonly self: string; readonly ask: (track: string, preset: string) => string;
+    readonly only: (track: string) => string; readonly everywhere: (preset: string, patterns: number) => string;
+    readonly cancel: string; readonly reset: string; readonly brandWide: string;
+  };
+  /** #4693: the Loops row's label (owner decision A). */
+  readonly loops: string;
+};
+
+/** A track override's fields (Q-PT15 A). */
+export type TrackField = 'preset' | 'distance' | 'scale' | 'reduced';
+/** The track editor's writes (#4571 PR 5, §4.3), the caller's: a track override, field by field, or the lever change
+ *  that points the track's preset half at another preset's slots everywhere it plays. */
+export type TrackEdits = {
+  set: (pattern: string, track: string) => Partial<Record<TrackField, string | number>> | undefined;
+  field: (pattern: string, track: string, field: TrackField, v: string | number | undefined) => void;
+  everywhere: (from: string, to: string) => void;
+  /** How many patterns that lever change actually re-times (#4705, owner decision A), for the button's count. */
+  reach: (from: string, to: string) => number;
+  reset: (pattern: string, track: string) => void;
 };
 
 /** `reduced` is the viewer's own OS setting (D9 A: nothing plays by itself); `reducedView` is the Reduced motion switch
@@ -119,6 +145,9 @@ export type StageState = {
   preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: boolean;
   onPick: (preset: string, pattern: string | null) => void; onSlowmo: (v: number) => void; onPlay: () => void;
   onReducedView: (on: boolean) => void; onCompare: (on: boolean) => void;
+  /** #4571 PR 5: the open track (its key), view state; and the writes, or null where tracks are read-only (a mode but
+   *  Light, as for the preset rows, §4.1). */
+  track: string | null; onTrack: (key: string | null) => void; edits: TrackEdits | null;
 };
 
 /** One side of the stage: the brand's motion, or Compare's default (Q-ME5 A), and how far its distances reach. */
@@ -132,7 +161,7 @@ export const motionStageSection = (
 ): { node: HTMLElement; play: () => void } => {
   const mo = brand.mo;
   const patterns = mo.patterns ?? [];
-  const wrap = hook(el('div', 'dm-block'), 'motion-stage-block');
+  const wrap = hook(el('div', 'dm-block mo-stage-wrap'), 'motion-stage-block');
   wrap.dataset.sgSection = 'motion-stage';
   wrap.append(subHead(copy.title), el('p', 'dm-desc', copy.desc));
 
@@ -237,7 +266,18 @@ export const motionStageSection = (
       row.setAttribute('role', 'listitem');
       row.dataset.motionTrack = trackKey(t);
       if (kind) row.dataset.reduced = kind;
-      row.append(el('span', 'mo-tl-name mono', `${t.element} · ${t.property}`));
+      // #4571 PR 5 (§4.3): on the brand's side, a pattern's track name is the handle that opens its editor, and so is
+      // its bar; an off track, which draws no bar, still has its name.
+      const editable = key === 'brand' && !pat.name.startsWith('specimen:');
+      const name = el(editable ? 'button' : 'span', `mo-tl-name mono${editable ? ' mo-tl-edit' : ''}`, `${t.element} · ${t.property}`);
+      const open = (): void => s.onTrack(s.track === trackKey(t) ? null : trackKey(t));
+      if (editable) {
+        hook(name, 'motion-timeline-edit');
+        (name as HTMLButtonElement).type = 'button';
+        name.setAttribute('aria-expanded', String(s.track === trackKey(t)));
+        name.onclick = open;
+      }
+      row.append(name);
       const lane = el('div', 'mo-tl-lane');
       // §3.3: an off track jumps to its end, so it draws no bar and its row grays out.
       if (kind === 'off') row.classList.add('mo-tl-off');
@@ -247,6 +287,7 @@ export const motionStageSection = (
         b.dataset.preset = t.preset;
         b.style.left = `${(tm.delayMs / total) * 100}%`;
         b.style.width = `${(tm.ms / total) * 100}%`;
+        if (editable) b.onclick = open;
         lane.append(b);
       }
       // The preset's name sits beside the lane, not on the bar: on the page's own ink, at any bar's length. A reduced
@@ -264,6 +305,8 @@ export const motionStageSection = (
       tl.append(row);
     }
     col.append(tl);
+    const opened = key === 'brand' && !pat.name.startsWith('specimen:') ? pat.tracks.find((t) => trackKey(t) === s.track) : undefined;
+    if (opened) col.append(trackPanel(side, pat, opened, s.edits, copy.track));
     return col;
   });
   if (halves.length > 1) {
@@ -273,6 +316,8 @@ export const motionStageSection = (
   } else wrap.append(...halves[0]!.children);
   // Without Compare the one side's elements sit straight in the block, as before; the side still marks its scene.
   if (halves.length === 1) for (const n of wrap.querySelectorAll<HTMLElement>('.mo-scene, .mo-timeline')) n.dataset.motionSide = 'brand';
+  const loops = loopsRow(c, mo, mode, copy.loops);
+  wrap.append(loops.node);
 
   let snapBack: ReturnType<typeof setTimeout> | undefined;
   const longest = Math.max(0, ...movers.flatMap((m) => m.timings.map((t) => t.delayMs + t.ms))) * s.slowmo;
@@ -288,8 +333,163 @@ export const motionStageSection = (
       for (const m of movers) setTransition(m, s.slowmo);
     }, longest + EXIT_HOLD_MS);
   };
-  btn.onclick = () => { s.onPlay(); play(); btn.textContent = copy.replay; };
+  // The loops start here, on the button alone: `play` is also what a Motion edit calls (D9 A), and a loop must not.
+  btn.onclick = () => { s.onPlay(); play(); loops.play(s.slowmo); btn.textContent = copy.replay; };
   return { node: wrap, play };
+};
+
+/** The loops (#4693): each role with the curve its component names (the spinner's turn linear, the progress sweep calm,
+ *  `components/spinner.ts`, `components/progress.ts`) and the keyframes that draw it (`styles.css`). */
+const LOOPS: readonly (readonly [role: string, curve: string, frames: string])[] = [[SPIN_ROLE, 'linear', 'mo-loop-turn'], [SWEEP_ROLE, 'calm', 'mo-loop-sweep']];
+
+/** The Loops row (#4693, owner decision A): each loop on the mode's `motion.duration.<role>`, beside its substitute on
+ *  `motion.duration-reduced.<role>`, both on the loop's curve, drawn on the brand's page. Still until `play`, which runs
+ *  each for as many whole passes as fit in two of the longest period shown, then stops (R8: a loop ends). */
+const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HTMLElement; play: (slowmo: number) => void } => {
+  const paint = (k: string): string => c.paint(c.cur, k);
+  const dur = mo.motionByMode?.[mode]?.duration ?? mo.duration;
+  const red = mo.motionByMode?.[mode]?.durationReduced ?? mo.durationReduced;
+  const row = hook(el('div', 'mo-loops'), 'motion-loops');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', label);
+  const page = el('div', 'mo-loops-page');
+  page.style.background = paint('background.primary');
+  row.append(el('span', 'mo-usedby-lab', label), page);
+  const shown = LOOPS.filter(([r]) => dur[r] !== undefined && red[r] !== undefined);
+  const span = 2 * Math.max(0, ...shown.flatMap(([r]) => [dur[r]!, red[r]!]));
+  const runs: { e: HTMLElement; anim: (slowmo: number) => string }[] = [];
+  for (const [role, curve, frames] of shown) {
+    const b = mo.easing[curve];
+    if (!b) throw new Error(`motion stage: no curve '${curve}'`);
+    const box = el('div', 'mo-loop');
+    box.dataset.motionLoop = role;
+    for (const [kind, ms, token] of [['full', dur[role]!, `motion.duration.${role}`], ['reduced', red[role]!, `motion.duration-reduced.${role}`]] as const) {
+      const cell = el('figure', 'mo-loop-cell');
+      cell.dataset.loopKind = kind;
+      const mover = el('div', role === SPIN_ROLE ? 'mo-loop-turn' : 'mo-loop-seg');
+      mover.dataset.motionLoopEl = kind;
+      mover.setAttribute('aria-hidden', 'true');
+      if (role === SPIN_ROLE) {
+        mover.style.borderColor = paint('border.secondary');
+        mover.style.borderTopColor = paint('interactive.primary.fill.rest');
+        cell.append(mover);
+      } else {
+        mover.style.background = paint('interactive.primary.fill.rest');
+        const track = el('div', 'mo-loop-track');
+        track.style.background = paint('border.secondary');
+        track.append(mover);
+        cell.append(track);
+      }
+      const cap = el('figcaption', 'mono');
+      cap.append(el('span', undefined, token), el('span', undefined, `${ms}ms`));
+      // The brand's ink on the brand's page: a specimen, not chrome (#779).
+      specimen(cap).style.color = paint('text.secondary');
+      cell.append(cap);
+      box.append(cell);
+      const n = Math.max(1, Math.floor(span / ms)), easing = `cubic-bezier(${b.join(', ')})`;
+      runs.push({ e: mover, anim: (slowmo) => `${frames} ${ms * slowmo}ms ${easing} ${n}` });
+    }
+    page.append(box);
+  }
+  const play = (slowmo: number): void => {
+    for (const r of runs) r.e.style.animation = 'none';
+    void row.offsetWidth;
+    for (const r of runs) r.e.style.animation = r.anim(slowmo);
+  };
+  return { node: row, play };
+};
+
+/** The track editor (#4571 PR 5, §4.3, wireframe B): one track's preset, distance (a slide's), start scale (a scale's)
+ *  and reduced kind, each offered from the lists the engine checks (`trackTargets`, the resolved presets), the engine's
+ *  own value marked as the default. A preset change asks the one question: this element only (a track override) or the
+ *  preset everywhere it plays (a lever change, with its reach). Distance, scale and reduced kind are the element's own,
+ *  so they are always an override. With no `edits` every control is disabled, under one line saying why. */
+const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: TrackEdits | null, C: StageCopy['track']): HTMLElement => {
+  const mo = side.mo;
+  const key = trackKey(t);
+  const engine = MOTION_PATTERNS.find((p) => p.name === pat.name);
+  const base = engine?.tracks.find((x) => trackKey(x) === key) ?? t;
+  const set = edits?.set(pat.name, key) ?? {};
+  const write = (f: TrackField, v: string | number | undefined): void => edits?.field(pat.name, key, f, v);
+  const box = hook(el('div', 'mo-track'), 'motion-track-panel');
+  box.dataset.motionTrack = key;
+  box.append(el('p', 'mo-side-cap', `${t.element} · ${t.property}`));
+  if (!edits) box.append(el('p', 'dm-desc', C.brandWide));
+  const field = <T extends HTMLElement>(label: string, c: T): T => {
+    const l = el('label', 'mo-slowmo');
+    l.append(document.createTextNode(`${label} `), c);
+    box.append(l);
+    (c as unknown as HTMLInputElement).disabled = !edits;
+    return c;
+  };
+  const select = (role: string, opts: readonly (readonly [string, string])[], cur: string, on: (v: string) => void): HTMLSelectElement => {
+    const x = hook(el('select', 'p3-select'), role) as HTMLSelectElement;
+    for (const [v, l] of opts) { const o = el('option', undefined, l) as HTMLOptionElement; o.value = v; o.selected = v === cur; x.append(o); }
+    x.onchange = () => on(x.value);
+    return x;
+  };
+  const num = (role: string, v: number | undefined, ok: (n: number) => boolean, f: TrackField, dflt?: number): HTMLInputElement => {
+    const x = hook(el('input', 'p3-select mo-track-num'), role) as HTMLInputElement;
+    x.type = 'number';
+    x.value = v === undefined ? '' : String(v);
+    if (dflt !== undefined) x.placeholder = String(dflt);
+    x.onchange = () => {
+      const n = Number(x.value);
+      if (x.value === '' || n === dflt) write(f, undefined);
+      else if (ok(n)) write(f, n);
+      else x.value = v === undefined ? '' : String(v);
+    };
+    return x;
+  };
+  const button = (role: string, label: string, go: () => void): HTMLButtonElement => {
+    const b = hook(el('button', 'p3-btn p3-btn-page', label), role) as HTMLButtonElement;
+    b.type = 'button';
+    b.onclick = go;
+    return b;
+  };
+
+  // The preset: every half the engine lets this pattern's half play on (an entrance not on an exit half, an exit not on
+  // an arriving preset's entering half).
+  const arriving = new Set(mo.presets.filter((p) => p.exit).map((p) => p.preset));
+  const paths = mo.presets.flatMap((p) => [p.preset, ...(p.exit ? [`${p.preset}.exit`] : [])])
+    .filter((p) => (pat.half === 'enter' ? !p.endsWith('.exit') : pat.half === 'exit' ? !arriving.has(p) : true));
+  const ask = el('div', 'mo-track-ask');
+  const presetSel = field(C.preset, select('motion-track-preset', paths.map((p) => [p, p === base.preset ? C.dflt(p) : p] as const), t.preset, (v) => {
+    ask.replaceChildren();
+    if (v === t.preset) return;
+    // The patterns this edit actually re-times (#4705, owner decision A), the caller's: an entering half's exits count
+    // only when the edit moves the duration they follow. The Used by row still counts where the preset plays.
+    const reach = edits?.reach(t.preset, v) ?? 0;
+    // Named as the timeline names them: the track by its row's label, an exit half as the preset rows title it.
+    const label = `${t.element} · ${t.property}`, named = t.preset.replace(/\.exit$/, ' exit');
+    // An edit that re-times no pattern is a no-op, so its button is disabled, for assistive tech too (#4723, owner
+    // decision B): the label is kept as it is.
+    const all = button('motion-track-everywhere', C.everywhere(named, reach), () => edits?.everywhere(t.preset, v));
+    all.disabled = reach === 0;
+    ask.append(el('p', 'dm-desc', C.ask(label, named)),
+      button('motion-track-only', C.only(label), () => write('preset', v === base.preset ? undefined : `preset.${v}`)),
+      all,
+      button('motion-track-cancel', C.cancel, () => { presetSel.value = t.preset; ask.replaceChildren(); }));
+  }));
+  box.append(ask);
+
+  // A slide's distance: a token, or a number of px (Q-PT9 A).
+  // Read from the resolved track, not the setter, so a mode but Light shows the brand's value read-only (§4.1).
+  if (t.transform === 'slide') {
+    const td = t.distance, bd = base.distance;
+    const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : 'px' in d ? `${d.px}px` : `${d.token} · ${side.distancePx(d.token)}px`);
+    field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
+      td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)));
+    field(C.px, num('motion-track-px', td && 'px' in td ? td.px : undefined, (n) => n > 0, 'distance'));
+  }
+  // A scale's start scale, above 0 and at most 1 (Q-PT10 A).
+  if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';
+  // The reduced kind (Q-PT11 A), the engine's own marked.
+  const dk = reducedKindOf(base, engine ?? pat);
+  field(C.reduced, select('motion-track-reduced', trackTargets().reduced.map((k) => [k, k === dk ? C.dflt(k) : k] as const), reducedKindOf(t, pat),
+    (v) => write('reduced', v === dk ? undefined : v)));
+  if (Object.keys(set).length) box.append(button('motion-track-reset', C.reset, () => edits?.reset(pat.name, key)));
+  return box;
 };
 
 /** Write a mover's transition: one entry per CSS property its tracks move, each on its own track's timing. */

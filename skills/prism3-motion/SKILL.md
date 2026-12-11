@@ -165,16 +165,21 @@ slow.
   `.duration-reduced`, a short fade that always shows;
 - a spring becomes that short fade too: drop the spring and fade on the preset's `.duration-reduced`;
 - a functional loop slows instead of stopping: the spinner turns on `motion.duration-reduced.spin`,
-  the progress sweep on `motion.duration-reduced.sweep`.
+  the progress sweep on `motion.duration-reduced.sweep`;
+- a skeleton is the exception: its pulse and its shimmer stop, and the shape stays still. The shape
+  carries the meaning, so a still one loses nothing, where a still spinner reads as stuck. The
+  content's crossfade, if any, runs on `motion.duration-reduced.fast`.
 
 A fade isn't vestibular motion, and it keeps the cue that something appeared or went. No reduced
 duration is zero, so a reduced transition still ends, and code that waits for its end still hears it.
 *Grounding:* KB `18-motion-foundations`, the reduce-motion contract; the engine's derived
-`durationReduced` ramp and `SPIN_REDUCED_MS` in `packages/engine/theme-motion.ts`; WCAG 2.3.3.
+`durationReduced` ramp and `SPIN_REDUCED_MS` in `packages/engine/theme-motion.ts`; WCAG 2.3.3; for the
+skeleton, owner decision OD-S3 A (#4109).
 
 **R8. Loops end.** A decorative animation runs a set number of times and stops. A functional loop
-(the spinner, the indeterminate progress bar) runs on `motion.duration.spin` or
-`motion.duration.sweep` and states what stops it: the work it reports finishing. Anything that moves
+(the spinner, the indeterminate progress bar, the skeleton's pulse) runs on `motion.duration.spin` or
+`motion.duration.sweep` and states what stops it: the work it reports finishing, or for a skeleton,
+the content arriving. Under reduced motion the skeleton's pulse doesn't run at all (R7). Anything that moves
 on its own for more than five seconds beside other content needs a way to pause, stop or hide it.
 *Grounding:* KB `18-motion-foundations`, iterations; WCAG 2.2.2.
 
@@ -202,6 +207,15 @@ an anchor jump lands at once, and a chained sequence shows its last step on the 
 can't stand in for them.
 *Grounding:* owner decision Q-MP17 A (#2857); KB `18-motion-foundations`, the reduce-motion contract;
 WCAG 2.3.3.
+
+**R13. Remove the stack's own motion before you apply a recipe.** A component library can ship motion
+of its own: shadcn/ui's Dialog and Switch, for example, animate with their own classes and timings.
+Remove it from each component you animate, then bind the recipe's tokens, so each element moves once,
+on the brand's timing. Left in place, the stock motion plays beside the recipe or overrides it, and
+its timings are the library's, not the brand's (R1). The same goes for a stock reduced-motion rule:
+the recipe's reduced form replaces it.
+*Grounding:* the #4632 test run, where a stack's stock animations played beside the recipe (#4638);
+R1 and R7.
 
 ## Choreography: when several things move together
 
@@ -318,11 +332,12 @@ A replacement toast plays the exit, then the enter.
 | Step | Tokens |
 |---|---|
 | The host waits before mounting it, so a quick response never flashes one | `motion.delay.show` |
-| It fades in on mount | `motion.duration.fast`, `motion.easing-role.enter` |
+| It fades in on mount | `motion.preset.pop` |
 | It turns, at constant speed, until the work ends | `motion.duration.spin` per turn, `motion.easing.linear` |
+| The least time it stays once shown, so a fast result doesn't flash it | `motion.delay.min-show` |
 
 **Reduced:** it turns slower on `motion.duration-reduced.spin` and never stops while the work runs;
-the fade-in stays, on `motion.duration-reduced.fast`.
+the fade-in stays, on `motion.preset.pop.duration-reduced`.
 
 ### Progress
 
@@ -342,14 +357,15 @@ The sweep and the turn slow to `motion.duration-reduced.sweep` and never stop wh
 
 | Track | Enter | Exit |
 |---|---|---|
-| Count or dot | fades in and scales up from a little under full size (R10), from the corner it is anchored to, on the `fade` preset | fades out and scales down toward its anchor, on `motion.duration.fast` with `motion.easing-role.exit` |
+| Count or dot | fades in and scales up from a little under full size (R10), from the corner it is anchored to, on the `fade` preset | fades out and scales down toward its anchor, on `motion.preset.fade.exit` |
 | A changed count | only the number changes, on `motion.duration.normal` with `motion.easing-role.default`; the pill doesn't move | — |
 | Status label | no motion | no motion |
 
 A badge doesn't pulse: none of its states loops (R8).
 
-**Reduced:** a count or dot fades only, with no scale, on `motion.duration-reduced.normal` both
-ways (R3); a changed count's number fades on the same role.
+**Reduced:** a count or dot fades only, with no scale, on `motion.preset.fade.duration-reduced`
+entering and `motion.preset.fade.exit.duration-reduced` leaving (R3); a changed count's number fades
+on `motion.duration-reduced.normal`.
 
 ### Selection controls
 
@@ -387,7 +403,7 @@ them transitions. The control under the ring keeps its own state change (R6).
 
 | Gap | Issue | Until it's filled |
 |---|---|---|
-| No Figma style per pattern: a designer can't apply a pattern on the canvas yet | #2857 phase 3 | Read the pattern from the `.ai.json` sidecar, or from the component's docs. |
+| A Figma animation style doesn't carry a color change, a travel or a self-sized slide's distance | #2857 | Hover and press, whose cue is color, are style-guide rows, not styles. So are the tabs underline, the switch thumb and the segmented pill: each travels between two places in the layout, and no token holds that distance. A delay binds the preset's variable; a file without that variable gets the value, and a non-zero one is named as a miss. The style guide's row for each style names what it leaves out. Read those values from the `.ai.json` sidecar, or from the component's docs. |
 | Breakpoint-specific timing | #2857, Q-MS9 | One timing at every width; a brand's per-mode overrides follow color modes, not breakpoints. |
 
 Report a gap you hit; don't fill it with a number.
@@ -402,9 +418,12 @@ Report a gap you hit; don't fill it with a number.
    its `.exit` half.
 4. Only transform and opacity animate, except the declared layout cases (R5).
 5. Under reduced motion, every movement became a fade on a `motion.duration-reduced.*` twin or a
-   preset's `.duration-reduced`, every functional loop still runs, slower, and parallax, coasting,
-   anchor scrolls and chained delays are off or at their end state (R12).
+   preset's `.duration-reduced`, every functional loop still runs, slower, except a skeleton's
+   pulse, which stops (R7), and parallax, coasting, anchor scrolls and chained delays are off or at
+   their end state (R12).
 6. The focus ring has no transition.
+7. The stack's own motion is gone from every component you animated, so only the recipe's tokens
+   time what moves (R13).
 
 This skill is gated by `packages/engine/lint-motion-literals.ts`: it fails when the skill types a
 duration, a curve or a spring constant, and when a `motion.*` name here doesn't resolve in the

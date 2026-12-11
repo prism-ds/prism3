@@ -26,6 +26,8 @@
  *     parses — `40% (60% in dark and hc-light; 70% in hc-dark)`.
  */
 
+import { iconComponentDescription } from './icon-slots';
+
 /** The standard-mode body-text floor (WCAG 2.2 SC 1.4.3). Text roles gated below it carry the large-text limit. */
 export const BODY_TEXT_FLOOR = 4.5;
 
@@ -293,6 +295,9 @@ export const figmaSpringDescription = (name: string, bounce: number): string =>
   `${name} spring, bounce ${bounce} — its length comes from the duration it plays with`;
 /** A spring's settle time (#3510, #2857): the length a bounce-only Figma spring plays for. */
 export const figmaSpringDurationDescription = (name: string, ms: number): string => `${ms}ms — the ${name} spring's settle time`;
+/** A motion distance (#4589): the px an element slides, and the space step it follows. */
+export const figmaMotionDistanceDescription = (name: string, px: number, step: string): string =>
+  `${px}px — ${name} slide distance, on space/${step}`;
 /** A delay step (G6 B), the same at every tempo. */
 export const figmaDelayDescription = (step: string, ms: number): string =>
   step === 'show' ? `${ms}ms — wait before showing, so a fast result shows nothing` : step === 'min-show' ? `${ms}ms — least time a shown indicator stays`
@@ -444,3 +449,32 @@ export const figmaWeightRoleDescription = (role: string, numeric: number): strin
 /** `font/style/<category>/<role>` — the style cut a text style binds. */
 export const figmaFontCutDescription = (category: string, weightRole: string, italic: boolean): string =>
   `Font style for ${category} ${weightRole}${italic ? ' italic' : ''} text styles`;
+
+// ── component sets (#4886) ───────────────────────────────────────────────────────────────────────
+
+/** The labels of the two guidance lines (owner decision #4886, 2026-12-03). */
+export const USE_WHEN_LABEL = 'Use when:';
+export const AVOID_WHEN_LABEL = 'Avoid when:';
+
+/**
+ * THE FIGMA DESCRIPTION OF A COMPONENT SET (or of each component, for an `emitAsComponents` def), #4886.
+ *
+ * The summary line, unchanged, then the def's own `ai.whenToUse` and `ai.avoidWhen`, each whole on a labeled
+ * line, so an agent reading the canvas (Figma's MCP, an AI-handoff audit) gets the same guidance the `.ai.json`
+ * and the DTCG carry. The owner chose the FULL form (every case kept) and lifted #1623's ~90-character rule for
+ * component descriptions; the summary line keeps that register. Composed from the def, never typed per
+ * component. The one edit: backticks are dropped, because Figma prints them as they are.
+ */
+export const componentDescription = (def: { summary: string; ai: { whenToUse: string; avoidWhen: string } }): string =>
+  [def.summary, `${USE_WHEN_LABEL} ${def.ai.whenToUse}`, `${AVOID_WHEN_LABEL} ${def.ai.avoidWhen}`]
+    .map((line) => line.replace(/`/g, ''))
+    .join('\n');
+
+/**
+ * THE FIGMA DESCRIPTION OF ONE COMPONENT OF AN `emitAsComponents` DEF, by its name (`icon/<glyph>`), #5123 step 4.
+ * Each of Icon's glyph components carries its own: the glyph's brief and its search keywords (`iconComponentDescription`),
+ * so a designer finds `icon/delete` by typing "trash". Every other component, and a brand's own glyph with no brief,
+ * carries the def's description (`componentDescription`).
+ */
+export const standaloneComponentDescription = (def: { id: string; summary: string; ai: { whenToUse: string; avoidWhen: string } }, componentName: string): string =>
+  (def.id === 'icon' && componentName.startsWith('icon/') ? iconComponentDescription(componentName.slice('icon/'.length)) : undefined) ?? componentDescription(def);

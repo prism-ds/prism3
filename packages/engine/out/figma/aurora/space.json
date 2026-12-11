@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-0)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-025)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/4"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-050)"
       }
     },
     {
@@ -52,6 +61,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/6"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-075)"
       }
     },
     {
@@ -65,6 +77,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/8"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-100)"
       }
     },
     {
@@ -78,6 +93,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/12"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-150)"
       }
     },
     {
@@ -91,6 +109,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/16"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-200)"
       }
     },
     {
@@ -104,6 +125,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/20"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-250)"
       }
     },
     {
@@ -117,6 +141,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/24"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-300)"
       }
     },
     {
@@ -130,6 +157,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/32"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-400)"
       }
     },
     {
@@ -143,6 +173,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-500)"
       }
     },
     {
@@ -156,6 +189,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/44"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-550)"
       }
     },
     {
@@ -169,6 +205,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/48"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-600)"
       }
     },
     {
@@ -182,6 +221,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/56"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-700)"
       }
     },
     {
@@ -195,6 +237,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/64"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-800)"
       }
     },
     {
@@ -208,6 +253,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/72"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-900)"
       }
     },
     {
@@ -221,6 +269,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/80"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-1000)"
       }
     },
     {
@@ -234,6 +285,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/88"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-1100)"
       }
     },
     {
@@ -247,6 +301,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "ads/core/dimension/96"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-space-1200)"
       }
     }
   ]

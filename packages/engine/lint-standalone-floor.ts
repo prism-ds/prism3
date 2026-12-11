@@ -10,7 +10,7 @@
  * #869: building `focus-ring` from the plugin's Components page produced a **100×100 white box with the
  * correct focus color at 1px**. Not a crash, not a miss report — an artifact that reads as a successful
  * build. The issue itself proposed that the def errored and left a partial node behind. Measured against
- * the real projector over nb's committed emission, it does not:
+ * the real projector over ref-legacy's committed emission, it does not:
  *
  *   · `figmaAnatomySet(focusRing)` → **2 members, 0 binding errors, 0 set properties**, nothing throws.
  *   · `planSetLayout` succeeds — 2 cells, axis `color`, a 1×2 grid.
@@ -235,7 +235,7 @@ const MUST_PROJECT = [
   'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'counter', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', 'tooltip',
   'pagination-item', 'pagination',
   '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs',
-  'page-nav-item', 'page-nav',
+  'nav-item', 'page-nav',
   'step-item', 'steps',
   '_slider-thumb', 'slider',
   'code-input', 'code-input-cell',
@@ -297,7 +297,7 @@ let declaringCount = 0;
 for (const def of componentDefs) {
   let plans;
   try {
-    plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+    plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   } catch (e) {
     // A def that cannot project has no standalone build to be wrong about — `figmaAnatomySet` throws
     // where `anatomy` or `figmaProperties` is absent, and both surfaces already treat that as

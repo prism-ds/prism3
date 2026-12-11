@@ -111,6 +111,8 @@ const GLYPHS = {
   dash: 'minus',
   x: 'x',
   plus: 'plus',
+  // #4808 (owner decision, 2026-12-03): the bar's Reset to last save draws Tabler's Restore.
+  reset: 'restore',
   // #3553 Q-UI8 A: the actions that drew "↑" and "↓" as text (Import, Upload, Brand brief, Download) draw Tabler's.
   upload: 'upload',
   download: 'download',
@@ -141,6 +143,15 @@ const GLYPHS = {
   // #3524 (DRAFT, the owner's call): Report a problem, on the web rail beside Help and, since 2026-11-17, at the end of
   // the plugin's Activity drawer.
   report: 'message-report',
+  // #4992 S1 (DRAFT, the owner's call): the top bar's Updates button, and its drawer's collapse control.
+  updates: 'refresh',
+  sidebar: 'layout-sidebar-right-collapse',
+  // #4992 S3 (owner-approved 2026-12-07): the run's right rail, its Expand (the collapse control's mirror) and its Stop.
+  expand: 'layout-sidebar-right-expand',
+  stop: 'player-stop',
+  // #5095 S2 (the word "More" and this glyph approved by the owner, 2026-12-08): the rail's More tile, which holds
+  // the foot's Help, Report a problem and Appearance when the rail is folded.
+  more: 'dots',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 
@@ -149,16 +160,32 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  *  Tabler's 24-unit grid with a 1.5 stroke in `currentColor`, round caps and joins, at the size `chrome.css`
  *  gives `.p3-ico`. */
 export const glyph = (name: Glyph): SVGSVGElement => {
+  const svg = drawn(TABLER[GLYPHS[name]]);
+  // Its name, so a test can say which glyph a control draws (#2995: the rail's icons, read against Q2909.19 A),
+  // and the Tabler icon it draws (#3083).
+  svg.dataset.glyph = name;
+  svg.dataset.icon = GLYPHS[name];
+  return svg;
+};
+/**
+ * The plugin window's resize grip (#4879, the owner's Q2, 2026-12-03: "the conventional diagonal-lines resize grip"): two
+ * diagonal lines in the corner, the long one and a short one nearer the corner. Tabler has no such icon (its `resize` is a
+ * cropped square, its `grip-*` are dots), so this is the one chrome glyph that is not a vendored Tabler icon. It is drawn as
+ * `glyph()` draws every other one: the 24 grid, the 1.5 stroke in `currentColor`, round caps and joins, decorative.
+ */
+const GRIP_LINES = ['M20 9l-11 11', 'M20 15l-5 5'] as const;
+export const gripGlyph = (): SVGSVGElement => {
+  const svg = drawn(GRIP_LINES);
+  svg.dataset.glyph = 'resize';
+  return svg;
+};
+const drawn = (paths: readonly string[]): SVGSVGElement => {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'p3-ico');
   svg.setAttribute('viewBox', '0 0 24 24');
   for (const [k, v] of [['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) svg.setAttribute(k, v);
   svg.setAttribute('aria-hidden', 'true');
-  // Its name, so a test can say which glyph a control draws (#2995: the rail's icons, read against Q2909.19 A),
-  // and the Tabler icon it draws (#3083).
-  svg.dataset.glyph = name;
-  svg.dataset.icon = GLYPHS[name];
-  for (const d of TABLER[GLYPHS[name]]) {
+  for (const d of paths) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
     svg.append(path);
@@ -228,6 +255,30 @@ export const linkTile = (role: string, label: string | null, href: string): { re
   btn.setAttribute('target', '_blank');
   btn.setAttribute('rel', 'noopener');
   return tileParts(btn, role, label);
+};
+
+/** #5210, ONE HOLD PER WINDOW ON WHAT LIES BEHIND IT. A modal window makes what it covers `inert`. Two can be open at
+ *  once (the first run's start window when the host opens the Updates drawer), and either may close first, so neither
+ *  may simply put back the `inert` it read as it opened: the one that closes first would wake what the other still
+ *  covers, or leave behind it inert for good. Each window takes a hold on each node instead; a node is inert while any
+ *  hold is on it, and its own state comes back with the last hold's release. The release is idempotent. */
+const inertHolds = new WeakMap<HTMLElement, { readonly own: boolean; readonly by: Set<object> }>();
+export const holdInert = (nodes: readonly HTMLElement[]): (() => void) => {
+  const by = {};
+  for (const n of nodes) {
+    let held = inertHolds.get(n);
+    if (!held) { held = { own: n.inert, by: new Set() }; inertHolds.set(n, held); }
+    held.by.add(by);
+    n.inert = true;
+  }
+  return () => {
+    for (const n of nodes) {
+      const held = inertHolds.get(n);
+      if (!held || !held.by.delete(by) || held.by.size) continue;
+      inertHolds.delete(n);
+      n.inert = held.own;
+    }
+  };
 };
 
 /** The controls Tab can reach inside `root`, in order: drawn, not inert. Shared by every modal window (S12's start

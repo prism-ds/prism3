@@ -502,6 +502,34 @@
       "title": "converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it",
       "doc": "docs/47-brands-as-modes.md",
       "section": "2.12"
+    },
+    {
+      "date": "2026-12-02",
+      "issue": 618,
+      "title": "no jargon in labels or descriptions",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "6."
+    },
+    {
+      "date": "2026-08-12",
+      "issue": 739,
+      "title": "`anatomy` nests inside `ComponentDef`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.6"
+    },
+    {
+      "date": "2026-12-03",
+      "issue": 4886,
+      "title": "a component set's Figma description carries its guidance",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "4.2"
+    },
+    {
+      "date": "2026-12-10",
+      "issue": 5254,
+      "title": "the owner's answers to Q-SA1 to Q-SA13",
+      "doc": "docs/49-studio-app-and-repo-sync.md",
+      "section": "10.1"
     }
   ]
 }

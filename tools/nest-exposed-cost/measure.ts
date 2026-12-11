@@ -103,12 +103,11 @@ import { iconButton } from '../../packages/engine/components/icon-button';
 import {
   figmaAnatomySet,
   planSetProperties,
-  planSetChunks,
   planSetLayout,
   planComponentName,
-  SET_CHUNK_BYTES,
   type AnatomyPlan,
 } from '../../packages/engine/anatomy-figma';
+import { planSetChunks, SET_CHUNK_BYTES } from '../../packages/engine/anatomy-paste';
 
 const DEFS: Record<string, ComponentDef> = { button, 'icon-button': iconButton };
 
@@ -270,7 +269,7 @@ for (const id of targets) {
   const def = DEFS[id];
   if (!def) { say(`(skipped '${id}' — no def by that name; have ${Object.keys(DEFS).join(', ')})`); continue; }
 
-  const plans = figmaAnatomySet(def, { swapTarget: 'FPO-default-icon' });
+  const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
   const cur = parentSurface(plans);
   const chunks = planSetChunks(plans);
   const worst = Math.max(...chunks.map((c) => c.bytes));

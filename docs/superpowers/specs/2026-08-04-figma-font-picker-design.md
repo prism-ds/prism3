@@ -143,7 +143,7 @@ plugin typings, so `document` in `list-fonts.ts` or `figma.*` in the UI path fai
 two-context split enforcing itself.
 
 **Full gate sequence** (CLAUDE.md): `regen.ts --check`, `test.ts`, `mcp-test.ts`,
-`token-contract.ts --check`, NB regression, both surface typechecks + builds, US-English (which scans
+`token-contract.ts --check`, Ref Legacy regression, both surface typechecks + builds, US-English (which scans
 the *built bundle*, so new `web/src` prose is caught there), 0 `node:` builtins.
 
 **The stated limit.** None of the above touches `figma.listAvailableFontsAsync()`. The shim proves the

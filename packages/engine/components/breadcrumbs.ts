@@ -135,7 +135,7 @@ export const breadcrumbs: ComponentDef = {
         kind: 'nest',
         nests: 'link',
         presentWhen: { path: ['parent'] },
-        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', selection: 'unselected', state: 'rest' }, expose: ['state'], follow: ['size'] },
+        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
         overrides: { texts: { label: 'Parent page' } },
         note: 'The parent path: a Link to the parent page, inline and default weight, reading "Parent page". Its state is set on Breadcrumbs.',
       },
@@ -250,6 +250,11 @@ export const breadcrumbs: ComponentDef = {
 
   content: {
     labelPattern: 'Each step is its page\'s own title, short and in sentence case. The root is "Home". No "You are here" prefix and no separators typed as text.',
+  },
+
+  // #822 (shape C): a long trail collapses its middle behind one overflow button rather than wrapping.
+  contentModel: {
+    items: { kind: 'items', overflow: 'collapse' },
   },
 
   docs: {

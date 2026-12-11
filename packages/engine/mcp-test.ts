@@ -19,7 +19,7 @@
  *
  * Run: `npx tsx packages/engine/mcp-test.ts`   (exits non-zero on any failure)
  */
-import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync } from 'node:fs';
@@ -441,6 +441,63 @@ await new Promise((r) => setTimeout(r, 3000));
   rmSync(resolve(HERE, '.mcp-test-4214-out'), { recursive: true, force: true });
 }
 
+// ---------------------------------- #5117: the full token CSS for any brand, from the gated stock build
+// `export_theme` `include: ["css"]` and `cli.ts --css` each write css/<id>.css for a brand that is not the house brand.
+// EXPECTED: both files byte-identical to what `packages/tokens/sd.ship.mjs --brand harbor` writes from the engine's
+// committed out/, the build `check-package.mjs` holds to the contract in every mode block. So either route is the gated
+// build itself, not a second flattener. Plus a light-defaults rule and every mode rule, named here, not read off the build.
+// BY-NAME MUTATION: replace `io.buildCss(tree, id)` in mcp.ts with a string, or point brand-css.ts at another build → the
+// export_theme arm fails; drop `if (css) writeBrandCss(...)` from cli.ts → the cli arm fails.
+{
+  const harbor = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor;
+  const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-mcp-5117-'));
+  try {
+    const shipped = join(scratch, 'ship');
+    const sd = spawnSync(process.execPath, [resolve(HERE, '../tokens/sd.ship.mjs'), '--brand', 'harbor', '--in', resolve(HERE, 'out'), '--out', shipped], { encoding: 'utf8' });
+    const want = sd.status === 0 ? readFileSync(join(shipped, 'harbor.css'), 'utf8') : '';
+    ok(want.length > 0, `#5117 sd.ship.mjs --brand harbor builds from the committed out/ (exit ${sd.status}: ${(sd.stderr || '').trim().slice(-200)})`);
+    const rel = `packages/engine/.mcp-test-5117-out`;
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    const r = await server.callJson('export_theme', { brand: harbor, outDir: rel, include: ['css'] });
+    const mcpFile = resolve(HERE, '.mcp-test-5117-out', 'css', 'harbor.css');
+    const mcpCss = existsSync(mcpFile) ? readFileSync(mcpFile, 'utf8') : '';
+    ok(r.isError !== true && r.payload?.total === 1 && mcpCss === want && want.length > 0,
+      `#5117 export_theme include:["css"] writes css/harbor.css alone, byte-identical to the stock ship build (total ${r.payload?.total}; ${mcpCss ? `${mcpCss.length} vs ${want.length} bytes` : `no file: ${JSON.stringify(r.payload).slice(0, 200)}`})`);
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    const cliOut = join(scratch, 'cli');
+    const c = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), resolve(HERE, 'examples', 'harbor.design.md'), '--out', cliOut, '--css', '--committed'], { cwd: HERE, encoding: 'utf8' });
+    const cliFile = join(cliOut, 'css', 'harbor.css');
+    const cliCss = existsSync(cliFile) ? readFileSync(cliFile, 'utf8') : '';
+    ok(c.status === 0 && cliCss === want && want.length > 0,
+      `#5117 cli.ts --css writes css/harbor.css, byte-identical to the stock ship build (exit ${c.status}; ${cliCss ? `${cliCss.length} vs ${want.length} bytes` : 'no file'}${c.status ? `: ${(c.stderr || '').trim().slice(-200)}` : ''})`);
+    const rules = [':root, [data-theme="light"] {', '[data-theme="dark"] {', '[data-theme="hc-dark"] {', '[data-theme="hc-light"] {', '@media (prefers-color-scheme: dark) {', '@media (prefers-reduced-motion: reduce) {'];
+    const absent = rules.filter((x) => !cliCss.includes(x));
+    ok(cliCss.length > 0 && absent.length === 0 && cliCss.includes('--hds-color-text-primary:'),
+      `#5117 css/harbor.css carries the light defaults, each mode, the system-dark and the reduced-motion rules, under the brand's own root (missing: ${absent.join(' · ') || 'none'})`);
+    // A brand id the schema accepts but no file-safe build would: brand-css.ts stages the inputs under a fixed id, so
+    // the CSS is the same bytes as the slug build, at css/<the real id>.css. EXPECTED: css/acme co.css and css/café.css,
+    // each one file, each byte-identical to `want` (harbor under its slug id).
+    // BY-NAME MUTATION: in brand-css.ts, stage and build under the brand's own id again → both arms fail.
+    for (const id of ['acme co', 'café']) {
+      rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+      const r2 = await server.callJson('export_theme', { brand: { ...harbor, id }, outDir: rel, include: ['css'] });
+      const f = resolve(HERE, '.mcp-test-5117-out', 'css', `${id}.css`);
+      const got = existsSync(f) ? readFileSync(f, 'utf8') : '';
+      ok(r2.isError !== true && r2.payload?.total === 1 && got === want && want.length > 0,
+        `#5117 export_theme include:["css"] builds css/${id}.css for the brand id ${JSON.stringify(id)}, byte-identical to the same brand under the slug id harbor (total ${r2.payload?.total}; ${got ? `${got.length} vs ${want.length} bytes` : `no file: ${JSON.stringify(r2.payload).slice(0, 200)}`})`);
+    }
+    rmSync(resolve(HERE, '.mcp-test-5117-out'), { recursive: true, force: true });
+    // An all-dot brand id would make sd.ship.mjs clear --out itself or its parent. EXPECTED: exit 2, the id named.
+    // BY-NAME MUTATION: drop the `(?!\.+$)` lookahead from sd.ship.mjs → both arms fail.
+    for (const id of ['.', '..']) {
+      const outDir = join(scratch, 'dots', 'out');
+      const s = spawnSync(process.execPath, [resolve(HERE, '../tokens/sd.ship.mjs'), '--brand', id, '--in', resolve(HERE, 'out'), '--out', outDir], { encoding: 'utf8' });
+      ok(s.status === 2 && (s.stderr || '').includes(`sd.ship.mjs: --brand is ${JSON.stringify(id)}; it takes a brand id`),
+        `#5117 sd.ship.mjs --brand ${id} is refused by name (exit ${s.status}: ${(s.stderr || '').trim().slice(-200)})`);
+    }
+  } finally { rmSync(scratch, { recursive: true, force: true }); }
+}
+
 // ---------------------------------- #4151: a tool that returns structuredContent declares an outputSchema it meets
 // theme_brand and theme_from_brief returned structuredContent with no outputSchema, so the generated reference said
 // they had none. Every tool in tools/list is called once with a valid input (a tool missing from SAMPLES fails by
@@ -538,7 +595,7 @@ await new Promise((r) => setTimeout(r, 3000));
     ['a pair whose kind is outside the enum', { brand: B, refs: [], pairs: [{ ...GOOD, kind: 'heading' }] },
       ['pairs[0].kind is "heading"; it takes text, large-text or ui']],
     ['refs: [null]', { brand: B, refs: ['color.text.primary', null] },
-      ['refs[1] is null; each ref is a token path, such as "color.text.primary"']],
+      ['refs[1] is null; each ref is a token path or a CSS custom property, such as "color.text.primary" or "--pds3-color-text-primary"']],
   ] as const) {
     const r = await call(args);
     const okShape = !r.res.error && r.res.result?.isError === true && JSON.stringify(r.payload?.errors) === JSON.stringify(want);
@@ -577,6 +634,59 @@ await new Promise((r) => setTimeout(r, 3000));
   const none = (await server.callJson('score_consumption', { brand: B, refs: [], pairs: [INVENTED] })).payload?.contracts;
   ok(none?.coverage === 0 && none.vacuous === true && none.checked === 0,
     `#4125 an all-unresolved run reports coverage 0, and vacuous (got ${JSON.stringify(none)})`);
+}
+
+// ------------------------------- #4129: score_consumption reads CSS custom properties, and suggests a name for an invented ref
+// A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
+// every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
+// from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
+// The #4129 review: a suggestion is given only within a bound (a far one would swap one wrong name for another), and its
+// cost is bounded, because the server is single-threaded.
+// BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → CSS NAMES; `suggestions` left
+// empty → SUGGESTIONS; the bound dropped (always the nearest name) → NO FAR SUGGESTION.
+{
+  const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const c = (await server.callJson('score_consumption', { brand: B, refs: [
+    '--pds3-color-text-primary', 'var(--prism-color-background-primary)', 'var(--pds3-color-text-on-brand, var(--pds3-color-text-primary))',
+    '--pds3-color-text-primray', 'color.text.primray',
+  ] })).payload?.consumption;
+  const seen = JSON.stringify(c).slice(0, 600);
+  ok(c?.total === 5 && c.valid === 3 && JSON.stringify(c.canonical) === JSON.stringify({
+    '--pds3-color-text-primary': 'color.text.primary',
+    '--prism-color-background-primary': 'color.background.primary',
+    '--pds3-color-text-on-brand': 'color.text.on-brand',
+  }), `#4129 CSS NAMES: a shipped --pds3- property, a --<root>- property in var() and a hyphenated segment with a nested var() fallback each score as used, keyed as --name with the token path each names (got ${seen})`);
+  ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
+    && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
+    `#4129 SUGGESTIONS: a one-letter typo of a property and of a path each score as invented, with the real name in the spelling written (got ${seen})`);
+  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
+  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
+    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  // #5091: a `spring` leaf is in the tree but in no CSS build (#642: no CSS property holds damping and stiffness), so a
+  // CSS ref to one is invented, and its nearest-name answer is never itself. The dotted path stays real (the tree has it),
+  // and the spring's `linear()` curve, which the shipped CSS does write (#3510), stays real as CSS. EXPECTED is typed by
+  // hand from the shipped package's names, never read from eval.ts or the tree.
+  // BY-NAME MUTATIONS: the CSS lookup built from every leaf again (`valid`, not the CSS-built ones) → CSS SPRING; the
+  // suggestion candidates built from every leaf again (each spring ref suggests itself) → CSS SPRING.
+  const spring = (await server.callJson('score_consumption', { brand: B, refs: [
+    'var(--pds3-motion-spring-snappy)', '--prism-motion-spring-gentle', '--pds3-motion-spring-easing-snappy', 'motion.spring.snappy',
+  ] })).payload?.consumption;
+  ok(spring?.total === 4 && spring.valid === 2
+    && JSON.stringify(spring.invented) === JSON.stringify(['--pds3-motion-spring-snappy', '--prism-motion-spring-gentle'])
+    && JSON.stringify(spring.canonical) === JSON.stringify({ '--pds3-motion-spring-easing-snappy': 'motion.spring-easing.snappy' })
+    && JSON.stringify(spring.suggestions) === '{}',
+    `#5091 CSS SPRING: var(--pds3-motion-spring-snappy) and --prism-motion-spring-gentle, which no CSS build defines, score as invented with no suggestion; the spring's easing property and its dotted path score as used (got ${JSON.stringify(spring).slice(0, 500)})`);
+  // Cost: 2,000 distinct invented refs, each near no real name, against the same call with none. The difference is the
+  // scoring alone; 2 s is generous (about 0.6 s measured on a loaded container), so a quadratic walk fails it.
+  const many = Array.from({ length: 2000 }, (_, i) => `color.${(i * 7919).toString(36)}.x${i}.probe`);
+  let t = Date.now();
+  await server.callJson('score_consumption', { brand: B, refs: [] });
+  const baseMs = Date.now() - t;
+  t = Date.now();
+  const big = (await server.callJson('score_consumption', { brand: B, refs: many })).payload?.consumption;
+  const ms = Date.now() - t - baseMs;
+  ok(big?.invented?.length === 2000 && ms < 2000,
+    `#4129 COST: 2,000 invented refs score within 2 s of an empty call (${ms} ms over ${baseMs} ms, ${big?.invented?.length} invented)`);
 }
 
 // ------------------------------- #3109: every MCP server in the repo is driven with the handshake probes
@@ -871,6 +981,24 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(catNames.length > 0 && JSON.stringify(dlgNames) === JSON.stringify(catNames) && (dlg.motion?.patterns ?? []).every((p: { tracks?: unknown[] }) => Array.isArray(p.tracks) && p.tracks.length > 0)
     && trackPreset(dlg) === 'surface' && trackPreset(dlgB) === 'fade',
     `#4467: get_component returns the motion patterns the catalog names for a def, with their tracks, and a brand's track override (dialog/enter panel.opacity: neutral ${trackPreset(dlg)}, brand ${trackPreset(dlgB)}; names ${dlgNames.join(', ') || 'none'})`);
+
+  // content (#822): get_component carries what each content prop holds and the copy guidance. Before #822 it carried
+  // neither. The oracle is literals typed here from Dialog's own prose (a required title that wraps, one or two
+  // sentences of description, one to three buttons), and the committed catalog's `content` prose.
+  const dlgCm = dlg.contentModel ?? {};
+  const catContent = (catalog as Record<string, { content?: Record<string, string> }>).dialog?.content;
+  const iconView = (await server.call('get_component', { id: 'icon' })).structuredContent ?? {};
+  const contentOff = [
+    JSON.stringify(dlgCm.title) === JSON.stringify({ kind: 'text', required: true, part: 'title', overflow: 'wrap' }) ? '' : `title ${JSON.stringify(dlgCm.title)}`,
+    dlgCm.description?.budget?.unit === 'sentences' && dlgCm.description?.budget?.target === 2 ? '' : `description ${JSON.stringify(dlgCm.description)}`,
+    dlgCm.children?.kind === 'region' && dlgCm.children?.part === 'body' && dlgCm.children?.overflow === 'scroll' ? '' : `children ${JSON.stringify(dlgCm.children)}`,
+    JSON.stringify(dlgCm.actions?.accepts) === JSON.stringify(['button', 'button-destructive', 'button-neutral']) && dlgCm.actions?.min === 1 && dlgCm.actions?.max === 3 ? '' : `actions ${JSON.stringify(dlgCm.actions)}`,
+    !!catContent?.labelPattern && JSON.stringify(dlg.content) === JSON.stringify(catContent) ? '' : `content ${JSON.stringify(dlg.content)?.slice(0, 60)}`,
+    !('contentModel' in iconView) ? '' : 'icon carries a content model it does not have',
+    JSON.stringify(dlgB.contentModel) === JSON.stringify(dlg.contentModel) ? '' : 'the brand view differs',
+  ].filter(Boolean);
+  ok(contentOff.length === 0,
+    `#822: get_component carries the joined content model and the content prose, brand-neutral and for a brand, and no model for a component without one (off: ${contentOff.join('; ') || 'none'})`);
 
   // the ceiling: every component, brand-neutral and for the brand, at or under the figure its description states
   const ceiling = Number((desc('get_component').match(/At most ([\d,]+) characters/)?.[1] ?? 'NaN').replace(/,/g, ''));

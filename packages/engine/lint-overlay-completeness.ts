@@ -8,9 +8,9 @@
  * entries wrapped their value (`{ $value, contrast, … }`), shadow entries were the bare layer array.
  * `emit-dtcg-overlay.ts` tested `'$value' in m` — correct about its own condition, wrong about its
  * assumption that every entry wraps — so every mode-varying shadow failed the test and was dropped
- * from every overlay. **All four brands shipped light-mode shadows in dark mode.** `nb` had 7
+ * from every overlay. **All four brands shipped light-mode shadows in dark mode.** `ref-legacy` had 7
  * mode-varying shadows with genuinely different values (`shadow.inset` alpha 0.08 → 0.3, nearly 4×)
- * and 0 of them reached `nb.dark.overlay.tokens.json`.
+ * and 0 of them reached `ref-legacy.dark.overlay.tokens.json`.
  *
  * WHY EVERY EXISTING GATE PASSED IT, which is the part worth internalizing: a consumer reads
  * `base + overlay`, so base supplies every token and each one *is* present in every mode. The

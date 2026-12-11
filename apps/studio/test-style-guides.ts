@@ -13,7 +13,7 @@
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { savedOf, readSaved, selectionOf, savedDrawOptions, savedDrawCount, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -88,7 +88,7 @@ console.log('\nboxes, counts and words');
 const sel1 = new Set([1]);
 ok(same([boxOf(trees[0].tables, sel1), boxOf([0, 1], sel1), boxOf([1], sel1), boxOf([2], sel1)], ['mixed', 'mixed', 'on', 'off']), 'box: mixed while part of its tables are selected, on, off');
 const every = new Set(CAT.tables.map((_, i) => i));
-ok(same(countsOf(CAT, every), { tables: 6, variables: 10, textStyles: 2, effectStyles: 0, gradientStyles: 0, gridStyles: 0 }), `counts: every table draws 10 variables and 2 text styles, never the later-phase ones (${JSON.stringify(countsOf(CAT, every))})`);
+ok(same(countsOf(CAT, every), { tables: 6, variables: 10, textStyles: 2, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 }), `counts: every table draws 10 variables and 2 text styles, never the later-phase ones (${JSON.stringify(countsOf(CAT, every))})`);
 ok(same(summaryText(countsOf(CAT, every)), { lead: '6 tables', rest: '10 variables, 2 text styles' }) && same(summaryText(countsOf(CAT, new Set([5]))), { lead: '1 table', rest: '2 text styles' })
   && same(summaryText(countsOf(CAT, new Set([3]))), { lead: '1 table', rest: '2 variables' }) && summaryText(countsOf(CAT, new Set())) === null,
   'summary: "6 tables · 10 variables, 2 text styles", singular for one, none for nothing selected');
@@ -98,10 +98,24 @@ const CAT2A: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
   { id: 'gradient-styles', name: 'Gradient styles', modes: [], gradientStyles: true, items: [{ name: 'gradient/brand', table: 7, value: '' }] }],
   tables: [...CAT.tables, { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 3 },
     { key: 'gradient|gradient-styles|gradient', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 }] };
-ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0 })
+ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0, patterns: 0 })
   && same(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))), { lead: '3 tables', rest: '2 text styles, 3 effect styles, 1 gradient style' }),
   `summary: effect and gradient styles are counted as such, never as variables or text styles (${JSON.stringify(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))))})`);
-ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw', `draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
+// #4815: the Animation styles entry puts its table in view, so the page counts and picks it; its rows are patterns
+// (owner decision, PR #4828 comment 7366607384), so the summary reads "1 table · 3 patterns" and counts no variable.
+const CAT4815: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
+  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }, { name: 'Toast/exit', table: 6, value: '' }, { name: 'State/hover', table: 6, value: '' }] }],
+  tables: [...CAT.tables, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 3 }] };
+ok(tablesInView(CAT4815, treesOf(CAT4815), null).includes(6) && same(tablesInView(CAT4815, treesOf(CAT4815), 'animation-styles'), [6])
+  && same(countsOf(CAT4815, new Set([6])), { tables: 1, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 3 })
+  && same(summaryText(countsOf(CAT4815, new Set([6]))), { lead: '1 table', rest: '3 patterns' }),
+  `#4815 animation: the Animation styles table is in view and pickable, and its rows count as patterns, never variables (${JSON.stringify(summaryText(countsOf(CAT4815, new Set([6]))))})`);
+// One row reads in the singular, as every other count does.
+const CAT4815ONE: StyleGuideCatalog = { ...CAT4815, collections: [...CAT.collections,
+  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }] }] };
+ok(same(summaryText(countsOf(CAT4815ONE, new Set([6]))), { lead: '1 table', rest: '1 pattern' }),
+  `#4815 animation: one animation row reads "1 pattern" (${JSON.stringify(summaryText(countsOf(CAT4815ONE, new Set([6]))))})`);
+ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw',`draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
 ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
   'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
 ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),
@@ -137,9 +151,8 @@ ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a new
   const junk = readSaved({ tables: 'all', opt: { header: 'plaid', rem: 'yes', valueFormat: 'hsl' } });
   ok(junk?.tables === null && junk?.opt.header === 'dark' && junk?.opt.rem === false && junk?.opt.valueFormat === 'hsl',
     'saved: a field outside its allowed values reads as its default; an allowed one is kept');
-  ok(same(savedDrawOptions(CAT, null), drawOptions(CAT, every, DEFAULT_OPTIONS)) && savedDrawOptions(CAT, null).rem === false && !('tables' in savedDrawOptions(CAT, null)),
-    'saved: with nothing saved, Update file draws every table with the defaults, REM off and no tables filter');
-  ok(same(savedDrawOptions(CAT, back).tables, [CAT.tables[0].key, CAT.tables[3].key]), 'saved: with a part selection saved, Update file draws those tables by key');
+  // #4762: a record written before the queue existed reads as an empty queue, and a queue keeps each key once.
+  ok(same(back?.added, []) && same(readSaved({ added: ['a', 7, 'a', 'b'] })?.added, ['a', 'b']), 'saved: no queue reads as empty; a queue keeps each table key once, strings only');
 }
 
 // #4480 (owner decisions Q1 A, Q2 A, 2026-11-23): what you see is drawn. A collection in view narrows the selection to its
@@ -149,13 +162,74 @@ ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a new
   ok(same([...drawnOf(CAT, sel, 'C:core')], [0, 1]), '#4480 Q1 A: with core in view, only the selected tables in core are drawn (0, 1), not color\'s or the text styles\'');
   ok(same([...drawnOf(CAT, sel, null)], [0, 1, 3, 4, 5]), '#4480 Q1 A: with every collection in view, the whole selection is drawn');
   ok(same([...drawnOf(CAT, sel, 'C:gone')], [0, 1, 3, 4, 5]), '#4480 Q1 A: a view the file no longer holds narrows nothing, as the page reads it');
-  const rec = readSaved(JSON.parse(JSON.stringify(savedOf(CAT, sel, 'C:core', '', DEFAULT_OPTIONS))));
-  ok(same(savedDrawOptions(CAT, rec).tables, [CAT.tables[0].key, CAT.tables[1].key]), '#4480 Q1 A: a record saved with core in view draws core\'s selected tables by key, and no other');
-  ok(savedDrawCount(CAT, rec) === 2, `#4480 Q2 A: the Style guides row counts 2 tables for that record (${savedDrawCount(CAT, rec)})`);
-  ok(savedDrawCount(CAT, null) === 6, `#4480 Q2 A: with nothing saved, the row counts every table in the file, 6 (${savedDrawCount(CAT, null)})`);
-  const allCore = readSaved({ tables: null, view: 'C:core', titles: '', opt: {} });
-  ok(same(savedDrawOptions(CAT, allCore).tables, [CAT.tables[0].key, CAT.tables[1].key, CAT.tables[2].key]) && savedDrawCount(CAT, allCore) === 3,
-    '#4480 Q1 A: every table selected with core in view draws core\'s three tables, and the row counts 3');
+  // #4762: Docs' add action queues what the page draws, so a collection in view narrows what it queues too.
+  ok(same(addedWith(CAT, sel, 'C:core'), [CAT.tables[0].key, CAT.tables[1].key]), '#4480 Q1 A, #4762: adding with core in view queues core\'s selected tables by key, and no other');
+  ok(same(addedWith(CAT, new Set(CAT.tables.map((_, i) => i)), 'C:core'), [CAT.tables[0].key, CAT.tables[1].key, CAT.tables[2].key]),
+    '#4480 Q1 A, #4762: every table selected with core in view queues core\'s three tables');
+}
+
+// ── #4762 (owner decisions, 2026-12-02): Style guides in Update file, as Components ────────────────────────────────
+// Each catalog below is CAT with `drawn` typed by hand per table; every expected index and key is a literal. Docs' add
+// action replaces the queue with the tables in view (`addedWith`, re-review finding 2 a); Update file lists every queued
+// table, drawn or not (`guidesQueuedOf`, finding 1 a: the add means "draw these"), and the tables the file holds that a
+// run would redraw (`guidesDueOf`), and the step draws exactly those (`guidesRunOf`).
+// Mutations that fail here by name: the add queuing nothing → `#4762 add queues`; a saved setting counting as queued →
+// `#4762 first run`; `guidesDueOf` counting `current` tables → `#4762 all current`; `guidesQueuedOf` skipping drawn
+// tables (`&& !t.drawn`) → `#4762 draw these` and `#4762 no stale queue`. The add appending to the queue is the shell's
+// (`addedWith` takes no queue), so it fails in `test-style-guides-page.mjs` → `#4762 add replaces`.
+console.log('#4762 style guides in Update file');
+{
+  type Drawn = 'current' | 'changed' | undefined;
+  const withDrawn = (d: readonly Drawn[]): StyleGuideCatalog => ({ ...CAT, tables: CAT.tables.map((t, i) => (d[i] ? { ...t, drawn: d[i] } : { ...t })) });
+  const NONE = withDrawn([undefined, undefined, undefined, undefined, undefined, undefined]);
+  const CURRENT = withDrawn(['current', 'current', 'current', 'current', 'current', 'current']);
+  const ONE_STALE = withDrawn(['current', 'current', 'current', 'changed', 'current', 'current']);
+  const SETTINGS_ONLY = readSaved({ tables: ['color|C:color|pds3/color/text'], view: null, titles: '', opt: { rem: true } })!;
+  ok(guidesRunOf(NONE, null).size === 0 && guidesRunOf(NONE, SETTINGS_ONLY).size === 0,
+    '#4762 first run: with nothing added, a file with no style guide drawn offers none, a saved Docs setting included');
+  const text = addedWith(NONE, new Set([3]), null);
+  ok(same(text, ['color|C:color|pds3/color/text']), `#4762 add queues: the add action queues the selected table by key (${JSON.stringify(text)})`);
+  const both = addedWith(NONE, new Set([0, 3]), null);
+  ok(same(both, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']), `#4762 add queues: two tables selected queue both, in catalog order (${JSON.stringify(both)})`);
+  const queued = { ...SETTINGS_ONLY, added: both };
+  ok(same([...guidesQueuedOf(NONE, queued)], [0, 3]) && same([...guidesRunOf(NONE, queued)], [0, 3]),
+    `#4762 queued: each queued table the file lacks is listed (${JSON.stringify([...guidesRunOf(NONE, queued)])})`);
+  ok(same(guidesDrawOptions(NONE, queued).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(NONE, queued).rem === true,
+    '#4762 queued: the step draws the queued tables by key, in catalog order, with Docs\' saved options');
+  // #4815 WITH #4762: the Animation styles entry is added like any other table. With it in view, the add queues its key;
+  // Update file lists it until drawn, draws it by key, and lists it again once it is stale.
+  const AN = (d?: Drawn): StyleGuideCatalog => ({ ...CAT4815, tables: CAT4815.tables.map((t, i) => (i === 6 && d ? { ...t, drawn: d } : { ...t })) });
+  const anAdded = addedWith(AN(), new Set([6]), 'animation-styles');
+  const anQueued = { ...SETTINGS_ONLY, added: anAdded };
+  ok(same(anAdded, ['animation|animation-styles|']) && same([...guidesRunOf(AN(), anQueued)], [6]) && same(guidesDrawOptions(AN(), anQueued).tables, ['animation|animation-styles|'])
+    && same([...guidesRunOf(AN('current'), { ...anQueued, added: addedAfter(anQueued, ['animation|animation-styles|']) })], []) && same([...guidesRunOf(AN('changed'), null)], [6]),
+    `#4815 add then update: adding Animation styles queues its key, Update file draws it by key, a drawn current table leaves the run, and a stale one returns (${JSON.stringify(anAdded)})`);
+  ok(guidesRunOf(CURRENT, null).size === 0 && guidesRunOf(CURRENT, SETTINGS_ONLY).size === 0, '#4762 all current: every table drawn and current offers none while nothing is queued');
+  // Re-review finding 1 a (owner, 2026-12-02): THE ADD MEANS "DRAW THESE". A queued table the file holds, current, runs
+  // with Docs' options as they are now, so a changed option reaches tables already drawn.
+  const reopt = { ...queued, opt: { ...queued.opt, valueFormat: 'hsl' as const } };
+  ok(same([...guidesQueuedOf(CURRENT, reopt)], [0, 3]) && same([...guidesRunOf(CURRENT, reopt)], [0, 3])
+    && same(guidesDrawOptions(CURRENT, reopt).tables, ['color|C:core|pds3/core/palette', 'color|C:color|pds3/color/text']) && guidesDrawOptions(CURRENT, reopt).valueFormat === 'hsl',
+    `#4762 draw these: two queued tables the file holds, current, are listed and drawn by key with the options saved now (${JSON.stringify([...guidesRunOf(CURRENT, reopt)])})`);
+  // ...and no queued key outlives the run that draws it: once the run has drawn them, a later file that lost table 0
+  // (deleted by hand) offers nothing to add.
+  const afterRun = { ...reopt, added: addedAfter(reopt, guidesDrawOptions(CURRENT, reopt).tables ?? []) };
+  const LOST_0 = withDrawn([undefined, 'current', 'current', 'current', 'current', 'current']);
+  ok(same(afterRun.added, []) && guidesRunOf(LOST_0, afterRun).size === 0,
+    `#4762 no stale queue: a run that drew two queued drawn tables empties the queue, so a table deleted later is not offered to add (${JSON.stringify({ added: afterRun.added, run: [...guidesRunOf(LOST_0, afterRun)] })})`);
+  ok(same([...guidesDueOf(ONE_STALE)], [3]) && same([...guidesRunOf(ONE_STALE, null)], [3]) && same([...guidesRunOf(ONE_STALE, queued)], [0, 3]),
+    `#4762 due: a drawn table a run would redraw is listed, queued or not, and counted once (${JSON.stringify([...guidesRunOf(ONE_STALE, queued)])})`);
+  const SOME = withDrawn(['current', 'changed', 'current', undefined, undefined, undefined]);
+  ok(same([...guidesRunOf(SOME, queued)], [0, 1, 3]), `#4762 queued and due: the queued tables, drawn or not, and a due one, in catalog order (${JSON.stringify([...guidesRunOf(SOME, queued)])})`);
+  // Re-review finding 2 a (owner, 2026-12-02): THE ADD REPLACES THE QUEUE. A second add with fewer tables in view
+  // narrows it to exactly those; one with other tables queues only them.
+  const narrowed = addedWith(NONE, new Set([3]), null);
+  const elsewhere = addedWith(NONE, new Set([0, 1, 3, 4]), 'C:color');
+  ok(same(narrowed, ['color|C:color|pds3/color/text']) && same(elsewhere, ['color|C:color|pds3/color/text', 'color|C:color|pds3/color/interactive']),
+    `#4762 add replaces: after queuing two tables, an add with one selected queues that one alone, and an add with color in view queues color's two alone (${JSON.stringify({ narrowed, elsewhere })})`);
+  ok(same(guidesDrawOptions(SOME, null).tables, ['color|C:core|pds3/core/palette/primary']), '#4762 due: with nothing saved, the step redraws the due table with the defaults');
+  ok(same(addedAfter(queued, ['color|C:color|pds3/color/text', 'color|C:core|pds3/core/palette/primary']), ['color|C:core|pds3/core/palette']),
+    '#4762 drawn leaves the queue: a run that drew a queued table takes it out of the queue, and keeps the rest');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

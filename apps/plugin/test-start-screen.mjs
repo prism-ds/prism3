@@ -50,7 +50,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -67,6 +67,8 @@ const ok = (cond, label) => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
+// #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 let html;
 try {
@@ -165,7 +167,7 @@ const settleStart = (page, open) =>
       && getComputedStyle(scrim).opacity === '1' && scrim.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
   }, open, { timeout: 5000 }).then(() => true, () => false);
 
-const NB_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
+const REF_LEGACY_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
 
 console.log('Plugin start moment (#1197)\n');
 
@@ -189,7 +191,7 @@ console.log('1. a file with NO stored brand surfaces the start screen');
 console.log('\n2. a file WITH a persisted brand hydrates, and shows NO start screen (#1184 flow)');
 {
   const { page, errors } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   ok(await waitStart(page, false), 'restore-input does NOT put the panel on the start screen');
   const s = await readStart(page);
   // POSITIVE, not merely "no start screen": a blank page satisfies the negative form.
@@ -272,12 +274,12 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
       await range.press(atTop ? 'ArrowLeft' : 'ArrowRight', { timeout: 5000 });
       const moved = await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SHAPE_SLIDER, v0], { timeout: 5000 }).then(() => true, () => false);
       return { v0, v1: await range.inputValue({ timeout: 5000 }), moved };
-    } catch (e) { return { v0: null, v1: null, moved: false, err: String(e?.message ?? e).split('\n')[0] }; }
+    } catch (e) { return { v0: null, v1: null, moved: false, err: firstLineAndWhy(e) }; }
   };
   // Early: nothing done yet, so the file's brand loads and nothing is offered.
   {
     const { page, errors } = await openPanel();
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await waitStart(page, false);
     await page.waitForTimeout(150);
     const s = await readStart(page);
@@ -296,7 +298,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(pick);
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -320,7 +322,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     const before = (await readStart(page)).brandSel ?? '';
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const { v0, v1, moved } = await nudge(page);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -353,7 +355,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const range = page.locator(SHAPE_SLIDER).first();
     const { v0, v1, moved } = await nudge(page);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const held = await strip(page);
     await hooks.click(page.locator('[data-p3="error-fix"]'));
@@ -411,7 +413,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const held = await strip(page);
     await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
@@ -432,7 +434,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     await hooks.click(page.locator('[data-p3="start-example"]').first());
     await waitStart(page, false);
     await page.waitForTimeout(150);
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await page.waitForTimeout(150);
     const s = await readStart(page);
     const bar = await strip(page);
@@ -447,7 +449,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
 console.log('\n4. "+ New brand" surfaces the start screen (it used to load a neutral default in place)');
 {
   const { page, errors } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await waitStart(page, false);
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, '[data-p3="brand-menu"]');
@@ -489,9 +491,339 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
   await waitStart(page, true);
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   ok(await waitStart(page, false), 'a file with a brand then loads it, and the start closes');
   ok(((await readStart(page)).brandSel ?? '').includes('restored-brand'), 'the file\'s brand is the working brand');
+  await page.close();
+}
+
+// ── §4c — Reset to last save in the plugin (#4808, owner decision 2026-12-02) ──────────────────────
+// The plugin's last save is the last Apply: the brand the file holds, which Reset asks the host for when it is chosen
+// (`saved-input-request`) and loads from the answer, not the brand read at boot. So the answer here is a brand typed to
+// differ from the boot one (its id), as a later Apply would have stored it, and EXPECTED is that brand on the switcher
+// with the Shape slider back where it opened. Then Undo reset brings the edit back, and a file that holds no brand
+// resets to the brand as it loaded. Reset is the bar's icon tile right of the brand switcher (owner decision B,
+// 2026-12-03), shared with the web's shell, so here it is the same tile, `aria-disabled` while nothing differs, and Reset
+// and Undo reset keep the page in view (owner decision 2026-12-03): the Shape tab the edit was made on is still the one
+// selected, read before `slider()` clicks it again. Mutations that fail here BY NAME: the request never posted
+// (`commit.isFigma` branch calling `resetWith(null)`) → `#4808 plugin: Reset asks the host for the file's brand`; the
+// answer ignored (`savedFrom` returning null) → `#4808 plugin: Reset loads the last Apply`; Undo not offered →
+// `#4808 plugin: Undo reset`; the tile out of the bar → `#4808 plugin: Reset is the bar tile`; the view reset to the first
+// page (`keepView` ignored in `restoreInput`) → `#4808 plugin: Reset keeps the Shape tab in view`.
+console.log('\n4c. Reset to last save: the plugin returns to the brand the file holds now (#4808)');
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const APPLIED = { ...REF_LEGACY_BRAND, id: 'applied-brand' };
+  const switcherReads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w), want, { timeout: 4000 }).then(() => true, () => false);
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  const booted = await switcherReads('restored-brand');
+  const v0 = await slider();
+  const range = page.locator(SLIDER).first();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
+  const v1 = await range.inputValue();
+  await hooks.need(page, reset);
+  const tileAt = await page.evaluate(() => {
+    const t = document.querySelector('[data-p3="bar-main"] > [data-p3="bar-reset"]');
+    return { afterSwitcher: !!t?.previousElementSibling?.querySelector(':scope > [data-p3="brand-switcher"]'), name: t?.getAttribute('aria-label') ?? null, icon: t?.querySelector('svg')?.dataset.icon ?? null };
+  });
+  ok(tileAt.afterSwitcher && tileAt.name === 'Reset to last save' && tileAt.icon === 'restore',
+    `#4808 plugin: Reset is the bar tile right of the brand switcher, drawing Restore (${JSON.stringify(tileAt)})`);
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  const shapeShown = () => page.evaluate(() => document.querySelector('[data-p3="tab-shape"]')?.getAttribute('aria-selected') === 'true' && !!document.querySelector('[data-p3="shape-levers"]'));
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  const waiting = await page.locator(SLIDER).first().inputValue().catch(() => null);
+  ok(booted && v1 !== v0 && on && asks === 1 && waiting === v1,
+    `#4808 plugin: Reset asks the host for the file's brand, and moves nothing until it answers (booted ${booted}, slider ${v0} → ${v1}, tile on ${on}, asks ${asks}, slider while waiting ${waiting})`);
+  await post(page, { type: 'saved-input', input: APPLIED });
+  const applied = await switcherReads('applied-brand');
+  const keptShape = await shapeShown();
+  ok(keptShape, `#4808 plugin: Reset keeps the Shape tab in view (Shape selected ${keptShape})`);
+  const vReset = await slider();
+  ok(applied && vReset === v0, `#4808 plugin: Reset loads the last Apply, the brand the file holds now (switcher names it: ${applied}; slider ${v1} → ${vReset}, opened at ${v0})`);
+  await hooks.need(page, reset);
+  const offAfter = (await page.locator(reset).getAttribute('aria-disabled')) === 'true';
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(offAfter && words === 'Undo reset', `#4808 plugin: nothing differs after Reset, and one Undo is offered (tile disabled ${offAfter}, undo ${JSON.stringify(words)})`);
+  if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
+  const undone = await switcherReads('restored-brand');
+  const undoKept = await shapeShown();
+  ok(undoKept, `#4808 plugin: Undo reset keeps the Shape tab in view (Shape selected ${undoKept})`);
+  const vUndo = await slider();
+  ok(undone && vUndo === v1, `#4808 plugin: Undo reset brings the edit back (switcher restored-brand: ${undone}; slider ${vUndo}, edited to ${v1})`);
+  // A file that holds no brand (never applied): Reset returns to the brand as it loaded.
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  await post(page, { type: 'saved-input', input: null });
+  await page.waitForSelector(undo, { timeout: 4000 }).catch(() => {});
+  const vNone = await slider();
+  const name = (await readStart(page)).brandSel ?? '';
+  ok(vNone === v0 && name.includes('restored-brand'), `#4808 plugin: with no brand in the file, Reset returns to the brand as it loaded (slider ${vNone}, opened at ${v0}; switcher "${name}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// Apply moves the plugin's last save (the review of #4808, must-fix 1). Reset is measured against the brand the panel's
+// last successful Apply stored (the input that Apply posted), not the brand the file held at load: an Apply does not move
+// the provenance (#3081). The Apply runs through Update file's Theme step, as a designer's does, and its verdict is typed
+// here. EXPECTED: straight after the Apply nothing differs, so Reset is off; an edit back to the values the file held at
+// load (which now differ from the Apply) turns Reset on; and Reset, answered with what the Apply stored, puts the applied
+// value back. Mutation that fails here BY NAME: Reset measured against the provenance again (`canReset` without
+// `lastApplied`) → `#4808 plugin: right after an Apply` and `#4808 plugin: an edit back to the loaded values`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  const nudge = async (key) => {
+    const range = page.locator(SLIDER).first(); const was = await range.inputValue();
+    await range.press(key);
+    await page.waitForFunction(([sel, w]) => document.querySelector(sel)?.value !== w, [SLIDER, was], { timeout: 5000 }).catch(() => {});
+    return range.inputValue();
+  };
+  const resetOn = async () => {
+    await hooks.need(page, reset);
+    return (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  };
+  await page.evaluate(() => {
+    window.__sets = 0; window.__applied = null;
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (m?.type === 'file-sets-request') window.__sets++;
+      if (m?.type === 'apply-theme') window.__applied = JSON.parse(JSON.stringify(m.input));
+    });
+  });
+  const sets = () => page.evaluate(() => window.__sets);
+  // The radius lever's value stated in the file's brand, so an edit back to it is the loaded brand exactly, not the same
+  // value written where the load left it implicit.
+  const LOADED = { ...REF_LEGACY_BRAND, radiusScale: 1 };
+  await post(page, { type: 'restore-input', input: LOADED });
+  await waitStart(page, false);
+  const v0 = await slider();
+  const up = Number(await page.locator(SLIDER).first().evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight';
+  const back = up === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+  const v1 = await nudge(up);
+  // Apply, through Update file's Theme step: the file read answered, Theme in the Queue, Update file, and the write's verdict.
+  let asked = await sets();
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.need(page, '[data-p3="update-drawer"]');
+  await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'file-sets', present: [], setUp: true });
+  await hooks.need(page, '[data-p3="update-go"]');
+  // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
+  if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
+    asked = await sets();
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
+    await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await hooks.need(page, '[data-p3="update-go"]');
+  }
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await page.waitForFunction(() => window.__applied !== null, null, { timeout: 4000 }).catch(() => {});
+  const stored = await page.evaluate(() => window.__applied);
+  await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
+  await page.waitForTimeout(200);
+  if (await page.locator('[data-p3="update-collapse"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
+  const afterApply = await resetOn();
+  ok(stored !== null && v1 !== v0 && !afterApply,
+    `#4808 plugin: right after an Apply nothing differs from the last save, so Reset is off (applied at slider ${v1}, opened at ${v0}; posted ${stored !== null}; tile on ${afterApply})`);
+  const vBack = await nudge(back);
+  const backOn = await resetOn();
+  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && backOn, `#4808 plugin: an edit back to the loaded values differs from the last Apply, so Reset is on (slider ${v1} → ${vBack}, loaded at ${v0}; tile on ${backOn})`);
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  await post(page, { type: 'saved-input', input: stored });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="bar-main"] [data-p3="undo-load"]')?.textContent ?? '').trim() === 'Undo reset', null, { timeout: 4000 }).catch(() => {});
+  const vApplied = await slider();
+  const offAgain = !(await resetOn());
+  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; tile off ${offAgain})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// A load before the host answers cancels the pending reset (the review of #4808, should-fix 2): `replaceWorking` drops
+// `resetAsked`, so the host's late answer resets over nothing. EXPECTED: the example chosen while Reset waited stays on
+// the switcher once `saved-input` lands, and the Undo beside it is the load's, not a reset's. Mutation that fails here BY
+// NAME: `resetAsked = false;` removed from `replaceWorking` → `#4808 plugin: a load before the host answers`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.need(page, SLIDER);
+  const range = page.locator(SLIDER).first();
+  const v0 = await range.inputValue();
+  await range.press(Number(await range.evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight');
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, v0], { timeout: 5000 }).catch(() => {});
+  await hooks.need(page, reset);
+  await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  // Before the host answers: an example, through the replace confirm the edit raises.
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const loaded = await switcher();
+  await post(page, { type: 'saved-input', input: { ...REF_LEGACY_BRAND, id: 'applied-brand' } });
+  await page.waitForTimeout(300);
+  const after = await switcher();
+  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  ok(!loaded.includes('restored-brand') && after === loaded && words !== 'Undo reset',
+    `#4808 plugin: a load before the host answers cancels the pending reset (loaded "${loaded}", after the answer "${after}", undo ${JSON.stringify(words)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// A failed Apply is not the last save (the fix delta of #4808, should-fix 2): the `apply-result` keeps the input an Apply
+// posted only when it is ok. The file's brand states the radius lever's value, as above. EXPECTED: an edit, an Apply whose
+// verdict is a failure, and Reset is still on with no further edit (the file still holds the loaded brand); an edit back
+// to the loaded values leaves nothing to reset. Mutation that fails here BY NAME: `m.ok &&` dropped from the
+// `apply-result` line in `main.ts` (a failed Apply counted) → `#4808 plugin: a failed Apply is not the last save` and
+// `#4808 plugin: after a failed Apply, an edit back`.
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
+  const nudge = async (key) => {
+    const range = page.locator(SLIDER).first(); const was = await range.inputValue();
+    await range.press(key);
+    await page.waitForFunction(([sel, w]) => document.querySelector(sel)?.value !== w, [SLIDER, was], { timeout: 5000 }).catch(() => {});
+    return range.inputValue();
+  };
+  const resetOn = async () => {
+    await hooks.need(page, reset);
+    return (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  };
+  await page.evaluate(() => {
+    window.__sets = 0; window.__applied = null;
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (m?.type === 'file-sets-request') window.__sets++;
+      if (m?.type === 'apply-theme') window.__applied = JSON.parse(JSON.stringify(m.input));
+    });
+  });
+  const sets = () => page.evaluate(() => window.__sets);
+  const LOADED = { ...REF_LEGACY_BRAND, radiusScale: 1 };
+  await post(page, { type: 'restore-input', input: LOADED });
+  await waitStart(page, false);
+  const v0 = await slider();
+  const up = Number(await page.locator(SLIDER).first().evaluate((el) => el.max)) <= Number(v0) ? 'ArrowLeft' : 'ArrowRight';
+  const back = up === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+  const v1 = await nudge(up);
+  let asked = await sets();
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.need(page, '[data-p3="update-drawer"]');
+  await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'file-sets', present: [], setUp: true });
+  await hooks.need(page, '[data-p3="update-go"]');
+  // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
+  if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
+    asked = await sets();
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
+    await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await hooks.need(page, '[data-p3="update-go"]');
+  }
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await page.waitForFunction(() => window.__applied !== null, null, { timeout: 4000 }).catch(() => {});
+  const posted = await page.evaluate(() => window.__applied !== null);
+  await post(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'write failed' });
+  await page.waitForTimeout(200);
+  if (await page.locator('[data-p3="update-collapse"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
+  await page.keyboard.press('Escape');
+  const afterFail = await resetOn();
+  ok(posted && v1 !== v0 && afterFail,
+    `#4808 plugin: a failed Apply is not the last save, so Reset stays on with no edit (slider ${v0} → ${v1}; Apply posted ${posted}, failed; tile on ${afterFail})`);
+  const vBack = await nudge(back);
+  const backOn = await resetOn();
+  ok(Number(v0) === LOADED.radiusScale && vBack === v0 && !backOn,
+    `#4808 plugin: after a failed Apply, an edit back to the file's brand leaves nothing to reset (slider ${v1} → ${vBack}, loaded at ${v0}; tile on ${backOn})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// Before any Apply, the last save is the brand the file already stores (the fix delta of #4808, should-fix 3; the owner's
+// decision: the plugin's last save is the input stored in the file). The boot read seeds it. EXPECTED: an example loaded
+// over the file's brand, with no edit, leaves Reset on, and Reset answered with the file's brand puts it back on the
+// switcher. Mutation that fails here BY NAME: the boot read seeding no last save (`lastApplied = null` in the
+// `restore-input` branch of `handleHostMessage`) → `#4808 plugin: an example loaded over the file's brand`.
+{
+  const { page, errors } = await openPanel();
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const example = await switcher();
+  await hooks.need(page, reset);
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  ok(!example.includes('restored-brand') && on,
+    `#4808 plugin: an example loaded over the file's brand before any Apply leaves Reset on (switcher "${example}"; tile on ${on})`);
+  if (on) await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const back = await switcher();
+  ok(asks === 1 && back.includes('restored-brand'),
+    `#4808 plugin: Reset from that example returns to the file's brand (asks ${asks}; switcher "${back}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// A held boot read seeds the last save too (the fix delta of #4808, review should-fix 1): an example picked before the
+// boot read lands keeps the screen (#3697 R9), and the file's brand it holds back is still the last save. EXPECTED: the
+// example stays on the switcher, Reset is on with no edit, and Reset answered with the file's brand puts it on the
+// switcher. Mutation that fails here BY NAME: the held read seeding nothing (`effect === 'loadBrand' && !late` in place
+// of `(effect === 'loadBrand' || late)` on the seed line in `main.ts`) → `#4808 plugin: a held boot read`.
+{
+  const { page, errors } = await openPanel();
+  const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
+  const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
+  await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu-example"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  await page.waitForTimeout(150);
+  const example = await switcher();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await page.waitForTimeout(200);
+  const held = await switcher();
+  await hooks.need(page, reset);
+  const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
+  ok(example !== '' && !example.includes('restored-brand') && held === example && on,
+    `#4808 plugin: a held boot read is the last save, so Reset is on over the example picked first (example "${example}", after the read "${held}"; tile on ${on})`);
+  if (on) await hooks.click(page.locator(reset));
+  await page.waitForTimeout(150);
+  const asks = await page.evaluate(() => window.__asks);
+  await post(page, { type: 'saved-input', input: REF_LEGACY_BRAND });
+  await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
+  const back = await switcher();
+  ok(asks === 1 && back.includes('restored-brand'),
+    `#4808 plugin: Reset after a held boot read returns to the held brand (asks ${asks}; switcher "${back}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
 
@@ -520,7 +852,7 @@ console.log('\n5. each path lands in the editor');
   await waitStart(page, true);
   // The owner's specific want: a real design.md, uploaded through the plugin's own file input.
   const md = resolve(REPO, 'packages/engine/examples/harbor.design.md');
-  await page.setInputFiles('[data-p3="start-file"]', md);
+  await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), md);
   ok(await waitStart(page, false), 'a design.md upload enters the editor — reachable in the plugin for the first time');
   const s = await readStart(page);
   ok((s.brandSel ?? '').toLowerCase().includes('harbor'), `and the uploaded brand is the working brand ("${s.brandSel}")`);
@@ -569,7 +901,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   };
   const booted = async () => {
     const { page, errors } = await openPanel();
-    await post(page, { type: 'restore-input', input: NB_BRAND });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
     await waitStart(page, false);
     await hold(page);
     return { page, errors };
@@ -579,7 +911,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await reopenStart(page);
-    await page.setInputFiles('[data-p3="start-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="start-close"]'));
     await release(page);
@@ -593,7 +925,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await reopenStart(page);
-    await page.setInputFiles('[data-p3="start-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
     await release(page);
     const b = await brandNow(page);
@@ -604,7 +936,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
     await release(page);
@@ -618,7 +950,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await release(page);
     const b = await brandNow(page);
@@ -645,7 +977,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   const edit = async (page) => {
     await hooks.click(page.locator('[data-p3="tab-brand"]'));
     await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
-    await page.fill('[data-p3="brand-name"]', 'edited-brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-brand');
     await page.press('[data-p3="brand-name"]', 'Tab');
     await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
   };
@@ -654,9 +986,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     const { page, errors } = await booted();
     await edit(page);
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
-    await page.fill('[data-p3="import-text"]', AURORA_MD);
+    await hooks.fill(page.locator('[data-p3="import-text"]'), AURORA_MD);
     await hooks.click(page.locator('[data-p3="import-load"]'));
     await hooks.need(page, '[data-p3="overwrite-confirm"]');
     const before = await confirmText(page);
@@ -675,7 +1007,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     const { page } = await booted();
     await edit(page);
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-menu-example"]').filter({ hasText: 'aurora' }));
     await hooks.need(page, '[data-p3="overwrite-confirm"]');
@@ -690,9 +1022,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
-    await page.fill('[data-p3="import-text"]', 'not a design.md');
+    await hooks.fill(page.locator('[data-p3="import-text"]'), 'not a design.md');
     await hooks.click(page.locator('[data-p3="import-load"]'));
     await hooks.need(page, '[data-p3="import-error"]');
     await release(page);
@@ -728,7 +1060,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page, errors } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
     await openImport(page);
@@ -744,9 +1076,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held1 = await heldOne(page);
-    await page.setInputFiles('[data-p3="import-file"]', AURORA_FILE);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), AURORA_FILE);
     const held2 = await page.waitForFunction(() => window.__held.length === 2, null, { timeout: 4000 }).then(() => true, () => false);
     await releaseOne(page, 0, 1);
     const b1 = await brandNow(page);
@@ -760,7 +1092,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await page.focus('[data-p3="brand-menu-import"]');
     await page.keyboard.press('Escape');
@@ -775,7 +1107,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   {
     const { page } = await booted();
     await openImport(page);
-    await page.setInputFiles('[data-p3="import-file"]', MD);
+    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
     const held = await heldOne(page);
     await hooks.click(page.locator('[data-p3="levers-pane"]'), { position: { x: 2, y: 2 } });
     const closed = await page.evaluate(() => !document.querySelector('[data-p3="import-file"]:not([data-leaving="true"] *)'));   // #3207: a leaving menu reads as closed
@@ -872,7 +1204,7 @@ console.log('\n7. the host reports absence rather than staying silent');
 // near-zero opacity is measured, composites to ~1:1, and fails.
 console.log('\n8. the built panel is legible in both schemes and both Figma themes (#1041)');
 {
-  const LEGIBILITY = () => {
+  const LEGIBILITY = async () => {
     /** Every computed color this probe could not read, by node and property (review of #1777). A node whose
      *  ink or ground could not be parsed used to be dropped by `if (!col) continue` — uncounted, the same
      *  silence as #1069's carve-out by another route — so it is RECORDED here and the suite fails on it by name.
@@ -946,6 +1278,19 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
      *  `aria-disabled`, whether focus takes, and, for one that does take focus, whether activating it (`click()`)
      *  changes it or anything the page stores. A running write's control (`aria-busy`) is never activated here. */
     const offSeen = new Map();
+    /** ACTIVATION, AFTER THE WALK AND A FRAME LATER (#2230). Each off control that takes focus, and is not a running
+     *  write's (`aria-busy`), is queued here as the walk meets it, and activated once the walk is done: in the page, as
+     *  the platform performs it (`HTMLElement.prototype.click`, which Enter and Space also reach), then read again two
+     *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
+     *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
+     *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
+     *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+     *  activations run one after another, so a change that lands more than two frames after its click would be read as
+     *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
+    const activateOffs = [];
+    const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
+      !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+        .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
     const offControl = (el) => {
       const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
       if (!c || !(c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true')) return null;
@@ -955,23 +1300,15 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
       c.focus();
       const focusable = document.activeElement === c;
       if (focusable) { c.blur(); prev?.focus?.(); }
-      let clickChanged = null;
-      if (focusable && c.getAttribute('aria-busy') !== 'true') {
-        // What an activation could move, as `test:chrome`'s check reads it: the control, what the page stores, the place
-        // shown, whether the start window is up, and which windows and menus are open.
-        const snap = () => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-          !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
-            .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
-        const before = snap();
-        HTMLElement.prototype.click.call(c);
-        clickChanged = snap() !== before;
-      }
+      // Activated after the walk, and read two frames later (#2230): see `activateOffs` below.
+      const clickChanged = null;
       const o = {
         tag: c.tagName.toLowerCase(), cls: typeof c.className === 'string' ? c.className : '', hook: c.getAttribute('data-p3'), checked: c.getAttribute('aria-checked'),
         prop: c.disabled === true, aria: c.getAttribute('aria-disabled') === 'true', focusable, clickChanged,
         fill: cs.backgroundColor, ink: cs.color, edges: ['Top', 'Right', 'Bottom', 'Left'].map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
       };
       offSeen.set(c, o);
+      if (focusable && c.getAttribute('aria-busy') !== 'true') activateOffs.push([c, o]);
       return o;
     };
     const text = [];
@@ -1031,8 +1368,32 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
       });
     }
     scratch?.remove();
+    for (const [c, o] of activateOffs) {
+      const before = activationSnap(c);
+      HTMLElement.prototype.click.call(c);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      o.clickChanged = activationSnap(c) !== before;
+    }
     return { text, fields, unparsed, scheme: getComputedStyle(document.documentElement).colorScheme };
   };
+  // #2230: the exemption's activation check reads a change that lands a frame after the click. A fixture plants two focusable
+  // `aria-disabled` buttons: "Late", whose click stores a value one frame later, and "Still", whose click does nothing.
+  // EXPECTED: the probe reads Late as changed and Still as unchanged. MUTATION: the probe reads its snapshot in the same task
+  // as the click (the code before #2230) → Late reads unchanged, keeps the exemption, and this check fails by name.
+  {
+    const ctx = await browser.newContext();
+    await ctx.route('http://p3-2230.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><div id="fx2230"><button aria-disabled="true" id="late">Late</button> <button aria-disabled="true" id="still">Still</button></div><script>
+      document.getElementById('late').onclick = () => requestAnimationFrame(() => localStorage.setItem('p3-2230', 'late'));
+    </script>` }));
+    const page = await ctx.newPage();
+    await page.goto('http://p3-2230.test/');
+    const m = await page.evaluate(LEGIBILITY);
+    const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
+    const late = read('Late'), still = read('Still');
+    ok(late?.focusable === true && late.clickChanged === true && still?.focusable === true && still.clickChanged === false,
+      `#2230 test:start: the exemption's activation check reads a change a frame after the click: Late (stores a value a frame later) changed, Still (does nothing) unchanged — read Late ${JSON.stringify(late && { focusable: late.focusable, clickChanged: late.clickChanged })}, Still ${JSON.stringify(still && { focusable: still.focusable, clickChanged: still.clickChanged })}`);
+    await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  }
 
   // The bars, AUTHORED here as WCAG states them — not imported from the studio suite, so a change to one
   // side's number is a disagreement, not a silent shared move.
@@ -1237,7 +1598,8 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   /** The moved tabs the sweep measures (S8.2), each by its tab's hook and its levers' hook. Literal. */
   const TAB_SWEEP = [
     ['[data-p3="tab-color"]', '[data-p3="palettes-levers"]', 'Color'], ['[data-p3="tab-type"]', '[data-p3="type-levers"]', 'Type'],
-    ['[data-p3="tab-shape"]', '[data-p3="shape-levers"]', 'Shape'], ['[data-p3="tab-depth"]', '[data-p3="depth-levers"]', 'Depth'],
+    // #4812 (owner, 2026-12-02): Depth merged into Shape, one tab, "Shape & depth".
+    ['[data-p3="tab-shape"]', '[data-p3="shape-levers"]', 'Shape & depth'],
     // #4571 (Q-ME3 A): Motion, split from Depth & motion.
     ['[data-p3="tab-motion"]', '[data-p3="motion-levers"]', 'Motion'],
     ['[data-p3="tab-layout"]', '[data-p3="layout-levers"]', 'Layout'], ['[data-p3="rail-components"]', '[data-p3="components-levers"]', 'Components'],
@@ -1311,7 +1673,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
     await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-import"]'));
     await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
     // Typed into, so the field measures glyphs that are on screen rather than an empty field.
-    await page.fill('[data-p3="brand-menu"] [data-p3="import-text"]', 'plugin-brand');
+    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'plugin-brand');
     const m = await measure(page, where);
     const seen = new Set(m.fields.map((f) => f.hook));
     for (const want of BRANDMENU_CONTROLS) ok(seen.has(want), `${where}: the "${want}" control is mounted and was measured`);
@@ -1324,7 +1686,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
     await hooks.click(page.locator('[data-p3="tab-brand"]'));
     await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
     await hooks.need(page, '[data-p3="brand-style-guide"] [data-p3="specimen"]');
-    await page.fill('[data-p3="brand-name"]', 'plugin-brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'plugin-brand');
     const m = await measure(page, where);
     const seen = new Set(m.fields.map((f) => f.hook));
     for (const want of BRAND_CONTROLS) ok(seen.has(want), `${where}: the "${want}" control is mounted and was measured`);
@@ -1572,7 +1934,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
 {
   // A brand file never sees a home: the §2 guard, once more with the library message in play.
   const { page } = await openPanel();
-  await post(page, { type: 'restore-input', input: NB_BRAND });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await page.waitForTimeout(200);
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').includes('restored-brand'), `a file with a saved brand opens to the editor, no home — ${JSON.stringify(r)}`);
@@ -1651,10 +2013,145 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.close();
 }
 
+// ── §10 — the motion editor in the panel (#4571 PR 7, Q-ME4 A: the plugin on the same UI) ───────────────────────
+// Two plugin-only facts about the motion editor that no web suite reaches. (1) A brand comes into the panel from the
+// file (`restore-input`, the host's read of what Apply Theme stored), never from localStorage, so the motion edits a
+// file holds (a preset slot, a brand curve, a track override) must come back on Theme › Motion. (2) The panel is
+// smaller than a browser: 1280×900 by default, resizable to 380×420 (`MIN_SIZE`), and between those the levers pane is
+// snug (under 480 wide) and below 560 the frame is narrow (Settings or Preview). At each size every motion control is
+// measured where a designer would use it: no page scroll sideways, every preset and easing picker showing its token
+// and value whole, every timeline row inside the stage, Compare's sides inside it, and the track panel's controls inside
+// the panel with its "this element or everywhere" question asked.
+//
+// Independence (docs/34): EXPECTED is typed here: the edits the file holds, and what a designer reads for them
+// ("duration.slow · 500ms" at standard tempo, the curve's four numbers, "pop · 100ms"). ACTUAL is the built bundle's
+// DOM. Nothing reads the panel's state or calls the engine.
+//
+// MUTATIONS, each failing here by name: the snug rule for the preset and easing rows dropped (chrome.css) → `#4571 PR 7
+// 760×900: every preset and easing picker shows its token and value whole`; the timeline's container rule dropped
+// (styles.css) → `#4571 PR 7 380×640: every timeline row sits inside the stage`; Compare's column floor back at a bare
+// 240px → `#4571 PR 7 380×640: with Compare on, both sides sit inside the stage`.
+console.log('\n10. the motion editor: a file\'s motion edits come back, and every motion control holds at panel sizes (#4571)');
+{
+  const MOTION_BRAND = { ...REF_LEGACY_BRAND, motionPersonality: {
+    presets: { surface: { duration: 'duration.slow' } },
+    curves: { brisk: [0.3, 0, 0.1, 1] },
+    patterns: { 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } } },
+  } };
+  const pickerWhole = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-pick"], [data-p3="easing-pick"]')]
+    .filter((b) => b.getClientRects().length > 0)
+    .map((b) => { const l = b.querySelector('.p3-btn-label') ?? b; return { text: l.textContent, cut: l.scrollWidth > l.clientWidth + 1 }; }));
+  /** Every element under `root` whose box runs past `box` (each a selector, the first match), or past the viewport. */
+  const outside = (page, root, box) => page.evaluate(([r, b]) => {
+    const B = document.querySelector(b)?.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    if (!B) return null;
+    return [...document.querySelectorAll(r)].filter((e) => e.getClientRects().length > 0).flatMap((e) => {
+      const x = e.getBoundingClientRect();
+      return x.right > Math.min(B.right, vw) + 1 || x.left < Math.max(B.left, 0) - 1 ? [`${e.dataset.p3 ?? e.className} ${Math.round(x.left)}–${Math.round(x.right)} in ${Math.round(B.left)}–${Math.round(Math.min(B.right, vw))}`] : [];
+    });
+  }, [root, box]);
+  const hOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  for (const vp of [{ width: 1280, height: 900 }, { width: 760, height: 900 }, { width: 380, height: 640 }]) {
+    const at = `#4571 PR 7 ${vp.width}×${vp.height}`;
+    const { page, errors } = await openPanel(vp);
+    await post(page, { type: 'restore-input', input: MOTION_BRAND });
+    ok(await waitStart(page, false), `${at}: a file holding motion edits opens in the editor`);
+    const narrow = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
+    ok(narrow === (vp.width < 560), `${at}: the frame is at the ${vp.width < 560 ? 'narrow' : 'wide'} tier`);
+    if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
+    else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+    await hooks.need(page, '[data-p3="motion-levers"]');
+    // (1) the file's edits, as the levers draw them.
+    const levers = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="preset-row"][data-preset="surface"]');
+      const curve = document.querySelector('[data-p3="curve-row"]');
+      return {
+        duration: row?.querySelector('[data-p3="preset-pick"][data-half="own"][data-slot="duration"] .p3-btn-label')?.textContent ?? null,
+        reset: !!row?.querySelector('[data-p3="preset-reset"]'),
+        // The curve's name as a designer reads it: its token, `motion.easing.<name>`, in its heading.
+        curve: curve ? [curve.querySelector('.p3-preset-head')?.textContent?.match(/motion\.easing\.([a-z0-9-]+)/)?.[1] ?? null,
+          ...[...curve.querySelectorAll('[data-p3="curve-num"]')].map((i) => i.value)] : null,
+      };
+    });
+    ok(levers.duration === 'duration.slow · 500ms' && levers.reset, `${at}: the file's surface duration is the preset's, with its Reset — ${JSON.stringify(levers)}`);
+    ok(JSON.stringify(levers.curve) === '["brisk","0.3","0","0.1","1"]', `${at}: the file's brand curve, by name and its four numbers — ${JSON.stringify(levers.curve)}`);
+    // The curve editor at this size: a real pointer drag of handle 1 to (0.5, 0) on its plot writes that point.
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]'));
+    const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const end = await page.evaluate(() => {
+      const p = new DOMPoint(50, 100).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM());
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')?.value === '0.5', null, { timeout: 5000 }).catch(() => {});
+    const dragged = await page.evaluate(() => [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((i) => i.value));
+    ok(JSON.stringify(dragged) === '["0.5","0","0.1","1"]', `${at}: dragging the curve's first handle to (0.5, 0) writes it — ${JSON.stringify(dragged)}`);
+    // (2) the levers at this size.
+    const picks = await pickerWhole(page);
+    ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
+    ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
+    // The preview: the stage on toast enter, whose transform the file plays on pop.
+    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await hooks.need(page, '[data-p3="motion-stage-preset"]');
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
+    const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
+    ok(said === 'pop · 100ms', `${at}: the file's track override plays: toast · transform on pop — read ${JSON.stringify(said)}`);
+    const rows = await outside(page, '[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] > *', '[data-p3="motion-stage-block"]');
+    ok(Array.isArray(rows) && rows.length === 0, `${at}: every timeline row sits inside the stage (${JSON.stringify(rows)})`);
+    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    const sides = await outside(page, '[data-p3="motion-compare"] > *, [data-p3="motion-scene"], [data-p3="motion-timeline-row"]', '[data-p3="motion-stage-block"]');
+    const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
+    ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
+    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    // The track panel, and its question.
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
+    await hooks.need(page, '[data-p3="motion-track-panel"]');
+    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
+    await hooks.need(page, '[data-p3="motion-track-everywhere"]');
+    const ask = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-only"], [data-p3="motion-track-everywhere"], [data-p3="motion-track-cancel"]')].map((b) => b.textContent));
+    ok(JSON.stringify(ask) === '["toast · opacity only","fade everywhere · 8 patterns","Cancel"]', `${at}: the track panel asks this element or everywhere, in the approved words — ${JSON.stringify(ask)}`);
+    const panel = await outside(page, '[data-p3="motion-track-panel"] :is(button, select, input, p)', '[data-p3="motion-track-panel"]');
+    ok(Array.isArray(panel) && panel.length === 0, `${at}: every control and line of the track panel sits inside it, the question asked (${JSON.stringify(panel)})`);
+    // The transform track's panel, which also holds a Distance (the file's track plays on pop).
+    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+    await hooks.need(page, '[data-p3="motion-track-distance"]');
+    // Each of the panel's selects shows its choice whole, or, where the choice is longer than the panel is wide, takes the
+    // panel's whole width (Q-ME7.3: the Distance select at the narrowest sizes). A select squeezed by its label fails.
+    const selects = await page.evaluate(() => {
+      const box = document.querySelector('[data-p3="motion-track-panel"]');
+      const bs = getComputedStyle(box);
+      const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+      const ctx = document.createElement('canvas').getContext('2d');
+      return [...box.querySelectorAll('select')].map((x) => {
+        const cs = getComputedStyle(x);
+        ctx.font = cs.font;
+        const need = Math.ceil(ctx.measureText(x.options[x.selectedIndex]?.text ?? '').width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+        return { p3: x.dataset.p3, need, has: x.offsetWidth, inner: Math.floor(inner), ok: x.offsetWidth + 1 >= need || x.offsetWidth + 1 >= inner };
+      });
+    });
+    ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
+    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+}
+
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. */
+async function finish() {
 hooks.report(ok);
 
 console.log(failed ? `\n❌ ${failed} FAILED` : '\n✅ ALL PASS');
 process.exit(failed ? 1 : 0);
+}

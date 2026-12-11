@@ -15,13 +15,22 @@
  * does not move.
  *
  * NAMES (Q-PT17, Q-PT19 A; Q-PT20 as revised 2026-11-26). Every pattern is a folder holding its `default` and `reduced`
- * styles, with nothing loose beside it: "Dialog / enter / default", "Dialog / enter / reduced". The component is capitalized
- * and the rest of the pattern path follows as written; a state change sits under "State /". Where a pattern moves several
- * elements, each element is a folder of its own inside the pattern's ("Dialog / enter / panel / default").
+ * styles, with nothing loose beside it: "Dialog/enter/default", "Dialog/enter/reduced". The component is capitalized
+ * and the rest of the pattern path follows as written; a state change sits under "State/". Where a pattern moves several
+ * elements, each element is a folder of its own inside the pattern's ("Dialog/enter/panel/default"). The segments are
+ * joined by a plain slash (owner decision B, 2026-12-01, #4764), as every other Prism3 variable and style is named; they
+ * were joined by " / " before, and `formerAnimationStyleName` gives that old name, so a file holding it is renamed in
+ * place rather than given a second style.
  *
  * DECIDED BY THE 2026-11-26 CHECKS ON #2857: no animation entry carries a fill color, so a color track has no entry, and
  * hover and press (whose cue is color) are style-guide rows only (Q-PT18 A's condition, not met). The entry kinds' names
  * are the host's (`write-animation-styles.ts`), and TIMING is in seconds (`emit-figma-dims.ts`).
+ *
+ * A TRAVEL IS STYLE-GUIDE ONLY TOO (owner decision Q-MF3 A on #2857, 2026-12-07). A travel (the Tabs underline, the
+ * Switch thumb, the Segmented pill) moves between two places in a layout. Figma's Position plays one only as `custom`,
+ * from a start to an end position that differs on every instance and that no token holds (#4765), so a written travel
+ * style played the host's default, a 200px slide in from the left. A travel track has no entry, and each travel element
+ * is a style-guide row of its own, with its reason. `ANIMATION_STYLE_SWITCHES.travelEntries`.
  *
  * STILL THE OWNER'S (posted on #2857 by this build): the GRAIN. A Figma animation style plays on the one layer it is
  * applied to, and a pattern can move several (a dialog's scrim, panel and content). As built, a pattern that moves more
@@ -30,7 +39,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
-import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type SlideFrom } from './motion-patterns';
+import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
 export const ANIMATION_STYLE_SWITCHES: {
   /** Can a Figma animation style carry a fill color? No: the 2026-11-26 check found no entry kind that animates a fill. So
@@ -39,13 +48,18 @@ export const ANIMATION_STYLE_SWITCHES: {
   /** OWNER DECISION (this build): one style per moving element of a pattern that moves several (`element`), or one style
    *  per pattern holding every element's entries (`pattern`). */
   grain: 'element' | 'pattern';
-} = { colorEntries: false, grain: 'element' };
+  /** Can a Figma animation style carry a travel, from one place in a layout to another? No (owner decision Q-MF3 A on
+   *  #2857, 2026-12-07; #4765): so a travel track has no entry, and its element is a style-guide row only. */
+  travelEntries: boolean;
+} = { colorEntries: false, grain: 'element', travelEntries: false };
 
-/** The patterns under "State /" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
+/** The patterns under "State/" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
  *  a new state pattern is named here on purpose. */
 export const STATE_PATTERNS: readonly string[] = ['hover', 'pressed', 'pressed/release'];
 /** Why a state pattern has no style (Q-PT18 A; the 2026-11-26 check on #2857). */
 const GUIDE_ONLY_WHY = 'a state change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
+/** Why a travel has no style (Q-MF3 A on #2857, 2026-12-07). Copy owner-approved 2026-12-07, from the options comment. */
+export const TRAVEL_GUIDE_ONLY_WHY = 'A travel moves between two places in the layout, and no token holds that distance.';
 
 /** What an entry animates. The host maps each to one of its own animation kinds (`write-animation-styles.ts`). */
 export type AnimationEntryKind = 'opacity' | 'scale' | 'slide' | 'travel' | 'turn' | 'size' | 'color';
@@ -64,29 +78,53 @@ export type AnimationEntryRow = {
    *  preset's delay (`motionPersonality.presets.<name>.delay`) makes it more. The host may not take a delay yet, so the
    *  executor names any it can't write. */
   delayMs: number;
-  /** A slide's distance: the px its token resolves to for this brand (no motion distance variable exists in Figma yet,
-   *  #4589), a px a brand set, or the element's own size. */
-  distance?: { px: number; token?: string } | { self: true };
+  /** A slide's distance: the px its token resolves to for this brand, a px a brand set, or the element's own size. A
+   *  `distance.*` token also names its Figma variable (`<root>/motion/distance/<name>`, #4589), which the entry binds,
+   *  so a brand that re-points the token moves every style on it with none rewritten. The px is the fallback a file
+   *  without that variable is written. */
+  distance?: { px: number; token?: string; variable?: string } | { self: true };
   from?: SlideFrom;
   /** A scale's start scale (Q-PT10 A), a track value, not a token. */
   scale?: number;
+  /** Which way a cross-fade's side fades (#4761): `out` on the outgoing element, `in` on the incoming one. Only an opacity
+   *  entry on a `change` half carries it; the host writes it as a custom fade from 100% to 0% or from 0% to 100%. */
+  fade?: 'out' | 'in';
 };
 
 export type AnimationStyleRow = {
   name: string;
   description: string;
   pattern: string;
+  /** The pattern's half (`enter`, `exit`, `change`), which way its entries play: a scale entry scales in on an enter
+   *  and out on an exit (#4690). */
+  half: PatternHalf;
   /** The element it moves, or null for a style holding a whole pattern. */
   element: string | null;
+  /** A cross-fade's side (#4761): the outgoing or the incoming element. Unset on every other style. */
+  side?: CrossFadeSide;
+  /** The name this style was written under before #4761 split the cross-fade, so a file holding it renames it in place.
+   *  Only the incoming side has one: the single style before the split played the host's default fade-in. */
+  formerName?: string;
   reduced: boolean;
   entries: AnimationEntryRow[];
 };
 
 export type AnimationStylesPlan = {
   styles: AnimationStyleRow[];
-  /** Patterns with no style, and why: a style-guide row only. */
-  guideOnly: { pattern: string; reduced: boolean; why: string }[];
+  /** Patterns with no style, and why: a style-guide row only. A travel's row names its element (Q-MF3 A): its pattern
+   *  may still write a style for another element (the Tabs panel's cross-fade). */
+  guideOnly: { pattern: string; element?: string; reduced: boolean; why: string }[];
 };
+
+/** A cross-fade's two sides (#4761, owner decision A, 2026-12-02). A Figma animation style plays on the one layer it is
+ *  applied to, and an Opacity entry is one start-to-end on that layer (the Mac probe, RESULT 114), so a cross-fade is two
+ *  styles: one on the outgoing element, which fades out, and one on the incoming element, which fades in at the same time.
+ *  A `change` half's opacity track is a cross-fade (the Tabs panel, the only one today). */
+export type CrossFadeSide = 'outgoing' | 'incoming';
+export const CROSS_FADE_SIDES: readonly CrossFadeSide[] = ['outgoing', 'incoming'];
+/** Each side's plain words, as a style's description (DRAFT copy for the owner, #4761). */
+const crossFadeWords = (element: string, side: CrossFadeSide, reduced: boolean): string =>
+  `The ${side} ${element} fades ${side === 'outgoing' ? 'out' : 'in'}${reduced ? ' quickly' : ''}.`;
 
 const entryKind = (tr: MotionTrack): AnimationEntryKind =>
   tr.property === 'transform' ? (tr.transform ?? 'travel') : tr.property;
@@ -95,16 +133,24 @@ const entryKind = (tr: MotionTrack): AnimationEntryKind =>
 export const presetVariable = (root: string, preset: string, slot: 'duration' | 'easing' | 'delay' | 'duration-reduced'): string =>
   nsName(root, `motion/preset/${preset.split('.').join('/')}/${slot}`);
 
-/** A pattern's folder (Q-PT17, Q-PT19 A): its component capitalized and the rest of its path as written, under "State /"
- *  for a state change, then the element where the pattern moves several. "Dialog / enter", "State / hover",
- *  "Dialog / enter / panel". */
+/** What joins a style name's segments: a plain slash (owner decision B, 2026-12-01, #4764). */
+export const ANIMATION_STYLE_SEPARATOR = '/';
+/** What joined them before #4764. Read only to find a style a file already holds under its old name. */
+export const FORMER_ANIMATION_STYLE_SEPARATOR = ' / ';
+/** A pattern's folder (Q-PT17, Q-PT19 A): its component capitalized and the rest of its path as written, under "State/"
+ *  for a state change, then the element where the pattern moves several. "Dialog/enter", "State/hover",
+ *  "Dialog/enter/panel". */
 export const animationStyleFolder = (pattern: string, element: string | null): string => {
   const path = [...(STATE_PATTERNS.includes(pattern) ? ['state'] : []), ...pattern.split('/'), ...(element ? [element] : [])];
-  return path.map((seg, i) => (i === 0 ? `${seg.charAt(0).toUpperCase()}${seg.slice(1)}` : seg)).join(' / ');
+  return path.map((seg, i) => (i === 0 ? `${seg.charAt(0).toUpperCase()}${seg.slice(1)}` : seg)).join(ANIMATION_STYLE_SEPARATOR);
 };
 /** A style's name: its folder, then `default` or `reduced` (Q-PT20 as revised 2026-11-26). */
 export const animationStyleName = (pattern: string, element: string | null, reduced: boolean): string =>
-  `${animationStyleFolder(pattern, element)} / ${reduced ? 'reduced' : 'default'}`;
+  `${animationStyleFolder(pattern, element)}${ANIMATION_STYLE_SEPARATOR}${reduced ? 'reduced' : 'default'}`;
+/** The name a style had before #4764 ("Toast / enter / default" for "Toast/enter/default"), so Apply Theme can find a
+ *  style a file already holds and rename it in place, keeping its id and every layer that plays it. */
+export const formerAnimationStyleName = (name: string): string =>
+  name.split(ANIMATION_STYLE_SEPARATOR).join(FORMER_ANIMATION_STYLE_SEPARATOR);
 
 const msOf = (v: unknown): number | undefined => {
   const m = typeof v === 'string' ? /^(\d+(?:\.\d+)?)ms$/.exec(v) : null;
@@ -131,7 +177,7 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const node = at(tree, path);
     const px = node ? pxOf(deref(tree, node)?.$value) : undefined;
     if (px === undefined) throw new Error(`figma animation styles: track '${tr.element}.${tr.property}' names distance '${d.token}', which resolves to no px value`);
-    return { px, token: d.token };
+    return { px, token: d.token, ...(d.token.startsWith('distance.') ? { variable: nsName(root, `motion/${d.token.split('.').join('/')}`) } : {}) };
   };
   const delayMsOf = (preset: string): number => {
     tree ??= buildTree(theme).tree;
@@ -163,43 +209,68 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const groups: { element: string | null; tracks: MotionTrack[] }[] = split
       ? elements.map((el) => ({ element: el, tracks: p.tracks.filter((tr) => tr.element === el) }))
       : [{ element: null, tracks: [...p.tracks] }];
+    // A travel has no entry (Q-MF3 A): its element is a style-guide row of its own, named as its style was.
+    const travels = sw.travelEntries ? [] : [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))];
+    for (const el of travels) guideOnly.push({ pattern: p.name, ...(split ? { element: el } : {}), reduced: false, why: TRAVEL_GUIDE_ONLY_WHY });
     const say = (el: string | null, reduced: boolean): string =>
       el ? motionPlainWords(p, el, reduced) : elements.map((e) => motionPlainWords(p, e, reduced)).join(' ');
     let wrote = 0, wroteReduced = 0;
     for (const g of groups) {
-      const usable = g.tracks.filter((tr) => sw.colorEntries || tr.property !== 'color');
-      const full = usable.map((tr) => entryOf(tr, entryKind(tr), 'duration'));
-      if (!full.length) continue;
-      styles.push({ name: animationStyleName(p.name, g.element, false), description: say(g.element, false), pattern: p.name, element: g.element, reduced: false, entries: full });
-      wrote++;
-      const reduced = usable.flatMap((tr): AnimationEntryRow[] => {
-        const k = reducedKindOf(tr, p);
-        return k === 'off' ? [] : [entryOf(tr, k === 'fade' ? 'opacity' : entryKind(tr), 'duration-reduced')];
-      });
-      if (reduced.length) { styles.push({ name: animationStyleName(p.name, g.element, true), description: say(g.element, true), pattern: p.name, element: g.element, reduced: true, entries: reduced }); wroteReduced++; }
+      const usable = g.tracks.filter((tr) => (sw.colorEntries || tr.property !== 'color') && (sw.travelEntries || entryKind(tr) !== 'travel'));
+      // A cross-fade is a style per side (#4761); every other group is one style, as before.
+      const crossFade = p.half === 'change' && usable.some((tr) => tr.property === 'opacity');
+      for (const side of crossFade ? CROSS_FADE_SIDES : [undefined]) {
+        const folder = side ? [g.element, side].filter(Boolean).join('/') : g.element;
+        const sided = (e: AnimationEntryRow): AnimationEntryRow => (side && e.kind === 'opacity' ? { ...e, fade: side === 'outgoing' ? 'out' : 'in' } : e);
+        const words = (reduced: boolean): string => (side ? crossFadeWords(g.element ?? 'element', side, reduced) : say(g.element, reduced));
+        const sideOf = (reduced: boolean) => (side ? { side, ...(side === 'incoming' ? { formerName: animationStyleName(p.name, g.element, reduced) } : {}) } : {});
+        const full = usable.map((tr) => sided(entryOf(tr, entryKind(tr), 'duration')));
+        if (!full.length) continue;
+        styles.push({ name: animationStyleName(p.name, folder, false), description: words(false), pattern: p.name, half: p.half, element: g.element, ...sideOf(false), reduced: false, entries: full });
+        wrote++;
+        const reduced = usable.flatMap((tr): AnimationEntryRow[] => {
+          const k = reducedKindOf(tr, p);
+          return k === 'off' ? [] : [sided(entryOf(tr, k === 'fade' ? 'opacity' : entryKind(tr), 'duration-reduced'))];
+        });
+        if (reduced.length) { styles.push({ name: animationStyleName(p.name, folder, true), description: words(true), pattern: p.name, half: p.half, element: g.element, ...sideOf(true), reduced: true, entries: reduced }); wroteReduced++; }
+      }
     }
     const why = 'its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)';
-    if (!wrote) guideOnly.push({ pattern: p.name, reduced: false, why });
-    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: wrote ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why });
+    // A pattern whose travel is a row of its own already has its default row (Q-MF3 A); what is left of it is color.
+    if (!wrote && !travels.length) guideOnly.push({ pattern: p.name, reduced: false, why });
+    if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why });
   }
   return { styles, guideOnly };
 };
 
 /** The style guide's rows for the patterns with no style (Q-PT18 A, Q-PT22 A): what each does, in the same plain words a
- *  style's description uses, and why it has no style. One row per pattern, its reduced behavior in the same row. */
-export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern: string; name: string; description: string; reduced: string; why: string }[] => {
-  if (sw.colorEntries) return [];
-  return MOTION_PATTERNS.filter((p) => STATE_PATTERNS.includes(p.name)).map((p) => {
+ *  style's description uses, and why it has no style. One row per pattern, its reduced behavior in the same row. A
+ *  travel is a row per travel element (Q-MF3 A), under the folder its style had ("Tabs/select/underline"), and
+ *  `replacesStyle`: a file an earlier build themed still holds that style, left in place because layers may play it,
+ *  and the row is drawn in its place, so the table says the same in every file. */
+export const animationGuideOnlyRows = (sw = ANIMATION_STYLE_SWITCHES): { pattern: string; name: string; description: string; reduced: string; why: string; replacesStyle?: true }[] =>
+  MOTION_PATTERNS.flatMap((p) => {
     const els = [...new Set(p.tracks.map((tr) => tr.element))];
-    return {
+    if (!sw.colorEntries && STATE_PATTERNS.includes(p.name)) {
+      return [{
+        pattern: p.name,
+        name: animationStyleFolder(p.name, null),
+        description: els.map((e) => motionPlainWords(p, e)).join(" "),
+        reduced: els.map((e) => motionPlainWords(p, e, true)).join(" "),
+        why: GUIDE_ONLY_WHY,
+      }];
+    }
+    if (sw.travelEntries) return [];
+    const split = sw.grain === 'element' && els.length > 1;
+    return [...new Set(p.tracks.filter((tr) => entryKind(tr) === 'travel').map((tr) => tr.element))].map((el) => ({
       pattern: p.name,
-      name: animationStyleFolder(p.name, null),
-      description: els.map((e) => motionPlainWords(p, e)).join(" "),
-      reduced: els.map((e) => motionPlainWords(p, e, true)).join(" "),
-      why: GUIDE_ONLY_WHY,
-    };
+      name: animationStyleFolder(p.name, split ? el : null),
+      description: motionPlainWords(p, el),
+      reduced: motionPlainWords(p, el, true),
+      why: TRAVEL_GUIDE_ONLY_WHY,
+      replacesStyle: true as const,
+    }));
   });
-};
 
 /** What reduced motion does to the element a style folder names, in plain words (the owner's decision of 2026-11-26 on
  *  #4608: an element reduced motion turns off has no reduced style, and its style guide row still says what reduced

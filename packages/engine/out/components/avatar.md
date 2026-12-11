@@ -69,7 +69,7 @@ Use an avatar to show who something belongs to: the author of a comment, the per
 
 - 1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)
 - 1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)
-- 1.4.3 Contrast (the initials, `color.text.primary` on `color.background.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)
+- 1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)
 - 1.4.11 Non-text Contrast, as intent (the presence dot is Badge's, separated from the picture by a ring in the page color)
 - 4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)
 
@@ -242,7 +242,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/initials` | — | — | `color.text.primary` | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -250,7 +250,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/personGlyph` | — | — | — | `color.icon.secondary` |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -258,14 +258,14 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
 **shape=square, type=initials**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/initials` | — | — | `color.text.primary` | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -273,7 +273,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/mask/organizationGlyph` | — | — | — | `color.icon.secondary` |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
@@ -281,7 +281,7 @@ Keyed by `shape`, `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/mask` | `color.background.tertiary` | — | — | — |
+| `container/mask` | `color.foreground.tertiary` | — | — | — |
 | `container/presenceRing` | `color.background.primary` | — | — | — |
 
 ### Nesting and properties

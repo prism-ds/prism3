@@ -89,6 +89,14 @@ Page titles in sentence case, matching each page heading. "Home" for the root.
 
 - **Labels:** Each step is its page's own title, short and in sentence case. The root is "Home". No "You are here" prefix and no separators typed as text.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `breadcrumb-item`, 2 or more | — | `collapse`: the middle items collapse behind one button |
+
 ## Related components
 
 - **Built from:** `breadcrumb-item`, `link`
@@ -171,7 +179,7 @@ Keyed by `path`, `separator`.
 - `container/items/item2` nests `breadcrumb-item` at `kind=ancestor, separator=chevron, size=medium`; follows `separator`, `size`
 - `container/items/item3` nests `breadcrumb-item` at `kind=current, separator=chevron, size=medium`; follows `size`
 - `container/backGlyph` nests `icon/chevron-left`
-- `container/parentLink` nests `link` at `style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest`; follows `size`; exposes `state`
+- `container/parentLink` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`; follows `size`; exposes `state`
 
 | Property | Type | Default |
 | --- | --- | --- |

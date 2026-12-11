@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, formatRatio, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { componentSpecsFileNames, loadComponentSpecsExporter } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
@@ -28,18 +28,19 @@ import { choice, selectField } from './ui/lever-kit';
 import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab } from './shell/pages';
+import { gripGlyph } from './shell/dom';
 import type { StyleGuidesLend } from './shell/style-guides';
-import { kindOf, OP_TITLE, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
-import type { UpdateFileLend } from './shell/update-file';
+import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migratedLine, migrateStoredInput } from './state/legacy-input';
-import type { StatusLend } from './shell/status-strip';
-import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, STRIP_COPY, type StripAgent, type StripRead, type StripRun, type StripVerdict } from './state/status-strip';
+import type { StatusLend } from './state/status-strip';
+import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type StepKey, type UpdateRun } from './state/update-file';
-import { readSaved, savedDrawCount, savedDrawOptions } from './state/style-guides';
+import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
+import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
@@ -64,12 +65,15 @@ import {
 import { componentCatalog } from './state/component-catalog';
 import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
+import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
+import { STOPPABLE } from '../../plugin/src/agent-stop';
 import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
 import { leaveGuard } from './state/leave-guard';
+import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
@@ -86,7 +90,7 @@ import {
 // bindings here: read freely, reassigned only through its setters.
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
-  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, clearOrigin, setPage,
+  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords,
   type Mode,
 } from './state/store';
@@ -286,17 +290,6 @@ const optionEl = (value: string, text: string, selected = false): HTMLOptionElem
   o.value = value; o.textContent = text; if (selected) o.selected = true;
   return o;
 };
-/** The dashboard `<select>` (doc 24 C1). One `.select` base class owns all dropdown cosmetics — border,
- *  radius, background, and the shared chevron — so a styling tweak lands in one place. Size / context are
- *  additive modifiers: `sm` (compact inline) · `fill` (flex to its row) · `cap` (max-width, for cards).
- *  Callers append their own `<option>`s (option-building varies too much to generalise). */
-const selectEl = (mods: string | Mix = ''): HTMLSelectElement => el(
-  'select',
-  // A plain string is `select`'s own modifier vocabulary (`sm`/`fill`/`cap`) and goes through the
-  // scope check like any mint; a caller wanting to size the control from ITS scope says so with
-  // mix(), which is the one shape that legitimately crosses (#770).
-  typeof mods === 'string' ? (mods ? `select ${mods}` : 'select') : mix('select', mods.cls),
-) as HTMLSelectElement;
 /** The resolvable DTCG path for a colour role, for every pill that shows one. One tier, one rule.
  *
  *  This used to be a TIER LOOKUP, and it is worth knowing why it is not one any more, because a pill is
@@ -396,6 +389,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
+  // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
+  // to the last load.
+  if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -412,6 +408,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
+  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -430,6 +427,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
+  // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
+  // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
+  // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
+  // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
+  if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
@@ -506,74 +508,18 @@ const pfield = (label: string, control: HTMLElement, right = false): HTMLElement
 // density and tempo, are gone: S7 moved radius and density to Shape and S9.2 tempo to Depth & motion, where each
 // control edits the previewed mode (Q22).
 
-/** The all-modes contrast table (Pair · a mode column each · dot + ratio). Shared by the Preview master
- *  table and the per-page section tables (docs/23 §3) — one authoritative renderer, re-sliced by the
- *  caller's contract list. `paths` shows the raw `fg on bg` token paths (the section tables, which sit
- *  next to their controls where the component context is already obvious) with the human label as a
- *  subtitle; the master table keeps the descriptive `component · variant — label`. */
-const pairCellEl = (ct: typeof rp.contracts[number], paths: boolean): HTMLElement => {
-  const td = el('td', 'pair');
-  if (paths) {
-    td.append(el('span', 'pair-path mono', `${ct.fg} on ${ct.bg}`));
-    if (ct.label) td.append(el('span', 'pair-sub', ct.label));
-  } else {
-    td.textContent = `${ct.component} · ${ct.variant} — ${ct.label ?? `${ct.min}:1`}`;
-  }
-  return td;
-};
-const contractTableEl = (contracts: typeof rp.contracts, paths = false): HTMLElement => {
-  const table = el('table', 'ctable');
-  const thead = el('tr');
-  thead.append(el('th', undefined, paths ? 'Foreground on background' : 'Pair'));
-  for (const m of rp.modes) thead.append(el('th', 'mcol', MODE_LABEL[m] ?? m));
-  table.append(thead);
-  for (const ct of contracts) {
-    const tr = el('tr');
-    tr.append(pairCellEl(ct, paths));
-    for (const m of rp.modes) {
-      const cell = el('td', 'mcol');
-      const r = ct.byMode[m];
-      if (r) { cell.append(el('span', `dot ${r.pass ? 'ok' : 'no'}`), el('span', 'ratio', formatRatio(r.ratio, { bare: true }))); }
-      else cell.textContent = '—';
-      tr.append(cell);
-    }
-    table.append(tr);
-  }
-  return table;
-};
-
 // ---- Preview segments (docs/23 §7) ----------------------------------------
 // The Preview destination has three views behind a segmented switcher: the style guide (roles composed
 // in-context), the all-modes contract master table, and a category-grouped token list. All read the
 // mode picked in the global header for their per-mode columns/rendering.
 
-/** Contrast contracts — the full all-modes master table (verification of record). */
-const renderPreviewContracts = (host: HTMLElement): void => {
-  // Wrapped in a `.psec` like its two sibling views. It was the only one of the three rendering a bare
-  // note + bare table straight onto the page background — the doc-26 shell is what makes the three
-  // views read as one destination rather than three different pages behind a segmented control.
-  //
-  // The heading carries the FAILURE COUNT, because that is the question this view exists to answer and
-  // it was previously only derivable by scanning ~32 rows × every mode for a red dot. Zero is stated
-  // rather than left implicit: "all pairs clear" is the result a designer most wants confirmed.
-  // Counted as PAIRS that fail in at least one mode, not as mode-instances — a pair failing in both
-  // light and dark is one problem to fix, and summing instances would report it as two. The mode
-  // count rides along so the number stays honest about breadth.
-  const failing = rp.contracts.filter((ct) => rp.modes.some((m) => ct.byMode[m] && !ct.byMode[m]!.pass));
-  const instances = rp.contracts.reduce((n, ct) => n + rp.modes.filter((m) => ct.byMode[m] && !ct.byMode[m]!.pass).length, 0);
-  const sec = palSection('Contrast contracts',
-    `Every declared contrast pair (${rp.contracts.length}), measured in every mode. Badges on each page check the mode being edited.`);   // #4190 V2 A
-  const tally = el('p', failing.length ? 'pv-tally no' : 'pv-tally ok',
-    failing.length
-      ? `${failing.length} of ${rp.contracts.length} pairs fall below their floor — ${instances} mode${instances === 1 ? '' : 's'} affected.`
-      : 'Every pair clears its floor in every mode.');
-  sec.append(tally);
-  sec.append(contractTableEl(rp.contracts));
-  host.append(sec);
-};
+// #5095 S2: the all-modes contract table that Inspect › Contrast lent (`renderPreviewContracts`) is gone. Color ›
+// Contrast's All pairs view lists the same contracts on its Component pairs tab (S1, `preview/contrast-views.ts`).
 
 // Token list — the resolved token set, grouped by category, value(s) per mode where they vary.
-const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | string> }>, cols: string[]): HTMLElement => {
+/** `target` (#5095 S2): the row a Color › Contrast link asked for, marked and made focusable so the Tokens area can
+ *  scroll to it and move focus there. */
+const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | string> }>, cols: string[], target: string | null = null): HTMLElement => {
   // `toktable` left-aligns the value columns (a swatch+hex / px value reads best flush-left) — the
   // shared `.ctable .mcol` centring is right for the contrast table's dot+ratio, wrong here.
   // the token list IS a contract table; toktable adds only column sizing
@@ -583,6 +529,7 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   table.append(thead);
   for (const r of rows) {
     const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
   }
@@ -670,8 +617,10 @@ const tokTierOf = (node: TreeNode): TokTier =>
 const COMPOSITE_PART: Record<string, string> = {
   fontFamily: 'Family', fontSize: 'Size', fontWeight: 'Weight', lineHeight: 'Leading', letterSpacing: 'Tracking',
 };
-/** `repaint` redraws the list after one of its own controls changes: Inspect's body (S1.3), which lends its own. */
-const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
+/** `repaint` redraws the list after one of its own controls changes: the Tokens area's (#5095 S2; Inspect's body until
+ *  then), which lends its own. `target` (#5095 S2): a token as Color › Contrast's links name it, a color role
+ *  (`foreground.warning`) or a palette step (`neutral.050`). The list opens on its tier and category, and marks its row. */
+const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: string | null = null): void => {
   ensureThemeFresh();                   // #1196 — the live token list shows the same namespace the export would emit
   const tree = buildTree(theme).tree;
   const root = (tree.$extensions?.prism3?.root as string) ?? Object.keys(tree).find((k) => !k.startsWith('$'))!;
@@ -815,6 +764,19 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
   // `modeSource` separates the two ways a section earns per-mode columns, because they are not the
   // same claim and the blurb says so: 'own' — the leaves themselves carry per-mode values or aliases;
   // 'ref' — one alias set whose TARGETS differ per mode.
+  // #5095 S2: a target picks the tier and the category that hold it: a role's own path, else a palette step's.
+  let targetRow: string | null = null;
+  if (target) {
+    for (const want of [target, `palette.${target}`]) {
+      for (const category of Object.keys(brand).filter((k) => !k.startsWith('$'))) {
+        const all: TokLeaf[] = [];
+        collectLeaves(brand[category], '', all);
+        const hit = all.find((l) => l.path === want);
+        if (hit) { tokTier = tokTierOf(hit.node); tokCat = category; targetRow = want; break; }
+      }
+      if (targetRow) break;
+    }
+  }
   type TokSec = { cat: string; leaves: TokLeaf[]; hasModes: boolean; modeSource: 'own' | 'ref' | null; ns: string[] };
   const sections: TokSec[] = [];
   for (const category of Object.keys(brand).filter((k) => !k.startsWith('$'))) {
@@ -886,7 +848,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void): void => {
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
           : 'mode-invariant, one value'}.`);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
-    const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols)); sec.append(scroll);
+    const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
     // Short paths are only honest when ONE namespace covers the table. `size.*` aliases both
     // `dimension.*` and `space.*`, so a single shared-prefix note there would be a lie.
     if (tokTier === 'semantic' && tokPath === 'short' && s.ns.length) {
@@ -931,7 +893,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   const ground = (sec: HTMLElement): HTMLElement => sharedGround(c, sec, surf);
 
   const bar = el('div', 'sg-surfbar');
-  const sel = hook(selectEl('cap'), 'style-guide-ground'); sel.className = 'p3-select p3-sg-ground';   // #4188: the chrome's select, the levers' size
+  const sel = hook(el('select', 'p3-select p3-sg-ground'), 'style-guide-ground') as HTMLSelectElement;   // #4188: the chrome's select, the levers' size
   for (const o of SG_SURFACES) sel.append(optionEl(o.key, o.label, o.key === surf.key));
   // The repaint is the caller's (Brand's preview, UI redesign S3), so the select redraws the Style guide in
   // place, never through a legacy tier.
@@ -976,7 +938,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // The Disabled and Interactive sections, shared since UI redesign S5.1 (`preview/sections/`), each on the
   // chosen ground. Interactive reads the brand's outline method and whether that ground is the inverse band.
   host.append(ground(disabledSection(c)));
-  host.append(ground(interactiveSection(c, { method: theme.outlineInteraction, surface: surf.key })));
+  host.append(ground(interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: surf.key })));
 };
 
 
@@ -1160,13 +1122,13 @@ const mountView = (view: RootView): void => {
     if (!frame) {
       app.innerHTML = '';
       delete app.dataset.theme;
-      // Inspect (S1.3) shows two legacy views until their slices replace them: the contrast contract table
-      // and the token list. They are lent here; the shell never imports this file.
+      // #5095 S2: the token list, the Tokens area's page (Inspect's second view until then), is lent here; the shell
+      // never imports this file.
       // S1.4: the Activity drawer reads the host session's writes, and the Figma menu runs the writes the
       // old bar controls ran, both lent the same way.
       frame = mountFrame(app, {
         host: commit.isFigma ? 'figma' : 'web',
-        inspect: { contrast: renderPreviewContracts, tokens: renderPreviewTokens },
+        tokens: renderPreviewTokens,
         // #3011 (Q121 A): the drawer is the plugin's alone; the studio runs no write, so it lends none.
         activity: commit.isFigma ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
           // #3326: a cause names its set by def id; the drawer shows the set's name.
@@ -1294,6 +1256,17 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
+let undoBy: 'load' | 'reset' = 'load';
+/** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
+ *  before it lands supersedes it (`replaceWorking`). */
+let resetAsked = false;
+/** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
+ *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
+ *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
+ *  (the web, or no brand this build takes) means the last load. */
+let lastApplied: BrandInput | null = null;
+let applyPosted: BrandInput | null = null;
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1344,6 +1317,7 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -1360,6 +1334,29 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
   const keep = stashForLoad(shownName(brandState));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoBy = 'load';
+  barChanged();
+};
+
+/** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
+ *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
+ *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
+const resetBrand = (): void => {
+  if (!canReset(brandState, provenance, lastApplied)) return;
+  brandMenuOpen = false; importOpen = false; pendingLoad = null;
+  if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
+  else resetWith(null);
+};
+/** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
+const resetWith = (saved: BrandInput | null): void => {
+  const name = shownName(brandState);
+  let keep: UndoLoad | null = null;
+  replaceWorking(() => { keep = resetToSaved(saved, name); });
+  undoLoad = keep;
+  undoBy = 'reset';
+  lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
+  // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
+  if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();
 };
 
@@ -1368,7 +1365,8 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood));
+  // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1578,7 +1576,8 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits` } : null,
+  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
 /** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
@@ -1686,6 +1685,7 @@ const barActions: BarActions = {
   saveBrief: () => exportDesignMd(),
   saveTokens: () => exportTokens(),
   undoLoad: () => undoLastLoad(),
+  reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; importOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
@@ -1724,14 +1724,15 @@ const hostChanged = (): void => { invalidate('host'); invalidate('host:detail');
 
 /** #3129 Q833 A: A QUEUE WRITE (Components' boxes, Update file's Remove, Remove all and Add all). The queue is the
  *  file's, so the write goes to the host (`add-queue`), which answers with the queue as the file then holds it, a
- *  teammate's writes included. The panel shows the write at once, and the answer replaces it. Figma only. */
-const queueSets = (ids: readonly string[], on: boolean): void => {
+ *  teammate's writes included. The panel shows the write at once, and the answer replaces it. Figma only. `add` marks
+ *  Components' own adds (a box turned on, Select all), which the host confirms with the add notice (#4940). */
+const queueSets = (ids: readonly string[], on: boolean, add = false): void => {
   if (!commit.isFigma || !ids.length) return;
   const was = host.addQueue ?? [];
   setHost({ addQueue: on ? [...was, ...ids.filter((id) => !was.includes(id))] : was.filter((id) => !ids.includes(id)) });
   invalidate('host:update');
   invalidate('host:components');
-  commit.postAddQueue(ids, on);
+  commit.postAddQueue(ids, on, add);
 };
 
 /** Answer a request to show a result (S11): lent to the Activity drawer, which calls it once it has opened
@@ -1827,7 +1828,9 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
  * verdict of its own operation, that operation's reading as it stood then (its lines, causes and publish description).
  */
 let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
-  readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null } | null = null;
+  readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
+  /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
+  readonly took?: string | null } | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', cover: 'components' };
@@ -1835,7 +1838,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict,
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null,
     steps: r.steps.map((step, i) => {
       const title = STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -1899,6 +1902,19 @@ const activityReading = (): ActivityReading => {
   };
 };
 
+/** #4875: what the drawer shows running now, posted to the main thread whenever it changes, for the agent link's
+ *  `activity`. Read on the topics the drawer repaints on, through the same reading (`runningRows`). */
+let runningSent = '[]';
+const postRunning = (): void => {
+  if (!commit.isFigma) return;
+  const rows = runningRows(activityReading());
+  const key = JSON.stringify(rows);
+  if (key === runningSent) return;
+  runningSent = key;
+  commit.noteRunning(rows);
+};
+for (const topic of ['host', 'host:detail', 'host:progress', 'host:update'] as const) subscribe(topic, postRunning);
+
 // ── the writes the bar's controls and the Figma menu run (S1.4) ─────────────────────────────────────
 // One function per write, called by its control and by its Figma menu item, so the two cannot drift.
 // Each sets its own pending state and says so through `hostChanged`; the bar, the detail row and the
@@ -1958,6 +1974,8 @@ let heldRestore: BrandInput | null = null;
 let heldMigrated: string | null = null;
 let migratedNote: string | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
+/** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
+export const showMigratedNote = (line: string): void => { migratedNote = line; syncErrorBar(); };
 /** #3697 R9: the designer has acted — chosen a brand (the sibling guards' identity test) or edited the placeholder. */
 const userActed = (): boolean => provenance !== bootProvenance || isDirty(brandState, bootProvenance);
 /** #3697 R9: the strip's offer while a late restore is held. OWNER DECISION: copy — a DRAFT to `docs/voice-standard.md`,
@@ -2014,7 +2032,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted());
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2024,7 +2042,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted(), all);
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2032,7 +2050,6 @@ const collisionsLend: CollisionsLend = {
 const runPrune = (): void => {
   // #2909: never after a failed restore either, when the brand on screen is the demo's, not the file's (#1989).
   if (pruneBlocked() || restoreFailure) return;
-  clearStripLine();
   setHost({ pruneBusy: 'preview', pruneVerdict: null, prunePreview: null }); hostChanged(); commit.postPrune(posted(), false);
 };
 /** Set up file (#1558). `openDetail` is cleared for the reason the build clears it: the previous run's
@@ -2071,7 +2088,6 @@ const runSets = (kind: RunKind, ids: readonly string[]): void => {
   // #3308: each set after the queued sets it nests, so none is built twice (`depsFirst`).
   run = startRun(kind, ok, componentCatalog());
   lastRun = null;
-  if (!updateRun) clearStripLine();
   postCurrent();
   hostChanged();
   invalidate('host:components');
@@ -2096,7 +2112,7 @@ const runAfterResult = (m: Extract<Parameters<typeof reduce>[1], { kind: 'compon
   if (ended.ids.length > 1) {
     setHost({ componentState: { ok: verdict.ok, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, openDetail: verdict.ok ? null : 'components' });
     // #3309: the run's one result, which only the panel computes, for the agent link's `activity`.
-    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines);
+    commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines, { causes: verdict.causes });
   }
 };
 /** #3128: the host refused the set the run posted, so no verdict will answer it: the run ends there, that set failed with
@@ -2112,7 +2128,7 @@ const runRefused = (message: string): void => {
   const verdict = { ok: false, headline: v.headline, lines: [...v.lines, message], causes: v.causes };
   lastRun = { run: ended, verdict };
   setHost({ componentState: { ok: false, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, componentProgress: null, componentDef: null, openDetail: 'components' });
-  commit.noteActivity('components', false, verdict.headline, verdict.lines);
+  commit.noteActivity('components', false, verdict.headline, verdict.lines, { causes: verdict.causes });
 };
 /** Prune is unavailable while a prune runs AND while a theme apply runs, panel or agent: a prune reads the
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
@@ -2134,7 +2150,6 @@ const styleGuidesLend: StyleGuidesLend = {
   }),
   request: () => commit.requestStyleGuideCatalog(),
   draw: (o) => {
-    if (!updateRun) clearStripLine();
     // The previous run's list goes with the state, so the next one's starts empty (P1).
     setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
     hostChanged();
@@ -2142,7 +2157,6 @@ const styleGuidesLend: StyleGuidesLend = {
   },
   cancel: () => commit.cancelStyleGuide(),
   cleanUp: (ids) => {
-    clearStripLine();
     setHost({ styleGuideCleanup: 'pending' });
     hostChanged();
     commit.cleanUpStyleGuide(ids);
@@ -2157,14 +2171,15 @@ const styleGuidesLend: StyleGuidesLend = {
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
   off: () => writeOff(),
-  save: (next) => commit.saveDocSettings(next),
+  save: (next, add) => commit.saveDocSettings(next, add),
   styleGuides: styleGuidesLend,
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {
-    read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff() }),
+    // #4881 (owner decision A): `sets`, the page's lead sets by name, as the host last said; an empty list holds the draw off.
+    read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff(), sets: host.specPage && host.specPage.map(setName) }),
+    ask: () => commit.requestSpecPage(),
     draw: () => {
-      if (componentBusy() || updateRun || restoreFailure) return;
-      clearStripLine();
+      if (componentBusy() || updateRun || restoreFailure || host.specPage?.length === 0) return;
       setHost({ specsState: 'pending' });
       hostChanged();
       commit.postDrawSpecs();
@@ -2176,16 +2191,19 @@ const documentationLend: DocumentationLend = {
     export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
   },
   // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
+  // #4809: and, while panels are not added, how many sets the add would give a panel.
   panels: {
     missing: () => {
-      const f = (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
+      const f = panelsRead();
       return f?.unpaneled ? { n: f.unpaneled.length, all: f.unpaneled.length > 0 && f.unpaneled.length >= (f.panelLeads ?? Infinity) } : null;
     },
+    addable: () => panelsRead()?.addablePanels ?? null,
     drawn: () => host.panelsClean.count?.drawn ?? null,
     count: () => panelsClean(false),
-    openUpdate: () => document.querySelector<HTMLButtonElement>('[data-p3="update-file"]')?.click(),
   },
 };
+/** #3137: the file's last panels read: the live recount's, else the full read's. */
+const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
 const panelsClean = (confirm: boolean): void => {
@@ -2207,6 +2225,8 @@ let updateRun: UpdateRun | null = null;
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
 let guidesWait = false;
+/** #4762: the table keys the Style guides step asked for, so its result takes them out of Docs' queue. */
+let guidesDrawn: string[] = [];
 /** Q2909.8 A: what the person reviewed, set by set, and where the `update` step is: checking fewer sets again, or
  *  waiting on the update's verdict. */
 let updateReviewed: readonly CheckedSetView[] = [];
@@ -2241,15 +2261,21 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
   if (!ok && !warn && step) updateStopped = { step, headline };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
-    // #3170 Q3170.6 A: the strip becomes the verdict line, until the next action.
-    if (stripRun) stripLine = stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: Date.now(), nameOf: setName });
-    // #3309: Update file's run as the strip words it, and each step's verdict, for the agent link's `activity`.
-    if (stripRun && stripLine) commit.noteActivity('update', stripLine.tone === 'ok', stripLine.what, [stripLine.n, stripLine.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)]);
-    // #3326 PR 2: the run's row reads the strip's verdict, its tone and its words (#3170), or, with no strip, its steps'.
+    // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
+    // Activity's bar row and the run's row, and the strip goes when the run ends.
+    const ended = Date.now();
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName }) : null;
+    // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
-      activityRun = { ...activityRun, done: true, kind: stripLine?.tone ?? worst, verdict: stripLine?.what ?? null };
+      activityRun = { ...activityRun, done: true, kind: line?.tone ?? worst, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null };
     }
+    // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
+    // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
+    // description, so the agent link's `activity` reads the run the drawer shows. Posted after the run is marked done,
+    // so a step the run never reached reads `skip`.
+    if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
+      { steps: activitySteps(runReading()) });
     stripRun = null;
     updateRun = null;
     updatePhase = null;
@@ -2319,11 +2345,29 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
-    // Documentation's saved selection and options, read against the file's catalog as it is now (Q2909.23 A).
-    styleGuidesLend.draw(savedDrawOptions(m.catalog, readSaved(host.docSettings?.styleGuide)));
+    // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
+    // Documentation's saved options (Q2909.23 A).
+    const rec = readSaved(host.docSettings?.styleGuide);
+    const o = guidesDrawOptions(m.catalog, rec);
+    guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
+    styleGuidesLend.draw(o);
     return;
   }
-  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
+    // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
+    // run leaves the queue as it was.
+    const rec = readSaved(host.docSettings?.styleGuide);
+    if (m.ok && rec && host.docSettings && rec.added.some((k) => guidesDrawn.includes(k))) {
+      commit.saveDocSettings({ panels: host.docSettings.panels, cover: host.docSettings.cover, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
+    }
+    guidesDrawn = [];
+    endStep(m.ok, m.headline, false, true);
+    // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
+    // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
+    // Docs › Style guides next opened. Asked whatever the verdict: a failed run may have drawn some tables.
+    if (commit.isFigma) commit.requestStyleGuideCatalog();
+    return;
+  }
   // A panel request the host declined behind an agent's run gets no verdict: the step ends with the host's words.
   const refusedStep = STEP_OF_OP[host.refused?.op ?? 'readback'];
   // #3326 PR 2: a set the To add step posted that the host refused carries the queue's own verdict (`runRefused`), so that
@@ -2358,13 +2402,12 @@ subscribe('brand', recountDue);
 subscribe('identity', recountDue);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
-// (cleared by the host's full read at open); Update file's run, from its start to its verdict line; and the line kept
-// until the next action the panel starts (`clearStripLine`).
+// (cleared by the host's full read at open); and Update file's run, from its start to its end (#4859: no result line
+// after it; the result is Activity's bar row).
 let stripRead: StripRead = null;
 let stripRun: StripRun | null = null;
 /** #3189: an agent's Capture baseline or Adopt, from its first reading to the agent's command ending. */
 let stripAgent: StripAgent = null;
-let stripLine: StripVerdict | null = null;
 const setName = (id: string): string => displayNameOf(componentCatalog(), id);
 /** A reading the host posted, or a message that tells the strip the run is still answering. The update's and Apply
  *  Theme's readings count only while the panel's own step of that kind is out: an agent's run posts none, and a reading
@@ -2386,8 +2429,6 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
   if (m.kind === 'file-sets' && m.atOpen && !m.partial && stripRead) { stripRead = null; invalidate('host:run'); return; }
   if (stripRun && (m.kind === 'component-progress' || m.kind === 'style-guide-progress' || m.kind === 'update-check' || m.kind === 'update-check-progress')) { stripRun = heard(stripRun, Date.now(), (m.kind === 'component-progress' || m.kind === 'style-guide-progress') && m.throttled); invalidate('host:run'); }
 };
-/** The next action the panel starts ends the verdict line (Q3170.6 A). */
-const clearStripLine = (): void => { if (stripLine) { stripLine = null; invalidate('host:run'); } };
 /** Q3170.3 A: why every control that writes to the file is off now, or null: after a failed restore (#1989), or while
  *  Update file's run is out. The hover reason says which. */
 const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updateRun ? STRIP_COPY.busy : null);
@@ -2395,10 +2436,31 @@ const writeOff = (): string | null => (restoreFailure ? RESTORE_OFF_HINT : updat
 const writesMoved = (): void => { invalidate('host:run'); invalidate('host:components'); invalidate('host'); };
 const statusLend: StatusLend = {
   read: () => stripView({
-    read: stripRead, agent: stripAgent, run: stripRun, verdict: stripLine, now: Date.now(), nameOf: setName,
+    read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
     step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
+};
+/** #4992 S2: what Update file's run is doing now, for the Updates drawer's rows (`RunNow`). The running step's words and
+ *  its own count are the ones Activity and the strip already say: a set's build (`componentPhase`, its variants), the
+ *  style guides' tables, Set up file's pending words, and the strip's for Apply Theme (its stages) and the update (its
+ *  set, uncounted inside it). */
+const runNowOf = (): RunNow | null => {
+  if (!updateRun || !stripRun) return null;
+  const v = statusLend.read();
+  const step = stepOf(updateRun);
+  const reading = stripRun.reading;
+  let line: string | null = v.kind === 'running' ? v.what : null;
+  let fill: RunNow['fill'] = null;
+  if (step === 'sets') { const p = componentPhase(host.componentState === 'pending' ? host.componentProgress : null); line = p.phase; fill = p.progress; }
+  else if (step === 'guides' && host.styleGuideState === 'pending') { line = styleGuidePendingText(); fill = host.styleGuideProgress ? { done: host.styleGuideProgress.done, total: host.styleGuideProgress.total } : null; }
+  else if (step === 'setup') line = PENDING_TEXT.filesetup;
+  else if (step === 'theme' && reading?.run === 'apply-theme' && reading.phase === 'work') fill = { done: reading.done, total: reading.total };
+  // The build queue's results, while it builds, and once the sets step has ended (`lastRun`, this run's queue by then).
+  const results = (run ?? lastRun?.run)?.results ?? [];
+  return { built: run ? run.ids.slice(0, run.results.length) : [], building: run ? currentOf(run) : null, line, fill,
+    failed: results.filter((x) => x.result === 'failed').map((x) => x.id), issues: results.filter((x) => x.result === 'issues').map((x) => x.id),
+    clock: elapsed(Date.now() - stripRun.startedAt), still: v.kind === 'running' ? v.still : null };
 };
 
 /** Update file's reads and writes, lent to the shell (`shell/update-file.ts`). */
@@ -2418,6 +2480,16 @@ const reportLend: ReportLend = {
   },
   openUrl: (url) => commit.openIssue(url),
 };
+/** #4992 S5 (boards B8, B9): the agent's write out now, as the Updates drawer's tagged row draws it: its operation in the
+ *  words the agent's run notice uses (`AGENT_RUN_WORDS`), its own reading where its operation counts its work (a build's
+ *  variants, a style guide's tables), and what it stops after where a person can stop it (`STOPPABLE`). */
+const agentWriteView = (): AgentRunView | null => {
+  const w = host.agentWrite;
+  if (!w) return null;
+  const p = host.agentRun && host.agentRun.id === w.id && !host.agentRun.settled ? host.agentRun.progress : null;
+  return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: p ? { done: p.done, total: p.total } : null,
+    stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' ? 'table' : 'set') : null };
+};
 /** #2956: whether Theme was ticked when Update file last turned a set's updates off or back on: the read that follows
  *  measures against the brand that tick picks, as the checklist's own reads do. */
 let updatesOffTheme = false;
@@ -2426,12 +2498,21 @@ const updateFileLend: UpdateFileLend = {
     fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels !== false,
-    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; },
+    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
+    rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, updatesOffError: host.updatesOffError,
-    // #4480 (Q2 A): counted through the step's own options (`savedDrawOptions`), so the row says what the run will draw.
-    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? savedDrawCount(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)) : null,
+    // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
+    // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
+    guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
+    // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
+    // queue added (`lastRun`, this run's queue once its sets step has run).
+    ended: activityRun?.done ? { reading: runReading()!, built: (id) => {
+      const x = lastRun?.run.results.find((y) => y.id === id)?.result;
+      return !x ? null : x === 'failed' ? 'bad' : x === 'issues' ? 'warn' : 'ok';
+    } } : null,
+    agent: agentWriteView(),
   }),
+  stopAgent: (id) => commit.postAgentStop(id),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm) => panelsClean(confirm),
   queueSets,
@@ -2444,7 +2525,6 @@ const updateFileLend: UpdateFileLend = {
     updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}) } : null);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
-    stripLine = null;
     writesMoved();
     startStep();
   },
@@ -2486,7 +2566,9 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     // #3326 PR 2 (Q3390.2 A): "Update again" runs the whole Update file again, through its one door: the checklist, which
     // reads the file afresh and checks what is due before it writes. Rerunning the last run's steps as they were would
     // echo a check the run itself made stale (its own writes move the hashes the update step compares).
-    if (k === 'update') document.querySelector<HTMLButtonElement>('[data-p3="update-file"]')?.click();
+    // #4992 S4: through the drawer's own opening, which shows its Queue: a click on the Updates button would close the
+    // drawer that History, where this button sits, is drawn in.
+    if (k === 'update') openUpdateFile();
     else if (k === 'apply') updateFileLend.run(['theme'], [], null);
     else if (k === 'filesetup') updateFileLend.run(['setup'], [], null);
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);
@@ -2654,11 +2736,14 @@ const GRIP_INSET = 5;
  *  what makes the drag survive the pointer leaving the 16px target — without it the gesture dies
  *  the moment you move faster than the window resizes. `entry.ts` calls it behind the `PRISM3_HOST`
  *  define rather than `commit.isFigma`, so the branch is statically false on web and esbuild really
- *  does drop this function (a runtime check would keep it). The three CSS rules still ride along in the
- *  shared stylesheet, which is a string constant — not worth splitting for ~150 bytes. */
+ *  does drop this function (a runtime check would keep it). Its rule rides along in the chrome's stylesheet.
+ *  #4859 (the owner's decision on the issue): its mark is a chrome glyph in the chrome's glyph ink, where a legacy
+ *  two-border corner read as a cropped icon; since #4879 (the owner's Q2) the conventional two diagonal lines (`gripGlyph`). */
 export const mountResizeGrip = (): void => {
-  const grip = el('div', 'resize-grip');
+  const grip = el('div', 'p3-resize-grip');
+  grip.dataset.p3 = 'resize-grip';
   grip.title = 'Drag to resize the plugin window';
+  grip.append(gripGlyph());
   let dragging = false;
   const sizeFrom = (e: PointerEvent): [number, number] => [e.clientX + GRIP_INSET, e.clientY + GRIP_INSET];
   grip.addEventListener('pointerdown', (e) => {

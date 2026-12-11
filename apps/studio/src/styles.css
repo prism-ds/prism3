@@ -83,8 +83,7 @@
      subtracting the border as well double-counts it and lands the seg 2px SHORT, which is what the
      first attempt did (38.9 against 40.9). Measured both times; the arithmetic is easy to get wrong
      in the confident direction.
-     State the padding once here and both stay locked together if it ever moves. .select.sm sets its
-     own padding and is deliberately untouched — it is the compact variant, a different size. */
+     State the padding once here and both stay locked together if it ever moves. */
   --ctl-py:9px;
   --tbl-col-name:112px; --tbl-col-mode:148px;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;
@@ -115,12 +114,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
 .chrome{position:sticky;top:0;z-index:20;background:var(--paper)}
 /* The product mark (#3164, Q3164.1 A): the same four hues lifted to OKLCH L 0.62, each stop 3:1 or more on both chrome grounds. */
 .logo{width:18px;height:18px;border-radius:var(--r-xs);background:conic-gradient(from 210deg,#7e6cf7,#0391c9,#00a22b,#e6443d,#7e6cf7)}
-
-.barbtn{display:flex;align-items:center;gap:9px;font:inherit;font-weight:560;border:1px solid var(--line2);background:var(--panel);padding:8px 13px;border-radius:var(--r-sm);font-size:13.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
-.barbtn.open,.barbtn:hover{border-color:var(--ink2)}
-.barbtn .caret{color:var(--faint);margin-left:2px}
-.barbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.barbtn.primary:hover{background:var(--ink2);border-color:var(--ink2)}
 
 /* The detail row moved to the Activity drawer in UI redesign S1.4 and takes the chrome's .p3-detail
    there (chrome.css), so its legacy rule went with it. */
@@ -167,24 +160,6 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
 .pfield.slider .psl-range{width:150px;accent-color:var(--ink);height:32px;margin:0}
 .pfield.slider.ro{opacity:.5}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
-/* A segmented control is a FORM CONTROL, not a rung on the navigation ladder (#439). It was the last
-   user of the solid --ink selected fill that the mode chip just gave up — which left the loudest
-   selection treatment in the app governing whether a path prints long or short, the least
-   consequential choice on the page. Its own row is the evidence for what it is: Show (select) ·
-   Alias path (segmented) · Category (select), three controls of equal rank, with doc 26's existing
-   rule picking the form (3+ options -> select, binary -> segmented).
-   So it reads at the weight of the select beside it: a recessed --paper track with a raised
-   --panel thumb, matching the select's fill and type size rather than out-shouting the page.
-   The principle this states: selection weight tracks SCOPE, and a display preference has none. */
-/* #3911: no page draws `.seg` / `.seg-b` any more. The Alias path control, its last user, is the shared `.p3-seg`
-   (lever-kit `choice`). These rules stay until the next `lint-live-css.mjs --accept` drops them from the baseline. */
-.seg{display:flex;border:1px solid var(--line2);border-radius:var(--r-xs);padding:2px;gap:2px;background:var(--paper)}
-.seg-b{border:0;background:none;font:inherit;font-size:13.5px;color:var(--muted);padding:calc(var(--ctl-py) - 2px) 12px;border-radius:5px;cursor:pointer}
-.seg-b:hover{color:var(--ink)}
-/* Q195 (#2487): the selected segment was told from its neighbors only by weight and a near-white fill (about 1.1:1), so
-   it gets a 2px --ink underline, held at 3:1 or more against its own fill and its neighbors' ground in test-chrome. An
-   underline, as the token list's nested tier segment draws its selection (.tok-seg, below). */
-.seg-b.on{background:var(--panel);color:var(--ink);font-weight:560;box-shadow:inset 0 -2px 0 var(--ink),0 1px 2px rgba(20,22,30,.10)}
 
 /* Native color inputs: strip the browser's swatch inset so the color fills the whole control (no white gutter). */
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
@@ -214,15 +189,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    .pramp-wrap container's own width instead of the viewport, so the 901px sidebar transition lands in
    the tier its available space actually calls for. */
 @container(max-width:512px){.lab{padding:0 3px}}
-/* The dashboard <select> component (doc 24 C1) — one base class owns every dropdown's cosmetics + the
-   consistent chevron; sm / fill / cap are additive size/context modifiers. */
-.select{appearance:none;-webkit-appearance:none;font:inherit;font-size:13.5px;padding:var(--ctl-py) 11px;padding-right:28px;border:1px solid var(--line2);border-radius:var(--r-xs);background:var(--paper);color:var(--ink);cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2371717a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 9px center;background-size:11px}
-.select:disabled{opacity:.6}
-.select.sm{font-size:12.5px;padding:6px 9px;padding-right:26px}
-.select.fill{flex:1;min-width:0}
-.select.cap{max-width:260px}
 
 .sub-lab{margin:34px 0 12px}
 .sub-lab:first-child{margin-top:8px}
@@ -252,9 +218,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .pv-tscroll{overflow-x:auto;margin-top:8px}
 /* Contract tally — the one number this view exists to produce, stated before the 32 rows rather than
    left to be scanned out of them. */
-.pv-tally{font-size:12.5px;font-weight:600;margin:10px 0 0;padding:9px 12px;border-radius:var(--r-sm);border:1px solid var(--line)}
-.pv-tally.ok{color:var(--ok);background:var(--panel)}
-.pv-tally.no{color:var(--danger);background:var(--panel)}
 /* Shadow and typography values are long single-line strings in a table whose Token column is narrow and
    whose row has slack to spare. Let the value column take that slack and wrap, so the exhaustive dump
    is actually exhaustive — the title attribute was carrying content the view is supposed to SHOW. */
@@ -299,7 +262,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spring-nums{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
 .mo-toolbar{display:flex;justify-content:flex-end;margin:0 0 4px;padding-top:20px}
 .mo-slowmo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
-.mo-slowmo-sel{font:inherit;font-size:12px;color:var(--ink2);background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-xs);padding:4px 8px;cursor:pointer}
 .mo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:14px 0 2px}
 @media(max-width:760px){.mo-grid{grid-template-columns:repeat(2,1fr)}}
 .mo-col{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -317,9 +279,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    opacity multiplies its already-floor ratio down below the gate (measured 3.12:1 rendered),
    invisible to lint:contrast because the gate checks the token value, not the composited render.
    De-emphasis here comes from a darker ink at full opacity instead, never from fading a floor value. */
-.mo-coldesc{font-size:11.5px;color:var(--muted)}
-.mo-replay{margin-top:14px;border:1px solid var(--line2);background:var(--panel);border-radius:var(--r-sm);padding:7px 14px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer}
-.mo-replay:hover{border-color:var(--ink);color:var(--ink)}
 /* S9.2: the Depth & motion preview's traces never play by themselves under reduced motion (owner decision D9 A); Play
    plays them once on request. So the old rule that froze every dot at its end under reduced motion is gone: it would
    have swallowed the one play the viewer asked for. */
@@ -339,7 +298,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .dm-block .sh-tintcap{color:var(--ink2)}
 .dm-block .sh-tintnote{color:var(--ink2)}
 .dm-block .mo-toolbar{justify-content:flex-start;align-items:center;gap:14px;padding-top:0;margin:0 0 6px}
-.dm-block .mo-replay{margin-top:0}
 /* #4571 PR 3: the motion stage. The scene is a small page; each element's two looks and its transition are inline,
    from the preset its track names (preview/sections/motion-stage.ts). These rules are layout only, never a timing. */
 .mo-toolbar .p3-mo-preset{min-width:120px}
@@ -394,13 +352,50 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* #4571 PR 4 (§3.3): an off track under Reduced motion draws no bar and grays out. */
 .mo-tl-off .mo-tl-name,.mo-tl-off .mo-tl-ms{color:var(--faint)}
 /* §3.4: Compare's two sides, each a scene and its timeline, side by side where they fit and stacked where they don't. */
-.mo-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+.mo-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px 16px}
 /* A side is half the pane: the lane keeps its floor (72px, the timeline's), the names narrow and the labels wrap. */
 .mo-side{min-width:0}
 .mo-side .mo-timeline{grid-template-columns:minmax(80px,max-content) minmax(72px,1fr) minmax(60px,max-content)}
 .mo-side .mo-tl-ms,.mo-side .mo-tl-name{white-space:normal}
+/* #4571 PR 7 (plugin parity): the stage and each Compare side are containers, so a timeline narrower than its three
+   columns (the plugin's panel at its 380 floor leaves the stage about 160px) puts each lane on a row of its own under
+   its name and label, rather than running past the pane. Every lane still spans the same full width, so the rows keep
+   one time axis (§3.2). The track panel's fields and buttons wrap to the panel's width there too. */
+.mo-stage-wrap,.mo-side{container-type:inline-size}
+@container (max-width:260px){
+  .mo-timeline,.mo-side .mo-timeline{grid-template-columns:minmax(0,1fr) max-content;row-gap:4px}
+  .mo-tl-row>.mo-tl-lane{grid-column:1/-1;grid-row:2}
+  .mo-tl-row{margin-bottom:4px}
+  .mo-tl-ms{white-space:normal;text-align:right}
+  .mo-track>.mo-slowmo{flex-basis:100%}
+  .mo-track-ask>.p3-btn{max-width:100%;white-space:normal;text-align:left}
+}
+.mo-track .mo-slowmo{flex-wrap:wrap;max-width:100%;min-width:0}
+.mo-track .mo-slowmo>select.p3-select{width:auto;max-width:100%;min-width:0}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
+/* #4693: the Loops row. Each loop beside its reduced substitute; the animation is inline, set only by Play. */
+.mo-loops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.mo-loops-page{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:8px 20px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);max-width:100%;box-sizing:border-box}
+.mo-loop{display:contents}
+.mo-loop-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;margin:0;font-size:11.5px}
+.mo-loop-cell>figcaption{max-width:100%;overflow-wrap:anywhere}
+.mo-loop-cell>figcaption>span{display:block}
+.mo-loop-turn{width:18px;height:18px;border-radius:50%;border:2px solid;box-sizing:border-box}
+.mo-loop-track{position:relative;width:64px;max-width:100%;height:4px;border-radius:2px;overflow:hidden}
+.mo-loop-seg{position:absolute;left:0;top:0;width:30%;height:100%;border-radius:2px}
+@keyframes mo-loop-turn{to{transform:rotate(1turn)}}
+@keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
+/* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
+.mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+.mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+.mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
+.mo-tl-bar{cursor:pointer}
+.mo-track{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm)}
+.mo-track>.mo-side-cap,.mo-track>.dm-desc,.mo-track-ask{flex-basis:100%;margin:0}
+.mo-track-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mo-track .mo-track-num{width:72px;padding:0 8px;cursor:text}
+.mo-track-ask:empty{display:none}
 .dm-block .mo-slowmo{color:var(--ink2)}
 .mo-ramp-dur{min-width:150px}
 .mo-bar{display:block;height:6px;margin-top:4px;border-radius:3px;background:var(--ink2)}
@@ -408,9 +403,10 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spin .mo-ramp-foot{margin-top:0;flex-wrap:wrap}
 .mo-spin .dm-desc{margin:4px 0 0}
 .mo-spin-loop{flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--ink)}
+.mo-sweep-loop{flex:none;width:18px;height:4px;margin:9px 0 0;border-radius:2px;background:linear-gradient(90deg,var(--line2) 30%,var(--ink) 30% 60%,var(--line2) 60%)}
 .mo-ez-roles{display:flex;flex-wrap:wrap;gap:4px}
 .mo-ez-role{font-size:10.5px;line-height:1.4;padding:1px 6px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2)}
-.dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-coldesc,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
+.dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
 /* #1667 button-layout specimen. Since UI redesign S8.2 the buttons are drawn in the brand's action colors (set
    inline, G7) directly on the section's ground, the brand's page; `--ink`/`--panel` below are only the fallback.
    `.btnl-pinned` is Locked to edges: the icon is out of flow at the visual padding, and the button pads that side
@@ -426,28 +422,21 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    (`--ink`, `--muted`, `--line`). A set that can't be built is grayed by its text tier, never by opacity, so its
    reason stays legible. Since #2700 these lines sit in the preview pane's focused-family block; the list and the action bar
    are the levers pane's, in the chrome (`chrome.css`, `.p3-cp-*`). */
-.cset{display:flex;flex-direction:column;gap:12px;margin-top:6px}
 .cset-list{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .cset-item{padding:12px 0;border-bottom:1px solid var(--line)}
 .cset-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-size:14px;color:var(--ink)}
-label.cset-head{cursor:pointer}
-.cset-radio{align-self:center;width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .cset-name{font-weight:650}
 .cset-parts,.cset-last{font-size:12px;color:var(--muted)}
 .cset-last{margin-left:auto}
 .cset-body{display:flex;flex-direction:column;gap:3px;margin-top:4px}
-.cset-radio~.cset-name{margin-left:2px}
 .cset-summary,.cset-meta,.cset-spacing,.cset-reason,.cset-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 .cset-summary{color:var(--ink2)}
 .cset-spacing{font-size:11.5px}
 .cset-off .cset-name{color:var(--muted);font-weight:560}
 .cset-reason{color:var(--ink2)}
-/* The plugin's set radios sit in the chrome's Components preview, so their ring is the chrome's (#2144). */
-.cset-radio:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 /* B2 (#2487): the other legacy controls lent into the chrome, which drew the browser's 1px ring: the token list's
-   segments and its scrolling table (Inspect), the motion replay and its speed (Depth & motion), and every .select, the
-   Brand style guide's surface among them. The chrome's ring, as the set radios'. */
-:is(.seg-b,.pvseg-b,.pv-tscroll,.mo-replay,.mo-slowmo-sel,.select):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+   segments and its scrolling table (Inspect). The chrome's ring. */
+:is(.pvseg-b,.pv-tscroll):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 /* Focus ring (review) — the numbers beside a live specimen; 2px at 2px offset is judged by eye. */
 .fr-wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
 .fr-list{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -518,8 +507,6 @@ label.cset-head{cursor:pointer}
 /* Token list: value columns read best flush-left (swatch+hex / px), overriding the shared centering. */
 .toktable .mcol{text-align:left}
 .pair{color:var(--ink2)}
-.pair-path{display:block;color:var(--ink2)}
-.pair-sub{display:block;font-size:11px;color:var(--faint);margin-top:1px}
 .pvseg{display:inline-flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);margin:2px 0 22px}
 .pvseg-b{font:inherit;font-size:13px;padding:7px 15px;border:none;background:none;color:var(--ink2);border-radius:var(--r-xs);cursor:pointer}
 .pvseg-b:hover{color:var(--ink)}
@@ -547,14 +534,6 @@ label.cset-head{cursor:pointer}
 .tok-hexv{color:var(--faint);font-size:11.5px;white-space:nowrap;display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .tok-callout{margin:10px 0 0;padding:7px 10px;background:var(--paper);border-radius:var(--r-xs);color:var(--muted);font-size:11.5px;line-height:1.5}
 .tok-empty{color:var(--faint);font-size:13px;padding:16px 2px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:middle}
-/* Status DOTS are non-text (SC 1.4.11, 3:1) and already cleared that bar — they join the set for
-   consistency, not compliance. One status green should be one green. */
-.ratio{font-variant-numeric:tabular-nums;color:var(--muted)}
-/* .errbar is the boot-failure card's (entry.ts), pinned light. The engine-error line it also drew until UI
-   redesign S13.1 is the chrome's error strip now (chrome.css .p3-errstrip, shell/notices.ts).
-   (No backticks in this stylesheet — it is a template literal; see #366.) */
-.errbar{border:1px solid #f2c6c6;background:#fdecec;color:#a12;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;margin-bottom:16px}
 
 /* Style guide (Preview → Style guide) — specimen layout; shell/pill come from .psec/.sub-lab/.tpill */
 /* The surface picker — one control for the whole view, above the sections it governs. */
@@ -675,13 +654,6 @@ label.cset-head{cursor:pointer}
 .mtbl-fill.mtbl-spec{padding:6px 12px !important;min-width:150px}
 .mtbl-spec-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:14px}
 .mtbl-name{font-size:12.5px;font-weight:600;color:var(--ink)}
-/* A select's intrinsic min-width is its WIDEST OPTION, and the table is auto-layout, so a long rung
-   label silently pushed the mode column past the shared token (166px against the stepper tables'
-   148px) and broke the down-page column parity these tables exist to hold. Clamp the control to the
-   column and let the closed select ellipsis instead. 24px is the cell's horizontal padding. */
-.mtbl-mode .select{width:calc(var(--tbl-col-mode) - 24px);min-width:0;text-overflow:ellipsis}
-.mtbl-mode .select.set{font-weight:650;border-color:var(--ink2)}
-
 /* #415 — the three-card binding grid (.tf-grid/.tf-card/.tf-role/.tf-desc) is gone with the three
    family roles it was sized for; seven categories read as a table on the tab's shared grid. Deleted
    rather than left inert, which is the .errbar-global lesson from #388. */
@@ -760,11 +732,6 @@ label.cset-head{cursor:pointer}
    were unreadable rather than reachable). display:block turns each into its own scroll box, so
    the table scrolls and the page does not. Applied only here; both fit unaided at 640+. */
 @media(max-width:480px){#app{padding:0 12px 64px}.ctable{display:block;overflow-x:auto}}
-/* Plugin resize grip (#144) — plugin-only; a Figma iframe has no window chrome of its own.
-   touch-action:none so the pointer capture owns the gesture instead of the page scrolling. */
-.resize-grip{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:60;cursor:nwse-resize;touch-action:none;color:var(--faint)}
-.resize-grip::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;border-bottom-right-radius:2px;opacity:.45}
-.resize-grip:hover::after{opacity:.9}
 
 /* Color › Surfaces & fills (UI redesign S4a): the ratio badge beside a token chip, and each gradient across
    the card. Drawn on the section's ground, so they read the ground's own ink and lines. */
@@ -782,3 +749,66 @@ label.cset-head{cursor:pointer}
 .tsm-list{display:grid;gap:18px}
 .tsm-row{display:grid;gap:6px;min-width:0;justify-items:start}
 .tsm-text{margin:0;max-width:100%;overflow-wrap:anywhere}
+/* #5095 S1: Color › Contrast's contrast views, By ground (P1) and All pairs (P2), drawn by `preview/contrast-views.ts`
+   in the page's pinned-light card. Logical properties throughout, so a right-to-left page mirrors; ratios and token
+   paths carry `dir="ltr"` in the markup. A state is a mark of its own shape and a word, never a color alone. */
+.cv-switch{margin:0 0 16px}
+.cv-view{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.cv-chips{display:grid;gap:10px;justify-items:start}
+.cv-band{border:1px solid var(--line2);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.cv-band-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 12px;border-block-end:1px solid var(--line2)}
+.cv-band-t{margin:0;font-size:13px;font-weight:600;color:var(--ink)}
+.cv-tok{font-weight:400;color:var(--ink2)}
+.cv-band-n{font-size:12px;color:var(--muted);white-space:nowrap}
+.cv-ground{padding:12px}
+.cv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cv-tile{display:grid;gap:6px;min-width:0;min-height:24px;padding:6px;border:1px solid transparent;border-radius:var(--r-sm);background:none;font:inherit;text-align:start;cursor:pointer}
+.cv-tile[aria-expanded="true"]{border:2px dashed var(--ink);padding:5px}
+.cv-sw{display:flex;align-items:center;min-height:30px;padding-inline:4px;font-size:22px;font-weight:600;line-height:1}
+.cv-blk{display:block;width:22px;height:22px;border-radius:4px}
+.cv-meta{display:grid;gap:4px;padding:6px 8px;border-radius:var(--r-xs);background:var(--panel);color:var(--ink);min-width:0}
+.cv-role{font-size:11px;overflow-wrap:anywhere}
+.cv-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px}
+.cv-mk{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border-radius:999px;color:#fff}
+.cv-mk svg{width:12px;height:12px}
+.cv-mk-pass{background:var(--ok)}
+.cv-mk-near{background:var(--ink2)}
+.cv-mk-below{background:var(--danger)}
+.cv-detail{display:grid;gap:8px;margin:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--panel);color:var(--ink)}
+.cv-detail-t{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.cv-detail-h{margin:4px 0 0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.cv-permode{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.cv-permode-row{display:grid;grid-template-columns:minmax(80px,auto) auto auto 1fr;gap:8px;align-items:center;font-size:12.5px}
+.cv-word{color:var(--ink2)}
+.cv-why{margin:0;padding-inline-start:18px;font-size:12.5px;color:var(--ink2)}
+.cv-links{display:flex;flex-wrap:wrap;gap:8px}
+.cv-link{min-height:28px;padding:4px 10px;border:1px solid var(--chip-edge);border-radius:var(--r-xs);background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;text-align:start}
+.cv-close{justify-self:start}
+.cv-empty{margin:0;color:var(--muted);font-size:13px}
+.cv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cv-stat{display:grid;align-content:start;gap:2px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--panel)}
+.cv-stat-l{font-size:12px;color:var(--ink2)}
+.cv-stat-n{font-size:22px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.cv-stat-s{font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.cv-note{margin:0;font-size:12px;color:var(--muted)}
+.cv-tabs{display:flex;gap:18px;border-block-end:1px solid var(--line2)}
+.cv-tab{min-height:32px;padding:6px 1px;border:none;background:none;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;box-shadow:inset 0 -2px 0 transparent}
+.cv-tab[aria-selected="true"]{color:var(--ink);font-weight:560;box-shadow:inset 0 -2px 0 var(--ink)}
+.cv-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.cv-caption{caption-side:top;text-align:start;padding:0 0 8px;color:var(--ink2);font-size:12px}
+.cv-table th,.cv-table td{padding:6px 8px;border-block-end:1px solid var(--line);text-align:start;vertical-align:middle}
+.cv-table thead th{font-weight:600;color:var(--ink2);white-space:nowrap}
+.cv-td-m,.cv-td-f{white-space:nowrap}
+.cv-td-m .cv-mk{margin-inline-start:6px;vertical-align:middle}
+.cv-td-pair{font-weight:400}
+.cv-rowbtn{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 4px;border:none;background:none;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.cv-rowsw{display:inline-flex;flex:none;border-radius:var(--r-xs);border:1px solid var(--line2)}
+.cv-rowsw .cv-sw{min-height:24px;font-size:14px;padding-inline:6px}
+.cv-rowsw .cv-blk{width:14px;height:14px}
+.cv-rowname{display:grid;min-width:0}
+.cv-on{font-size:11px;color:var(--muted)}
+.cv-tr-detail td{padding:0}
+:is(.cv-tile,.cv-link,.cv-tab,.cv-rowbtn):focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
+/* A tile sits on the brand ground it is measured on, so its ring is backed by a halo of the card's panel, reaching past it:
+   the ring holds 3:1 on any ground (#2144). */
+.cv-tile:focus-visible{box-shadow:0 0 0 calc(var(--p3-focus-offset) + var(--p3-focus-width) + 2px) var(--panel)}

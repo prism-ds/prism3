@@ -2,14 +2,14 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; retitled and rewritten around Update file for #3264). -->
 
-To write the brand you set in Studio into the open Figma file, choose **Update file** in the plugin's top bar, make sure **Theme** is ticked, and choose **Update file** in the dialog. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Update file".."themeSub: 'The brand" -->
-The item reads "The brand's variables and styles. Layers bound to them restyle at once." <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme',".."themeSub: 'The brand" -->
-It is ticked when the dialog opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-file.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: fresh, panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#dcd3d3c6 -->
-When they already match, it is unticked and reads "Up to date"; tick it to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" -->
+To write the brand you set in Studio into the open Figma file, choose **Updates** in the plugin's top bar, make sure **Theme** is in the Queue, and choose **Update file** at the foot of the drawer. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+Its row reads "Variables and styles". <!-- src: apps/studio/src/state/update-file.ts@"themeRow: 'Variables and styles'," -->
+It is in the Queue when the drawer opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#250de328 -->
+When they already match, it waits under **Not in this update** and reads "Up to date"; choose its **Add** to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> <!-- src: apps/studio/src/state/update-file.ts@"leftOut: 'Not in this update',".."addBack: 'Add'," -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
 Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#68cece4a --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
-The rest of the checklist, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
+The rest of the Queue, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
 
 ## What gets written
 
@@ -18,10 +18,10 @@ The rest of the checklist, and how a run works, is in [Update a Figma file](upda
 | Variable collections | `core`, holding the palette ramps, base dimensions and fonts; `color`, holding every color role; `layout`; `type-sets`; and one collection each for space, size, radius, border width, focus, opacity, blur, text spacing, motion, icon and control sizes. <!-- src: packages/engine/emit-figma.ts@"const artifacts: FigmaArtifact".."return { artifacts, summary };\n};" --> |
 | Modes | On `color`, one mode per appearance mode the brand ships, such as light, dark and the high-contrast pair. On `layout`, one mode per breakpoint. On `type-sets`, a desktop and a mobile mode. <!-- src: packages/engine/emit-figma.ts@"const artifacts: FigmaArtifact".."return { artifacts, summary };\n};" --> |
 | Text styles | One per text role, bound to the font variables, so changing a variable restyles the text. <!-- src: apps/plugin/src/apply-theme.ts@"await pace?.stage('text".."// MOTION (#2412): TIMING"#a571c20a --> |
-| Effect styles | The shadow ramp. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#6f357111 --> |
-| Paint styles | Gradients, when the brand turns them on. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#6f357111 --> |
+| Effect styles | The shadow ramp. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#67377bc3 --> |
+| Paint styles | Gradients, when the brand turns them on. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#67377bc3 --> |
 | Grid styles | One per breakpoint, from the same layout values as the `layout` collection. A grid style can't switch modes, so each breakpoint gets its own. <!-- src: packages/engine/emit-figma-styles.ts@"\nexport const buildFigmaGridStyles = (theme: Theme): FigmaGridStylesFile => {".."}]," --> |
-| Animation styles | One for each motion pattern, in a folder holding its default style and its reduced one. Each is bound to the brand's motion presets, so changing a preset re-times every style that uses it. Hover and press have none, because no animation carries a fill color. <!-- src: apps/plugin/src/write-animation-styles.ts@"export const applyAnimationStylesPlan"#3858521c --> <!-- src: packages/engine/figma-animation-styles.ts@"export const animationStyleName"#2f0ec230 --> |
+| Animation styles | One for each motion pattern, in a folder holding its default style and its reduced one. Each is bound to the brand's motion presets, so changing a preset re-times every style that uses it. Hover and press have none, because no animation carries a fill color. The tab underline, the switch thumb and the segmented pill have none either: each moves between two places in the layout, and no token holds that distance. A file that already has those three keeps them. <!-- src: packages/engine/figma-animation-styles.ts@"grain: 'element', travelEntries: false"#8a07cee8 --> <!-- src: apps/plugin/src/write-animation-styles.ts@"export const applyAnimationStylesPlan"#3858521c --> <!-- src: packages/engine/figma-animation-styles.ts@"export const animationStyleName"#2f0ec230 --> |
 | The brand itself | The settings you applied, saved in the file, so the plugin reopens on this brand next time. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/persist-figma.ts@"export const NS = 'prism3".."root.setSharedPluginData"#ba150bb3 --> |
 
 Every collection and style Prism3 creates carries a small mark that says Prism3 made it. That mark is how later runs tell Prism3's content from yours. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#dce1a9a1 -->
@@ -31,9 +31,9 @@ The variables the plugin writes match the ones the engine emits for the same bra
 ## Run it
 
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
-2. Choose **Update file** in the top bar. The dialog opens with **Theme** ticked, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Update file".."theme: 'Theme'," -->
-3. Untick anything else that should wait, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
-4. When the theme is written, the status strip says "Theme applied". The full result is in the Activity drawer. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
+2. Choose **Updates** in the top bar. The drawer opens with **Theme** in its Queue, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
+3. Remove anything else that should wait with its ✕, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
+4. When the theme is written, the drawer shows the run's receipt, "Theme applied". The full result is in the drawer's **History** tab. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ The variables the plugin writes match the ones the engine emits for the same bra
 | `✗ N conflicts` | Nothing was written. See below. <!-- src: apps/plugin/src/apply-summary.ts@"export const conflictHeadline".."`✗ ${conflicts} conflict" --> |
 | `✗ write failed` | Figma refused a write partway through. The detail holds Figma's message. <!-- src: apps/plugin/src/apply-summary.ts@"export const APPLY_FAILED_HEADLINE" --> |
 
-*[Screenshot placeholder: the Activity drawer after a clean theme write.]*
+*[Screenshot placeholder: History after a clean theme write.]*
 
 ## What makes it refuse
 
@@ -66,12 +66,12 @@ One exception: a grid style whose name is taken is skipped for that breakpoint, 
 Three more cases stop the theme before it starts:
 
 - The file's Figma plan allows fewer modes per collection than the theme writes. The line names both numbers and the next step: "Move the file to a team on a plan with more modes." Nothing is written, and no version is saved. <!-- src: apps/plugin/src/preflight.ts@"`This file's Figma plan" -->
-- Another write is running, from the panel or an agent: "*Name* is already running. Try again when it finishes." *Name* is that write, as its Activity row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
+- Another write is running, from the panel or an agent: "*Name* is already running. Try again when it finishes." *Name* is that write, as its History row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 - The file's saved brand didn't open. Update file's write stays off, with the reason: "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it." <!-- src: apps/studio/src/main.ts@"const RESTORE_OFF_HINT" -->
 
 ## Writing it again
 
-Run Update file with **Theme** ticked after any change. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," -->
+Run Update file with **Theme** in the Queue after any change. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," -->
 Content Prism3 wrote is updated in place, and a renamed token moves to its new name rather than being written twice. <!-- src: apps/plugin/src/apply-theme.ts@"stampEmission(host.root, '".."const mig = await beginMigration"#772526b2 -->
 
 A font weight variable the brand no longer uses is removed, and the result names each weight it removed. A weight variable that another variable points at is kept. <!-- src: apps/plugin/src/retire-weights.ts@"/**\n * A FONT WEIGHT VARIABLE THE BRAND NO LONGER WRITES IS REMOVED ON RE-APPLY (#4474).".."* and reported, since removing it would break that alias.\n *"#a940ae64 -->

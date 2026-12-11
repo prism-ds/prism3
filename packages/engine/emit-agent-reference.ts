@@ -47,7 +47,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO } from './mcp';
 import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
-import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { localeFreeCompare } from './locale-free-order';
@@ -125,7 +125,7 @@ const mcp = () => [
       tasks: `Offered only to a session that negotiated ${BRIDGE_TASKS_SINCE}. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call.`,
     },
     // #4646 step 3: elicitation is the client's capability, so it is not in `capabilities`; when the bridge uses it.
-    elicitation: `Before an update-components confirm that overwrites hand edits, or a prune confirm, the bridge asks the person with a form elicitation naming what it discards, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
+    elicitation: `Before an update-components or update-file confirm that overwrites hand edits, brings variants with no as-built record to the plan or marks variants deprecated, or a prune confirm, the bridge asks the person with a form elicitation naming what it changes, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
     // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
     skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
@@ -137,9 +137,10 @@ const mcp = () => [
 
 const PROTOCOL = 'apps/plugin/src/agent-protocol.ts';
 const DEV = 'apps/plugin/src/dev-commands.ts';
+const SCAN = 'apps/plugin/src/scan-facts.ts';
 
 /** What each command writes to the Figma file. Authored, because the plugin's handlers hold it in code
- *  rather than data; checked both ways against `AGENT_COMMANDS` + `RUN_CODE` below. */
+ *  rather than data; checked both ways against `AGENT_COMMANDS` + `RUN_CODE` + `SCAN_FACTS` below. */
 export const WRITES: Record<string, string> = {
   status: 'Nothing. Reads the link state, the plugin build and the file\'s themed state.',
   'apply-theme': 'Variables, collections, text styles and effect styles for the brand, as the panel\'s Apply does.',
@@ -149,6 +150,11 @@ export const WRITES: Record<string, string> = {
   prune: 'With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand no longer emits, recomputed from a fresh read; refused when the file does not hold the brand sent, or no longer hashes the same.',
   readback: 'Nothing. Reads the file\'s themed state and a census of every component page.',
   'update-components': 'With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same.',
+  'update-file': 'With confirm: false (or none), nothing: the check of the sets Update file lists as due, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as Update file does, and saves a named version first; refused when the file no longer hashes the same.',
+  'add-queue': 'The file\'s add queue only (shared plugin data): no layer, no named version.',
+  'updates-off': 'The set\'s updates-off mark only (plugin data on the set).',
+  'panels-add': 'Docs\' settings in the file\'s plugin data: usage panels added.',
+  'style-guide-select': 'Docs\' settings in the file\'s plugin data: the style-guide selection, and with add the style-guide queue.',
   'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
   'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',
   'draw-specs': 'Canvas frames only: a spec panel beside each family\'s usage panel, replacing its earlier unedited one and keeping an edited one aside as "(edited)". Never a component set, a variable or a style.',
@@ -162,6 +168,8 @@ export const WRITES: Record<string, string> = {
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',
   'run-code': 'Whatever the code writes. Dev builds only; a release build answers unknown-command.',
+  // DRAFT (owner question on #2853's bridge PR): the wording of the dev-only scan's entry.
+  'scan-facts': 'Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin\'s memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.',
 };
 
 /** The `/** … *\/` comment that ends on the line before `i`, joined to one line. */
@@ -239,6 +247,12 @@ const errorCodes = () => {
 // A refusal written as a template literal interpolates a constant (#3555 R1): `${MAX_TIMEOUT_MS}` shipped verbatim, so an
 // agent read a placeholder where the limit belongs. Each `${NAME}` resolves to the literal of a top-level `const NAME`
 // in the same file; one that does not resolve stays as written, and `templateHits` below refuses the reference.
+/** `scan-facts`'s refusals of its args: every `return '…'` in `parseScanFacts` that starts with the command's name. */
+const scanFactsRefusals = () => read(SCAN).split('\n').flatMap((l) => {
+  const m = /(["'])(scan-facts (?:(?!\1).)*)\1;\s*$/.exec(l);
+  return m ? [{ message: m[2], source: anchor(SCAN, 'parseScanFacts') }] : [];
+});
+
 const runCodeRefusals = () => {
   const src = read(DEV);
   const constant = (name: string): string | undefined => {
@@ -259,7 +273,7 @@ export const templateHits = (text: string): string[] =>
   [...text.matchAll(/[^"\n]{0,40}\$\{[^}\n]*\}?[^"\n]{0,20}/g)].map((m) => m[0]);
 
 const agentLink = () => {
-  const cmds = [...AGENT_COMMANDS, RUN_CODE] as string[];
+  const cmds = [...AGENT_COMMANDS, RUN_CODE, SCAN_FACTS] as string[];
   const unwritten = cmds.filter((c) => !(c in WRITES));
   const stale = Object.keys(WRITES).filter((c) => !cmds.includes(c));
   if (unwritten.length || stale.length) {
@@ -270,13 +284,19 @@ const agentLink = () => {
     source: at(PROTOCOL, /^export const AGENT_COMMANDS/, 'AGENT_COMMANDS'),
     precondition: 'The owner has switched the agent link on in the plugin, in the file the agent is working in.',
     command: { shape: '{ v, id, cmd, args, issuedAt }', id: '1 to 64 characters of A-Z, a-z, 0-9, dot, underscore or hyphen', source: at(PROTOCOL, /^export type AgentCommand = /, 'AgentCommand') },
-    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress? }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
+    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
     transports: {
       mailbox: {
         about: 'The file\'s root shared plugin data, for an agent whose only Figma access is a use_figma call. The agent writes the inbox; the plugin writes everything else.',
         namespace: MAILBOX.ns,
-        keys: { inbox: MAILBOX.inbox, claimed: MAILBOX.claimed, results: MAILBOX.results, link: MAILBOX.link, result: `${MAILBOX.resultPrefix}<id>`, resultChunk: `${MAILBOX.resultPrefix}<id>:<n>` },
+        keys: { inbox: MAILBOX.inbox, claimed: MAILBOX.claimed, unread: MAILBOX.unread, results: MAILBOX.results, link: MAILBOX.link, result: `${MAILBOX.resultPrefix}<id>`, resultChunk: `${MAILBOX.resultPrefix}<id>:<n>` },
+        // #4747: the mailbox's own revision and its read-ack; #4539: the holder's heartbeat and lease.
+        version: MAILBOX.version,
+        readAck: 'A send at this revision stamps its entry mailbox: version, and the plugin stamps that result the same. A full read of a stamped result removes its entry from inbox, and the plugin then clears the result. A read of one subtree acks nothing; the done script acks after it. An entry with no stamp keeps its result until retention drops it.',
+        holder: 'One plugin session holds the mailbox: its id is in link.session, and it rewrites link every beatMs. Another session with the link on in the same file claims nothing until that record is removed or has not changed for leaseMs.',
         pollMs: MAILBOX.pollMs,
+        beatMs: MAILBOX.beatMs,
+        leaseMs: MAILBOX.leaseMs,
         keep: MAILBOX.keep,
         chunkBytes: MAILBOX.chunkBytes,
         source: at(PROTOCOL, /^export const MAILBOX = /, 'MAILBOX'),
@@ -297,6 +317,15 @@ const agentLink = () => {
         source: at(DEV, /export type RunCodeArgs/, 'RunCodeArgs'),
         writes: WRITES[RUN_CODE],
         refuses: runCodeRefusals(),
+        devOnly: true,
+      },
+      {
+        name: SCAN_FACTS,
+        args: "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
+        description: stripTrackerLead(docAbove(lines(PROTOCOL), lines(PROTOCOL).findIndex((l) => l.includes(`'${SCAN_FACTS}': ScanFactsArgs`)))),
+        source: at(SCAN, /export const parseScanFacts/, 'parseScanFacts'),
+        writes: WRITES[SCAN_FACTS],
+        refuses: scanFactsRefusals(),
         devOnly: true,
       },
     ],
@@ -453,7 +482,7 @@ const names = (ref: any): Map<string, string> => {
  * shrink the moment a brand input was retired, and stop catching the very name it exists to catch (docs/34).
  * Matched as a whole word in any case, so `pds3` (a scale name) and `prism` do not hit.
  */
-export const LEGACY_NAMESPACES = ['nbds', 'pds'] as const;
+export const LEGACY_NAMESPACES = ['refds', 'pds'] as const;
 const LEGACY_RE = new RegExp(`(?<![\\w-])(${LEGACY_NAMESPACES.join('|')})(?![\\w-])`, 'i');
 
 /** Each named entry (or the whole text, when no entry holds it) that spells a legacy namespace, by name. */

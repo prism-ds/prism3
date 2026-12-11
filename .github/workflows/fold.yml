@@ -47,13 +47,13 @@ jobs:
           fi
 
       # Full history: `fold.ts` reads merge order from HEAD's first-parent history and refuses a HEAD off origin/main.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
           token: ${{ secrets.FOLD_TOKEN }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm

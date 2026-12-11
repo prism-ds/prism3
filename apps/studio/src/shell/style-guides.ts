@@ -22,7 +22,7 @@ import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS,
-  keepSelection, savedOf, readSaved, selectionOf, drawnOf, type SgNode, type PageOptions,
+  keepSelection, savedOf, readSaved, selectionOf, drawnOf, addedWith, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, switchEl, type P3Class } from './dom';
 
@@ -63,7 +63,7 @@ export type StyleGuidesLend = {
   /** #2909 (Q2909.23 A): Documentation › Style guides. Present, the page holds settings only: no Draw, no run list, no
    *  cleanup offer (Clean up has it), no Close; its choices are kept in the file and Update file draws with them.
    *  `saved` is the file's record as the host last said it, `undefined` until the host has answered. */
-  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown) => void };
+  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again') => void };
 };
 
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
@@ -71,9 +71,14 @@ const HEADING = 'Build style guides';
 const INTRO = 'Draws a table for each group of tokens in this file. A rerun updates each table in place.';
 const NOTE = 'Needs the pages and cells Set up file adds.';
 const SET_UP = 'Set up file';
-/** #2909, Documentation › Style guides. DRAFT (Q2909.10 A). */
-const DOCS_INTRO = 'Update file draws a table for each group of tokens in this file, with these settings. A rerun updates each table in place.';
-const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up, then draws these tables.';
+/** #2909, Documentation › Style guides (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update file
+ *  draws the tables the add queued, not every table, so the first sentence names the add (approved, comment 7357523305). */
+const DOCS_INTRO = 'Update file draws the tables you add here, with these settings. A rerun updates each table in place.';
+/** #4762 (owner decision, 2026-12-02: line B, approved as written). */
+const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file sets it up.';
+/** #4762 (owner decision, 2026-12-02): Docs' add action, which queues the tables the page draws for Update file, as
+ *  Components' boxes queue sets: Components' "Add {set} to file" pattern, counted as Draw is (approved, comment 7351965380). */
+const addLabel = (n: number): string => (n ? `Add ${n} table${n === 1 ? '' : 's'} to file` : 'Add to file');
 /** A catalog the host could not read (owner decision SG4). */
 const READ_ERROR = "Couldn't read this file's variables. Close the page and open it again.";
 const KIND_LABEL: Record<StyleGuideKind, string> = { color: 'Color', dimension: 'Spacing and size', font: 'Font variables', text: 'Text styles', effect: 'Effect styles', gradient: 'Gradient styles', grid: 'Grid styles', animation: 'Animation styles' };
@@ -162,10 +167,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const caret = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement.selectionStart : null;
     page.replaceChildren(...compose(cat));
     // #2909: Documentation keeps every change in the file, once the file's own record has been read in.
+    // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
     if (settings && cat && S.restored) {
       const rec = savedOf(cat, S.sel, S.view, S.titles, S.opt);
       const json = JSON.stringify(rec);
-      if (json !== S.savedJson) { S.savedJson = json; settings.save(rec); }
+      if (json !== S.savedJson) { S.savedJson = json; settings.save({ ...rec, added: readSaved(settings.saved())?.added ?? [] }); }
     }
     const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
     if (live.textContent !== line) live.textContent = line;
@@ -482,7 +488,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const bar = hook(h('div', 'p3-sg-runbar'), 'sg-runbar');
     // #4480 (Q1 A): what you see is drawn. The summary counts, and Draw sends, the selected tables in the collection in view.
     const drawn = cat ? drawnOf(cat, S.sel, S.view) : new Set<number>();
-    const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0 };
+    const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 };
     const verdict = r.state && r.state !== 'pending' && r.run ? r.state : null;
     if (verdict) {
       const pill = hook(h('button', verdict.ok ? 'p3-pill' : 'p3-pill p3-pill-bad'), 'sg-verdict');
@@ -497,10 +503,33 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const t = summaryText(c);
       const s = hook(h('span', 'p3-sg-sum'), 'sg-summary');
       if (t) { s.append(h('b', undefined, t.lead)); if (t.rest) s.append(` · ${t.rest}`); }
-      else s.textContent = 'Pick a collection or a kind to see the tables Update file will draw.';
+      // #3553 Q-UI5 A; #4762 (finding 1 a): Update file draws only what is added, so the line names the add (approved, comment 7357523305).
+      else s.textContent = 'Pick a collection or a kind to see the tables you can add to Update file.';
       bar.append(s);
     }
-    if (settings) return bar;
+    if (settings) {
+      // #4762 (owner decision, 2026-12-02): the add action queues what the page draws for Update file, which lists the
+      // queued tables ticked. A saved setting alone queues nothing.
+      const a = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-add');
+      a.type = 'button';
+      a.dataset.key = 'add';
+      a.textContent = addLabel(c.tables);
+      a.disabled = c.tables === 0 || !cat || r.off !== null;
+      if (r.off) a.title = r.off;
+      a.onclick = () => {
+        if (!cat || a.disabled) return;
+        // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view.
+        const own = savedOf(cat, S.sel, S.view, S.titles, S.opt);
+        S.savedJson = JSON.stringify(own);
+        // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
+        const added = addedWith(cat, S.sel, S.view);
+        const queued = readSaved(settings.saved())?.added ?? [];
+        const again = queued.length === added.length && added.every((k) => queued.includes(k));
+        settings.save({ ...own, added }, again ? 'again' : 'new');
+      };
+      bar.append(a);
+      return bar;
+    }
     const d = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-draw');
     d.type = 'button';
     d.dataset.key = 'draw';

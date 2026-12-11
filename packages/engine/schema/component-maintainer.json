@@ -95,6 +95,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -194,6 +199,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -270,21 +280,6 @@
           "reason": "empty"
         },
         {
-          "section": "accessibility",
-          "field": "motion.enter",
-          "reason": "empty"
-        },
-        {
-          "section": "accessibility",
-          "field": "motion.exit",
-          "reason": "empty"
-        },
-        {
-          "section": "accessibility",
-          "field": "motion.reduceMotion",
-          "reason": "empty"
-        },
-        {
           "section": "content",
           "field": "content.labelPattern",
           "reason": "empty"
@@ -307,6 +302,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -733,6 +733,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -861,6 +866,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -960,6 +970,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -1049,6 +1064,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -1135,6 +1155,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -1228,6 +1253,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -1318,6 +1348,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -1405,6 +1440,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -1501,6 +1541,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -1605,6 +1650,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -1693,6 +1743,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -1750,7 +1805,7 @@
       "notes": {
         "contested": [
           "Whether warning is a distinct status — many systems fold it into helper/error; kept here as an optional soft caution (brief §4).",
-          "THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: '{status}'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: 'warning-triangle', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern."
+          "THREE PARTS WHERE ONE TEMPLATE WOULD DO, and whether the grammar should gain a value→glyph map (#1010). `PartDef.glyph` is templatable on a variant axis today, but `resolveGlyph` substitutes the axis VALUE verbatim — so `glyph: '{status}'` asks for glyphs literally named `error` / `warning` / `success` and throws. A map (`glyphByValue: { status: { error: 'status-danger', … } }`) would collapse these three near-identical parts to one and would generalize: any def whose axis selects a glyph hits this, and `checkbox`'s `mark`/`dash` pair is the same shape from before the glyph set existed. What it would COST is the reason it is contested rather than proposed: the map is a second place a glyph name can be written, so `lint-glyph-geometry.ts` (which ranges over parts) and the nearest-name error (which fires at resolve time) would both need to learn it, and a def could then name a glyph for an axis value that no longer exists with nothing failing. Three explicit parts are verbose and each one is independently checkable by the gates that already exist. Revisit when a THIRD def needs it — two is not yet a pattern."
         ],
         "unverified": [
           "The 16px glyph beside an 11px caption, optically. `icon.size.xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption's type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set's ink fills roughly 58-71% of it), and the reference asks for a glyph \"at the same optical weight as the text\", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.",
@@ -1788,6 +1843,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -1902,6 +1962,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2013,6 +2078,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2081,6 +2151,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2146,7 +2221,7 @@
           "BORDER AND FILL AT ONE COORDINATE — #1011's third finding, and the answer is NEITHER of the two the issue offered. The defect: a selected box named `fill.selected` for its fill and let its border fall through to `border.rest`, so two bindings that must AGREE about the box's boundary disagreed. Both resolved, both named tokens this def chose, and the box shipped with a visible seam — #802's class again, and the second on this component after #967's `role: 'target'` conflation. The issue asked whether this needs a new EXPRESSION or is PER-DEF CARE. It is a third thing. It needs no new expression: the grammar already says it, because an unbound slot returns `undefined` and paints nothing, so the ABSENCE of `unchecked.fill` IS the binding \"this coordinate has no fill\" — the fix was deleting seven keys, not adding a field. And per-def care is exactly what had already failed: the radio and switch defs of the time carried the identical pairing because they copied this def verbatim, which is per-def care performed correctly three times over one wrong premise. What was missing was neither vocabulary nor diligence but ENFORCEMENT, so the answer is a gate — `lint-paint.ts` arm 4, which measures whether a fill is self-bounding against the page (>= 3:1, SC 1.4.11) and fails a same-family border drawn beside one. It named all three defs in a single run before any of them was fixed. The measured fact underneath, which is why the rule generalizes rather than describing these three: `interactive.<intent>.fill.*` and `interactive.<intent>.border.*` were byte-identical at every rung they SHARE across the brands measured then (5 brands x 4 modes), and the border ladder has NO `selected` rung at all — so `fill.selected` beside `border.rest` was never two shades of one idea, it was a fill that moved and a border that could not follow. The asymmetry to keep in view: switch's OFF track KEEPS its rim, because no brand's neutral fill clears 3:1 (1.21-1.58:1 at rest) and the rim is that track's only edge — which is precisely why arm 4 asks about the FILL's contrast rather than comparing the two bindings to each other.",
           "THE PAINT GRAMMAR IS AXIS-LED and the exemption is declared per-AXIS in `lint-paint.ts` (`NON_FAMILY_AXES`) rather than per-key. RESOLVED, not open — kept here because the rejected alternative is the instructive part. This def first shipped SLOT-led (`fill.checked`), which skips arm 1 by construction, since that rule only examines a key whose literal lead is an axis value: the same net coverage, none of the visibility, and exactly the shape the house rule forbids — a false positive is fixed by adding to the exemption list, never by narrowing a scan. The other alternative, axis-led with a `PROVENANCE_EXCEPTIONS` entry per binding, was costed at roughly four times `field-message`'s whole list for this one def; the axis-level entry replaces all twenty with one declaration that `radio-control` and `switch-control` inherit. What stays genuinely open is only the underlying fact, and it is a TOKEN-TIER claim anyone can check: the tier emits no `color.checked.*` family and should not grow one. If that stops being true, arm 1 should cover this axis and the exemption fails as no-longer-exercised, which is the direction it is checked in.",
           "`checked`/`indeterminate` as a variant AXIS rather than as two `STATES` entries — and, since #1330, EXPOSED from the nested control rather than enumerated on the Row. The alternative (two states) is real and cheaper but wrong: `{state}` holds one value per coordinate, so `checked` x `hover` would not fail — it would fall back and paint the unchecked hover border. `selection` earns its axis in the shape a flat state property could not — the mark and the dash are two PARTS gated on it (`presentWhen`), not two paint treatments, so collapsing it into `state` would put a tick and a dash at one coordinate. What #1330 changed is WHERE the axis lives, not whether it is one: the atom (`checkbox-control`) carries the 3 selections x 3 sizes x 6 states = 54-member set, and the Row EXPOSES `selection` + `state` from it (projecting a size-only 3-member set) instead of re-enumerating the 54 it used to. The #761 reversal, owner-approved, QA-measured. Settled by evidence.",
-          "THE BOX'S CORNER — CLOSED by #1015, and the answer was engine surface after all. This entry ran for three revisions saying `radius.sm` was correct and needed no def change, and each revision was right about the fact it measured and wrong about the question. What it kept measuring: 2px is what four of five brands resolve, and aurora's 4px is its own `radiusScale: 2` lever working as designed. What it never asked: whether ONE corner value can be right for THREE box sizes. It cannot. `radius.sm` is a rung on the CARD ramp, and a card scales with the page while this box scales with the type — so the same 4px token is a fourteenth of aurora's card corner and a THIRD of its 12px `small` square. The proportion is the defect, not the value, which is why \"2px is correct\" and \"the binding is wrong\" were both true and the entry could not see it. Now `control.size.<rung>.radius` = `min(radius.sm, snap2(edge ÷ 8))`, a sibling of the `height` it is derived from, bound per rung. Prism 2's own controls sit at ~1/8 of their edge, which is where the ratio comes from; `min` is what makes the change non-destructive, because a bare ratio would round nb's 24px `large` corner UP from 2 to 4 and move four brands to fix one. Aurora moves 4 → 2 at all three rungs and nothing else moves at all. The alternative this entry named — a dedicated control-radius RUNG on the radius ramp — was the shape rejected: a rung cannot see the box EDGE, so it would be a fourth name that still could not scale with the thing it corners. What is genuinely NOT fixed: the ratio and the 2px radius sub-grid cannot both hold on a 12px edge, so aurora's `small` lands at 0.167 rather than the 0.125 the ratio targets, and the sub-grid wins on purpose (a 1.5px corner is not a corner). The binding reaches the built NODE, pinned by a per-rung read-back in `apps/plugin/test-write-components.ts` that recomputes the clamp from the brand's own `radius.sm` and box edge rather than trusting the emitter — `radius/round` for radio stays asserted beside it, so \"checkbox only\" is enforced rather than intended.",
+          "THE BOX'S CORNER — CLOSED by #1015, and the answer was engine surface after all. This entry ran for three revisions saying `radius.sm` was correct and needed no def change, and each revision was right about the fact it measured and wrong about the question. What it kept measuring: 2px is what four of five brands resolve, and aurora's 4px is its own `radiusScale: 2` lever working as designed. What it never asked: whether ONE corner value can be right for THREE box sizes. It cannot. `radius.sm` is a rung on the CARD ramp, and a card scales with the page while this box scales with the type — so the same 4px token is a fourteenth of aurora's card corner and a THIRD of its 12px `small` square. The proportion is the defect, not the value, which is why \"2px is correct\" and \"the binding is wrong\" were both true and the entry could not see it. Now `control.size.<rung>.radius` = `min(radius.sm, snap2(edge ÷ 8))`, a sibling of the `height` it is derived from, bound per rung. Prism 2's own controls sit at ~1/8 of their edge, which is where the ratio comes from; `min` is what makes the change non-destructive, because a bare ratio would round ref-legacy's 24px `large` corner UP from 2 to 4 and move four brands to fix one. Aurora moves 4 → 2 at all three rungs and nothing else moves at all. The alternative this entry named — a dedicated control-radius RUNG on the radius ramp — was the shape rejected: a rung cannot see the box EDGE, so it would be a fourth name that still could not scale with the thing it corners. What is genuinely NOT fixed: the ratio and the 2px radius sub-grid cannot both hold on a 12px edge, so aurora's `small` lands at 0.167 rather than the 0.125 the ratio targets, and the sub-grid wins on purpose (a 1.5px corner is not a corner). The binding reaches the built NODE, pinned by a per-rung read-back in `apps/plugin/test-write-components.ts` that recomputes the clamp from the brand's own `radius.sm` and box edge rather than trusting the emitter — `radius/round` for radio stays asserted beside it, so \"checkbox only\" is enforced rather than intended.",
           "`Checkbox.Control` IS A SEPARATE COMPONENT (`checkbox-control`, #1226 step 2) — the atom this Row nests. `checkbox-group` IS BUILT (#1347) — it nests this Row and owns the contract the brief specifies (§2): the value array, group-level required/validation, `orientation` — none of which is expressible from this Row, which is why the group is its own def rather than folded in. It is a three-def family decision: `radio-row` refines this decomposition with the group made mandatory, and `switch-row` with no group at all.",
           "THE CHECK-GLYPH MOTION HAS A HOME. It was recorded here as having no expression because the schema had no motion field. The schema has `motion`; the draw is stated on `checkbox-control`, where the glyph is, and this Row's `motion` names the rest (#1698).",
           "Field POV (brief §13): styling the native input won over the `role=checkbox` div and the hidden-input hacks; the group became a first-class component owning the value array and validation; `role=\"group\"` + `aria-labelledby` replaced `fieldset`/`legend`; the decomposition converged on a labeled row, a distinct group and an exposed atomic primitive — the shape this family is; and the `indeterminate` ref callback superseded `useLayoutEffect` for large lists."
@@ -2167,6 +2242,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2273,6 +2353,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2342,6 +2427,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2423,6 +2513,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2530,6 +2625,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2574,12 +2674,12 @@
           "THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.",
           "THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910's #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).",
           "THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331's refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.",
-          "THE OFF TRACK IS A LIGHT SURFACE STEP (`background.tertiary`) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (NB master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).",
-          "OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than `background.tertiary`, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.",
+          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).",
+          "OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.",
           "THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb's `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb's color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1."
         ],
         "unverified": [
-          "THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb` = 0.75 × the track (Prism 2's 24-in-32, #1425), its own tier field rather than radio's `dot`. In every corpus brand the thumb is 18px at `small` and 24px at `medium`, so its ~71%-inset glyph is ~12.7px and ~17px. The smallest case is compact density `small`, a 16px track with a 12px thumb and a ~8.5px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.",
+          "THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio's `dot`. In every corpus brand the thumb is 22px at `small` and 28px at `medium`, so its ~71%-inset glyph is ~15.6px and ~20px. The smallest case is compact density `small`, a 16px track with a 14px thumb and a ~10px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.",
           "THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2's TREATMENT — light filled off track, bordered off state, darker handle, glyph in thumb — through semantic tokens rather than its literal values.",
           "READ-ONLY AND PENDING BIND NOTHING here and are not even states of the atom — they are the Row's (a lock affordance; a spinner swap). Recorded so nobody reads their absence as an oversight.",
           "THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track."
@@ -2587,7 +2687,8 @@
         "evolution": [
           "2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.",
           "THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom keeps the glyph ON by default (the `state icon` boolean; `showStateLabel` in code), matching Prism 2, and treats it as a legibility aid — never the state signal.",
-          "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role."
+          "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.",
+          "2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner's 1px small and 2px medium, so the thumb grows to 22 and 28px."
         ],
         "projection": [
           "The Figma set carries `showStateLabel` as the `state icon` boolean, default on, so both surfaces start from the same default. (Moved from props.showStateLabel.description, #2411.)"
@@ -2607,6 +2708,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2704,6 +2810,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2797,6 +2908,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2886,6 +3002,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -2947,7 +3068,7 @@
         {
           "class": "deferred",
           "disposition": "REFUSED",
-          "description": "scrim/veil and play-circle overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play-circle` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap."
+          "description": "scrim/veil and play overlays — DEFERRED to a follow-up (#1316 residue, owner-held). A wash for text over the image nests the `veil` component, and a video affordance nests the `play` glyph; both are compositions this frame does not carry. Named here so the absence reads as a deferral rather than a gap."
         },
         {
           "class": "live-geometry",
@@ -2998,6 +3119,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -3039,7 +3165,7 @@
         {
           "class": "motion",
           "disposition": "REFUSED",
-          "description": "enter fade — the spinner fades in when it mounts: `opacity` 0 → 1 over `var(--motion-duration-fast)` on `var(--motion-easing-role-enter)`, and under reduced motion over `var(--motion-duration-reduced-fast)`, because a change of opacity is not vestibular motion. Figma holds the visible member."
+          "description": "enter fade — the spinner fades in when it mounts: `opacity` 0 → 1 over `var(--motion-preset-pop-duration)` on `var(--motion-preset-pop-easing)`, and under reduced motion over `var(--motion-preset-pop-duration-reduced)`, because a change of opacity is not vestibular motion. Figma holds the visible member."
         },
         {
           "class": "runtime-behavior",
@@ -3119,6 +3245,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -3185,7 +3316,7 @@
           "Bold tone fills for the count and dot (owner-approved with the genre axis): `foreground.<tone>` under `text.on-<tone>`, with the bold neutral on the inverse surface `inverse.foreground.tertiary` under `inverse.text.primary`.",
           "The `emphasis` axis (owner decisions, 2026-09-28): the status label comes in `subtle` and `bold`, and the count and dot stay bold-only, so the Figma set is twenty members through `figmaProperties.excludeCoordinates`. This replaces the first fix for the invisible neutral, which painted every neutral status label with the bold inverse fill and made it the loudest status label on the page.",
           "The subtle tints separate by their edge (#1735, owner decision 2026-09-28). The tone tints measure 1.06–1.40:1 against the page and the neutral tint 1.00:1 in both high-contrast modes, so the tint alone gave the pill no shape. The subtle status label now carries a 1px edge in the tone's border role, at least 3.75:1 against the page (`border.tertiary` for neutral, at least 3:1 on every page and surface tier since #2569, when `border.secondary` became a decorative rung), and the tint is no longer held to 3:1.",
-          "The status label's corner is the small radius, `radius.sm` (owner decision, 2026-09-28): 2px in nb and prism3, 4px in aurora, so it scales per brand. The count and the dot stay `radius.round`. Before it every type was a pill, and a subtle status label with its 1px edge read close to Tag's outlined pill.",
+          "The status label's corner is the small radius, `radius.sm` (owner decision, 2026-09-28): 2px in ref-legacy and prism3, 4px in aurora, so it scales per brand. The count and the dot stay `radius.round`. Before it every type was a pill, and a subtle status label with its 1px edge read close to Tag's outlined pill.",
           "A leading icon on the status label, as the brief allows, painted from the tone's icon role.",
           "A `size` axis, `small | medium`, for the status label (owner direction on #2983, 2026-10-24): small is 11px text at 2px × 8px padding, about 19px tall. The count and dot stay medium. A large size, or a small count, once a host needs one.",
           "A third emphasis, `surface` (owner decision on #2983, 2026-10-24): the page surface with the tone's text and no edge, for a label on a photo or any busy ground. It replaces a separate `surface: default | media` axis drafted first, which the owner turned down: the style is an emphasis level, and its name must not say \"media\".",
@@ -3218,6 +3349,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -3290,7 +3426,8 @@
           "Built from the proposal (#4110) with every owner decision at its recommendation (OD-A1 to OD-A8, all A, 2026-11-19): Avatar only, circle and square, five sizes on the icon ladder plus one minted 64px step, one initial below medium, one neutral backdrop, person and organization glyphs, a nested Badge dot for presence, and a required name with a decorative flag.",
           "Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button's words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.xs`, `xs`, `sm`, `md`, `xl`).",
           "Owner decision (2026-11-20): the Figma text is one default, \"JD\", at every size, since a set-level text property holds one default; the one-letter rule at x-small and small is applied in code. Avatar has its own page under Components, beside Badge. The person and organization glyphs are approved as drawn, on the 24px grid. The presence-dot, badge-dot and shape descriptions are approved as written.",
-          "The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type."
+          "The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type.",
+          "2026-12-08 (#5185, owner): the backdrop binds color.foreground.tertiary, a surface step, off the page ladder (it was color.background.tertiary). One step deeper, so it shows against the page and a card (1.39–1.58:1 against the page in light and dark); the initials on it clear 10.79:1 or more in every brand and mode (harbor light the lowest). In both high-contrast modes the backdrop is the page color, as before."
         ],
         "projection": []
       },
@@ -3318,6 +3455,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -3461,7 +3603,8 @@
           "The brief's `Token` alias is not carried as a bare alias: in this repo \"token\" means a design token, and an agent asked for one would land here. \"recipient token\" is kept as a trigger phrase.",
           "The glyph rung moved one below the control rung, as Button's did (#1350): 16 / 20 / 24px, where the 1:1 rung was 20 / 24 / 32px (owner Q337 A, #2725). The one rung sizes the leading icon, the check and the ×, so all three step down together; the × keeps its 44px slot at medium (owner Q356 A).",
           "Owner, 2026-10-22 (#2945, Q585 A, from QA on a real library file): under Tag style Underline the tag hugs its content. It was held at the rung height (44px at medium), which left 18px of empty frame above a 26px tag. It is now the label row plus the inset, 20 / 26 / 32px at small / medium / large, and the 24px target moves to code, as Link's does. The × slot keeps the rung height as its width and hugs its height, and the minimum width stays 1.5 times the rung height. The pill is unchanged.",
-          "Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand's master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line's color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. \"Button label weight\" became \"Control label weight\" and reaches tag labels in both styles. The pill is unchanged."
+          "Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand's master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line's color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. \"Button label weight\" became \"Control label weight\" and reaches tag labels in both styles. The pill is unchanged.",
+          "2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine's shared `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step: a fixed engine default for every brand that does not follow the brand's `outlineWash` (owner, 2026-12-09). Toggle button and Nav item, which reuse the same fill, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`."
         ],
         "projection": []
       },
@@ -3484,6 +3627,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -3590,6 +3738,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -3926,6 +4079,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -4008,6 +4166,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4129,6 +4292,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -4220,6 +4388,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4329,6 +4502,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -4397,12 +4575,13 @@
         "contested": [],
         "unverified": [
           "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor); not yet seen by the owner on a rendered high-contrast file.",
-          "In the dark modes the page surface is darker than the track, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
+          "In the dark modes the first surface step is darker than the second, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
         ],
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A: view behavior by default, a value control not contained tabs, bold when selected with the width held plus tint and 2px outline, the neutral hover wash (provisional), track radius.md and indicator radius.sm (provisional), grow on a nested instance for equal widths, the names and its own page after Tabs, 2–5 segments with 3 shown.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built option: the hover wash kept (Q269.4 no longer provisional); the shape kept as built, track radius.md and indicator radius.sm 4px inside, corners non-concentric with no derived radius token; the default label \"Option\"; a standalone option built at 120 so the indicator has a width to fill, while inside the control it takes its equal share.",
-          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged."
+          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged.",
+          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor."
         ],
         "projection": []
       },
@@ -4425,6 +4604,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4503,7 +4687,8 @@
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A. Two defs, Segment (30 members) nested in the control (3); view behavior by default; bold selected label with its width held; neutral hover wash and radius.md / radius.sm, both provisional; grow on a nested instance for equal widths; Segment 3 on, 4 and 5 off.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built control: hover and shape kept; built at 320, which fits three options at every size (with all five shown at large the options can run narrower than their labels until a designer widens the control); no track padding or gap, each option carrying its own 4px inset; the page sorts alphabetically, between Radio and Select.",
-          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A: the track is filled with color.background.secondary and loses its 1px outline; the selected option is a flat pill in color.background.primary. They supersede the outlined track Q278 kept and Q269.3's tint and outline."
+          "2026-10-15 (#2724): owner decisions Q336 A and Q342 A: the track is filled with color.background.secondary and loses its 1px outline; the selected option is a flat pill in color.background.primary. They supersede the outlined track Q278 kept and Q269.3's tint and outline.",
+          "2026-12-08 (#5185, owner): the track fills with color.foreground.secondary, a surface step, off the page ladder (it was color.background.secondary)."
         ],
         "projection": []
       },
@@ -4531,6 +4716,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4573,9 +4763,9 @@
           "description": "The visited color — :visited uses color.text.link.visited on the label and color.icon.link.visited on a standalone link's trailing icon, for content and docs links, usually omitted in app navigation. Browsers allow only color properties under :visited, fill among them, so the icon takes its color there too. Figma carries no visited member."
         },
         {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "The current page — current renders aria-current=\"page\" on the current item in a navigation; a visual style alone is not enough. It stays a real <a> with its href, so hover, focus and the focus ring still work. The 2px bar sits at the foot of the line box, inside it (an inset box-shadow or a positioned pseudo-element, not a border that adds height). The bar's width is the brand's Current page indicator: the title's width, or half of it centered (inset-inline: 25%). Hover changes the color only: no underline joins the bar."
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The tone in code — tone=\"neutral\" swaps the link color for the neutral interactive ink (color.interactive.neutral.text.* on the label, .icon.* on the trailing icon), stepped at :hover and :active; the underline rule stays the same, so a neutral inline link is underlined at rest. A neutral link takes no visited color."
         },
         {
           "class": "visual-treatment",
@@ -4610,13 +4800,14 @@
       ],
       "notes": {
         "contested": [
-          "The brief lists a quiet style (no underline, muted) and an inverse static-color style. Q289.2 A: no quiet for now; inverse is the `surface` axis, which takes the theme's inverse link roles rather than forced white or black.",
+          "The brief lists an inverse static-color style. Inverse is the `surface` axis, which takes the theme's inverse link roles rather than forced white or black.",
           "The brief lists a link-button alias. Q289.6 A: Button takes href and renders <a>, so link-button is not an alias of this component."
         ],
         "unverified": [
           "The contrast floors (4.94:1 lowest at rest on background.primary, 4.56:1 on background.secondary) were measured for the proposal from the committed emission; no gate holds Link's ink to them beyond the shared link roles' own contracts."
         ],
         "evolution": [
+          "2026-12-06 (#4981, owner decisions D3 and the 2026-12-06 confirmation 4): the `selection` axis, the current-page bar and the `current` prop retired (navigation rows are NavItem, which draws the bar on its own box; #4980's crowding); a `tone` axis, interactive (the default) or neutral, per instance. A neutral inline link keeps its underline at rest. The quiet look is neutral + standalone, which closes Q289.2 A's \"no quiet for now\". 192 → 256 members. The Current page indicator setting moved to NavItem.",
           "2026-11-05 (#3438, Q-TC1 B): a standalone link's trailing icon takes the visited icon color at :visited, beside the label's visited text color. Code only, as visited is; Figma carries no visited member.",
           "2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1's \"no 12px link\". The icon stays 16px (icon.size.xs, the smallest rung, inside the 18px line). The word is x-small, Icon's and Spinner's (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.",
           "2026-10-21 (#2872, owner decisions Q507): a current state for navigation rows. The runtime selection axis (unselected | selected, as Tab and Tag) on standalone links only, 96 → 144 members (2 A, 3 A); a 2px bar at the foot of the line box in the link icon color (1 C); hover on the current item changes the color only, with no underline (4). The code prop is current, rendering aria-current=\"page\". Reverses Q289.5 A for current; visited stays code only.",
@@ -4644,6 +4835,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4741,6 +4937,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -4812,6 +5013,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "only the body scrolls — the header and footer stay put and the body scrolls between them, so a focused field in the body is never hidden under the footer (SC 2.4.11). The panel is a flex column and the body is `flex: 1 1 auto; min-height: 0; overflow-y: auto`; in Figma the body clips and scrolls vertically at every placement. Show the two dividers only while the body overflows; in Figma they are the `dividers` toggle."
         },
         {
@@ -4858,7 +5064,7 @@
       "notes": {
         "contested": [
           "HELD FOR THE OWNER (#2609): the bottom and full members' build size (360 wide, and 640 tall for full), the title-to-description gap (space.100) and the title-to-close gap (space.200), the body placeholder copy, and the description text property's Figma name (\"description text\").",
-          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall), its cap at 100vw − 48px in code, and the 768px width below which the docs recommend full or bottom instead.",
+          "HELD FOR THE OWNER'S VISUAL QA (#2877): the end member's build size (480 wide, 800 tall).",
           "The close button sits at the header's top edge, beside the first line of the title, without an offset that centers it on that line: whether the title moves down to center on the 44px button is held for the owner's visual QA."
         ],
         "unverified": [
@@ -4866,6 +5072,7 @@
           "That a real Figma host keeps `clipsContent` and `overflowDirection = VERTICAL` on the body's native slot, and that its content then scrolls in a prototype (#3163). The component shim models both writes; no live file has read them back yet."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.",
           "Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.",
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
@@ -4877,9 +5084,12 @@
           "Owner decision Q-M5 A (2026-11-07, #3413; #3488), amending Q491 A: under reduced motion every placement and the backdrop fade only, on `motion.duration-reduced.normal`, instead of opening and closing at once. A fade is not vestibular motion, and an instant swap of a full-screen layer loses the cue that a new layer opened. The movement is substituted, not deleted (`prism3-motion` R7), as Toast already does.",
           "Owner decision Q721 A (2026-10-27, #3049; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4): the panel fills with its own role, `color.foreground.raised`, not the card surface. It holds the card surface unless the brand sets `raisedSurface` to `page` or `white`, which acts in light and hc-light only, so every dialog keeps its lift in dark.",
           "Owner decision Q492 B (2026-10-20, on #2877), built on #2880 with every recommendation accepted (2026-10-21): a fourth footer, `fill`, in the order inline, stacked, fill, none, that nests the Button group at `layout=fill` on every placement. The halves stay equal at every width and a long label wraps inside its button; nothing switches to stacked by itself, and the docs say to pick stacked for long labels. One to three buttons, as the `actions` slot allows, two being the case it is for. The defaults are Cancel then Save, with Cancel a Button.Neutral where the file has it.",
+          "Owner decision A (2026-12-06, #4976): no API change for an end panel on a phone. The end panel stays 480px wide, at most `100vw − 48px`, now stated in the `size` and `placement` prop text as well as under 1.4.10 Reflow; below 768px the docs prefer full for a form and bottom for a short list; and the usage tells a design file to resize an end panel on a small frame to the frame width less 48 (327 on a 375 frame). The 48px gutter and the 768px width are the owner's numbers, no longer held for the visual QA on #2877. A start-edge navigation drawer (Q488) is left for the navigation drawer work.",
           "Owner decision #3392 A (2026-11-18), superseding Q303/Q489 for the axis: `size` is not a variant. It changed only the centered panel's built width, so Dialog is one set of 16 members, the designer or the container sets the width, and 400, 560 and 720px are the recommended sizes. The code prop stays. An Update file moves each existing `size=medium` member off the axis in place and removes the `size=small` and `size=large` members."
         ],
-        "projection": []
+        "projection": [
+          "An end panel's cap, `100vw − 48px`, has no form in Figma, which has no viewport unit: the end members are built 480 wide, and on a small frame the designer resizes the instance to the frame width less 48 (327 on a 375 frame). A `maxWidth` of 480 would cap only an instance that fills a wider auto-layout frame, and a side sheet sits at the frame edge, so the shell carries no cap (#4976)."
+        ]
       },
       "docGaps": [
         {
@@ -5017,6 +5227,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -5148,6 +5363,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "ai.commonPartners",
           "reason": "empty"
@@ -5229,6 +5449,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -5581,6 +5806,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -5689,6 +5919,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -5823,6 +6058,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -5900,7 +6140,7 @@
       "notes": {
         "contested": [
           "REDUCED MOTION SLOWS THE SWEEP rather than substituting an opacity pulse (owner call 7 A, matching the Spinner). Brief §6 and §8 name a slow pulse (40% to 100% over about 1.5s) or a static \"Loading…\" as the substitute. Both agree on the rule that matters: never remove the only busy cue.",
-          "THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field's validation does (owner Q352/Q354: one way to show an error). The cost: the error glyph is FieldMessage's exclamation in a triangle, where the proposal named `error-circle`.",
+          "THE END STATES ARE A NESTED FieldMessage, not a message drawn here. The brief (§4) gives complete a checkmark replacing the percentage; the proposal and this def keep the value and add the message row below, so the end state carries a glyph and text the way a field's validation does (owner Q352/Q354: one way to show an error). The error glyph is FieldMessage's, the exclamation in a circle (`status-danger`), which is the one the proposal named.",
           "UNIFIED Progress with a `shape` prop (brief §10's practice default) rather than distinct LinearProgress and CircularProgress (MUI, Fluent). The bundle-size argument for the split is answered by tree-shaking.",
           "THE DETERMINATE THRESHOLD (brief §15): when the work can honestly be measured. This def's answer is the `type` prop: determinate by default (owner item 7), indeterminate when the work cannot be measured, and the docs say never to fake a value.",
           "THE GLOBAL ROUTE-CHANGE BAR (brief §4, §11) is out of scope: a product-shell placement whose visual eases while the value stays indeterminate. It can follow as a placement once a shell exists.",
@@ -5922,7 +6162,8 @@
           "FIELD (brief §13.4): reduced motion reduces the indeterminate animation and never removes it.",
           "FIELD (brief §13.5): Material 3's stop indicator (December 2023), the 4dp end dot for SC 1.4.11, which this def's stop dot follows.",
           "2026-10-16 (owner QA on the build): the complete members read \"100%\" through their own text and a Figma-only \"complete value text\" property, after one property showed \"50%\" on every member.",
-          "2026-10-22 (owner QA, Q535 / Q544 / Q545): the header's label and value align on their baseline; the small ring's band goes from 2px to 3px; an indeterminate ring joins at both sizes, with no value."
+          "2026-10-22 (owner QA, Q535 / Q544 / Q545): the header's label and value align on their baseline; the small ring's band goes from 2px to 3px; an indeterminate ring joins at both sizes, with no value.",
+          "2026-12-08 (#5185, owner): the track binds color.foreground.secondary, a surface step, off the page ladder (it was color.background.tertiary, the same value in every example brand). The deeper step, foreground.tertiary, was measured and refused: the fill fell to 2.90:1 against it (aurora light), under the 3:1 the track holds it to."
         ],
         "projection": []
       },
@@ -5945,6 +6186,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6036,7 +6282,7 @@
           "Four statuses kept (Q?6 A), rather than Prism 2's set with no status axis (B), so the field stays one factory call."
         ],
         "unverified": [
-          "The leading glyph is built shown and starts at `search`, the clear glyph hidden at `close-filled` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field's variant is the standing nesting caveat."
+          "The leading glyph is built shown and starts at `search`, the clear glyph hidden at `clear` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field's variant is the standing nesting caveat."
         ],
         "evolution": [
           "Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899)."
@@ -6052,6 +6298,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6171,6 +6422,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -6267,7 +6523,7 @@
       ],
       "notes": {
         "contested": [
-          "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (danger: the exclamation in a triangle; warning: in a circle), where the proposal listed the glyph names in tone order; the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
+          "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
           "HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal's own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.",
           "The brief's bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.",
           "HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
@@ -6286,7 +6542,8 @@
           "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton.Neutral with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
           "#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root's `minWidth`; in code clamped to the host.",
           "Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6's two actions; the full width made visibly different (Q533.4).",
-          "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role."
+          "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.",
+          "2026-12-08 (#5185, owner): the neutral tone fills with color.foreground.primary, the first surface step, off the page ladder (it was color.background.secondary). The status tones keep their foreground.<tone>-subtle tints; no neutral tint exists, so the neutral tone takes the surface step at the same depth. The next step, foreground.secondary, was measured and refused: the inline link and the primary action fell to 4.06:1 on it (ref-standard dark). On foreground.primary they clear 4.56:1 or more in every brand and mode, as before, and the contract that holds them moved to that ground."
         ],
         "projection": []
       },
@@ -6312,6 +6569,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -6333,12 +6595,12 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible disc is 18, 24 or 30px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 18px disc relies on it most."
+          "description": "touch-target-expansion — the visible disc is 22, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 22px disc relies on it most."
         },
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The halo — a box-shadow on the disc, 0 0 0 4px at hover and 0 0 0 8px while pressed, in color.border.primary. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
+          "description": "The halo — a box-shadow on the disc in its own ink as a see-through wash: 0 0 0 4px at hover in color.interactive.neutral.indicator.halo.hover (10%) and 0 0 0 8px while pressed in color.interactive.neutral.indicator.halo.pressed (20%). It is hidden while the thumb is :focus-visible, so the shared focus ring stands alone, and a disabled thumb draws none. It does not move the thumb or change its hit area. Under forced-colors the halo is dropped."
         },
         {
           "class": "keyboard-and-focus",
@@ -6353,7 +6615,7 @@
         {
           "class": "forced-colors",
           "disposition": "UNSUPPORTED",
-          "description": "forced-colors — the disc keeps a system-color fill or border, so the thumb still shows; the focus ring is an outline."
+          "description": "forced-colors — the halo is dropped and the disc keeps a system-color fill, so the thumb still shows; on hover and press the disc goes to Highlight. The focus ring is an outline."
         }
       ],
       "notes": {
@@ -6364,7 +6626,9 @@
         "evolution": [
           "2026-10-16 (#2669): built with the Slider to the approved proposal (all calls A). A nested component, not a part of the Slider, so the minimum thumb of a range can stay at rest while the maximum thumb shows the state (Q349 `_` prefix).",
           "2026-10-22 (#2669, owner Q550): an ink disc on the track with no ring, a size axis (18 / 24 / 30px), and a halo in color.border.primary, 4px at hover and 8px pressed. 15 members.",
-          "2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.*`."
+          "2026-11 (#3346): the disc follows `interactive.neutral.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.*`.",
+          "2026-12-08 (#5185, owner; pressed decided 2026-12-09): the pressed halo is one fill with no stroke, in the neutral see-through wash color.interactive.neutral.overlay.pressed. The first build filled it with the opaque color.border.primary, which drew the same solid ring as before. The hover halo keeps its 4px color.border.primary stroke. The disc follows the switch's thumb, so it is 22 / 28 / 36px since the switch inset moved (1 / 2px); the owner accepted the shared size on 2026-12-09.",
+          "2026-12-09 (#5185, owner Option A, after field research across Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn and Ant): the halo draws in the disc's own ink as a see-through wash, 4px at 10% at hover and 8px at 20% pressed, in its own role pair, color.interactive.neutral.indicator.halo.{hover,pressed}, emitted for every brand and every outline method. It replaces the color.border.primary hover ring and the color.interactive.neutral.overlay.pressed wash, which a brand on outline interaction none never emitted, so its pressed thumb lost the halo. The halo is hidden under focus-visible, where the shared ring stands alone, which removes the hover and focus overlap and its 1.9 to 2.1:1 high-contrast reading. The disc was always visible on its own, so the halo is feedback only and has no WCAG floor."
         ],
         "projection": []
       },
@@ -6392,6 +6656,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6426,7 +6695,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 18, 24, 30px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 18px thumb keeps a target well over 24×24px."
+          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 22, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px."
         },
         {
           "class": "runtime-behavior",
@@ -6515,7 +6784,8 @@
         "evolution": [
           "2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.",
           "2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.",
-          "2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb's selection mark, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`."
+          "2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb's selection mark, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.",
+          "2026-12-08 (#5185, owner: one end treatment for range and single handles): a single bar rounds its start, where it begins the track, so its start matches the track's round end and a range's; every bar end that meets a thumb stays square. The rounded treatment was the owner's default; the def gave no reason for the square one. Built with `radiusEdges` start and end."
         ],
         "projection": [
           "The range text key (#2967) — the Figma text property range text is keyed to defaultValue only because a texts key must be a declared prop and the two readouts need different placeholders. It is mechanical, not a prop mapping: range text is the readout of the current range, and defaultValue is only the starting value, so a Code Connect projection does not map defaultValue to it."
@@ -6535,6 +6805,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6638,6 +6913,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6760,6 +7040,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -6771,7 +7056,7 @@
         }
       ]
     },
-    "page-nav-item": {
+    "nav-item": {
       "codeOnly": [
         {
           "class": "deferred",
@@ -6781,53 +7066,76 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The element — each item is an <li> in the row's <ul>, holding one <a href>. PageNav renders it from its items."
+          "description": "The element — an <li> in the host's <ul>, inside a <nav aria-label>, holding one <a href> that fills the item edge to edge, so the whole row is the hit target. The label text sits inside the anchor. Enter follows it."
         },
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — current renders aria-current=\"page\" on the <a>. It stays a real link with its href, in the Tab order, with hover, focus and the focus ring: a person can follow it to reload the page. The bar is Link's current-page bar, drawn inside the line box (a positioned pseudo-element or an inset shadow), never a border that adds height."
-        },
-        {
-          "class": "brand-setting",
-          "disposition": "LOWERED",
-          "description": "The bar's width — 2px tall, and the bar's width is the brand's Current page indicator: the title's width, or half of it centered. Partial, the default, is half the title's width, centered (inset-inline: 25%); Full width spans the title (inset-inline: 0). 2px either way."
+          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look."
         },
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The underline on the other pages — Link's standalone underline: none at rest, shown at :hover, :active and :focus-visible. The current page is told apart by its bar and aria-current, never by color alone."
+          "description": "The indicator in code — a positioned pseudo-element on the item box, taking no layout space: horizontal at inset-block-end: 0 across the item's width, 2px tall, inside the 16px bottom padding, so it sits 14px under the label at rest and when current; vertical at inset-inline-start: 0, 2px wide, over the selection tint. The bar's width is the brand's Current page indicator: the item's width (the default), or half of it centered (inset-inline: 25%)."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The bold label in code — the current item sets its label in the emphasis weight, and every item reserves its bold width: a hidden bold copy of the label (for example ::after { content: attr(data-label); font-weight: <emphasis>; block-size: 0; visibility: hidden; overflow: hidden }) in a column with the label, computed from the translated label."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level. No arrow keys."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "Router integration — asChild merges the item's classes, ref and handlers onto the router's own link child, so one <a href> renders; the host derives current from the route (an exact match is page, an ancestor of the route is true)."
+        },
+        {
+          "class": "motion",
+          "disposition": "REFUSED",
+          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A page-to-page change does not slide the bar. Under prefers-reduced-motion both snap."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The count — read as part of the item's name (\"Inbox, 3 unread\") through visually hidden text, never as a lone number."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the row mirrors with the document; a centered partial bar stays centered."
+          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected."
         },
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — labels never truncate and never wrap inside an item; the row wraps whole items instead (see PageNav)."
+          "description": "text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten."
         }
       ],
       "notes": {
-        "contested": [],
+        "contested": [
+          "One item for both orientations (owner D1): the brief records Carbon and Primer splitting the horizontal and vertical items and GOV.UK keeping one. Split when orientation-only props outnumber shared ones.",
+          "The brief lists a horizontal item that opens a panel of destinations as a disclosure button; this build has a second level on vertical items only (the brief's has-children is vertical only), so the header dropdown is not projected yet.",
+          "Level-two indentation: the brief indents level-two items one inset step. No `level` axis exists; the host (or the designer, with a frame) indents the nested list. Held for the owner.",
+          "A surface axis for an item on an inverse band (#4871 gap 3) is not built: held with the page-nav surface question."
+        ],
         "unverified": [
-          "Contrast is Link's: the link roles' own contracts. No arm here re-measures it."
+          "The vertical tint is `interactive.primary.subtle-fill.selected`, which brands with outline interaction `none` do not emit: there the vertical current item is the edge and the bold label only, as a selected Tag is the outline and the check.",
+          "A client-routed horizontal row may slide its bar (the brief leaves it allowed, not required); code only, not projected."
         ],
         "evolution": [
-          "2026-11-03 (#3345, owner decisions Q1 A, Q2 A, Q3 A, Q4 A): built as PageNav's item, nesting Link, with the current page's bar width a brand setting.",
-          "2026-11-03 (#3345, owner decisions Q7 B, Q10 B): the other pages are plain at rest and underlined at hover (Link standalone, not inline), and the bar is Partial by default.",
-          "2026-11-03 (#3345, owner decision Q1 A): the item axis is one `selection` switch mapped onto Link, rather than a slot that takes Link instances directly (a designer would set Link's style and selection by hand).",
-          "2026-11-03 (#3345, owner decision Q8 A): the weight is `default` on both values, read from the owner's description of the account rows, not measured off a file."
+          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place."
         ],
         "projection": []
       },
       "docGaps": [
-        {
-          "section": "styles",
-          "field": "states",
-          "reason": "empty"
-        },
         {
           "section": "content",
           "field": "content.errorPattern",
@@ -6849,8 +7157,8 @@
           "reason": "empty"
         },
         {
-          "section": "related",
-          "field": "composition.alternativeTo",
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6861,11 +7169,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -6890,7 +7193,7 @@
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
-          "description": "The links' look — each is Link's standalone look: the other pages are plain at rest and show the underline at :hover, :active and :focus-visible; the current page is plain with Link's 2px bar, and the bar's width is the brand's Current page indicator: the title's width, or half of it centered."
+          "description": "The items' look — each is a horizontal Nav item: neutral at rest with a text color step at :hover, and the current page in the bold weight with the 2px bar on the item's bottom edge, 14px under the label. The bar's width is the brand's Current page indicator: the item's width (the default), or half of it centered."
         },
         {
           "class": "keyboard-and-focus",
@@ -6900,7 +7203,7 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "Router integration — renderLink renders each item through the router's own link (Link's asChild), so one <a href> renders per page."
+          "description": "Router integration — renderLink renders each item through the router's own link (NavItem's asChild), so one <a href> renders per page."
         },
         {
           "class": "runtime-behavior",
@@ -6910,12 +7213,12 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "The row in code — display: flex with column-gap from the size's gap token and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate."
+          "description": "The row in code — display: flex with no column gap (each item carries its own inline padding) and flex-wrap: wrap, so a narrow screen wraps whole items onto a second line; items never truncate."
         },
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current. Items keep the size they were placed at when PageNav changes size."
+          "description": "Figma item count — the native items slot holds three items by default, two at least and six at most; a designer adds, removes and reorders them, and sets which one is current."
         },
         {
           "class": "right-to-left",
@@ -6926,12 +7229,13 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "The owner's screens set the reference brand's current-page bar at about 50% of the title; Partial is round(0.5 × the title's width). Partial is the engine default (Q10 B), and the reference fixture sets it in a follow-up (Q6 A)."
+          "The current-page bar defaults to the item's full width (#4981 Q3, replacing Partial as the default); a brand can still choose Partial, half the item's width."
         ],
         "evolution": [
           "2026-11-03 (#3345, owner decisions Q1 A, Q2 A, Q3 A amended, Q4 A): built as a navigation of links (PageNav.Item, nesting Link) in a native items slot, with the current page's bar width a brand setting, Full by default.",
           "2026-11-03 (#3345, owner decisions Q7 B, Q10 B): the other pages are plain at rest and underlined at hover, and the bar is Partial by default.",
-          "2026-11-03 (#3345, owner decision Q8 A): the sizes (medium and small), the item gap (24px medium, 16px small at comfortable density) and the slot limits (two to six) as drafted."
+          "2026-11-03 (#3345, owner decision Q8 A): the sizes (medium and small), the item gap (24px medium, 16px small at comfortable density) and the slot limits (two to six) as drafted.",
+          "2026-12-06 (#4981, owner decisions 2026-12-05/06): rebuilt as a horizontal group of Nav items. The size axis and the per-size gap went with Link's bar; the items touch, each carrying its own 16px inset, and the bar is the item's full width by default."
         ],
         "projection": []
       },
@@ -6959,6 +7263,16 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "ai.commonPartners",
           "reason": "empty"
         },
         {
@@ -7023,9 +7337,8 @@
       ],
       "notes": {
         "contested": [
-          "REDUCED MOTION STOPS THE PULSE, which the motion skill's R7 would not do for a functional loop (it slows Spinner and the Progress sweep). The brief settles it for a skeleton, and the owner approved it (OD-S3 A): the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. The skill names only the spinner and the sweep, so it does not yet say this.",
           "THE PULSE IS NOT CAPPED at a number of cycles (the skill's R8, and SC 2.2.2's five seconds). It runs while the content loads and ends when the content arrives, the functional-loop rule; a load past about five seconds should move to a spinner or a progress bar in the region. Stated as intent in `accessibility.wcag`.",
-          "THE FILL IS `background.tertiary` (OD-S4 A), one step darker than the Image placeholder's `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11."
+          "THE FILL IS `foreground.tertiary` (OD-S4 A, moved off the page ladder by #5185), two steps darker than the Image placeholder's `background.secondary`, so a skeleton image and an empty frame read differently. The alternative (B) matched them, at the cost of fading out on a secondary card. Neither is checked against every ground in every mode by a gate: the shapes are hidden decoration, outside SC 1.4.11."
         ],
         "unverified": [
           "The brief was read through the proposal's quotation and paraphrase (#4109), not from a knowledge-base checkout. Sections the proposal did not quote (field evolution, §13; the external version numbers, §14) are not carried here.",
@@ -7033,7 +7346,9 @@
         ],
         "evolution": [
           "BUILT 2026-11-19 from the #4109 proposal, all seven owner decisions at A: no `ghost` alias, one primitive with a shape axis, pulse by default on `motion.duration.sweep`, the `background.tertiary` fill, a two-thirds bar, a four-member set, and a Skeleton that never speaks.",
-          "ACCEPTED 2026-11-20 (Q-R1 A): in both high-contrast modes the shapes draw nothing. `background.tertiary` resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives."
+          "REDUCED MOTION STOPS THE PULSE (OD-S3 A), where the motion skill slows Spinner and the Progress sweep: the shape carries the meaning, so a still shape loses nothing, where a frozen spinner reads as a crash. It was contested while the skill named only the spinner and the sweep; since #4328 the skill's R7 names the skeleton as the exception, and R8 counts its pulse among the functional loops.",
+          "ACCEPTED 2026-11-20 (Q-R1 A), restored 2026-12-09 (#5185, owner): in both high-contrast modes the shapes draw nothing. The fill, `foreground.tertiary` since #5185 (`background.tertiary` before), resolves to the page color there (1.00:1). The shapes are decoration, and the reserved box still holds the layout, so nothing shifts when the content arrives.",
+          "2026-12-08 (#5185, owner; edge decided 2026-12-09): the fill binds color.foreground.tertiary, a surface step, where it bound the page ladder's background.tertiary. The fill shows 1.39–1.58:1 against the page in light and dark. No edge: a hairline that showed the shapes in high contrast was built and removed on the owner's word, because a skeleton is decoration with no contrast requirement and field practice draws no border on one. Q-R1 A stands: in both high-contrast modes the shapes draw nothing and hold their space."
         ],
         "projection": []
       },
@@ -7066,6 +7381,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7135,6 +7455,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel's top padding with no gap above it. The design file's `header` switch shows the same result."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "no automatic switch — on a small screen it stays a popover. A product that wants a sheet on a phone opens a Dialog at `placement=\"bottom\"` there instead."
         },
         {
@@ -7166,10 +7491,10 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "That the header row collapses when both the title and close toggles are off (no gap left above the body). The plan hides both nodes; no live file has read the header's height back.",
           "The `popover/open` and `popover/close` motion patterns are built since #2857 phase 2, on `motion.preset.pop` and its exit half; the Figma style per pattern waits on phase 3."
         ],
         "evolution": [
+          "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both the title and close leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered.",
           "Owner decisions (2026-11-19, on #4252), all as recommended: (1) the set is one member on a one-value axis, placement=bottom, the default side, because the engine projects no set without an axis; (2) the member is built 320px wide, between the proposal's 240px floor and 360px cap; (3) the brief's trapFocus and modal are not props, because a trapped or modal popover is a Dialog (OD-P1 A), and restoreFocus is always on; (4) the motion keeps motion.duration.fast, 100ms on the reference brand, which the tempo lever moves per brand; (5) Popover has its own page under Components; (6) the copy is approved.",
           "Owner decision S1 A (2026-11-19, on #4252): a read-only popover announces its content through a polite live region (role=\"status\") and sits right after its trigger in the DOM. aria-controls is not relied on, because most screen readers do not announce it.",
           "Owner decision Q-FL2 (2026-11-19, on #4007 and #4008): the proposal's recommendations OD-P1 to OD-P6 and OD-X1 to OD-X5, read with the KB brief check; K4 B (the aliases overlay and flyout, as the brief lists them); K5 B (a read-only popover leaves focus on its trigger); K8 A for the POC (an owned, dependency-free positioning layer, the library question going to the developers)."
@@ -7200,6 +7525,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7303,6 +7633,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -7394,6 +7729,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7507,6 +7847,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -7605,6 +7950,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7714,6 +8064,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7830,6 +8185,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
           "reason": "empty"
         },
         {

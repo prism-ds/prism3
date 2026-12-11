@@ -48,11 +48,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8157,
-                0.8627,
-                0.9765
+                0.7882,
+                0.8588,
+                0.9647
               ],
-              "hex": "#d0dcf9"
+              "hex": "#c9dbf6"
             },
             "$description": "Brand primary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -61,11 +61,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7451,
-                0.8118,
-                0.9686
+                0.702,
+                0.8039,
+                0.9647
               ],
-              "hex": "#becff7"
+              "hex": "#b3cdf6"
             },
             "$description": "Brand primary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6706,
-                0.7608,
-                0.9686
+                0.6118,
+                0.7451,
+                0.9647
               ],
-              "hex": "#abc2f7"
+              "hex": "#9cbef6"
             },
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6,
-                0.7059,
+                0.5176,
+                0.6902,
                 0.9686
               ],
-              "hex": "#99b4f7"
+              "hex": "#84b0f7"
             },
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -100,11 +100,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5255,
-                0.6549,
-                0.9686
+                0.4196,
+                0.6314,
+                0.9725
               ],
-              "hex": "#86a7f7"
+              "hex": "#6ba1f8"
             },
             "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.451,
-                0.5961,
-                0.9725
+                0.3176,
+                0.5686,
+                0.9765
               ],
-              "hex": "#7398f8"
+              "hex": "#5191f9"
             },
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -126,11 +126,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3804,
-                0.5373,
-                0.9765
+                0.2,
+                0.502,
+                0.9843
               ],
-              "hex": "#6189f9"
+              "hex": "#3380fb"
             },
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -139,24 +139,24 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3098,
-                0.4745,
-                0.9804
+                0.0078,
+                0.4275,
+                0.9922
               ],
-              "hex": "#4f79fa"
+              "hex": "#026dfd"
             },
-            "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)"
+            "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)"
           },
           "500": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2392,
-                0.4078,
+                0.0078,
+                0.4275,
                 0.9882
               ],
-              "hex": "#3d68fc"
+              "hex": "#026dfc"
             },
             "$description": "Brand primary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -165,11 +165,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1608,
-                0.298,
-                0.9922
+                0,
+                0.3765,
+                0.8863
               ],
-              "hex": "#294cfd"
+              "hex": "#0060e2"
             },
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -178,24 +178,24 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1176,
-                0.1176,
-                1
+                0,
+                0.3294,
+                0.7843
               ],
-              "hex": "#1e1eff"
+              "hex": "#0054c8"
             },
-            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)"
+            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
           "650": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.098,
-                0.0784,
-                0.8863
+                0,
+                0.2863,
+                0.6863
               ],
-              "hex": "#1914e2"
+              "hex": "#0049af"
             },
             "$description": "Brand primary 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -204,11 +204,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0784,
-                0.0314,
-                0.7765
+                0,
+                0.2392,
+                0.5922
               ],
-              "hex": "#1408c6"
+              "hex": "#003d97"
             },
             "$description": "Brand primary 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -217,11 +217,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0627,
                 0,
-                0.6667
+                0.1961,
+                0.498
               ],
-              "hex": "#1000aa"
+              "hex": "#00327f"
             },
             "$description": "Brand primary 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -230,11 +230,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0431,
                 0,
-                0.549
+                0.1569,
+                0.4078
               ],
-              "hex": "#0b008c"
+              "hex": "#002868"
             },
             "$description": "Brand primary 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -243,11 +243,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0275,
                 0,
-                0.4392
+                0.1176,
+                0.3216
               ],
-              "hex": "#070070"
+              "hex": "#001e52"
             },
             "$description": "Brand primary 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -256,11 +256,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0157,
                 0,
-                0.3294
+                0.0784,
+                0.2392
               ],
-              "hex": "#040054"
+              "hex": "#00143d"
             },
             "$description": "Brand primary 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -269,11 +269,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0078,
                 0,
-                0.2314
+                0.0392,
+                0.1608
               ],
-              "hex": "#02003b"
+              "hex": "#000a29"
             },
             "$description": "Brand primary 950 — Shadow band (near-black shade, step 950)"
           },
@@ -282,11 +282,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9529,
+                0.949,
                 0.9686,
                 1
               ],
-              "hex": "#f3f7ff"
+              "hex": "#f2f7ff"
             },
             "$description": "Brand primary 025 — Highlight band (near-white tints, steps 025–050)"
           },
@@ -295,11 +295,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8863,
-                0.9176,
-                0.9843
+                0.8745,
+                0.9137,
+                0.9765
               ],
-              "hex": "#e2eafb"
+              "hex": "#dfe9f9"
             },
             "$description": "Brand primary 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -440,11 +440,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3569,
+                0.3529,
                 0.3608,
                 0.3725
               ],
-              "hex": "#5b5c5f"
+              "hex": "#5a5c5f"
             },
             "$description": "Neutral 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -506,10 +506,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.1294,
-                0.1294,
+                0.1333,
                 0.1373
               ],
-              "hex": "#212123"
+              "hex": "#212223"
             },
             "$description": "Neutral 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -572,11 +572,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8549,
-                0.8431,
-                0.9686
+                0.749,
+                0.8863,
+                0.9608
               ],
-              "hex": "#dad7f7"
+              "hex": "#bfe2f5"
             },
             "$description": "Brand accent 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -585,11 +585,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8,
-                0.7804,
-                0.9686
+                0.6235,
+                0.8471,
+                0.9647
               ],
-              "hex": "#ccc7f7"
+              "hex": "#9fd8f6"
             },
             "$description": "Brand accent 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -598,11 +598,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7451,
-                0.7176,
-                0.9686
+                0.4784,
+                0.8078,
+                0.9725
               ],
-              "hex": "#beb7f7"
+              "hex": "#7acef8"
             },
             "$description": "Brand accent 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -611,11 +611,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6941,
-                0.6549,
-                0.9686
+                0.2784,
+                0.7647,
+                0.9843
               ],
-              "hex": "#b1a7f7"
+              "hex": "#47c3fb"
             },
             "$description": "Brand accent 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -624,11 +624,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6431,
-                0.5843,
-                0.9765
+                0.2431,
+                0.7098,
+                0.9176
               ],
-              "hex": "#a495f9"
+              "hex": "#3eb5ea"
             },
             "$description": "Brand accent 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -637,11 +637,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5961,
-                0.5137,
-                0.9804
+                0.2039,
+                0.6549,
+                0.851
               ],
-              "hex": "#9883fa"
+              "hex": "#34a7d9"
             },
             "$description": "Brand accent 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -650,11 +650,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5529,
-                0.4353,
-                0.9882
+                0.1686,
+                0.6,
+                0.7843
               ],
-              "hex": "#8d6ffc"
+              "hex": "#2b99c8"
             },
             "$description": "Brand accent 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -663,11 +663,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5137,
-                0.349,
-                0.9922
+                0.1294,
+                0.5451,
+                0.7216
               ],
-              "hex": "#8359fd"
+              "hex": "#218bb8"
             },
             "$description": "Brand accent 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -676,24 +676,24 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4784,
-                0.2353,
-                1
+                0.0863,
+                0.4941,
+                0.6588
               ],
-              "hex": "#7a3cff"
+              "hex": "#167ea8"
             },
-            "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — 5.36:1 on white, 3.91:1 on black"
+            "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
           "550": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4275,
-                0.1961,
-                0.9059
+                0.0314,
+                0.4392,
+                0.5922
               ],
-              "hex": "#6d32e7"
+              "hex": "#087097"
             },
             "$description": "Brand accent 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -702,11 +702,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3765,
-                0.1569,
-                0.8157
+                0,
+                0.3882,
+                0.5294
               ],
-              "hex": "#6028d0"
+              "hex": "#006387"
             },
             "$description": "Brand accent 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -715,11 +715,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3294,
-                0.1216,
-                0.7216
+                0,
+                0.3373,
+                0.4588
               ],
-              "hex": "#541fb8"
+              "hex": "#005675"
             },
             "$description": "Brand accent 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -728,11 +728,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2824,
-                0.0784,
-                0.6353
+                0,
+                0.2863,
+                0.3922
               ],
-              "hex": "#4814a2"
+              "hex": "#004964"
             },
             "$description": "Brand accent 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -741,11 +741,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2353,
-                0.0353,
-                0.549
+                0,
+                0.2392,
+                0.3294
               ],
-              "hex": "#3c098c"
+              "hex": "#003d54"
             },
             "$description": "Brand accent 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -754,11 +754,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1922,
                 0,
-                0.4667
+                0.1922,
+                0.2667
               ],
-              "hex": "#310077"
+              "hex": "#003144"
             },
             "$description": "Brand accent 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -767,11 +767,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1451,
                 0,
-                0.3686
+                0.1451,
+                0.2078
               ],
-              "hex": "#25005e"
+              "hex": "#002535"
             },
             "$description": "Brand accent 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -780,11 +780,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.102,
                 0,
-                0.2784
+                0.102,
+                0.1529
               ],
-              "hex": "#1a0047"
+              "hex": "#001a27"
             },
             "$description": "Brand accent 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -793,11 +793,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0627,
                 0,
-                0.1922
+                0.0588,
+                0.098
               ],
-              "hex": "#100031"
+              "hex": "#000f19"
             },
             "$description": "Brand accent 950 — Shadow band (near-black shade, step 950)"
           },
@@ -806,11 +806,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9647,
-                0.9647,
-                1
+                0.9529,
+                0.9725,
+                0.9843
               ],
-              "hex": "#f6f6ff"
+              "hex": "#f3f8fb"
             },
             "$description": "Brand accent 025 — Highlight band (near-white tints, steps 025–050)"
           },
@@ -819,11 +819,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9098,
-                0.9059,
-                0.9804
+                0.8588,
+                0.9255,
+                0.9647
               ],
-              "hex": "#e8e7fa"
+              "hex": "#dbecf6"
             },
             "$description": "Brand accent 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -1358,11 +1358,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6039,
-                0.949,
-                0.7255
+                0.6706,
+                0.9373,
+                0.6745
               ],
-              "hex": "#9af2b9"
+              "hex": "#abefac"
             },
             "$description": "success status 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1371,11 +1371,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4549,
-                0.9137,
-                0.6353
+                0.549,
+                0.9059,
+                0.5647
               ],
-              "hex": "#74e9a2"
+              "hex": "#8ce790"
             },
             "$description": "success status 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1384,11 +1384,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4118,
-                0.8549,
-                0.5882
+                0.5059,
+                0.8471,
+                0.5216
               ],
-              "hex": "#69da96"
+              "hex": "#81d885"
             },
             "$description": "success status 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1397,11 +1397,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3725,
-                0.7961,
-                0.5451
+                0.4627,
+                0.7882,
+                0.4784
               ],
-              "hex": "#5fcb8b"
+              "hex": "#76c97a"
             },
             "$description": "success status 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1410,11 +1410,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3333,
-                0.7412,
-                0.498
+                0.4235,
+                0.7333,
+                0.4353
               ],
-              "hex": "#55bd7f"
+              "hex": "#6cbb6f"
             },
             "$description": "success status 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1423,11 +1423,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2941,
-                0.6824,
-                0.4549
+                0.3804,
+                0.6784,
+                0.3961
               ],
-              "hex": "#4bae74"
+              "hex": "#61ad65"
             },
             "$description": "success status 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1436,11 +1436,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2549,
-                0.6275,
-                0.4118
+                0.3412,
+                0.6235,
+                0.3569
               ],
-              "hex": "#41a069"
+              "hex": "#579f5b"
             },
             "$description": "success status 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1449,11 +1449,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2196,
-                0.5725,
-                0.3686
+                0.302,
+                0.5686,
+                0.3176
               ],
-              "hex": "#38925e"
+              "hex": "#4d9151"
             },
             "$description": "success status 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1462,11 +1462,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1804,
-                0.5216,
-                0.3294
+                0.2627,
+                0.5137,
+                0.2784
               ],
-              "hex": "#2e8554"
+              "hex": "#438347"
             },
             "$description": "success status 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -1475,11 +1475,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1412,
-                0.4667,
-                0.2863
+                0.2235,
+                0.4627,
+                0.2392
               ],
-              "hex": "#247749"
+              "hex": "#39763d"
             },
             "$description": "success status 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1488,11 +1488,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.098,
-                0.4118,
-                0.2471
+                0.1843,
+                0.4078,
+                0.2
               ],
-              "hex": "#19693f"
+              "hex": "#2f6833"
             },
             "$description": "success status 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1501,11 +1501,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.051,
-                0.3608,
-                0.2039
+                0.1451,
+                0.3569,
+                0.1608
               ],
-              "hex": "#0d5c34"
+              "hex": "#255b29"
             },
             "$description": "success status 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1514,11 +1514,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0039,
-                0.3098,
-                0.1686
+                0.1059,
+                0.3059,
+                0.1255
               ],
-              "hex": "#014f2b"
+              "hex": "#1b4e20"
             },
             "$description": "success status 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1527,11 +1527,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
+                0.0706,
                 0.2588,
-                0.1333
+                0.0902
               ],
-              "hex": "#004222"
+              "hex": "#124217"
             },
             "$description": "success status 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1540,11 +1540,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
-                0.2078,
-                0.1059
+                0.0275,
+                0.2118,
+                0.0549
               ],
-              "hex": "#00351b"
+              "hex": "#07360e"
             },
             "$description": "success status 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1554,10 +1554,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1608,
-                0.0745
+                0.1647,
+                0.0196
               ],
-              "hex": "#002913"
+              "hex": "#002a05"
             },
             "$description": "success status 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1567,10 +1567,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1137,
-                0.0471
+                0.1176,
+                0.0118
               ],
-              "hex": "#001d0c"
+              "hex": "#001e03"
             },
             "$description": "success status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1580,10 +1580,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.0706,
-                0.0235
+                0.0745,
+                0.0039
               ],
-              "hex": "#001206"
+              "hex": "#001301"
             },
             "$description": "success status 950 — Shadow band (near-black shade, step 950)"
           },
@@ -1592,11 +1592,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9529,
+                0.9569,
                 0.9725,
-                0.9608
+                0.9569
               ],
-              "hex": "#f3f8f5"
+              "hex": "#f4f8f4"
             },
             "$description": "success status 025 — Highlight band (near-white tints, steps 025–050)"
           },
@@ -1605,11 +1605,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8118,
-                0.9569,
-                0.8549
+                0.8353,
+                0.949,
+                0.8314
               ],
-              "hex": "#cff4da"
+              "hex": "#d5f2d4"
             },
             "$description": "success status 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -1620,11 +1620,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9647,
-                0.8392,
-                0.698
+                0.9569,
+                0.8431,
+                0.6902
               ],
-              "hex": "#f6d6b2"
+              "hex": "#f4d7b0"
             },
             "$description": "warning status 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1633,11 +1633,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9725,
-                0.7686,
-                0.5373
+                0.9569,
+                0.7765,
+                0.5255
               ],
-              "hex": "#f8c489"
+              "hex": "#f4c686"
             },
             "$description": "warning status 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1646,11 +1646,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9804,
-                0.698,
-                0.3412
+                0.9608,
+                0.7059,
+                0.3137
               ],
-              "hex": "#fab257"
+              "hex": "#f5b450"
             },
             "$description": "warning status 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1659,11 +1659,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9569,
-                0.6314,
-                0.149
+                0.9216,
+                0.651,
+                0.2039
               ],
-              "hex": "#f4a126"
+              "hex": "#eba634"
             },
             "$description": "warning status 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1672,11 +1672,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8941,
-                0.5843,
-                0.1098
+                0.8588,
+                0.6,
+                0.1686
               ],
-              "hex": "#e4951c"
+              "hex": "#db992b"
             },
             "$description": "warning status 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1685,11 +1685,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8353,
-                0.5373,
-                0.0667
+                0.8,
+                0.5529,
+                0.1333
               ],
-              "hex": "#d58911"
+              "hex": "#cc8d22"
             },
             "$description": "warning status 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1698,11 +1698,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7725,
-                0.4941,
-                0.0078
+                0.7412,
+                0.5098,
+                0.0941
               ],
-              "hex": "#c57e02"
+              "hex": "#bd8218"
             },
             "$description": "warning status 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1711,11 +1711,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7098,
-                0.451,
-                0
+                0.6824,
+                0.4627,
+                0.051
               ],
-              "hex": "#b57300"
+              "hex": "#ae760d"
             },
             "$description": "warning status 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1724,11 +1724,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6471,
-                0.4118,
+                0.6235,
+                0.4196,
                 0
               ],
-              "hex": "#a56900"
+              "hex": "#9f6b00"
             },
             "$description": "warning status 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -1737,11 +1737,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5804,
-                0.3647,
+                0.5569,
+                0.3725,
                 0
               ],
-              "hex": "#945d00"
+              "hex": "#8e5f00"
             },
             "$description": "warning status 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1750,11 +1750,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5098,
-                0.3176,
+                0.4941,
+                0.3255,
                 0
               ],
-              "hex": "#825100"
+              "hex": "#7e5300"
             },
             "$description": "warning status 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1763,11 +1763,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4431,
-                0.2745,
+                0.4275,
+                0.2824,
                 0
               ],
-              "hex": "#714600"
+              "hex": "#6d4800"
             },
             "$description": "warning status 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1776,11 +1776,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3804,
-                0.2314,
+                0.3647,
+                0.2392,
                 0
               ],
-              "hex": "#613b00"
+              "hex": "#5d3d00"
             },
             "$description": "warning status 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1789,11 +1789,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3176,
-                0.1922,
+                0.3059,
+                0.1961,
                 0
               ],
-              "hex": "#513100"
+              "hex": "#4e3200"
             },
             "$description": "warning status 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1802,11 +1802,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2549,
-                0.149,
+                0.2471,
+                0.1529,
                 0
               ],
-              "hex": "#412600"
+              "hex": "#3f2700"
             },
             "$description": "warning status 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1815,11 +1815,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1961,
-                0.1098,
+                0.1882,
+                0.1137,
                 0
               ],
-              "hex": "#321c00"
+              "hex": "#301d00"
             },
             "$description": "warning status 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1828,11 +1828,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1412,
-                0.0745,
+                0.1373,
+                0.0784,
                 0
               ],
-              "hex": "#241300"
+              "hex": "#231400"
             },
             "$description": "warning status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1841,11 +1841,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0902,
-                0.0392,
+                0.0863,
+                0.0431,
                 0
               ],
-              "hex": "#170a00"
+              "hex": "#160b00"
             },
             "$description": "warning status 950 — Shadow band (near-black shade, step 950)"
           },
@@ -1867,11 +1867,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9647,
+                0.9608,
                 0.9059,
                 0.8353
               ],
-              "hex": "#f6e7d5"
+              "hex": "#f5e7d5"
             },
             "$description": "warning status 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -1882,11 +1882,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7529,
-                0.8824,
-                0.949
+                0.7961,
+                0.8706,
+                0.9373
               ],
-              "hex": "#c0e1f2"
+              "hex": "#cbdeef"
             },
             "$description": "info status 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1895,11 +1895,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6275,
-                0.8431,
-                0.949
+                0.7098,
+                0.8235,
+                0.9255
               ],
-              "hex": "#a0d7f2"
+              "hex": "#b5d2ec"
             },
             "$description": "info status 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1908,11 +1908,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4863,
-                0.8,
-                0.949
+                0.6157,
+                0.7765,
+                0.9176
               ],
-              "hex": "#7cccf2"
+              "hex": "#9dc6ea"
             },
             "$description": "info status 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1921,11 +1921,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.302,
-                0.7569,
-                0.9529
+                0.5176,
+                0.7294,
+                0.9098
               ],
-              "hex": "#4dc1f3"
+              "hex": "#84bae8"
             },
             "$description": "info status 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1934,11 +1934,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2314,
-                0.7059,
-                0.898
+                0.4078,
+                0.6824,
+                0.9059
               ],
-              "hex": "#3bb4e5"
+              "hex": "#68aee7"
             },
             "$description": "info status 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1947,11 +1947,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1961,
-                0.651,
-                0.8353
+                0.2941,
+                0.6314,
+                0.8941
               ],
-              "hex": "#32a6d5"
+              "hex": "#4ba1e4"
             },
             "$description": "info status 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1960,11 +1960,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1608,
-                0.6,
-                0.7725
+                0.2588,
+                0.5804,
+                0.8275
               ],
-              "hex": "#2999c5"
+              "hex": "#4294d3"
             },
             "$description": "info status 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1973,11 +1973,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1216,
-                0.549,
-                0.7098
+                0.2275,
+                0.5294,
+                0.7647
               ],
-              "hex": "#1f8cb5"
+              "hex": "#3a87c3"
             },
             "$description": "info status 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1986,11 +1986,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0824,
-                0.498,
-                0.651
+                0.1922,
+                0.4824,
+                0.698
               ],
-              "hex": "#157fa6"
+              "hex": "#317bb2"
             },
             "$description": "info status 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -1999,11 +1999,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0275,
-                0.4431,
-                0.5882
+                0.1569,
+                0.4275,
+                0.6314
               ],
-              "hex": "#077196"
+              "hex": "#286da1"
             },
             "$description": "info status 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -2012,11 +2012,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
-                0.3922,
-                0.5216
+                0.1216,
+                0.3765,
+                0.5647
               ],
-              "hex": "#006485"
+              "hex": "#1f6090"
             },
             "$description": "info status 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -2025,11 +2025,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
-                0.3373,
-                0.4549
+                0.0863,
+                0.3255,
+                0.498
               ],
-              "hex": "#005674"
+              "hex": "#16537f"
             },
             "$description": "info status 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2038,11 +2038,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
-                0.2863,
-                0.3882
+                0.051,
+                0.2784,
+                0.4353
               ],
-              "hex": "#004963"
+              "hex": "#0d476f"
             },
             "$description": "info status 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2051,11 +2051,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0,
-                0.2392,
-                0.3255
+                0.0118,
+                0.2275,
+                0.3725
               ],
-              "hex": "#003d53"
+              "hex": "#033a5f"
             },
             "$description": "info status 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2065,10 +2065,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1922,
-                0.2627
+                0.1843,
+                0.3059
               ],
-              "hex": "#003143"
+              "hex": "#002f4e"
             },
             "$description": "info status 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2078,10 +2078,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1451,
-                0.2039
+                0.1373,
+                0.2392
               ],
-              "hex": "#002534"
+              "hex": "#00233d"
             },
             "$description": "info status 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2091,10 +2091,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.102,
-                0.149
+                0.098,
+                0.1765
               ],
-              "hex": "#001a26"
+              "hex": "#00192d"
             },
             "$description": "info status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -2104,10 +2104,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.0627,
-                0.0941
+                0.0549,
+                0.1176
               ],
-              "hex": "#001018"
+              "hex": "#000e1e"
             },
             "$description": "info status 950 — Shadow band (near-black shade, step 950)"
           },
@@ -2117,10 +2117,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.9529,
-                0.9725,
-                0.9804
+                0.9686,
+                0.9843
               ],
-              "hex": "#f3f8fa"
+              "hex": "#f3f7fb"
             },
             "$description": "info status 025 — Highlight band (near-white tints, steps 025–050)"
           },
@@ -2129,11 +2129,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8588,
-                0.9255,
-                0.9608
+                0.8784,
+                0.9216,
+                0.9569
               ],
-              "hex": "#dbecf5"
+              "hex": "#e0ebf4"
             },
             "$description": "info status 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -2144,208 +2144,208 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9569,
+                0.949,
                 0.8353,
-                0.8196
+                0.8235
               ],
-              "hex": "#f4d5d1"
+              "hex": "#f2d5d2"
             },
-            "$description": "danger status (brand-supplied) 100 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "150": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.949,
-                0.7686,
+                0.9333,
+                0.7725,
                 0.749
               ],
-              "hex": "#f2c4bf"
+              "hex": "#eec5bf"
             },
-            "$description": "danger status (brand-supplied) 150 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "200": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9412,
-                0.698,
+                0.9255,
+                0.7059,
                 0.6745
               ],
-              "hex": "#f0b2ac"
+              "hex": "#ecb4ac"
             },
-            "$description": "danger status (brand-supplied) 200 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "250": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9333,
-                0.6275,
+                0.9137,
+                0.6353,
                 0.6
               ],
-              "hex": "#eea099"
+              "hex": "#e9a299"
             },
-            "$description": "danger status (brand-supplied) 250 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "300": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9294,
-                0.5529,
-                0.5216
+                0.902,
+                0.5647,
+                0.5255
               ],
-              "hex": "#ed8d85"
+              "hex": "#e69086"
             },
-            "$description": "danger status (brand-supplied) 300 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "350": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9176,
-                0.4706,
-                0.4431
+                0.8902,
+                0.4902,
+                0.4471
               ],
-              "hex": "#ea7871"
+              "hex": "#e37d72"
             },
-            "$description": "danger status (brand-supplied) 350 — Quarter-Tone band (light tints, steps 100–350)"
+            "$description": "danger status 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
           "400": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9098,
-                0.3843,
-                0.3647
+                0.8784,
+                0.4118,
+                0.3686
               ],
-              "hex": "#e8625d"
+              "hex": "#e0695e"
             },
-            "$description": "danger status (brand-supplied) 400 — Mid-Tone band (mid tones, steps 400–600)"
+            "$description": "danger status 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
           "450": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8902,
-                0.2941,
-                0.2863
+                0.851,
+                0.3333,
+                0.298
               ],
-              "hex": "#e34b49"
+              "hex": "#d9554c"
             },
-            "$description": "danger status (brand-supplied) 450 — Mid-Tone band (mid tones, steps 400–600)"
+            "$description": "danger status 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
           "500": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8235,
-                0.2588,
-                0.2549
+                0.7882,
+                0.298,
+                0.2667
               ],
-              "hex": "#d24241"
+              "hex": "#c94c44"
             },
-            "$description": "danger status (brand-supplied) 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
+            "$description": "danger status 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
           "550": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7412,
-                0.2196,
-                0.2196
+                0.7098,
+                0.2549,
+                0.2275
               ],
-              "hex": "#bd3838"
+              "hex": "#b5413a"
             },
-            "$description": "danger status (brand-supplied) 550 — Mid-Tone band (mid tones, steps 400–600)"
+            "$description": "danger status 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
           "600": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6588,
-                0.1804,
-                0.1804
+                0.6314,
+                0.2157,
+                0.1922
               ],
-              "hex": "#a82e2e"
+              "hex": "#a13731"
             },
-            "$description": "danger status (brand-supplied) 600 — Mid-Tone band (mid tones, steps 400–600)"
+            "$description": "danger status 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
           "650": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5804,
-                0.1412,
-                0.1451
+                0.5569,
+                0.1765,
+                0.1529
               ],
-              "hex": "#942425"
+              "hex": "#8e2d27"
             },
-            "$description": "danger status (brand-supplied) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "700": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5059,
-                0.102,
-                0.1137
+                0.4824,
+                0.1373,
+                0.1216
               ],
-              "hex": "#811a1d"
+              "hex": "#7b231f"
             },
-            "$description": "danger status (brand-supplied) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "750": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4314,
-                0.0588,
-                0.0784
+                0.4118,
+                0.098,
+                0.0863
               ],
-              "hex": "#6e0f14"
+              "hex": "#691916"
             },
-            "$description": "danger status (brand-supplied) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "800": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3608,
-                0.0196,
-                0.0431
+                0.3412,
+                0.0588,
+                0.051
               ],
-              "hex": "#5c050b"
+              "hex": "#570f0d"
             },
-            "$description": "danger status (brand-supplied) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "850": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2863,
-                0,
-                0.0196
+                0.2745,
+                0.0196,
+                0.0235
               ],
-              "hex": "#490005"
+              "hex": "#460506"
             },
-            "$description": "danger status (brand-supplied) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "900": {
             "$type": "color",
@@ -2354,11 +2354,11 @@
               "components": [
                 0.2078,
                 0,
-                0.0118
+                0.0039
               ],
-              "hex": "#350003"
+              "hex": "#350001"
             },
-            "$description": "danger status (brand-supplied) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+            "$description": "danger status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
           "950": {
             "$type": "color",
@@ -2371,33 +2371,33 @@
               ],
               "hex": "#230001"
             },
-            "$description": "danger status (brand-supplied) 950 — Shadow band (near-black shade, step 950)"
+            "$description": "danger status 950 — Shadow band (near-black shade, step 950)"
           },
           "025": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9922,
-                0.9569,
-                0.9529
+                0.9882,
+                0.9608,
+                0.9569
               ],
-              "hex": "#fdf4f3"
+              "hex": "#fcf5f4"
             },
-            "$description": "danger status (brand-supplied) 025 — Highlight band (near-white tints, steps 025–050)"
+            "$description": "danger status 025 — Highlight band (near-white tints, steps 025–050)"
           },
           "050": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9686,
-                0.898,
+                0.9647,
+                0.902,
                 0.8902
               ],
-              "hex": "#f7e5e3"
+              "hex": "#f6e6e3"
             },
-            "$description": "danger status (brand-supplied) 050 — Highlight band (near-white tints, steps 025–050)"
+            "$description": "danger status 050 — Highlight band (near-white tints, steps 025–050)"
           }
         },
         "black-alpha": {
@@ -2804,6 +2804,14 @@
           },
           "$description": "20px — dimension primitive"
         },
+        "22": {
+          "$type": "dimension",
+          "$value": {
+            "value": 22,
+            "unit": "px"
+          },
+          "$description": "22px — dimension primitive"
+        },
         "24": {
           "$type": "dimension",
           "$value": {
@@ -3031,10 +3039,10 @@
       },
       "font": {
         "typeface": {
-          "playfair-display": {
+          "instrument-serif": {
             "$type": "fontFamily",
-            "$value": "Playfair Display",
-            "$description": "typeface — Playfair Display"
+            "$value": "Instrument Serif",
+            "$description": "typeface — Instrument Serif"
           },
           "inter": {
             "$type": "fontFamily",
@@ -3055,13 +3063,13 @@
         "family": {
           "display": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.playfair-display}",
-            "$description": "font family — display → Playfair Display"
+            "$value": "{pds3.core.font.typeface.instrument-serif}",
+            "$description": "font family — display → Instrument Serif"
           },
           "title": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.playfair-display}",
-            "$description": "font family — title → Playfair Display"
+            "$value": "{pds3.core.font.typeface.instrument-serif}",
+            "$description": "font family — title → Instrument Serif"
           },
           "body": {
             "$type": "fontFamily",
@@ -3517,27 +3525,27 @@
       "foreground": {
         "primary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.050}",
+          "$value": "{pds3.core.palette.neutral.025}",
           "$description": "Default surface placed on the page — a card"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.100}",
+          "$value": "{pds3.core.palette.neutral.050}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.150}",
+          "$value": "{pds3.core.palette.neutral.100}",
           "$description": "A third surface step"
         },
         "raised": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.050}",
+          "$value": "{pds3.core.palette.neutral.025}",
           "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
         },
         "brand": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.600}",
+          "$value": "{pds3.core.palette.primary.450}",
           "$description": "Bold brand fill — clears 3:1 on `background.secondary`"
         },
         "success": {
@@ -3562,27 +3570,27 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.050}",
+          "$value": "{pds3.core.palette.primary.025}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.050}",
+          "$value": "{pds3.core.palette.success.025}",
           "$description": "Subtle success tint surface — banners, badges, selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.050}",
+          "$value": "{pds3.core.palette.warning.025}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.050}",
+          "$value": "{pds3.core.palette.danger.025}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.050}",
+          "$value": "{pds3.core.palette.info.025}",
           "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
@@ -3604,53 +3612,28 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.600}",
+          "$value": "{pds3.core.palette.primary.550}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.primary.450}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.success.450}",
-          "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.warning.450}",
-          "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.danger.450}",
-          "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.info.450}",
-          "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
         },
         "on-brand": {
           "$type": "color",
@@ -3680,27 +3663,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.600}",
+            "$value": "{pds3.core.palette.primary.550}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.700}",
+            "$value": "{pds3.core.palette.primary.650}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.900}",
+            "$value": "{pds3.core.palette.primary.850}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.600}",
+            "$value": "{pds3.core.palette.primary.550}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.800}",
+            "$value": "{pds3.core.palette.primary.750}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3708,7 +3691,7 @@
       "border": {
         "primary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.100}",
+          "$value": "{pds3.core.palette.neutral.050}",
           "$description": "Default border — decorative, ~1.4:1"
         },
         "secondary": {
@@ -3718,7 +3701,7 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.550}",
+          "$value": "{pds3.core.palette.neutral.500}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
         "brand": {
@@ -3728,27 +3711,27 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.500}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{pds3.core.palette.success.450}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.500}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{pds3.core.palette.warning.450}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.500}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{pds3.core.palette.danger.450}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.500}",
-          "$description": "info border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{pds3.core.palette.info.450}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.600}",
+          "$value": "{pds3.core.palette.primary.450}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },
@@ -3770,53 +3753,28 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.600}",
+          "$value": "{pds3.core.palette.primary.550}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.600}",
+          "$value": "{pds3.core.palette.success.550}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.600}",
+          "$value": "{pds3.core.palette.warning.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.600}",
+          "$value": "{pds3.core.palette.danger.550}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.600}",
+          "$value": "{pds3.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.primary.450}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.success.450}",
-          "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.warning.450}",
-          "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.danger.450}",
-          "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.info.450}",
-          "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "on-brand": {
           "$type": "color",
@@ -3846,27 +3804,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.600}",
+            "$value": "{pds3.core.palette.primary.550}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.700}",
+            "$value": "{pds3.core.palette.primary.650}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.900}",
+            "$value": "{pds3.core.palette.primary.850}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.600}",
+            "$value": "{pds3.core.palette.primary.550}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.800}",
+            "$value": "{pds3.core.palette.primary.750}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3876,27 +3834,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.450}",
               "$description": "primary interactive fill — rest, clears 3:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.700}",
+              "$value": "{pds3.core.palette.primary.550}",
               "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.800}",
+              "$value": "{pds3.core.palette.primary.650}",
               "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.450}",
               "$description": "primary interactive fill — focused, clears 3:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.450}",
               "$description": "primary interactive fill — selected, clears 3:1 on `background.secondary`"
             }
           },
@@ -3908,69 +3866,113 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.550}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.700}",
+              "$value": "{pds3.core.palette.primary.650}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.800}",
+              "$value": "{pds3.core.palette.primary.750}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.550}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.700}",
+              "$value": "{pds3.core.palette.primary.650}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.800}",
+              "$value": "{pds3.core.palette.primary.750}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.550}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.700}",
+              "$value": "{pds3.core.palette.primary.650}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.800}",
+              "$value": "{pds3.core.palette.primary.750}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.600}",
+              "$value": "{pds3.core.palette.primary.550}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.700}",
+              "$value": "{pds3.core.palette.primary.650}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.800}",
+              "$value": "{pds3.core.palette.primary.750}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
+            }
+          },
+          "subtle-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0078,
+                  0.4275,
+                  0.9922
+                ],
+                "alpha": 0.102,
+                "hex": "#026dfd"
+              },
+              "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0078,
+                  0.4275,
+                  0.9922
+                ],
+                "alpha": 0.2,
+                "hex": "#026dfd"
+              },
+              "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.0078,
+                  0.4275,
+                  0.9922
+                ],
+                "alpha": 0.102,
+                "hex": "#026dfd"
+              },
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         },
@@ -4074,6 +4076,50 @@
               "$value": "{pds3.core.palette.danger.800}",
               "$description": "destructive interactive indicator — pressed (the selection mark; matches the label)"
             }
+          },
+          "subtle-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.7882,
+                  0.298,
+                  0.2667
+                ],
+                "alpha": 0.102,
+                "hex": "#c94c44"
+              },
+              "$description": "destructive interactive subtle fill — hover (the destructive fill at `opacity.10`; translucent, the outline/text control's hover background)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.7882,
+                  0.298,
+                  0.2667
+                ],
+                "alpha": 0.2,
+                "hex": "#c94c44"
+              },
+              "$description": "destructive interactive subtle fill — pressed (the destructive fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.7882,
+                  0.298,
+                  0.2667
+                ],
+                "alpha": 0.102,
+                "hex": "#c94c44"
+              },
+              "$description": "destructive interactive subtle fill — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
+            }
           }
         },
         "neutral": {
@@ -4175,6 +4221,80 @@
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.750}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.051,
+                    0.051,
+                    0.0549
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#0d0d0e"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.051,
+                    0.051,
+                    0.0549
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#0d0d0e"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
+            }
+          },
+          "subtle-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.8078,
+                  0.8078,
+                  0.8118
+                ],
+                "alpha": 0.502,
+                "hex": "#cececf"
+              },
+              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.8078,
+                  0.8078,
+                  0.8118
+                ],
+                "alpha": 0.6,
+                "hex": "#cececf"
+              },
+              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.8078,
+                  0.8078,
+                  0.8118
+                ],
+                "alpha": 0.102,
+                "hex": "#cececf"
+              },
+              "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         }
@@ -4326,7 +4446,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.550}",
+            "$value": "{pds3.core.palette.primary.450}",
             "$description": "Bold brand fill on an inverse surface — clears 3:1 on `inverse.background.secondary`"
           },
           "success": {
@@ -4393,7 +4513,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.450}",
+            "$value": "{pds3.core.palette.primary.400}",
             "$description": "brand text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -4416,55 +4536,30 @@
             "$value": "{pds3.core.palette.info.450}",
             "$description": "info text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.primary.550}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.success.550}",
-            "$description": "Muted success text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.warning.550}",
-            "$description": "Muted warning text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.danger.550}",
-            "$description": "Muted danger text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.info.550}",
-            "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "link": {
             "default": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.450}",
+              "$value": "{pds3.core.palette.primary.400}",
               "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.350}",
+              "$value": "{pds3.core.palette.primary.300}",
               "$description": "Link text on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`"
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.150}",
+              "$value": "{pds3.core.palette.primary.100}",
               "$description": "Link text on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.450}",
+              "$value": "{pds3.core.palette.primary.400}",
               "$description": "Link text on an inverse surface — focused, 4.5:1 on `inverse.background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.250}",
+              "$value": "{pds3.core.palette.primary.200}",
               "$description": "Link text on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`"
             }
           }
@@ -4512,7 +4607,7 @@
           },
           "focus": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.450}",
+            "$value": "{pds3.core.palette.primary.400}",
             "$description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `inverse.background.primary`"
           }
         },
@@ -4534,7 +4629,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.450}",
+            "$value": "{pds3.core.palette.primary.400}",
             "$description": "brand icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -4557,55 +4652,30 @@
             "$value": "{pds3.core.palette.info.450}",
             "$description": "info icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.primary.550}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.success.550}",
-            "$description": "Muted success icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.warning.550}",
-            "$description": "Muted warning icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.danger.550}",
-            "$description": "Muted danger icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.info.550}",
-            "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
           "link": {
             "default": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.450}",
+              "$value": "{pds3.core.palette.primary.400}",
               "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.350}",
+              "$value": "{pds3.core.palette.primary.300}",
               "$description": "Link icon on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`"
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.150}",
+              "$value": "{pds3.core.palette.primary.100}",
               "$description": "Link icon on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.450}",
+              "$value": "{pds3.core.palette.primary.400}",
               "$description": "Link icon on an inverse surface — focused, 4.5:1 on `inverse.background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.250}",
+              "$value": "{pds3.core.palette.primary.200}",
               "$description": "Link icon on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`"
             }
           }
@@ -4647,69 +4717,113 @@
             "text": {
               "rest": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.450}",
+                "$value": "{pds3.core.palette.primary.400}",
                 "$description": "primary interactive ink on an inverse surface — rest (outline / text on the inverse band)"
               },
               "hover": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.350}",
+                "$value": "{pds3.core.palette.primary.300}",
                 "$description": "primary interactive ink on an inverse surface — hover (outline / text on the inverse band)"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.250}",
+                "$value": "{pds3.core.palette.primary.200}",
                 "$description": "primary interactive ink on an inverse surface — pressed (outline / text on the inverse band)"
               }
             },
             "icon": {
               "rest": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.450}",
+                "$value": "{pds3.core.palette.primary.400}",
                 "$description": "primary interactive icon ink on an inverse surface — rest (the glyph in an outline / ghost / text control on the inverse band)"
               },
               "hover": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.350}",
+                "$value": "{pds3.core.palette.primary.300}",
                 "$description": "primary interactive icon ink on an inverse surface — hover (the glyph in an outline / ghost / text control on the inverse band)"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.250}",
+                "$value": "{pds3.core.palette.primary.200}",
                 "$description": "primary interactive icon ink on an inverse surface — pressed (the glyph in an outline / ghost / text control on the inverse band)"
               }
             },
             "border": {
               "rest": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.450}",
+                "$value": "{pds3.core.palette.primary.400}",
                 "$description": "primary interactive border on an inverse surface — rest (the outline edge; follows the ink)"
               },
               "hover": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.350}",
+                "$value": "{pds3.core.palette.primary.300}",
                 "$description": "primary interactive border on an inverse surface — hover (the outline edge; follows the ink)"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.250}",
+                "$value": "{pds3.core.palette.primary.200}",
                 "$description": "primary interactive border on an inverse surface — pressed (the outline edge; follows the ink)"
               }
             },
             "indicator": {
               "rest": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.450}",
+                "$value": "{pds3.core.palette.primary.400}",
                 "$description": "primary interactive indicator on an inverse surface — rest (the selection mark; matches the label)"
               },
               "hover": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.350}",
+                "$value": "{pds3.core.palette.primary.300}",
                 "$description": "primary interactive indicator on an inverse surface — hover (the selection mark; matches the label)"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{pds3.core.palette.primary.250}",
+                "$value": "{pds3.core.palette.primary.200}",
                 "$description": "primary interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "subtle-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "primary interactive subtle fill on a dark / inverse surface — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#ffffff"
+                },
+                "$description": "primary interactive subtle fill on a dark / inverse surface — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "primary interactive subtle fill on a dark / inverse surface — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
               }
             }
           },
@@ -4813,6 +4927,50 @@
                 "$value": "{pds3.core.palette.danger.200}",
                 "$description": "destructive interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
               }
+            },
+            "subtle-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "destructive interactive subtle fill on a dark / inverse surface — hover (the destructive fill at `opacity.10`; translucent, the outline/text control's hover background)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#ffffff"
+                },
+                "$description": "destructive interactive subtle fill on a dark / inverse surface — pressed (the destructive fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "destructive interactive subtle fill on a dark / inverse surface — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
+              }
             }
           },
           "neutral": {
@@ -4914,6 +5072,50 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.200}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "subtle-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "neutral interactive subtle fill on a dark / inverse surface — hover (the neutral fill at `opacity.10`; translucent, the outline/text control's hover background)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#ffffff"
+                },
+                "$description": "neutral interactive subtle fill on a dark / inverse surface — pressed (the neutral fill at `opacity.20`; translucent, the outline/text control's pressed background)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#ffffff"
+                },
+                "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
               }
             }
           }
@@ -5893,389 +6095,197 @@
     "type": {
       "display": {
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.96,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display sm emphasis — 36→48px fluid Playfair Display, snug line-height, emphasis weight, italic, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.96,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display sm strong — 36→48px fluid Playfair Display, snug line-height, strong weight, italic, tight tracking"
+            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking"
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.28,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display md emphasis — 40→64px fluid Playfair Display, tight line-height, emphasis weight, italic, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -1.28,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display md strong — 40→64px fluid Playfair Display, tight line-height, strong weight, italic, tight tracking"
+            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking"
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.6,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display lg emphasis — 40→80px fluid Playfair Display, tight line-height, emphasis weight, italic, tight tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -1.6,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display lg strong — 40→80px fluid Playfair Display, tight line-height, strong weight, italic, tight tracking"
+            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking"
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -2.88,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display xl emphasis — 48→96px fluid Playfair Display, tight line-height, emphasis weight, italic, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -2.88,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display xl strong — 48→96px fluid Playfair Display, tight line-height, strong weight, italic, tighter tracking"
+            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -3.84,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display 2xl emphasis — 48→128px fluid Playfair Display, tight line-height, emphasis weight, italic, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -3.84,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display 2xl strong — 48→128px fluid Playfair Display, tight line-height, strong weight, italic, tighter tracking"
+            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         },
         "3xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -4.8,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "display 3xl emphasis — 48→160px fluid Playfair Display, tight line-height, emphasis weight, italic, tighter tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.display}",
-              "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.tight}",
-              "letterSpacing": {
-                "value": -4.8,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "display 3xl strong — 48→160px fluid Playfair Display, tight line-height, strong weight, italic, tighter tracking"
+            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
           }
         }
       },
       "title": {
         "xs": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.18,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title xs emphasis — 18px Playfair Display, compact line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.18,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title xs strong — 18px Playfair Display, compact line-height, strong weight, italic, snug tracking"
+            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "sm": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.2,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title sm emphasis — 20px Playfair Display, compact line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.2,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title sm strong — 20px Playfair Display, compact line-height, strong weight, italic, snug tracking"
+            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "md": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.24,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title md emphasis — 20→24px fluid Playfair Display, compact line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.compact}",
-              "letterSpacing": {
-                "value": -0.24,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title md strong — 20→24px fluid Playfair Display, compact line-height, strong weight, italic, snug tracking"
+            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking"
           }
         },
         "lg": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.28,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title lg emphasis — 24→28px fluid Playfair Display, snug line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.28,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title lg strong — 24→28px fluid Playfair Display, snug line-height, strong weight, italic, snug tracking"
+            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         },
         "xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.32,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title xl emphasis — 28→32px fluid Playfair Display, snug line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.32,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title xl strong — 28→32px fluid Playfair Display, snug line-height, strong weight, italic, snug tracking"
+            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         },
         "2xl": {
-          "emphasis": {
+          "default": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.emphasis}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.4,
                 "unit": "px"
-              },
-              "fontStyle": "italic"
+              }
             },
-            "$description": "title 2xl emphasis — 36→40px fluid Playfair Display, snug line-height, emphasis weight, italic, snug tracking"
-          },
-          "strong": {
-            "$type": "typography",
-            "$value": {
-              "fontFamily": "{pds3.core.font.family.title}",
-              "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.strong}",
-              "lineHeight": "{pds3.core.font.line-height-role.snug}",
-              "letterSpacing": {
-                "value": -0.4,
-                "unit": "px"
-              },
-              "fontStyle": "italic"
-            },
-            "$description": "title 2xl strong — 36→40px fluid Playfair Display, snug line-height, strong weight, italic, snug tracking"
+            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking"
           }
         }
       },
@@ -7225,12 +7235,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7253,12 +7263,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0588,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7287,12 +7297,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7315,12 +7325,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0706,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7349,12 +7359,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7377,12 +7387,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7411,12 +7421,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7439,12 +7449,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7473,12 +7483,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1412,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7501,12 +7511,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.102,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7535,12 +7545,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1412,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7563,12 +7573,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.1216,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -7597,12 +7607,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.0706,
-                0.1569
+                0.0471,
+                0.0784,
+                0.1255
               ],
               "alpha": 0.0784,
-              "hex": "#0a1228"
+              "hex": "#0c1420"
             },
             "offsetX": {
               "value": 0,
@@ -8120,8 +8130,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.3}",
-            "$description": "`control.size.sm` inset — 3px gap between the thumb and the track's boundary ((24px track − 18px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{pds3.core.dimension.1}",
+            "$description": "`control.size.sm` inset — 1px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -8130,8 +8140,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.18}",
-            "$description": "`control.size.sm` thumb — 18px traveling thumb for a switch (0.75 × the 24px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{pds3.core.dimension.22}",
+            "$description": "`control.size.sm` thumb — 22px traveling thumb for a switch (the 24px `track` less the 1px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",
@@ -8173,8 +8183,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.4}",
-            "$description": "`control.size.md` inset — 4px gap between the thumb and the track's boundary ((32px track − 24px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{pds3.core.dimension.2}",
+            "$description": "`control.size.md` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 32px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -8183,8 +8193,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.24}",
-            "$description": "`control.size.md` thumb — 24px traveling thumb for a switch (0.75 × the 32px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{pds3.core.dimension.28}",
+            "$description": "`control.size.md` thumb — 28px traveling thumb for a switch (the 32px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",
@@ -8226,8 +8236,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.5}",
-            "$description": "`control.size.lg` inset — 5px gap between the thumb and the track's boundary ((40px track − 30px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{pds3.core.dimension.2}",
+            "$description": "`control.size.lg` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 40px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -8236,8 +8246,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{pds3.core.dimension.30}",
-            "$description": "`control.size.lg` thumb — 30px traveling thumb for a switch (0.75 × the 40px `track`). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{pds3.core.dimension.36}",
+            "$description": "`control.size.lg` thumb — 36px traveling thumb for a switch (the 40px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",

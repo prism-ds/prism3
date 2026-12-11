@@ -92,11 +92,12 @@ const SUITES = [
 
 const { chromium } = await import(join(REPO, 'node_modules/playwright/index.mjs'));
 const { boundEvaluates } = await import('./test-bounded.mjs');
+const { minifyCss } = await import('./chrome/minify-css.mjs');
 
 /**
  * Every style rule of `css`, as Chromium parses it: one entry per selector of each rule's list, keyed
  * `<context> » <selector> #<n>`, with the longhand property names the rule declares and the at-rule
- * conditions the sweep evaluates. `fingerprint` lets the sweep recognize a frame that installed this sheet.
+ * conditions the sweep evaluates. `fingerprint` is this text's; the sweep is handed the SHIPPED text's (`sweepFingerprint`).
  */
 export const parse = async (css) => {
   const browser = await chromium.launch();
@@ -139,6 +140,21 @@ export const parse = async (css) => {
       return { rules, styleRules, order, fingerprint: { n: top.length, first: top[0]?.cssText ?? '', last: top[top.length - 1]?.cssText ?? '' } };
     }, css);
   } finally { await browser.close(); }
+};
+
+/**
+ * The sweep's fingerprint of `styles.css` (`{ n, first, last }`), read from the text the bundles SHIP, not the file
+ * as written (#4894). The sweep recognizes the frame that installed the sheet by exact `cssText` equality, and
+ * since #4869 a frame holds the minified sheet: Chromium keeps a custom property's value as the text it was given,
+ * so the first rule (`:root{…}`, all custom properties) serializes differently from the source's, and a fingerprint
+ * read from the source matched no frame at all. The fingerprint only RECOGNIZES a frame; it is not the gate's
+ * oracle (that is the DOM), so taking it from the shipped text does not make the gate read its subject.
+ * `test-shipped-css.mjs` holds it equal, rule count, first and last rule, to what the bundle inlines.
+ */
+export const sweepFingerprint = async (css) => {
+  const { code, warnings } = minifyCss(css, CSS_PATH);
+  if (warnings.length) throw new Error(`live-css: ${CSS_PATH} does not minify cleanly: ${warnings.join('; ')}`);
+  return (await parse(code)).fingerprint;
 };
 
 /**
@@ -312,7 +328,7 @@ const accept = async () => {
   for (const w of ['@prism3/studio', '@prism3/plugin']) if (run('npm', ['run', '-w', w, 'build'], { stdio: 'ignore' }) !== 0) { console.error(`✗ live-css --accept: ${w} build failed`); process.exit(1); }
   const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'live-css-'));
   const keyFile = join(tmp, 'keys.json');
-  writeFileSync(keyFile, JSON.stringify({ keys: keys.map(({ key, sel, conds }) => ({ key, sel, conds })), fingerprint: current.fingerprint }));
+  writeFileSync(keyFile, JSON.stringify({ keys: keys.map(({ key, sel, conds }) => ({ key, sel, conds })), fingerprint: await sweepFingerprint(css) }));
   const seen = {}, coverage = {};
   try {
     for (const s of suites) {
@@ -354,6 +370,11 @@ const accept = async () => {
     if (seen[r.key]) live[r.key] = { sel: r.sel, conds: r.conds, props: r.props, seen: seen[r.key] };
     else dead.push(r.key);
   }
+  // The floor the check holds the baseline to, applied before a dry run passes or anything is written:
+  // a sweep that recognizes every frame but records no hit would otherwise write a baseline the check
+  // rejects only afterwards (#4920 review).
+  const held = Object.keys(live).length;
+  if (held < MIN_LIVE) { console.error(`✗ live-css --accept: the sweep found ${held} live rules, under the floor of ${MIN_LIVE}; it drew too little to be a baseline.`); process.exit(1); }
   const doc = { file: CSS_PATH, note: 'Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.', coverage, live, dead };
   if (dry) { for (const d of dropped) console.log(`  would drop: ${d}`); for (const k of used) console.log(`  would allow: ${k}`); console.log(`✓ live-css --accept --dry-run: would hold ${Object.keys(live).length} live, ${dead.length} drawn by no page. Nothing written.`); return; }
   writeFileSync(join(REPO, BASELINE_PATH), `${JSON.stringify(doc, null, 1)}\n`);

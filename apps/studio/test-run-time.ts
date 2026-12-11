@@ -65,7 +65,8 @@ for (const [local, iso, want] of CASES) {
 // `runTime`, and no clock reader is left in `activity.ts`.
 const src = readFileSync(new URL('./src/shell/activity.ts', import.meta.url), 'utf8');
 const whens = [...src.matchAll(/'p3-op-when',\s*([^)]*\)?)/g)].map((m) => m[1]);
-ok(whens.length === 2 && whens.every((w) => w.startsWith('when(')), `#3471 every drawn 'p3-op-when' in activity.ts is "when(…)" (${JSON.stringify(whens)})`);
+// #4992 S4: the bar's short line, the second, went with the bar; a row's head time is set through `when(…)` below.
+ok(whens.length === 1 && whens.every((w) => w.startsWith('when(')), `#3471 every drawn 'p3-op-when' in activity.ts is "when(…)" (${JSON.stringify(whens)})`);
 ok(/const when = \(t: Date \| null\): string => \(t \? runTime\(t, now\(\)\) : ''\);/.test(src), '#3471 activity.ts draws a run\'s time through runTime, read against its clock');
 const readers = ['toTimeString', 'toLocaleTimeString', 'toLocaleString', 'getHours', 'getMinutes', 'Intl.DateTimeFormat'].filter((r) => src.includes(r));
 ok(readers.length === 0, `#3471 activity.ts reads no clock of its own (${JSON.stringify(readers)})`);

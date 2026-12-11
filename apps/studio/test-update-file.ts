@@ -41,9 +41,10 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, offSetsOf, offReasonOf, compsOpensOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, masterOf, statusWordOf, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
+import { pruneGroupsOf } from './src/write-adapter';
 
 let failed = 0;
 let executed = 0;
@@ -65,8 +66,28 @@ const t1 = defaultTicks(CAT, SET_UP, null, { present: ['button'], theme: true, e
 ok(t1.theme === true && t1.setup === false && t1.guides === false && !('sets' in t1),
   'ticks: on a set-up file whose variables differ from the brand the theme is ticked, and no set is ticked to add (#3129: the queue is the file\'s)');
 const t2 = defaultTicks(CAT, FRESH);
-ok(t2.setup && t2.theme && t2.guides && !('sets' in t2),
-  'Q3129.10 A ticks: on a file that is not set up, the setup, the theme and the style guides are ticked, and no set is (Q668 A)');
+ok(t2.setup && t2.theme && !('sets' in t2),
+  'Q3129.10 A ticks: on a file that is not set up, the setup and the theme are ticked, and no set is (Q668 A)');
+// #4762 (owner decisions, 2026-12-02): Style guides open ticked exactly while listed, that is while the step would draw a
+// table (`guides`, the count `guidesRunOf` gives): queued, as To add runs, or stale, as Due opens ticked. With nothing
+// added and nothing drawn the count is 0 and a first run draws none. A tick left on once the row is no longer listed is
+// dropped (`listedTicks`). Literals. (mutations: `guidesTickedOf` false → `#4762 ticked when listed`; `defaultTicks`
+// ticking them on a fresh file → `#4762 first run ticks` and `#4762 first run steps`; `listedTicks` returning its ticks
+// unchanged → `#4762 stale tick dropped`)
+ok(t2.guides === false && defaultTicks(CAT, FRESH, ['tag'], null, 0).guides === false && t1.guides === false && defaultTicks(CAT, FRESH, null, null, null).guides === false,
+  '#4762 first run ticks: with nothing to draw (0, or the tables not listed yet), Style guides are not ticked, on a file not set up or set up');
+ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'cover']),
+  `#4762 first run steps: a fresh file's defaults draw no style guides (${stepsOf(t2, FRESH, []).join(', ')})`);
+ok(defaultTicks(CAT, FRESH, null, null, 2).guides === true && defaultTicks(CAT, SET_UP, null, null, 1).guides === true && guidesTickedOf(3) === true,
+  '#4762 ticked when listed: two queued tables on a file not set up, or one stale table on a set-up file, open Style guides ticked');
+ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', 'theme', 'guides', 'cover']),
+  `#4762 ticked when listed: the first run draws the queued tables after the theme (${stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []).join(', ')})`);
+{
+  const on = { ...t1, guides: true };
+  ok(listedTicks(on, 0).guides === false && listedTicks(on, null).guides === false && listedTicks(on, 2).guides === true && listedTicks(t1, 2).guides === false,
+    '#4762 stale tick dropped: a Style guides tick left on runs no step once nothing is listed, and an unticked row stays unticked');
+  ok(same(stepsOf(listedTicks(on, 0), SET_UP, []), ['theme']), `#4762 stale tick dropped: the run then has no Style guides step (${stepsOf(listedTicks(on, 0), SET_UP, []).join(', ')})`);
+}
 
 ok(same(stepsOf(t1, SET_UP, []), ['theme']), 'steps: a set-up file with the defaults and an empty queue writes the theme only');
 // #3467 (Q3 A, Q4 A): a set-up file whose read lists something Set up file owns offers it, unticked; it runs first when
@@ -115,11 +136,16 @@ ok(UPDATE_COPY.setupMissing(['_Label', '_Doc-block']) === 'Builds what this file
     `Q44 A badge = ticks: a file that matches the brand counts 2 (1 due, 1 to add) and opens 2 ticked (${badgeCount(CAT, DF, liveM, ['badge'])} / ${ticked(tM, ['badge'])})`);
   ok(badgeCount(CAT, DF, liveD, ['badge']) === 3 && ticked(tD, ['badge']) === 3,
     `Q44 A badge = ticks: a file that differs counts 3 (theme, 1 due, 1 to add) and opens 3 ticked (${badgeCount(CAT, DF, liveD, ['badge'])} / ${ticked(tD, ['badge'])})`);
+  // #4762: Style guides count as one item while listed, as they open ticked, so badge = ticks still holds; not before
+  // the host has listed the tables, nor with none to draw. (mutation: `badgeParts` dropping `guides` → this arm)
+  const tG = defaultTicks(CAT, DF, ['badge'], liveD, 4);
+  ok(badgeCount(CAT, DF, liveD, ['badge'], 4) === 4 && ticked(tG, ['badge']) + (tG.guides ? 1 : 0) === 4 && badgeCount(CAT, DF, liveD, ['badge'], 0) === 3 && badgeCount(CAT, DF, liveD, ['badge'], null) === 3,
+    `#4762 badge = ticks: four tables to draw count one item, 4 in all, and open ticked; none, or not listed yet, count nothing (${badgeCount(CAT, DF, liveD, ['badge'], 4)} / ${ticked(tG, ['badge']) + (tG.guides ? 1 : 0)})`);
 }
 ok(same(stepsOf({ ...t1, setup: true }, SET_UP, []), ['theme']), 'steps: Set up file is never a step on a set-up file');
-ok(same(stepsOf(t2, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
-ok(same(stepsOf(t2, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
-ok(same(stepsOf({ ...t2, theme: false }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, ['tag']), ['setup', 'theme', 'sets', 'guides', 'cover']), 'steps: the first run sets up, then writes the theme, the queued sets and the style guides, in that order, and ends with the cover (#3308 Q3308.4 A)');
+ok(same(stepsOf({ ...t2, guides: true }, FRESH, []), ['setup', 'theme', 'guides', 'cover']), 'Q3129.10 A steps: a fresh file with nothing queued adds no set; the sets step runs while the queue holds a set');
+ok(same(stepsOf({ ...t2, theme: false, guides: true }, FRESH, []), ['setup', 'guides']), 'steps: an unticked item is not a step');
 
 let r = startUpdate(['setup', 'theme', 'sets'], ['tag']);
 ok(stepOf(r) === 'setup' && !r.done, 'run: starts on its first step');
@@ -211,13 +237,13 @@ ok(same(queuedOf(CATQ, FILEQ, ['focus-ring', 'retired', 'tag', 'tag']), ['tag'])
 ok(same(queuedOf(CATQ, null, ['tag']), []) && same(queuedOf(CATQ, FILEQ, null), []), 'queue: nothing before the host has read the file or the queue');
 ok(same(newSetsOf(CATQ, FILEQ), ['tag', 'badge']), 'queue: Add all and the boxes offer the buildable sets the file lacks');
 const DUEQ = { present: ['button'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' } } } as const;
-ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
+ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
-ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false }),
+ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
-ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Update file, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Update file, 7 to add, 3 due, theme'
-  && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Update file, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Update file, theme',
-  `Q3129.11 A badge name: split, "Update file, 7 to add, 3 due", with ", theme" when Theme counts, and no part at zero (${UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true })})`);
+ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Updates, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Updates, 7 to add, 3 due, theme'
+  && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Updates, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Updates, theme',
+  `Q3129.11 A badge name: split, "Updates, 7 to add, 3 due", with ", theme" when Theme counts, and no part at zero (${UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true })})`);
 const ru = startUpdate(['update', 'sets'], ['icon'], { defs: ['button'], previewHash: 'h', handEdits: 'keep' });
 ok(stepOf(ru) === 'update' && same(ru.update, { defs: ['button'], previewHash: 'h', handEdits: 'keep' }), 'Q2909.8 A run: the update step carries its sets, the check\'s hash and the hand-edit choice');
 
@@ -276,15 +302,22 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');
   const bp = badgeParts(CATP, FP, null, null);
-  ok(same(bp, { add: 0, due: 1, theme: false, panels: true }) && badgeCount(CATP, FP, null, null) === 2,
+  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false }) && badgeCount(CATP, FP, null, null) === 2,
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
-  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Update file, 2 to add, 2 due, usage panels'
-    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Update file, usage panels',
+  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage panels'
+    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage panels',
     `Q3137.4 A badge name: ", usage panels" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
-  ok(UPDATE_COPY.panelsTick(35) === 'Draw 35 usage panels' && UPDATE_COPY.panelsTick(1) === 'Draw 1 usage panel', 'Q3137.1 A tick: "Draw {n} usage panels", singular for one');
+  // #4762 (approved on #4782, 2026-12-02): ", style guides" when the Style guides row counts. Literal.
+  ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Updates, 1 to add, style guides',
+    `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
 }
+
+// #4992 S1: the Queue's count, typed: Theme, 2 added, 3 due, 1 Kept edits set run, the Usage panels group = 8; nothing = 0.
+ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: true, guides: false }) === 8
+  && queueItemsOf({ setup: true, theme: false, added: 0, due: 0, kept: 0, panels: false, guides: true }) === 2
+  && queueItemsOf({ setup: false, theme: false, added: 0, due: 0, kept: 0, panels: false, guides: false }) === 0, '#4992 S1 queue count: one per row, a group or row of Docs one each');
 
 // ── #3421 (owner decision Q39 A): Kept edits, and the sets a Theme run unblocks ─────────────────────────────────────────
 {
@@ -328,14 +361,14 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   const B = (reasons?: string[]) => UPDATE_COPY.checked(C(reasons), false, nameOf);
   const BT = (reasons: string[]) => UPDATE_COPY.checked(C(reasons), true, nameOf);
   const cases: [string, string][] = [
-    ['Not in this file: icon/close, icon/check. Build icon first, then run Update file again', 'Can’t update yet — it needs Icon, which this file doesn’t have. Tick Icon on Components first.'],
-    ['3 variables Prism3 binds are not in this file (a, b, c)', 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them.'],
-    ['1 variable Prism3 binds is not in this file (a)', 'Can’t update yet — it needs 1 variable this file doesn’t have. Tick Theme to write them.'],
-    ['text styles not in this file: body/md, label/sm', 'Can’t update yet — it needs text styles this file doesn’t have: body/md, label/sm. Tick Theme to write them.'],
-    ['text style not in this file: body/md', 'Can’t update yet — it needs a text style this file doesn’t have: body/md. Tick Theme to write them.'],
-    ['effect styles not in this file: a, b, c, and 2 more', 'Can’t update yet — it needs effect styles this file doesn’t have: a, b, c, and 2 more. Tick Theme to write them.'],
-    ['components Prism3 swaps to are not in this file: sign-in-button/default, icon/a, icon/b, and 1 more', 'Can’t update yet — it swaps to Sign-in button, Icon, and 1 more, which this file doesn’t have. Tick Sign-in button, Icon, and 1 more on Components first.'],
-    ['component Prism3 swaps to is not in this file: provider-logo/default', 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Tick Provider logo on Components first.'],
+    ['Not in this file: icon/close, icon/check. Build icon first, then run Update file again', 'Can’t update yet — it needs Icon, which this file doesn’t have. Add Icon on Components first.'],
+    ['3 variables Prism3 binds are not in this file (a, b, c)', 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them.'],
+    ['1 variable Prism3 binds is not in this file (a)', 'Can’t update yet — it needs 1 variable this file doesn’t have. Add Theme to this update to write them.'],
+    ['text styles not in this file: body/md, label/sm', 'Can’t update yet — it needs text styles this file doesn’t have: body/md, label/sm. Add Theme to this update to write them.'],
+    ['text style not in this file: body/md', 'Can’t update yet — it needs a text style this file doesn’t have: body/md. Add Theme to this update to write them.'],
+    ['effect styles not in this file: a, b, c, and 2 more', 'Can’t update yet — it needs effect styles this file doesn’t have: a, b, c, and 2 more. Add Theme to this update to write them.'],
+    ['components Prism3 swaps to are not in this file: sign-in-button/default, icon/a, icon/b, and 1 more', 'Can’t update yet — it swaps to Sign-in button, Icon, and 1 more, which this file doesn’t have. Add Sign-in button, Icon, and 1 more on Components first.'],
+    ['component Prism3 swaps to is not in this file: provider-logo/default', 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.'],
     ['fonts: Inter Bold will not load, so text could not be written', 'Can’t update yet — these fonts won’t load: Inter Bold. Install or turn them on in Figma, then open this again.'],
     ['an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', 'Can’t update yet — a property it drops would merge variants into one.'],
     ['the axes change, and 12 members not built by Prism3 would be left on the old ones (a; b; c)', 'Can’t update yet — its properties change, and 12 variants not built by Prism3 would be left behind. Remove the extra variants in Figma, or send it with Report a problem.'],
@@ -347,15 +380,26 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     ['Prism3 names a variant that is not a coordinate: x (#1234)', 'Can’t update yet — the check gave a reason Studio doesn’t recognize. Report it with Report a problem.'],
   ];
   for (const [line, want] of cases) ok(B([line]) === want, `#3713 reason: "${line.slice(0, 40)}…" reads "${want}" (got "${B([line])}")`);
-  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them. 2 more reasons.',
+  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'fonts: A B will not load, so text could not be written']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 2 more reasons.',
     `#3713 first reason: the line names the first reason and counts the rest (got "${B(['3 variables Prism3 binds are not in this file (a, b, c)', 'x', 'y'])}")`);
   ok(B() === 'Can’t update yet — the check gave no reason.' && blockedLine([]) === B(), '#3713 no reason: a blocked set with no reason says so, never points elsewhere');
+  // #5008: the steps that clear a blocker use the Updates drawer's verb, Add, never the checklist's Tick (words approved by the owner, 2026-12-07).
+  // MUTATION: either `next` back to "Tick …" → these arms, by name.
+  ok(B(['1 variable Prism3 binds is not in this file (a)']) === 'Can’t update yet — it needs 1 variable this file doesn’t have. Add Theme to this update to write them.',
+    `#5008 Theme: a blocker Theme clears says "Add Theme to this update to write them." (got "${B(['1 variable Prism3 binds is not in this file (a)'])}")`);
+  ok(B(['component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.',
+    `#5008 a set: a blocker a missing set causes says "Add Provider logo on Components first." (got "${B(['component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
+  // #5011: the check refuses a def with two sets of its name (`update-plan.ts`: "2 sets are named Popover"); the drawer
+  // names it under Can't update yet, in words, never the unknown shape's line. Words approved by the owner, 2026-12-07.
+  // MUTATION: the shape dropped from `blockedWhy` → this arm, by name.
+  ok(blockedReason(['2 sets are named Popover']) === '2 sets in this file are named Popover. Rename or remove the extra one in Figma.',
+    `#5011 refused: "2 sets are named Popover" reads "2 sets in this file are named Popover. Rename or remove the extra one in Figma." (got "${blockedReason(['2 sets are named Popover'])}")`);
   ok(!cases.some(([, w]) => /agent’s update check/.test(w)) && !/agent’s update check/.test(B()), '#3713: no line points at the agent\'s update check');
   // Theme ticked: the reasons Theme's run clears no longer lead or count, so the row never asks for Theme again and
   // names what still blocks (the verdict on #3721, should-fix 2). MUTATION: `blockedLine` ignoring `theme` → this arm.
-  ok(BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Tick Provider logo on Components first.',
+  ok(BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.',
     `#3713 theme ticked: the row skips what Theme clears and leads with what still blocks (got "${BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
-  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Tick Theme to write them. 1 more reason.',
+  ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 1 more reason.',
     '#3713 theme ticked (control): with Theme not ticked, the variables still lead and the swap target is counted');
   ok(UPDATE_COPY.checked({ def: 'tag', hash: 'h', members: 4, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, themeBlocked: true, reasons: ['1 variable Prism3 binds is not in this file (a)'] }, true) === 'Updated after Theme — Theme writes the variables and styles it binds first',
     '#3713 (#3421 kept): a set only Theme blocks, with Theme ticked, still reads Updated after Theme');
@@ -456,44 +500,9 @@ ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['Icon'] }) === 'Noth
 ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['Icon', 'Tag'] }) === 'Nothing to write: Icon and Tag can’t be updated yet.'
   && goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['A', 'B', 'C'] }) === 'Nothing to write: A, B and C can’t be updated yet.'
   && goWhyOf({ off: null, waiting: false, steps: 0, blocked: ['A', 'B', 'C', 'D'] }) === 'Nothing to write: A, B and 2 more can’t be updated yet.', '#3713 why: the blocked sets, named as a list');
-ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: [] }) === 'Nothing to write: nothing above is ticked.', '#3713 why: nothing ticked');
+ok(goWhyOf({ off: null, waiting: false, steps: 0, blocked: [] }) === 'Nothing to write: the queue is empty.', '#3713 why: nothing ticked (#4992 S1: the queue is empty)');
 ok(goWhyOf({ off: 'The brand did not restore.', waiting: false, steps: 2, blocked: [] }) === 'The brand did not restore.', '#3713 why: a file whose brand did not restore says so');
 ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null && goWhyOf({ off: null, waiting: true, steps: 0, blocked: [] }) === null, '#3713 why: nothing is said while it can run, or while the check is out');
-
-// #3712 (Q-UD2, direction C): Components' status chip, what its card holds, each part only when it counts. Literals
-// (DRAFT copy, docs/34). MUTATION: a part drawn at 0 → `#3712 chip: only what counts`.
-ok(UPDATE_COPY.compsChip({ add: 0, due: 0, blocked: 1, kept: 5, panels: 0 }) === '1 can’t update yet · 5 with kept edits', '#3712 chip: the owner’s 2026-11-12 run');
-ok(UPDATE_COPY.compsChip({ add: 7, due: 3, blocked: 0, kept: 0, panels: 1 }) === '7 to add · 3 due · 1 usage panel', '#3712 chip: only what counts, in run order');
-ok(UPDATE_COPY.compsChip({ add: 0, due: 0, blocked: 0, kept: 0, panels: 0 }) === '', '#3712 chip: nothing to say, no chip');
-
-// #3712 (Q-UD2 A, the owner's decision of 2026-11-14: the chip copy approved as written). Each part at 0, 1 and 2, alone,
-// so a part's plural is read on its own: "usage panel" is the one part with a noun, so the one that turns plural; the
-// other four read the same at 1 and at 2. At 0 a part is not drawn (the mock's `counts.filter(Boolean)`). Literals, the
-// owner's (docs/34). MUTATIONS: `n.panels === 1 ? '' : 's'` dropped → `#3712 Q-UD2 chip: panels at 2`; a part drawn
-// at 0 (`n.due ?` → `n.due >= 0 ?`) → `#3712 Q-UD2 chip: due at 0`.
-const CHIP_PARTS = {
-  add: ['', '1 to add', '2 to add'],
-  due: ['', '1 due', '2 due'],
-  blocked: ['', '1 can’t update yet', '2 can’t update yet'],
-  kept: ['', '1 with kept edits', '2 with kept edits'],
-  panels: ['', '1 usage panel', '2 usage panels'],
-} as const;
-const NONE = { add: 0, due: 0, blocked: 0, kept: 0, panels: 0 };
-for (const [part, want] of Object.entries(CHIP_PARTS) as [keyof typeof NONE, readonly string[]][]) {
-  for (const n of [0, 1, 2]) {
-    const got = UPDATE_COPY.compsChip({ ...NONE, [part]: n });
-    ok(got === want[n], `#3712 Q-UD2 chip: ${part} at ${n} reads ${JSON.stringify(want[n])} (${JSON.stringify(got)})`);
-  }
-}
-ok(UPDATE_COPY.compsChip({ add: 2, due: 1, blocked: 2, kept: 1, panels: 2 }) === '2 to add · 1 due · 2 can’t update yet · 1 with kept edits · 2 usage panels',
-  '#3712 Q-UD2 chip: every part at once, in the approved order, joined with " · "');
-
-// #3712 (Q-UD3 A, 2026-11-14): Components opens by itself only while it holds something that needs attention, a blocked
-// or a due set; otherwise it stays folded. MUTATIONS: `n.blocked > 0 ||` dropped → `#3712 Q-UD3 open: blocked`; the
-// rule back to "open while it lists anything" (`=> true`) → `#3712 Q-UD3 open: none`.
-ok(compsOpensOf({ blocked: 1, due: 0 }), '#3712 Q-UD3 open: blocked: a set that can’t update yet opens Components');
-ok(compsOpensOf({ blocked: 0, due: 1 }), '#3712 Q-UD3 open: due: a due set opens Components');
-ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing blocked or due (To add, Kept edits or Usage panels alone) leaves it folded');
 
 // ── #2956 (owner decisions 2026-11-17): Updates off ───────────────────────────────────────────────────────────────────
 // The approved strings are TYPED HERE, never read from the copy table they test. Mutations: `offSetsOf` reading `due` →
@@ -513,6 +522,91 @@ ok(!compsOpensOf({ blocked: 0, due: 0 }), '#3712 Q-UD3 open: none: nothing block
   // #4227: the Kept edits line agrees with its count, as offSub does.
   ok(UPDATE_COPY.keptSub(1).startsWith('1 set holds hand edits ') && UPDATE_COPY.keptSub(2).startsWith('2 sets hold hand edits '),
     `#4227 keptSub agrees with its count (${UPDATE_COPY.keptSub(1).slice(0, 26)} / ${UPDATE_COPY.keptSub(2).slice(0, 26)})`);
+  // #4809 (owner decision b, 2026-12-03): Clean up's panel count names the panels as in the file, singular at one.
+  ok(UPDATE_COPY.cleanPanels(4) === '4 usage panels already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage panel already in this file.',
+    `#4809 b Clean up panel count: "N usage panels already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
+}
+
+// #4809 (JOB 124, the owner's Mac check step 5): a run whose update draws the Usage panels group in a file with no
+// `_Doc-block` builds the template's lacking sets FIRST, in its sets step, before the update. With a queue, the queue in
+// its run order (its first build makes the template); with none, the lacking sets in catalog order. Else no change: no
+// panel set in the update, the panels not added, or nothing lacking. Literals typed here.
+// MUTATION: `panelsFirstOf` gated on a queue again → `#4809 panels first: nothing queued …`.
+{
+  const CATB = [entry('button'), entry('tag'), entry('badge'), entry('link'), entry('divider')] as unknown as Catalog;
+  const lacks = { docBlockLacks: ['divider', 'badge', 'tag'] };
+  ok(same(panelsFirstOf(CATB, lacks, [], true, ['link']), ['tag', 'badge', 'divider']),
+    `#4809 panels first: nothing queued, the update draws Link's panel, no _Doc-block: the sets step builds Tag, Badge, Divider (${JSON.stringify(panelsFirstOf(CATB, lacks, [], true, ['link']))})`);
+  ok(same(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']), ['badge', 'button']),
+    `#4809 panels first: with a queue, the queue in its run order, a template set first (${JSON.stringify(panelsFirstOf(CATB, lacks, ['button', 'badge'], true, ['link']))})`);
+  ok(panelsFirstOf(CATB, lacks, [], true, []) === null && panelsFirstOf(CATB, lacks, [], false, ['link']) === null
+    && panelsFirstOf(CATB, { docBlockLacks: [] }, [], true, ['link']) === null && panelsFirstOf(CATB, {}, [], true, ['link']) === null,
+    '#4809 panels first: no panel set in the update, panels not added, nothing lacking, or the template in the file: no change');
+  const t = { setup: false, theme: false, guides: false, panels: true, update: new Set(['link']), handEdits: 'keep' as const, kept: new Map() };
+  ok(same(stepsOf(t, SET_UP, ['tag'], true), ['sets', 'update']) && same(stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true), ['theme', 'sets', 'update']),
+    `#4809 panels first: steps: the sets step goes before the update, after Theme (${stepsOf({ ...t, theme: true }, SET_UP, ['tag'], true).join(', ')})`);
+  ok(same(stepsOf(t, SET_UP, ['tag']), ['update', 'sets']) && same(stepsOf(t, SET_UP, [], true), ['update']),
+    `#4809 panels first: steps: otherwise the update goes first, as before; with nothing to build, no sets step (${stepsOf(t, SET_UP, ['tag']).join(', ')})`);
+}
+
+// #4878 (owner decision A, 2026-12-03; #4882 Q9): Clean up's rows, one per kind with something to remove, in order: the
+// prune preview's items by kind, the removable usage panels, the retired tables. Literals typed here.
+// MUTATIONS: `cleanRowsOf` counting a usage-panel row by `drawn` → `#4878 rows: panels count what Remove takes`; the
+// Modes row counted by collection (`g.modes.length`) → `#4878 rows: modes …`.
+{
+  const groups = {
+    styles: [{ kind: 'paint', names: ['brand/old', 'brand/older'], renamed: ['Mine'] }, { kind: 'text', names: ['display/2xl'], renamed: [] }],
+    variables: [{ collection: 'color', names: ['surface.raised', 'surface.sunken'] }, { collection: 'size', names: ['gap.9'] }],
+    modes: [{ collection: 'color', names: ['wireframe', 'dim'] }], collections: ['old-motion'], furniture: ['button', 'button', 'tag'],
+  };
+  const rows = cleanRowsOf({ groups, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: (id) => id[0].toUpperCase() + id.slice(1) });
+  ok(same(rows.map((r) => [r.kind, r.n]), [['styles', 3], ['variables', 3], ['modes', 2], ['collections', 1], ['furniture', 3], ['panels', 4], ['tables', 1]]),
+    `#4878 rows: one per kind with something to remove, in order, each with its count (${JSON.stringify(rows.map((r) => [r.kind, r.n]))})`);
+  ok(same(rows[1].groups, [{ head: 'color', names: ['surface.raised', 'surface.sunken'] }, { head: 'size', names: ['gap.9'] }]),
+    `#4878 rows: variables grouped by collection, every name, no cap (${JSON.stringify(rows[1].groups)})`);
+  ok(same(rows[0].groups.map((g) => g.head), ['Color', 'Text']) && rows[0].notes[0] === 'Renamed by hand: Mine. Included because each still carries the description Prism3 wrote.',
+    `#4878 rows: styles by kind, the renamed ones named in a note (${JSON.stringify(rows[0])})`);
+  ok(rows[2].kind === 'modes' && rows[2].n === 2 && UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind[rows[2].kind], rows[2].n) === 'Modes · 2' && same(rows[2].groups, [{ head: 'color', names: ['wireframe', 'dim'] }])
+    && same(rows[2].notes, ['Removing a mode drops its value from every variable in its collection.']),
+    `#4878 rows: modes counted one by one, two in one collection reading "Modes · 2", grouped by collection, with their note (${JSON.stringify(rows[2])})`);
+  ok(same(rows[4].groups, [{ head: null, names: ['Button · 2', 'Tag'] }]), `#4878 rows: canvas labels by set, a set once with its count (${JSON.stringify(rows[4].groups)})`);
+  ok(rows[5].n === 4 && same(rows[5].notes, ['6 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']),
+    `#4878 rows: panels count what Remove takes (${JSON.stringify(rows[5])})`);
+  ok(cleanRowsOf({ groups: { ...groups, styles: [], variables: [], modes: [] }, panels: null, tables: [], setName: String }).every((r) => r.kind !== 'modes'),
+    '#4878 rows: no Modes row with no stale mode');
+  ok(cleanRowsOf({ groups: null, panels: { drawn: 2, removable: 0 }, tables: [], setName: String }).length === 0,
+    '#4878 rows: with nothing to remove (only hand-edited panels), no row');
+  // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
+  // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.
+  ok(!cleanConsequenceOf(cleanRowsOf({ groups: null, panels: { drawn: 6, removable: 4 }, tables: [{ name: 'Elevation' }], setName: String })),
+    '#4927 consequence: usage panels and style-guide tables only: no line');
+  ok(cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, variables: [] }, panels: null, tables: [], setName: String }))
+    && cleanConsequenceOf(cleanRowsOf({ groups: { ...groups, styles: [] }, panels: null, tables: [], setName: String })),
+    '#4927 consequence: a Styles row brings the line, and so does a Variables row');
+  ok(UPDATE_COPY.cleanRow(UPDATE_COPY.cleanKind.furniture, 7) === 'Canvas labels and backdrops · 7' && UPDATE_COPY.remove(31) === 'Remove 31 items' && UPDATE_COPY.remove(1) === 'Remove 1 item',
+    `#4878 copy: a row reads "Kind · N"; Remove keeps its count (${UPDATE_COPY.remove(31)})`);
+  // The boundary: a preview's groups kept whole, or dropped whole when malformed.
+  ok(same(pruneGroupsOf(groups), groups) && pruneGroupsOf({ ...groups, variables: [{ collection: 'color', names: [1] }] }) === null && pruneGroupsOf(null) === null,
+    '#4878 boundary: a preview\'s items by kind kept, a malformed one dropped whole');
+  const s1 = reduce(initialHostSession, { kind: 'prune-result', ok: true, applied: false, count: 3, summary: 'x', previewHash: 'h', groups });
+  ok(same(s1.prunePreview?.groups, groups), '#4878 host session: a preview keeps its items by kind');
+}
+
+// #5198 slice 1 (owner, 2026-12-09): each Queue row's status word, and the master checkbox's state. Literals from the
+// decision: Brand settings, Prism3 update, Description, Hand-edited. Mutations that fail here by name: hand edits not
+// named first → `#5198 status word: hand edits name the row first …`; `masterOf` never mixed → `#5198 master: …`.
+{
+  ok(statusWordOf({ state: 'due', reason: 'definition' }, 0) === 'settings' && statusWordOf({ state: 'due', reason: 'engine' }, 0) === 'engine'
+    && statusWordOf({ state: 'due', reason: 'executor' }, 0) === 'engine' && statusWordOf({ state: 'due', reason: 'panel' }, 0) === 'engine'
+    && statusWordOf({ state: 'due', reason: 'description' }, 0) === 'description' && statusWordOf({ state: 'current' }, 0) === null,
+  '#5198 status word: a setting reads Brand settings, an engine, executor or panel change Prism3 update, a description its own word; a current set none');
+  ok(statusWordOf({ state: 'due', reason: 'description' }, 2) === 'hand' && statusWordOf({ state: 'current' }, 1) === 'hand',
+    '#5198 status word: hand edits name the row first, Hand-edited, whatever made it due');
+  ok(masterOf(3, 3) === 'on' && masterOf(2, 3) === 'mixed' && masterOf(0, 3) === 'off' && masterOf(0, 0) === 'off',
+    '#5198 master: on with every row in, mixed between, off with none (and with no row)');
+  ok(UPDATE_COPY.inUpdate(12, 15) === 'In this update (12 of 15)' && UPDATE_COPY.updatingOf(12, 15) === 'Updating 12 of 15 changes'
+    && UPDATE_COPY.held === 'Held · stays for a later update' && UPDATE_COPY.removeFromQueue === 'Remove from queue',
+    '#5198 words: the master, the foot, the held line and the menu item read as approved on the Q4 board');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

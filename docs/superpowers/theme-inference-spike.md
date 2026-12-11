@@ -17,7 +17,7 @@ should reuse instead of rebuilding:
 |---|---|---|
 | `packages/engine/file-facts.ts` (`prism3-file-facts/0.1`) | A deterministic, read-only scan of one Figma document into a JSON evidence report: every variable and its alias chain per mode, every style, and per-layer usage of paints, fonts, sizes, weights, line heights, radii, gaps and paddings, each tagged `variable`, `style` or `raw`, by layer role (`name-and-type/1`). It proposes nothing. | Built, `0.x` (D3685.1 C) |
 | `packages/engine/file-seed.ts` (`facts-seed/1`) | Reads one facts report and proposes six picks (primary, accent, families, density, radius, action palette) plus a neutral, each with a confidence and an evidence list, then writes a `design.md`. | Built. On the four repo rows, 26 of 28 checks match. |
-| `tools/file-seed-comparison/` | Scores the engine seed and an agent seed against a hand-written answer key. `scan-script.ts` is a chunked `use_figma` capture that runs the facts scan inside an open file. | Built. The external rows are pending. |
+| `tools/file-seed-comparison/` | Scores the engine seed and an agent seed against a hand-written answer key. The external rows are captured through the desktop bridge: the plugin's dev build runs the facts scan a step at a time (`scan-facts`) and `scan-script.ts bridge-join` joins its byte-bounded slices (#2853). | Built. The external rows are pending. |
 | `docs/superpowers/2075-seed-comparison-findings.md` | The findings. The raw-file path, with no variables, is **unmeasured**: no repo row has layers. | Read it before this note. |
 
 So #2853 adds five things #2075 does not have:
@@ -312,11 +312,19 @@ names, the colors, the fonts or the keys. Only verdicts come back (the rule from
 
 ### 5.2 Rules for the agent running the job
 
-1. **Read-only.** Open each file as a viewer, or on a duplicate. Call no method that creates, changes or deletes a
-   node, variable, style, page or comment. The facts scan is proven write-free under a write-logging shim (#2075
+1. **Read-only, on a duplicate only.** Run every capture on a duplicate of the file, never the client's original. The
+   bridge capture needs the plugin running in the file, which a viewer can't do (`editorType: ["figma"]` needs edit
+   access). While the link is on, the agent link writes its `link` record to the root's shared plugin data
+   (`apps/plugin/src/agent-link.ts`), and each write is a change to the file. A bridge result was never stored in the
+   file (it comes back over the socket), and since #4735 the record is removed when the link goes off, so switch
+   the link off at the end and a finished capture leaves no Agent-link key behind. Call no method that creates,
+   changes or deletes a node, variable, style, page or comment. The facts scan is proven write-free under a write-logging shim (#2075
    part 1). Any extra snippet in this spec uses only getters, and the agent shouldn't run anything else.
-2. **No network** from inside a script, no `figma.clientStorage`, no plugin data writes.
-3. **Don't edit a file between the chunked calls** of one capture. `join` refuses chunks that disagree.
+2. **No network** from inside a script, no plugin data writes. No `figma.clientStorage` beyond the capture's own cache
+   (`p3ff/` keys, which its last step removes), and none at all under `--cache none` (#2853; owner decision A,
+   2026-11-29). The bridge capture (`scan-facts`) uses neither: its run lives in the plugin's memory.
+3. **Don't edit a file between the calls** of one capture. `join` refuses a page whose top-level layers changed
+   between its batches.
 4. **Save everything to a private directory** on the Mac, and return it over a private channel. Never a commit, PR,
    issue or comment.
 5. **Name rows by letter only** (`A`, `B`, `C`, `D-whole`, `D-handoff`, `E`), never by the file's name or key.
@@ -324,8 +332,11 @@ names, the colors, the fonts or the keys. Only verdicts come back (the rule from
 ### 5.3 What to read, per file
 
 **Step 1: the facts report (exists today).** Follow `tools/file-seed-comparison/README.md` "Capture, on the Mac
-mini" steps 1–5 unchanged: `scan-script.ts print <n>`, run each chunk as one `use_figma` call, then `join` into
-`<row>.report.json`. This is the whole-file report.
+mini, through the desktop bridge" steps 1–5: the plugin's dev build in the file with the agent link on, then
+`figma_run` with `scan-facts` (`start`, `batch` until `next` is `slice`, each `slice`, `clear`), then
+`scan-script.ts bridge-join` into `<row>.report.json`. This is the whole-file report. The printed `use_figma` capture
+is not viable on the real host: nothing persists between `use_figma` calls, so every call would carry the whole scan
+(#2853).
 
 **Step 2: the inventory (one read-only `use_figma` call per file).** For every page (load it with
 `page.loadAsync()`), and for every top-level child that is a `FRAME`, `SECTION` or `COMPONENT_SET`, read:
@@ -352,7 +363,7 @@ scopes. Until that lands, steps 1 and 2 still run, and the scoped row is capture
 variables and styles, reading the variables A actually binds (A's `libraries` and `variables[*].key` sections), so
 the key covers what A uses, not the whole library.
 
-**Figma MCP tools allowed:** `create_session`, `use_figma` (with only the scripts above), `get_metadata` (to
+**Tools allowed:** the bridge's `figma_status`, `figma_run` with `status` and `scan-facts` only, and `figma_result`. Figma MCP: `create_session`, `use_figma` (with only the scripts above), `get_metadata` (to
 check the page and frame tree against the inventory), `get_variable_defs` (a second read of variables, to
 cross-check), and `get_screenshot`. Nothing that writes.
 

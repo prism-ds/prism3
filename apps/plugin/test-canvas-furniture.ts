@@ -104,6 +104,9 @@ import { ensureFurnitureTemplates } from './src/furniture-templates';
 import type { Cause } from './src/messages';
 import { allLeaves } from './src/file-taxonomy';
 import type { TemplatesApi } from './src/furniture-templates';
+import { startUpdate, stepDone } from '../studio/src/state/update-file';
+import { startStripRun, stepEnded, stripVerdict } from '../studio/src/state/status-strip';
+import { kindOf } from '../studio/src/shell/activity';
 
 let failed = 0;
 let executed = 0;
@@ -683,9 +686,12 @@ for (const [id, wantCols, wantRows] of [
     const ms = members.filter((m) => valuesOf(String(m.name))[colKey] === ['rest', 'hover', 'pressed', 'focus-visible', 'disabled', 'filled', 'focus-visible-filled', 'read-only'].find((v) => sentenceCase(v) === textOf(c)));
     const left = Math.min(...ms.map((m) => boxOf(set, m).x));
     const right = Math.max(...ms.map((m) => boxOf(set, m).x + boxOf(set, m).w));
-    return ms.length > 0 && c.x === left && c.width === right - left && Number(c.y) + Number(c.height) === Number(set.y) - 16 && i >= 0;
+    // A label wider than its column is centered on it (#4599 made Tag's columns 84 wide at the shim's real space px, under
+    // the 91px "Focus visible"); every other label spans its column exactly.
+    const spansCol = (c.x === left && c.width === right - left) || (Number(c.width) > right - left && Number(c.x) + Number(c.width) / 2 === (left + right) / 2);
+    return ms.length > 0 && spansCol && Number(c.y) + Number(c.height) === Number(set.y) - 16 && i >= 0;
   });
-  ok(placed, `pilot/${id} column boxes: every column label spans its column's members and ends 16 above the set`);
+  ok(placed, `pilot/${id} column boxes: every column label spans its column's members (or, wider than the column, is centered on it) and ends 16 above the set`);
   // Each innermost row label spans its row's members exactly.
   const inner = rows.filter((n) => Number(n.x) + Number(n.width) === Number(set.x) - 16);
   // The shim sizes members from their bindings, not their values, so most rows here are thinner than the label's 16px
@@ -836,7 +842,7 @@ const radioPage = async () => {
   } as unknown as UpdateHost;
   const targets = IDS.map((id) => ({ def: id, plans: plansBy.get(id)! }));
   // ONE UPDATE, as `main.ts` runs it: the apply redraws each set's furniture (`furnish`) and re-spaces from it (Q358 A).
-  const furnish = async (def: string, set: { id?: unknown }) => { await drawFurniture(fakeTemplates(), sets.find((x) => x.id === set.id)!, furnitureLayout(plansBy.get(def)!), def); };
+  const furnish = async (def: string, set: { id?: unknown }) => [await drawFurniture(fakeTemplates(), sets.find((x) => x.id === set.id)!, furnitureLayout(plansBy.get(def)!), def)];
   const box = (n: FNode) => ({ x: Number(n.x), y: Number(n.y), w: Number(n.width), h: Number(n.height) });
   const meets = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const hitsOf = (): string[] => {
@@ -1023,7 +1029,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // A SET OF ONE MEMBER HAS NO GRID (#4008): Popover, Menu and Menu.Group each build one member, so there is no row or column to label and each
   // takes no furniture. Named here, never derived, so a second one-member set fails by name: the baseline records it with one
   // member, and `rollout/switch` names it as a one-member set missing from this list (#4510).
-  const ONE_MEMBER = ['popover', 'menu', 'menu-group'];
+  // PageNav joins (#4981): its size went with Link's bar, so it builds one member at its one-value `orientation`.
+  const ONE_MEMBER = ['popover', 'menu', 'menu-group', 'page-nav'];
   const SINGLE = ['icon', 'provider-logo', 'spinner'];
   const withSet = componentDefs.filter((d) => d.figmaProperties && !d.figmaProperties.emitAsComponents && !ONE_MEMBER.includes(d.id)).map((d) => d.id);
   const single = componentDefs.filter((d) => d.figmaProperties?.emitAsComponents).map((d) => d.id);
@@ -1056,7 +1063,9 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // 24 standalone and 12 inline. Enumerated by hand in both orders, a row keeps its place only in the six standalone
   // emphasis default rows (both selections, three sizes) and the three inline default inverse rows: 9 stay, 27 rows ×
   // 4 = 108 moved. Since #3179 (D-A5 A) size has four values, so 48 rows: the same rows keep their place at every size,
-  // 8 standalone and 4 inline, 12 stay, 36 rows × 4 = 144 move.
+  // 8 standalone and 4 inline, 12 stay, 36 rows × 4 = 144 move. Since #4981 (D3) `selection` is gone and `tone` [2] is
+  // the last row axis: 64 rows (style × weight × surface × tone × size), of which 16 keep their place (the rows where
+  // the earlier and the grouped order agree, now at both tones), 48 rows × 4 = 192 move — read off this run, not derived.
   // The three flush icon buttons (#2668, Q386): 12 rows of 5 states, shape (2) × surface (2) × size (3). The earlier row
   // order is shape × surface × size, the grouped one surface × shape × size, so a row stays only where 6h + 3u = 6u + 3h,
   // that is h = u: (flush, default) and (round, inverse). Six rows stay, 6 rows × 5 = 30 move.
@@ -1064,7 +1073,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   const MOVES_BY_DEF: Record<string, number> = {
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
     'icon-button': 180, 'icon-button-destructive': 180, 'icon-button-neutral': 180,
-    link: 144,
+    link: 192,
     'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
   };
   // THE DEFS WITH A BACKDROP: the ten above, the only ones whose rows split by `surface`. Focus ring has `surface`
@@ -1154,8 +1163,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     // #2666 Q382 A, #2989 Q656 A: the breadcrumb separator and step join the Breadcrumbs page, first, as the Accordion
     // indicator joins the Accordion's.
     Breadcrumbs: ['_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs'],
-    // #3345: PageNav.Item builds first on the Page navigation page, as Breadcrumbs' item does.
-    'Page navigation': ['page-nav-item', 'page-nav'],
+    // #3345, #4981: NavItem builds first on the Page navigation page, as Breadcrumbs' item does.
+    'Page navigation': ['nav-item', 'page-nav'],
     // #3055: StepItem builds first on the Steps page, as Breadcrumbs' item does.
     Steps: ['step-item', 'steps'],
     // #2665: Pagination.Item and the row.
@@ -1455,14 +1464,72 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const v = previewVerdict(pre);
   ok(JSON.stringify(pre.sets[0].furniture) === JSON.stringify({ labels: 0, backdrops: 1, clear: 0 }) && previewLine(pre.sets[0]) === 'button: 576 variants. 1 backdrop to draw.' && v.headline === 'Would change 1 of 1',
     `due/dry run lists: with the template added, the dry run lists the one backdrop to draw and nothing else (${JSON.stringify(pre.sets[0].furniture)}; ${previewLine(pre.sets[0])}; ${v.headline})`);
+  // #4954: THE LINE NAMES WHAT THE DRAW DREW, NOT WHAT THE CHECK LISTED. Each apply below draws nothing, so the page and
+  // the check's hash are as they were and the real apply after them still runs. Expected lines typed here. Mutations:
+  // `settle` leaving the check's list in place (`creditDrawn` not called) → `#4954 not found`,
+  // `#4954 empty` (and `#4954 refused`, below); `drawnOfDue` crediting every outcome, not the set's own (its `def`
+  // filter dropped) → `#4954 wrong set`; `drawnOfDue` crediting nothing → `#4954 drawn`.
+  {
+    const lineOf = async (furnish: (def: string) => Promise<Awaited<ReturnType<typeof furnishUpdate>>>): Promise<{ line: string; headline: string }> => {
+      const v = applyVerdict(await applyUpdate(host as never, api as never, targets, previewHashOf(pre), { furnish }));
+      return { line: v.lines[0], headline: v.headline };
+    };
+    // No single set by that name: `furnishUpdate` skips it and draws nothing.
+    const twice: FurnitureApi = { ...fApi, root: { ...(root as object), findAllWithCriteria: (c: { types: string[] }) => { const r = root.findAllWithCriteria(c) as unknown[]; return c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? [...r, ...r] : r; } } as FurnitureApi['root'] };
+    const notFound = await lineOf((def) => furnishUpdate(twice, { outcomes: [{ def }] }, targets));
+    ok(notFound.line === 'button: 1 backdrop to draw.' && notFound.headline === '⚠ 1 to draw',
+      `#4954 not found: a set the draw could not find is not reported as drawn (${notFound.line}; ${notFound.headline})`);
+    // A draw that returned nothing for the set at all.
+    const empty = await lineOf(async () => []);
+    ok(empty.line === 'button: 1 backdrop to draw.', `#4954 empty: a draw with no outcome for the set is not reported as drawn (${empty.line})`);
+    // An outcome that drew a backdrop, credited to another set's id.
+    const other = { def: 'tag', parent: '', columns: 0, rows: 0, backdrops: 1, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
+    const wrong = await lineOf(async () => [other]);
+    ok(wrong.line === 'button: 1 backdrop to draw.', `#4954 wrong set: a backdrop drawn for another set is not credited to this one (${wrong.line})`);
+    ok(furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop').length === 0, `#4954 premise: none of the applies above drew a backdrop`);
+    // #4954 (owner decision Q2 A): sets written beside a set still to draw. The headline appends the count to the sets
+    // written, as "· N to check" is, and is never a bare ✓. Outcomes written out by hand; the headlines are typed here.
+    // Mutation: the headline counting every set `wroteTo` counts, furniture alone included → `#4954 headline alone`
+    // (and `#4954 not found`, `#4954 refused`); the to-draw clause left out → `#4954 headline written`.
+    const base = { updated: ['a=1'], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: 'keep' as const, identity: [], content: [], misses: [] };
+    const left = { ...base, def: 'button', set: 'button', updated: [], furniture: { labels: 0, backdrops: 0, clear: 0 }, undrawn: { labels: 0, backdrops: 1, clear: 0 } };
+    const both = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag' }, { ...base, def: 'badge', set: 'badge' }, { ...left, updated: ['a=2'] }], refused: [], missing: [] } as never);
+    ok(both.headline === '⚠ Updated 3 sets · 1 to draw' && both.lines[2] === 'button: 1 updated in place, 1 backdrop to draw.',
+      `#4954 headline written: sets written and one still to draw reads "⚠ Updated 3 sets · 1 to draw" (${both.headline}; ${both.lines[2]})`);
+    const alone = applyVerdict({ outcomes: [{ ...base, def: 'tag', set: 'tag', updated: [] }, left], refused: [], missing: [] } as never);
+    ok(alone.headline === '⚠ 1 to draw' && alone.lines[1] === 'button: 1 backdrop to draw.',
+      `#4954 headline alone: nothing written and one set still to draw reads "⚠ 1 to draw", never up to date (${alone.headline}; ${alone.lines[1]})`);
+    // #4954 review B2: the tone the panel gives these verdicts, through the studio's own functions, fed as `main.ts`'s
+    // `endStep(m.ok, m.headline, m.completed, true, m.sets)` feeds them. A run with a set left to draw is a warning that
+    // goes on (`completed`), as a run with a set to check is, never a check mark. Expected values typed here. Mutation:
+    // `ok` without its `!toDraw` term → `#4954 tone written`, `#4954 tone alone`.
+    const toneOf = (v: ReturnType<typeof applyVerdict>): string => {
+      // The run goes on to the step after the update; the run row reads the update's result.
+      const goesOn = !stepDone(startUpdate(['update', 'guides'], []), v.ok, v.headline, v.completed, v.sets).done;
+      const run = stepDone(startUpdate(['update'], []), v.ok, v.headline, v.completed, v.sets);
+      const row = stripVerdict({ results: run.results, steps: ['update'], stopped: false, run: stepEnded(startStripRun(0), 0), now: 0, nameOf: (id) => id });
+      return JSON.stringify({ ok: v.ok, completed: v.completed, goesOn, step: kindOf(v.ok, v.headline), tone: row.tone, sub: row.sub, causes: v.causes });
+    };
+    const drawCause = [{ kind: 'warn', subject: 'button', what: 'updated with problems', reasons: ['1 backdrop to draw.'] }];
+    const toneBoth = toneOf(both);
+    ok(toneBoth === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: 'Updated 3 sets · 1 to draw. Details in History.', causes: drawCause }),
+      `#4954 tone written: "⚠ Updated 3 sets · 1 to draw" is a warning in Activity and the run goes on, never a check (${toneBoth})`);
+    const toneAlone = toneOf(alone);
+    ok(toneAlone === JSON.stringify({ ok: false, completed: true, goesOn: true, step: 'warn', tone: 'warn', sub: '1 to draw. Details in History.', causes: drawCause }),
+      `#4954 tone alone: "⚠ 1 to draw" is a warning in Activity and the run goes on, never a check (${toneAlone})`);
+  }
   const versions = (api as { _versions?: string[] })._versions;
-  const res = await applyUpdate(host as never, api as never, targets, previewHashOf(pre));
-  const drawn = await furnishUpdate(fApi, res, targets);
+  // #4954: the draw runs as `main.ts` runs it, through the apply's `furnish` hook, so the line names what it drew.
+  const drawn: Awaited<ReturnType<typeof furnishUpdate>> = [];
+  const furnish = async (def: string) => { const got = await furnishUpdate(fApi, { outcomes: [{ def }] }, targets); drawn.push(...got); return got; };
+  const res = await applyUpdate(host as never, api as never, targets, previewHashOf(pre), { furnish });
   const av = applyVerdict(res);
   const bds = furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop');
   ok(!res.refusedAll && drawn[0]?.backdrops === 1 && bds.length === 1 && members() === membersWas
     && av.headline === '✓ labels and panels drawn for 1 set' && av.lines[0] === 'button: 1 backdrop drawn.' && (versions ?? []).at(-1) === 'Saved before Prism3 updated button',
     `due/apply draws: the apply saves a version and draws the backdrop, and every member keeps its id, place and stamp (${res.refusedAll ?? 'applied'}; ${bds.length} backdrop(s); ${av.headline} / ${av.lines[0]}; ${JSON.stringify((versions ?? []).at(-1))})`);
+  // #4954: the real draw, credited to its own set.
+  ok(av.lines[0] === 'button: 1 backdrop drawn.' && drawn.length === 1 && drawn[0].def === 'button', `#4954 drawn: a backdrop the draw drew is reported as drawn (${av.lines[0]})`);
   const next = await previewUpdate(host, targets);
   ok(!next.sets[0].furniture && previewVerdict(next).headline === '✓ All sets up to date',
     `due/current: the next dry run reads the furniture current, and the set up to date (${previewLine(next.sets[0])}; ${previewVerdict(next).headline})`);
@@ -1471,8 +1538,7 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const moved = await previewUpdate(host, targets);
   ok(JSON.stringify(moved.sets[0].furniture) === JSON.stringify({ labels: 41, backdrops: 1, clear: 42 }) && previewLine(moved.sets[0]) === 'button: 576 variants. 41 canvas labels to draw, 1 backdrop to draw.',
     `due/stale: furniture left where the set was is listed to draw again (${JSON.stringify(moved.sets[0].furniture)}; ${previewLine(moved.sets[0])})`);
-  const res2 = await applyUpdate(host as never, api as never, targets, previewHashOf(moved));
-  await furnishUpdate(fApi, res2, targets);
+  const res2 = await applyUpdate(host as never, api as never, targets, previewHashOf(moved), { furnish });
   const again = await previewUpdate(host, targets);
   ok(!again.sets[0].furniture && furnitureOn(page).length === 42 && applyVerdict(res2).lines[0] === 'button: 41 canvas labels drawn, 1 backdrop drawn.',
     `due/stale converges: the apply redraws it beside the set, and the next dry run reads current (${furnitureOn(page).length} instances; ${applyVerdict(res2).lines[0]}; ${previewLine(again.sets[0])})`);
@@ -1484,6 +1550,32 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const none = await furnishUpdate(fApi, res3, targets);
   ok(!!res3.refusedAll && none.length === 0 && furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop').length === 0,
     `due/refused: a confirm refused because the set moved since the check draws nothing (${res3.refusedAll ?? 'applied'}; ${none.length} drawn)`);
+}
+
+// #4954: A DRAW THE HOST REFUSED IS NOT REPORTED AS DRAWN. Its own set, since the refusal comes after the draw has
+// cleared the set's old furniture. Button built with no furniture drawn, every template present; the draw's template
+// lookup refused, which `furnishUpdate` catches as a skip. Expected line typed here. Mutation: `settle` leaving the
+// check's list in place (`creditDrawn` not called) → `#4954 refused`.
+{
+  const { plans, page, api } = await buildOnPage('button');
+  const templates = (): readonly unknown[] => fakeTemplates().root.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] });
+  const root = {
+    ...(api.root as object),
+    findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET')
+      : [...(api.root as { findAllWithCriteria: (c: unknown) => unknown[] }).findAllWithCriteria(c), ...(c.types.some((t) => t === 'COMPONENT' || t === 'COMPONENT_SET') ? templates() : [])]),
+  };
+  const host = { ...api, root } as unknown as UpdateHost;
+  const targets = [{ def: 'button', plans }];
+  const pre = await previewUpdate(host, targets);
+  let calls = 0;
+  const refusing: FurnitureApi = { loadFontAsync: async () => {}, root: { ...root, findAllWithCriteria: (c: { types: string[] }) => { if (++calls > 1) throw new Error('refused'); return root.findAllWithCriteria(c); } } as unknown as FurnitureApi['root'] };
+  const got: Awaited<ReturnType<typeof furnishUpdate>> = [];
+  const furnish = async (def: string) => { const g = await furnishUpdate(refusing, { outcomes: [{ def }] }, targets); got.push(...g); return g; };
+  const v = applyVerdict(await applyUpdate(host as never, api as never, targets, previewHashOf(pre), { furnish }));
+  ok(previewLine(pre.sets[0]) === 'button: 576 variants. 41 canvas labels to draw, 1 backdrop to draw.'
+    && got.length === 1 && got[0].skipped[0] === 'No canvas labels for button: Figma refused the write (Error: refused)'
+    && v.lines[0] === 'button: 41 canvas labels to draw, 1 backdrop to draw.' && v.headline === '⚠ 1 to draw',
+    `#4954 refused: a draw the host refused is not reported as drawn (${previewLine(pre.sets[0])}; ${JSON.stringify(got.map((f) => f.skipped))}; ${v.lines[0]}; ${v.headline})`);
 }
 
 /* ── prune: stale furniture goes, live furniture stays ──────────────────────────────────────────────────── */

@@ -175,21 +175,21 @@ Keyed by `shape`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/firstLine/firstBar` | `color.background.tertiary` | — | — | — |
-| `container/middleLine/middleBar` | `color.background.tertiary` | — | — | — |
-| `container/lastLine/lastBar` | `color.background.tertiary` | — | — | — |
+| `container/firstLine/firstBar` | `color.foreground.tertiary` | — | — | — |
+| `container/middleLine/middleBar` | `color.foreground.tertiary` | — | — | — |
+| `container/lastLine/lastBar` | `color.foreground.tertiary` | — | — | — |
 
 **shape=circle**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/block` | `color.background.tertiary` | — | — | — |
+| `container/block` | `color.foreground.tertiary` | — | — | — |
 
 **shape=rect**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/block` | `color.background.tertiary` | — | — | — |
+| `container/block` | `color.foreground.tertiary` | — | — | — |
 
 ---
 

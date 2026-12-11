@@ -19,14 +19,15 @@
  * cross-axis links are emitted as VARIABLE_ALIAS-by-name (space→dimension, size→dimension/space,
  * radius→dimension, layout grid→space), resolved by the executor's global name map.
  */
+import { withCodeSyntax } from './code-syntax';
 import { Theme, defaultTypeMode } from './theme';
-import { buildTree, at } from './tree';
+import { buildTree, at, deref } from './tree';
 import {
   figmaDimensionDescription, figmaSpaceDescription, figmaRadiusDescription, figmaSizeDescription, figmaIconSizeDescription,
   figmaControlDescription, figmaLabelLineBoxDescription, figmaBodyLineBoxDescription, figmaCaptionLineBoxDescription, figmaBorderWidthDescription, figmaFocusDescription, figmaOpacityDescription, figmaBlurDescription,
   figmaTextSpacingPrimitiveDescription, figmaTextSpacingRoleDescription,
   figmaDurationPrimitiveDescription, figmaDurationDescription, figmaStaggerDescription,
-  figmaCurveDescription, figmaEasingRoleDescription, figmaSpringDescription, figmaSpringDurationDescription, figmaDelayDescription, figmaPresetDescription,
+  figmaCurveDescription, figmaEasingRoleDescription, figmaSpringDescription, figmaSpringDurationDescription, figmaDelayDescription, figmaPresetDescription, figmaMotionDistanceDescription,
   figmaBreakpointDescription, figmaContainerDescription, figmaGridVarDescription,
 } from './figma-description';
 import { figName, nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
@@ -46,7 +47,7 @@ const pxFromValue = (tree: any, v: unknown): number => {
   }
   return 0;
 };
-/** DTCG alias `{nbds.core.dimension.8}` → Figma name `nbds/core/dimension/8`. Uses `figName`, so the
+/** DTCG alias `{refds.core.dimension.8}` → Figma name `refds/core/dimension/8`. Uses `figName`, so the
  *  brand namespace AND the primitive tier come along on their own (#1097, #1102) — the alias string
  *  already carries both, which is why every `alias:` site below needs no help while the `name:` sites,
  *  assembled from bare keys, each have to say which tier they are in. */
@@ -242,7 +243,7 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
     { $collection: 'radius', $mode: 'Default', variables: radiusVarsFor('Default') },
     ...(wireframe ? [{ $collection: 'radius', $mode: 'wireframe', variables: radiusVarsFor('wireframe') }] : []),
     ...radiusModes.map((mode) => ({ $collection: 'radius', $mode: mode, variables: radiusVarsFor(mode) })),
-  ];
+  ].map((f) => withCodeSyntax(tree, f)); // #4667
 
   // size — nested { <tShirt>: { height } }, plus `md.min-height`. Emit one FLOAT per leaf, aliasing
   // dimension. No padding: a component binds its spacing from `space/*` (the spacing model).
@@ -481,7 +482,8 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
     }
   }
 
-  const c = (name: string, variables: FigmaVar[]): FigmaCollectionFile => ({ $collection: name, $mode: 'Default', variables });
+  // #4667: each variable's shipped CSS name, where it has one.
+  const c = (name: string, variables: FigmaVar[]): FigmaCollectionFile => withCodeSyntax(tree, { $collection: name, $mode: 'Default', variables });
   return {
     dimension: c(CORE_COLLECTION, dimVars),
     space: c('space', spaceVars),
@@ -512,9 +514,10 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
 //                                    that a preset is the published handle on it.
 //   motion/spring-duration/<name>  → TIMING primitives (hidden): a spring's settle time, the length Figma's
 //                                    bounce-only spring takes from the duration it is paired with.
-//   motion/distance/*              → NOT EMITTED YET: a FLOAT aliasing `space/100` crosses collections, and both
-//                                    motion writers (the plugin's and the paste pass) bind aliases inside the
-//                                    variables they write. Phase 3's styles are what bind it.
+//   motion/distance/<name>         → FLOAT aliases of the space step the DTCG names (`space/100`), NO scope (#4589):
+//                                    no Figma scope names a motion or a position, so `[]`, as `grid/columns` has.
+//                                    The alias crosses collections, so both motion writers resolve a target they
+//                                    did not write in the whole file. An animation style's slide distance binds it.
 //   motion/preset/<name>/<slot>    → PUBLISHED TIMING and EASING aliases of roles or primitives (Q-MS1 A): the
 //                                    names an animation style binds (phase 3), so re-pointing a preset is one
 //                                    alias move. A spring preset's easing aliases motion/spring/<name>, and its
@@ -529,7 +532,7 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
 // name is the DTCG path, the value is in the unit Figma's TIMING holds (spike #2403: every field a TIMING
 // variable binds to is in seconds), and the description still says the milliseconds.
 //
-// NO SCOPE WRITE, and it is not a choice: Figma refuses `scopes` on TIMING and EASING ("Cannot set scopes on this
+// NO SCOPE WRITE on a TIMING or EASING row, and it is not a choice: Figma refuses `scopes` on TIMING and EASING ("Cannot set scopes on this
 // variable type", spike #2403), so they stay `ALL_SCOPES`, and the emission says so rather than state a `[]`
 // the file can never hold. The executors skip the write for every `UNSCOPED_TYPES` row.
 //
@@ -544,10 +547,13 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
 
 /** What Figma holds on a TIMING or EASING variable, since it refuses any other (`UNSCOPED_TYPES`). */
 const MOTION_SCOPES: string[] = ['ALL_SCOPES'];
+/** A motion distance's scopes (#4589): none. No Figma scope names a motion or a position, and #2602 refuses `ALL_SCOPES`
+ *  on a FLOAT, which would offer a slide distance in every number picker. An animation style binds it by name. */
+const MOTION_DISTANCE_SCOPES: string[] = [];
 
 /** Every DTCG motion family and its Figma form, or the reason it has none (#2412 "done when"). Read by the
  *  suite against the DTCG tree, so a family added to `motion` without a line here fails by name. */
-export const MOTION_FIGMA_COVERAGE: Record<string, { figma: 'TIMING' | 'EASING' | 'TIMING+EASING'; note?: string } | { none: string }> = {
+export const MOTION_FIGMA_COVERAGE: Record<string, { figma: 'TIMING' | 'EASING' | 'TIMING+EASING' | 'FLOAT'; note?: string } | { none: string }> = {
   'duration-ms': { figma: 'TIMING' },
   duration: { figma: 'TIMING' },
   'duration-reduced': { figma: 'TIMING' },
@@ -560,7 +566,7 @@ export const MOTION_FIGMA_COVERAGE: Record<string, { figma: 'TIMING' | 'EASING' 
   // settle time is a TIMING primitive a spring preset's duration aliases.
   'spring-duration': { figma: 'TIMING' },
   'spring-easing': { none: 'a CSS stand-in for the spring: Figma runs the spring natively, as motion/spring/<name>' },
-  distance: { none: 'not yet: a FLOAT aliasing space/100 crosses collections, which neither motion writer binds (#4589); an animation style writes the px its token resolves to (#2857 phase 3)' },
+  distance: { figma: 'FLOAT', note: 'an alias of its space step, with no scope; an animation style\'s slide distance binds it (#4589)' },
   preset: { figma: 'TIMING+EASING', note: 'each slot is a variable; the transition composite has none, because Figma has no composite variable' },
   brand: { none: 'the brand-only group (#2857) is custom-typed one-offs with no Figma variable type yet; emitted only for a brand that sets it' },
 };
@@ -715,9 +721,26 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
       const target = at(tree, String(leaf.$value).slice(1, -1));
       return { ...base, resolvedType: 'TIMING' as const, value: secondsOf(msFromValue(tree, pick(target, mode).$value)), alias: { type: 'VARIABLE_ALIAS' as const, name: aliasFigName(leaf.$value) } };
     }));
-    return [...prims, ...sems, ...curves, ...roles, ...springs, ...settles, ...presets];
+    // A distance (#4589) aliases the space step its DTCG leaf names, a variable in another collection.
+    const SPACE_STEP = new RegExp(`^\\{${root}\\.space\\.([^.}]+)\\}$`);
+    const distances: FigmaVar[] = Object.keys(motion.distance ?? {}).map((name) => {
+      const leaf = motion.distance[name];
+      const step = SPACE_STEP.exec(String(leaf.$value))?.[1];
+      const m = step === undefined ? null : /^(\d+(?:\.\d+)?)px$/.exec(String(deref(tree, at(tree, `${root}.space.${step}`))?.$value));
+      const px = m ? Number(m[1]) : undefined;
+      if (step === undefined || px === undefined) throw new Error(`emit-figma motion: distance '${name}' must alias a space step, got ${JSON.stringify(leaf.$value)}`);
+      return {
+        name: ns(`motion/distance/${name}`),
+        resolvedType: 'FLOAT' as const,
+        scopes: MOTION_DISTANCE_SCOPES,
+        description: figmaMotionDistanceDescription(name, px, step),
+        value: px,
+        alias: { type: 'VARIABLE_ALIAS' as const, name: aliasFigName(leaf.$value) },
+      };
+    });
+    return [...prims, ...sems, ...curves, ...roles, ...springs, ...settles, ...distances, ...presets];
   };
-  return modes.map((mode) => ({ $collection: 'motion', $mode: mode, variables: varsFor(mode) }));
+  return modes.map((mode) => withCodeSyntax(tree, { $collection: 'motion', $mode: mode, variables: varsFor(mode) })); // #4667
 };
 
 // ---------------------------------------------------------------------------
@@ -841,6 +864,6 @@ export const buildFigmaLayout = (theme: Theme): FigmaCollectionFile[] => {
       });
     }
 
-    return { $collection: 'layout', $mode: mode, variables };
+    return withCodeSyntax(tree, { $collection: 'layout', $mode: mode, variables }); // #4667
   });
 };

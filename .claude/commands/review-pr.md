@@ -243,7 +243,7 @@ Beware the cwd trap: the Bash tool's working directory persists between calls, s
    change, `out/*` must be regenerated and the diff reviewed on purpose.
 4. **Pure core / I/O shell separation.** No `node:*` / filesystem access in the
    theming core (`color`/`ramp`/`scale`/`modes`/`theme`). I/O lives in the shells
-   (`cli`/`emit-dtcg`/`nb-fixture`). This is load-bearing for Figma-sandbox/MCP
+   (`cli`/`emit-dtcg`/`ref-legacy-fixture`). This is load-bearing for Figma-sandbox/MCP
    portability — grep the diff for `node:` creeping into core.
 5. **Dependency-free.** No new npm packages; the colour math is owned. A new
    dependency reverses a core invariant — blocking unless explicitly agreed.
@@ -253,9 +253,9 @@ Beware the cwd trap: the Bash tool's working directory persists between calls, s
    convention; `x-prism3` is the optional levers extension. Changes must keep both
    dialects routing and the fidelity report honest (anchor ΔE ~0; divergence surfaced).
 7. **"Resist the seventh."** The engine deliberately does NOT reproduce per-step brand
-   hue kinks (NB amber.600 / red.300). A PR adding per-step hue inputs is fighting the
+   hue kinks (Ref Legacy amber.600 / red.300). A PR adding per-step hue inputs is fighting the
    architecture — question it, don't wave it through.
-8. **Two emit profiles.** `nbds.*`/rgb (NB regression, byte-comparable) vs
+8. **Two emit profiles.** `refds.*`/rgb (Ref Legacy regression, byte-comparable) vs
    `prism.*`/hex (product). Don't let a change conflate them.
 
 ## Docs discipline

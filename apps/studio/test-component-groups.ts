@@ -71,7 +71,7 @@ const TAG_STYLE_PARTS = reach('tagStyle');
 const DIALOG_TITLE_TYPE_KEYS = reach('dialogTitleSize');
 const BANNER_STYLE_FILL_KEYS = reach('bannerStyle');
 import { currentOf, positionOf, record, runVerdict, startRun, stopRun, RUN_COPY } from './src/state/build-queue';
-import { alsoAddsOf, badgeParts, queuedOf, UPDATE_COPY } from './src/state/update-file';
+import { alsoAddsOf, badgeParts, panelsAlsoOf, panelsFirstOf, queuedOf, UPDATE_COPY } from './src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -186,8 +186,8 @@ ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-co
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields
 // #3345: Page navigation holds the row and its item, the sets whose current page's bar Current page indicator sets
 // (typed here; the bar itself is Link's, which keeps its own section).
-const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['PageNav', 'PageNav.Item']]];
-ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345: Page navigation holds PageNav and PageNav.Item on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
+const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['NavItem', 'PageNav']]];
+ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345, #4981: Page navigation holds NavItem and PageNav on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
 // draws Field options, then Search options below it; Buttons, Tag, Dialog, Banner, Link and Radio one each; Other components and Subcomponents none.
 const WIRE_BLOCKS: Record<string, string[]> = { buttons: ['buttons'], fields: ['fields', 'search'], tags: ['tags'], dialogs: ['dialogs'], banners: ['banners'], links: ['links'], radios: ['radios'], pagenavs: ['pagenavs'], components: [], subcomponents: [] };
 const blocksOf = Object.fromEntries(groups.map((g) => [g.kind, [...(SECTION_BLOCKS[g.kind] ?? [])]]));
@@ -365,6 +365,19 @@ ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'List Item',
   `Also adds (owner, A and B): one line, the needed sets and the _Doc-block sets together, each once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
 ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringify(['Button', 'Divider', 'Spinner']),
   `Also adds: with the panels off, only the needed sets (${JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false))})`);
+// #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run in a new file (nothing queued, the update drawing Link's
+// panel, none of `_Doc-block`'s four sets present) names the sets its sets step builds first under the Usage panels
+// group, in To add's own line, the four in Components' order, worded as To add's line for a queued Link. None once the file has the template
+// (`panelsFirstOf` null), and none with a queue (To add's line names them). MUTATION: `panelsAlsoOf` returning [] →
+// `#4809 A: a panels-only run in a new file …`.
+const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
+const pfAlso = panelsAlsoOf(catalog, pfFirst, []);
+ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item.'
+  && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
+  `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
+const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);
+ok(pfHeld === null && panelsAlsoOf(catalog, pfHeld, []).length === 0 && panelsAlsoOf(catalog, pfFirst, ['button']).length === 0,
+  `#4809 A: no line once the file has _Doc-block, or with a queue, whose To add line names them`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.
 const icons = ['icon', 'provider-logo'];
@@ -404,7 +417,7 @@ const checkbox = groups.flatMap((g) => g.rows).find((r) => r.label === 'Checkbox
 ok(rowMatches(catalog, checkbox, 'row') && rowMatches(catalog, checkbox, 'CHECKBOX') && !rowMatches(catalog, checkbox, 'slider'),
   'search: a family stays while any of its sets matches ("row" finds Checkbox by Checkbox.Row), case-insensitively, and goes when none does');
 ok(rowMatches(catalog, checkbox, '   '), 'an empty search keeps every row');
-ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Icon button', 'subcomponents|Flush Icon Button']) && familiesToOpen(catalog, ' ').length === 0,
+ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Page navigation', 'components|Icon button', 'subcomponents|Flush Icon Button']) && familiesToOpen(catalog, ' ').length === 0,
   `call 7 on #2812: a search opens the families one of whose sets matches, and an empty search opens none (${JSON.stringify(familiesToOpen(catalog, 'neutral'))})`);
 
 console.log('\n4. What a selection costs, and what it builds first (calls 17, idea 7)');
@@ -412,7 +425,7 @@ const four = ['button', 'button-destructive', 'dialog', 'text-field'];
 const c4 = costOf(catalog, four);
 ok(c4.sets === 4 && c4.variants === 576 + 576 + 16 + 84 && c4.components === 0, `four sets cost ${c4.variants} variants (Dialog's 16: its end placement, #2877, and fill footer, #2880, with the width-only size off the variants since #3392 A)`);
 const ci = costOf(catalog, ['icon', 'badge']);
-ok(ci.variants === 50 && ci.components === 48, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, with person and organization since #4110; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
+ok(ci.variants === 50 && ci.components === 63, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, 63 since the additions, #5123 slice 2; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
 ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button Neutral', 'Divider', 'Button Group', 'Field label', 'Field message']),
   `idea 7: the sets a build makes first, transitively, minus the selection, named as the list names them (Q392 on #2812) (${alsoBuilds(catalog, four).join(', ')})`);
 ok(displayNameOf(catalog, 'button-destructive') === 'Button Destructive' && displayNameOf(catalog, 'tab-item') === 'Tab Item' && displayNameOf(catalog, 'image') === 'Image',

@@ -135,7 +135,7 @@ export const focusRing: ComponentDef = {
 
   // THE RING'S OWN SKIN, and the reason this def exists. Every one of these resolved only inside a
   // Figma file until now: the hand-authored ring docs/32 measured carried hardcoded `#2D65D4` and
-  // `#AFC7F3` fills, radius 0, and a stroke weight bound to a REMOTE New Balance variable — all
+  // `#AFC7F3` fills, radius 0, and a stroke weight bound to a REMOTE Ref Legacy variable — all
   // placeholders, none of them the emitted token. These bindings are checked against every brand's
   // generated tree, so the ring is bound to a verified contract rather than to a file's contents.
 
@@ -434,6 +434,14 @@ export const focusRing: ComponentDef = {
     alternativeTo: [],
     planned: [],
     replacesPatterns: ['a per-component focus border', 'a box-shadow focus glow'],
+  },
+
+  // #4528: the skill's Focus recipe (Q-M4 A). The ring never animates, so no `motion.*` token applies; the field
+  // states that where the ring is defined, rather than only in the rows and groups that nest it.
+  motion: {
+    enter: 'None. The ring appears at once when focus lands, so a keyboard user sees where focus is the moment it moves. It never fades or grows in.',
+    exit: 'None. The ring leaves at once when focus moves on.',
+    reduceMotion: 'The same as the default, since the ring never animates. The control under it keeps its own state change.',
   },
 
   // The three entries below were `contested` until #1700. Each records a decision this def has made, so

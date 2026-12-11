@@ -149,7 +149,7 @@ const placements = (def: ComponentDef): { byPart: Map<string, Set<Prop>>; coords
           for (const leading of [false, true])
             for (const trailing of [false, true]) {
               try {
-                walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'FPO-default-icon' } as never).root);
+                walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root);
                 coords++;
               } catch (err) {
                 // A THROW IS NOT A NAMED FAILURE. Reported as one and the enumeration continues, because a
@@ -304,7 +304,7 @@ const EXPECT_ANATOMY = [
   'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
   'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
-  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'page-nav-item', 'page-nav',
+  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'nav-item', 'page-nav',
   'toggle-button', 'toggle-icon-button',
   'skeleton',
   'popover', 'menu-item', 'menu-group', 'menu', 'tooltip',
@@ -342,8 +342,8 @@ const EXPECT_PAINTERS = [
   'code-input-cell',
   // #2670: the track's pale fill, the progress fill, and the ring's track stroke.
   'progress',
-  // #2872 (Q507.1 C): the current-page bar's fill. An unselected member has no bar, so it paints nothing.
-  'link',
+  // #4981: the current item's bar (horizontal) and its start edge and tint (vertical). Link's bar left with it.
+  'nav-item',
   // #2888: the Search field paints as TextField does.
   'search-field',
   // #2343 PR 4: the Card number field paints as TextField does; its tile keeps its own paint.

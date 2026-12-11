@@ -13,6 +13,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "hds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-focus-ring-width)"
       }
     },
     {
@@ -26,6 +29,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "hds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-focus-ring-offset)"
       }
     },
     {
@@ -39,6 +45,9 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "hds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-focus-ring-offset-field)"
       }
     }
   ]

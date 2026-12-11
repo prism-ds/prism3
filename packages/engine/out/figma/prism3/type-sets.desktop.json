@@ -3,202 +3,102 @@
   "$mode": "desktop",
   "variables": [
     {
-      "name": "pds3/font-fluid/display/sm/emphasis",
+      "name": "pds3/font-fluid/display/sm/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display sm emphasis size — 48px desktop, 36px mobile",
+      "description": "display sm default size — 48px desktop, 36px mobile",
       "value": 48,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/sm/strong",
+      "name": "pds3/font-fluid/display/md/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display sm strong size — 48px desktop, 36px mobile",
-      "value": 48,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/display/md/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "display md emphasis size — 64px desktop, 40px mobile",
+      "description": "display md default size — 64px desktop, 40px mobile",
       "value": 64,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/md/strong",
+      "name": "pds3/font-fluid/display/lg/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display md strong size — 64px desktop, 40px mobile",
-      "value": 64,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/display/lg/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "display lg emphasis size — 80px desktop, 40px mobile",
+      "description": "display lg default size — 80px desktop, 40px mobile",
       "value": 80,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/lg/strong",
+      "name": "pds3/font-fluid/display/xl/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display lg strong size — 80px desktop, 40px mobile",
-      "value": 80,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/display/xl/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "display xl emphasis size — 96px desktop, 48px mobile",
+      "description": "display xl default size — 96px desktop, 48px mobile",
       "value": 96,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/xl/strong",
+      "name": "pds3/font-fluid/display/2xl/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display xl strong size — 96px desktop, 48px mobile",
-      "value": 96,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/display/2xl/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "display 2xl emphasis size — 128px desktop, 48px mobile",
+      "description": "display 2xl default size — 128px desktop, 48px mobile",
       "value": 128,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/2xl/strong",
+      "name": "pds3/font-fluid/display/3xl/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display 2xl strong size — 128px desktop, 48px mobile",
-      "value": 128,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/display/3xl/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "display 3xl emphasis size — 160px desktop, 48px mobile",
+      "description": "display 3xl default size — 160px desktop, 48px mobile",
       "value": 160,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/display/3xl/strong",
+      "name": "pds3/font-fluid/title/md/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "display 3xl strong size — 160px desktop, 48px mobile",
-      "value": 160,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/title/md/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "title md emphasis size — 24px desktop, 20px mobile",
+      "description": "title md default size — 24px desktop, 20px mobile",
       "value": 24,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/title/md/strong",
+      "name": "pds3/font-fluid/title/lg/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "title md strong size — 24px desktop, 20px mobile",
-      "value": 24,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/title/lg/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "title lg emphasis size — 28px desktop, 24px mobile",
+      "description": "title lg default size — 28px desktop, 24px mobile",
       "value": 28,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/title/lg/strong",
+      "name": "pds3/font-fluid/title/xl/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "title lg strong size — 28px desktop, 24px mobile",
-      "value": 28,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/title/xl/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "title xl emphasis size — 32px desktop, 28px mobile",
+      "description": "title xl default size — 32px desktop, 28px mobile",
       "value": 32,
       "alias": null
     },
     {
-      "name": "pds3/font-fluid/title/xl/strong",
+      "name": "pds3/font-fluid/title/2xl/default",
       "resolvedType": "FLOAT",
       "scopes": [
         "FONT_SIZE"
       ],
-      "description": "title xl strong size — 32px desktop, 28px mobile",
-      "value": 32,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/title/2xl/emphasis",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "title 2xl emphasis size — 40px desktop, 36px mobile",
-      "value": 40,
-      "alias": null
-    },
-    {
-      "name": "pds3/font-fluid/title/2xl/strong",
-      "resolvedType": "FLOAT",
-      "scopes": [
-        "FONT_SIZE"
-      ],
-      "description": "title 2xl strong size — 40px desktop, 36px mobile",
+      "description": "title 2xl default size — 40px desktop, 36px mobile",
       "value": 40,
       "alias": null
     },

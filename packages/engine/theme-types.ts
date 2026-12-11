@@ -31,8 +31,8 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  *
  * `prism` is the engine's fallback root and, by that fact, the namespace the default theme will occupy;
  * `pds3` is reserved alongside it as the name that theme is expected to ship under. A brand the engine
- * SHIPS takes a root of its own under the `<brand>ds` convention New Balance has always used: `nbds`,
- * and as of #1283 `ads` (Aurora), `hds` (Harbor) and `wds` (ref-standard).
+ * SHIPS takes a root of its own under the `<brand>ds` convention Ref Legacy uses: `refds`,
+ * `ads` (Aurora), `hds` (Harbor) and `rsds` (ref-standard).
  *
  * ── THE SCOPE IS THE SHIPPED BRAND CATALOG, AND `brandTheme` IS DELIBERATELY NOT WHERE IT LIVES ────
  *
@@ -54,13 +54,13 @@ export const VALID_MODES: ModeName[] = [...ALL_MODES, 'wireframe'];
  */
 export const RESERVED_ROOTS = ['prism', 'pds3'] as const;
 
-// The NB *measurement* fixture (reverse-engineered NB anchors) — the regression
-// input for nbThemeFrom(). A DIFFERENT shape from the white-label BrandInput
+// The Ref Legacy *measurement* fixture (reverse-engineered Ref Legacy anchors) — the regression
+// input for refLegacyThemeFrom(). A DIFFERENT shape from the white-label BrandInput
 // contract (schema/theme-schema.json + .example.json); it carries measured OKLCH
-// + $source provenance and is consumed only by the NB regression, never by
+// + $source provenance and is consumed only by the Ref Legacy regression, never by
 // brandTheme(). The engine core stays pure: it takes the *parsed* fixture as an
-// argument. File I/O (reading nb-measured.json) lives in the shell — nb-fixture.ts.
-export type NbMeasured = {
+// argument. File I/O (reading ref-legacy-measured.json) lives in the shell — ref-legacy-fixture.ts.
+export type RefLegacyMeasured = {
   primaryColor: { oklch: OKLCH };
   statusColors: { success: { oklch: OKLCH }; warning: { oklch: OKLCH } };
   neutralHue: { hue: number; chroma: number };
@@ -409,7 +409,7 @@ export const outlineWashSteps = (method: OutlineInteraction, wash: OutlineWash |
 
 export type Theme = {
   id: string;
-  root: string;                      // 'nbds' | 'prism' (brand root namespace)
+  root: string;                      // 'refds' | 'prism' (brand root namespace)
   namespace: string;                 // '<root>.core.palette' — the colour PRIMITIVE root (ramps live here; the semantic role layer is emitted under '<root>.color')
   colorFormat: 'rgb' | 'hex';
   /** The brand icon map, passed through from the input when it sets one (#3076): `.ai.json` records it for agents. */
@@ -534,6 +534,10 @@ export type Theme = {
   // label for guaranteed legibility. The per-state on-fill contract enforces the hover/pressed floor
   // only when this is on; `rest` is a hard floor either way.
   strictInteractiveContrast: boolean;
+  // Subtle inks (#5185 slice B, owner 2026-12-08). true: the muted status and brand inks
+  // `(inverse.)text.<status>-subtle` and `(inverse.)icon.<status>-subtle` are emitted. false (the default):
+  // none of the twenty is emitted, in any output. No component reads them.
+  statusSubtleInks: boolean;
   // Extensible interactive palettes (docs/20 §3). Each declared palette is promoted to a full
   // `interactive.<name>.*` column (fill+states / on-fill / text / border / inverse / overlay),
   // anchored at `anchorStep` (default 500). The built-in primary/neutral/destructive columns are
@@ -765,6 +769,12 @@ export type BrandInput = {
    *  exempt). `true` swaps the primary and destructive inverse `on-fill` to the neutral high-contrast extreme so every
    *  state clears AA, trading brand color for guaranteed legibility. */
   strictInteractiveContrast?: boolean;
+  /** Subtle inks (#5185 slice B, owner 2026-12-08). OPTIONAL, OPT-IN (off by default). On emits the muted
+   *  status and brand inks, `text.<status>-subtle` and `icon.<status>-subtle` and their `inverse.` forms, at the
+   *  3:1 large-text bar. Off (the default) emits none of them: no component reads them, and a brand that does
+   *  not opt in does not carry them. The `foreground.<status>-subtle` tints are fills, not inks, and are
+   *  emitted either way. An override aimed at a subtle ink while this is off is refused. */
+  statusSubtleInks?: boolean;
   /** Opt-in accent interactive colour (docs/20 §3) — the BACK-COMPAT single-column lever. Names a
    *  declared palette (typically a `brandColors` entry) to get a full `interactive.accent.*` column.
    *  Omit → no accent column (never falls back to primary). Must differ from the action palette.

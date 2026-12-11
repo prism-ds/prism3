@@ -15,7 +15,7 @@
  *
  * PURE — no `node:*`, no I/O (the plugin / playground / MCP bundle this into a
  * browser/Figma sandbox, so it must stay Node-free — the same pure-core / I/O-shell
- * split as `theme.ts` vs `nb-fixture.ts`, docs/07 §3). The emit step lives in the
+ * split as `theme.ts` vs `ref-legacy-fixture.ts`, docs/07 §3). The emit step lives in the
  * shell `emit-levers.ts` (`npx tsx packages/engine/emit-levers.ts` → `schema/lever-manifest.json`).
  *
  * `id`, `root` and `name` are intentionally NOT levers (see `identityFields`): they are brand
@@ -47,8 +47,9 @@ export type Lever = {
   label: string;
   description: string;
   /** #4193 decision 1 (owner, 2026-11-19): the one line the UI shows as the lever's ⓘ, at most 90 characters (voice
-   *  standard §4). `description` stays the full text for agents (the manifest, MCP). Absent where the description is
-   *  itself 90 characters or fewer; a reader takes `tip ?? description`. */
+   *  standard §4). `description` stays the full text for agents (the manifest, MCP). Required where the description runs
+   *  past 90 characters; since #4805 (owner, 2026-12-03) also set where a short description is not plain words. A reader
+   *  takes `tip ?? description`. */
   tip?: string;
   control: LeverControl;
   required?: boolean;                   // a required BrandInput field (no default; must be set)
@@ -84,17 +85,19 @@ const enumOpts = (...pairs: [string | number, string][]): { value: string | numb
 export const leverManifest: Lever[] = [
   // ---- COLOR ----
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
-    tip: 'The brand\'s exact color, placed on its ramp by its lightness and never shifted.',
+    tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
     description: 'The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness.' },
   { key: 'neutral.hue', group: 'color', kind: 'value', label: 'Neutral hue', control: 'slider', required: true, min: 0, max: 360, step: 1, unit: '°',
+    tip: 'The hue the grays lean toward, to tie them to the brand.',
     description: 'Hue the grays lean toward (a small chroma tints them to the brand for cohesion).' },
   { key: 'neutral.chroma', group: 'color', kind: 'value', label: 'Neutral tint strength', control: 'slider', required: true, min: 0, max: 0.03, step: 0.001,
+    tip: 'How strongly the grays lean toward their hue. 0 is pure gray.',
     description: 'Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray.' },
   { key: 'neutral.anchor', group: 'color', kind: 'value', label: 'Pin a neutral', control: 'color',
-    tip: 'A brand gray kept exactly; the gray ramp is built around it. Leave off to derive one.',
+    tip: 'A brand gray, kept exactly. The other grays are built around it.',
     description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma.' },
   { key: 'brandColors', group: 'color', kind: 'value', label: 'Additional brand colors', control: 'list', itemLabel: 'brand color (a name and an OKLCH color)',
-    tip: 'Secondary and accent colors. Each gets its own ramp and can drive buttons.',
+    tip: 'Secondary and accent colors. Each gets its own shades and can make a button set.',
     description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions.' },
   // #3365 — the description is a DRAFT for the owner (Q3365.1 on the build PR): it names neutral, which the Studio and
   // the plugin now offer, and says what choosing it leaves alone (held by test.ts's #3365 block).
@@ -102,18 +105,22 @@ export const leverManifest: Lever[] = [
     tip: 'The palette buttons and other actions use. Defaults to the primary color.',
     description: 'Which palette drives interactive/action color. Defaults to primary; point at neutral for near-black or gray actions (text, surfaces and borders stay as they are), or at an accent when the hero color is a poor CTA.' },
   { key: 'linkPalette', group: 'color', kind: 'value', label: 'Link palette', control: 'palette-ref',
-    tip: 'The palette links use. Defaults to the action color; links always meet the 4.5:1 floor.',
+    tip: 'The palette links use. Defaults to the button color; links always meet 4.5:1.',
     description: 'Which palette drives link color. Defaults to following the action color, including a roleColors.action override; point at primary, neutral, or an accent to give links their own color. The contrast floor holds either way. A link palette that is not color-distinct from body text (e.g. neutral) prompts a warning to underline links for WCAG 1.4.1 — pair it with an underlined link role.' },
   { key: 'status.success', group: 'color', kind: 'value', label: 'Success color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes a green from a standard hue.',
     description: 'Optional measured override; omit to let the engine synthesize from a canonical hue.' },
   { key: 'status.warning', group: 'color', kind: 'value', label: 'Warning color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes an amber from a standard hue.',
     description: 'Optional measured override; omit to synthesize.' },
   { key: 'status.danger', group: 'color', kind: 'value', label: 'Danger color', control: 'color', advanced: true,
+    tip: 'Optional. Off reuses the brand red, if there is one, or makes a red.',
     description: 'Optional measured override; omit to reuse the brand red (if red) or carve a dedicated one.' },
   { key: 'status.info', group: 'color', kind: 'value', label: 'Info color', control: 'color', advanced: true,
+    tip: 'Optional. Off makes a blue from a standard hue.',
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
-    tip: 'Page and inverse backgrounds per mode. The contrast floor follows the second one.',
+    tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
     description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
@@ -145,8 +152,15 @@ export const leverManifest: Lever[] = [
   { key: 'strictInteractiveContrast', group: 'color', kind: 'value', label: 'Strict interactive contrast', control: 'toggle', advanced: true, default: false,
     tip: 'Keeps inverse button labels at 4.5:1 on hover and pressed, not only at rest.',
     description: 'Opt-in (off by default). The inverse filled button steps its fill per state; the primary and destructive labels’ colored ink clears AA at rest but dips on the transient hover/pressed steps. On swaps both inverse labels to the neutral high-contrast ink so every state clears AA over brand color.' },
+  // #5185 slice B (owner 2026-12-08): subtle inks are opt-in, off by default. The label and description are the owner's
+  // (2026-12-09, on #5206), "muted" in the copy; the tip is the owner's decision of 2026-12-10, within #4193's 90:
+  // https://github.com/prism-ds/prism3/pull/5206#issuecomment-7573450387
+  // It adds or removes token names, the twenty `(inverse.)text|icon.<status>-subtle`.
+  { key: 'statusSubtleInks', group: 'color', kind: 'value', label: 'Subtle text and icons', control: 'toggle', advanced: true, default: false,
+    tip: 'Muted text and icon colors for each status and the brand. Large text and icons only, 3:1.',
+    description: 'Opt-in (off by default). Adds a muted text and icon color for each status and the brand, on the page and on the inverse band, held to 3:1: large text and icons only. No component uses them, so off they are not emitted. The subtle status fills are emitted either way.' },
   { key: 'linkStateRungs', group: 'color', kind: 'value', label: 'Link states', control: 'object', advanced: true,
-    tip: 'How far hover, pressed and visited links step from the resting link, in ramp steps.',
+    tip: 'How far hover, pressed and visited links shift from the resting link, in shades.',
     description: 'Optional. Set how far each engaged link state — hover, pressed, visited — steps from the resting link, one state at a time, as a count of ramp steps. An unset state keeps the tuned walk; the resting link and its focus follow the link palette. Each step is held to the link’s contrast floor, so it respaces a state without dropping the link below 4.5:1.' },
 
   // ---- FORM ----
@@ -191,14 +205,15 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined']),
     tip: 'The surface of every banner: filled with its tone\'s tint, or outlined in the tone.',
     description: 'The surface of every banner. Tinted fills it with the tone’s tint; Outlined draws the edge in the tone on the page color. Either way the edge and glyph clear 3:1.' },
-  // #3345 (owner decision 2026-11-03, Q2 A: a brand setting; Q10 B: Partial the engine default) — key, label, option labels and
-  // description are the owner's (Q3 A). It moves no token and no binding: Link's current-page
-  // bar, which a Page navigation item nests, is drawn at the title's width or at half of it, centered. 2px either way.
+  // #3345 (owner decision 2026-11-03, Q2 A: a brand setting) — key, label and option labels are the owner's (Q3 A). It moves
+  // no token and no binding: the current item's bar is drawn at the item's width or at half of it, centered. 2px either
+  // way. #4981 (owner decision 2026-12-06 Q3): the bar moved from Link to NavItem's box, and Full width replaces Partial
+  // as the default (Q10 B's Partial default is superseded); Partial stays an option. The tip and description are approved (owner, 2026-12-06, #5004).
   // Its home in the Studio is Components › Page navigation (Q578: component settings live with their components).
-  { key: 'currentIndicator', group: 'form', kind: 'value', label: 'Current page indicator', control: 'enum', default: 'partial',
+  { key: 'currentIndicator', group: 'form', kind: 'value', label: 'Current page indicator', control: 'enum', default: 'full',
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),
-    tip: 'The line under the current page in page navigation: full width or half width.',
-    description: 'The 2px line under the current page in a page navigation. Full width runs under the whole title; Partial is half the title’s width, centered under it.' },
+    tip: 'The bar under the current item in a horizontal navigation: full width or half width.',
+    description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).
@@ -281,8 +296,9 @@ export const leverManifest: Lever[] = [
     tip: 'Which weights each text type ships. Each weight is a text style at every size.',
     description: 'Which weights each text type ships. Each weight is a text style at every size. Every text type keeps at least one; label keeps Emphasis, and body and caption keep Default, because buttons and form controls use them.' },
   { key: 'typography.links', group: 'type', kind: 'value', label: 'Underlined link styles', control: 'list', advanced: true, itemLabel: 'type role',
-    tip: 'Which text types get an underlined link style. Labels are always included.',
-    description: 'Which text types get an underlined link style. The default is body and caption. Labels are always included: a text button’s label is underlined.' },
+    // #112 (owner decisions 2026-12-06): the tip is the owner's words, option A on #5069, inside #4193's 90 characters.
+    tip: 'Which text types and sizes get an underlined link style. Labels are always included.',
+    description: 'Which text types get an underlined link style, at every size or at the sizes you pick: `title` covers every title size, and `title.xs` covers that one size. Body and caption are always listed at every size, because inline links use them. Labels are always included at every size: a text button’s label is underlined.' },
   // #2942 (owner Q1–Q6 A, Q800 A, Q801 A) — label and description are DRAFT placeholders (Q2 A: the owner replaces the
   // wording before merge). One object lever (Q4 A), drawn as a "Custom underline" switch and two whole-percent fields
   // (Q800 A); the bounds are `UNDERLINE_BOUNDS` (theme.ts), which the clamp and the fields both read. Its home in
@@ -310,7 +326,7 @@ export const leverManifest: Lever[] = [
     description: 'Each motion preset\'s duration, easing and delay, set brand-wide. A slot names a step of the duration scale, an easing role, a curve or a spring, never a number, so one edit re-times every component motion that plays on that preset.' },
   // ---- ELEVATION ----
   { key: 'shadow.softness', group: 'elevation', kind: 'value', label: 'Shadow softness', control: 'slider', default: 1, min: 0, max: 2, step: 0.1,
-    tip: 'How soft every shadow is: low keeps edges crisp, high blurs them past their offset.',
+    tip: 'How soft every shadow is, from crisp edges (low) to a wide blur (high).',
     description: 'How soft every shadow is: low keeps edges crisp, high blurs them wider than they’re offset.' },
   { key: 'shadow.tint', group: 'elevation', kind: 'value', label: 'Shadow tint', control: 'object', advanced: true,
     tip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
@@ -329,15 +345,15 @@ export const leverManifest: Lever[] = [
     description: 'A narrower width for long text, so lines stay a readable length.' },
 
   // ---- ADVANCED (accessibility + opt-in) ----
-  { key: 'iconContrast', group: 'advanced', kind: 'value', label: 'Icon contrast floor', control: 'enum', default: 'text',
+  { key: 'iconContrast', group: 'advanced', kind: 'value', label: 'Icon contrast', control: 'enum', default: 'text',
     options: enumOpts(['text', 'Match text (4.5:1)'], ['3:1', 'Non-text floor (3:1)']),
-    tip: 'Icons match text contrast by default, or use the 3:1 floor for icons that stand alone.',
+    tip: 'Icons match text contrast by default, or meet 3:1 when they stand alone.',
     description: 'Whether icons mirror text contrast or run against the WCAG 1.4.11 non-text floor. Matching text is the default on purpose: icons usually sit beside text, and an icon that is lighter than the label next to it reads as a mistake even though 3:1 conforms. Choose the non-text floor when icons stand alone or you want them to recede.' },
   { key: 'disabledStrategy', group: 'advanced', kind: 'value', label: 'Disabled contrast', control: 'enum', default: 'reduced',
     options: enumOpts(['full', 'Full contrast (4.5:1 — AA text)'], ['reduced', 'Reduced contrast (3:1 minimum)']),
-    tip: 'Full keeps disabled text at 4.5:1; Reduced dims it to a floor you set, at least 3:1.',
+    tip: 'Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.',
     description: 'Full guarantees AA text on disabled controls — legibility is certain, but the disabled look then rests on fill / border / cursor rather than dimming. Reduced dims it to a floor you set, never below 3:1.' },
-  { key: 'disabledMin', group: 'advanced', kind: 'value', label: 'Reduced contrast floor', control: 'slider', default: 3, min: 3, max: 4.5, step: 0.5,
+  { key: 'disabledMin', group: 'advanced', kind: 'value', label: 'Reduced contrast', control: 'slider', default: 3, min: 3, max: 4.5, step: 0.5,
     tip: 'How dim Reduced disabled text goes, at least 3:1. High-contrast modes use 4.5:1.',
     description: 'How dim Reduced goes. 3:1 is the WCAG non-text / large-text threshold, the lowest ratio still legible. Escalates to 4.5:1 in high-contrast modes. Ignored on Full.' },
   { key: 'outlineInteraction', group: 'advanced', kind: 'value', label: 'Outline hover', control: 'enum', default: 'overlay-neutral',

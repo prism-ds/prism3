@@ -48,14 +48,14 @@
  * stable announcement advertises theming "without file duplication" while the mechanism lives in this
  * separate draft: anyone acting on "DTCG has theming now" is acting on an announcement, not a spec.
  *
- * SCOPE — every brand the engine emits, not one (#635). The first version hard-coded `nb`, which
- * answered "can a stranger consume `nb`?" and was silent on the other three. Brands are DISCOVERED
+ * SCOPE — every brand the engine emits, not one (#635). The first version hard-coded `ref-legacy`, which
+ * answered "can a stranger consume `ref-legacy`?" and was silent on the other three. Brands are DISCOVERED
  * from `out/`, so a fifth is covered the day it lands; the four known profiles are then asserted BY
  * NAME, because a gate with a scope must prove each promised surface is represented rather than count
  * files (CLAUDE.md principle 4).
  *
  * EVERY expectation is derived PER BRAND. Leaf counts, mode lists and the token root all differ
- * (`nb` roots at `nbds`, the rest at `prism`), so a shared literal would be one measurement standing
+ * (`ref-legacy` roots at `refds`, the rest at `prism`), so a shared literal would be one measurement standing
  * in for four — the gate-independence trap in its purest form.
  *
  * The independence rule (docs/34) is easy to get wrong here: leaf counts come from walking the SOURCE
@@ -74,12 +74,12 @@ const SHIP_CONFIG = resolve(dirname(fileURLToPath(import.meta.url)), 'sd.ship.mj
 
 /**
  * The brands to measure, discovered rather than listed — `<brand>.tokens.json` minus the projected
- * artifacts, which are `<brand>.base.` / `<brand>.<mode>.overlay.` and would otherwise read as brands
- * named `nb.base` and so on.
+ * artifacts, which are `<brand>.base.` / `<brand>.<mode>.overlay.` / `<brand>.<query>.media.` (#4146) and would
+ * otherwise read as brands named `ref-legacy.base` and so on.
  */
 const discoverBrands = () =>
   readdirSync(OUT_ROOT)
-    .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.overlay)\.tokens\.json$/.test(f))
+    .filter((f) => f.endsWith('.tokens.json') && !/\.(base|[\w-]+\.(?:overlay|media))\.tokens\.json$/.test(f))
     .map((f) => f.replace('.tokens.json', ''))
     .sort();
 
@@ -90,8 +90,8 @@ const discoverBrands = () =>
  * action palette would have left the corpus unnoticed.
  */
 const PROMISED = {
-  nb: 'the legacy nbds.* dialect and hand-authored regression target',
-  prism3: 'the canonical default theme (#1296): an italic-default heading category, one weight on two family spellings, gradients on a primary-action brand',
+  'ref-legacy': 'the legacy refds.* dialect and hand-authored regression target',
+  prism3: 'the canonical default theme (#1296): upright serif headings since #5185 slice E, one weight on two family spellings, gradients on a primary-action brand',
   aurora: 'gradients (Paint Styles) + a decoupled action palette',
   harbor: 'a third input profile',
   'ref-standard': 'the standard-dialect front door (parseStandard + classifier)',
@@ -143,7 +143,7 @@ const readSource = (brand, file = SOURCE(brand)) => {
     for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) walk(v, path ? `${path}.${k}` : k);
   };
   walk(tree);
-  // The token root is a lever (`nbds` for the legacy dialect, `prism` otherwise), so the CSS variable
+  // The token root is a lever (`refds` for the legacy dialect, `prism` otherwise), so the CSS variable
   // prefix has to be read off the tree rather than assumed.
   const root = Object.keys(tree).find((k) => !k.startsWith('$'));
   const nonConforming = Object.entries(byType)
@@ -269,7 +269,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
 /**
  * Values a stock Style Dictionary cannot serialize — SPLIT IN TWO by #642, and the split is the point.
  *
- * Until #642 this was one number per brand, all of it labelled `[CORRUPT]`: `{nb: 3, aurora: 5,
+ * Until #642 this was one number per brand, all of it labelled `[CORRUPT]`: `{ref-legacy: 3, aurora: 5,
  * harbor: 3, ref-standard: 3}` = 14. That conflated two things wanting OPPOSITE treatment — "we emitted
  * something unreadable" and "a conforming consumer cannot read something correct." One is our defect
  * and should be impossible; the other is not ours and should be remembered.
@@ -304,7 +304,7 @@ for (const [name, why] of Object.entries(PROMISED)) {
  * the measurement.
  */
 // prism3 and aurora each ship two gradients (#1296 gave prism3 `brand` + `glow`), one gap each.
-const CONSUMER_GAP = { nb: 0, prism3: 2, aurora: 2, harbor: 0, 'ref-standard': 0 };
+const CONSUMER_GAP = { 'ref-legacy': 0, prism3: 2, aurora: 2, harbor: 0, 'ref-standard': 0 };
 
 for (const brand of brands) {
   const src = readSource(brand);
@@ -382,8 +382,8 @@ for (const brand of brands) {
   // shouldn't", and a token quietly disappearing would then read as a pass. So the absentees are
   // asserted BY NAME against the non-conforming paths read from the source tree, and the values are
   // compared across everything else.
-  // Style Dictionary's `name/kebab` keeps the token root as the variable prefix (`nbds.motion.spring
-  // .snappy` → `--nbds-motion-spring-snappy`), so the full path converts — dropping the root here was
+  // Style Dictionary's `name/kebab` keeps the token root as the variable prefix (`refds.motion.spring
+  // .snappy` → `--refds-motion-spring-snappy`), so the full path converts — dropping the root here was
   // an early mistake that made the check report 3/3 correct names as UNEXPECTED.
   const varOf = (path) => `--${path.replace(/\./g, '-')}`;
   const expectedAbsent = new Set(src.nonConforming.map((p) => varOf(p.replace(/ \(`.*`\)$/, ''))));
@@ -410,7 +410,7 @@ for (const brand of brands) {
     ok(m.selectors.join('|') === `[data-theme="${mode}"]`, `${brand}/${mode}: [#609] emitted under its own selector (${m.selectors.join('|')})`);
   }
 
-  // A known page color, addressed through the brand's OWN root so this is not an `nb` assertion wearing
+  // A known page color, addressed through the brand's OWN root so this is not an `ref-legacy` assertion wearing
   // a loop. The canonical build must show the DEFAULT value, not a mode's — checked by comparing it
   // against the dark projection of the same variable rather than against a hard-coded color.
   //
@@ -458,15 +458,19 @@ for (const brand of brands) {
 // ---- #1296: ITALIC AND WEIGHT REACH THE CONSUMER AS CSS VALUES, NEVER AS A FIGMA STYLE NAME ----
 // Prism3 sets `strong` to 600 on two families that SPELL 600 differently in Figma (Playfair "SemiBold
 // Italic", Inter "Semi Bold"). The plugin reconciles that spelling in the file; code must never need to.
-// So, read off the CSS a stock Style Dictionary emits (not the JSON): the italic heading's shorthand
-// opens with `italic`, both families' 600 composites key on the SAME weight-role variable, that variable
-// resolves to the number 600, and no CSS value anywhere carries a Figma style name. Literals throughout.
+// So, read off the CSS a stock Style Dictionary emits (not the JSON): both families' 600 composites key on
+// the SAME weight-role variable, that variable resolves to the number 600, and no CSS value anywhere
+// carries a Figma style name. Literals throughout. Since #5185 slice E Prism3's headings are upright
+// (Instrument Serif, owner 2026-12-08), so the title's shorthand opens with the weight, not `italic`; no
+// committed brand ships an italic-default category now, and the italic arm returns with Brand B (#5204).
+// Since #5205 decision 3 (owner, 2026-12-09) Instrument Serif's title ships `default` only, 400, so the title
+// arm reads `title-lg-default` on the `default` role; the two-spellings-of-600 case is Inter's alone now.
 {
   const p3 = readEmitted(await buildProjected('prism3', 'base'));
-  const title = p3.byName['--pds3-type-title-lg-strong'] ?? '';
+  const title = p3.byName['--pds3-type-title-lg-default'] ?? '';
   const body = p3.byName['--pds3-type-body-md-strong'] ?? '';
-  ok(title.startsWith('italic ') && title.includes('var(--pds3-core-font-weight-role-strong)'),
-    `prism3: [#1296] the italic-default title keys on font-style + the weight ROLE — --pds3-type-title-lg-strong: ${title || 'ABSENT'}`);
+  ok(title.startsWith('var(--pds3-core-font-weight-role-default) ') && !p3.byName['--pds3-type-title-lg-strong'],
+    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E), at default, its one weight (#5205 decision 3) — --pds3-type-title-lg-default: ${title || 'ABSENT'}; title-lg-strong ${p3.byName['--pds3-type-title-lg-strong'] ? 'still emitted' : 'absent'}`);
   ok(!body.startsWith('italic') && body.includes('var(--pds3-core-font-weight-role-strong)'),
     `prism3: [#1296] Inter's body strong keys on the SAME weight role, upright — --pds3-type-body-md-strong: ${body || 'ABSENT'}`);
   ok(p3.byName['--pds3-core-font-weight-role-strong'] === 'var(--pds3-core-font-weight-600)' && p3.byName['--pds3-core-font-weight-600'] === '600',

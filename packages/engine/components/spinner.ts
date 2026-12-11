@@ -20,7 +20,8 @@
  *     only a `label` made it speak — the brief's first trap ("never an unlabeled spinner") in the default path.
  *   · the ENTER FADE — a quick opacity fade on `motion.duration.fast`, the shortest ramp role that reads as a
  *     fade (`instant`, 50ms, is three frames and reads as a cut). Kept under reduced motion: opacity is not
- *     vestibular.
+ *     vestibular. Since #4625 (owner, 2026-11-30) it binds the `motion.preset.pop` preset, which points at
+ *     `fast` on the enter role by default, so the values are unchanged.
  *   · DEFERRED: a visible label / `labelPosition`, `staticColor`, the overlay / mask and a `spinning` prop.
  *     DECLINED: a success / error end state. Each is a `notes.contested` entry with the brief's alternative.
  *
@@ -38,7 +39,7 @@
  *
  * THE MOTION lives in two tokens, `motion.duration.spin` (800ms) and `motion.duration-reduced.spin` (2600ms),
  * outside the tempo-scaled ramp (`theme.ts`), because a spinner's turn is a loop period and its reduced form
- * is SLOWER rather than shorter or eliminated. The enter fade is on the ramp (`motion.duration.fast`).
+ * is SLOWER rather than shorter or eliminated. The enter fade is on the `motion.preset.pop` preset (#4625).
  *
  * FIGMA: one static member per size, each a square frame on the icon ladder holding one composed glyph
  * (track + arc at one rotation position). Emitted as standalone `spinner/<size>` components rather than one
@@ -94,9 +95,12 @@ export const spinner: ComponentDef = {
     // part binds them: Figma draws no motion.
     'motion.turn': 'motion.duration.spin',
     'motion.turn-reduced': 'motion.duration-reduced.spin',
-    'motion.enter': 'motion.duration.fast',
-    'motion.enter-reduced': 'motion.duration-reduced.fast',
-    'motion.enter-easing': 'motion.easing-role.enter',
+    // The enter fade binds the quick-arrival preset, `pop` (#4625, owner 2026-11-30), as the prism3-motion skill's
+    // "Spinner, delayed show" recipe names it: `fast` on the enter role by default, the values it had before the
+    // presets. The turn stays on the loop period: no preset times a loop.
+    'motion.enter': 'motion.preset.pop.duration',
+    'motion.enter-reduced': 'motion.preset.pop.duration-reduced',
+    'motion.enter-easing': 'motion.preset.pop.easing',
   },
 
   anatomy: {
@@ -157,7 +161,7 @@ export const spinner: ComponentDef = {
         class: 'motion',
         disposition: 'refused',
         description:
-          'enter fade — the spinner fades in when it mounts: `opacity` 0 → 1 over `var(--motion-duration-fast)` on `var(--motion-easing-role-enter)`, and under reduced motion over `var(--motion-duration-reduced-fast)`, because a change of opacity is not vestibular motion. Figma holds the visible member.',
+          'enter fade — the spinner fades in when it mounts: `opacity` 0 → 1 over `var(--motion-preset-pop-duration)` on `var(--motion-preset-pop-easing)`, and under reduced motion over `var(--motion-preset-pop-duration-reduced)`, because a change of opacity is not vestibular motion. Figma holds the visible member.',
       },
       {
         class: 'runtime-behavior',
@@ -241,9 +245,9 @@ export const spinner: ComponentDef = {
   },
 
   motion: {
-    enter: 'A quick fade in on mount: opacity over `motion.duration.fast` on the `motion.easing-role.enter` curve. The host decides when to mount it.',
-    exit: 'none',
-    reduceMotion: 'The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.duration-reduced.fast` — a change of opacity is not vestibular motion.',
+    enter: 'A quick fade in on mount: opacity on the `motion.preset.pop` preset. The host mounts it after `motion.delay.show`, so a quick response never flashes one.',
+    exit: 'Once shown, the host keeps it at least `motion.delay.min-show`, so a fast result doesn\'t flash it, then unmounts it at once.',
+    reduceMotion: 'The turn runs `motion.duration.spin` per turn, linear and infinite. Under prefers-reduced-motion it runs `motion.duration-reduced.spin` per turn instead — slower, never stopped. The enter fade stays, on `motion.preset.pop.duration-reduced` — a change of opacity is not vestibular motion.',
   },
 
   notes: {

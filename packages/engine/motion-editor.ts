@@ -18,14 +18,17 @@
  *     brand's track override that moves a track to another preset moves it here too.
  *   - `trackTargets`: what a track override may set: a preset path, a distance and a reduced kind.
  *   - `presetAdvisories`: where a preset's slots would draw an objection, as codes (Q-ME1 A: warn, never block).
+ *   - `motionRefusal`: the engine's refusal of a brand's motion, in its own words, or null: the checks `brandTheme`
+ *     runs on `motionPersonality` and the modes' easing re-points, so the curve editor (PR 6) refuses an edit before
+ *     it writes it, with the message the engine would give, and never a restatement of it.
  *
  * Copy is not here: a label or a sentence the editor shows is the surface's, and the owner's (#4571).
  *
  * PURE: no `node:*`, no I/O. It is bundled into the Studio and the plugin.
  */
-import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS } from './theme-motion';
+import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, buildMotion, modeEasings } from './theme-motion';
 import type { MotionAxis, MotionPersonality, MotionPresetHalf } from './theme-motion';
-import { presetPaths, trackKey, REDUCED_KINDS } from './motion-patterns';
+import { presetPaths, trackKey, REDUCED_KINDS, resolvePatterns } from './motion-patterns';
 import type { MotionPattern, ReducedKind } from './motion-patterns';
 import { spaceScale } from './scale';
 
@@ -86,7 +89,9 @@ export const presetUsedBy = (patterns: readonly MotionPattern[], presets?: reado
   for (const p of patterns) for (const tr of p.tracks) (out[tr.preset] ??= []).push({ pattern: p.name, track: trackKey(tr) });
   return out;
 };
-/** The patterns a preset reaches, both halves together, each once, in pattern order: what one edit to it re-times. */
+/** The patterns a preset plays in, both halves together, each once, in pattern order: where the preset plays, as a
+ *  "Used by" row lists it. Not what one edit to it re-times: an exit half follows its entrance only for its duration,
+ *  so an edit that leaves the entrance's duration alone re-times none of its exits (#4705). */
 export const patternsReachedBy = (patterns: readonly MotionPattern[], preset: string): string[] =>
   patterns.filter((p) => p.tracks.some((tr) => tr.preset === preset || tr.preset === `${preset}.exit`)).map((p) => p.name);
 
@@ -120,4 +125,17 @@ export const presetAdvisories = (m: MotionAxis, mode?: string): PresetAdvisory[]
     if (p.exit.delay !== null) out.push({ preset: p.preset, half: 'exit', code: 'delay' });
   }
   return out;
+};
+
+/** The engine's refusal of a brand's motion, in its own words, or null when it takes it (#4571 PR 6). The same checks,
+ *  in the same order, that `brandTheme` runs on motion: `buildMotion` (the brand curves' guardrails, the roles, every
+ *  preset slot), `resolvePatterns` (every track override) and `modeEasings` (each mode's role re-points, a brand curve
+ *  held to its role). Nothing else of the theme is built, so an editor can ask it on every move of a handle. */
+export const motionRefusal = (input: { motionPersonality?: MotionPersonality; modeLevers?: Record<string, { easings?: Partial<Record<string, string>> } | undefined> }): string | null => {
+  try {
+    const m = buildMotion(input.motionPersonality);
+    resolvePatterns(input.motionPersonality?.patterns, m.presets.map((p) => p.preset));
+    modeEasings(m, input.modeLevers ?? {});
+    return null;
+  } catch (e) { return (e as Error).message; }
 };

@@ -3,7 +3,7 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/focus/ring/width",
+      "name": "rsds/focus/ring/width",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -12,11 +12,14 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-width)"
       }
     },
     {
-      "name": "wds/focus/ring/offset",
+      "name": "rsds/focus/ring/offset",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -25,11 +28,14 @@
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/2"
+        "name": "rsds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-offset)"
       }
     },
     {
-      "name": "wds/focus/ring/offset-field",
+      "name": "rsds/focus/ring/offset-field",
       "resolvedType": "FLOAT",
       "scopes": [
         "STROKE_FLOAT"
@@ -38,7 +44,10 @@
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "wds/core/dimension/0"
+        "name": "rsds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-focus-ring-offset-field)"
       }
     }
   ]

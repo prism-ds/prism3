@@ -133,8 +133,8 @@ value, not that the value is "important." If a contract exists, cite it (`4.5:1`
 `WCAG 1.4.11`). Vagueness in this product is a bug: the whole thesis is that the output is
 verified, and copy that hedges undercuts the artifact.
 
-**Not:** "Choose a good neutral hue." **Yes:** "Hue the grays lean toward — a small chroma
-tints them to the brand for cohesion."
+**Not:** "Choose a good neutral hue." **Yes:** "The hue the grays lean toward, to tie them
+to the brand."
 
 ### 3.2 Declarative
 Present tense, system as subject, no hedging. State what happens. Constraints are facts
@@ -148,8 +148,8 @@ Every piece of user-facing copy carries the *why* alongside the *what*. This is 
 attribute that earns the product its keep: the engine is doing colour science, and the
 designer needs a decision, not a lecture. Mailchimp's "translators," applied.
 
-**Not:** "Peak chroma of the neutral ramp." **Yes:** "Peak neutral chroma (~0.004–0.02);
-tapers to near-0 at the ramp ends. 0 = pure gray."
+**Not:** "Peak chroma of the neutral ramp." **Yes:** "How strongly the grays lean toward their
+hue. 0 is pure gray."
 
 ### 3.4 Recessive — *the constraint specific to this product*
 **Prism3 is a tool for building other people's brands.** Whatever is on screen in the
@@ -204,7 +204,7 @@ Voice (§3) is constant. Two things vary: **register** (density, length, person)
 | **Register** | Terse. Fragment-friendly. Label + one line. | Prose, but decision-shaped. Do/don't pairs. | Instructional, task-ordered. Code first, prose after. | Confident, concrete, whole sentences. | Normative. RFC 2119 levels (`MUST` / `SHOULD` / `MAY`), one rule per line, no preamble. |
 | **Person** | System as subject ("Drives component sizes"). Second person only for direct action. | Second person permitted ("Use this when…", "Don't…"). | Second person, imperative ("Run…", "Bind…"). | First person plural permitted ("we generate", "our engine"). | Second person imperative, addressed to the agent ("Read the inventory before writing a name"). |
 | **Length** | ≤1 line per control; ~90 chars for a `desc`. | 1–3 sentences per rule. | As long as correctness needs. | Short. Every sentence earns the next. | One rule, one sentence. |
-| **Jargon** | Recognizable names only in **labels**; precise terms allowed in **descriptions** (see §6). | Introduce the term, then use it. This is where vocabulary gets taught. | Full precision assumed. Token paths, API names, exact types. | Translate everything. A term the reader doesn't know is a lost reader. | Full precision, verbatim. A paraphrased token path is a wrong one — there is nothing here to teach vocabulary to. |
+| **Jargon** | Recognizable words in **labels and descriptions** alike: every line the designer reads on screen. The precise term stays in the agent-facing text behind it (see §6). | Introduce the term, then use it. This is where vocabulary gets taught. | Full precision assumed. Token paths, API names, exact types. | Translate everything. A term the reader doesn't know is a lost reader. | Full precision, verbatim. A paraphrased token path is a wrong one — there is nothing here to teach vocabulary to. |
 | **Numbers** | Inline, always (`4.5:1`). | Inline, with the standard named. | Exact, with units and types. | Only when the number *is* the argument (e.g. "432 contrast contracts, every build"). | Exact, and checkable against a file that travels in the payload. |
 | **Personality** | **None.** Recessive binds hardest here. | None. | **None** — corrected. The first draft allowed "dry asides where they aid recall"; Google's guide bans exclamation marks and figurative language outright for non-native readers, and that reasoning holds for us. Conversational ≠ characterful. | **Permitted** — this is our brand, not the client's. Still no hype, and the §3.5 bans still apply. | **None**, and recessive does not apply either — §3.4 has nothing to be recessive against here (§4.1). |
 | **Failure mode to avoid** | Chrome that talks more than the work. | Rules with no reason attached. | Prose where a code block would do. | Claims the engine can't back. | A `MUST` the reader cannot check — a normative label with no gate behind it. |
@@ -293,6 +293,19 @@ RFC 2119 level (`MUST` / `SHALL` / `SHOULD`) fails on every gated surface except
 only when the sentence is the check its own entry defines. §2's bans still apply to the sidecar
 unchanged. This answers §8 open question 4.
 
+### 4.2 Decided (2026-12-03, #4886): a component set's Figma description carries its guidance
+
+Column A's length rule, one line per control and about 90 characters for a `desc`, has one exception.
+A component set's Figma description opens with the def's one-line summary, which keeps that register.
+Then come a "Use when:" line and an "Avoid when:" line, carried in full from the def's `whenToUse` and
+`avoidWhen`.
+
+**Why the exception.** The description has two readers. A designer sees it in Figma's panel, where the
+summary line does column A's job. An AI agent reading the canvas has no `.ai.json` beside it, so the
+description is the only place it finds the def's usage guidance (column B). Cutting that guidance to
+one line would leave the agent without it. The summary stays first and unchanged, so the designer's
+line still reads as a column A line.
+
 ---
 
 ## 5. Tone by context (per KB 04's matrix, at the plugin surface)
@@ -311,22 +324,40 @@ actually has:
 
 ---
 
-## 6. A live inconsistency worth resolving
+## 6. Decided (2026-12-02, #618): no jargon in labels or descriptions
 
 `26-cross-page-ui-conventions` §Controls & labels says: *"Human-readable copy. No internal
-jargon in the UI (`ink`→`text`, `action`→'default interactive color')."* But the shipped
-copy does both — `label: 'On-fill text · inverse'` sits directly above
-`desc: 'The ink on the inverse (light) fill…'`.
+jargon in the UI (`ink`→`text`, `action`→'default interactive color')."* The shipped copy did
+both — `label: 'On-fill text · inverse'` sat directly above
+`desc: 'The ink on the inverse (light) fill…'` — and this section first leaned toward reading
+that as deliberate layering: labels in the designer's words, descriptions in the system's,
+with the description as the place the vocabulary is taught.
 
-Two readings, and they need adjudicating rather than leaving:
+The owner decided the other way: **the no-jargon rule covers descriptions too, not only
+labels.** Doc 26's rule stands as written, and §4's jargon row now agrees with it.
 
-1. **Deliberate layering** — labels use the word a designer recognizes; descriptions use the
-   system's precise term, and the description is where the vocabulary is taught. This is
-   defensible and matches §4's jargon row.
-2. **Drift** — the rule was written for labels and descriptions quietly diverged.
+Why that is the better system for column A:
 
-Reading 1 is the better system, so the fix is likely to **sharpen doc 26's rule to scope it
-to labels explicitly**, not to purge "ink" from descriptions. Flagged, not decided.
+- **The description is read mid-task, like the label.** Column A's job is *let them act
+  without stopping to learn*. A description that uses a term the designer has to learn first
+  stops them, at the moment the label was meant to let them carry on.
+- **Teaching vocabulary is column B's job.** Usage guidance is where a term is introduced and
+  then used. Moving that into the line under a control makes the plugin talk more than the
+  work — column A's failure mode.
+- **Precise is not the same as technical.** §3.1 asks for the mechanism and the number, not
+  the engine's word for them. "How strongly the grays lean toward their hue. 0 is pure gray."
+  names both, without "chroma" or "ramp".
+
+**What the rule covers.** Every line the designer reads in the Studio and the plugin: labels,
+section and page descriptions, and each lever's ⓘ line. That line is the lever's `tip`, or its
+`description` where it has no `tip` (`tip ?? description`, #4193), so a `description` with no
+`tip` is on screen and plain too.
+
+**What it does not cover.** A lever's `description` behind a `tip` is not on screen: the lever
+manifest and the MCP tool schema carry it to agents and developers, so it is column C and keeps
+the precise term. The decision is about what the designer reads in the Studio and the plugin,
+and it leaves columns B to E as they were. The precise wording is not lost; it moves to the
+text whose reader needs it.
 
 ### 6b. One name per feature (#4184, decided 2026-11-19)
 
@@ -380,7 +411,8 @@ unusual position and it makes mechanical enforcement more valuable than review.
    here because they share `apps/studio/src` (docs/09). If the plugin ever addresses a different
    reader — e.g. a Dev Mode surface (docs/27 Idea 1) reads to a *developer*, not a designer
    — that's a column of its own, not a variation of A.
-3. **Doc 26 §Controls & labels** — resolve §6.
+3. ~~**Doc 26 §Controls & labels** — resolve §6.~~ Resolved (#618, 2026-12-02): doc 26's rule
+   stands as written and covers descriptions too; §6.
 4. **Is `.ai.json` a channel?** Its reader is an agent, not a human. Current prose reads as
    channel B, which is probably right, but it has never been decided deliberately and the
    KB's AI-surface content guidance (04) may argue otherwise. **Still open after #675**, and

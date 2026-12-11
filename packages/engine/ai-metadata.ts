@@ -16,7 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
-import { brandIconNames } from './icon-map';
+import { brandIconNames, effectiveIcons, iconCoverage } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
 import { resolveAllModes, ResolvedRole } from './modes';
@@ -399,6 +399,12 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   if (slot === 'border') {
     return { when_to_use: `The border of an outline ${c} interactive element${sc(state)}.`, avoid_when: `Do not use as ink (use ${q(`interactive.${c}.text.*`)}) or as a page divider (use ${q('border.primary')}).`, sits_on: ['background.primary'], tracks: [`interactive.${c}.text.${state ?? 'rest'}`] };
   }
+  // THE SLIDER HALO (#5185, owner Option A, 2026-12-09): the disc's own ink at an opacity step, a wash like the subtle
+  // fill, so its relations are `tracks` for the same reason: it follows its ink, and no legibility pair is gated on it.
+  if (slot === 'indicator-halo') {
+    const pressed = state === 'pressed';
+    return { when_to_use: `The halo around a slider thumb ${pressed ? 'while it is pressed, 8px wide' : 'at hover, 4px wide'}: the disc's own ink, ${q(`interactive.${c}.indicator.rest`)}, at ${pressed ? '20' : '10'}% over ${q('background.primary')}. Feedback only, with no contrast floor: the disc carries the contrast. Hide it while the thumb shows its focus ring.`, avoid_when: 'Do not use as an opaque fill or as ink, or as the hover or pressed wash of a button, tag or field: those follow the brand\'s outline interaction.', tracks: [`interactive.${c}.indicator.rest`, `interactive.${c}.indicator.${state ?? 'hover'}`] };
+  }
   // The selection mark (#3346): a shape, never ink, that equals the label as resolved. It names that ink under `tracks`
   // for the border's reason, and steers away from the edge, which a brand may quiet.
   if (slot === 'indicator') {
@@ -512,7 +518,7 @@ const onInverseGround = (d: Described, pageKey: string, known: (role: string) =>
 // ---- primitive tier (simplified) -------------------------------------------
 type AiPrimitive = { $description: string; meaning: string; intent?: string; tier: 'primitive'; consume: string; aliased_by?: string[] };
 
-// The contrast-role intent of each ramp band (the Univers/NB placement method:
+// The contrast-role intent of each ramp band (the Univers/Ref Legacy placement method:
 // steps are placed at the luminance their role needs, not on an even-L curve).
 const BAND_INTENT: Record<string, string> = {
   Highlights: 'Lightest tints — app / subtle backgrounds, hover & selected fills',
@@ -614,7 +620,7 @@ export type AiMetadataOptions = { tokensFile?: string };
  *  and a test holds the two equal — bump both together when a field is added, renamed or removed, then record the
  *  version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"` (#4458).
  *  0.6 — `motion_presets` (#2857). 0.7 — `icons`, the brand icon map (#3076). Later rows: `schema/format-history.json`. */
-export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.9';
+export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.10';
 
 /** The one normative sentence (AI/C-1) — a check a reader can run with `tokens.json` alone: resolve both
  *  roles in each mode, composite a translucent one over its ground, compare with the floor. `lint-voice.ts`
@@ -759,7 +765,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     };
     // interactive.<color>.<slot>.<state?> carries a 4th segment — describe it whole.
     const base = group === 'interactive'
-      ? describeInteractive(variant, state, pageKey.split('.')[3], ctx, inverse)
+      // The slider halo (#5185) is one segment deeper still, `indicator.halo.<state>`: its slot is the halo.
+      ? (state === 'indicator' && pageKey.split('.')[3] === 'halo'
+        ? describeInteractive(variant, 'indicator-halo', pageKey.split('.')[4], ctx, inverse)
+        : describeInteractive(variant, state, pageKey.split('.')[3], ctx, inverse))
       : group === 'glass' ? describeGlass(variant, theme.glassRoles, describe(group, variant, state, ctx))
       : describe(group, variant, state, ctx);
     const d = inverse
@@ -1131,11 +1140,15 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       })),
     }])),
     // THE BRAND ICON MAP (#3076), when the brand sets one: component docs name Prism3's icons, and an agent resolves each
-    // through `map`. `names` is the icon set this brand's file holds. DRAFT note copy.
+    // through `map`, keyed by current names only (#5123: an old name in the brand input resolves first). `names` is the
+    // icon set this brand's file holds. Note copy approved by the owner, 2026-12-08. `map` is the map a build reads, an optional name filled from its
+    // fallback included (#5123 step 4), and `coverage` says which icons the brand's art draws and which it leaves on
+    // Prism3's default (`iconCoverage`, owner decision 5). Read `out/components/icon-slots.json` for what each icon is for.
     ...(theme.icons ? { icons: {
-      note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships.',
-      map: { ...(theme.icons.map ?? {}) },
+      note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships. `coverage` lists the icons still drawn with Prism3\'s default art; what each icon is for is in components/icon-slots.json.',
+      map: { ...(effectiveIcons(theme.icons)?.map ?? {}) },
       names: brandIconNames(theme.icons),
+      coverage: (({ icons, ...rest }) => ({ ...rest, icons }))(iconCoverage(theme.icons)),
     } } : {}),
     ...(Object.keys(gradient).length ? { gradient_fields: fieldsOf(gradient, ['$description', 'meaning', 'when_to_use', 'avoid_when', 'resolves_to', 'a11y']), gradient } : {}),
     primitives,

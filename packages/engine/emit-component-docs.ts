@@ -8,6 +8,7 @@
  *     → out/components/specs.json              (PAYLOAD: every projected def's spec model, #2830 — `component-specs.ts`)
  *     → out/components/component-defs.json     (PAYLOAD: the component-defs export, brand-neutral, #3425 — `component-defs-export.ts`)
  *     → out/components/component-defs.specs.json (PAYLOAD: the same as a Specs components set, #3425)
+ *     → out/components/icon-slots.json         (PAYLOAD: the icon slot manifest, #5123 — `icon-slots.ts`)
  *     → schema/component-maintainer.json       (NOT payload: each def's `codeOnly`, `notes.*` and `docGaps`)
  *
  * THE PAGE IS THE FIRST READER OF THE SECTION MODEL (#846). `component-doc-sections.ts` turns a def into
@@ -67,7 +68,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ComponentDef } from './component-schema';
 import type { DocField } from './component-doc-sections';
-import { docSections } from './component-doc-sections';
+import { docSections, type DocHolds } from './component-doc-sections';
 import { componentDefs } from './components/index';
 import { componentSpec, projectComponentSpecs, renderSpecsMarkdown } from './component-specs';
 import { ENGINE_VERSION } from './version';
@@ -75,10 +76,12 @@ import { DISPOSITION_NAMES } from './code-only-register';
 import { projectDef } from './project-def';
 import { exportComponentDefs, toSpecsComponents, componentDefsFileNames } from './component-defs-export';
 import { isEntry } from './entry-point';
+import { iconSlotManifest } from './icon-slots';
 
 /** The sidecar's schema id. `schema/component-docs.schema.json` carries the same `$id`; both move together. */
 // 1.3 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
-export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.3';
+// 1.4 (#822): `contentModel`, what each content-bearing prop holds, joined with what the def already states.
+export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.4';
 
 // `projectDef` moved to its own I/O-free module (#3425) so a surface can bundle it; re-exported for existing readers.
 export { projectDef };
@@ -92,7 +95,8 @@ export const projectComponentDocs = (defs: readonly ComponentDef[]) => ({
     'design-file component and a coded component are built from. Brand-independent: a definition binds token ' +
     'names, and each brand\'s `<brand>.ai.json` resolves them. Field names mirror the definition schema. ' +
     '`ai` is the decision surface for choosing a component; the other fields are usage guidance and the ' +
-    'code API. `syncBoundary` lists what the design file does not fully carry, each item a class and a ' +
+    'code API. `contentModel` says what each content-bearing prop holds: its kind, length budget and what happens ' +
+    'when it does not fit. `syncBoundary` lists what the design file does not fully carry, each item a class and a ' +
     'disposition.',
   components: Object.fromEntries(defs.map((d) => [d.id, projectDef(d)])),
 });
@@ -137,6 +141,23 @@ export const mdEscape = (s: string): string =>
 
 const code = (s: string) => `\`${s}\``;
 const list = (xs: readonly string[]) => xs.map(code).join(', ');
+
+/** What each overflow word does, as the page's "What it holds" table says it (#822; the table approved, owner approval 2026-12-07). */
+const OVERFLOW_WORDS: Partial<Record<DocHolds['kind'], Record<string, string>>> = {
+  text: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis', truncate: 'stays on one line and ends in an ellipsis', grow: 'stays on one line, and the component widens' },
+  richText: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis' },
+  items: { wrap: 'the items wrap onto more rows', scroll: 'the list scrolls', collapse: 'the middle items collapse behind one button', stack: 'the items stack in a column' },
+  region: { grow: 'the component grows taller', scroll: 'the region scrolls' },
+};
+/** The "Holds" cell: the kind, and for a list or a region, what goes in and where. */
+const holdsCell = (h: DocHolds): string =>
+  h.kind === 'items' ? `${code('items')}: ${(h.accepts ?? []).map(code).join(' or ')}, ${h.max !== undefined ? `${h.min ?? 0} to ${h.max}` : `${h.min ?? 0} or more`}`
+  : h.kind === 'region' ? `${code('region')}, in the ${code(h.part ?? '')} part`
+  : h.kind === 'media' ? `${code('media')}, its text alternative in ${code(h.alt ?? '')}`
+  : code(h.kind);
+/** The "Length" cell: the budget, or a dash. */
+const lengthCell = (h: DocHolds): string =>
+  h.budget ? `${h.budget.target} ${h.budget.unit === 'chars' ? 'characters' : h.budget.unit}${h.budget.max !== undefined ? `, at most ${h.budget.max}` : ''}` : '—';
 
 /** The page: the lede and the identity lines, then the section model's sections, in its order, and nothing
  *  else. Every `##` heading is a model section's title, so the page cannot carry a section the model
@@ -200,6 +221,14 @@ export const renderMarkdown = (def: ComponentDef): string => {
       case 'content':
         para(s.guidelines);
         fields(s.patterns);
+        // What it holds (#822): one row per modeled prop. Heading and columns approved (owner approval 2026-12-07, comment 7470870997).
+        if (s.holds.length) {
+          out.push('### What it holds', '');
+          out.push('Write to the length given; past it, the last column says what the component does.', '');
+          out.push('| Prop | Holds | Length | When it doesn\'t fit |', '| --- | --- | --- | --- |');
+          for (const h of s.holds) out.push(`| ${code(h.prop)} | ${holdsCell(h)} | ${lengthCell(h)} | ${h.overflow ? `${code(h.overflow)}: ${OVERFLOW_WORDS[h.kind]?.[h.overflow] ?? h.overflow}` : '—'} |`);
+          out.push('');
+        }
         break;
       case 'theming':
         out.push(`Modes: ${list(s.modes)}.`, '');
@@ -263,6 +292,28 @@ export const writeUncommittedExports = (dir: string): void => {
   writeFileSync(resolve(dir, names.specs), JSON.stringify(toSpecsComponents(defsExport), null, 2) + '\n');
 };
 
+/** The icon slot manifest's file, beside `components.ai.json` (#5123 step 4, owner decision 5). */
+export const ICON_SLOTS_FILE = 'icon-slots.json';
+/** The schema id of `icon-slots.json`. Bump it when a field is added, renamed or removed. */
+export const ICON_SLOTS_SCHEMA = 'prism3-icon-slots/1';
+
+/**
+ * THE ICON SLOT MANIFEST (#5123 step 4): what each Prism3 icon is for, and where each component takes one, for a brand
+ * swapping in its own icons and for an agent choosing one. Built by `iconSlotManifest` (`icon-slots.ts`) from the authored
+ * briefs, keywords and fallbacks and from the defs. Brand-neutral: a brand's own coverage is in its `.ai.json` (`icons`).
+ */
+export const projectIconSlots = (defs: readonly ComponentDef[]) => {
+  const m = iconSlotManifest(defs);
+  return {
+    $schema: ICON_SLOTS_SCHEMA,
+    generated: true,
+    engineVersion: ENGINE_VERSION,
+    // Copy approved by the owner, 2026-12-08 (#5123 Q5 A).
+    note: 'icons: each Prism3 icon by name. brief is the job it does, never its drawing, so a brand can draw the job its own way. keywords are search terms. A required icon has no fallback: a brand that does not draw it shows Prism3\'s art. An optional icon names its fallback, whose art it takes when the brand draws the fallback and not it. mirror: it flips in right-to-left text. usedBy: the components that draw it, hold it by default or set it on a nested button. slots: each component part that takes an icon, keyed component.part. kind drawn: the part draws glyph. kind slot: the part holds any icon, starting at default. kind nested: the part nests a component and sets its icon to glyph. when: the variants the part is present in. Every icon artboard is 24 by 24, one filled path, drawn as in left-to-right text.',
+    ...m,
+  };
+};
+
 if (isEntry(import.meta.url) && process.argv.includes('--uncommitted')) {
   // `--uncommitted --out <dir>`: only the uncommitted exports, into `<dir>/components/`, for a reader that
   // generates them first (`renderUncommitted`, `packages/tokens/check-specs.mjs`). Writes nothing under `out/`.
@@ -275,6 +326,7 @@ if (isEntry(import.meta.url) && process.argv.includes('--uncommitted')) {
   rmSync(COMPONENT_DOCS_DIR, { recursive: true, force: true });
   mkdirSync(COMPONENT_DOCS_DIR, { recursive: true });
   writeFileSync(resolve(COMPONENT_DOCS_DIR, 'components.ai.json'), JSON.stringify(projectComponentDocs(componentDefs), null, 2) + '\n');
+  writeFileSync(resolve(COMPONENT_DOCS_DIR, ICON_SLOTS_FILE), JSON.stringify(projectIconSlots(componentDefs), null, 2) + '\n');
   // #3698 R3: written here as before, and never committed (`UNCOMMITTED_OUT` in regen.ts, `.gitignore`).
   writeUncommittedExports(COMPONENT_DOCS_DIR);
   for (const def of componentDefs) writeFileSync(resolve(COMPONENT_DOCS_DIR, `${def.id}.md`), renderMarkdown(def));

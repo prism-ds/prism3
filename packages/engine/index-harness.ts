@@ -4,11 +4,12 @@
  * map and the rule are in `index.ts`.
  */
 export { exampleBrands } from './emit-brandinput';
-export { nbTheme } from './nb-fixture';
-export { passPayloads, variablePlans } from './materialise-to-figma';
-export { default as NB_MEASURED_JSON } from './schema/nb-measured.json';
+export { refLegacyTheme } from './ref-legacy-fixture';
+export { passPayloads, variablePlans, registerFigmaTree } from './materialise-to-figma';
+export { default as REF_LEGACY_MEASURED_JSON } from './schema/ref-legacy-measured.json';
 export { SERVER_INFO } from './mcp';
 export { HANDSHAKE_PROBES } from './mcp-handshake-probes';
 export { validate } from './json-schema-lite';
 export { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 export { isEntry } from './entry-point';
+export { factsPagesSnapshot } from './fixtures/file-facts-pages';

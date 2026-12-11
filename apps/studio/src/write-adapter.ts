@@ -16,7 +16,8 @@
  *
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
-import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind } from '../../plugin/src/messages';
+import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups } from '../../plugin/src/messages';
+import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
@@ -74,11 +75,14 @@ export type HostMessage =
   // #1521 — a prune preview (`applied: false`, `count` = what would be removed) or its outcome
   // (`applied: true`, `count` = what was removed). The UI reads `count` on a preview to decide
   // whether to open its confirm dialog, and `applied` to tell a preview from a verdict.
-  | { kind: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string; pillOnly?: boolean; previewHash?: string }
+  | { kind: 'prune-result'; ok: boolean; applied: boolean; count: number; summary: string; pillOnly?: boolean; previewHash?: string; groups?: PruneGroups }
   // UI redesign S11: an agent command's start, its build progress, and its end, for the Activity drawer.
   // `cmd` stays a string here; which commands have an operation to show is the host session's call.
   // `def`: the set a `build-components` builds (#2087), so its verdict is recorded against that set.
-  | { kind: 'agent-started'; id: string; cmd: string; confirmed?: true; def?: string }
+  | { kind: 'agent-started'; id: string; cmd: string; confirmed?: true; def?: string;
+      /** #4992 S5 (B8): the command writes the file (`busy` on the wire, #2368's `announces`), so the Updates drawer shows
+       *  its run as a tagged row and the person's queue waits behind it. */
+      writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
   | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number }
   | { kind: 'agent-finished'; id: string }
@@ -107,15 +111,21 @@ export type HostMessage =
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
+  // #4881 — the family leads whose set is on the current Figma page, by def id: what Docs › Specs' Draw specs would draw.
+  | { kind: 'spec-page'; defs: readonly string[] }
+  // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
+  // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
+  | { kind: 'saved-input'; input: unknown; error: string | null }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
   // #3110: `partial` when the host read it from the ledger alone at open, before any page loaded.
   // #3129 Q833 A: `queued`, the file's add queue as the host reads it (the sets the file lacks, none it cannot build).
-  // #3137 Q3137.3 A: `unpaneled`, while Documentation has panels on, the present sets that lead a family and have no
-  // live usage panel; absent while panels are off, and on the ledger's read at open.
-  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number }
+  // #3137 Q3137.3 A: `unpaneled`, while usage panels are added (#4809), the present sets that lead a family and have no
+  // live usage panel; absent while they are not, and on the ledger's read at open. #4809: `addablePanels`, while they are
+  // not added, how many such sets the file holds (Docs' add names it).
+  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number }
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
   | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
@@ -128,12 +138,13 @@ export type HostMessage =
   | { kind: 'hand-edits'; def: string; members: number; edited: number }
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
-  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; error: string | null }
+  // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
+  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
-export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' }
+export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' }
   /** #3421 (Q39 A): its last update kept hand edits over changes the plan makes: how many members, and each change. */
   | { readonly state: 'kept'; readonly held: { readonly members: number; readonly changes: readonly string[] } }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: MovedView }
@@ -234,8 +245,15 @@ export interface HostCommit {
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
-  /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. */
-  saveDocSettings(settings: unknown): void;
+  /** #4881: Docs › Spec drawings asks which lead sets are on the current page (`spec-page-request`), answered with
+   *  `spec-page`; the host then says it again on each page change. Figma only; inert on the web. */
+  requestSpecPage(): void;
+  /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
+   *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
+  requestSavedInput(): void;
+  /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
+   *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
+  saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
   /** #2909: ask which sets the file holds (`file-sets-request`), and what is due against `input`, the brand the panel
    *  holds (Q699 A; `unknown` for the reason `postTheme`'s is), or, `undefined` with Theme unticked, the file's stored
    *  brand (#3023 Q701 B). Figma only; inert on the web. */
@@ -244,8 +262,8 @@ export interface HostCommit {
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
-   *  web. */
-  postAddQueue(ids: readonly string[], on: boolean): void;
+   *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
+  postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
   /** #2956: turn the set's updates off (`off`) or back on (`updates-off`). Figma only; inert on the web. */
   postUpdatesOff(def: string, off: boolean): void;
   /** #3119: "Show the set in Figma" (`show-set`): the set's page made current, the view fitted to it. Figma only; inert
@@ -253,7 +271,12 @@ export interface HostCommit {
   postShowSet(def: string): void;
   /** #3309: the panel's own summary of a run of several writes (`activity-note`), kept by the main thread for the agent
    *  link's `activity` command. Figma only; inert on the web. */
-  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[]): void;
+  noteActivity(op: 'components' | 'update', ok: boolean, headline: string, lines: readonly string[],
+    /** #4875: the run's causes and, for Update file's run, its steps, as the drawer draws them. */
+    more?: { readonly causes?: readonly Cause[]; readonly steps?: readonly ActivityStep[] }): void;
+  /** #4875: what the Activity drawer shows running now (`activity-running`), for the agent link's `activity`. Figma only;
+   *  inert on the web. */
+  noteRunning(rows: readonly ActivityRunning[]): void;
   /** #533 (Q110 A): a run the panel started has ended (`run-ended`), with the Activity drawer's short line; the main
    *  thread shows it only while the window is the link strip. Figma only; inert on the web. */
   noteRunEnded(line: string): void;
@@ -265,6 +288,8 @@ export interface HostCommit {
   /** #3170 Q3170.4 A: "Stop after <set>": the running update stops at its next set boundary (`update-stop`). Figma only;
    *  inert on the web. */
   postUpdateStop(): void;
+  /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Figma only; inert on the web. */
+  postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
   postPanelsClean(confirm: boolean): void;
@@ -309,6 +334,24 @@ type ApplyTheme = Extract<UiToMain, { type: 'apply-theme' }>;
 export type StyleGuideOptionsMsg = StyleGuideOptions;
 /** Post one message to the main thread; the bridge unwraps `{ pluginMessage }`. */
 const post = (msg: UiToMain): void => parent.postMessage({ pluginMessage: msg }, '*');
+
+/** #4878: a prune preview's items by kind, checked at the boundary. Anything malformed drops them whole, and Clean up
+ *  then shows the preview's summary, as before. */
+const strs = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const rec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const byKey = (a: unknown, key: string): { key: string; names: string[] }[] | null =>
+  Array.isArray(a) && a.every((x) => rec(x) && typeof x[key] === 'string' && strs(x.names)) ? a.map((x) => ({ key: x[key] as string, names: x.names as string[] })) : null;
+export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
+  if (!rec(v) || !strs(v.collections) || !strs(v.furniture)) return null;
+  const styles = Array.isArray(v.styles) && v.styles.every((x) => rec(x) && typeof x.kind === 'string' && strs(x.names) && strs(x.renamed))
+    ? (v.styles as { kind: string; names: string[]; renamed: string[] }[]).map((x) => ({ kind: x.kind, names: x.names, renamed: x.renamed })) : null;
+  const variables = byKey(v.variables, 'collection');
+  const modes = byKey(v.modes, 'collection');
+  if (!styles || !variables || !modes) return null;
+  const coll = (g: { key: string; names: string[] }[]) => g.map((x) => ({ collection: x.key, names: x.names }));
+  return { styles, variables: coll(variables), modes: coll(modes), collections: v.collections, furniture: v.furniture };
+};
+const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
 
 /** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
  *
@@ -410,7 +453,7 @@ const dueOf = (x: unknown): Record<string, SetDueView> => {
       const members = count(k?.members);
       if (members !== null && Array.isArray(k?.changes)) out[id] = { state: 'kept', held: { members, changes: (k!.changes as unknown[]).filter(str) } };
     }
-    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel')) out[id] = { state: 'due', reason: d.reason };
+    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel' || d.reason === 'description')) out[id] = { state: 'due', reason: d.reason };
     // #3082 Q811 A: an engine update names what moved; a reading that names nothing usable still counts the set due. No
     // list at all is an entry from before Q811 A, with no print to compare (`as-built-ledger.ts`, finding 1).
     else if (d.state === 'due' && d.reason === 'engine') {
@@ -469,7 +512,9 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
   const tables: StyleGuideCatalogTable[] = (o.tables as unknown[]).flatMap((t) => {
     const x = (t ?? {}) as Record<string, unknown>;
     return str(x.key) && str(x.title) && str(x.page) && KINDS.includes(x.kind as StyleGuideKind) && count(x.rows) !== null
-      ? [{ key: x.key, title: x.title, kind: x.kind as StyleGuideKind, page: x.page, rows: count(x.rows)! }] : [];
+      ? [{ key: x.key, title: x.title, kind: x.kind as StyleGuideKind, page: x.page, rows: count(x.rows)!,
+        // #4762: how the file holds the table; any other value reads as not drawn, so Update file never offers on it.
+        ...(x.drawn === 'current' || x.drawn === 'changed' ? { drawn: x.drawn } : {}) }] : [];
   });
   const collections: StyleGuideCatalogCollection[] = (o.collections as unknown[]).flatMap((col) => {
     const x = (col ?? {}) as Record<string, unknown>;
@@ -483,7 +528,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
     const modes = Array.isArray(x.modes) ? (x.modes as unknown[]).filter(str) : [];
     return [{ id: x.id, name: x.name, modes, ...(x.textStyles === true ? { textStyles: true as const } : {}),
       ...(x.effectStyles === true ? { effectStyles: true as const } : {}), ...(x.gradientStyles === true ? { gradientStyles: true as const } : {}),
-      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), items }];
+      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), ...(x.animationStyles === true ? { animationStyles: true as const } : {}), items }];
   });
   const notes = Array.isArray(o.notes) ? (o.notes as unknown[]).filter(str) : [];
   return { setUp: o.setUp === true, collections, tables, notes };
@@ -577,7 +622,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     if (count === null) return null;
     // `pillOnly` (the agent link): a preview the panel did not ask for — shown, never opened as a dialog.
     return { kind: 'prune-result', ok: !!m.ok, applied: !!m.applied, count, summary: String(m.summary ?? ''), ...(m.pillOnly === true ? { pillOnly: true } : {}),
-      ...(typeof m.previewHash === 'string' && m.previewHash ? { previewHash: m.previewHash } : {}) };
+      ...(typeof m.previewHash === 'string' && m.previewHash ? { previewHash: m.previewHash } : {}), ...withGroups(m.groups) };
   },
   // `present` defaults FALSE when a host omits it (an older plugin build against a newer UI):
   // absent → #721's state 3, "not a Prism3 file". That is the safe default because state 3
@@ -641,22 +686,28 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'theme-pref': null,
   // The Activity drawer's kept height (#2176): read by the plugin's UI entry, not here.
   'activity-height': null,
+  // #4864: the add notice's View updates: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
+  'open-update-file': null,
   // #2909. A record with a switch that is not a boolean reads that switch as on, the main thread's own default.
   'doc-settings': (m) => {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
-    return { kind: 'doc-settings', panels: x.panels !== false, cover: x.cover !== false, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    return { kind: 'doc-settings', panels: x.panels === true, cover: x.cover !== false, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
+  // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
+  'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str) } : null),
+  // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
+  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}) }),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
     theme: m.theme === true, error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}) } : null),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     return { kind: 'panels-clean-result', applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null };
@@ -676,7 +727,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     return isId(x.def) && members !== null && edited !== null ? { kind: 'hand-edits', def: x.def, members, edited } : null;
   },
   'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
-    sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null }),
+    sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
+    // #5011: only when the check refused a set, so a check that refused none reads as it did before.
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
@@ -693,7 +746,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'
-    ? { kind: 'agent-started', id: m.id, cmd: m.cmd, ...(m.apply === true ? { confirmed: true as const } : {}), ...(isId(m.def) ? { def: m.def } : {}) } : null),
+    ? { kind: 'agent-started', id: m.id, cmd: m.cmd, ...(m.apply === true ? { confirmed: true as const } : {}), ...(isId(m.def) ? { def: m.def } : {}), ...(m.busy === true ? { writes: true as const } : {}) } : null),
   'agent-finished': (m) => (isId(m.id) ? { kind: 'agent-finished', id: m.id } : null),
   // #1957. Dropped unless every field is usable: a refusal with no operation has no row to land in.
   'refused': (m) => (m.code === 'busy' && typeof m.cmd === 'string' && typeof m.agent === 'boolean' && typeof m.message === 'string' && m.message
@@ -768,8 +821,8 @@ const figmaCommit = (): HostCommit => ({
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
   },
-  postAddQueue(ids, on) {
-    post({ type: 'add-queue', ids: [...ids], on });
+  postAddQueue(ids, on, add) {
+    post({ type: 'add-queue', ids: [...ids], on, ...(add ? { add: true } : {}) });
   },
   postUpdatesOff(def, off) {
     post({ type: 'updates-off', def, off });
@@ -777,8 +830,11 @@ const figmaCommit = (): HostCommit => ({
   postShowSet(def) {
     post({ type: 'show-set', def });
   },
-  noteActivity(op, ok, headline, lines) {
-    post({ type: 'activity-note', op, ok, headline, lines: [...lines] });
+  noteActivity(op, ok, headline, lines, more) {
+    post({ type: 'activity-note', op, ok, headline, lines: [...lines], ...(more?.causes ? { causes: [...more.causes] } : {}), ...(more?.steps ? { steps: [...more.steps] } : {}) });
+  },
+  noteRunning(rows) {
+    post({ type: 'activity-running', rows: [...rows] });
   },
   noteRunEnded(line) {
     post({ type: 'run-ended', line });
@@ -792,17 +848,26 @@ const figmaCommit = (): HostCommit => ({
   postUpdateStop() {
     post({ type: 'update-stop' });
   },
+  postAgentStop(id) {
+    post({ type: 'agent-stop', id });
+  },
   postPanelsClean(confirm) {
     post({ type: 'panels-clean', confirm });
   },
-  saveDocSettings(settings) {
-    post({ type: 'doc-settings-save', settings });
+  saveDocSettings(settings, add) {
+    post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });
   },
   postDrawSpecs() {
     post({ type: 'draw-specs' });
   },
   requestManifest() {
     post({ type: 'manifest-export' });
+  },
+  requestSpecPage() {
+    post({ type: 'spec-page-request' });
+  },
+  requestSavedInput() {
+    post({ type: 'saved-input-request' });
   },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {
@@ -834,6 +899,8 @@ const webCommit = (): HostCommit => ({
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
   requestManifest() {/* no file on web (#4469) */},
+  requestSpecPage() {/* no file on web (#4881) */},
+  requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},
   requestHandEdits() {/* no file on web (#2909) */},
@@ -841,10 +908,12 @@ const webCommit = (): HostCommit => ({
   postUpdatesOff() {/* no file on web */},
   postShowSet() {/* no file on web */},
   noteActivity() {/* no main thread on web (#3309) */},
+  noteRunning() {/* no main thread on web (#4875) */},
   noteRunEnded() {/* no main thread on web (#533) */},
   requestUpdateCheck() {/* no file on web (#2909) */},
   postUpdateSets() {/* no file on web (#2909) */},
   postUpdateStop() {/* no file on web (#3170) */},
+  postAgentStop() {/* no agent link on web (#4992 S5) */},
   postPanelsClean() {/* no file on web (#3137) */},
   onHostMessage() {/* no host messages on web */},
   requestResize() {/* the browser window is the user's to size on web */},

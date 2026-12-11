@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "prism3-component-docs/1.3",
+  "$id": "prism3-component-docs/1.4",
   "$comment": "AUTHORED, NOT GENERATED, and deliberately not a `regen.ts` artifact: a schema regenerated from the projector would agree with whatever the projector wrote. Gated by `packages/engine/lint-component-docs.ts`, which validates `out/components/components.ai.json` against it with `json-schema-lite.ts`. Every object closes `additionalProperties`, so a field the projector adds, drops or renames fails until this schema and its `$id` version move with it.",
   "title": "Prism3 component documentation (components.ai.json)",
   "description": "Documentation for every registered component, projected from its definition: usage guidance, the accessibility contract, the code API and the decision surface for choosing a component. Brand-independent: a definition binds token names, and each brand's `<brand>.ai.json` resolves them. Field names mirror the definition schema, so `docs.usage` here is `docs.usage` in the definition.",
@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "required": ["$schema", "generated", "engineVersion", "note", "components"],
   "properties": {
-    "$schema": { "const": "prism3-component-docs/1.3", "description": "The schema version this file follows. Equal to this schema's `$id`." },
+    "$schema": { "const": "prism3-component-docs/1.4", "description": "The schema version this file follows. Equal to this schema's `$id`." },
     "generated": { "const": true, "description": "Always true: every field is projected from a component definition, none is typed here." },
     "engineVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "The engine version that wrote this file." },
     "note": { "type": "string", "minLength": 1, "description": "A one-paragraph guide to the file, for a reader without this schema." },
@@ -42,6 +42,7 @@
         "description": { "$ref": "#/$defs/text", "description": "What the prop does." }
       }
     },
+    "contentEntry": {"type": "object", "description": "What one prop holds (#822): the kind, budget and overflow the definition authors, joined with the facts it already states elsewhere. Field names mirror the definition.", "additionalProperties": false, "required": ["kind", "required"], "properties": {"kind": {"enum": ["text", "richText", "url", "number", "media", "items", "region"], "description": "The kind of value: plain text, rich text, a link address, a number, an image or other media, repeating child components, or a free region of content."}, "required": {"type": "boolean", "description": "Whether a consumer must set the prop. From the prop."}, "part": {"type": "string", "minLength": 1, "description": "The anatomy part the content lands in: the text part the prop's text drives, or a region's slot box. Absent when no part is named."}, "accepts": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "description": "For `items`: the component ids an item may be. From the prop's `anyOf`."}, "min": {"type": "integer", "minimum": 0, "description": "For `items`: the least number of items. From the prop's `minItems`."}, "max": {"type": "integer", "minimum": 1, "description": "For `items`: the most items. From the prop's `maxItems`; absent when there is no ceiling."}, "alt": {"type": "string", "minLength": 1, "description": "For `media`: the prop that carries the text alternative."}, "budget": {"type": "object", "description": "For `text` and `richText`: the length the value is written to. Advisory: past it, `overflow` says what happens.", "additionalProperties": false, "required": ["unit", "target"], "properties": {"unit": {"enum": ["words", "chars", "sentences"], "description": "What the budget counts."}, "target": {"type": "integer", "minimum": 1, "description": "The length to write to."}, "max": {"type": "integer", "minimum": 1, "description": "The most the value should hold. Absent when only a target is stated."}}}, "overflow": {"enum": ["wrap", "clamp", "truncate", "grow", "scroll", "collapse", "stack"], "description": "What happens when the content does not fit. Text: `wrap` (more lines), `clamp` (a set number of lines, then an ellipsis), `truncate` (one line, then an ellipsis), `grow` (one line; the component widens). Items: `wrap` (more rows), `scroll`, `collapse` (the middle behind one control), `stack`. Region: `grow` (the component grows taller), `scroll`."}}},
     "axis": {
       "type": "object",
       "description": "One variant axis.",
@@ -98,6 +99,7 @@
             "metaphorRules": { "$ref": "#/$defs/text", "description": "When a visual metaphor fits, and when it misleads." }
           }
         },
+        "contentModel": {"type": "object", "description": "What each content-bearing prop holds, keyed by prop name (#822). Absent when the definition carries no content model yet.", "additionalProperties": false, "patternProperties": {"^[a-zA-Z][a-zA-Z0-9-]*$": {"$ref": "#/$defs/contentEntry"}}},
         "docs": {
           "type": "object",
           "description": "Usage guidance.",

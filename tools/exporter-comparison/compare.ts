@@ -1,8 +1,8 @@
 /**
  * COMPARISON — prism3's own DTCG emission vs TokenPress's, over the SAME brand.
  *
- *   npx tsx tools/exporter-comparison/compare.ts            # nb + aurora
- *   npx tsx tools/exporter-comparison/compare.ts nb          # one brand
+ *   npx tsx tools/exporter-comparison/compare.ts            # ref-legacy + aurora
+ *   npx tsx tools/exporter-comparison/compare.ts ref-legacy          # one brand
  *   npx tsx tools/exporter-comparison/compare.ts --json      # machine-readable
  *
  * WHAT THIS ANSWERS. #697's Verify section asks for a comparison that "does not exist today and is
@@ -38,9 +38,9 @@
  * wrong for weeks (#729) — a gate keyed on a verdict printing would inherit every proxy in them.
  * Categories 3–5 stay reporting-only until #697's byte-for-byte question is answered.
  *
- * NOT A COMPARISON OF EQUALS ON PATHS. prism3's root is a brand namespace (`nbds`, `prism`);
+ * NOT A COMPARISON OF EQUALS ON PATHS. prism3's root is a brand namespace (`refds`, `prism`);
  * TokenPress's is whatever `options.namespace` says, and the default is none. So paths are compared
- * with each side's own root stripped — comparing `nbds.color.x` against `color.x` as different paths
+ * with each side's own root stripped — comparing `refds.color.x` against `color.x` as different paths
  * would produce a 100%-difference report that says nothing. The root difference is itself reported,
  * once, under STRUCTURE.
  */
@@ -64,7 +64,7 @@ import {
 import { isEntry } from '../../packages/engine/entry-point';
 
 const OUT = 'packages/engine/out';
-const BRANDS_DEFAULT = ['nb', 'aurora'];
+const BRANDS_DEFAULT = ['ref-legacy', 'aurora'];
 
 // ---- flattening both sides to comparable path -> leaf maps --------------------------------------
 
@@ -112,7 +112,7 @@ const leaves = (tree: unknown, stripKey?: string): Map<string, Leaf> => {
  *  `$extensions.prism3.modes`, which a conforming reader ignores entirely. */
 const readPrism3 = (brand: string) => {
   const base = JSON.parse(readFileSync(join(OUT, `${brand}.base.tokens.json`), 'utf8'));
-  // The brand namespace is prism3's configurable root (`nbds`, `prism`) — the one key that must come
+  // The brand namespace is prism3's configurable root (`refds`, `prism`) — the one key that must come
   // off for the comparison to mean anything, and the only one that may.
   const rootKey =
     Object.keys(base as Record<string, unknown>).filter((k) => !k.startsWith('$'))[0] ?? '';
@@ -201,7 +201,7 @@ const unionTokenPress = (out: TokenPressOutput, baseDirs: Set<string>, rootKey: 
  *  `pipelineImage` computes exactly that. A difference it explains is ATTRIBUTABLE TO THE FLOAT32
  *  CLEANUP and reported separately, as the task asks; a difference it does not explain is a genuine
  *  value disagreement. Testing only `Math.fround(x) === y` (the first version of this) explained none
- *  of nb's 111 color differences, because the artifact is never visible in isolation — it is always
+ *  of ref-legacy's 111 color differences, because the artifact is never visible in isolation — it is always
  *  composed with the 4dp rounding that follows it. */
 const isFloat32Image = (x: number, y: number): boolean =>
   x !== y && (Math.fround(y) === x || Math.fround(x) === y);
@@ -260,7 +260,7 @@ export type ValueDiff = {
 
 const isAlias = (v: unknown) => typeof v === 'string' && /^\{.+\}$/.test(v);
 
-/** Strips the brand namespace from an alias so `{nbds.palette.white}` and `{palette.white}` compare
+/** Strips the brand namespace from an alias so `{refds.palette.white}` and `{palette.white}` compare
  *  as the same target. The namespace absence is a STRUCTURE finding reported once, not 228 times. */
 const aliasTarget = (v: string, rootKey: string): string =>
   v.replace(/^\{/, '').replace(/\}$/, '').replace(new RegExp(`^${rootKey}\\.`), '');
@@ -268,7 +268,7 @@ const aliasTarget = (v: string, rootKey: string): string =>
 /** Normalizes a DTCG value to a comparable semantic form, so that "the same value written two ways"
  *  stops masquerading as a value difference.
  *
- *  This exists because the first version of this classifier put 189 of nb's 441 value differences in a
+ *  This exists because the first version of this classifier put 189 of ref-legacy's 441 value differences in a
  *  "shape" bucket — `"rgb(242, 213, 211)"` against `{colorSpace:'srgb',components:[0.949,…]}` — and
  *  never compared the numbers inside. That hid the float32 question entirely, reporting 0 of it in
  *  either direction. Serialization and value have to be separated to answer that at all.
@@ -280,7 +280,7 @@ const semantic = (
   v: unknown
 ): { n: number[]; unit?: string; str?: string } | null => {
   if (type === 'color' && typeof v === 'string') {
-    // prism3 emits EITHER `rgb()/rgba()` OR hex, per the brand's own `colorFormat` lever: nb uses
+    // prism3 emits EITHER `rgb()/rgba()` OR hex, per the brand's own `colorFormat` lever: ref-legacy uses
     // rgb() for all 122 of its literal colors, aurora hex for all 162. Both must be parsed, or the
     // comparison silently reports one brand's every color as a difference — which is precisely what
     // running this on one brand alone would have concluded.
@@ -454,8 +454,8 @@ const classifyValue = (
     // BOTH explanations fit — `pipelineImage(i/255) === y` and `round(y*255)/255 === i/255` — because
     // the float32 pipeline preserves the byte exactly (measured: all 256 do). So the more specific
     // explanation must be tried first, or every color difference gets blamed on prism3's hex format,
-    // including nb's, which does not use hex at all. Reversing these two blocks reattributed 100 of
-    // nb's differences to the wrong exporter with no other visible change to the output.
+    // including ref-legacy's, which does not use hex at all. Reversing these two blocks reattributed 100 of
+    // ref-legacy's differences to the wrong exporter with no other visible change to the output.
     //
     // (1) Is every differing channel exactly what fround-then-4dp does to prism3's authored value?
     // Then the difference is entirely the float32 cleanup, and the only remaining question is
@@ -495,7 +495,7 @@ const classifyValue = (
     // (2) Only now: is every differing channel the hex-BYTE image of tokenpress's value? Then
     // prism3's OWN hex serialization quantized it and tokenpress carries the more precise number.
     // Real and brand-conditional: aurora's hex `colorFormat` writes shadow alpha 0.1 as the byte
-    // `1a` = 26/255 = 0.10196…, while nb's `rgb()` writes `0.1` exactly. Calling this "noise" would
+    // `1a` = 26/255 = 0.10196…, while ref-legacy's `rgb()` writes `0.1` exactly. Calling this "noise" would
     // blame the wrong exporter — the lossy step here is prism3's.
     const byteImage = (y: number) => Math.round(y * 255) / 255;
     if (differing.every(([x, y]) => Math.abs(byteImage(y) - x) < 1e-9)) {
@@ -564,7 +564,7 @@ type PathExplanation = {
 /** THE TYPE ARM'S SECOND HALF (#747) — a type disagreement found through a PAIRING rule.
  *
  *  The shared-path walk in `analyze` can only compare paths that appear verbatim on both sides. Every
- *  path a pairing rule explains is invisible to it — 71 on nb, 73 on aurora, 71 on ref-standard, ~14% of
+ *  path a pairing rule explains is invisible to it — 71 on ref-legacy, 73 on aurora, 71 on ref-standard, ~14% of
  *  each brand's paired surface — because a renamed or axis-collapsed path never enters the shared set.
  *  That was measured by a mutation that did NOT fail: retyping TokenPress's grid branch `dimension` →
  *  `number` left the gate green (#747).
@@ -726,7 +726,7 @@ const RENAME_RULES: {
  *  false because the overlay carried only `color`. That WAS true, and it is how this harness found
  *  #708. It is no longer true: #708 shipped the fix and `lint-overlay-completeness.ts` now asserts
  *  each overlay carries exactly the leaves that vary in its mode. Measured on current `main`, all
- *  four brands: `dark` overlay = 156 leaves on nb / 147 on aurora, of which 7 are `shadow.*`.
+ *  four brands: `dark` overlay = 156 leaves on ref-legacy / 147 on aurora, of which 7 are `shadow.*`.
  *
  *  The pairing had to move with the fix, and NOT because the old one stopped matching — that is the
  *  trap. The canonical extension is the SOURCE the overlay is projected FROM, so it carries the dark
@@ -823,13 +823,13 @@ const explainViaModeOverlay = (
 //  THE PREFIXES ARE DTCG PATHS ON PRISM3'S SIDE, so #1102's `core` tier moved three of them: the font
 //  primitives are now `core.font.*`, not `font.*`. A prefix that no longer matches anything does not
 //  go quiet here — the paths it used to explain reappear as unexplained failures, which is how these
-//  were found (29 on aurora, 28 on nb, 29 on ref-standard). `motion.` did not move with #1102; #2412 narrowed it
+//  were found (29 on aurora, 28 on ref-legacy, 29 on ref-standard). `motion.` did not move with #1102; #2412 narrowed it
 //  to `motion.transition.` when the rest of motion became Figma variables.
 const NOT_IN_EMISSION: Array<{ prefix: string; match?: RegExp; why: string }> = [
   // Narrowed from `motion.` by #2412: durations, curves, roles and springs are Figma variables now. #2857 retired the
   // four `motion.transition.*`; a preset's composite is the composite now, matched by its pattern (its slots pair).
   { prefix: 'motion.preset.<name>[.exit].transition', match: /^motion\.preset\.[a-z0-9-]+(\.exit)?\.transition$/, why: 'a preset\'s transition is a composite and Figma has no composite variable (owner Q291 4): its slots are emitted, the composite is not' },
-  { prefix: 'motion.distance.', why: 'a FLOAT aliasing `space/100` crosses collections, which neither motion writer binds yet (#4589); the animation styles that bind it are phase 3' },
+  // `motion.distance.` was here until #4589 emitted it, a FLOAT aliasing its space step: it round-trips by path now.
   // `core.font.line-height` and `core.font.letter-spacing` were here until #2423 emitted them as the `text-spacing`
   // collection: both ladders and their roles now round-trip by path.
   { prefix: 'core.font.typeface.', why: 'the typeface primitive tier is collapsed: the emission writes the resolved face onto `<root>/core/font/family/*`' },
@@ -876,7 +876,7 @@ const explainPaths = (
 
   /** The `$type` a composite's FIELD resolves to — for a rule whose `counterpart` is a field (#747).
    *
-   *  The field's value is a DTCG alias (`{nbds.font.size.48}`), so the type to compare against is the
+   *  The field's value is a DTCG alias (`{refds.font.size.48}`), so the type to compare against is the
    *  type of the token it points at, looked up in the same base projection. This is the independent
    *  oracle the decision needed: the expectation comes from the canonical/base tree — the emitter's
    *  INPUT, authored nowhere in this file — and not from the pairing rule's own claim. */
@@ -1311,7 +1311,7 @@ export const analyze = async (brand: string): Promise<BrandReport> => {
  *    · the axis verdict tested `tokenpressDirs.length > 3` while claiming THREE DIFFERENT KINDS of
  *      axis are peers. One axis with four values satisfies the count and refutes the claim.
  *    · the collision verdict counted every multi-file path while claiming they had DIFFERENT
- *      values. 11 of nb's 184 are identical in every file, so the number overstated the hazard.
+ *      values. 11 of ref-legacy's 184 are identical in every file, so the number overstated the hazard.
  *
  *  So when writing one: name the artifact the claim is about, and read THAT. If the honest predicate
  *  is expensive or awkward to compute, compute it anyway — a cheap proxy here does not weaken the
@@ -1458,7 +1458,7 @@ const VERDICTS: Verdict[] = [
     category: 3,
     verdict: 'SURPRISING',
     claim:
-      'aurora\'s hex `colorFormat` QUANTIZES shadow alpha on prism3\'s own side: authored `0.1` becomes `1a` becomes `0.10196…`. nb, which uses `rgb()`, keeps `0.1` exactly. A prism3-side lossiness that depends on a per-brand lever, and visible ONLY because two brands were run',
+      'aurora\'s hex `colorFormat` QUANTIZES shadow alpha on prism3\'s own side: authored `0.1` becomes `1a` becomes `0.10196…`. ref-legacy, which uses `rgb()`, keeps `0.1` exactly. A prism3-side lossiness that depends on a per-brand lever, and visible ONLY because two brands were run',
     source: 'not predicted; belongs against `tree.ts`\'s `colorFormat` lever',
     when: (r) => countKind(r, 'hex-alpha-quantization') > 0,
   },
@@ -1522,7 +1522,7 @@ const VERDICTS: Verdict[] = [
     category: 5,
     verdict: 'SURPRISING',
     claim:
-      'the scopes-gated handling never opens its gate: NO variable in either brand carries `LINE_HEIGHT`, so `lineHeightOutput` has no input, and the 12 `OPACITY`-scoped variables agree on TYPE — as they always did, since #709 was a VALUE disagreement and this gate does not touch values (it is now fixed, and the VALUES section no longer reports it). THIS IS AN ARTIFACT OF THE INPUT, NOT A PROPERTY OF THE SETTING: the measurement cannot determine whether these settings are destructive in general, only that they are INERT AGAINST THIS INPUT. The reason is not missing scope metadata — every one of the 994 nb / 1049 aurora adapted variables carries scopes. It is that no prism3 variable carries a LINE_HEIGHT scope: the line-height and letter-spacing multipliers in `text-spacing` (#2423) are unscoped on purpose, since Figma binds those fields as pixels, and they type by path instead',
+      'the scopes-gated handling never opens its gate: NO variable in either brand carries `LINE_HEIGHT`, so `lineHeightOutput` has no input, and the 12 `OPACITY`-scoped variables agree on TYPE — as they always did, since #709 was a VALUE disagreement and this gate does not touch values (it is now fixed, and the VALUES section no longer reports it). THIS IS AN ARTIFACT OF THE INPUT, NOT A PROPERTY OF THE SETTING: the measurement cannot determine whether these settings are destructive in general, only that they are INERT AGAINST THIS INPUT. The reason is not missing scope metadata — every one of the 994 ref-legacy / 1049 aurora adapted variables carries scopes. It is that no prism3 variable carries a LINE_HEIGHT scope: the line-height and letter-spacing multipliers in `text-spacing` (#2423) are unscoped on purpose, since Figma binds those fields as pixels, and they type by path instead',
     source: 'not predicted — #703 assumed the gates would fire and reasoned about their behavior',
     when: (r) => bucket(r, 'lineHeightOutput')?.verdict === 'inert',
   },

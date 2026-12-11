@@ -31,12 +31,13 @@
 import { NS } from './persist-figma';
 import { utf8Bytes } from './agent-protocol';
 import type { SlotMigration } from './slot-migration';
-import type { SlotTextMigration } from './slot-text-migration'; import { failureDetail } from './host-detail';   // #4253
+import type { SlotTextMigration } from './slot-text-migration';
+import type { NestTextCarry } from './nest-text-carry'; import { failureDetail } from './host-detail';   // #4253
 
 /** The plugin-data keys, one per carry kind. */
-export const CARRY_KEY = { rows: 'slotCarry', text: 'slotTextCarry' } as const;
+export const CARRY_KEY = { rows: 'slotCarry', text: 'slotTextCarry', nest: 'nestTextCarry' } as const;
 export type CarryKind = keyof typeof CARRY_KEY;
-type CaptureOf = { rows: SlotMigration; text: SlotTextMigration };
+type CaptureOf = { rows: SlotMigration; text: SlotTextMigration; nest: NestTextCarry };
 
 /** The largest capture kept, in UTF-8 bytes: under Figma's 100 kB per entry, with the same room `MAILBOX.chunkBytes` leaves. */
 export const CARRY_MAX_BYTES = 90_000;
@@ -62,6 +63,9 @@ const VALID: { [K in CarryKind]: (v: unknown) => v is CaptureOf[K] } = {
     && v.instances.every((c) => head(c) && Array.isArray(c.rows) && c.rows.every(row) && strs(c.hidden) && strs(c.lost)),
   text: (v): v is SlotTextMigration => obj(v) && str(v.slot) && str(v.property) && str(v.show) && str(v.hide) && Array.isArray(v.instances)
     && v.instances.every((c) => head(c) && textCase(c.case)),
+  // #5094: a nested instance's text carried onto the set's own property.
+  nest: (v): v is NestTextCarry => obj(v) && strs(v.nests) && Array.isArray(v.instances)
+    && v.instances.every((c) => obj(c) && str(c.id) && str(c.name) && str(c.page) && str(c.member) && obj(c.values) && Object.values(c.values).every(str) && strs(c.lost) && (c.arrow === undefined || c.arrow === true) && (c.owned === undefined || c.owned === true)),
 };
 
 /** The entry on `set` for `kind`: its capture when it is one this version can read, and whether an entry is there that

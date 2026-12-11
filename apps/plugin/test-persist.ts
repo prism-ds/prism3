@@ -14,7 +14,7 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { persistInput, restoreInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { persistInput, restoreInput, savedInputReply, NS, KEY, type SharedDataPort } from './src/persist-figma';
 import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { exampleBrands } from '@prism3/engine/harness';
 
@@ -87,6 +87,40 @@ ok(!!oldShapeMsg && /schema v1/.test(oldShapeMsg) && /re-theme|re-import/.test(o
 // (6) current-version blob (what `persistInput` writes today) restores cleanly — the guard only
 // refuses UNRECOGNIZED versions, not the one this build actually writes.
 ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: serializeBrandInput stamps the current PERSIST_VERSION (${PERSIST_VERSION})`);
+
+// (7) #4571 PR 7 (Q-ME4 A): the motion editor's edits survive the file. Apply Theme stores the brand with them
+// (`persistInput`), and the next open restores it, so a preset slot, a brand curve and a track override (its key, which
+// holds a dot, kept whole) must come back as typed here. MUTATION: `persistInput` storing the brand without
+// `motionPersonality` → this arm, by name.
+{
+  const motion = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.3, 0, 0.1, 1] },
+    patterns: { 'toast/enter': { 'toast.transform': { preset: 'preset.pop', distance: 'space.400' } } } };
+  const file = new SharedDataShim();
+  persistInput(file, { ...brand, motionPersonality: { ...(brand.motionPersonality ?? {}), ...motion } } as BrandInput);
+  const got = (restoreInput(file) as BrandInput & { motionPersonality?: Record<string, unknown> }).motionPersonality ?? {};
+  ok(JSON.stringify({ presets: got.presets, curves: got.curves, patterns: got.patterns }) === JSON.stringify(motion),
+    `#4571 PR 7 persist: a preset slot, a brand curve and a track override come back from the file as stored (${JSON.stringify(got)})`);
+}
+
+// ---- #4808: Reset's read, `saved-input-request` -------------------------------------------------------------------------
+// The brand the file holds NOW, read when Reset is chosen: a later Apply's brand, not the one stored when the plugin opened.
+// Expected values are typed here: the example, and the same example at compact density as a later Apply stores it.
+// Mutations that fail here BY NAME: `savedInputReply` reading anything but the file now (a value captured earlier) →
+// `#4808 saved-input: the last Apply`; it throwing on an unreadable blob → `#4808 saved-input: unreadable`.
+{
+  const file = new SharedDataShim();
+  ok(JSON.stringify(savedInputReply(file)) === JSON.stringify({ type: 'saved-input', input: null }), '#4808 saved-input: a file that holds no brand answers none');
+  persistInput(file, brand);
+  const later: BrandInput = { ...brand, density: 'compact' };
+  persistInput(file, later);
+  const r = savedInputReply(file);
+  ok(r.input !== null && r.input.density === 'compact' && JSON.stringify(r.input) === JSON.stringify(restoreInput(file)) && r.error === undefined,
+    `#4808 saved-input: the last Apply, read from the file now (density ${r.input?.density})`);
+  file.setSharedPluginData(NS, KEY, '{not json');
+  let bad: ReturnType<typeof savedInputReply> | null = null;
+  try { bad = savedInputReply(file); } catch { bad = null; }
+  ok(bad !== null && bad.input === null && typeof bad.error === 'string' && bad.error.length > 0, `#4808 saved-input: unreadable is no brand with its reason, never a throw (${bad?.error})`);
+}
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exitCode = 1;

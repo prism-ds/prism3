@@ -13,6 +13,14 @@ name: deploy-freshness
 # `test-deploy-freshness.ts` beside it.
 #
 # NO SECRET. The site is public and the history comes from this checkout: no Vercel token, no deploy hook.
+#
+# #4660 — THE SECOND STEP: production serves every hosted shadcn registry item (`/r/<brand>.json`), each the committed
+# bytes at the commit production serves. `registry-served.mjs` takes the list from `apps/studio/registry-hosted.mjs`
+# (the build's allow-list), never from the site, and fails naming each item that is missing, not JSON, served with
+# the wrong type, or stale. Its test, which CI runs, is `test-registry-served.ts`. A step here rather than a workflow
+# of its own: it reads the same `/build.json`, needs the same full-history checkout and the same SITE_URL, and the
+# #4634 outage it watches for is the same failure seen from another file, so one red run shows both views. It runs
+# even when the freshness step fails (`!cancelled()`), so a red run says which of the two broke.
 
 on:
   schedule:
@@ -32,12 +40,12 @@ jobs:
     timeout-minutes: 10
     steps:
       # Full history: the check walks every commit since the served one and diffs each against it.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
 
@@ -45,3 +53,9 @@ jobs:
         env:
           SITE_URL: https://prism3-ds.vercel.app
         run: node .github/scripts/deploy-freshness.mjs HEAD
+
+      - name: Production serves every hosted shadcn registry item as committed
+        if: ${{ !cancelled() }}
+        env:
+          SITE_URL: https://prism3-ds.vercel.app
+        run: node .github/scripts/registry-served.mjs

@@ -2,7 +2,7 @@
  * Prism3 engine — DTCG emit.
  *
  * Emits a W3C Design Tokens tree per theme, in that theme's dialect:
- *  - NB regression  -> nbds.* / rgb()  (byte-comparable to the real NB tokens)
+ *  - Ref Legacy regression  -> refds.* / rgb()  (byte-comparable to the real Ref Legacy tokens)
  *  - Prism product  -> prism.* / hex    (DTCG-aligned, Style-Dictionary-ingestible)
  *
  * Every $type in the CANONICAL tree is a standard DTCG type EXCEPT `spring` and
@@ -24,9 +24,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
-import { nbTheme } from './nb-fixture';
+import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
@@ -96,6 +96,9 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   for (const { mode, tree } of projected.overlays) {
     writeFileSync(fileIn(`${theme.id}.${mode}.overlay.tokens.json`), JSON.stringify(tree, null, 2) + '\n');
   }
+  // #4146 (owner decisions A): the reduced-motion overlay, applied by a media query rather than a theme, so its suffix
+  // is `.media.` and no theme-mode reader picks it up. Each duration and preset duration re-pointed at its reduced twin.
+  writeFileSync(fileIn(`${theme.id}.reduced-motion.media.tokens.json`), JSON.stringify(buildReducedMotionMedia(projected.base), null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
   writeFileSync(fileIn(`${theme.id}.web.base.tokens.json`), JSON.stringify(buildWebBase(built.tree), null, 2) + '\n');
@@ -264,7 +267,7 @@ export const readExampleBrand = (relPath: string): BrandInput =>
 
 // ---------------------------------------------------------------------------
 // Regression runner — runs ONLY when this module is executed directly, so
-// importing it for its exports (cli.ts) has no side effects. Emits the NB
+// importing it for its exports (cli.ts) has no side effects. Emits the Ref Legacy
 // regression theme plus the three committed example brands — Prism3 (the canonical
 // default theme, #1296), Aurora and Harbor — each compiled FROM its design.md
 // (examples/*.design.md). Those files are the
@@ -275,7 +278,7 @@ if (isMain) {
   const prism3Input = readExampleBrand('./examples/prism3.design.md');
   const auroraInput = readExampleBrand('./examples/aurora.design.md');
   const harborInput = readExampleBrand('./examples/harbor.design.md');
-  const themes: Theme[] = [nbTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
+  const themes: Theme[] = [refLegacyTheme(), brandTheme(prism3Input), brandTheme(auroraInput), brandTheme(harborInput)];
   const md: string[] = ['# Prism3 modes & scales — generated mappings, contrast contracts, dimension axis', ''];
   let ok = true;
 

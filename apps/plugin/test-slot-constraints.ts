@@ -31,7 +31,7 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 
 console.log('native slot constraints (#2646) — against the in-memory shim\n');
 
@@ -65,8 +65,8 @@ const EXPECTED: Record<string, { slotSettings?: Record<string, unknown>; preferr
   // Constrained (#2666, the approved proposal's properties table): at least two steps, an ancestor and the current page,
   // and BreadcrumbItem the only component the slot offers.
   'breadcrumbs.items': { slotSettings: { minChildren: 2, allowPreferredValuesOnly: true }, preferred: ['breadcrumb-item'] },
-  // #3345 (Q8 A): two pages at least, six at most, a PageNav.Item only.
-  'page-nav.items': { slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true }, preferred: ['page-nav-item'] },
+  // #3345 (Q8 A): two pages at least, six at most; a NavItem only since #4981.
+  'page-nav.items': { slotSettings: { minChildren: 2, maxChildren: 6, allowPreferredValuesOnly: true }, preferred: ['nav-item'] },
   // #3055 (the approved proposal): two steps at least, a StepItem only.
   'steps.items': { slotSettings: { minChildren: 2, allowPreferredValuesOnly: true }, preferred: ['step-item'] },
   // The Button group's buttons (#2661, owner decisions Q363.4 A and Q363.6 A): one to three, the Button family only, the
@@ -219,7 +219,7 @@ console.log('\nicon swaps prefer every core icon (#4164)');
   // host's own nodes. Mutation: the executor's ICON SWAPS pass dropped → `#4164 icon swaps/written`, `/updated`.
   const tag = componentDefs.find((d) => d.id === 'tag')!;
   // The plugin's own placeholder (`build-deps.ts`), a core icon; this file's `SWAP_TARGET` is not one.
-  const ICON_TARGET = 'icon/FPO-default-icon';
+  const ICON_TARGET = 'icon/placeholder';
   const plans = figmaAnatomySet(tag, { swapTarget: ICON_TARGET });
   const ICONS = ['icon/check', 'icon/close', ICON_TARGET];
   const { page, api } = host(plans, { comps: [...new Set([...plans.flatMap((p) => planComps(p.root)), ...ICONS, 'provider-logo/payment/generic'])] });
@@ -230,11 +230,11 @@ console.log('\nicon swaps prefer every core icon (#4164)');
   const swaps = () => Object.values(((setOf(page) as any).componentPropertyDefinitions ?? {}) as Record<string, Record<string, unknown>>).filter((d) => d.type === 'INSTANCE_SWAP');
   ok(ICONS.every((n) => keyOf.get(n)) && swaps().length > 0 && swaps().every((d) => JSON.stringify(d.preferredValues) === want) && !res.misses.some((m) => /\.preferred ->/.test(m)),
     `#4164 icon swaps/written: every icon swap on Tag prefers the two icons by key, in name order, and not the placeholder or the provider logo (${JSON.stringify(swaps().map((d) => d.preferredValues))}${res.misses.length ? `; ${res.misses.filter((m) => /preferred/.test(m)).slice(0, 2).join(' | ')}` : ''})`);
-  // THE PLACEHOLDER (owner decision 2026-11-20): no icon swap offers `icon/FPO-default-icon` as a preferred value, and
+  // THE PLACEHOLDER (owner decision 2026-11-20): no icon swap offers `icon/placeholder` as a preferred value, and
   // each still defaults to it. Literal name, its key and id read off the host's own node. Mutation: the exclusion dropped
   // (`.filter((n) => n !== ICON_PLACEHOLDER)` removed) → `#4164 icon swaps/placeholder`.
-  const placeholder = (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; key?: string; id?: string }[]).find((c) => c.name === 'icon/FPO-default-icon');
-  ok(ICON_PLACEHOLDER === 'icon/FPO-default-icon' && !!placeholder?.key && !!placeholder.id && swaps().length > 0
+  const placeholder = (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; key?: string; id?: string }[]).find((c) => c.name === 'icon/placeholder');
+  ok(ICON_PLACEHOLDER === 'icon/placeholder' && !!placeholder?.key && !!placeholder.id && swaps().length > 0
     && swaps().every((d) => Array.isArray(d.preferredValues) && (d.preferredValues as { key?: string }[]).length > 0 && !(d.preferredValues as { key?: string }[]).some((v) => v.key === placeholder.key))
     && swaps().every((d) => d.defaultValue === placeholder.id),
     `#4164 icon swaps/placeholder: no icon swap prefers the placeholder, and each still defaults to it (${JSON.stringify(swaps().map((d) => ({ default: d.defaultValue, preferred: d.preferredValues })))}; placeholder ${JSON.stringify(placeholder)})`);
@@ -244,7 +244,7 @@ console.log('\nicon swaps prefer every core icon (#4164)');
   await applyComponentPlan(plans, api, { update: { members, retained: new Set() } });
   ok(swaps().every((d) => JSON.stringify(d.preferredValues) === want), `#4164 icon swaps/updated: an update in place writes the preferred icons onto an existing swap (${JSON.stringify(swaps().map((d) => d.preferredValues))})`);
   // A swap whose target is no icon (the same def, projected with a target outside `icon/`) is left open.
-  const plain = figmaAnatomySet(tag, { swapTarget: 'FPO-default-icon' });
+  const plain = figmaAnatomySet(tag, { swapTarget: 'placeholder' });
   const h2 = host(plain);
   await applyComponentPlan(plain, h2.api, {});
   const open = Object.values(((setOf(h2.page) as any).componentPropertyDefinitions ?? {}) as Record<string, Record<string, unknown>>).filter((d) => d.type === 'INSTANCE_SWAP');
@@ -286,7 +286,7 @@ console.log('\nthe executor searches the file for components with hidden instanc
   } } });
   const g = globalThis as { figma?: { skipInvisibleInstanceChildren?: boolean } };
   const run = async (n: 1 | 2) => {
-    const plans = figmaAnatomySet(withSlots(n), { swapTarget: 'icon/FPO-default-icon' });
+    const plans = figmaAnatomySet(withSlots(n), { swapTarget: 'icon/placeholder' });
     const { page, api } = host(plans, { fileNodes: [BADGE], comps: [...new Set([...plans.flatMap((p) => planComps(p.root)), 'icon/check'])] });
     const flagHost = { skipInvisibleInstanceChildren: false };
     const seen: { types: string; flag: boolean }[] = [];

@@ -29,7 +29,20 @@ export type Page = { children: Node[] };
 /** A NUMERIC value per variable, deterministic from the name, non-zero, and DIFFERENT per name — the
  *  last part is not cosmetic: equal values would let the executor bind the wrong variable and still
  *  measure right. Same function the engine's stub uses, so the two paths measure identically. */
-export const varValue = (name: string): number => 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
+export const varValue = (name: string): number => {
+  // THE SPACE LADDER, THE BORDER RUNGS AND THE FOCUS WIDTH AT THEIR REAL PX (#4599), as the engine's stub resolves them.
+  // A heavier state's literal reserve is the bound padding's px plus the rest border's, computed at projection; against
+  // hashed values the bound sides and the literal ones would disagree by numbers no host can show. Each is still
+  // different per name along its own scale. `space/<step>` is step ÷ 100 × 8 in every brand (not a brand lever); the
+  // rungs are `tree.ts`'s 0/1/2/4/6, and the focus width 2 (`SHIM_STROKE`).
+  const step = /^space\/([0-9]+)$/.exec(name)?.[1];
+  if (step !== undefined) return (Number(step) / 100) * 8;
+  const rung = /^border-width\/(.+)$/.exec(name)?.[1];
+  const BORDER_PX: Record<string, number> = { none: 0, hairline: 1, thick: 2, heavy: 4, 'x-heavy': 6 };
+  if (rung !== undefined && rung in BORDER_PX) return BORDER_PX[rung]!;
+  if (name === 'focus/ring/width') return 2;
+  return 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
+};
 /** The brand root the shim's FILE carries (#1097) — see `mkVar`. Foreign on purpose. */
 export const SHIM_ROOT = 'zzclient';
 
@@ -143,7 +156,7 @@ export type ShimOpts = {
   mixedTextFonts?: boolean;
   /** EXTRA ADVANCE, in px, a TEXT node measures under the named applied text style (#1611). A TEXT node
    *  otherwise measures `characters.length * 6` whatever its style, so a heavier cut sets exactly as wide
-   *  as a lighter one and a footprint cohort split by weight could never differ — the NB case (Medium
+   *  as a lighter one and a footprint cohort split by weight could never differ — the Ref Legacy case (Medium
    *  setting 1px wider than Regular at `small`) was unreproducible here. Keyed by style NAME
    *  (`body/sm/strong`), read off the node's applied style. Opt-in; unset, every style measures alike. */
   textAdvance?: Record<string, number>;
@@ -427,6 +440,19 @@ export type ShimOpts = {
    * Opt-in; unset, no twin is ever installed and every set handle stays valid for the whole run.
    */
   staleSetAfterProperty?: number;
+  /**
+   * #4900 — A NEW SET PROPERTY IS LISTED ON ITS INSTANCES ONLY FROM THE HOST'S NEXT TURN. The owner's Mac (JOB 128): a
+   * panels-only Update file built `_Doc-block` and drew Tag's usage panel straight after, in the same turn. Tag's first two
+   * Specimen blocks listed no `Specimen` property (the build note "_Doc-block has no Specimen property", the canvas showing
+   * the swap's Badge default), while its Theming specimens, drawn after the panel's first fresh font load, did, and so did
+   * every panel drawn after it. On, a property a COMPONENT_SET gains through `addComponentProperty` is left out of each
+   * instance's `componentProperties` (and refused by its `setProperties`, as an unknown key) until a timer queued at the
+   * add has run: the first time the plugin hands the thread back. The set's own `componentPropertyDefinitions` lists it at
+   * once, as the capture's "After the run _Doc-block HAS a Specimen property" reads. Off (the default), every case reads
+   * unchanged. INFERRED from that one capture, not measured on the host's internals: what it settles is the turn, and a
+   * font load is one way a turn passes there.
+   */
+  propsListedNextTurn?: boolean;
 
   /**
    * THE RUN STOPS AFTER THE SET EXISTS AND BEFORE THE EXECUTOR RETURNS (#1579) — modelled as a throw from
@@ -502,6 +528,16 @@ export type ShimOpts = {
    * `loose-host-register.json`, a register that can only shrink (`test-loose-host.ts`). An empty reason is refused.
    */
   looseHost?: string;
+  /** #4917 — A SET THAT NEVER RESIZES HUGS ITS MEMBERS, opt-in. The executor's sets are sized by its own `resize` (the box
+   *  below does not follow the members, on purpose). The plugin's template sets on the File Components page (`_Section-header`,
+   *  `_Headings`, `_Label`, `_Doc-block`, the style-guide cells) are never resized: `stackVariants` gives each a hugging
+   *  auto-layout, and on the host each then measures its members plus its padding and gaps. Without this every one of them
+   *  measured 0 by 0 here, so a set placed on top of another could not be told from one placed clear of it. On: a set with
+   *  a `layoutMode` and no `resize` yet measures its visible children along its axis (sum plus `itemSpacing` between) and
+   *  across it (the widest), plus its padding. Off, the box is `resize`'s alone, as before. Limits: the padding is added
+   *  even with no measured members, so a set whose members are all 0 reads 80 by 80, not 0; and `primaryAxisSizingMode`
+   *  and `layoutPositioning: 'ABSOLUTE'` members are not modeled (the plugin's template sets use neither). */
+  setsHug?: boolean;
 };
 
 
@@ -607,11 +643,18 @@ export const makeShim = (opts: ShimOpts = {}) => {
    * of the wrong type, and a swap value that is no component id. A refused call writes nothing. Without this an
    * instance had no properties at all, so an override could neither be written nor read back.
    */
+  /** #4900 (`propsListedNextTurn`): the set property keys not yet listed on instances, each until the host's next turn. */
+  const unlisted = new Set<string>();
   type PropDefsOf = () => Record<string, { type: string; defaultValue?: unknown }>;
   const installProps = (inst: Node, defsOf: PropDefsOf, overrides: Record<string, unknown>): void => {
     Object.defineProperty(inst, '_propDefsOf', { configurable: true, enumerable: false, writable: true, value: defsOf });
     Object.defineProperty(inst, '_overrides', { configurable: true, enumerable: false, writable: true, value: overrides });
-    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => { try { return defsOf() ?? {}; } catch { return {}; } };
+    const defs = (): Record<string, { type: string; defaultValue?: unknown }> => {
+      let all: Record<string, { type: string; defaultValue?: unknown }>;
+      try { all = defsOf() ?? {}; } catch { return {}; }
+      // #4900: a property the set gained this turn is not listed yet (`propsListedNextTurn`).
+      return unlisted.size ? Object.fromEntries(Object.entries(all).filter(([k]) => !unlisted.has(k))) : all;
+    };
     // #2759 — A VALUE IS HELD BY THE PROPERTY'S ID (the `#…` suffix), as Figma holds it, so renaming the property on the
     // set leaves every instance's value in place. Keyed by the full key, a rename would silently reset each instance.
     const idOfKey = (k: string): string => (k.includes('#') ? k.slice(k.lastIndexOf('#')) : k);
@@ -700,7 +743,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
    * THE FILE'S VARIABLES ARE ROOTED; THE PLAN'S BINDING NAMES ARE NOT (#1097). A plan is brand-agnostic
    * — `figmaVarName` keeps it that way deliberately — so `applyComponentPlan` resolves a binding by
    * TAIL, via `figma-names.ts`'s `tailOf`. That is the only reason one plan can bind into a `prism/` file
-   * and an `nbds/` one.
+   * and an `refds/` one.
    *
    * So the shim presents `<root>/size/md/height` while `opts.vars` holds the plan's `size/md/height`, and the
    * root is `zzclient` — DELIBERATELY FOREIGN, a root no corpus brand uses. `prism/` would work here and
@@ -713,7 +756,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
    */
   /**
    * #1646 — REWRITING A BOUND VARIABLE RESETS ITS PAINTS' OPACITY (host-measured 2026-09-25 through the agent
-   * link on the owner's NB file): one Apply Theme reset all 288 tinted-wash paints on button,
+   * link on the owner's Ref Legacy file): one Apply Theme reset all 288 tinted-wash paints on button,
    * button-destructive and button-neutral from 0.1–0.3 to 1. `setValueForMode` on a color variable makes the
    * host set `opacity: 1` on every paint bound to it, anywhere in the file. Modeled over the page's whole
    * tree, so a re-apply after a build can witness it; the values written are kept per variable, per mode, so
@@ -802,8 +845,22 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const bv = n.boundVariables as Record<string, { value?: number }>;
     return (bv.paddingLeft?.value ?? lit(n, 'paddingLeft')) + (bv.paddingRight?.value ?? lit(n, 'paddingRight'));
   };
-  const strokeX = (n: Node): number =>
-    (n.strokes as unknown[]).length > 0 && n.strokesIncludedInLayout !== false ? 2 * (n.strokeWeight as number) : 0;
+  // THE BORDER IN LAYOUT (#4599), per side, as the host lays it out: a side's weight takes layout space when the frame
+  // draws a stroke (a paint, a transparent one included), the flag is not off, and the stroke is INSIDE — the Mac check
+  // of 2026-11-26 found CENTER and OUTSIDE ignore the flag in silence, and per-side weights each count on their own
+  // side. A bound weight lives on the four per-side keys (#1332), so the variable's value is read there first.
+  // A frame with `strokes: []` takes none, as the host does: the owner's Mac check of 2026-11-28 measured a weight with
+  // no paint, flag on and INSIDE, at 72x56 with the child at 16,16, against 74x58 with the child at 17,17 once a paint
+  // is added. That is why an unpainted member of a bordered part draws a transparent stroke (Q1 A): it is required.
+  const strokeSide = (n: Node, side: 'Top' | 'Right' | 'Bottom' | 'Left'): number => {
+    if (!((n.strokes as unknown[] | undefined)?.length) || n.strokesIncludedInLayout === false) return 0;
+    if (n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE') return 0;
+    const k = `stroke${side}Weight`;
+    const bound = (n.boundVariables as Record<string, { value?: number }> | undefined)?.[k]?.value;
+    return bound ?? (typeof n[k] === 'number' ? n[k] as number : typeof n.strokeWeight === 'number' ? n.strokeWeight : 0);
+  };
+  const strokeX = (n: Node): number => strokeSide(n, 'Left') + strokeSide(n, 'Right');
+  const strokeY = (n: Node): number => strokeSide(n, 'Top') + strokeSide(n, 'Bottom');
   const flowOf = (n: Node): Node[] =>
     ((n.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE' && !(opts.layoutModel && c.visible === false));
   /** Is this node's OWN width fixed — a frame's mode on its x axis, an instance's on its main's, a text
@@ -845,12 +902,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const content = src.layoutMode === 'VERTICAL'
       ? kids.reduce((a, h) => a + h, 0) + Math.max(0, kids.length - 1) * gapOf(src)
       : kids.reduce((a, h) => Math.max(a, h), 0);
-    return padY(n) + content;
+    return padY(n) + strokeY(n) + content;
   };
   /** A stretched child's height: the row's, inside the row's own block padding. */
   const stretchedHeight = (n: Node): number => {
     const p = n.parent as Node;
-    return ((p.height as number) || 0) - padY(p);
+    return ((p.height as number) || 0) - padY(p) - strokeY(p);
   };
   const gapOf = (p: Node): number => (p.boundVariables as Record<string, { value?: number }>).itemSpacing?.value ?? 0;
   /** A node's own width FLOOR — a literal `minWidth`, or one bound to a variable. An INSTANCE that sets none keeps
@@ -942,7 +999,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // from the live getters, NOT from any plan input, so the read-back is a witness of what the executor
       // resized-then-locked, not a copy of what it was told.
       // A `Vector` (#2295), as Figma types it (`targetAspectRatio: Vector | null`): `{x, y}` with the ratio `x / y`,
-      // normalized to `y: 1` at float32, which is what the NB master reads back. It was a bare number here, and the
+      // normalized to `y: 1` at float32, which is what the Ref Legacy master reads back. It was a bare number here, and the
       // read-back agreed with that, so it reported every locked frame on the real host as differing from its plan.
       _targetAspectRatio: undefined as { x: number; y: number } | undefined,
       get targetAspectRatio() { return node._targetAspectRatio as { x: number; y: number } | undefined; },
@@ -1037,6 +1094,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         const gap = bv.itemSpacing?.value ?? 0;
         // A LITERAL padding (#1667's reserve beside a pinned icon) counts when the side is not bound.
         let at = bv.paddingLeft?.value ?? (typeof p.paddingLeft === 'number' ? p.paddingLeft : 0);
+        // …and the left border, where it is in layout (#4599): the content starts inside it, as CSS's does.
+        at += strokeSide(p, 'Left');
         // A COLUMN'S CROSS AXIS (#2518, `layoutModel` only): a flow child of a VERTICAL frame sits at the left padding,
         // moved by the frame's `counterAxisAlignItems` — half its slack across at CENTER, all of it at MAX — the way
         // the host places a hugging row inside a wider column. Without `layoutModel` the old reading stands, so no
@@ -1069,8 +1128,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
-        if (p.counterAxisAlignItems !== 'CENTER') return (p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0);
-        return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2;
+        // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
+        // two borders, which is zero wherever they match.
+        if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + strokeSide(p, 'Top');
+        return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (strokeSide(p, 'Top') - strokeSide(p, 'Bottom')) / 2;
       },
       set y(v: number) { node._y = v; node._fromBottom = undefined; },
       // FIXED-OR-HUG. A bound axis is FIXED at its variable's value; everything else hugs its FLOW
@@ -1086,7 +1147,6 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // geometry assertion written to catch it, since `0 + 4` and `4` are the same number.
       get height() {
         const bv = node.boundVariables as Record<string, { value?: number }>;
-        const stroked = (node.strokes as unknown[]).length > 0 && node.strokesIncludedInLayout !== false;
         // STRETCHED across a hugging row (`stretchFloorsHug`): the row's height, whatever this node is bound at.
         if (stretchesY(node)) return stretchedHeight(node);
         if (bv.height) return bv.height.value ?? 0;
@@ -1112,7 +1172,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // …a child stretched across this row's height counts at its own content height (`stretchFloorsHug`).
           : flow.reduce((a, c) => Math.max(a, (stretchesY(c) ? contentHeight(c) : (c.height as number)) || 0), 0);
         // THE FLOOR: a bound `minHeight` holds a hugging frame at least that tall, as the host does.
-        return Math.max(bv.minHeight?.value ?? 0, litFloor, pad + content + (stroked ? 2 * (node.strokeWeight as number) : 0));
+        return Math.max(bv.minHeight?.value ?? 0, litFloor, pad + content + strokeY(node));
       },
       // Releases the aspect-ratio lock (#682). Counted as well as applied: the port field is optional and
       // the executor calls it `?.()`, so a port that lost the method would skip the unlock in silence.
@@ -1415,12 +1475,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
         set(v: unknown) { minH = typeof v === 'number' ? Math.fround(v) : v; },
       });
     }
-    // A BOUND PAINT'S OPACITY TAKES A SECOND ASSIGNMENT (host-measured 2026-09-25 on the owner's NB file via
+    // A BOUND PAINT'S OPACITY TAKES A SECOND ASSIGNMENT (host-measured 2026-09-25 on the owner's Ref Legacy file via
     // the Figma MCP, on FRAME, COMPONENT and RECTANGLE alike): the FIRST time a paint bound to a color variable
     // lands at an index where the node does not already hold a paint bound to that same variable, the host
     // resets its opacity to 1 — whether the opacity was on the paint before `setBoundVariableForPaint` or
     // spread on after. Assigning again once the binding is in place keeps it. The tinted-wash hover shipped
-    // opaque on both rules the executors tried first (221 `fills.opacity` misses on the NB button).
+    // opaque on both rules the executors tried first (221 `fills.opacity` misses on the Ref Legacy button).
     for (const key of ['fills', 'strokes'] as const) {
       let backing = (node as Record<string, unknown>)[key] as unknown[];
       Object.defineProperty(node, key, {
@@ -1940,11 +2000,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
       if (id !== undefined) vec.name = id;
       // A LITERAL HEX FILL (#2343 PR 2) imports as that color, as Figma's importer does: a provider logo's document
       // carries the provider's colors. `currentColor` (every icon) is left at the shim's default, as before.
-      const hex = /\sfill="#([0-9A-Fa-f]{6})"/.exec(el)?.[1];
+      // Three digits too (#5242): Figma's importer reads `#FFF` as `#FFFFFF`, and the Apple Pay button marks write theirs so.
+      const short = /\sfill="#([0-9A-Fa-f]{3})"/.exec(el)?.[1];
+      const hex = /\sfill="#([0-9A-Fa-f]{6})"/.exec(el)?.[1] ?? (short ? short.split('').map((c) => c + c).join('') : undefined);
       if (hex !== undefined) vec.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: parseInt(hex.slice(0, 2), 16) / 255, g: parseInt(hex.slice(2, 4), 16) / 255, b: parseInt(hex.slice(4, 6), 16) / 255 } }];
       // `vectorPaths`, THE SIXTH TIME A SHIM HERE HAS STOPPED MEASURING SOMETHING IT COULD NOT DISTINGUISH
       // (#1010) — and the first where the missing property is one a real VectorNode carries. The box above
-      // is not a fingerprint of the DRAWING: `error-circle` and `check-circle` are the same 20px ring with
+      // is not a fingerprint of the DRAWING: `status-danger` and `status-success` are the same 20px ring with
       // different marks inside it, so both measure 20x20 here AND in Figma. Any assertion that two tones
       // draw different glyphs, written against the box, passes on a set where all three tones share one
       // outline — which is #1010's shipped defect exactly, in a different costume.
@@ -2168,10 +2230,21 @@ export const makeShim = (opts: ShimOpts = {}) => {
       };
       // A SET RESIZES, and its box does NOT follow its members — the whole reason the executor calls
       // `resize` at all. A stub whose width tracked its children would let that call be deleted green.
-      let w = 0, h = 0;
+      let w = 0, h = 0, resized = false;
+      // #4917 (`setsHug`): an unresized set with a layout hugs its visible members, padding and gaps included.
+      const hugs = (): boolean => !!opts.setsHug && !resized && (set.layoutMode === 'VERTICAL' || set.layoutMode === 'HORIZONTAL');
+      const hug = (axis: 'width' | 'height'): number => {
+        const kids = (set.children as Node[]).filter((c) => c.visible !== false);
+        const along = (set.layoutMode === 'VERTICAL') === (axis === 'height');
+        const sizes = kids.map((c) => Number(c[axis]) || 0);
+        const pad = (k: string): number => Number(set[k]) || 0;
+        const padding = axis === 'width' ? pad('paddingLeft') + pad('paddingRight') : pad('paddingTop') + pad('paddingBottom');
+        const content = along ? sizes.reduce((a, b) => a + b, 0) + (Number(set.itemSpacing) || 0) * Math.max(0, kids.length - 1) : Math.max(0, ...sizes);
+        return content + padding;
+      };
       Object.defineProperties(set, {
-        width: { configurable: true, get: () => w },
-        height: { configurable: true, get: () => h },
+        width: { configurable: true, get: () => (hugs() ? hug('width') : w) },
+        height: { configurable: true, get: () => (hugs() ? hug('height') : h) },
       });
       // #1516 — under `deferSettleToWire` the settle is HELD past the layout `resize` (and
       // `addComponentProperty` below), so it fires only once the wire loop begins — after the executor has
@@ -2181,7 +2254,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // that had already resized is a later stop than the one this mode is for.
         if (opts.abortAfterCombine) throw new Error(`in resize: the run stopped on ${String(set.id)} after the combine`);
         if (!opts.deferSettleToWire) settle();
-        w = nw; h = nh;
+        w = nw; h = nh; resized = true;
       };
       set.appendChild = (c: Node) => {
         // #971: a node elsewhere (a member built onto the page, as the host creates it) leaves its old parent first.
@@ -2312,6 +2385,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (dead) throw staleErr('addComponentProperty');
         if (!opts.deferSettleToWire) settle();   // #1473 — fallback trigger, in case a def declares properties without ever resizing; #1516 holds it to the wire phase
         const key = addProp(name, type, defaultValue);
+        // #4900: listed on the set at once, on its instances from the host's next turn.
+        if (opts.propsListedNextTurn) { unlisted.add(key); setTimeout(() => { unlisted.delete(key); }, 0); }
         // AFTER the Nth SUCCESS, not after the Nth call: a refusal above throws out of here and is not the
         // host doing anything to the set's identity.
         if (opts.staleSetAfterProperty != null && ++propsMade >= opts.staleSetAfterProperty) killSet();

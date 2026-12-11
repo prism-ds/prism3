@@ -215,7 +215,7 @@ const shadowLeaf = (theme: Theme, step: ShadowStep, description: string): Token 
 // ---- gradient leaves (brand-opt-in) ----
 // DTCG `gradient` composite — $value is an array of stops [{ color, position }],
 // stop COLOUR an alias into the colour ramp (themeable; the Fluent/Carbon model).
-// DTCG omits kind/angle/interpolation (issue #101), so those live in $extensions
+// DTCG omits kind/angle/interpolation (an open design-tokens CG gap), so those live in $extensions
 // alongside the materialization directive: a Figma PAINT STYLE (4th style class)
 // where only stop colours bind (kind/angle/positions baked), plus an N-stop sRGB
 // pre-sample of the OKLCH curve (Figma interpolates in sRGB only) and the CSS
@@ -1066,20 +1066,20 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     // `height` above. Grounded on Prism 2's `toggle-switch.json` (a 32px track at the default `md`), so a
     // track that holds a traveling thumb is sized as a track rather than borrowed from a checkbox square.
     const trackLeaf = controlLeaf(c.track, `control.size.${c.name} track — ${c.track}px track height for a switch (density: ${theme.dims.density}). The switch's own cross-axis edge, larger than the ${c.height}px square-control \`height\` because a track holds a traveling thumb. A checkbox/radio does not read it.`);
-    // THE SWITCH THUMB (#1425) — the traveling mark, 0.75 × the track (Prism 2's 24-in-32), a SEPARATE
-    // ratio from radio's `dot` (0.5). This is the split the #997 inset header flagged as deferred.
-    const thumbLeaf = controlLeaf(c.thumb, `control.size.${c.name} thumb — ${c.thumb}px traveling thumb for a switch (0.75 × the ${c.track}px \`track\`). Larger than a radio's \`dot\` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.`);
+    // THE SWITCH THUMB (#1425, #5185) — the traveling mark, what the track leaves inside the owner's inset
+    // (`track − 2 × inset`, `switchThumb` in `scale.ts`), separate from radio's `dot` (0.5).
+    const thumbLeaf = controlLeaf(c.thumb, `control.size.${c.name} thumb — ${c.thumb}px traveling thumb for a switch (the ${c.track}px \`track\` less the ${c.inset}px \`inset\` on each side). Larger than a radio's \`dot\` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.`);
     // The GAP between the thumb and the track's boundary (#997), and the field that stops a switch's
     // thumb sitting FLUSH at both ends of its track. The thumb is a flow child of a fixed-size track
     // positioned by `positionWhen` onto the track's main-axis distribution, so MIN and MAX put its edge
     // exactly on the track's unless the track carries padding — and the space scale (4/8/12/…) has
-    // nothing to bind at `md`'s 4px. Read as the track's UNIFORM padding, which is how Prism 2 sites the
-    // same thumb (`toggle-switch.json`: a 32px track with `padding: 4` around a 24px thumb).
+    // nothing to bind at `md`'s 2px. Read as the track's UNIFORM padding. The inset is authored per rung
+    // (`SWITCH_INSET_RUNGS`, #5185) and the thumb derived from it.
     //
     // A square control does not read it: a checkbox's mark is a `vector` whose optical inset already
     // lives inside the glyph artboard, and radio's dot is centered by its parent rather than padded away
     // from it. This is the field a control needs when its mark TRAVELS.
-    const insetLeaf = controlLeaf(c.inset, `control.size.${c.name} inset — ${c.inset}px gap between the thumb and the track's boundary ((${c.track}px track − ${c.thumb}px thumb) ÷ 2). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.`);
+    const insetLeaf = controlLeaf(c.inset, `control.size.${c.name} inset — ${c.inset}px gap between the thumb and the track's boundary, on every side (the thumb is the ${c.track}px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.`);
     const hMods = controlModes(c.name, 'height', c.height, (x) => x.height);
     const wMods = controlModes(c.name, 'width', c.width, (x) => x.width);
     const dMods = controlModes(c.name, 'dot', c.dot, (x) => x.dot);
@@ -1304,7 +1304,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const weightRolesByMode = ty.weightRolesByMode ?? {};
   const stackKey = (s: string[]): string => s.join('\u0000');
   // Tier 1 - the typeface PRIMITIVES, named after the face itself. Categories bound to one
-  // face share a single primitive (NB binds every category to Inter).
+  // face share a single primitive (Ref Legacy binds every category to Inter).
   const typeface: Record<string, Token> = {};
   for (const tf of ty.typefaces)
     typeface[tf.slug] = fontFamilyLeaf(tf.stack, tf.variable, `typeface \u2014 ${tf.name}${tf.variable ? ' [variable font]' : ''}`);

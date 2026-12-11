@@ -46,7 +46,7 @@ const tabsDef = componentDefs.find((d) => d.id === 'tabs');
 ok(!!tabsDef, 'premise: tabs is registered');
 if (!tabsDef) process.exit(1);
 
-const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: 'FPO-default-icon' });
+const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: 'placeholder' });
 const every = [tabsDef, ...componentDefs.filter((d) => d.id === 'tab-item' || d.id === 'badge' || d.id === 'focus-ring' || d.id === 'icon')]
   .flatMap((d) => project(d));
 const page: Page = { children: [] };

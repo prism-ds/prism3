@@ -20,12 +20,15 @@
  *     `PACE_MS` (50 ms) of work has run. The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
  *     so the count does not hang on this machine's speed. `progress/paced` holds the budget the other way: with a clock
  *     that does not move, no set is heard from inside;
- *   · `progress/agent`: an agent's update (its own sink) posts no reading to the panel, and puts none in its verdicts;
+ *   · `progress/agent`, `progress/agent-check`: an agent's update and its check (its own sink) post no reading to the
+ *     panel, and post theirs to the agent's own sink instead, the check, each set and the finish (#4656: the bridge
+ *     times out a run it hears nothing from);
  *   · `stop/boundary`: `update-stop`, sent while the first set is written, stops the run at the next boundary: the first
  *     set is written, the two after it keep every member's stamp and record as they were, and the run says so;
  *   · `stop/before`: sent before the first write, nothing is written and no version is saved;
  *   · `stop/idle`: sent with nothing running, it stops nothing later;
- *   · `apply/panel`, `apply/agent`: the panel's Apply Theme posts its check reading; an agent's posts none.
+ *   · `apply/panel`, `apply/agent`: the panel's Apply Theme posts its check reading; an agent's posts its check and each
+ *     stage to its own sink, none to the panel (#4656).
  *
  * OVER THE FILE SHIM (`runApplyTheme`, as `test-mcp-paste.ts` runs it): Apply Theme's seven stages, in order, each
  * announced before it writes (`apply/stages`); a paced apply writes exactly what an unpaced one does (`apply/same`); and
@@ -40,6 +43,13 @@
  * (`throttle/build`, `throttle/update`), and their last readings say `throttled` (`…-note`); a prompt host's update says
  * nothing of it (`throttle/update-foreground`). Mutations: `main.ts`'s build given no `yieldTo` → `throttle/build`; the
  * update's `breathe` back to a bare `setTimeout(0)` → `throttle/update`; `throttled` never posted → the `…-note` arms.
+ * Both waits are the test's clock, never the runner's (#4874): a window opens only once every earlier build's settle
+ * probe has ended (`settled`, read off the telemetry line `main.ts` prints after it), because that probe ticks on the
+ * same global `setTimeout` and, still running, was counted as the next run's minutes; a runner stalled between the two
+ * runs kept it running and failed `throttle/update` on a PR that never touched it. Mutations (#4874): the throttled
+ * stretch never growing (`stretch = PACE_MS` in `pace.ts`), or capped at 150 ms → `throttle/build`, `throttle/update`;
+ * a host held between the build and the update (2 s, then 30 ms in every timer callback) → still green, where it failed
+ * `throttle/update` before (210 s for 5.7 s of work, the CI failure to the second).
  *
  * INDEPENDENCE (docs/34): the sets, the stage order, the 32 and the 50 ms are literals typed here; the written state is
  * read off the shims' own nodes and variables, never off the run's report.
@@ -48,7 +58,8 @@
  * → `progress/boundaries`; the finish reading dropped → `progress/finish`; `paced` handing back at every call (the
  * budget test dropped; since #4476 `handBack` in `pace.ts`) → `progress/paced`; `paced` never saying `again` (`handBack`'s
  * `before`) → `progress/inside`; the reading posted for an
- * agent's run (`panel` true) → `progress/agent`; the boundary stop read dropped → `stop/boundary`; the stop before the
+ * agent's run (`panel` true) → `progress/agent`; an agent's readings dropped (#4656: `agentReadings` posting
+ * nothing) → `progress/agent`, `progress/agent-check`, `apply/agent`; the boundary stop read dropped → `stop/boundary`; the stop before the
  * version dropped → `stop/before`; `update-stop` setting the flag with nothing running → `stop/idle`; a stage not
  * announced → `apply/stages`; the check reading moved after `runHost` → `progress/check-first`; #3208: a stage's
  * per-row tick dropped (the float pass A tick, the color alias tick, the text-style tick, each in its executor) →
@@ -56,7 +67,7 @@
  * `PACE_MS` test dropped) → `apply/paced`.
  */
 import { makeShim } from './component-shim';
-import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs } from '@prism3/engine/components';
+import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, applyOutlineInteraction } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import type { Node } from './component-shim';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
@@ -155,9 +166,19 @@ mkPage(false).name = 'Page 1';
 /** What `main.ts` posted to the panel, and a hook run on each post as it lands. */
 const posted: any[] = [];
 let onPost: ((m: any) => void) | null = null;
+/** #4874: builds whose verdict has landed, and builds whose console telemetry has printed. That line is printed only after
+ *  the build's settle probe ends (`main.ts` awaits it after the verdict, #908), so equal counts mean no probe still ticks. */
+let verdicts = 0;
+let telemetry = 0;
 // The file holds every variable, style and component the three sets' plans name, as `test-update-apply.ts`'s world does,
-// so each builds clean and the check reads it updatable, never blocked.
-const PLANS = ['divider', 'badge', 'tag'].flatMap((id) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }));
+// so each builds clean and the check reads it updatable, never blocked. The plans are drawn twice, on the default wash and
+// on the house brand's outline interaction, which `main.ts` builds with: since #5185 slice E it is `solid-tint`, whose Tag
+// binds `subtle-fill` where the default wash binds `overlay`.
+const HOUSE_OUTLINE = (exampleBrands as Record<string, BrandInput>).prism3.outlineInteraction;
+const PLANS = ['divider', 'badge', 'tag'].flatMap((id) => {
+  const def = componentDefs.find((d) => d.id === id)!;
+  return [def, ...(HOUSE_OUTLINE ? [applyOutlineInteraction(def, HOUSE_OUTLINE)] : [])].flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
+});
 type PNode = { swapTarget?: string; nestTarget?: string; nestOverrides?: readonly { type: string; value: string }[]; children?: PNode[] };
 const planComps = (n: PNode): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []),
   ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.children ?? []).flatMap(planComps)];
@@ -188,7 +209,7 @@ root.findAllWithCriteria = (c?: { types?: string[] }) => [...shimFind(c), ...onP
 const empty = async () => [];
 Object.assign(shim, {
   showUI: () => undefined,
-  ui: { postMessage: (m: unknown) => { posted.push(m); onPost?.(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  ui: { postMessage: (m: unknown) => { posted.push(m); if ((m as { type?: string } | null)?.type === 'component-result') verdicts++; onPost?.(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
   on: () => undefined,
   createPage: () => mkPage(false),
@@ -203,7 +224,10 @@ Object.assign(shim, {
 const g = globalThis as Record<string, unknown>;
 g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-10-30T00:00:00Z tree-test0000';
 const log = console.log;
-console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+console.log = (...a: unknown[]) => {
+  if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) { if (/^\[prism3 #701\] wire lookups/.test(a[0])) telemetry++; return; }
+  log(...a);
+};
 
 const main = await import('./src/main');
 
@@ -224,6 +248,18 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 60_000): Promis
     await new Promise((res) => realTimeout(res, 2));
   }
   return null;
+};
+/** #4874: wait until every build the test has run has ended its settle probe, read off the telemetry line `main.ts` prints
+ *  once the probe ends (`verdicts`, `telemetry`). The probe runs after the verdict, unawaited (#908), on the global
+ *  `setTimeout`; still running when a throttled window opens, its ticks were counted as that run's waits, and a runner
+ *  stalled between the two kept it running (it measures real lag). This waits for an event, not for time: the deadline
+ *  only turns a probe that never ends into a premise failure. */
+const settled = async (ms = 300_000): Promise<void> => {
+  const t0 = realNow();
+  while (telemetry < verdicts) {
+    if (realNow() - t0 > ms) throw new Error(`premise: ${verdicts - telemetry} build settle probe(s) still running after ${ms / 1000} s`);
+    await new Promise((res) => realTimeout(res, 2));
+  }
 };
 
 console.log('\nThe update\'s readings and its Stop (#3170), through main.ts');
@@ -325,7 +361,10 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(wroteAll(v) && work.length === 3, `progress/paced: under 50 ms of work, a set is not interrupted: one reading per set, none inside (${work.length} work readings)`);
 }
 
-// ── an agent's update posts no reading ──
+// ── an agent's update posts its readings to its own sink, never to the panel (#4656) ──
+// The bridge times out a run it hears nothing from, so an agent's update reports over the agent link: the check, one
+// reading per set, the finish, each as `run-progress` on the agent's sink (the dispatcher streams it as progress, never as
+// a verdict). Expected here, as literals: the three sets, in order, and the readings' shape.
 {
   outOfDate();
   const hash = await hashFor();
@@ -333,8 +372,20 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const sunk: any[] = [];
   await (main.ACTIONS.updateComponents as (...a: unknown[]) => Promise<void>)(SETS, hash, { handEdits: 'keep' }, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
   const verdict = sunk.find((m) => m?.type === 'component-update-result');
-  ok(wroteAll(verdict) && !posted.some((m) => m?.type === 'run-progress') && !sunk.some((m) => m?.type === 'run-progress'),
-    `progress/agent: an agent's update writes (${verdict?.headline}) and posts no reading, to the panel or to its own sink (${posted.filter((m) => m?.type === 'run-progress').length} and ${sunk.filter((m) => m?.type === 'run-progress').length})`);
+  const mine = sunk.filter((m) => m?.type === 'run-progress');
+  const shape = mine.map((m) => `${m.run} ${m.phase} ${m.item ?? '-'} ${m.done}/${m.total}`);
+  // The order the update writes the sets in: nested first, as `progress/boundaries` reads it for the panel.
+  const want = ['update check - 0/3', 'update work badge 0/3', 'update work tag 1/3', 'update work divider 2/3', 'update finish - 3/3'];
+  ok(wroteAll(verdict) && !posted.some((m) => m?.type === 'run-progress') && JSON.stringify(shape) === JSON.stringify(want),
+    `progress/agent: an agent's update writes (${verdict?.headline}) and posts its readings to its own sink, the check, each set and the finish, and none to the panel (${posted.filter((m) => m?.type === 'run-progress').length} to the panel; ${J(shape)})`);
+  // And its check, the same way: one reading as each set is read, none to the panel.
+  posted.length = 0;
+  const checked: any[] = [];
+  await (main.ACTIONS.updateComponents as (...a: unknown[]) => Promise<void>)(SETS, null, undefined, undefined, { post: (m: unknown) => { checked.push(m); }, data: () => undefined });
+  const reads = checked.filter((m) => m?.type === 'run-progress');
+  ok(checked.some((m) => m?.type === 'component-update-result') && !posted.some((m) => m?.type === 'run-progress') && reads.length >= 3
+    && reads.every((m) => m.run === 'update' && m.phase === 'check' && m.total === 3) && reads.at(-1)?.done === 3,
+    `progress/agent-check: an agent's update check posts a reading to its own sink as it reads the sets, the last 3 of 3, and none to the panel (${J(reads.map((m) => `${m.done}/${m.total}`))})`);
 }
 
 // ── Stop after the set being written ──
@@ -421,14 +472,20 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const off = await inside(0);
   ok(off.v?.type === 'apply-result' && STAGES.every((st) => off.extra[st] === 0),
     `apply/paced: with a clock that stands still, each stage is heard from once, at its boundary (${J(off.extra)})`);
+  // #4656: an agent's Apply Theme posts its readings to its own sink, the check and then each of the seven stages, and none
+  // to the panel.
+  {
+    graft();
+    posted.length = 0;
+    const sunk: any[] = [];
+    await (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
+    const mine = sunk.filter((m) => m?.type === 'run-progress');
+    const stages = mine.filter((m) => m.phase === 'work').map((m) => m.item);
+    ok(sunk.some((m) => m?.type === 'apply-result') && !posted.some((m) => m?.type === 'run-progress') && mine[0]?.run === 'apply-theme' && mine[0]?.phase === 'check' && mine[0]?.total === 7
+      && JSON.stringify([...new Set(stages)]) === JSON.stringify(STAGES) && mine.every((m) => m.run === 'apply-theme'),
+      `apply/agent: an agent's Apply Theme posts its readings to its own sink, the check over 7 stages and then each stage in order, and none to the panel (${J(mine.map((m) => `${m.phase} ${m.item ?? '-'}`))})`);
+  }
   for (const [k, d] of kept) { if (d) Object.defineProperty(shim, k, d); else delete shim[k]; }
-}
-{
-  posted.length = 0;
-  const sunk: any[] = [];
-  await (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, { post: (m: unknown) => { sunk.push(m); }, data: () => undefined });
-  ok(sunk.some((m) => m?.type === 'apply-result') && !posted.some((m) => m?.type === 'run-progress') && !sunk.some((m) => m?.type === 'run-progress'),
-    'apply/agent: an agent\'s Apply Theme posts no reading');
 }
 
 // ── #4476: a build and an update stay bounded while a hidden window throttles every timer to the next whole minute ──
@@ -437,36 +494,38 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
 // probe runs after it, on the same timer, and is not the run's). Before #4476 the build handed back at every chunk and
 // the update at every set and page, each a minute.
 {
-  const throttled = async (msg: unknown, kind: string): Promise<{ v: any; work: number; waited: number; readings: any[] }> => {
+  const throttled = async (msg: unknown, kind: string): Promise<{ v: any; work: number; waited: number; waits: number; readings: any[] }> => {
     // A fixed phase, half a minute past a whole minute (#4506): the first hand-back waits out the rest of the minute the
     // run started in, so a clock read off the real time made that first wait anything from 0 to 60 s, and the build's
     // wait (that partial minute, a minute to read throttling, and its settle probe's minute) brushed its bound on CI.
+    // #4874: and no earlier build's settle probe is still ticking: its timers would land in this window as this run's.
+    await settled();
     let t = Math.floor(realNow() / 60_000) * 60_000 + 30_000;
-    const s = { work: 0, waited: 0, frozen: false };
+    const s = { work: 0, waited: 0, waits: 0, frozen: false };
     Date.now = () => { t += STEP_MS; if (!s.frozen) s.work += STEP_MS; return t; };
     g.setTimeout = ((fn: () => void, ms?: number) => {
       const from = t;
       t = Math.floor((t + (ms ?? 0)) / 60_000) * 60_000 + 60_000;
-      if (!s.frozen) s.waited += t - from;
+      if (!s.frozen) { s.waited += t - from; s.waits++; }
       return realTimeout(fn, 0);
     }) as unknown as typeof setTimeout;
     onPost = (m) => { if (m?.type === kind) s.frozen = true; };
     try {
       const v = await send(msg, [kind]);
-      return { v, work: s.work, waited: s.waited, readings: [...posted] };
+      return { v, work: s.work, waited: s.waited, waits: s.waits, readings: [...posted] };
     } finally { Date.now = realNow; g.setTimeout = realTimeout; onPost = null; }
   };
   const b = await throttled({ type: 'build-components', def: 'tag' }, 'component-result');
   const bLast = b.readings.filter((m) => m?.type === 'component-progress').pop();
   ok(b.v?.type === 'component-result' && b.waited <= 4 * b.work + 3 * 60_000,
-    `throttle/build: rebuilding Tag waits within four times its work plus three minutes (waited ${Math.round(b.waited / 1000)} s for ${(b.work / 1000).toFixed(1)} s of work; ${b.v?.headline})`);
+    `throttle/build: rebuilding Tag waits within four times its work plus three minutes (waited ${Math.round(b.waited / 1000)} s in ${b.waits} waits for ${(b.work / 1000).toFixed(1)} s of work; ${b.v?.headline})`);
   ok(bLast?.throttled === true, `throttle/build-note: the build's last reading says throttled (${J(bLast)})`);
   outOfDate();
   const hash = await hashFor();
   const u = await throttled({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, 'component-update-result');
   const uLast = readings(u.readings).pop();
   ok(wroteAll(u.v) && u.waited <= 4 * u.work + 3 * 60_000,
-    `throttle/update: the update waits within four times its work plus three minutes (waited ${Math.round(u.waited / 1000)} s for ${(u.work / 1000).toFixed(1)} s of work; ${u.v?.headline})`);
+    `throttle/update: the update waits within four times its work plus three minutes (waited ${Math.round(u.waited / 1000)} s in ${u.waits} waits for ${(u.work / 1000).toFixed(1)} s of work; ${u.v?.headline})`);
   ok(uLast?.throttled === true, `throttle/update-note: the update's last reading says throttled (${J(uLast)})`);
   outOfDate();
   const h = await hashFor();
@@ -477,5 +536,6 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(wroteAll(f) && fr.length > 0 && !fr.some((m) => 'throttled' in m), `throttle/update-foreground: on a prompt host no update reading says throttled (${fr.filter((m) => 'throttled' in m).length} of ${fr.length})`);
 }
 
+ok(await settled().then(() => telemetry === verdicts, () => false), `premise: every build's settle probe ended (${telemetry} of ${verdicts})`);
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -111,31 +111,6 @@
           "$value": "{hds.core.palette.info.450}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.primary.350}",
-          "$description": "Muted brand text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.success.350}",
-          "$description": "Muted success text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.warning.350}",
-          "$description": "Muted warning text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.danger.350}",
-          "$description": "Muted danger text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.info.350}",
-          "$description": "Muted info text — 3:1 on `background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
         "on-brand": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.025}",
@@ -187,18 +162,23 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.450}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.success.550}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.450}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.warning.550}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.450}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1"
+          "$value": "{hds.core.palette.danger.550}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "{hds.core.palette.info.550}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
@@ -246,31 +226,6 @@
           "$type": "color",
           "$value": "{hds.core.palette.info.450}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.primary.350}",
-          "$description": "Muted brand icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.success.350}",
-          "$description": "Muted success icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.warning.350}",
-          "$description": "Muted warning icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.danger.350}",
-          "$description": "Muted danger icon — low-emphasis accent, 3:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{hds.core.palette.info.350}",
-          "$description": "Muted info icon — low-emphasis accent, 3:1 on `background.primary`"
         },
         "on-brand": {
           "$type": "color",
@@ -429,10 +384,10 @@
                   0.498,
                   0.498
                 ],
-                "alpha": 0.302,
+                "alpha": 0.102,
                 "hex": "#437f7f"
               },
-              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.30`; translucent, the selected background of a selectable control or an outline/text control)"
+              "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
           }
         },
@@ -649,6 +604,36 @@
               "$type": "color",
               "$value": "{hds.core.palette.neutral.200}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
+            },
+            "halo": {
+              "hover": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9647
+                  ],
+                  "alpha": 0.102,
+                  "hex": "#f7f7f6"
+                },
+                "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.9686,
+                    0.9686,
+                    0.9647
+                  ],
+                  "alpha": 0.2,
+                  "hex": "#f7f7f6"
+                },
+                "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
+              }
             }
           },
           "overlay": {
@@ -836,31 +821,6 @@
             "$value": "{hds.core.palette.info.600}",
             "$description": "info text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.primary.650}",
-            "$description": "Muted brand text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.success.650}",
-            "$description": "Muted success text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.warning.650}",
-            "$description": "Muted warning text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.danger.650}",
-            "$description": "Muted danger text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.info.650}",
-            "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "link": {
             "default": {
               "$type": "color",
@@ -951,31 +911,6 @@
             "$type": "color",
             "$value": "{hds.core.palette.info.600}",
             "$description": "info icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.primary.650}",
-            "$description": "Muted brand icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.success.650}",
-            "$description": "Muted success icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.warning.650}",
-            "$description": "Muted warning icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.danger.650}",
-            "$description": "Muted danger icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{hds.core.palette.info.650}",
-            "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {

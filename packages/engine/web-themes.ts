@@ -22,8 +22,11 @@ import { ENGINE_VERSION } from './version';
 import {
   SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_FONT_FALLBACK, SHADCN_MAP_VERSION, SHADCN_THEME_VARS,
 } from './projections/shadcn';
-import { shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_SHADOWS } from './projections/tailwind';
-import { buildOverlaySet } from './emit-dtcg-overlay';
+import {
+  motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
+  TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS,
+} from './projections/tailwind';
+import { buildCssOnly, buildOverlaySet } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
 type Token = { $type?: string; $value?: unknown };
@@ -32,7 +35,10 @@ type Token = { $type?: string; $value?: unknown };
 export const SHADCN_MODES = { light: null, dark: 'dark' } as const;
 export type ShadcnMode = keyof typeof SHADCN_MODES;
 
-export type Handoff = { brand: string; root: string; base: Tree; overlays: Partial<Record<string, Tree>> };
+/** `cssOnly` is the brand's CSS-only source (`<brand>.css-only.json`, `buildCssOnly`): the leaves whose `$type` DTCG
+ *  has no form for, which the base and overlays leave out. A spring-eased preset's `linearEasing` curve lives there
+ *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). */
+export type Handoff = { brand: string; root: string; base: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree };
 
 /**
  * THE BRAND'S NAME IN ITS THEME FILES (#4609 review): the one rule every surface names a brand by, in the file names,
@@ -48,7 +54,9 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
  * `buildOverlaySet` returns them and as `<brand>.base.tokens.json` and its overlays hold them. Every mode shadcn needs
  * must have its overlay, and the base must have one root; either missing throws, naming the brand.
  */
-export const handoffOf = (brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>): Handoff => {
+export const handoffOf = (
+  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {},
+): Handoff => {
   const baseFile = (base ?? {}) as Tree;
   const roots = Object.keys(baseFile);
   if (roots.length !== 1) throw new Error(`${brand}.base.tokens.json: expected one root, found ${roots.length}`);
@@ -61,14 +69,17 @@ export const handoffOf = (brand: string, base: unknown, overlays: ReadonlyArray<
     if (!t) throw new Error(`${brand}: no ${brand}.${m}.overlay.tokens.json in the handoff`);
     out[m] = (t[root] ?? {}) as Tree;
   }
-  return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out };
+  const css = (cssOnly ?? {}) as Tree;
+  const cssRoots = Object.keys(css);
+  if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
+  return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree };
 };
 
 /** A brand's handoff, built in memory from its token tree (`buildTree(theme).tree`) with the consumer set's own
- *  `buildOverlaySet`, no metadata: the same files the token export downloads and regen commits. */
+ *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
 export const webThemeHandoff = (tree: unknown, brand: string): Handoff => {
   const set = buildOverlaySet(tree);
-  return handoffOf(brand, set.base, set.overlays);
+  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree));
 };
 
 const at = (tree: Tree | undefined, path: string): Token | undefined => {
@@ -86,7 +97,7 @@ export const resolveRole = (h: Handoff, role: string, mode: ShadcnMode): { type:
   const overlay = SHADCN_MODES[mode] ? h.overlays[SHADCN_MODES[mode]!] : undefined;
   let path = role;
   for (let hop = 0; hop < 16; hop++) {
-    const tok = at(overlay, path) ?? at(h.base, path);
+    const tok = at(overlay, path) ?? at(h.base, path) ?? at(h.cssOnly, path);
     if (!tok) throw new Error(`${h.brand} ${mode}: ${path} is not in the handoff${path === role ? '' : ` (aliased from ${role})`}`);
     const v = tok.$value;
     const alias = typeof v === 'string' ? /^\{([^}]+)\}$/.exec(v) : null;
@@ -171,15 +182,62 @@ export const fontValue = (h: Handoff, key: string, role: string): string => {
   return [...families.map(quote), ...(fallback ? [fallback] : [])].join(', ');
 };
 
+/** An emitted duration as a CSS time: the string the handoff writes (`"160ms"`, `"0.2s"`), passed through, or a DTCG
+ *  2025.10 `{ value, unit }` in `ms` or `s`. Throws on anything else, so a new emitted form fails here by name. */
+export const durationCss = (value: unknown): string => {
+  if (typeof value === 'string' && /^\d+(\.\d+)?(ms|s)$/.test(value)) return value;
+  const o = (value && typeof value === 'object' ? value : {}) as { value?: unknown; unit?: unknown };
+  if (typeof o.value !== 'number' || !Number.isFinite(o.value) || o.value < 0 || (o.unit !== 'ms' && o.unit !== 's')) {
+    throw new Error(`not an emitted duration: ${JSON.stringify(value)}`);
+  }
+  return `${o.value}${o.unit}`;
+};
+
+/** An emitted DTCG `cubicBezier` (`[x1, y1, x2, y2]`, each x in [0, 1]) as a CSS `cubic-bezier()`. Throws on anything
+ *  else. */
+export const cubicBezierCss = (value: unknown): string => {
+  const ok = Array.isArray(value) && value.length === 4 && value.every((n) => typeof n === 'number' && Number.isFinite(n))
+    && [value[0], value[2]].every((x) => x >= 0 && x <= 1);
+  if (!ok) throw new Error(`not an emitted cubicBezier: ${JSON.stringify(value)}`);
+  return `cubic-bezier(${(value as number[]).join(', ')})`;
+};
+
+/** A motion role's value as CSS, read from light (motion does not vary by mode): a duration, a `cubicBezier`, or a
+ *  spring's `linearEasing`, which the CSS-only source already holds as a CSS `linear()` string. */
+export const motionValue = (h: Handoff, role: string): string => {
+  const { type, value } = resolveRole(h, role, 'light');
+  if (type === 'duration') return durationCss(value);
+  if (type === 'cubicBezier') return cubicBezierCss(value);
+  if (type === 'linearEasing' && typeof value === 'string' && /^linear\([^()]*\)$/.test(value.trim())) return value.trim();
+  throw new Error(`${h.brand}: ${role} is not a duration, a cubicBezier or a linearEasing (${type} ${JSON.stringify(value)})`);
+};
+
+/** #4752: a motion `@theme` row's value. A duration row reads its `:root` variable (`var(--motion-duration-<preset>)`),
+ *  which the reduced-motion rule retargets; an easing row is the literal curve. */
+export const motionThemeValue = (h: Handoff, key: string, role: string): string =>
+  motionDurationVar(key) in TAILWIND_MOTION_DURATION_VARS ? `var(--${motionDurationVar(key)})` : motionValue(h, role);
+
+/** #4752: the duration variables the motion rows read, at each preset's full duration, or at its reduced one for the
+ *  `@media (prefers-reduced-motion: reduce)` rule. Both web themes write these same rows. */
+export const motionDurationVars = (h: Handoff, reduced: boolean): Array<[string, string]> =>
+  Object.entries(TAILWIND_MOTION_DURATION_VARS).map(([k, [full, low]]): [string, string] => [k, motionValue(h, reduced ? low : full)]);
+
 /** One mode's shadcn variables, in map order: every color row, and `radius` in light only, as shadcn writes it. */
 export const shadcnModeVars = (h: Handoff, mode: ShadcnMode): Array<[string, string]> => [
   ...Object.entries(SHADCN_COLOR_VARS).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]),
   ...(mode === 'light' ? Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]) : []),
 ];
 
+/** #4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, so a brand without
+ *  one has no `core.font.family.code`. Its `font-mono` row is OMITTED, never filled, so the consumer's own default
+ *  monospace applies. Only this row may be absent: every other row's missing role still throws by name. */
+export const OPTIONAL_FONT_ROWS: ReadonlySet<string> = new Set(['font-mono']);
+const present = (h: Handoff, [k, role]: [string, string]): boolean =>
+  !OPTIONAL_FONT_ROWS.has(k) || at(h.base, role) !== undefined;
+
 export const shadcnThemeVars = (h: Handoff): Array<[string, string]> =>
-  Object.entries(SHADCN_THEME_VARS).map(([k, role]): [string, string] =>
-    [k, k.startsWith('font-') ? fontValue(h, k, role) : dimensionValue(h, role)]);
+  Object.entries(SHADCN_THEME_VARS).filter((e) => present(h, e)).map(([k, role]): [string, string] =>
+    [k, k.startsWith('font-') ? fontValue(h, k, role) : k in TAILWIND_MOTION ? motionThemeValue(h, k, role) : dimensionValue(h, role)]);
 
 const stamp = (brand: string): string =>
   `${brand} — a shadcn/ui theme generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`;
@@ -233,10 +291,13 @@ export const SHADCN_BASE_CSS = {
 } as const;
 
 /** The registry item's `docs` line (owner decision 2026-11-24 A on #4575, wording approved; the font sentence is #4636,
- *  approved by the owner 2026-11-28): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
-export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s sans and mono fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
+ *  approved by the owner 2026-11-28; "sans and mono fonts" → "fonts" is a DRAFT for the owner, #4806, since a brand
+ *  without a code face names no mono font): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
+export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
 
-/** The `registry:theme` item `npx shadcn add <url>` installs. */
+/** The `registry:theme` item `npx shadcn add <url>` installs. #4752: `cssVars.light` also carries the motion duration
+ *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
+ *  consumer's stylesheet as an unlayered `@media` block after `:root`, so it wins there. */
 export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: h.brand,
@@ -246,10 +307,13 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   description: `Generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`,
   cssVars: {
     theme: Object.fromEntries(shadcnThemeVars(h)),
-    light: Object.fromEntries(shadcnModeVars(h, 'light')),
+    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false)]),
     dark: Object.fromEntries(shadcnModeVars(h, 'dark')),
   },
-  css: SHADCN_BASE_CSS,
+  css: {
+    ...SHADCN_BASE_CSS,
+    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])) },
+  },
   docs: SHADCN_DOCS,
 });
 
@@ -276,13 +340,16 @@ export const tailwindThemeCss = (h: Handoff): string => {
   const theme: Array<[string, string]> = [
     ...Object.keys(SHADCN_COLOR_VARS).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
     ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]),
-    ...Object.entries(TAILWIND_FONTS).map(([k, role]): [string, string] => [k, fontValue(h, k, role)]),
+    ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, fontValue(h, k, role)]),
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
+    ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, motionThemeValue(h, k, role)]),
   ];
+  const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionDurationVars(h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
-    block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light')]),
+    block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false)]),
     block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')]),
+    reduced,
     block('@theme inline', theme),
   ].join('\n');
 };

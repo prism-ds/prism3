@@ -101,6 +101,21 @@
  *                   instance, the failure the fix guards. Mutations: the width forced to 560 → `width/text-field`,
  *                   `width/room`, `width/seat`, `markers/widths`; the specimen not sized to its member →
  *                   `width/banner`, `width/text-field`.
+ *   theming/hug     (#5241) under `strictHeight`, Text field (each mode 132 tall) and Dialog (its member 160): nothing in
+ *                   Theming runs past its parent's box, the modes row hugs, and each stage has 24 above and below. Mutation:
+ *                   the panel's frames left fixed (`hugY` dropped from `frame`) → every `theming/hug`.
+ *   theming/ground  (#5242) Wallet button and Sign-in button built by the executor, their provider marks first: the light
+ *                   example is the default, the dark one the white style (typed), each 3:1 or more on its typed ground by
+ *                   this file's own rule (the root's fill, else every glyph fill); Button, whose colors are bound, shows
+ *                   its default member itself in both. Mutations: every mode given the default → `theming/ground
+ *                   wallet-button`, `sign-in-button`; a bound color read as a literal one → `theming/ground button: both
+ *                   modes show the set's own default member`. Each mode's caption is typed: `Dark · White` where the dark
+                   example is not the default, the mode alone where it is (owner decision B on #5244). Mutation: the
+                   caption left as the mode → `theming/ground wallet-button: each mode's caption names the style`.
+                   Wallet button with every member but the default darkened: both modes show the default, and the run
+                   says so in its own clause, the owner's wording typed here. Mutation: that clause listed among the
+                   misses → `theming/ground wallet-button#none: …`. A planted set pins the pick to one axis, never
+                   `state`. Mutations: `diff.length >= 1`, or `state` let back in → `theming/ground planted: …`.
  *   collapse/…      (#3205) every lead's examples, in this host: none narrower than the width its member is built at
  *                   (`placementWidth`) or its literal floor (`minWidth`), read off the projection's root kept on each member,
  *                   and no wrapping text box under 4em that does not hold its text on one line. `collapse/hug read`: Dialog's
@@ -166,6 +181,13 @@
  *                   sentences. Mutations: the open-quote extension dropped from `firstSentences` → `quote/progress`,
  *                   `quote/card-number-field`, `quote/code-input`, `quote/every lead`; the cut extended past any quote,
  *                   open or closed → `quote/textarea-count`, `quote/switch-row-count`.
+ *   avoid/…         (#4930, owner decision A, 2026-12-05) Button's Overview › Avoid when, typed by hand, shows all seven
+ *                   sentences, the Radio.Group, ToggleButton, IconButton, Button.Destructive and Button.Neutral routes
+ *                   among them; a probe's three-sentence Purpose and Use when keep their two-sentence cut, each opening
+ *                   on a dotted name (Switch.Row, Radio.Group) that is never a break. Mutations: Avoid when cut to two
+ *                   again → `avoid/button`, `avoid/button routes`; every Overview row in full → `avoid/purpose cut`,
+ *                   `avoid/use-when cut`; the sentence split taking no whitespace after the stop → `avoid/dotted name`,
+ *                   `avoid/purpose cut`, `avoid/use-when cut`, `avoid/button`, `avoid/button routes`.
  *   code/…          (#3552 Q-UG2 A) a backtick span is written without its backticks and drawn in the brand's inline
  *                   code style (`code/inline/default`, typed here) by range: Button's Do item, typed by hand, reads
  *                   "buttonIcons" and "attached" in it; a file without the style writes the same text plain and names
@@ -226,9 +248,9 @@
  */
 import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type ComponentDef, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { applyComponentPlan } from './src/write-components';
-import { SWAP_TARGET } from './src/build-deps';
+import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, lastChangedKey, leadsPanel, planDocPanel, panelItems, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';
@@ -237,12 +259,12 @@ import { checkedSetOf } from './src/update-plan';
 import { TAXONOMY } from './src/file-taxonomy';
 import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
-import { ensureDocBlock, type DocBlockApi } from './src/doc-block';
+import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, previewHashOf } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
-import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
+import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
 let failed = 0;
 let executed = 0;
@@ -349,6 +371,8 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       if (self.type === 'TEXT') return Math.max(1, Math.ceil(String(self.characters ?? '').length / 60)) * TEXT_LINE;
       const kids = flow(self);
       if (!self.layoutMode || !kids.length) return self._h as number;
+      // A HEIGHT LEFT FIXED STAYS FIXED (#4883), under `strictHeight`: see there.
+      if (strictHeight && self.layoutSizingVertical === 'FIXED') return self._h as number;
       const pad = Number(self.paddingTop ?? 0) + Number(self.paddingBottom ?? 0);
       const gap = Number(self.itemSpacing ?? 0);
       return pad + (self.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + (c.height ?? 0), 0) + gap * (kids.length - 1) : Math.max(...kids.map((c) => c.height ?? 0)));
@@ -373,7 +397,12 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       }
       return { x: at.x + x, y: at.y + y, width: self.width!, height: self.height! };
     },
-    resize(w: number, h: number) { if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; } (n as N)._w = w; (n as N)._h = h; },
+    resize(w: number, h: number) {
+      if (insideInstance(n as N)) { (n as N)._dropped = Number((n as N)._dropped ?? 0) + 1; return; }
+      (n as N)._w = w; (n as N)._h = h;
+      // Under `strictHeight`, a resize fixes an auto-layout node's height at `h` until it is told to hug again (#4883).
+      if (strictHeight && (n as N).layoutMode) (n as N).layoutSizingVertical = 'FIXED';
+    },
     appendChild(c: N) { detach(c); c.parent = n; n.children.push(c); hostReset(c); },
     insertChild(i: number, c: N) { detach(c); c.parent = n; n.children.splice(i, 0, c); hostReset(c); },
     remove() { detach(n); n.removed = true; },
@@ -395,6 +424,7 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
     n._links = []; n._lists = []; n._decos = []; n._codes = [];
     // A code span drawn in a text style (#3552 Q-UG2 A), recorded by the text it covers.
     n.setRangeTextStyleIdAsync = async (s0: number, e0: number, id: string) => { range(s0, e0, 'setRangeTextStyleIdAsync'); (n._codes as unknown[]).push({ text: String(n.characters).slice(s0, e0), id }); };
+    n.setRangeFontName = (s0: number, e0: number, f: { family: string; style: string }) => { range(s0, e0, 'setRangeFontName'); (n._codes as unknown[]).push({ text: String(n.characters).slice(s0, e0), font: `${f.family} ${f.style}` }); };
     n.setRangeHyperlink = (s0: number, e0: number, l: unknown) => { range(s0, e0, 'setRangeHyperlink'); (n._links as unknown[]).push({ text: String(n.characters).slice(s0, e0), link: l }); };
     n.setRangeListOptions = (s0: number, e0: number, o: unknown) => { range(s0, e0, 'setRangeListOptions'); (n._lists as unknown[]).push({ s: s0, e: e0, o }); };
     n.setRangeTextDecoration = (s0: number, e0: number, d: unknown) => { range(s0, e0, 'setRangeTextDecoration'); (n._decos as unknown[]).push({ text: String(n.characters).slice(s0, e0), d }); };
@@ -439,6 +469,16 @@ function hostReset(root: N): void {
     q.layoutSizingHorizontal = 'FIXED';
   }
 }
+/**
+ * A FRAME HUGS ITS HEIGHT ONLY WHEN TOLD TO (#4883), opt-in, for the spec panel's tests. The owner's draw of Breadcrumbs'
+ * specs (2026-12-03) showed both halves on the host: a row the drawer never told to hug was far taller than its one line
+ * of text, and a value cell resized to 1 tall clipped its swatch and hex to dashes until it was set to Hug. So under this
+ * flag a frame `createFrame` makes starts FIXED at Figma's 100, and a `resize` of any auto-layout node fixes its height
+ * at the height written; `layoutSizingVertical = 'HUG'` written after that is the one way back to hugging. Strict on
+ * purpose: if the host's own default hugs one axis, a drawer that says HUG still reads right, and one that relies on
+ * the default is caught. Off everywhere else, where every auto-layout frame hugs its children as before.
+ */
+let strictHeight = false;
 /** A node's width before its floor: the host's own layout, written here, never read off the panel. */
 function rawWidth(self: N): number {
   if (self.type === 'TEXT' && self.textAutoResize === 'WIDTH_AND_HEIGHT') return runWidth(String(self.characters ?? ''), typeof self.fontSize === 'number' ? self.fontSize : 14);
@@ -768,7 +808,7 @@ const host = (pages: N[], o: { template?: boolean; modes?: boolean; codeStyle?: 
     },
     loadFontAsync: async () => {},
     getLocalTextStylesAsync: async () => (o.codeStyle === false ? [] : [CODE_TEXT_STYLE]),
-    createFrame: () => mk('FRAME', 'Frame'),
+    createFrame: () => (strictHeight ? mk('FRAME', 'Frame', [], { _h: 100, layoutSizingVertical: 'FIXED' }) : mk('FRAME', 'Frame')),
     createText: () => mk('TEXT', 'Text'),
     variables: {
       getLocalVariablesAsync: async () => VARS,
@@ -889,6 +929,162 @@ section('present/modes — the file\'s light and dark, side by side, each pinned
 }
 
 /* ── no data: a section the def cannot fill is not drawn ───────────────────────────────────────────────── */
+section('theming/hug — the modes row and every frame in Theming hug a member taller than 100px, nothing clipped (#5241)');
+// The owner's draw (2026-12-09): Theming's row of light and dark was a fixed 100px tall, so a text field ran past its
+// lower edge. Drawn here under `strictHeight`, where a frame `createFrame` makes stays 100 unless the drawer says hug.
+// The stage's padding is the template's, 24 on each side (`blockInstance`), typed here. Text Field is the owner's case: its
+// member is 64 tall, but with its stage and caption each mode is over 100. Dialog's member alone is over 100.
+{
+  const STAGE = 24;
+  const MEMBER_OVER: Record<string, boolean> = { 'text-field': false, dialog: true };
+  for (const id of Object.keys(MEMBER_OVER)) {
+    const p = page(`↳ hug ${id}`);
+    const set = fakeSet(p, id);
+    const tall = Number(set.children[0].height);
+    strictHeight = true;
+    try {
+      const r = await drawDocPanel(host([p]), set, componentDefs.find((d) => d.id === id)!, { names });
+      const theming = walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'theming');
+      const modes = theming ? walk(theming).find((c) => c.name === 'modes') : undefined;
+      // Clipped: a layer whose box runs past its parent's, anywhere in the section, the section itself inside the panel.
+      const clipped = theming ? walk(theming).flatMap((c) => {
+        const q = c.parent as N | undefined;
+        if (!q || c === theming || c.visible === false || c.layoutPositioning === 'ABSOLUTE') return [];
+        const a = c.absoluteBoundingBox!, b = q.absoluteBoundingBox!;
+        return a.y + a.height > b.y + b.height + 0.5 || a.x + a.width > b.x + b.width + 0.5
+          ? [`"${c.name}" ${a.height} tall runs past "${q.name}" (${b.height} tall) by ${Math.round(a.y + a.height - b.y - b.height)}`] : [];
+      }) : ['no Theming section'];
+      const blocks = modes ? modes.children : [];
+      const stages = blocks.map((b) => walk(b).find((c) => c.name === 'stage'));
+      const pads = stages.map((s) => `${s?.paddingTop}/${s?.paddingBottom}`);
+      const block = Math.max(0, ...blocks.map((b) => Number(b.height)));
+      ok(r.drawn && block > 100 && (tall > 100) === MEMBER_OVER[id] && !!modes && blocks.length === 2 && !clipped.length,
+        `theming/hug ${id}: its member ${tall} tall, each mode ${block}, and nothing in Theming is clipped`, clipped.slice(0, 3).join('; '));
+      ok(!!modes && modes.layoutSizingVertical === 'HUG' && Number(modes.height) >= Math.max(...blocks.map((b) => Number(b.height))),
+        `theming/hug ${id}: the modes row hugs its modes (${String(modes?.layoutSizingVertical)}, ${modes?.height} tall)`);
+      ok(stages.every((s) => s && s.paddingTop === STAGE && s.paddingBottom === STAGE),
+        `theming/hug ${id}: each mode's stage has the same padding above and below, ${STAGE}`, pads.join(', '));
+    } finally { strictHeight = false; }
+  }
+}
+
+section('theming/ground — each mode\'s example reads on its ground, a provider\'s black mark never on the dark frame (#5242)');
+// The owner's draw (2026-12-09): Wallet Button's dark example showed the default member, Apple Pay's black logo, on the
+// dark stage. The provider's rule is a light style on a dark ground. Built here by the real executor, the provider marks
+// first, so each member carries the colors the executor writes from the marks and the literal record. The grounds are
+// typed: the stage token's light value, and its dark one through an alias, as a brand's semantic tier points at a
+// primitive. Which member each mode shows is typed too, and the contrast is read with a rule of this file's own: the
+// member's root fill when it has one, else every fill its glyph paints, each 3:1 or more on the ground.
+{
+  const LIGHT = { r: 0.957, g: 0.957, b: 0.961 }, DARK = { r: 0.11, g: 0.11, b: 0.118 };
+  const rgb = (c: { r: number; g: number; b: number }) => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
+  const lum = (c: { r: number; g: number; b: number }) => { const f = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const ratio = (a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const groundVars = [
+    ...VARS.map((v) => (v.name === 'zz/color/background/secondary' ? { ...v, valuesByMode: { 'M:light': LIGHT, 'M:dark': { type: 'VARIABLE_ALIAS', id: 'V:gray-900' } } } : v)),
+    { id: 'V:gray-900', name: 'zz/gray/900', variableCollectionId: 'VC:primitives', valuesByMode: { 'M:primitive': DARK } },
+  ];
+  // What each mode shows, typed: the default where it reads, its light-ground sibling where it does not.
+  // And each mode's caption, typed (owner decision B on #5244): a mode showing another member names its style after the
+  // mode; a mode showing the default keeps the mode alone.
+  const WANT: Record<string, { light: string; dark: string; captions: [string, string] }> = {
+    'wallet-button': { light: 'style=any', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
+    'sign-in-button': { light: 'style=black', dark: 'style=white', captions: ['Light', 'Dark \u00b7 White'] },
+    button: { light: 'surface=default', dark: 'surface=default', captions: ['Light', 'Dark'] },
+    // Wallet button with every member but the default darkened (#5242 review): none clears 3:1 on the dark ground, so
+    // both modes show the default and the run says why, in its own clause (owner-approved wording, 2026-12-10).
+    'wallet-button#none': { light: 'style=any', dark: 'style=any', captions: ['Light', 'Dark'] },
+  };
+  const NO_MEMBER_CLEARS = 'The dark example of wallet-button is drawn at 1.23:1 on its ground, under the 3:1 floor for a non-text mark; no member of its set clears it, so it shows the default';
+  const paints = (n: N) => ((n.fills ?? []) as { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number }; boundVariables?: unknown }[])
+    .filter((f) => f.type === 'SOLID' && f.visible !== false && (f.opacity ?? 1) > 0 && f.color);
+  const reads = (m: N, ground: { r: number; g: number; b: number }): string[] => {
+    const own = paints(m)[0];
+    if (own) return ratio(rgb(own.color!), ground) >= 3 ? [] : [`its fill ${ratio(rgb(own.color!), ground).toFixed(2)}:1`];
+    const glyph = walk(m).filter((c) => c !== m && c.visible !== false).flatMap(paints);
+    if (!glyph.length) return ['no fill to read'];
+    return glyph.flatMap((f) => (ratio(rgb(f.color!), ground) >= 3 ? [] : [`a glyph fill ${ratio(rgb(f.color!), ground).toFixed(2)}:1`]));
+  };
+  for (const key of Object.keys(WANT)) {
+    const id = key.split('#')[0];
+    const none = key.endsWith('#none');
+    const p = page(`↳ ground ${key}`);
+    const d = componentDefs.find((x) => x.id === id)!;
+    const plans = figmaAnatomySet(d, { swapTarget: SWAP_TARGET });
+    const shim = makeShim({
+      vars: [...new Set(plans.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]))],
+      styles: [...new Set(plans.flatMap((pl) => planTextStyles(pl.root)))],
+      effects: [...new Set(plans.flatMap((pl) => planEffectStyles(pl.root)))],
+      comps: [SWAP_TARGET, 'focus-ring', 'icon/close', 'icon/check'],
+      page: p as unknown as { children: Node[] }, liveRoot: true, identities: true, scaleConstrained: true,
+    }) as Record<string, unknown>;
+    await prebuildDependencies(d, { defs: componentDefs, project: (x) => figmaAnatomySet(x, { swapTarget: SWAP_TARGET }), host: shim as never,
+      build: (x) => applyComponentPlan(figmaAnatomySet(x, { swapTarget: SWAP_TARGET }), shim as never, { emitAsComponents: x.figmaProperties?.emitAsComponents }) });
+    await applyComponentPlan(plans, shim as never, { targetPage: p as never });
+    const set = p.children.filter((c) => c.type === 'COMPONENT_SET').slice(-1)[0];
+    // Every node on the page renamed, the prebuilt marks too: a later section's swap finds a member by id on any page, and
+    // a shim numbers its nodes from 1, so a bare id here would be found in place of that section's own member.
+    for (const c of p.children.flatMap(walk)) Object.defineProperty(c, 'id', { value: `ground-${key}/${String(c.id)}`, configurable: true, writable: true });
+    // AN INSTANCE HOLDS ITS MAIN'S LAYERS, as on the host: the shim's nested mark names its main and holds none, so its
+    // main's vectors, as the executor drew them from the mark's file, are copied in.
+    const mains = new Map(p.children.filter((c) => c.type === 'COMPONENT').map((c) => [String(c.name), c]));
+    const copy = (n: N): N => mk(String(n.type), String(n.name), (n.children ?? []).map(copy), { visible: n.visible !== false, fills: n.fills, strokes: n.strokes, _w: Number(n.width), _h: Number(n.height) });
+    for (const inst of walk(set).filter((c) => c.type === 'INSTANCE' && !(c.children ?? []).length)) {
+      const main = mains.get(String((inst.mainComponent as { name?: string } | undefined)?.name ?? ''));
+      for (const k of main?.children ?? []) { const c = copy(k); c.parent = inst; (inst.children as N[]).push(c); }
+    }
+    // A BOUND PAINT SHOWS WHAT IT RESOLVES TO where its main sits, light: a brand's filled button is often near black. The
+    // shim leaves a bound paint its placeholder white, so Button's default is given that dark here; a pick that read the
+    // color and not the binding would then trade it for `surface=inverse` on the dark frame, the reverse of the bug.
+    if (id === 'button') for (const c of walk(set.children[0])) c.fills = ((c.fills ?? []) as { boundVariables?: { color?: unknown } }[]).map((f) => (f.boundVariables?.color ? { ...f, color: { r: 0.05, g: 0.05, b: 0.08 } } : f));
+    if (none) for (const mem of set.children.slice(1)) for (const c of walk(mem)) c.fills = ((c.fills ?? []) as { color?: unknown; boundVariables?: { color?: unknown } }[]).map((f) => (f.color && !f.boundVariables?.color ? { ...f, color: { r: 0, g: 0, b: 0 } } : f));
+    const base = host([p]);
+    const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => groundVars } } as unknown as PanelApi;
+    const r = await drawDocPanel(api, set, d, { names });
+    const theming = walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'theming');
+    const specs = theming ? walk(theming).filter((c) => c.name === 'specimen' && c.swapped) : [];
+    const byId = new Map(walk(set).map((c) => [String(c.id), c]));
+    const shown = specs.map((s) => byId.get(String(s.swapped)));
+    const [light, dark] = shown;
+    const has = (m: N | undefined, v: string) => !!m && String(m.name).split(', ').includes(v);
+    ok(r.drawn && specs.length === 2 && has(light, WANT[key].light) && has(dark, WANT[key].dark),
+      `theming/ground ${key}: light shows ${WANT[key].light}, dark ${WANT[key].dark}`, `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
+    // The caption beside each example, as drawn: the block's own caption text, in the modes' order.
+    const captions = specs.map((sp) => { let b: N | undefined = sp; while (b && b !== theming && !(b.children ?? []).some((c) => c.name === 'caption')) b = b.parent as N | undefined; return String((b?.children ?? []).find((c) => c.name === 'caption')?.characters ?? ''); });
+    ok(JSON.stringify(captions) === JSON.stringify(WANT[key].captions),
+      `theming/ground ${key}: each mode's caption names the style it shows when that is not the default (${WANT[key].captions.join(' | ')})`, `got ${captions.map((c) => JSON.stringify(c)).join(' | ')}`);
+    // A member that follows the theme is the default itself in every mode, not merely another default-surface member.
+    if (id === 'button') ok(light === set.children[0] && dark === set.children[0], 'theming/ground button: both modes show the set\'s own default member, its colors following the mode',
+      `got ${shown.map((m) => m?.name ?? 'none').join(' | ')}`);
+    if (id !== 'button' && !none) {
+      const why = dark ? reads(dark, rgb(DARK)) : ['no dark example'];
+      ok(!why.length, `theming/ground ${key}: the dark example's mark contrasts 3:1 or more with its dark frame`, why.slice(0, 3).join('; '));
+      const why2 = light ? reads(light, rgb(LIGHT)) : ['no light example'];
+      ok(!why2.length, `theming/ground ${key}: the light example's mark contrasts 3:1 or more with its light frame`, why2.slice(0, 3).join('; '));
+    }
+    const items = panelItems(r);
+    const floorLines = items.filter((t) => t.includes('floor for a non-text mark'));
+    if (none) {
+      ok(dark === set.children[0] && floorLines.length === 1 && floorLines[0] === NO_MEMBER_CLEARS,
+        `theming/ground ${key}: with no member clearing 3:1 on the dark ground, the dark example is the default, and the run says so in its own clause`, `got ${dark?.name ?? 'none'}; ${items.join(' | ') || 'no clauses'}`);
+      ok(!r.misses.some((m) => m.includes('floor')), `theming/ground ${key}: that example was written, so it is not listed among the parts not written`, r.misses.join('; '));
+    } else ok(!floorLines.length, `theming/ground ${key}: no mode is left without a member that reads on it`, floorLines.join('; '));
+  }
+  // ONE AXIS ONLY, AND NEVER STATE (#5242 review). Planted: the default reads under 3:1 on the dark ground, and three
+  // siblings clear it. In the set's order a `state` sibling and a two-axis one (another provider) come first; the
+  // example must be the one-axis `style=white`. Mutations: the one-axis rule loosened, or `state` let back in, picks
+  // an earlier one → `theming/ground planted: …`.
+  {
+    const P = (name: string, c: { r: number; g: number; b: number }) => ({ name, visible: true, width: 10, height: 10, fills: [{ type: 'SOLID', visible: true, opacity: 1, color: c }], children: [] }) as unknown as PNode;
+    const [BLACK, WHITE] = [{ r: 0, g: 0, b: 0 }, { r: 1, g: 1, b: 1 }];
+    const def0 = P('provider=a, style=black, state=rest', BLACK);
+    const want = P('provider=a, style=white, state=rest', WHITE);
+    const plantedSet = { name: 'planted', children: [def0, P('provider=a, style=black, state=hover', WHITE), P('provider=other, style=white, state=rest', WHITE), want] } as unknown as PNode;
+    const got = groundExample(plantedSet, def0, rgb(DARK));
+    ok(got === want, 'theming/ground planted: the dark example is the one-axis sibling style=white, never a two-axis sibling or a state', `got ${String(got?.name ?? 'none')}`);
+  }
+}
+
 section('no data/… — emptied sections are not drawn');
 {
   const base = componentDefs.find((d) => d.id === 'badge')!;
@@ -1138,6 +1334,37 @@ section('quote/… — a planned line never ends inside an open "…" (#3552 N1)
       for (const t of strings(sec.blocks)) if ((t.match(/"/g) ?? []).length % 2 === 1) bad.push(`${def.id} › ${sec.id}: ${t}`);
   }
   ok(bad.length === 0, 'quote/every lead: no planned line carries an odd count of "', bad.slice(0, 4).join('; '));
+}
+
+/* ── avoid: the Overview's Avoid when row is drawn in full (#4930, owner decision A, 2026-12-05) ───────────── */
+section('avoid/… — Avoid when in full; Purpose and Use when still cut to two (#4930)');
+{
+  const overview = (def: ComponentDef): Map<string, string> => new Map(planDocPanel(def, { modes: ['light', 'dark'], names }).sections
+    .find((x) => x.id === 'overview')!.blocks.flatMap((b) => (b.type === 'Field' ? [[b.label, b.text] as [string, string]] : [])));
+  const button = componentDefs.find((d) => d.id === 'button')!;
+  // Typed by hand from Button's `avoidWhen` (its own five routes, then Button's sibling line): seven sentences, none cut.
+  const want = 'The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). '
+    + 'A persistent on/off state → use Switch.Row. '
+    + 'One-of-many selection → use Radio.Group (or SegmentedControl). '
+    + 'A toggle with pressed state → use ToggleButton. '
+    + 'Icon-only with no visible text → use IconButton (the accessible name is required there at the type level). '
+    + 'The action deletes or removes something → use Button.Destructive. '
+    + 'The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.';
+  const got = overview(button).get('Avoid when');
+  ok(got === want, 'avoid/button: Overview › Avoid when shows all seven sentences', `got "${got}"`);
+  const routes = ['Radio.Group', 'ToggleButton', 'IconButton', 'Button.Destructive', 'Button.Neutral'].filter((r) => !got?.includes(`use ${r}`));
+  ok(routes.length === 0, 'avoid/button routes: the five routes after Switch.Row are all on the panel', `missing ${routes.join(', ')}`);
+  // A probe: Button with a three-sentence Purpose and Use when, each opening on a dotted name. No def today has either
+  // row past two sentences, so the probe keeps the cut checked. Typed by hand: the first two sentences, whole.
+  const probe = structuredClone(button) as ComponentDef;
+  probe.ai.primaryPurpose = 'Pair it with Switch.Row for a setting. It submits the form. It never navigates.';
+  probe.ai.whenToUse = 'Beside a Radio.Group, it confirms the choice. It starts async work. It applies a filter.';
+  const rows = overview(probe);
+  ok(rows.get('Purpose') === 'Pair it with Switch.Row for a setting. It submits the form.', 'avoid/purpose cut: Overview › Purpose keeps its two-sentence cut', `got "${rows.get('Purpose')}"`);
+  ok(rows.get('Use when') === 'Beside a Radio.Group, it confirms the choice. It starts async work.', 'avoid/use-when cut: Overview › Use when keeps its two-sentence cut', `got "${rows.get('Use when')}"`);
+  // A dotted name is never a break: "Switch.Row" and "Radio.Group" stay whole and count as no sentence of their own.
+  const split = [...rows.values(), got ?? ''].filter((t) => /\b(Switch|Radio|Button)\. /.test(t));
+  ok(split.length === 0, 'avoid/dotted name: no dotted component name is split into a sentence break', split.join(' | '));
 }
 
 /* ── markers: on their parts, by the host's own layout ─────────────────────────────────────────────────── */
@@ -2141,7 +2368,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   ok(!!JSON.parse(String(p.getSharedPluginData!('prism3', 'docPanelBlocked')) || '{}')[String(a.id)] && pb?.setMove?.to.x === Number(a.width) + 1680 && pa?.furniture?.panels === 1,
     `due/update makes room: the dry run moves Divider to ${pb?.setMove?.to.x} and lists Badge's blocked panel as due, since the move clears it (${JSON.stringify(pa?.furniture)})`);
   // ONE UPDATE, as `main.ts` runs it: each set's furniture redrawn with its panel (`furnishUpdate` with the panel hook).
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names })); };
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
   const pa2 = livePanel(a), pb2 = livePanel(b);
   const visibleLeft = Math.min(Number(b.x), ...p.children.filter((c) => { try { return JSON.parse(c.getSharedPluginData!('prism3', 'furniture') || 'null')?.set === b.id; } catch { return false; } }).map((c) => Number(c.x)));
@@ -2199,7 +2426,21 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   const targets: UpdateTarget[] = [{ def: 'dialog', plans: plansOf('dialog'), doc: { def: d, names } }];
   const pre = await previewUpdate(uh, targets);
   const due = pre.sets.find((x) => x.set === 'dialog')?.furniture?.panels;
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+  // #4954 (review B1): A PANEL THE DRAW RETURNED AND DID NOT DRAW IS NOT REPORTED AS DRAWN. The draw's outcome for
+  // Dialog's own set drew its 8 labels and names its panel with `drawn: false`, as `drawDocPanel` returns for a panel it
+  // skipped (a hand-built outcome: nothing is written); the apply
+  // draws nothing, so the page and the check's hash are as they were and the real Update below still runs. Expected
+  // line and headline typed here. Mutation: `drawnOfDue` crediting a panel without `panel.drawn` (`o.panel ? 1 : 0`)
+  // → `#4954 panel not drawn`.
+  {
+    const skipped = { def: 'dialog', parent: '', columns: 2, rows: 6, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
+      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
+    const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
+    ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 8, backdrops: 0, clear: 0, panels: 1 })
+      && v.lines[0] === 'dialog: 8 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
+  }
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
   const all = panelsOn(p), live = all.filter((n) => tagOf(n).state === 'live');
   const now = live[0];
@@ -2237,7 +2478,7 @@ section('own draw/… — Update redraws a panel nobody touched in place, the co
     const targets: UpdateTarget[] = [{ def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }];
     const pre = await previewUpdate(uh, targets);
     const due = pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
-    const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+    const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
     await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
     const all = panelsOn(p);
     return { all, old, at, moved, due, live: all.filter((n) => tagOf(n).state === 'live'), kept: all.filter((n) => tagOf(n).state === 'kept') };
@@ -2320,7 +2561,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const targets: UpdateTarget[] = [{ def: 'button', plans: plansOf('button'), doc: { def: d, names } }];
       const pre = await previewUpdate(uh, targets);
       const due = pre.sets.find((x) => x.set === 'button')?.furniture?.panels;
-      const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+      const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
       await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
       const all = panelsOn(p);
       return { all, old, at, due, before, styled: styled.length, runs: runs.length, live: all.filter((n) => tagOf(n).state === 'live'), kept: all.filter((n) => tagOf(n).state === 'kept') };
@@ -2417,7 +2658,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
     const targets: UpdateTarget[] = ticked.map((id) => ({ def: id, plans: plansOf(id), doc: { def: componentDefs.find((x) => x.id === id)!, names } }));
     const pre = await previewUpdate(uh, targets);
     const checked = pre.sets.map((x, i) => checkedSetOf(x, targets[i].def));
-    const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+    const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
     // The apply runs on the sets the check read and did not block (`updatableOf`); none, and Update file runs no apply.
     let outcomes: { def: string; refused: boolean }[] = [];
     if (checked.some((c) => !c.blocked)) {
@@ -2555,6 +2796,35 @@ section('template/… — `_Doc-block`');
   const ownTexts = own(set!).filter((c) => c.type === 'TEXT');
   const unbound = ownTexts.filter((c) => !(c.fills as { boundVariables?: unknown }[])[0]?.boundVariables || !c.textStyleId);
   ok(ownTexts.length >= 24 && !unbound.length, `template/tokens: each of ${ownTexts.length} texts binds a color variable and takes a text style`, unbound.slice(0, 3).map((c) => String(c.name)).join(', '));
+  // #5205 (owner decision A, 2026-12-09): THE HEADING BINDS BY WEIGHT INTENT, NOT BY NAME. `bold`, the heaviest title role
+  // the file ships at or above default, through the engine's `resolveWeightIntent` (the rule `code-input` uses). Three
+  // files, three answers, as literals: one shipping title at 400/500/600 binds strong; a Prism3 file, whose Instrument
+  // Serif title ships 400 only (decision 3), binds default and reports no miss; one whose heaviest title is 500 binds
+  // emphasis. Mutations that fail here BY NAME: binding `STYLE.heading` by name → the prism3 and emphasis rows; the
+  // lightest role picked instead of the heaviest → the strong and emphasis rows.
+  {
+    const TIERS = ['xs', 'sm', 'md'];
+    const OTHER = ['body/xs/default', 'body/sm/default', 'body/md/default', 'body/lg/default', 'label/sm/emphasis', 'label/md/emphasis', 'label/lg/emphasis'];
+    const headingsWith = async (titleRoles: string[]): Promise<{ bound: string; misses: string[] }> => {
+      const names = [...TIERS.flatMap((t) => titleRoles.map((r) => `title/${t}/${r}`)), ...OTHER];
+      const a = api(libs, true) as unknown as Record<string, unknown>;
+      a.getLocalTextStylesAsync = async () => names.map((n) => ({ id: `S:${n}`, name: n, fontName: { family: 'Inter', style: 'Regular' } }));
+      const pg = page('↳ File Components');
+      const res = await ensureDocBlock(a as unknown as DocBlockApi, pg as never);
+      const st = pg.children.find((c) => c.type === 'COMPONENT_SET');
+      const bound = ['sm', 'md', 'lg'].map((z) => String(st?.children.find((c) => c.name === `Type=Heading, Size=${z}`)?.children.find((c) => c.name === 'text')?.textStyleId ?? 'none').replace(/^S:/, '')).join(', ');
+      return { bound, misses: res.misses };
+    };
+    const strong = await headingsWith(['default', 'emphasis', 'strong']);
+    ok(strong.bound === 'title/xs/strong, title/sm/strong, title/md/strong' && !strong.misses.length,
+      `#5205 template/heading weight: a file shipping title at 400/500/600 still binds strong — bound ${strong.bound}; misses ${strong.misses.join(', ') || 'none'}`);
+    const p3 = await headingsWith(['default']);
+    ok(p3.bound === 'title/xs/default, title/sm/default, title/md/default' && !p3.misses.length,
+      `#5205 template/heading weight: a Prism3 file, title at 400 only, binds default with no miss — bound ${p3.bound}; misses ${p3.misses.join(', ') || 'none'}`);
+    const medium = await headingsWith(['default', 'emphasis']);
+    ok(medium.bound === 'title/xs/emphasis, title/sm/emphasis, title/md/emphasis' && !medium.misses.length,
+      `#5205 template/heading weight: a file whose heaviest title is emphasis binds emphasis — bound ${medium.bound}; misses ${medium.misses.join(', ') || 'none'}`);
+  }
   const rules = own(set!).filter((c) => c.name === 'rule' || c.name === 'stage');
   ok(rules.length && rules.every((c) => (c.fills as { boundVariables?: unknown }[])[0]?.boundVariables), `template/tokens: the Do / Don't rules and the specimen stage bind theirs (${rules.length})`);
   // The layers that fill the block's width (#2902), written out here, and Field's label, which grows to its text.
@@ -2613,9 +2883,26 @@ section('code/… — a code span is written without its backticks and drawn in 
   const a = await drawButton();
   ok(a.t?.characters === want && JSON.stringify(a.t?._codes) === JSON.stringify([{ text: 'surface=inverse', id: 'S:code' }]),
     'code/button: Button\'s Do item reads without backticks, surface=inverse in code/inline/default', `${String(a.t?.characters)} ${JSON.stringify(a.t?._codes)}`);
+  // #4806: a brand that names no code face ships no code style. Its code spans are drawn in the tool's own mono, the
+  // first TOOL_MONO face the host loads, and that is the design, not a miss.
   const b = await drawButton({ codeStyle: false });
-  ok(b.t?.characters === want && !(b.t?._codes as unknown[]).length && b.r.misses.some((m) => m.includes('code/inline/default')),
-    'code/no style: a file without the code style writes the same text plain and names the style', `${JSON.stringify(b.t?._codes)} misses ${b.r.misses.join('; ')}`);
+  ok(b.t?.characters === want && JSON.stringify(b.t?._codes) === JSON.stringify([{ text: 'surface=inverse', font: 'Menlo Regular' }]) && !b.r.misses.some((m) => /code|mono/i.test(m)),
+    'code/no style (#4806): a file without the code style draws surface=inverse in the tool\'s system mono, Menlo, and names no miss', `${JSON.stringify(b.t?._codes)} misses ${b.r.misses.join('; ')}`);
+  {
+    const draw = async (refuse: string[]) => {
+      const p = page(`↳ code tool mono ${refuse.length}`);
+      const api = host([p], { codeStyle: false });
+      api.loadFontAsync = async (f) => { if (refuse.includes(f.family)) throw new Error('no font'); };
+      const r = await drawDocPanel(api, fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
+      return { r, t: walk(panelsOn(p)[0]).find((c) => c.type === 'TEXT' && String(c.characters).startsWith('Set surface=inverse for a button')) };
+    };
+    const c = await draw(['Menlo', 'Consolas']);
+    ok(JSON.stringify(c.t?._codes) === JSON.stringify([{ text: 'surface=inverse', font: 'Roboto Mono Regular' }]),
+      'code/tool mono order (#4806): a host without Menlo or Consolas draws the span in Roboto Mono', JSON.stringify(c.t?._codes));
+    const d = await draw(TOOL_MONO.map((f) => f.family));
+    ok(d.t?.characters === want && !(d.t?._codes as unknown[]).length && d.r.misses.some((m) => m.includes('no monospace face')),
+      'code/no mono (#4806): a host that loads no tool mono writes the text plain and names the miss', `${JSON.stringify(d.t?._codes)} misses ${d.r.misses.join('; ')}`);
+  }
   // The code style's font won't load: the text is written plain, no range points at the unloaded font, the miss names it.
   {
     const p = page('↳ code font');
@@ -2996,6 +3283,120 @@ const specPage = async (name: string) => {
 }
 
 /* ── census: which present leads have no live panel (#3137) ─────────────────────────────────────────────── */
+section('specs/cells — every color table hugs its rows, and every value is readable in its cell (#4883)');
+// The owner's draw of Breadcrumbs' specs (2026-12-03): rows far taller than their one line, and the Value cell clipping its
+// swatch and hex to dashes. Drawn here under `strictHeight`, where a height only hugs when the drawer says so. The numbers
+// are typed by hand from the host's model: a one-line cell is `TEXT_LINE` (16) tall, a swatch 12, the value column 120
+// (`COLOR_COLUMNS.value`), so its hex cell 120 - 12 - 6 = 102.
+{
+  const ROW = 16, VALUE_W = 120, HEX_W = 102, SWATCH_H = 12;
+  for (const [id, want] of [['breadcrumbs', { tables: 4, rows: 8, values: 4 }], ['button', undefined]] as const) {
+    const p = page(`↳ Specs cells ${id}`);
+    const { set } = await buildOn(p, id);
+    const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+    const vars = named.map((name, i) => ({ id: `CV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+    const base = host([p]) as unknown as SpecApi;
+    const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+    strictHeight = true;
+    try {
+      const r = await drawSpecPanel(api, set, def(id));
+      const sp = specPanelsOn(p)[0];
+      // A color table: a column whose children include its `header` row of column names.
+      const tables = sp ? walk(sp).filter((c) => c.type === 'FRAME' && c.layoutMode === 'VERTICAL' && c.children.some((k) => k.name === 'header' && k.layoutMode === 'HORIZONTAL')) : [];
+      const rows = tables.flatMap((t) => t.children.filter((c) => c.type === 'FRAME' && c.layoutMode === 'HORIZONTAL'));
+      const tall = rows.filter((c) => c.height !== ROW).map((c) => `"${c.name}" ${c.height}`);
+      ok(r.drawn && rows.length > 0 && (want ? tables.length === want.tables && rows.length === want.rows : rows.length > 100) && !tall.length,
+        `specs/cells rows hug, ${id}: ${tables.length} tables, ${rows.length} rows, each one line (${ROW}) tall${tall.length ? `; taller: ${tall.slice(0, 3).join('; ')}` : ''}`);
+      const values = sp ? walk(sp).filter((c) => c.name === 'value' && c.type === 'FRAME') : [];
+      const clipped = values.flatMap((v) => {
+        const sw = v.children.find((k) => k.name === 'swatch'), hex = v.children.find((k) => k.name === 'hex');
+        const tx = String(hex ? walk(hex).find((x) => x.type === 'TEXT')?.characters ?? '' : '');
+        const bad = v.width !== VALUE_W || v.height !== ROW || sw?.height !== SWATCH_H || hex?.width !== HEX_W || hex?.height !== ROW || !/^#[0-9A-F]{6}$/.test(tx) || runWidth(tx) > HEX_W;
+        return bad ? [`${v.width}×${v.height}, swatch ${sw?.height}, hex "${tx}" ${hex?.width}×${hex?.height}`] : [];
+      });
+      ok(values.length > 0 && (want ? values.length === want.values : values.length > 100) && !clipped.length,
+        `specs/cells value fits, ${id}: ${values.length} value cells ${VALUE_W}×${ROW}, each swatch and hex whole inside${clipped.length ? `; clipped: ${clipped.slice(0, 3).join('; ')}` : ''}`);
+      // Every cell of a row, and every hex, is left hugging (review nit 1 on #4897): a one-line text cell measures 16 either
+      // way, so only the sizing it was left with shows a dropped `hugY` before the host's own wrap does.
+      const cells = rows.flatMap((row) => row.children).concat(values.flatMap((v) => v.children.filter((k) => k.name === 'hex')));
+      const fixed = cells.filter((c) => c.layoutSizingVertical !== 'HUG').map((c) => `"${c.name}" ${String(c.layoutSizingVertical)}`);
+      ok(cells.length > 0 && !fixed.length,
+        `specs/cells cells hug, ${id}: ${cells.length} cells and hexes left hugging their height${fixed.length ? `; not: ${fixed.slice(0, 3).join('; ')}` : ''}`);
+    } finally { strictHeight = false; }
+  }
+}
+
+section('specs/bare — a member that binds no color of its own gets no table, only its name in one line (Q4883.1 B)');
+// The owner's draw of Breadcrumbs (2026-12-03): two of its three color tables, and four of Breadcrumb item's five, were a
+// header and one row reading "Same as rest", with no rest to be the same as. Their colors sit on nested instances, which
+// have tables of their own. The texts and counts are typed by hand; a genuine "Same as rest" row (Button's focus-visible,
+// which binds exactly what rest binds) stays.
+{
+  const BREADCRUMBS = 'Path full, separator chevron and Path full, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  const ITEM = 'Kind ancestor, separator chevron; Kind ancestor, separator slash; Kind overflow, separator chevron and Kind overflow, separator slash bind no color of their own; their nested parts carry theirs, in their own tables.';
+  // Breadcrumb item is not its family's lead, so its Color section is drawn in the Breadcrumbs panel.
+  const want: [string, string, number, string | undefined, number][] = [
+    // the page drawn, the set whose Color section is read, its tables, its line naming the bare members, its "Same as rest" rows
+    ['breadcrumbs', 'breadcrumbs', 1, BREADCRUMBS, 0],
+    ['breadcrumbs', 'breadcrumb-item', 1, ITEM, 0],
+    ['button', 'button', 8, undefined, 8],
+  ];
+  const drawn = new Map<string, { r: Awaited<ReturnType<typeof drawSpecPanel>>; sp: N | undefined }>();
+  for (const [id, set, nTables, line, nSame] of want) {
+    if (!drawn.has(id)) {
+      const p = page(`↳ Specs bare ${id}`);
+      const { set: node } = await buildOn(p, id);
+      const named = [...new Set(planSpecPanel(def(id)).defs.flatMap((d) => d.sections).flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Colors' ? b.rows.flatMap((r) => r.bindings.map((y) => y.variable)) : [])))];
+      const vars = named.map((name, i) => ({ id: `BV:${id}:${i}`, name: `zz/${name}`, variableCollectionId: 'VC:color', resolveForConsumer: () => ({ value: { r: 30 / 255, g: 30 / 255, b: 1, a: 1 } }) }));
+      const base = host([p]) as unknown as SpecApi;
+      const api = { ...base, variables: { ...base.variables!, getLocalVariablesAsync: async () => [...vars, ...VARS] } } as unknown as SpecApi;
+      drawn.set(id, { r: await drawSpecPanel(api, node, def(id)), sp: specPanelsOn(p)[0] });
+    }
+    const { r, sp } = drawn.get(id)!;
+    const sec = sp ? walk(sp).find((c) => c.getSharedPluginData?.('prism3', 'specSection') === `${set}:color`) : undefined;
+    const tables = sec ? sec.children.filter((c) => c.type === 'FRAME' && c.children.some((k) => k.name === 'header')) : [];
+    const text = (c: N) => String(walk(c).find((x) => x.type === 'TEXT')?.characters ?? '');
+    // The section's own Paragraphs, in order: [0] the intro, [1] the line naming the bare members, when there are any.
+    const paras = sec ? sec.children.filter((c) => c.type === 'INSTANCE').map(text).slice(1) : [];
+    const same = tables.flatMap((t) => t.children).filter((row) => row.children.some((c) => c.name === 'part' && text(c) === 'Same as rest'));
+    const empty = tables.filter((t) => t.children.filter((c) => c.type === 'FRAME' && c.name !== 'header').every((row) => row.children.some((c) => text(c) === 'Same as rest')));
+    ok(r.drawn && !!sec && tables.length === nTables && same.length === nSame && (line ? paras[1] === line : !paras.slice(1).some((x) => x.includes('no color of'))) && (id === 'button' || !empty.length),
+      `specs/bare ${set}: ${r.drawn ? "" : `not drawn (${specItems(r).join("; ")}) `}${tables.length} color tables (want ${nTables}), ${same.length} "Same as rest" rows (want ${nSame}), ${empty.length} tables saying only that; ${line ? `the line naming the bare members ${paras[1] === line ? 'present' : `wrong: "${paras[1] ?? ''}"`}` : 'no bare line'}`);
+  }
+}
+
+{
+  // Every member bare: the section says so in one line and holds no table. List's members bind nothing; its items do,
+  // so the line says where the colors are (owner, 2026-12-03, on #4897).
+  const colorOf = (id: string) => planSpecPanel(def(id)).defs.find((d) => d.def === id)!.sections.find((x) => x.id === 'color')!.blocks;
+  const read = (blocks: ReturnType<typeof colorOf>) => blocks.map((b) => (b.type === 'Paragraph' ? `"${b.text}"` : b.type)).join(', ');
+  const list = colorOf('list');
+  ok(list.length === 1 && list[0].type === 'Paragraph' && list[0].text === 'No member binds a color of its own; their nested parts carry theirs, in their own tables.',
+    `specs/bare every member, nests: List's Color section is one line, pointing to its nested parts, and no table (${read(list)})`);
+  // Every member bare in a set that nests nothing. No def is that today, so the fixture is Provider logo (which nests no
+  // component) with its one paint, the tile edge, taken away: the line keeps to the short form, with no nested parts.
+  const logoDef = def('provider-logo');
+  const unedged = (o: unknown): unknown => (Array.isArray(o) ? o.map(unedged) : o && typeof o === 'object'
+    ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'tileEdge').map(([k, v]) => [k, unedged(v)])) : o);
+  const plain = planSpecDef({ ...logoDef, anatomy: unedged(logoDef.anatomy), tokens: Object.fromEntries(Object.entries(logoDef.tokens ?? {}).filter(([k]) => k !== 'tile.border')) } as ComponentDef)
+    .sections.find((x) => x.id === 'color')!.blocks;
+  ok(plain.length === 1 && plain[0].type === 'Paragraph' && plain[0].text === 'No member binds a color of its own.',
+    `specs/bare every member, nests nothing: the Color section is the short line alone (${read(plain)})`);
+  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 75 of its members bind no color.
+  const lineOf = (blocks: ReturnType<typeof colorOf>) => blocks.flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
+  const logo = lineOf(colorOf('provider-logo'));
+  ok(logo.length === 1 && logo[0] === '75 members bind no color of their own.',
+    `specs/bare count: Provider logo's line counts its bare members, with no nested parts (${logo.map((x) => `"${x.slice(0, 120)}"`).join('; ')})`);
+  // The boundary, on Provider logo cut to one edged tile and five or six marks that bind nothing: five are named, six counted.
+  const names = logoDef.variants!.name as string[];
+  const cut = (n: number) => lineOf(planSpecDef({ ...logoDef, variants: { ...logoDef.variants, name: [...names.slice(0, n), 'payment/affirm'] } } as ComponentDef).sections.find((x) => x.id === 'color')!.blocks);
+  const five = cut(5), six = cut(6);
+  ok(five.length === 1 && five[0] === 'Name button/apple pay black, Name button/apple pay white, Name button/apple pay white outline, Name button/google pay black and Name button/google pay white bind no color of their own.',
+    `specs/bare five named: five bare members are named (${five.map((x) => `"${x}"`).join('; ')})`);
+  ok(six.length === 1 && six[0] === '6 members bind no color of their own.',
+    `specs/bare six counted: six bare members are counted (${six.map((x) => `"${x}"`).join('; ')})`);
+}
+
 section('census/… — the sets with no usage panel, from one search for panel tags (#3137, Q3137.3 A)');
 {
   // Badge and Tag lead their own families; Divider too. Badge's panel is drawn; Tag's set has none; Divider's panel names
@@ -3024,7 +3425,7 @@ section('census/… — the sets with no usage panel, from one search for panel 
   const setIds = () => new Set((uh.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((n) => String(n.id)));
   const missing = () => unpaneledOf(['badge', 'divider'], paneledOf(livePanels(uh.root).map((x) => x.tag), setIds()));
   const before = missing();
-  const furnish = async (def: string) => { await furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names })); };
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
   await applyUpdate(uh as never, uh as never, targets, previewHashOf(await previewUpdate(uh, targets)), { furnish });
   ok(JSON.stringify(before) === '["badge"]' && JSON.stringify(missing()) === '[]' && !!livePanel(a) && !!p,
     `census/update draws it: Badge, blocked when built, is listed; the in-place update draws its panel, and the census lists nothing (${JSON.stringify(before)} → ${JSON.stringify(missing())})`);

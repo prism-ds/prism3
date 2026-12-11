@@ -89,7 +89,7 @@
  *   · `paint-census.json` is in BOTH (lint-us-english.ts and lint-voice.ts), entering both in the
  *     same commit, 3dd7f39. #807 reports it as present in one and absent from the other and calls
  *     that split "the proof it is memory rather than judgment" — that split does not exist.
- *   · genuinely unclassified: `nb-measured.json`, `payload-manifest.json`,
+ *   · genuinely unclassified: `ref-legacy-measured.json`, `payload-manifest.json`,
  *     `theme-schema.example.json` — in neither gate, with no exemption and no record of a decision.
  *
  * So the finding is smaller than filed and still real: THREE files nobody decided about, not five
@@ -169,15 +169,6 @@ const EXEMPT: { file: string; why: string }[] = [
       'question that allowed it, with no prose field. Written only by that gate\'s --accept and kept out ' +
       'of regen, because a regenerated baseline would agree with a retint. It ships in no payload. If it ' +
       'ever gains a $comment or a note, move it to class 2 rather than widening this reason.',
-  },
-  {
-    file: 'client-id-baseline.json',
-    why:
-      'The client-name and client-id baseline lint-client-ids.ts reads (#4645) — pure DATA: per tracked ' +
-      'file, per rule, a hit count, with no prose field. Written only by that gate\'s --accept and kept out ' +
-      'of regen, because a regenerated baseline would agree with a rise. Its keys name the deny-listed ids ' +
-      'by design, so it can never be prose-gated; it ships in no payload. If it ever gains a $comment or a ' +
-      'note, remove the field rather than widening this reason.',
   },
   {
     file: 'kb-briefs.json',

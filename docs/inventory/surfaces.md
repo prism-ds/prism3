@@ -18,7 +18,7 @@ The machine-readable twin is `docs/inventory/surfaces.json`, with the same secti
 | File | Scripts |
 |---|---|
 | `package.json` (root) | `verify` → `npx --yes tsx@4 verify.ts`. That is the only root script (`package.json` "scripts"). |
-| `packages/engine/package.json` | **No `scripts`**, and no build step on purpose (`packages/engine/package.json` "//"). `exports` maps 37 subpaths to `.ts` sources plus 2 schema JSONs (`example-brands.json`, `nb-measured.json`). `"version": "0.5.0"`. |
+| `packages/engine/package.json` | **No `scripts`**, and no build step on purpose (`packages/engine/package.json` "//"). `exports` maps 37 subpaths to `.ts` sources plus 2 schema JSONs (`example-brands.json`, `ref-legacy-measured.json`). `"version": "0.5.0"`. |
 
 ### Scripts that are run
 
@@ -27,11 +27,11 @@ The machine-readable twin is `docs/inventory/surfaces.json`, with the same secti
 | `verify.ts` (root) | Gate runner: runs every CI gate in a declared, checked order and prints a PASS/FAIL table (`verify.ts:1-6`) | `--list` (print the gates, run nothing, `:1446`); `--verbose` (`:1420`); bare args are gate ids, which run a subset and print a warning that this is a SUBSET (`:1421,1455-1460`); env `VERIFY_TIMEOUT_SCALE` (`:201`); reads `PLAYWRIGHT_BROWSERS_PATH`/`HOME` for the browser preflight (`:375-376`) | `git status` of `packages/engine/out` (`:361`), `git ls-files` (`:1087`) | Nothing in the repo. It spawns each gate with `shell:false`. `EXPECTED_ARTIFACTS = 182` (`:512`) is asserted against the `regen --check` count (`:607-612`) |
 | `fold.ts` (root) | The fold: one version per batch of merges; writes `ENGINE_VERSION`, the changelog, and progress-log entries (`fold.ts:1-43`) | `--dry-run` (`:77`) | `packages/engine/changes/*.md` (`:62`), `docs/progress/pending/*.md` (`:63`), git first-parent history (`:151`), `docs/progress/archive/` (read only, `:69`) | `packages/engine/version.ts` (`:344`), `packages/engine/CHANGELOG.md` (`:345`), `docs/00-progress.md` (`:346`), the stamp files from `fold-stamps.ts` (`:347`). Deletes the folded notes and fragments (`:348`) and runs `packages/engine/regen.ts` (`:353`). It refuses on a dirty tree or a HEAD that is not on `origin/main` (`:114,125`) |
 | `fold-stamps.ts` (root) | Library, not a CLI: `fillStamps()` + `STAMP_FILES` (3 files), split out so `test.ts` can drive it (`fold-stamps.ts:1-3,14-18`) | none | n/a | n/a (`fold.ts` writes) |
-| `packages/engine/regen.ts` | Regenerates every committed generated artifact, plus the drift gate (`regen.ts:1-17`) | `--check` (`:186`). The check snapshots, regenerates, byte-compares, then restores (`:117-160`) | runs the 10 STEPS (`:33-46`) | All of `packages/engine/out/**`, `SCHEMA_ARTIFACTS` (3, `:72`), `MAINTAINER_ARTIFACTS` (1, `:81`), `ENGINE_ARTIFACTS` (3: `modes-report.md`, `nb-regression-report.md`, `icon-glyphs.ts`, `:53`) |
+| `packages/engine/regen.ts` | Regenerates every committed generated artifact, plus the drift gate (`regen.ts:1-17`) | `--check` (`:186`). The check snapshots, regenerates, byte-compares, then restores (`:117-160`) | runs the 10 STEPS (`:33-46`) | All of `packages/engine/out/**`, `SCHEMA_ARTIFACTS` (3, `:72`), `MAINTAINER_ARTIFACTS` (1, `:81`), `ENGINE_ARTIFACTS` (3: `modes-report.md`, `ref-legacy-regression-report.md`, `icon-glyphs.ts`, `:53`) |
 | `packages/engine/emit-dtcg.ts` | Emits the DTCG tree, `.ai.json`, base and overlays for `<ref>` + 3 native briefs. Validates aliases, contracts and BrandInput (`:140-153`) | none (isMain `:147`) | `packages/engine/examples/{<default>,<ex1>,<ex2>}.design.md` (`:149-151`), `packages/engine/schema/theme-schema.example.json` (`:206`) | `out/<brand>.tokens.json` (`:50`), `.ai.json` (`:52`), `.base.tokens.json` (`:58`), `.<mode>.overlay.tokens.json` (`:60`), `packages/engine/modes-report.md` (`:220`). Exit code 1 on a broken alias or contract (`:222`) |
 | `packages/engine/cli.ts` | Authoring CLI: compiles any `design.md` (native or standard dialect, auto-detected) (`:1-27`) | `<design.md>` (positional, required); `--out`/`-o <dir>` (it refuses a next token that starts with `-`, `:78-85`); `--fidelity` (standard dialect only, `:86,135`); `--help`/`-h` (`:87`); unknown flag → exit 1 (`:91`) | the design file (`:101`) | via `emitTheme`, the same 3+N files as emit-dtcg into `--out` (default `packages/engine/out`, `:98`); with `--fidelity`, `<id>-fidelity-report.md` (`:126-128`) |
 | `packages/engine/emit-figma.ts` | Writes the Figma variable/style payloads for 4 brands (`:262-293`) | none | `packages/engine/examples/*.design.md` (`:264-268`) | `out/figma/<brand>/*.json` (`:288-290`). `figmaArtifacts()` (`:173`) is exported and reused by MCP |
-| `packages/engine/nb-regression.ts` | Regression: generated ramps vs the hand-built legacy reference (ΔE00, contracts) (`:1-12`) | none | `reference/<ref>/…/core-color.json` (`:23,65`), `reference/Prism2/…/space-size.json` (`:178`), `reference/<ref>/…/radius.json` (`:179`) | `packages/engine/nb-regression-report.md` (`:247-248`) |
+| `packages/engine/ref-legacy-regression.ts` | Regression: generated ramps vs the hand-built legacy reference (ΔE00, contracts) (`:1-12`) | none | `reference/<ref>/…/core-color.json` (`:23,65`), `reference/Prism2/…/space-size.json` (`:178`), `reference/<ref>/…/radius.json` (`:179`) | `packages/engine/ref-legacy-regression-report.md` (`:247-248`) |
 | `packages/engine/visualize.ts` | Renders a self-contained HTML style guide from the emitted trees (`:1-19`) | none | `out/<brand>.tokens.json` (`:62`) | `out/tokens.html` (`:599`) |
 | `packages/engine/emit-levers.ts` | Writes the lever manifest (`:1-9`) | none | `levers.ts` | `schema/lever-manifest.json` (`:16-17`) |
 | `packages/engine/emit-preview.ts` | Writes the preview spec (`:1-8`) | none | `preview.ts` | `schema/preview-spec.json` (`:15-16`) |
@@ -80,6 +80,7 @@ Only the flags found are listed. Every gate runs as `npx tsx packages/engine/<na
 | lint-glyph-geometry | a vector part draws something on a square artboard | |
 | lint-hit-target | interactive controls have hit targets ≥44px (or a named exception) | |
 | lint-icon-count | the icon def's metadata states no stale glyph count | |
+| lint-icon-cap | no icon-set glyph is bound or drawn above the 56px cap (#5123) | |
 | lint-layout-claims | docs do not describe repo layout incorrectly | |
 | lint-lever-sweep | no lever setting silently deletes a guaranteed path or a bound token | |
 | lint-lineheight-bake | text-style line height is an unbound percent bake | |
@@ -422,8 +423,8 @@ Plugin host: no `localStorage` path (`entry.ts:41-44`); brand persists in Figma 
 | `build:site` | → `apps/studio/public/` = exactly `index.html`, `dist/main.js`, `dist/main.js.map` (manifest enforced); `PRISM3_BUILD` = 7-char `VERCEL_GIT_COMMIT_SHA` or `local`; `PRISM3_TEST_HOOKS=false` | `apps/studio/build-site.mjs:27,33-48,57-70` |
 | Entry | `src/entry.ts` → `out: 'main'`; `index.html` loads `/dist/main.js` into `#app` | `build.mjs:28`; `apps/studio/index.html` |
 | Chrome CSS | virtual module `p3:chrome-css` from `chrome/esbuild-plugin.mjs` | `build.mjs:1-12`; `entry.ts:36` |
-| Vercel | `buildCommand: npm run build:site --workspace @prism3/studio`, `outputDirectory: apps/studio/public`, `ignoreCommand: bash apps/studio/vercel-ignore.sh`, deploys disabled for `lane/* fold/* docs/* archive/* claude/* design/* fix/* feat/* net/* conv-*`, header `Cache-Control: public, max-age=0, must-revalidate` on all paths | `vercel.json` (root) |
-| Ignore step | 26 engine files excluded; diff base `VERCEL_GIT_PREVIOUS_SHA`; exit 0 skips, 1 builds | `apps/studio/vercel-ignore.sh:53-80,93-102` |
+| Vercel | `buildCommand: npm run build:site --workspace @prism3/studio`, `outputDirectory: apps/studio/public`, `ignoreCommand: bash apps/studio/vercel-ignore.sh`, deploys disabled for `lane/* fold/* docs/* archive/* claude/* design/* fix/* feat/* net/* conv-* poc/*`, header `Cache-Control: public, max-age=0, must-revalidate` on all paths | `vercel.json` (root) |
+| Ignore step | Builds only when the diff touches a trigger path (`PATHS`) that is not excluded. Two lists name what is skipped: engine files the bundle does not import (`EXCLUDED`), and whole path classes the site build never reads, such as change notes, test arms, the engine's `lint-*.ts` gates and Studio's own tests (`EXCLUDED_PATHS`, #4925). `check:ignore` (`vercel-ignore-check.mjs`) fails CI if either list covers an input of the site build. Diff base `VERCEL_GIT_PREVIOUS_SHA`, and it builds when that is unset or not in the clone; exit 0 skips, 1 builds | `apps/studio/vercel-ignore.sh`: `EXCLUDED`, `EXCLUDED_PATHS`, `PATHS`, `BASE` |
 | Other scripts | `typecheck` (tsc), `test` (29 tsx tests chained), `test:smoke`, `test:chrome`, `test:export-parity`, `lint:contrast`, `lint:live-css`, `check:ignore` | `apps/studio/package.json` |
 | devDependencies | `esbuild ^0.24.0`, `playwright ^1.62.1`, `typescript ^5.6.3` | `apps/studio/package.json` |
 | Plugin reuse | the plugin iframe imports the studio entry whole | `apps/plugin/src/ui/entry.ts:2-11` |
@@ -468,7 +469,7 @@ Counts as committed: `out/` top level holds 32 files, `out/components/` 34, and 
 | Example brands | `schema/example-brands.json` (3 ids: `<default>`, `<ex1>`, `<ex2>`) | `emit-brandinput.ts:42` | Studio boot `apps/studio/src/state/store.ts:33`. The plugin UI bundles `studio/src/entry` whole (`apps/plugin/src/ui/entry.ts:11`), so it boots from the same file. Also `tools/figma-mcp/plan.ts:30`, plugin tests |
 | Glyph module | `packages/engine/icon-glyphs.ts` | `emit-icons.ts:174` | `components/icon.ts:63`, `anatomy-figma.ts:40` (and through them both bundles); `apps/plugin/mcp-paste.ts`; payload kind `icon-glyphs` |
 | Modes report | `packages/engine/modes-report.md` | `emit-dtcg.ts:220` | regen only (`ours`) |
-| Regression report | `packages/engine/nb-regression-report.md` | `nb-regression.ts:248` | regen only (`ours`) |
+| Regression report | `packages/engine/ref-legacy-regression-report.md` | `ref-legacy-regression.ts:248` | regen only (`ours`) |
 | `design.md` (output) | **Not a committed artifact.** `toDesignMd()` (`design-md.ts:284`) is the inverse serializer. The only emit path is the studio download (`apps/studio/src/main.ts:1278`, `entry.ts:153`). `examples/*.design.md` are inputs (6 files) | n/a | n/a |
 | Per-brand payload skills (#668) | **No emitter exists.** No engine `.ts` outside lints and tests references SKILL output. `lint-payload-manifest.ts:8` says "When #668's emitter lands"; `docs/07-e2e-journey.md:28` says "#668, not built" | none | none |
 | Icons source | `packages/engine/icons/*.svg` (45) + `LICENSE`, `NOTICE.md` | authored input | `emit-icons.ts:95` |
@@ -488,7 +489,7 @@ Counts as committed: `out/` top level holds 32 files, `out/components/` 34, and 
 | payload-manifest | hand-authored, deliberately not regen (`lint-payload-manifest.ts:20-33`) | none |
 | theme-schema, theme-schema.example | hand-authored BrandInput contract | none (read by `mcp.ts:736`, `emit-dtcg.ts:206`, `cli.ts`) |
 | ai-metadata.schema, component-docs.schema | hand-authored JSON Schemas (inferred: no writer found) | none |
-| nb-measured | hand-authored measured legacy input (`$comment`) | none (read by `nb-fixture.ts`, `theme.ts`) |
+| ref-legacy-measured | hand-authored measured legacy input (`$comment`) | none (read by `ref-legacy-fixture.ts`, `theme.ts`) |
 
 ## 7. Components
 
@@ -577,11 +578,11 @@ Each edge reads `from → to : what travels`, with its source. Edges are grouped
 ### 9.1 Engine and artifacts
 
 - `packages/engine/examples/*.design.md → emit-dtcg.ts : BrandInput for 3 native brands (emit-dtcg.ts:149-151)`
-- `nb-fixture.ts / schema/nb-measured.json → emit-dtcg.ts : the <ref> theme via nbTheme() (emit-dtcg.ts:152)`
+- `ref-legacy-fixture.ts / schema/ref-legacy-measured.json → emit-dtcg.ts : the <ref> theme via refLegacyTheme() (emit-dtcg.ts:152)`
 - `emit-dtcg.ts → out/<brand>.{tokens,ai,base,<mode>.overlay}.json : trees + metadata (emit-dtcg.ts:50-60)`
 - `packages/engine/examples/<std>.design.md → cli.ts → out/ : standard-dialect brand + fidelity report (regen.ts:37, cli.ts:126)`
 - `out/<brand>.tokens.json → visualize.ts → out/tokens.html (visualize.ts:62,599)`
-- `examples + nbTheme → emit-figma.ts → out/figma/<brand>/ (emit-figma.ts:262-290)`
+- `examples + refLegacyTheme → emit-figma.ts → out/figma/<brand>/ (emit-figma.ts:262-290)`
 - `out/figma/<brand>/ → materialise-to-figma.ts → stdout plugin JS (materialise-to-figma.ts:53,943)`
 - `out/figma/<brand>/ → tools/exporter-comparison/gate.ts : TokenPress exporter agreement (gate.ts:210)`
 - `out/figma/<brand>/ → apps/plugin/test-readback-parity.ts : expected DTCG (test-readback-parity.ts:106)`
@@ -594,7 +595,7 @@ Each edge reads `from → to : what travels`, with its source. Edges are grouped
 - `components/* defs → emit-component-docs.ts → out/components/** + schema/component-maintainer.json (:272-274)`
 - `schema/theme-schema.json → mcp.ts (tool input schema, :736) / emit-dtcg validateBrandInput`
 - `MCP export_theme → client outDir : tokens.json, ai-metadata.json, figma/* (mcp.ts:551-555)`
-- `reference/** → nb-regression.ts → nb-regression-report.md (nb-regression.ts:23,178-179,248)`
+- `reference/** → ref-legacy-regression.ts → ref-legacy-regression-report.md (ref-legacy-regression.ts:23,178-179,248)`
 - `packages/engine/changes/*.md + docs/progress/pending/*.md → fold.ts → version.ts, packages/engine/CHANGELOG.md, docs/00-progress.md, stamp files, then regen (fold.ts:344-353)`
 - `corpus (4 brands + 6 synthetic) → token-contract.ts --check ↔ schema/token-contract.json (token-contract.ts:226-235,294)`
 - `regen.ts --check → verify.ts / ci.yml : "182 committed artifacts" (verify.ts:512, ci.yml:423-427)`
@@ -706,7 +707,7 @@ No contradiction found. The two rows checked are in §10.6.
 
 | # | Doc says | Code says |
 |---|---|---|
-| 14 | "Only two things touch `node:fs`: the emit layer … and two legacy-regression fixture loaders" (`docs/07:85-86`) | 16 non-lint, non-test engine files import `node:fs` (cli, emit-*, materialise-to-figma, mcp, nb-fixture, nb-regression, regen, token-contract, typecheck-components, visualize), 52 counting lints and tests (`grep "from 'node:fs'"`) |
+| 14 | "Only two things touch `node:fs`: the emit layer … and two legacy-regression fixture loaders" (`docs/07:85-86`) | 16 non-lint, non-test engine files import `node:fs` (cli, emit-*, materialise-to-figma, mcp, ref-legacy-fixture, ref-legacy-regression, regen, token-contract, typecheck-components, visualize), 52 counting lints and tests (`grep "from 'node:fs'"`) |
 | 15 | "`emit-dtcg.ts` … compiles the two example briefs" (`docs/07:157-158`) | three briefs (`emit-dtcg.ts:149-151`) |
 | 16 | cli.ts reuses "emit-dtcg + ai-metadata + optional `visualize`" (`docs/07:204`) | cli.ts never calls visualize; it imports only theme, design-md, standard-design-md, fidelity, emit-dtcg (`cli.ts:29-35`) |
 | 17 | `tsx cli.ts <design.md> [--out]` (`docs/07:156`) | also `--fidelity`, `-o`, `--help` (`cli.ts:78-87`) (omission) |

@@ -28,7 +28,7 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
-const SWAP_TARGET = 'FPO-default-icon';
+const SWAP_TARGET = 'placeholder';
 const tag = componentDefs.find((d) => d.id === 'tag')!;
 /** Tag with its dismiss cell declared a native slot, and nothing else changed. */
 const slotted: ComponentDef = { ...tag, anatomy: { ...tag.anatomy!, parts: { ...tag.anatomy!.parts,

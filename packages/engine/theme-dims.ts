@@ -7,7 +7,7 @@ import type { Dims } from './theme-types';
 
 /** Exported for `test.ts` only, and for one specific reason (#900): the grid-extras guards below are
  *  unreachable through either public theme builder. `brandTheme` hardcodes `GRID_BASE`, and
- *  `nbThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
+ *  `refLegacyThemeFrom` — the one route that carries a `baseUnit` — hardcodes `comfortable`, so no theme the
  *  engine can build combines a coarse grid with the density whose top control rung (28px) is the only
  *  px the control extras actually rescue. Measured, not assumed: every other control px and EVERY icon
  *  px is already fed in by the space extras at base 4, 6 and 8, so deleting either of those lines
@@ -34,7 +34,7 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
   //
   // AND THE CONSEQUENCE IS NOT THE ONE THE TWO COMMENTS AROUND THIS ONE NAME. Both say the alias "would
   // dangle"; measured by deleting `c.dot` from this line, it does not — `controlLeaf` falls back to a
-  // LITERAL px, so nb/harbor/ref-standard emit `md: 10px` and aurora `lg: 10px` beside siblings that still
+  // LITERAL px, so ref-legacy/harbor/ref-standard emit `md: 10px` and aurora `lg: 10px` beside siblings that still
   // alias. Nothing about that is a broken reference, which is why the assertion that catches it is #296's
   // (`primitives are mode-invariant: no NEW literal-valued leaf carries a per-mode variant`) and not an
   // alias-resolution one: the dot varies by mode, so the literal is what makes it visible. Worth writing
@@ -86,8 +86,13 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
       // guaranteed (a CONTRACT MINOR, measured).
       // Spacious is the one density outside the corpus; `lint-lever-sweep.ts` holds it to the contract.
       // `controlSizes(density)`, not `controls`: the default ladder, so the radio dot setting moves no primitive (#3086).
+      // THE SWITCH'S FORMER THUMB AND INSET STAY FED (#5185). The owner's inset (1 / 2 at comfortable) and the thumb it
+      // leaves are fed like every control px, so each aliases a grid step (#900: a tier, not magic numbers). The
+      // pre-#5185 pair, the 0.75 thumb and its `(track − thumb) / 2` inset (`track / 8`), is fed beside them so the grid
+      // keeps every primitive it held: `core.dimension.3` and `.18` are guaranteed (#1631, "we should not remove
+      // dimension tokens"), the same reason the box clearance above is still fed.
       ...[...controlSizes(density), ...(density === 'spacious' ? controlSizes('comfortable') : [])]
-        .flatMap((c) => [c.height, c.width, c.dot, c.inset, c.track, c.thumb, (c.height - c.dot) / 2])]),
+        .flatMap((c) => [c.height, c.width, c.dot, c.inset, c.track, c.thumb, c.track * 0.75, c.track / 8, (c.height - c.dot) / 2])]),
     space,
     radius: radiusScale(rScale, baseMd, 128, 999),
     sizes: componentSizes(density, spaceBase),

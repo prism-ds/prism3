@@ -178,6 +178,10 @@ export type ModeCfg = {
   // The neutral edge ladder's three targets (#2569): `borderTarget` is `border.primary`'s, the other two
   // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
+  // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
+  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 950 page: 900. High contrast takes its
+  // family's step. Optional only so a hand-built cfg keeps the old 100 / 900.
+  tintNum?: number;
 };
 
 // `ratio` is the RAW WCAG contrast (un-rounded) — compare it directly against `min`; round
@@ -380,13 +384,23 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       : { pal: neutralPalette, num: spec === 'white' ? 0 : spec === 'black' ? 1000 : spec };
   // Background ladder: base → +1 → +2 steps (50 each), in the mode's tonal direction, on `pal`.
   const bgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum), secondary: surfAtP(pal, baseNum + dir * 50), tertiary: surfAtP(pal, baseNum + dir * 100) });
-  // Foreground ladder: surfaces placed on the canvas — offset one step deeper than
-  // the page so a card reads against the default page, then stepping on.
-  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => ({ primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) });
+  // The ramp steps PAST `baseNum` in direction `dir`, nearest first, on `pal`'s own step list.
+  const stepsPast = (pal: string, baseNum: number, dir: number): number[] =>
+    (stepsByPalette.get(pal) ?? neutral).map((st) => st.num).filter((x) => dir * (x - baseNum) > 0).sort((a, b) => dir * (a - b));
+  // Foreground ladder (#5185 rule 1, owner #5194 2026-12-09): surfaces placed on the canvas start from the FIRST ramp
+  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 050 / 100
+  // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
+  // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
+  const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
+    const [p1, p2, p3] = stepsPast(pal, baseNum, dir);
+    return p1 !== undefined && p2 !== undefined && p3 !== undefined
+      ? { primary: surfAtP(pal, p1), secondary: surfAtP(pal, p2), tertiary: surfAtP(pal, p3) }
+      : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
+  };
 
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB } => {
+  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
     const baseS = specToSurf(baseSpec);
@@ -456,6 +470,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) },
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
+      tintNum: stepsPast(neutralPalette, baseS.num, dir)[0] ?? (family === 'light' ? 100 : 900),
     };
   };
 
@@ -465,9 +480,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
   const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, ...mins });
-  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', ...mins });
+    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, ...mins });
+  const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg =>
+    ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', tintNum, ...mins });
 
   // Build the per-mode config table from the descriptor registry (B). Standard + wireframe modes use
   // their family's resolved surfaces (wireframe = light); HC restores the pure black/white extremes
@@ -479,7 +494,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   for (const d of descriptors) {
     const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -573,7 +588,7 @@ export const GROUND_INPUT: Record<string, string> = {
  * role at the same path with the `text` segment swapped — `text.brand` / `icon.brand`, `inverse.text.link.hover`
  * / `inverse.icon.link.hover`, `interactive.<c>.text.rest` / `interactive.<c>.icon.rest`. The override layer
  * rewrites exactly one role, so an override on the label ink alone used to move the label and leave the glyph
- * at the derived value: near-black label, grey icon on the owner's NB file. So an override on a `text` role is
+ * at the derived value: near-black label, grey icon on the owner's Ref Legacy file. So an override on a `text` role is
  * carried to its `icon` twin — unless the icon carries its own explicit override, which wins. `border` is
  * deliberately NOT coupled: a border override is an independent authoring choice.
  *
@@ -603,6 +618,8 @@ export const GROUND_INPUT: Record<string, string> = {
  * and the final contrast sweep warns for it exactly as it does for the label.
  */
 const TEXT_SEGMENT = /(^|\.)text\./;
+/** A subtle ink role path (#5185 slice B): emitted only under `statusSubtleInks`. */
+export const SUBTLE_INK = /^(?:inverse\.)?(?:text|icon)\.(?:brand|success|warning|danger|info)-subtle$/;
 const ALWAYS_TWINNED = /^(?:(?:inverse\.)?interactive\.|(?:inverse\.)?text\.(?:primary|tertiary|(?:brand|success|warning|danger|info)-subtle)$|text\.on-[^.]+$)/;
 export function withIconTwins(
   ov: ModeOverrides | undefined, roles: Record<string, unknown>, iconContrast: Theme['iconContrast'],
@@ -943,7 +960,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   //
   // WHY DIRECTION-INDEPENDENT rather than the literal "lightest that passes": on the near-black dark-mode
   // fill, lightest-first returns step 025 at ~15:1 — a nearly white tint, which is not brand-colored text
-  // and is what #1208 already shipped under a different name. Measured across nb / aurora / harbor before
+  // and is what #1208 already shipped under a different name. Measured across ref-legacy / aurora / harbor before
   // choosing: the mirrored form lands on 550 in light and 400 in dark for all three, which is the
   // near-identical-index behavior the even-step palette predicts, and the literal form lands on 550 / 025.
   //
@@ -1018,6 +1035,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   };
   const paletteRole = (r: Role, surf: RGB, min: number): RatedNum =>
     chromatic(r2p[r], theme.roleAnchorStep[r], surf, min);
+  // THE LOWEST STEP THAT CLEARS (#5185, owner 2026-12-08): walk `palette` from the end nearest the page
+  // (`dirToContent` +1, a light ground: from 025 up; -1, a dark ground: from 950 down) and take the first step
+  // that clears `min` on `surf` and on every `alsoClear` ground: the quietest step that keeps its contract,
+  // instead of the anchor whenever the anchor happens to clear. With no step clearing every ground it falls back
+  // to `anchorNum`, so `chromatic`'s fallback and the contrast sweep report the miss exactly as before. The pick
+  // goes back through `chromatic` as an anchor that clears, so wireframe greyscales it at the same position.
+  const lowestStep = (palette: string, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): number | undefined =>
+    [...ramps.get(palette)!].sort((a, b) => dirToContent * (a.num - b.num))
+      .find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= min))?.num;
+  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): RatedNum =>
+    chromatic(palette, lowestStep(palette, surf, min, dirToContent, alsoClear) ?? anchorNum, surf, min, false, alsoClear);
   // Interactive-state direction: hover/pressed step the fill toward MORE contrast with the
   // page it sits on — darker in a light mode (dir +1 = higher/darker step), lighter in a dark
   // mode (dir -1). As the user engages (rest → hover → pressed) the control grows more prominent
@@ -1033,7 +1061,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the one before it — hover is that far from rest, pressed twice that far.
   //
   // TWO rather than one, decided in #1281 on the size of the genome rather than on any single
-  // brand's numbers. The ramp is ~20 rungs 50 apart, so a one-rung state moved nb's primary
+  // brand's numbers. The ramp is ~20 rungs 50 apart, so a one-rung state moved ref-legacy's primary
   // 550 → 600 → 650: a change a designer has to hunt for, and one that vanishes entirely on a brand
   // whose ramp is flatter through the mid range. At two rungs the same column reads 550 → 650 → 750.
   // Expressed as RUNGS, not as values: the whole point of a genome is that a brand re-derives the
@@ -1071,7 +1099,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   //
   // TUNED CONSTANT, not a lever yet — the `STATE_RUNGS` precedent exactly: no brand has asked to tune
   // it, a lever costs a manifest entry + a studio control + a documented contract, and the derivation
-  // has to be right before it is configurable. Calibrated by rendering the corpus (nb + a second brand):
+  // has to be right before it is configurable. Calibrated by rendering the corpus (ref-legacy + a second brand):
   // 7.0 lands every corpus link on a clean two-rung engagement step (ΔE ≈ 7.5–9.5, i.e. ΔL* ≈ 9–11,
   // squarely the issue's ~ΔL* 8–12 target) and, on a synthetic ramp pinned at the 950 extreme, reflects
   // inward and still spreads the states perceptibly while every one clears its contrast floor.
@@ -1187,7 +1215,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const guardFrom = (ratio: number, surf: RGB, min: number): { surf: RGB; min: number } | undefined =>
     ratio >= min ? { surf, min } : undefined;
   const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : 750);
-  const tintStep = cfg.family === 'light' ? 100 : 900;       // subtle semantic SURFACE tint
+  const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
@@ -1208,6 +1236,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     secondary: { rgb: RGB; name: string; label: string };
     dir: number;                      // which way a stronger neutral steps here
     tint: (r: Role) => Cand;          // the subtle tint a status ink is ALSO gated against
+    tintRole: (r: Role) => string;    // that tint's role name, the ink's second contracted pair (#5185)
     mutedStep: number;                // the muted-ink palette step
     page: boolean;                    // the `on-*` pairs exist only on the page — see the call site
   };
@@ -1216,8 +1245,23 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // rather than duplicated: a status ink is gated against the floor AND against its own tint, so an
   // inverse ink derived by a hand-written near-copy would quietly gate on one ground while its page
   // sibling gates on two.
-  const semanticInkOn = (r: Role, min: number, g: Ground): RatedNum =>
-    chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [g.tint(r).rgb]);
+  //
+  // STATUS TEXT (#5185, owner 2026-12-08) is the LOWEST step that clears both grounds — the quietest one
+  // nearest the page — rather than its anchor whenever the anchor clears. Text only (`lowest`): `brand` keeps
+  // its anchor, because its ink is the brand colour itself where that clears, and status ICONS keep theirs,
+  // because at the 3:1 icon bar the lowest clearing step is the muted icon's own step (aurora: 450 for both),
+  // which erases the bold/muted distinction and drops the icon under 3:1 on `background.tertiary`.
+  //
+  // THE TINT IS THE ONE THE BRAND SHIPS (#979): a `foreground.<r>-subtle` override is an input, so it is the
+  // second ground here, through `asGround`, exactly as `on-<r>` reads `foreground.<r>`. Under "lowest step that
+  // clears" the tint decides the value: Prism3 light ships its tints at 050, and its status text is 550 there,
+  // not the 600 the derived 100 tint would ask for (#5193 B1).
+  const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum => {
+    const tintRgb = asGround(g.tintRole(r), g.tint(r).rgb);
+    return lowest && r !== 'brand'
+      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, [tintRgb])
+      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [tintRgb]);
+  };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
   // fixed 4.5:1, 'reduced' clears the dialable `disabledMin` (3–4.5). The old ungated
@@ -1494,7 +1538,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
   // and the switch's on track read the rest fill. On a `background.tertiary` card in `dark` that measured
-  // 2.71–2.86:1 (nb, harbor, ref-standard, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
+  // 2.71–2.86:1 (ref-legacy, harbor, ref-standard, prism3) — under SC 1.4.11. So every page `fill.rest` pick must ALSO
   // clear the same bar against `background.tertiary`: `pickBrand`'s `alsoClear`, the nearest step to the
   // anchor that clears both. The recorded `against` stays the floor; `test.ts` measures the tertiary arm.
   // An authored pin stays `exact` (#331) and is applied verbatim. Its floor miss is the role's own
@@ -1553,7 +1597,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // must still clear at the non-text floor. An unmoved ring never comes through here, so it stays byte for byte.
   const movedRing = (ground: RGB, keep: RGB[] = []): Rated => {
     const resting = [
-      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).map((r) => chromatic(r2p[r], 500, ground, cfg.nonTextMin).rgb),
+      // Every non-field status border in the mode, page and inverse, as each is derived below: the page's where rule 4 puts
+      // it (#5185, #5212: the lowest step clearing the floor and the page; `brand` on its 500 anchor), the inverse band's on its 500 anchor. Both
+      // grounds for either ring, because "a moved ring equals no resting border in its mode" (#4604) spans the band too.
+      ...SEMANTICS.filter((r) => !FIELD_STATUS_BORDERS.includes(r) && r2p[r] === ringPalette).flatMap((r) => [
+        r === 'brand' ? chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin).rgb
+          : chromatic(r2p[r], lowestStep(r2p[r], floorRgb, cfg.nonTextMin, dir, [baseRgb]) ?? 500, floorRgb, cfg.nonTextMin, false, [baseRgb]).rgb,
+        chromatic(r2p[r], 500, invRgb, cfg.nonTextMin).rgb,
+      ]),
       ...[...rgbByRole].filter(([k]) => /(^|\.)border\./.test(k) && !k.endsWith('.focus')).map(([, c]) => c),
     ];
     return rated(chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, resting, cfg.nonTextMin), ground);
@@ -1575,7 +1626,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       // Every fill state — rest included — is measured against the floor at the NON-TEXT bar. A
       // fill carries no text of its own; the label's legibility is `on-fill`'s contract, measured
       // against the fill. #375 split rest (4.5) from the other states (3) only because relaxing
-      // rest then broke the NB fixture and forced a banned ink; both are handled deliberately here,
+      // rest then broke the Ref Legacy fixture and forced a banned ink; both are handled deliberately here,
       // so the split is degenerate and gone.
       put(`interactive.${name}.fill.${stKey}`, rated(c, ctlFloorRgb()),
         `${name} interactive fill — ${stKey}, clears ${fillMin}:1 on ${ctlFloorLabel()}`, ctlFloorName(), fillMin);
@@ -1701,8 +1752,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3225 (owner Q-BN3.1 A): Banner's neutral tone fills with `background.secondary` and carries the primary action and
   // the inline link, so that ground joins. Measured before it did: every ink cleared 4.5:1 on it in all 20 example
   // cells (lowest 4.56), so no example brand's value moves.
+  // #5185 (owner, 2026-12-08): component fills leave the page ladder, so Banner's neutral tone fills with the first
+  // surface step, `foreground.primary`, and that ground replaces `background.secondary` here. The two resolve to one
+  // value in every example brand and mode today (measured), so no ink moves.
   const INK_SURFACES = [
-    'background.primary', 'foreground.raised', 'background.secondary',
+    'background.primary', 'foreground.raised', 'foreground.primary',
     ...SEMANTICS.map((r) => `foreground.${r}-subtle`),
   ];
   const inkSurfaceRgbs = (): RGB[] => INK_SURFACES.map((k) => asGround(k, rgbByRole.get(k)!));
@@ -2226,7 +2280,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Ink. Built from a floor PROFILE so `text` (4.5:1) and `icon` can diverge: with
   // iconContrast '3:1' icons resolve against the WCAG 1.4.11 non-text floor for
   // secondary/tertiary/semantic — `primary` stays strong either way.
-  type Spec = { key: string; r: Rated; desc: string; against: string; min: number };
+  type Spec = { key: string; r: Rated; desc: string; against: string; min: number; also?: AlsoAgainst };
   type Profile = { label: string; secondaryMin: number; tertiaryMin: number; semanticMin: number };
   const buildContent = (p: Profile, g: Ground): Spec[] => {
     const out: Spec[] = [];
@@ -2254,13 +2308,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // suddenly the harder ground: measured 4.01-4.27 against it, an AA text failure in the exact
     // pattern the tint exists for. It was never the floor's job to bound this — the two grounds are
     // independent, and gating on one while shipping on the other is what made the miss silent.
-    // Measured across the corpus: 4 of 5 brands failed in light mode (nb, aurora, ref-standard, minimal —
+    // Measured across the corpus: 4 of 5 brands failed in light mode (ref-legacy, aurora, ref-standard, minimal —
     // every white-page member, plus the web start screen's own default brand), harbor passed only
     // because its warm off-white canvas held the floor high. Costs exactly one rung (550 -> 600),
     // light mode only; dark modes already cleared both. The ink also gets MORE legible on the page,
     // so nothing regresses. Contract-safe: this moves values, not names.
+    // The tint is the ink's SECOND contracted pair (`alsoAgainst`, #5185), not only a constraint on the pick:
+    // the sweep at the end of `resolveMode` measures it from the FINAL colours, so an override of the ink, or
+    // of its tint, is re-rated on both grounds and warns on either. Before, an override was re-rated against
+    // the floor alone, and an ink overridden under its tint shipped with no warning.
     for (const r of SEMANTICS)
-      T(r, semanticInkOn(r, p.semanticMin, g), `${r} ${p.label} — ${p.semanticMin}:1 on ${g.floorLabel} and on its own tint`, g.floorName, p.semanticMin);
+      out.push({ key: r, r: semanticInkOn(r, p.semanticMin, g, p.label === 'text'), desc: `${r} ${p.label} — ${p.semanticMin}:1 on ${g.floorLabel} and on its own tint`, against: g.floorName, min: p.semanticMin, also: { against: g.tintRole(r), min: p.semanticMin } });
     // Muted semantic ink (the "quiet" variant) — GATED at the large-text / non-text bar
     // (`tertiaryMin`: 3:1 standard, 4.5:1 in HC), rated against the page it sits on.
     //
@@ -2290,7 +2348,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     //      figure is wrong; a separation number without its scope is unusable.
     //
     // Gating also fixes a second bug the fixed rung hid: muted ignored HC entirely — identical in
-    // light and hc-light (nb: 3.85 in both) — because a fixed step cannot respond to a raised bar.
+    // light and hc-light (ref-legacy: 3.85 in both) — because a fixed step cannot respond to a raised bar.
     // Reading `tertiaryMin` makes HC escalate it to 4.5 like every other gated ink.
     //
     // NOT enforced here: that muted stays a distinct step from bold. Nothing prevents a flat ramp
@@ -2298,7 +2356,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // a collision surfaces as a failure rather than needing speculative machinery now (cf. the L-01
     // distinctness note on interactive states above, which needed the mechanism because it HAD
     // collided).
-    for (const r of SEMANTICS)
+    //
+    // OPT-IN (#5185 slice B, owner 2026-12-08): no component reads a subtle ink, so a brand that does not set
+    // `statusSubtleInks` emits none of them, page or inverse, text or icon. The tints they were measured beside
+    // (`foreground.<r>-subtle`) are fills and stay.
+    if (theme.statusSubtleInks) for (const r of SEMANTICS)
       T(`${r}-subtle`, rated(chromatic(r2p[r], g.mutedStep, g.base, p.tertiaryMin), g.base), p.label === 'text'
         ? `Muted ${r} text — ${p.tertiaryMin}:1 on ${g.baseName}${largeOnly(p, p.tertiaryMin)}`
         : `Muted ${r} ${p.label} — low-emphasis accent, ${p.tertiaryMin}:1 on ${g.baseName}`, g.baseName, p.tertiaryMin);
@@ -2420,11 +2482,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Both passes run for every brand. The second used to be gated by the `inverse` lever; #895 removed
   // it, so the inverse content set is now as unconditional as the page one.
   // `pageSecondary` (the ground `text.secondary` is fitted on) is defined above `field.placeholder`, which shares it.
-  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTint, mutedStep, page: true };
-  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: subtleTintInverse, mutedStep: 1000 - mutedStep, page: false };
+  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTint, tintRole: (r) => `foreground.${r}-subtle`, mutedStep, page: true };
+  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: subtleTintInverse, tintRole: (r) => `inverse.foreground.${r}-subtle`, mutedStep: 1000 - mutedStep, page: false };
 
-  for (const s of buildContent(textProfile, pageGround)) put(`text.${s.key}`, s.r, s.desc, s.against, s.min);
-  for (const s of buildContent(iconProfile, pageGround)) put(`icon.${s.key}`, s.r, s.desc, s.against, s.min);
+  for (const s of buildContent(textProfile, pageGround)) { put(`text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`text.${s.key}`).alsoAgainst = s.also; }
+  for (const s of buildContent(iconProfile, pageGround)) { put(`icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`icon.${s.key}`).alsoAgainst = s.also; }
 
   // The inverse content set — 17 roles per family, `inverse.` + the page name (Rule 1).
   //
@@ -2440,8 +2502,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // `on-` is left meaning ink-on-a-ground exclusively (Rule 2). (#1140)
   //
   // The value does not move — same `pickMostExtreme` against the same ground — only the path.
-  for (const s of buildContent(textProfile, inverseGround)) put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min);
-  for (const s of buildContent(iconProfile, inverseGround)) put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min);
+  for (const s of buildContent(textProfile, inverseGround)) { put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.text.${s.key}`).alsoAgainst = s.also; }
+  for (const s of buildContent(iconProfile, inverseGround)) { put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.icon.${s.key}`).alsoAgainst = s.also; }
 
   // ------------------------------------------------------------------- borders
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
@@ -2475,51 +2537,29 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
   };
-  // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUNDS. `text-field`, `textarea` and
+  // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
-  // status, in EVERY non-disabled state — including hover, where the control fills with the translucent
-  // `interactive.neutral.overlay.hover` wash. So the border is drawn against more than the page: against
-  // `background.secondary` (the darkest permissible field ground, `field.border.rest`'s own ground since
-  // #1341) outside the control, and against the wash composited over either page ground inside it. Gated
-  // at the page alone, the 500 anchor measured 2.64–3.00:1 on the washed `background.secondary` (every
-  // washed brand's dark mode, all of harbor light, one or more light statuses elsewhere) — under SC 1.4.11.
+  // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
+  // `field.border.rest`'s own ground since #1341) as well as the page. The extra ground takes the role's OWN floor
+  // (`nonTextMin`: 3 in light/dark, 4.5 in HC), the same bar `field.border.*` holds on its ground; in HC that is an
+  // OWNER DECISION (2026-09-29), not a WCAG requirement.
   //
-  // THE EXISTING MECHANISM, NOT A NEW RULE: `pickBrand`'s `alsoClear` (the grounds a role placed on more
-  // than one surface must ALSO clear — the semantic-ink precedent). The anchor stays 500 wherever it clears
-  // every ground; otherwise the nearest step that does. The extra grounds take the role's OWN floor
-  // (`nonTextMin`: 3 in light/dark, 4.5 in HC), the same bar `field.border.*` holds on its ground, so in HC
-  // the step moves one or two rungs where the 500 measured 3.6–3.9:1 on the wash — above SC 1.4.11's 3:1, so
-  // the HC floor on the extra grounds is an OWNER DECISION (2026-09-29), not a WCAG requirement. The reported
-  // `ratio` and `against` stay the page's, as `alsoClear` documents. A brand that opts out of the overlay
-  // wash (`outlineInteraction` none / solid-tint) has no washed ground, so only `background.secondary` is
-  // added. `info` and `brand` are not field statuses and keep the page-only contract.
+  // THE HOVER WASH IS NOT A GROUND (#5212, owner 2026-12-09). #1782 also composited the field's hover wash
+  // (`interactive.neutral.overlay.hover`) over each ground and held the border to 3:1 there. Under SC 1.4.11 a text
+  // input's adjacent color is the background outside it, and a wash inside the field does not change that contrast
+  // (Understanding 1.4.11); fields have drawn no hover wash since #2926 in any case. So the field statuses are rated
+  // on the contrast floor like every other status border (rule 4 below), plus the inset here.
   //
-  // `test.ts` (#1782 block) gates the RESULT from the emitted hexes and the wash's emitted alpha, never
-  // from this list — the grounds are written there as literals, so dropping one here fails it by name.
+  // `test.ts` (#5212 block) gates the RESULT from literal steps, never from this list.
   const FIELD_STATUS_BORDERS: readonly Role[] = ['danger', 'warning', 'success'];
-  const fieldPageRgb = asGround('background.primary', baseRgb);
   const fieldInsetRgb = asGround('background.secondary', cfg.bg.secondary.rgb);
-  const fieldWash = roles['interactive.neutral.overlay.hover'];
-  const fieldWashRgb = fieldWash ? asGround('interactive.neutral.overlay.hover', rgbByRole.get('interactive.neutral.overlay.hover')!) : undefined;
-  // The alpha a renderer actually applies, not the nominal one, and it is the BRAND'S DIALECT that decides
-  // it (`emittedAlpha`, the rule `tree.ts` writes through). The hex dialect emits 8-digit hex
-  // (`#0000001a`), so 10% renders as 26/255 = 0.102; at the nominal 0.1, aurora and ref-standard light cleared
-  // 3:1 here and measured 2.99–3.00 in the emitted tokens. The rgb dialect (NB) emits `rgba(0, 0, 0, 0.1)`
-  // and Figma `a: 0.1`, so compositing NB at 0.102 held it to a wash darker than the one it ships (nb dark
-  // warning moved 500 → 450 on that difference alone). A contract has to hold on what ships, per dialect.
-  const fieldWashA = fieldWash?.alpha !== undefined ? emittedAlpha(fieldWash.alpha, theme.colorFormat) : undefined;
   // Under a 'page' interactive ground (#3339) a field never sits on the inset, so its status borders clear the page
-  // and the page under the hover wash only.
-  const fieldStatusGrounds: RGB[] = [
-    ...(pageControls ? [] : [fieldInsetRgb]),
-    ...(fieldWashRgb && fieldWashA !== undefined
-      ? [composite(fieldPageRgb, fieldWashRgb, fieldWashA), ...(pageControls ? [] : [composite(fieldInsetRgb, fieldWashRgb, fieldWashA)])]
-      : []),
-  ];
+  // only: `ctlFloorRgb()` is the page there.
+  const fieldStatusGrounds: RGB[] = pageControls ? [] : [fieldInsetRgb];
   // #1782 DECISION 2 (owner, 2026-09-29) — A STATUS BORDER NEVER TAKES THE FOCUS RING'S COLOUR. A field swaps
   // its border to `border.focus` when focused and to its status border when validated, on the same edge, so
-  // the two must read as different states. Where the danger palette IS the action palette (NB: `red` for
-  // both), the #1782 move put nb dark `border.danger` on red.450 — the step `border.focus` already held —
+  // the two must read as different states. Where the danger palette IS the action palette (Ref Legacy: `red` for
+  // both), the #1782 move put ref-legacy dark `border.danger` on red.450 — the step `border.focus` already held —
   // and an errored field was indistinguishable from a focused one by its edge. So the focus ring is
   // resolved FIRST and passed to the three field status borders as `avoid`: the pick moves at least one
   // ramp step off it, to the nearest step that still clears every ground above. Applied to all three, not
@@ -2536,20 +2576,40 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
   }));
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
+  // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09; #5212, owner 2026-12-09) take the LOWEST step that clears
+  // `nonTextMin` on the CONTRAST FLOOR, the ground every ink is rated against (`semanticInkOn`), and on the page. #5193
+  // rated them on the page alone, which let light `border.info` land on 400: 3.28:1 on the page but 2.70 on
+  // `background.secondary`, where banners and badges also sit. A border that clears the floor clears the page and
+  // every lighter tier. The three field statuses rate on the control floor (`ctlFloorRgb`: the page under a 'page'
+  // interactive ground, #3339) and the field's inset (above). Walked from the end nearest the page (`lowestStep`); the
+  // pick then goes through `chromatic` as an anchor that clears, so the focus-ring avoid (#1782) and wireframe's
+  // greyscale still apply. `border.brand` keeps its 500 anchor, rated on the page as before.
   for (const r of SEMANTICS) {
     const field = FIELD_STATUS_BORDERS.includes(r);
-    put(`border.${r}`, rated(chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin, false, field ? fieldStatusGrounds : [], field ? focusAvoid : []), baseRgb), `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+    if (r === 'brand') {
+      put('border.brand', rated(chromatic(r2p[r], 500, baseRgb, cfg.nonTextMin), baseRgb), `brand border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+      continue;
+    }
+    const ground = field ? ctlFloorRgb() : floorRgb;
+    const grounds = field ? [baseRgb, ...fieldStatusGrounds] : [baseRgb];
+    const anchor = lowestStep(r2p[r], ground, cfg.nonTextMin, dir, grounds) ?? 500;
+    // Reported against the page TIER the floor sits on (a border's `against` names a role, which the floor's palette step
+    // is not), measured on that role's value. In light and dark the two are the same color; in HC the floor is the
+    // family's standard floor and the tier is HC's flat page, so the pick is stricter than the pair it reports.
+    const label = field ? ctlFloorLabel() : cfg.floorLabel;
+    put(`border.${r}`, rated(chromatic(r2p[r], anchor, ground, cfg.nonTextMin, false, grounds, field ? focusAvoid : []), asGround(label, rgbByRole.get(label)!)),
+      `${r} border — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1 on ${label}`, label, cfg.nonTextMin);
   }
   // The default ring adapts against the page in the STANDARD modes; in HC it keeps `actionRest` (#1336).
   // HC already made the default ring respond — `actionRest` is gated at the escalated HC fill bar
   // (`actionMin` 7:1) and so already resolves a dark ring on the white HC page and a light one on the
-  // black HC page, reproducing real-NB's own hand-authored HC focus EXACTLY (no `NB_KNOWN_DIVERGENCES`
+  // black HC page, reproducing real-Ref Legacy's own hand-authored HC focus EXACTLY (no `REF_LEGACY_KNOWN_DIVERGENCES`
   // row for the HC modes, until #4604 took the reference brand's ring off its red: see `ringPalette` above, and the
   // rows it added). What was broken was only the standard modes, where `actionRest` is gated at
   // the 3:1 fill floor the anchor cleared on both the light and the dark page, so it stayed pinned. So
   // the fix is scoped to exactly what was inert: `focusRing` re-derives the standard-mode ring against
   // the page at `actionMin`, leaving the HC ring — already correct, already at max contrast, already
-  // NB-faithful — untouched. (The inverse ring below has no such NB-authored HC pick to preserve and
+  // Ref Legacy-faithful — untouched. (The inverse ring below has no such Ref Legacy-authored HC pick to preserve and
   // was frozen in HC too, so it takes `focusRing` in every mode.)
   put('border.focus', focusBorder, `Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1 on background.primary`, 'background.primary', cfg.nonTextMin);
 
@@ -2589,7 +2649,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // anchor cleared in every mode — so it stayed frozen to the brand action step, HC included (the audited
   // "HC non-response"). `focusRing` raises that bar to `actionMin`, which is what forces the pick to move
   // per band. Unlike the default ring above, the inverse ring takes `focusRing` in HC too: it has no
-  // real-NB-authored HC value to preserve (the NB fixture carries no inverse focus), and its HC response
+  // real-Ref Legacy-authored HC value to preserve (the Ref Legacy fixture carries no inverse focus), and its HC response
   // was exactly what the issue asked to fix. The pick is still anchored but not `exact` (#331/#573): a pin
   // describing the brand action colour on the page cannot answer a band of the opposite lightness.
   //
@@ -2635,9 +2695,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       throw new Error(`overrides[${mode}]: '${key}' is a translucent wash (#3072): its strength is the alpha step it aliases, so a palette step would emit it opaque, and its contrast is '${wash.legibleFor}' on the composite. It cannot be overridden on its own.`);
     // A SUBTLE FILL (#3072) is put after every mode resolves (`settleSolidTint`), from its fill at an opacity step, so
     // an override here never reached the output and was dropped without a word. Refused, pointing at its fill.
+    // A SUBTLE INK while `statusSubtleInks` is off (#5185 slice B) is not in the tree, so the skip below would drop the
+    // override without a word. Refused, pointing at the setting that emits it.
+    if (!theme.statusSubtleInks && SUBTLE_INK.test(key))
+      throw new Error(`overrides[${mode}]: '${key}' is a subtle ink, and subtle inks are off for this brand (#5185). Set \`statusSubtleInks: true\` to emit them, or remove the override.`);
     const tint = /^((?:inverse\.)?interactive\.[^.]+\.)subtle-fill\./.exec(key);
     if (tint)
       throw new Error(`overrides[${mode}]: '${key}' is a subtle fill (#3072), the category's fill at an opacity step, set after this layer. It cannot be overridden on its own. Override '${tint[1]}fill.rest' and the tint follows it.`);
+    // The indicator halo (#5185) is put the same way, after every mode resolves, from the disc's rest ink.
+    if (/^interactive\.neutral\.indicator\.halo\./.test(key))
+      throw new Error(`overrides[${mode}]: '${key}' is the slider thumb's halo (#5185), the disc's ink at an opacity step, set after this layer. It cannot be overridden on its own. Override 'interactive.neutral.indicator.rest' and the halo follows it.`);
   }
   if (ov) {
     for (const [rolePath, ref] of Object.entries(ov)) {
@@ -2978,7 +3045,54 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
+  // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
+  settleIndicatorHalo(theme, results);
   return results;
+};
+
+/** The halo's opacity step per state (#5185, owner Option A, 2026-12-09): hover `opacity.10`, pressed `opacity.20`.
+ *  Literal steps on the existing scale (`OPACITY_STEPS`), never stepped: the halo is feedback only, with no floor. */
+export const HALO_OPACITY: Record<'hover' | 'pressed', number> = { hover: 10, pressed: 20 };
+
+/**
+ * THE INDICATOR HALO, `interactive.neutral.indicator.halo.{hover,pressed}` (#5185, owner Option A, 2026-12-09). The
+ * slider thumb's halo draws in the disc's own ink as a see-through wash: `interactive.neutral.indicator.rest` at
+ * `opacity.10` at hover and `opacity.20` pressed, composited over the page. It is the subtle-fill model (#1614), the
+ * existing role at an existing opacity step, carried as `tint`, so nothing is minted.
+ *
+ * EVERY BRAND, EVERY OUTLINE METHOD. It is put here, after the outline pass, and is not an `overlay.*` or a
+ * `subtle-fill.*`, so `none`, which drops every outline wash, keeps it, and no method rewrites it. The thumb was the
+ * only part that leaned on an outline wash, and a brand that turns off its button hover fills has not asked its slider
+ * to lose its press feedback.
+ *
+ * No floor. The disc carries the slider's 1.4.11 contrast on its own; the halo is pointer feedback (field research:
+ * Material, MUI, Spectrum, Atlassian, Fluent, Carbon, Polaris, Radix, shadcn, Ant). `ratio` publishes the disc's
+ * ink in that state on the composite, the pair a reader would check, with `min: 0`.
+ */
+const settleIndicatorHalo = (theme: Theme, results: ModeResult[]): void => {
+  const inkKey = 'interactive.neutral.indicator.rest';
+  const groundKey = 'background.primary';
+  // Every mode must carry the ink and the page, or the role would be emitted in some modes only.
+  if (!results.every((m) => m.roles[inkKey] && m.roles[groundKey])) return;
+  for (const m of results) {
+    const ink = must(m.roles[inkKey], `${m.mode} ${inkKey}`);
+    const ground = hexToRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`).hex);
+    for (const st of ['hover', 'pressed'] as const) {
+      const step = HALO_OPACITY[st];
+      const discKey = `interactive.neutral.indicator.${st}`;
+      const disc = m.roles[discKey];
+      const over = composite(ground, hexToRgb(ink.hex), emittedAlpha(step / 100, theme.colorFormat));
+      m.roles[`interactive.neutral.indicator.halo.${st}`] = {
+        path: ink.path,
+        description: `neutral interactive indicator halo — ${st} (the disc's ink, ${inkKey}, at opacity.${step}; translucent, the ${st === 'hover' ? '4px' : '8px'} halo around a slider thumb while it is ${st === 'hover' ? 'hovered' : 'pressed'}. Feedback only, with no contrast floor: the disc carries the contrast)`,
+        ratio: disc ? contrast(hexToRgb(disc.hex), over) : 0,
+        against: groundKey, legibleFor: discKey, model: 'ink-on-composite',
+        min: 0,
+        hex: ink.hex, alpha: step / 100,
+        tint: { fill: inkKey, opacity: step },
+      };
+    }
+  }
 };
 
 /**
@@ -2988,8 +3102,11 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  * existing tokens, so a step that clears a bar is always one a consumer can name.
  */
 export const OPACITY_STEPS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed/selected `opacity.30`. */
-export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 30 };
+/** Where each state starts on that scale (owner, #1614 amendment): hover `opacity.20`, pressed `opacity.30`. Selected
+ *  IS `opacity.10` (owner, 2026-12-08, #5185: the shared selected fill "much subtler, about 10%", a fixed engine
+ *  default for every brand). It was pressed's step, and is now set on its own (`settleSolidTint`): the brand's
+ *  `outlineWash` moves hover and pressed, never selected, and no visibility guard steps it up (owner, 2026-12-09). */
+export const TINT_NOMINAL: Record<'hover' | 'pressed' | 'selected', number> = { hover: 20, pressed: 30, selected: 10 };
 /** ΔE00 below which a hover reads as no hover at all — the #305 just-noticeable bar the #288 arms assert. */
 const TINT_VISIBLE_DE = 2.3;
 
@@ -2999,7 +3116,7 @@ const TINT_VISIBLE_DE = 2.3;
  *
  * WHAT IT IS. An outline/text control's hover/pressed/selected fill is the category's EXISTING fill color,
  * laid over whatever it sits on at an EXISTING opacity step:
- *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed/selected
+ *   page:    `interactive.<c>.fill.rest`          at `opacity.20` hover, `opacity.30` pressed, `opacity.10` selected
  *   inverse: `inverse.interactive.<c>.fill.rest`  (the resolved role — the fill the owner sets per category
  *            in the plugin, so its hue follows that setting with nothing re-derived here)
  * Translucent by design, like the overlay wash: one binding works on any ground, so a destructive outline
@@ -3007,7 +3124,7 @@ const TINT_VISIBLE_DE = 2.3;
  * pair (fill, step), which is what `tint` records and what both the tree and the Figma plan carry.
  *
  * WHAT IT REPLACED, and why twice. Until #1614 the tint was an opaque PALETTE STEP from a nominal table
- * (100/150 light, 900/850 dark), "an actual fill color that only looks like a tint": on nb-redesign's
+ * (100/150 light, 900/850 dark), "an actual fill color that only looks like a tint": on ref-legacy-redesign's
  * light-mode `neutral.950` band the hover was `neutral.900`, ΔE00 2.00. PR #1622 then baked the fill
  * composite into generated core primitives (`core.palette.tint.*`); the owner superseded that in favor of
  * this — no new primitives, the existing fill at an existing opacity token.
@@ -3020,13 +3137,17 @@ const TINT_VISIBLE_DE = 2.3;
  *
  * THE TWO GUARDS, both along the scale, never to an in-between value:
  *   · TEXT (hover only): if the hover label fails its bar on the COMPOSITED result in any mode, step DOWN
- *     (20 → 10 → 5). nb-redesign's page primary and nb-redesign/Aurora's band primary land on `opacity.10`.
+ *     (20 → 10 → 5). ref-legacy-redesign's page primary and ref-legacy-redesign/Aurora's band primary land on `opacity.10`.
  *     At `opacity.5` it stops; a brand that still fails there is left failing, and the contrast sweep below
  *     warns — the rule is not to invent a value.
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its
  *     ground in some mode (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
- *     the minimum step visible in every mode, capped by the hover's text bar. Pressed/selected step up the
- *     same way, and always sit at least one step above hover so pressed still reads as coming forward.
+ *     the minimum step visible in every mode, capped by the hover's text bar. Pressed steps up the same way,
+ *     and always sits at least one step above hover so it still reads as coming forward. Selected is exempt:
+ *     it is a literal `opacity.10` in every column, never stepped up (#5185, owner 2026-12-09). The tint is
+ *     never a selected control's only cue (Tag has an outline and a check, Toggle button an outline, Nav item
+ *     an edge and a bold label), so a column where 10% reads faintly, the light-gray neutral page wash, still
+ *     shows its selection.
  * PRESSED/SELECTED ARE UNGATED for text (#1281): `min: 0`, the ratio still computed and published.
  *
  * READS THE SETTLED ROLES. Fill, ground and ink are read off each mode's final roles, so an override on the
@@ -3038,14 +3159,15 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const steps = OPACITY_STEPS.filter((s) => s > 0);
   const hexRgb = (r: ResolvedRole) => hexToRgb(r.hex);
   // `only` (owner, 2026-09-29): one leaf on the page ground — the overlay-neutral brand's selected tint. The step
-  // is still chosen by the full rule below (hover's guards first, selected one step above), so the value is the
-  // one a solid-tint brand would carry.
+  // is still chosen by the rule below (selected is its literal `opacity.10`, #5185 owner 2026-12-09), so the value is
+  // the one a solid-tint brand would carry.
   const columns = only ? [only.color] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
   const grounds = [['', 'background.primary', 'page'], ['inverse.', 'inverse.background.primary', 'band']] as const;
   // #3335 (Q3335.3 A): where the tinted wash starts is the brand's `outlineWash` under `solid-tint`, else 20/30. The
   // overlay brand's one selected leaf (`only`) is not the wash the brand tunes, so it keeps the tinted default.
+  // Selected reads neither: it starts at `TINT_NOMINAL.selected` in every brand (#5185, owner 2026-12-09).
   const start = only ? { hover: TINT_NOMINAL.hover, pressed: TINT_NOMINAL.pressed } : outlineWashSteps('solid-tint', theme.outlineWash)!;
-  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : start.pressed);
+  const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
       const fillKey = `${prefix}interactive.${color}.fill.rest`;
@@ -3074,8 +3196,12 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
       // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
       let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
       while (!visible('pressed', stepAt(p)) && p + 1 < steps.length) p++;
+      // selected (#5185): a literal `opacity.10` in every column, with no visibility step-up and no 50% exception
+      // for the neutral page column (owner, 2026-12-09). Not tied to pressed: a selected control rests in that state, and a
+      // resting tint reads quieter than a press (owner, 2026-12-08). The tint is never the only selected cue.
+      const sel = steps.indexOf(nominalOf('selected'));
 
-      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', p]] as const) {
+      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
         if (only && st !== only.state) continue;
         const step = stepAt(i);
         const nominal = nominalOf(st);

@@ -8,10 +8,12 @@
  * Its tabs (`DOC_TABS`, `pages.ts`), a select at the narrow tier as Theme's pages are:
  *   · Style guides: every setting the old Build style guides page had, mounted from `shell/style-guides.ts` in its
  *     settings-only mode;
- *   · Usage panels: one switch, on unless the file says off: a panel beside each set a build or an update writes (#846).
- *     On, with sets in the file that have no panel, it says how many and offers "Draw them with Update file", which opens
- *     Update file's checklist (#3137 Q3137.6 A). Off, with panels drawn, its off line says how many stay and that Update
- *     file › Clean up can remove them (Q3137.7 A);
+ *   · Usage panels: an add, no switch (#4809, owner decisions 2026-12-02 and 2026-12-03, the add-then-update model of
+ *     Style guides and Components). A new file has none added. "Add N panels to file" adds them, and Update file then
+ *     draws a panel beside each set that has none, ticked; from then on a build or an update draws a set's panel with
+ *     it (#846). Added, with sets that have no panel, it says how many (#3137 Q3137.6 A); Update file lists them. Not
+ *     added, with panels drawn (a file whose panels were turned off before #4809), its line says how many stay and that
+ *     Update file › Clean up can remove them (Q3137.7 A);
  *   · Cover: one switch, on unless the file says off: the library cover and the file thumbnail (#2977);
  *   · Specs: Draw specs (#2830 Q2830.3 A), the spec panel beside each usage panel for the sets on the current page,
  *     through the agent's `draw-specs` action, with its result line under it. Under it, Export manifest (#4469, owner
@@ -28,19 +30,27 @@ import { DOC_TABS, type DocTabId } from './pages';
 import { glyph, h, hook, pendingLabel, setBusy, switchEl } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
 
+/** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes the queue, `again` re-adds what it holds. */
+type AddKind = 'new' | 'again';
+
 export type DocumentationLend = {
   /** The file's settings as the host last said them; `null` until it has. */
   readonly read: () => DocSettingsView | null;
   /** #3170 Q3170.3 A: why a save to the file is off now (Update file's run is out, or the brand did not restore), or null. */
   readonly off: () => string | null;
-  /** Keep the whole record in the file. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }) => void;
+  /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
+   *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
+   *  changed is not one. */
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }, add?: AddKind) => void;
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
   readonly styleGuides: StyleGuidesLend;
   /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
-   *  file's brand did not restore) or null, and the draw itself, for the current page (`draw-specs`). */
+   *  file's brand did not restore) or null, and the draw itself, for the current page (`draw-specs`). #4881 (owner
+   *  decision A): `sets`, the names of the family leads whose set is on the current page, what the draw would draw:
+   *  empty on a page with none, where Draw specs is off; null until the host has said. `ask` asks the host for them. */
   readonly specs: {
-    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null };
+    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null; readonly sets: readonly string[] | null };
+    readonly ask: () => void;
     readonly draw: () => void;
   };
   /** #4469: Export manifest: its last state, and the request, which the host answers with the file's manifest. */
@@ -48,42 +58,50 @@ export type DocumentationLend = {
     readonly read: () => 'pending' | 'done' | 'empty' | 'error' | null;
     readonly export: () => void;
   };
-  /** #3137: Usage panels' reads. `missing`: with panels on, how many sets in the file have no usage panel, and whether
-   *  that is every set that leads one (null before the host has said, or with panels off). `drawn`: with panels off, how
-   *  many live panels the file holds (null before the count has answered). `count` asks for that count; `openUpdate`
-   *  opens Update file's checklist. */
+  /** #3137, #4809: Usage panels' reads. `missing`: with panels added, how many sets in the file have no usage panel, and
+   *  whether that is every set that leads one (null before the host has said, or with panels not added). `addable`: with
+   *  panels not added, how many sets that lead a family have no panel, the add's count (null before the host has said).
+   *  `drawn`: with panels not added, how many live panels the file holds (null before the count has answered). `count`
+   *  asks for that count. */
   readonly panels: {
     readonly missing: () => { readonly n: number; readonly all: boolean } | null;
+    readonly addable: () => number | null;
     readonly drawn: () => number | null;
     readonly count: () => void;
-    readonly openUpdate: () => void;
   };
 };
 
 export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
   panels: 'Usage panels',
-  panelsDesc: 'A panel beside each component set, with its overview, anatomy, usage and accessibility notes. Update file draws one beside each set in this file that has none. A panel edited by hand keeps its edits.',
-  panelsOff: 'Off: Update file draws no new panels. Panels already in the file stay.',
+  /** #4809: DRAFT, for owner approval: the panels are added here, then drawn by Update file. */
+  panelsDesc: 'A panel beside each component set, with its overview, anatomy, usage and accessibility notes. Once you add them, Update file draws one beside each set in this file that has none, and each set you build gets one. A panel edited by hand keeps its edits.',
   /** #3137 (Q3137.6 A, Q3137.7 A). DRAFT, the wireframe's words. */
   panelsMissing: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel yet.`,
   panelsMissingAll: 'No set in this file has its usage panel yet.',
-  panelsDraw: 'Draw them with Update file',
-  panelsOffDrawn: (n: number): string => `Off: Update file draws no new panels. The ${n} already drawn stay. Update file › Clean up can remove them.`,
+  /** #4809 (owner decision 2026-12-02): the add, after Style guides' approved "Add N tables to file". DRAFT words, the
+   *  decision's example; with no set to count, "Add panels to file". */
+  panelsAdd: (n: number): string => (n ? `Add ${n} panel${n === 1 ? '' : 's'} to file` : 'Add panels to file'),
+  /** #4809: DRAFT. Not added, with panels drawn (a file whose panels were off before #4809): they stay. */
+  panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay. Update file › Clean up can remove them.`,
   cover: 'Cover',
-  coverDesc: 'The library cover, with the brand’s name and the Prism3 version, on the Cover page. Update file draws it and keeps it current, and sets it as the file thumbnail while Figma’s default is in place.',
+  coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',
   specs: 'Spec drawings',  // #4184 decision 5 A: "Spec drawings" (DRAFT), so "specs" alone is Export's Component specs.
-  specsDesc: 'Measured specs for each component set on this page, drawn beside its usage panel. Build and Update file never draw them.',
+  specsDesc: 'Measured drawings of each set on this page, beside its usage panel. Drawn only from here.',
   specsDraw: 'Draw specs',
   specsBusy: 'Drawing specs',
+  /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
+   *  a component page, what will be drawn. Up to three names in full; past three, the first two and how many more. */
+  specsNoPage: 'Open a component page to draw its specs.',
+  specsWill: (names: readonly string[]): string => `Draws specs for ${names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
-  manifestDesc: 'A list of the component sets in this file, with their properties and the id to place each one, for agents to read. Build and Update file keep it in the file, and nothing is drawn. The export holds this file’s ids, so keep it with the file’s own material.',
+  manifestDesc: 'This file’s component sets and their properties, for agents to read. Build and Update file keep it current; nothing is drawn. The export fits this file only.',
   manifestExport: 'Export manifest',
   manifestBusy: 'Exporting manifest',
-  manifestEmpty: 'No manifest in this file yet. Build or update a set, and the manifest is written.',
+  manifestEmpty: 'No manifest in this file yet. Building or updating a set writes it.',
   manifestError: 'Couldn’t read the manifest in this file.',
 } as const;
 
@@ -143,25 +161,25 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? true, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null };
   };
 
   /** The whole record, with one field changed. */
-  const saveWith = (patch: Partial<DocRecord>): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save(record);
+    lend.save(record, add);
   };
 
   /** A switch card: its title and switch on one row, its description, and the line for off. */
-  const switchCard = (role: string, title: string, desc: string, offLine: string | (() => string), on: () => boolean, set: (on: boolean) => void, more?: { readonly el: HTMLElement; readonly paint: () => void }): (() => void) => {
+  const switchCard = (role: string, title: string, desc: string, offLine: string, on: () => boolean, set: (on: boolean) => void): (() => void) => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${role}`);
     const row = h('div', 'p3-docs-cardrow');
     const sw = switchEl(`docs-${role}-switch`, title, (v) => set(v));
     row.append(h('h2', 'p3-docs-cardtitle', title), sw.el);
-    const off = hook(h('p', 'p3-sub', typeof offLine === 'string' ? offLine : offLine()), `docs-${role}-off`);
+    const off = hook(h('p', 'p3-sub', offLine), `docs-${role}-off`);
     const err = hook(h('p', 'p3-sg-error', ''), `docs-${role}-error`);
-    card.append(row, h('p', 'p3-sub', desc), off, ...(more ? [more.el] : []), err);
+    card.append(row, h('p', 'p3-sub', desc), off, err);
     body.append(card);
     const paint = (): void => {
       const d = lend.read();
@@ -171,8 +189,6 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       sw.el.disabled = d === null || why !== null;
       if (why) sw.el.title = why; else sw.el.removeAttribute('title');
       off.hidden = on();
-      if (typeof offLine !== 'string') off.textContent = offLine();
-      more?.paint();
       err.textContent = d?.error ? DOCS_COPY.saveError : '';
       err.hidden = !d?.error;
     };
@@ -183,29 +199,46 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   const mountTab = (id: DocTabId): void => {
     release();
     if (id === 'guides') {
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? d.styleGuide : undefined; }, save: (rec) => saveWith({ styleGuide: rec }) } }, narrow, tabCleanups);
+      // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add) => saveWith({ styleGuide: rec }, add) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
-      // #3137 Q3137.6 A: on, with sets that have no panel, the count and a way to Update file; Q3137.7 A: off, how many
-      // stay drawn, counted as the tab opens (and again after a switch is turned off).
-      const missing = hook(h('div', 'p3-docs-missing'), 'docs-panels-missing');
+      // #4809 (owner decisions 2026-12-02, 2026-12-03): no switch. Not added, the add (Style guides' and Components' model:
+      // add here, and Update file draws them, ticked); added, with sets that have no panel, the count (#3137 Q3137.6 A),
+      // which Update file lists. Not added with panels drawn, how many stay (Q3137.7 A), counted once as the tab opens.
+      const card = hook(h('section', 'p3-docs-card'), 'docs-panels');
+      const add = hook(h('button', 'p3-btn p3-btn-primary'), 'docs-panels-add');
+      add.type = 'button';
+      // #4864 (the owner's decisions on #4926): the guard that kept a second add from saving now tells it apart: already
+      // added (a press before the answer hides the button), the record is kept as it is and the notice says so.
+      add.onclick = () => { if (!add.disabled) saveWith({ panels: true }, known().panels ? 'again' : 'new'); };
       const line = hook(h('p', 'p3-sub', ''), 'docs-panels-missing-line');
-      const go = hook(h('button', 'p3-btn p3-btn-page'), 'docs-panels-draw');
-      go.type = 'button';
-      go.textContent = DOCS_COPY.panelsDraw;
-      go.onclick = () => lend.panels.openUpdate();
-      missing.append(line, go);
+      const drawnLine = hook(h('p', 'p3-sub', ''), 'docs-panels-drawn');
+      const err = hook(h('p', 'p3-sg-error', ''), 'docs-panels-error');
+      card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.panels), h('p', 'p3-sub', DOCS_COPY.panelsDesc), line, drawnLine, add, err);
+      body.append(card);
       let counted = false;
-      const paintMissing = (): void => {
-        const m = known().panels ? lend.panels.missing() : null;
-        missing.hidden = !m || m.n === 0;
-        if (m && m.n) line.textContent = m.all ? DOCS_COPY.panelsMissingAll : DOCS_COPY.panelsMissing(m.n);
-        if (known().panels) counted = false;
-        else if (!counted) { counted = true; lend.panels.count(); }
+      const paint = (): void => {
+        const d = lend.read();
+        const added = known().panels;
+        add.hidden = added;
+        add.textContent = DOCS_COPY.panelsAdd(lend.panels.addable() ?? 0);
+        // Q3170.3 A: the add writes to the file, so it waits while a run is out, and says why on hover.
+        const why = lend.off();
+        add.disabled = d === null || why !== null;
+        if (why) add.title = why; else add.removeAttribute('title');
+        const m = added ? lend.panels.missing() : null;
+        line.hidden = !m || m.n === 0;
+        line.textContent = m && m.n ? (m.all ? DOCS_COPY.panelsMissingAll : DOCS_COPY.panelsMissing(m.n)) : '';
+        const n = added ? null : lend.panels.drawn();
+        drawnLine.hidden = !n;
+        drawnLine.textContent = n ? DOCS_COPY.panelsNotAddedDrawn(n) : '';
+        if (!added && d !== null && !counted) { counted = true; lend.panels.count(); }
+        err.textContent = d?.error ? DOCS_COPY.saveError : '';
+        err.hidden = !d?.error;
       };
-      const offLine = (): string => { const n = lend.panels.drawn(); return n ? DOCS_COPY.panelsOffDrawn(n) : DOCS_COPY.panelsOff; };
-      const paint = switchCard('panels', DOCS_COPY.panels, DOCS_COPY.panelsDesc, offLine, () => known().panels, (v) => saveWith({ panels: v }), { el: missing, paint: paintMissing });
+      paint();
       tabCleanups.push(subscribe('host:docs', paint), subscribe('host:run', paint), subscribe('host:update', paint));
       return;
     }
@@ -220,9 +253,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     draw.type = 'button';
     draw.append(pendingLabel(DOCS_COPY.specsDraw, DOCS_COPY.specsBusy));
     draw.onclick = () => { if (draw.getAttribute('aria-disabled') !== 'true') lend.specs.draw(); };
+    // #4881 (owner decision A): beside the button, what it will draw on this page, or where to go on a page with nothing.
+    const where = hook(h('p', 'p3-sub', ''), 'docs-specs-where');
+    where.id = 'p3-docs-specs-where';
+    draw.setAttribute('aria-describedby', where.id);
     const result = hook(h('p', 'p3-upd-summary', ''), 'docs-specs-result');
     result.setAttribute('aria-live', 'polite');
-    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), draw, result);
+    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), draw, where, result);
     // #4469: Export manifest, a read of the file, so never held by another write.
     const mCard = hook(h('section', 'p3-docs-card'), 'docs-manifest');
     const mGo = hook(h('button', 'p3-btn p3-btn-page'), 'docs-manifest-export');
@@ -234,11 +271,15 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     mCard.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.manifest), h('p', 'p3-sub', DOCS_COPY.manifestDesc), mGo, mLine);
     body.append(card, mCard);
     const paint = (): void => {
-      const { state, busy, off } = lend.specs.read();
+      const { state, busy, off, sets } = lend.specs.read();
       const pending = state === 'pending';
       setBusy(draw, pending);
-      // Another write out, or no brand: unavailable, and named so; drawing, it says so in its own label.
-      if (!pending && (busy || off)) draw.setAttribute('aria-disabled', 'true');
+      // #4881: on a page with no lead set the draw could only fail, so it is off, and the line says where to go.
+      const nothing = sets !== null && sets.length === 0;
+      where.textContent = sets === null ? '' : nothing ? DOCS_COPY.specsNoPage : DOCS_COPY.specsWill(sets);
+      where.hidden = sets === null;
+      // Another write out, no brand, or nothing on this page: unavailable, and named so; drawing, it says so in its own label.
+      if (!pending && (busy || off || nothing)) draw.setAttribute('aria-disabled', 'true');
       else draw.removeAttribute('aria-disabled');
       draw.title = off ?? '';
       const v = state && state !== 'pending' ? state : null;
@@ -251,6 +292,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     };
     paint();
     tabCleanups.push(subscribe('host', paint));
+    // #4881: ask which lead sets this page holds; the host says again on each page change in Figma.
+    lend.specs.ask();
   };
 
   const show = (id: DocTabId, focus: boolean): void => {

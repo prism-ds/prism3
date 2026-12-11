@@ -15,8 +15,8 @@ Figma plugin without touching either UI (docs/08 §4).
 ## Shell
 
 The shell is a rail of areas: Theme · Components · Docs · Export (#2909, IA v2;
-`src/shell/pages.ts`; the Docs area's id is `documentation`, #3553 Q-UI9 A). Theme holds the levers as a tab row in the order a theme composes:
-Brand, Color, Type, Shape, Depth & motion, Layout. Each page puts its levers beside the live
+`src/shell/pages.ts`; the Docs area's id is `documentation`, #3553 Q-UI9 A). Theme holds the levers as a tab row in the order a theme composes: <!-- tabs: row -->
+Brand, Color, Type, Shape & depth, Motion, Layout. Each page puts its levers beside the live
 preview, which has its own mode selector. What each area holds today: **Scope**, below.
 
 Color-axis edits re-resolve the engine and repaint only the volatile region (ramps or
@@ -34,7 +34,7 @@ npm run typecheck    # tsc --noEmit
 
 The engine core stays **buildless** (run via `tsx`); only this adapter bundles it.
 Imports reach the engine by name (`@prism3/engine/…`) and pull in
-**pure modules only** — never the I/O shells (`nb-fixture`, `emit-*`, `cli`), which
+**pure modules only** — never the I/O shells (`ref-legacy-fixture`, `emit-*`, `cli`), which
 touch `node:` and would not bundle for the browser.
 
 ## Driving it headlessly — read this before writing a probe
@@ -70,8 +70,8 @@ makes obvious, and that a third probe will hit on its first run.
     preview header (`mode-option` hooks, derived modes hatched), whether or not anything on it is edited
     per mode.
   - In a **derived** mode (HC light / HC dark / Wireframe), seven pages keep their controls on screen but
-    read-only, under an "auto-derived — read-only" state line: Surfaces & fills, Interactive, Type, Shape,
-    Depth & motion, Layout and Components. Each page's derived-mode arm in `test-chrome.mjs` pins it.
+    read-only, under an "auto-derived — read-only" state line: <!-- tabs: some -->Surfaces & fills, Interactive,
+    Contrast, Type, Shape & depth, Motion and Layout. Each page's derived-mode arm in `test-chrome.mjs` pins it.
   - **Brand and Palettes don't:** nothing they set varies by mode, so they show no line and stay editable
     in every mode.
 - **Symptom.** A probe that loops pages on the outside and modes on the inside reads each page in
@@ -96,8 +96,8 @@ Two smaller traps worth inheriting rather than rediscovering:
 
 - ✅ **The shell (IA v2, #2909):** a rail of areas, Theme · Components · Docs · Export
   (`RAIL_AREAS`, `src/shell/pages.ts`). The web hides Docs, which documents a Figma file
-  (`railAreas`). Theme's pages are a tab row: Brand, Color (Palettes, Surfaces & fills, Interactive),
-  Type, Shape, Depth & motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
+  (`railAreas`). Theme's pages are a tab row: <!-- tabs: row -->Brand, Color (Palettes, Surfaces & fills,
+  Interactive, Contrast), Type, Shape & depth, Motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
   engine again, and the preview redraws.
 - ✅ **The brand menu** (`src/shell/bar.ts`) switches between the example brands, starts a
   **New brand**, or opens **Import design.md…**. An import is parsed (`parseDesignMd`) and then
@@ -128,7 +128,8 @@ Two smaller traps worth inheriting rather than rediscovering:
 The dashboard is a **static site** — the engine runs client-side, there is no backend, and
 `main.ts` makes no network calls at runtime. It deploys to Vercel from this monorepo.
 
-**Which build is live is answerable from the page itself.** The rail's foot carries
+**Which build is live is answerable from the page itself.** The Appearance menu at the rail's foot (More's
+menu, when a short window folds the foot) ends with
 `engine <version> · <commit>` — the short `VERCEL_GIT_COMMIT_SHA` the bundle was built from, or
 `local` when it was not built by the deploy (#474). Check it before assuming a merged change is
 missing: `/dist/main.js` is served from a fixed URL, so a stale bundle and a fresh one look identical,
@@ -218,9 +219,19 @@ from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium
 A brand's density moves the Prism3 values; its `<brand>.tokens.json` holds them. To match the spec, edit the size
 classes in your copy of the component.
 
-**Fonts.** The registry item and the Tailwind theme name the brand's sans and mono fonts in `--font-sans` and
-`--font-mono`, but don't load them. Load each face yourself, with `@font-face` or from a font service, under the exact
-family name the variable starts with. Until a face loads, text falls back to the generic family at the end of the value.
+**Fonts.** The registry item and the Tailwind theme name the brand's sans font in `--font-sans`, and its mono font in
+`--font-mono` when the brand names a code face, but don't load them. A brand without a code face leaves `--font-mono`
+out, so your project's default monospace applies. Load each face yourself, with `@font-face` or from a font service,
+under the exact family name the variable starts with. Until a face loads, text falls back to the generic family at the
+end of the value.
+
+**Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
+preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
+the preset's duration and curve. The five arriving presets, `fade`, `reveal`, `surface`, `settle` and `pop`, also
+have an exit pair, such as `duration-fade-exit ease-fade-exit`, which holds the exit's duration and curve. When the
+user asks for reduced motion, each `duration-` utility holds the preset's reduced duration instead. The durations live in
+`--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
+`@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
 
 The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The

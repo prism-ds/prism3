@@ -1,7 +1,7 @@
 {
-  "componentContractVersion": "3.0.0",
-  "componentSchemaVersion": "1.8.0",
-  "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
+  "componentContractVersion": "5.1.0",
+  "componentSchemaVersion": "1.9.0",
+  "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
     "source": "packages/engine/schema/component-defs.schema.json",
     "shape": [
@@ -50,6 +50,60 @@
       "#/$defs/brand/properties/root type=\"string\"",
       "#/$defs/brand/properties/settings",
       "#/$defs/brand/properties/settings $ref=\"#/$defs/settings\"",
+      "#/$defs/contentEntry",
+      "#/$defs/contentEntry additionalProperties=false",
+      "#/$defs/contentEntry required∋kind",
+      "#/$defs/contentEntry required∋required",
+      "#/$defs/contentEntry type=\"object\"",
+      "#/$defs/contentEntry/properties/accepts",
+      "#/$defs/contentEntry/properties/accepts minItems=1",
+      "#/$defs/contentEntry/properties/accepts type=\"array\"",
+      "#/$defs/contentEntry/properties/accepts/items $ref=\"#/$defs/id\"",
+      "#/$defs/contentEntry/properties/alt",
+      "#/$defs/contentEntry/properties/alt minLength=1",
+      "#/$defs/contentEntry/properties/alt type=\"string\"",
+      "#/$defs/contentEntry/properties/budget",
+      "#/$defs/contentEntry/properties/budget additionalProperties=false",
+      "#/$defs/contentEntry/properties/budget required∋target",
+      "#/$defs/contentEntry/properties/budget required∋unit",
+      "#/$defs/contentEntry/properties/budget type=\"object\"",
+      "#/$defs/contentEntry/properties/budget/properties/max",
+      "#/$defs/contentEntry/properties/budget/properties/max minimum=1",
+      "#/$defs/contentEntry/properties/budget/properties/max type=\"integer\"",
+      "#/$defs/contentEntry/properties/budget/properties/target",
+      "#/$defs/contentEntry/properties/budget/properties/target minimum=1",
+      "#/$defs/contentEntry/properties/budget/properties/target type=\"integer\"",
+      "#/$defs/contentEntry/properties/budget/properties/unit",
+      "#/$defs/contentEntry/properties/budget/properties/unit enum∋\"chars\"",
+      "#/$defs/contentEntry/properties/budget/properties/unit enum∋\"sentences\"",
+      "#/$defs/contentEntry/properties/budget/properties/unit enum∋\"words\"",
+      "#/$defs/contentEntry/properties/kind",
+      "#/$defs/contentEntry/properties/kind enum∋\"items\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"media\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"number\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"region\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"richText\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"text\"",
+      "#/$defs/contentEntry/properties/kind enum∋\"url\"",
+      "#/$defs/contentEntry/properties/max",
+      "#/$defs/contentEntry/properties/max minimum=1",
+      "#/$defs/contentEntry/properties/max type=\"integer\"",
+      "#/$defs/contentEntry/properties/min",
+      "#/$defs/contentEntry/properties/min minimum=0",
+      "#/$defs/contentEntry/properties/min type=\"integer\"",
+      "#/$defs/contentEntry/properties/overflow",
+      "#/$defs/contentEntry/properties/overflow enum∋\"clamp\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"collapse\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"grow\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"scroll\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"stack\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"truncate\"",
+      "#/$defs/contentEntry/properties/overflow enum∋\"wrap\"",
+      "#/$defs/contentEntry/properties/part",
+      "#/$defs/contentEntry/properties/part minLength=1",
+      "#/$defs/contentEntry/properties/part type=\"string\"",
+      "#/$defs/contentEntry/properties/required",
+      "#/$defs/contentEntry/properties/required type=\"boolean\"",
       "#/$defs/def",
       "#/$defs/def additionalProperties=false",
       "#/$defs/def required∋accessibility",
@@ -150,6 +204,11 @@
       "#/$defs/def/properties/content/properties/labelPattern $ref=\"#/$defs/text\"",
       "#/$defs/def/properties/content/properties/metaphorRules",
       "#/$defs/def/properties/content/properties/metaphorRules $ref=\"#/$defs/text\"",
+      "#/$defs/def/properties/contentModel",
+      "#/$defs/def/properties/contentModel additionalProperties=false",
+      "#/$defs/def/properties/contentModel type=\"object\"",
+      "#/$defs/def/properties/contentModel/patternProperties/^[a-zA-Z][a-zA-Z0-9-]*$",
+      "#/$defs/def/properties/contentModel/patternProperties/^[a-zA-Z][a-zA-Z0-9-]*$ $ref=\"#/$defs/contentEntry\"",
       "#/$defs/def/properties/description",
       "#/$defs/def/properties/description $ref=\"#/$defs/text\"",
       "#/$defs/def/properties/docs",
@@ -2916,7 +2975,6 @@
           "type": "enum",
           "required": true,
           "values": [
-            "FPO-default-icon",
             "arrow-down",
             "arrow-down-left",
             "arrow-down-right",
@@ -2925,45 +2983,61 @@
             "arrow-up",
             "arrow-up-left",
             "arrow-up-right",
+            "bag",
+            "calendar",
+            "cart",
             "check",
-            "check-circle",
-            "check-circle-filled",
+            "chevron-double-left",
+            "chevron-double-right",
             "chevron-down",
             "chevron-left",
             "chevron-right",
             "chevron-up",
+            "clear",
             "close",
-            "close-filled",
-            "error-circle",
-            "error-circle-filled",
-            "external-link-filled",
-            "eye",
-            "eye-filled",
-            "eye-off",
-            "eye-off-filled",
+            "copy",
+            "delete",
+            "download",
+            "drag-handle",
+            "edit",
+            "external-link",
+            "favorite",
+            "filter",
+            "help",
+            "hide",
             "home",
             "image",
-            "info-circle",
-            "info-circle-filled",
             "link",
+            "location",
+            "mail",
             "menu",
             "minus",
-            "minus-filled",
-            "more-horizontal-filled",
-            "more-vertical-filled",
+            "more-horizontal",
+            "more-vertical",
+            "notification",
             "organization",
-            "pause-circle",
+            "pause",
             "person",
-            "play-circle",
+            "placeholder",
+            "play",
             "plus",
-            "plus-circle",
-            "plus-circle-filled",
-            "plus-filled",
+            "rating",
             "resize-grip",
             "search",
+            "settings",
+            "share",
+            "show",
             "slash",
-            "warning-triangle",
-            "warning-triangle-filled"
+            "sort",
+            "status-danger",
+            "status-danger-solid",
+            "status-info",
+            "status-info-solid",
+            "status-success",
+            "status-success-solid",
+            "status-warning",
+            "status-warning-solid",
+            "upload"
           ]
         },
         "size": {
@@ -2995,7 +3069,6 @@
       "states": [],
       "variants": {
         "name": [
-          "FPO-default-icon",
           "arrow-down",
           "arrow-down-left",
           "arrow-down-right",
@@ -3004,45 +3077,61 @@
           "arrow-up",
           "arrow-up-left",
           "arrow-up-right",
+          "bag",
+          "calendar",
+          "cart",
           "check",
-          "check-circle",
-          "check-circle-filled",
+          "chevron-double-left",
+          "chevron-double-right",
           "chevron-down",
           "chevron-left",
           "chevron-right",
           "chevron-up",
+          "clear",
           "close",
-          "close-filled",
-          "error-circle",
-          "error-circle-filled",
-          "external-link-filled",
-          "eye",
-          "eye-filled",
-          "eye-off",
-          "eye-off-filled",
+          "copy",
+          "delete",
+          "download",
+          "drag-handle",
+          "edit",
+          "external-link",
+          "favorite",
+          "filter",
+          "help",
+          "hide",
           "home",
           "image",
-          "info-circle",
-          "info-circle-filled",
           "link",
+          "location",
+          "mail",
           "menu",
           "minus",
-          "minus-filled",
-          "more-horizontal-filled",
-          "more-vertical-filled",
+          "more-horizontal",
+          "more-vertical",
+          "notification",
           "organization",
-          "pause-circle",
+          "pause",
           "person",
-          "play-circle",
+          "placeholder",
+          "play",
           "plus",
-          "plus-circle",
-          "plus-circle-filled",
-          "plus-filled",
+          "rating",
           "resize-grip",
           "search",
+          "settings",
+          "share",
+          "show",
           "slash",
-          "warning-triangle",
-          "warning-triangle-filled"
+          "sort",
+          "status-danger",
+          "status-danger-solid",
+          "status-info",
+          "status-info-solid",
+          "status-success",
+          "status-success-solid",
+          "status-warning",
+          "status-warning-solid",
+          "upload"
         ],
         "tone": [
           "brand",
@@ -3056,7 +3145,97 @@
           "warning"
         ]
       },
-      "slots": []
+      "slots": [],
+      "components": [
+        "icon/arrow-down",
+        "icon/arrow-down-left",
+        "icon/arrow-down-right",
+        "icon/arrow-left",
+        "icon/arrow-right",
+        "icon/arrow-up",
+        "icon/arrow-up-left",
+        "icon/arrow-up-right",
+        "icon/bag",
+        "icon/calendar",
+        "icon/cart",
+        "icon/check",
+        "icon/chevron-double-left",
+        "icon/chevron-double-right",
+        "icon/chevron-down",
+        "icon/chevron-left",
+        "icon/chevron-right",
+        "icon/chevron-up",
+        "icon/clear",
+        "icon/close",
+        "icon/copy",
+        "icon/delete",
+        "icon/download",
+        "icon/drag-handle",
+        "icon/edit",
+        "icon/external-link",
+        "icon/favorite",
+        "icon/filter",
+        "icon/help",
+        "icon/hide",
+        "icon/home",
+        "icon/image",
+        "icon/link",
+        "icon/location",
+        "icon/mail",
+        "icon/menu",
+        "icon/minus",
+        "icon/more-horizontal",
+        "icon/more-vertical",
+        "icon/notification",
+        "icon/organization",
+        "icon/pause",
+        "icon/person",
+        "icon/placeholder",
+        "icon/play",
+        "icon/plus",
+        "icon/rating",
+        "icon/resize-grip",
+        "icon/search",
+        "icon/settings",
+        "icon/share",
+        "icon/show",
+        "icon/slash",
+        "icon/sort",
+        "icon/status-danger",
+        "icon/status-danger-solid",
+        "icon/status-info",
+        "icon/status-info-solid",
+        "icon/status-success",
+        "icon/status-success-solid",
+        "icon/status-warning",
+        "icon/status-warning-solid",
+        "icon/upload"
+      ],
+      "aliases": {
+        "FPO-default-icon": "placeholder",
+        "check-circle": "status-success",
+        "check-circle-filled": "status-success-solid",
+        "close-filled": "clear",
+        "error-circle": "status-danger",
+        "error-circle-filled": "status-danger-solid",
+        "external-link-filled": "external-link",
+        "eye": "show",
+        "eye-filled": "show",
+        "eye-off": "hide",
+        "eye-off-filled": "hide",
+        "info-circle": "status-info",
+        "info-circle-filled": "status-info-solid",
+        "minus-filled": "minus",
+        "more-horizontal-filled": "more-horizontal",
+        "more-vertical-filled": "more-vertical",
+        "pause-circle": "pause",
+        "play-circle": "play",
+        "plus-circle": "plus",
+        "plus-circle-filled": "plus",
+        "plus-filled": "plus",
+        "warning-triangle": "status-warning",
+        "warning-triangle-filled": "status-warning-solid"
+      }
     },
     "icon-button": {
       "name": "IconButton",
@@ -3470,10 +3649,6 @@
           "type": "boolean",
           "default": false
         },
-        "current": {
-          "type": "boolean",
-          "default": false
-        },
         "href": {
           "type": "string",
           "required": true
@@ -3512,6 +3687,14 @@
             "inverse"
           ]
         },
+        "tone": {
+          "type": "enum",
+          "default": "interactive",
+          "values": [
+            "interactive",
+            "neutral"
+          ]
+        },
         "trailingIcon": {
           "type": "slot"
         },
@@ -3531,10 +3714,6 @@
         "rest"
       ],
       "variants": {
-        "selection": [
-          "selected",
-          "unselected"
-        ],
         "size": [
           "large",
           "medium",
@@ -3548,6 +3727,10 @@
         "surface": [
           "default",
           "inverse"
+        ],
+        "tone": [
+          "interactive",
+          "neutral"
         ],
         "weight": [
           "default",
@@ -3830,6 +4013,79 @@
         "leadingVisual"
       ]
     },
+    "nav-item": {
+      "name": "NavItem",
+      "status": "draft",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "default": false
+        },
+        "children": {
+          "type": "slot"
+        },
+        "count": {
+          "type": "number"
+        },
+        "current": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultExpanded": {
+          "type": "boolean",
+          "default": false
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "href": {
+          "type": "string",
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "leadingIcon": {
+          "type": "slot"
+        },
+        "onExpandedChange": {
+          "type": "function"
+        },
+        "orientation": {
+          "type": "enum",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      },
+      "states": [
+        "focus-visible",
+        "hover",
+        "pressed",
+        "rest"
+      ],
+      "variants": {
+        "expansion": [
+          "collapsed",
+          "expanded",
+          "none"
+        ],
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ],
+        "selection": [
+          "selected",
+          "unselected"
+        ]
+      },
+      "slots": [
+        "leadingVisual"
+      ]
+    },
     "page-nav": {
       "name": "PageNav",
       "status": "draft",
@@ -3838,7 +4094,7 @@
           "type": "slot",
           "required": true,
           "anyOf": [
-            "page-nav-item"
+            "nav-item"
           ],
           "minItems": 2,
           "maxItems": 6
@@ -3849,59 +4105,12 @@
         },
         "renderLink": {
           "type": "function"
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "medium",
-            "small"
-          ]
         }
       },
       "states": [],
       "variants": {
-        "size": [
-          "medium",
-          "small"
-        ]
-      },
-      "slots": []
-    },
-    "page-nav-item": {
-      "name": "PageNav.Item",
-      "status": "draft",
-      "props": {
-        "current": {
-          "type": "boolean",
-          "default": false
-        },
-        "href": {
-          "type": "string",
-          "required": true
-        },
-        "label": {
-          "type": "string",
-          "required": true
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "medium",
-            "small"
-          ]
-        }
-      },
-      "states": [],
-      "variants": {
-        "selection": [
-          "selected",
-          "unselected"
-        ],
-        "size": [
-          "medium",
-          "small"
+        "orientation": [
+          "horizontal"
         ]
       },
       "slots": []
@@ -4574,7 +4783,95 @@
           "social/youtube-mono"
         ]
       },
-      "slots": []
+      "slots": [],
+      "components": [
+        "provider-logo/button/apple-pay-black",
+        "provider-logo/button/apple-pay-white",
+        "provider-logo/button/apple-pay-white-outline",
+        "provider-logo/button/google-pay-black",
+        "provider-logo/button/google-pay-white",
+        "provider-logo/button/paypal-black",
+        "provider-logo/button/paypal-blue",
+        "provider-logo/button/paypal-gold",
+        "provider-logo/button/paypal-silver",
+        "provider-logo/button/paypal-white",
+        "provider-logo/button/shop-pay-purple",
+        "provider-logo/logo/affirm",
+        "provider-logo/logo/amazon-pay",
+        "provider-logo/logo/amex",
+        "provider-logo/logo/apple-pay",
+        "provider-logo/logo/diners-club",
+        "provider-logo/logo/discover",
+        "provider-logo/logo/google-pay",
+        "provider-logo/logo/klarna",
+        "provider-logo/logo/mastercard",
+        "provider-logo/logo/paypal",
+        "provider-logo/logo/paypal-wordmark",
+        "provider-logo/logo/shop-pay",
+        "provider-logo/logo/venmo",
+        "provider-logo/logo/visa",
+        "provider-logo/payment/affirm",
+        "provider-logo/payment/amazon-pay",
+        "provider-logo/payment/amex",
+        "provider-logo/payment/apple-pay",
+        "provider-logo/payment/diners-club",
+        "provider-logo/payment/discover",
+        "provider-logo/payment/generic",
+        "provider-logo/payment/google-pay",
+        "provider-logo/payment/klarna",
+        "provider-logo/payment/maestro",
+        "provider-logo/payment/mastercard",
+        "provider-logo/payment/paypal",
+        "provider-logo/payment/shop-pay",
+        "provider-logo/payment/venmo",
+        "provider-logo/payment/visa",
+        "provider-logo/provider/apple",
+        "provider-logo/provider/facebook",
+        "provider-logo/provider/facebook-blue",
+        "provider-logo/provider/google",
+        "provider-logo/social/apple",
+        "provider-logo/social/apple-mono",
+        "provider-logo/social/discord",
+        "provider-logo/social/discord-mono",
+        "provider-logo/social/dribbble",
+        "provider-logo/social/dribbble-mono",
+        "provider-logo/social/facebook",
+        "provider-logo/social/facebook-mono",
+        "provider-logo/social/figma",
+        "provider-logo/social/figma-mono",
+        "provider-logo/social/github",
+        "provider-logo/social/github-mono",
+        "provider-logo/social/google",
+        "provider-logo/social/google-mono",
+        "provider-logo/social/instagram",
+        "provider-logo/social/instagram-mono",
+        "provider-logo/social/linkedin",
+        "provider-logo/social/linkedin-mono",
+        "provider-logo/social/medium",
+        "provider-logo/social/medium-mono",
+        "provider-logo/social/messenger",
+        "provider-logo/social/messenger-mono",
+        "provider-logo/social/pinterest",
+        "provider-logo/social/pinterest-mono",
+        "provider-logo/social/reddit",
+        "provider-logo/social/reddit-mono",
+        "provider-logo/social/snapchat",
+        "provider-logo/social/snapchat-mono",
+        "provider-logo/social/spotify",
+        "provider-logo/social/spotify-mono",
+        "provider-logo/social/tiktok",
+        "provider-logo/social/tiktok-mono",
+        "provider-logo/social/tumblr",
+        "provider-logo/social/tumblr-mono",
+        "provider-logo/social/twitch",
+        "provider-logo/social/twitch-mono",
+        "provider-logo/social/whatsapp",
+        "provider-logo/social/whatsapp-mono",
+        "provider-logo/social/x",
+        "provider-logo/social/x-mono",
+        "provider-logo/social/youtube",
+        "provider-logo/social/youtube-mono"
+      ]
     },
     "radio-control": {
       "name": "Radio.Control",
@@ -5425,7 +5722,13 @@
           "x-small"
         ]
       },
-      "slots": []
+      "slots": [],
+      "components": [
+        "spinner/large",
+        "spinner/medium",
+        "spinner/small",
+        "spinner/x-small"
+      ]
     },
     "step-item": {
       "name": "StepItem",

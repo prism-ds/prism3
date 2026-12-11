@@ -46,7 +46,8 @@
  * Since #3218 the main thread's side of it is network-only too: the pairing token's clientStorage key and its readers sit
  * behind `PRISM3_NETWORK` in `main.ts`, so `[bridge-token]` checks `main.js` the same way.
  *
- * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s three
+ * BY-NAME MUTATIONS (each proven red, then restored; #3147's are in its PR's table): `main.ts`'s `PRISM3_DEV` guard on
+ * the `ui-ready` read of the kept Agent link switch replaced with `true` → `[dev-agent-link-kept]` and `[dev-agent-link-kept-notice]` fail on both releases (#4994); `main.ts`'s three
  * `PRISM3_NETWORK` guards on the token replaced with `true` → `[bridge-token]` fails on `release-offline/main.js` (#3218);
  * `PRISM3_NETWORK` dropped from `build.mjs`'s main-entry define → the same (the harness fallback reads it as the network
  * build); the relay's `if (PRISM3_NETWORK)`
@@ -58,12 +59,35 @@
  * `agent-link-ui.ts` → `[bridge-relay-url]` and `[bridge-relay]` failed on `release/ui.html` (they are network-only
  * now); `minifySyntax` dropped from the release build → the dead branch kept as text keeps the module; the manifest's
  * `delete … devAllowedDomains` removed in `build.mjs` → `release/manifest.json carries no devAllowedDomains` fails.
+ *
+ * ── NO PASTE SHELL IN ANY PLUGIN BUILD (#5000) ────────────────────────────────────────────────────
+ *
+ * The CLI and MCP paste turn a plan into plugin JS (`packages/engine/anatomy-paste.ts`, `@prism3/engine/paste`). The
+ * plugin runs its own executor, so none of that text is code a plugin build runs, and before #5000 tens of KB of it
+ * shipped in every build anyway (#4995 measured 54 KB of `release/main.js`): a template that interpolates a call is not
+ * provably pure, so tree-shaking kept it beside the projector. `PASTE_ONLY` below names one line of each payload
+ * template, typed here from what each template IS; `PASTE IN BUNDLE` fails when any of them is in `dist/`, `release/`
+ * or `release-offline/`, `main.js` or `ui.html`. Dev builds count too: the dev build is the one every lane imports.
+ *
+ * NOT VACUOUS: each marker must be FOUND in the paste shell's own output, the chunked payload it builds for
+ * `PASTE_CONTROL` (the one def whose set carries all five templates), so a renamed line fails here by name rather than
+ * leaving a check for text nobody emits. The import half of the same promise, a bundled root importing the paste
+ * entry, is `lint-engine-facade.ts`'s `PASTE ONLY`.
+ *
+ * BY-NAME MUTATIONS (#5000's PR): `apps/plugin/src/write-components.ts` importing `planToPluginJs` from
+ * `@prism3/engine/paste` and calling it → `[paste-preamble]`, `[paste-build]`, `[paste-declare-props]` and
+ * `[paste-icon-swaps]` fail on the three `main.js` (the executor is main-thread code; `[paste-chunk]` stays green, the
+ * single-member payload carries no chunk body), and the facade's `PASTE ONLY` names the import; `PAYLOAD_PREAMBLE`
+ * moved back into `anatomy-figma.ts` without an annotation (exported for the paste shell) → `[paste-preamble]` fails on
+ * all six bundles, the facade green.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { componentDefs, figmaAnatomySet } from '@prism3/engine/components';
+import { planSetChunks } from '@prism3/engine/paste';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(HERE, 'dist');
@@ -92,6 +116,45 @@ const DEV_ONLY: readonly Marker[] = [
     positive: 'pending = (0, eval)(wrapped);',
     negative: 'pending = (0, evaluate)(wrapped);',
     what: "the dev-only command's evaluation (`dev-commands.ts`): no eval of any kind ships in a release",
+  },
+  {
+    // #2853: the dev-only file facts scan (`scan-facts.ts`, `file-facts-run.ts`), its command name and the report
+    // format it assembles. The release build's agent link answers it `unknown-command` and carries none of the scan.
+    name: 'dev-command-scan-facts',
+    re: /\bscan-facts\b/,
+    in: ['main.js'],
+    positive: 'var SCAN_FACTS = "scan-facts";',
+    negative: 'var SCAN_FACTS = "scan-factsheet";',
+    what: 'the dev-only `scan-facts` command (`scan-facts.ts`), its name, parse and messages',
+  },
+  {
+    name: 'dev-facts-format',
+    re: /prism3-file-facts\//,
+    in: ['main.js'],
+    positive: 'var FILE_FACTS_FORMAT = "prism3-file-facts/0.2";',
+    negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
+    what: 'the file facts scan the dev-only `scan-facts` runs (`file-facts.ts` through `file-facts-run.ts`): no scan ships in a release',
+  },
+  {
+    // #4994 (owner decision, 2026-12-06): a dev build remembers the Agent link's switch across launches; a release build
+    // keeps it off at every launch, so it carries neither the clientStorage key nor its reader and writer (`main.ts`).
+    name: 'dev-agent-link-kept',
+    re: /prism3:agent-link-on/,
+    in: ['main.js'],
+    positive: 'AGENT_LINK_KEY = "prism3:agent-link-on"',
+    negative: 'THEME_PREF_KEY = "prism3:agent-link"',
+    what: "the dev build's remembered Agent link switch (`main.ts` `AGENT_LINK_KEY`): a release starts with the link off",
+  },
+  {
+    // #4994 (owner decision C, 2026-12-06): the notice a dev build shows when it switches the link on by itself at launch
+    // (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`). Only the dev-only restore uses it, so a release carries none of it.
+    // Authored from the DRAFT wording: when the owner rewords it, this marker moves with it (the dist/ check says so).
+    name: 'dev-agent-link-kept-notice',
+    re: /left on last time/,
+    in: ['main.js'],
+    positive: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left on last time."',
+    negative: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left off last time."',
+    what: "the dev build's notice that the Agent link came on by itself (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`)",
   },
 ];
 
@@ -125,6 +188,19 @@ const NETWORK_ONLY: readonly Marker[] = [
     what: "the main thread's clientStorage key for the bridge's pairing token (`main.ts`, `sendBridgeToken` and the paired/unpaired handlers)",
   },
 ];
+
+/** THE PASTE SHELL (#5000): one line of each payload template in `anatomy-paste.ts`, typed from the template, never read
+ *  from a bundle or from the module. Code lines, not comments: `stripPayloadComments` drops a payload's comments, and
+ *  the non-vacuity check reads the payload. Absent from every plugin build, dev and release. */
+const PASTE_ONLY: readonly { name: string; text: string; what: string }[] = [
+  { name: 'paste-preamble', text: 'const seenTail=new Map();', what: '`PAYLOAD_PREAMBLE`, the payload\'s variable, style and component lookup' },
+  { name: 'paste-build', text: 'SET_BORDER={r:0x97/255', what: '`PAYLOAD_BUILD`, the payload\'s recursive node builder' },
+  { name: 'paste-declare-props', text: "byBareName.set(k.split('#')[0],k)", what: '`PAYLOAD_DECLARE_PROPS`, the payload\'s component properties' },
+  { name: 'paste-icon-swaps', text: 'const isw=PROPS.filter(', what: '`PAYLOAD_ICON_SWAPS`, the payload\'s preferred icons (#4164)' },
+  { name: 'paste-chunk', text: 'const PROPS=readable?PROPS_ALL:[];', what: '`PAYLOAD_CHUNK_BODY`, the chunked set payload' },
+];
+/** The def whose chunked payload carries all five templates: an INSTANCE_SWAP that prefers the icons, so `PAYLOAD_ICON_SWAPS`. */
+const PASTE_CONTROL = 'list-item';
 
 let failed = 0;
 const ok = (cond: boolean, label: string, detail = ''): void => {
@@ -178,6 +254,21 @@ for (const m of NETWORK_ONLY) {
   }
 }
 
+// The paste shell (#5000): its own output carries every marker, and no plugin build carries any.
+const controlDef = componentDefs.find((d) => d.id === PASTE_CONTROL);
+ok(!!controlDef, `PASTE IN BUNDLE: the control def '${PASTE_CONTROL}' exists`, 'pick another def whose set prefers the icons (an INSTANCE_SWAP with preferIcons) and update PASTE_CONTROL');
+const pasted = controlDef ? planSetChunks(figmaAnatomySet(controlDef, { swapTarget: 'placeholder' })).map((c) => c.js).join('\n') : '';
+const BUILDS = [['dist', dev], ...rels] as const;
+for (const m of PASTE_ONLY) {
+  ok(pasted.includes(m.text), `PASTE IN BUNDLE [${m.name}] is in the paste shell's own payload for ${PASTE_CONTROL}, so its absence from a build means something`,
+    `the marker no longer names a line the paste emits (${m.what}): update PASTE_ONLY with the template`);
+  for (const [name, b] of BUILDS) for (const f of ['main.js', 'ui.html'] as const) {
+    const at = b[f].indexOf(m.text);
+    ok(b[f].length > 0 && at < 0, `PASTE IN BUNDLE [${m.name}] is absent from ${name}/${f}: ${m.what} is the CLI and MCP paste's, and the plugin runs its own executor`,
+      at < 0 ? '' : `…${b[f].slice(Math.max(0, at - 60), at + 60).replace(/\s+/g, ' ')}… — a bundled file reaches \`anatomy-paste.ts\`, or a template moved back beside the projector`);
+  }
+}
+
 // The manifests: the plugin's own, less the dev domains, with the bundle paths beside it; the offline one also takes
 // `manifest-offline.json`'s name, id and networkAccess (#3138).
 const devManifest = JSON.parse(read(HERE, 'manifest.json') || '{}');
@@ -210,5 +301,5 @@ const offText = read(RELEASE_OFFLINE, 'manifest.json');
 ok(!!offText && isDeepStrictEqual(JSON.parse(offText).networkAccess?.allowedDomains, ['none']),
   `release-offline/manifest.json allows no network (allowedDomains ["none"]; got ${offText ? JSON.stringify(JSON.parse(offText).networkAccess?.allowedDomains) : 'no manifest'})`);
 
-console.log(failed ? `\n✗ lint-release-bundle — ${failed} check(s) failed` : '\n✓ lint-release-bundle — the release build carries no dev-only code');
+console.log(failed ? `\n✗ lint-release-bundle — ${failed} check(s) failed` : '\n✓ lint-release-bundle — the release build carries no dev-only code, and no plugin build the paste shell');
 process.exit(failed ? 1 : 0);

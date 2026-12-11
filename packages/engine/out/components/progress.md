@@ -90,8 +90,8 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 
 ### Motion
 
-- **Enter:** Appears after a short delay, `delay`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.
-- **Exit:** Stays at least `minDisplay` once shown, then leaves with its host.
+- **Enter:** Appears after `delay`, which defaults to `motion.delay.show`, so a fast task shows nothing. The fill moves to each new value over `motion.duration.moderate` on `motion.easing-role.default`. An indeterminate bar sweeps its segment across the track once every `motion.duration.sweep`, on `motion.easing.calm`. At complete and error the color crossfades over `motion.duration.fast`.
+- **Exit:** Stays at least `minDisplay` (by default `motion.delay.min-show`) once shown, then leaves with its host.
 - **Reduced motion:** The fill snaps to each value, on `motion.duration-reduced.moderate`. The indeterminate sweep keeps moving, more slowly: one pass every `motion.duration-reduced.sweep`. It is never removed, because a still bar reads as stuck.
 
 ## Content guidelines
@@ -221,7 +221,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/value` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.brand` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.brand` |
 
@@ -231,7 +231,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/valueComplete` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.success` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.success` |
 
@@ -241,7 +241,7 @@ Keyed by `shape`, `type`, `status`.
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
 | `container/header/value` | — | — | `color.text.secondary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.danger` | — | — | — |
 | `container/track/dotGlyph` | — | — | — | `color.icon.danger` |
 
@@ -250,14 +250,14 @@ Keyed by `shape`, `type`, `status`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/header/label` | — | — | `color.text.primary` | — |
-| `container/track` | `color.background.tertiary` | — | — | — |
+| `container/track` | `color.foreground.secondary` | — | — | — |
 | `container/track/fill` | `color.icon.brand` | — | — | — |
 
 **shape=circular, type=determinate, status=active**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.brand` |
 | `container/ringRow/ringValue` | — | — | `color.text.secondary` | — |
 
@@ -265,7 +265,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/fullRingGlyph` | — | — | — | `color.icon.success` |
 | `container/ringRow/ringValueComplete` | — | — | `color.text.secondary` | — |
 
@@ -273,7 +273,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.danger` |
 | `container/ringRow/ringValue` | — | — | `color.text.secondary` | — |
 
@@ -281,7 +281,7 @@ Keyed by `shape`, `type`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/ringRow/ring/ringGlyph` | — | — | — | `color.background.tertiary` |
+| `container/ringRow/ring/ringGlyph` | — | — | — | `color.foreground.secondary` |
 | `container/ringRow/ring/arcGlyph` | — | — | — | `color.icon.brand` |
 
 ### Nesting and properties

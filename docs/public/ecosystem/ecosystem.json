@@ -344,7 +344,7 @@
           "slider",
           "code-input-cell",
           "code-input",
-          "page-nav-item",
+          "nav-item",
           "page-nav",
           "skeleton",
           "popover",
@@ -926,6 +926,7 @@
           "prune",
           "readback",
           "update-components",
+          "update-file",
           "capture-baseline",
           "adopt-members",
           "draw-specs",
@@ -936,7 +937,11 @@
           "activity",
           "panels-clean",
           "context",
-          "set-override"
+          "set-override",
+          "add-queue",
+          "updates-off",
+          "panels-add",
+          "style-guide-select"
         ]
       }
     },
@@ -1587,13 +1592,15 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set",
+          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules",
           "sources": [
             "apps/plugin/src/update-apply.ts",
-            "apps/plugin/src/update-plan.ts"
+            "apps/plugin/src/update-plan.ts",
+            "apps/studio/src/state/update-scope.ts"
           ],
           "agentCommands": [
-            "update-components"
+            "update-components",
+            "update-file"
           ],
           "connections": [
             "agent-link",
@@ -1661,6 +1668,21 @@
           "messages": [
             "add-queue"
           ]
+        },
+        "agent": {
+          "status": "shipped",
+          "via": "add-queue: the same queue write, sets in or out, answered with the queue as the file holds it",
+          "sources": [
+            "apps/plugin/src/add-queue.ts",
+            "apps/plugin/src/main.ts"
+          ],
+          "agentCommands": [
+            "add-queue"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
         }
       }
     },
@@ -1679,6 +1701,21 @@
           ],
           "messages": [
             "updates-off"
+          ]
+        },
+        "agent": {
+          "status": "shipped",
+          "via": "updates-off: the same mark on the set, off or back on",
+          "sources": [
+            "apps/plugin/src/updates-off.ts",
+            "apps/plugin/src/main.ts"
+          ],
+          "agentCommands": [
+            "updates-off"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
           ]
         }
       }
@@ -1739,7 +1776,8 @@
             "apps/studio/src/shell/documentation.ts"
           ],
           "messages": [
-            "draw-specs"
+            "draw-specs",
+            "spec-page-request"
           ]
         },
         "agent": {
@@ -1799,6 +1837,30 @@
           ],
           "agentCommands": [
             "prune"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "docs-settings",
+      "label": "Keep Docs' usage panels and style-guide tables",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "panels-add: usage panels added, as Docs › Usage panels adds them; style-guide-select: the tables chosen, and with add queued for Update file, as Docs › Style guides keeps them",
+          "sources": [
+            "apps/plugin/src/doc-settings.ts",
+            "apps/plugin/src/main.ts",
+            "apps/studio/src/state/style-guides.ts"
+          ],
+          "agentCommands": [
+            "panels-add",
+            "style-guide-select"
           ],
           "connections": [
             "agent-link",

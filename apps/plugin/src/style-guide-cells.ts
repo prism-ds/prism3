@@ -20,7 +20,7 @@
  * any case (`pickVariant`), and its bindable nodes by name with a type fallback (`style-guide.ts`), because
  * the owner's node names are not ours.
  */
-import { SEMIBOLD, REGULAR, BOLD, autoLayout, fontKey, isTemplateSet, makeText, solid, stackVariants } from './file-components';
+import { SEMIBOLD, REGULAR, BOLD, autoLayout, fontKey, isTemplateSet, makeText, placeClear, solid, stackVariants } from './file-components';
 import type { FileComponentsApi, FNode } from './file-components';
 
 export const SWATCH_SET = '_style-guide-swatches';
@@ -115,7 +115,10 @@ const MUTED_INK = '#6A6868';
 const LIGHT_INK = '#F7F7F7';
 const RULE = '#DCDBDB';
 const CHIP = '#F0EFEF';
-const CELL_FILL: Record<string, string> = { white: '#FFFFFF', secondary: '#F7F7F7', dark: '#181717' };
+/** The cell's secondary gray, the style guide's own light ground. The Animation styles table paints its specimen card
+ *  with it too (#4865), so the card shows on the white cell. */
+export const SECONDARY_CELL = '#F7F7F7';
+const CELL_FILL: Record<string, string> = { white: '#FFFFFF', secondary: SECONDARY_CELL, dark: '#181717' };
 
 const SWATCH_SIZE = 48;
 const SPECIMEN = 32;
@@ -339,7 +342,7 @@ const buildSpacingCells = (api: FileComponentsApi, page: CellsPage): CellNode =>
     // ITS REST WIDTH IS 0 (owner decision, live QA of 0.210.0, 2026-09-30): a layer inside an instance never hugs
     // narrower than its main component's own width, so an 8px rest width left every value of 8 or less at 8. The frame
     // is drawn at 8 with its bars, then resized to 0.01, the least the host draws, and only then set to HUG: a hugging
-    // frame with nothing to hug keeps its last width. The owner's cells in the NB test file were set the same way.
+    // frame with nothing to hug keeps its last width. The owner's cells in the Ref Legacy test file were set the same way.
     const h = display === 'filled' ? 20 : 16;
     const bar = box(api, `spacing-${display}-example`, 8, h);
     bar.layoutMode = 'HORIZONTAL';
@@ -382,7 +385,6 @@ export interface CellsResult {
   fontMisses: string[];
 }
 
-const SET_GAP = 160;
 
 /**
  * Ensure the three cell sets exist. Adopts each one the file already has, anywhere and in any case; builds only
@@ -399,20 +401,15 @@ export const ensureStyleGuideCells = async (api: CellsApi, page: CellsPage): Pro
   for (const f of [REGULAR, BOLD, SEMIBOLD]) {
     try { await api.loadFontAsync(f); loaded.add(fontKey(f)); } catch { /* recorded per node by makeText */ }
   }
-  // Measured BEFORE building, so the new sets line up to the right of the page's existing content.
-  const existing = ((page.children ?? []) as readonly CellNode[]).filter((n) => n.visible !== false);
-  let x = existing.length ? Math.max(...existing.map((n) => Number(n.x ?? 0) + (n.width ?? 0))) + SET_GAP : 0;
-  const top = existing.length ? Math.min(...existing.map((n) => Number(n.y ?? 0))) : 0;
-  const built: string[] = [];
+  const sets: CellNode[] = [];
   for (const s of missing) {
-    const set = s === SWATCH_SET ? buildSwatches(api, page, loaded, fontMisses)
+    sets.push(s === SWATCH_SET ? buildSwatches(api, page, loaded, fontMisses)
       : s === TEXT_CELL_SET ? buildTextCells(api, page, loaded, fontMisses)
-      : buildSpacingCells(api, page);
-    set.x = x;
-    set.y = top;
-    x += (set.width ?? 0) + SET_GAP;
-    built.push(String(set.name));
+      : buildSpacingCells(api, page));
   }
+  // To the right of the page's existing content, in a row, once built (#4917: the page's one rule, `placeClear`).
+  placeClear(page, sets);
+  const built = sets.map((set) => String(set.name));
   const unique = [...new Set(fontMisses.map((m) => m.split(' unavailable')[0]))].filter((f) => !loaded.has(f)).map((f) => `${f} unavailable — used ${fontKey(REGULAR)}`);
   return { built, adopted, fontMisses: unique };
 };

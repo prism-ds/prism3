@@ -303,6 +303,12 @@ export const tab: ComponentDef = {
     labelPattern: 'A short noun, one or two words, parallel with the other tabs ("Overview", "Reviews", "Shipping"). Not a verb phrase.',
   },
 
+  // #822 (shape C). The 2-word budget is the label's own "one or two words"; one line, never wrapped or truncated.
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' },
+    count: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],
@@ -314,7 +320,7 @@ export const tab: ComponentDef = {
   ai: {
     primaryPurpose: 'Show one panel in place when selected, as one trigger inside Tabs.',
     whenToUse: 'Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.',
-    avoidWhen: 'Changing the page or the address (a PageNav.Item inside PageNav), or switching a value within the current view (SegmentedControl).',
+    avoidWhen: 'Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).',
     commonPartners: ['tabs', 'icon', 'badge'],
     triggerKeywords: ['tab', 'tab trigger', 'tab item'],
     generationPriority: 9,

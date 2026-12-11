@@ -17,7 +17,8 @@
  *     instance of Divider (horizontal, none);
  *   - every fill binds a semantic color variable (`color/text/primary`, `color/text/secondary`,
  *     `color/background/secondary`, `color/border/success`, `color/border/danger`), found by its name's tail as
- *     `bindBackdrop` finds its variable, and every text takes a brand text style (`title/…`, `body/…`, `label/…`), with
+ *     `bindBackdrop` finds its variable, and every text takes a brand text style (`title/…`, `body/…`, `label/…`; the
+ *     heading's by weight intent, `headingStyle`, #5205), with
  *     a code span in it drawn in `code/inline/default` (`CODE_STYLE`, #3552 Q-UG2 A).
  * So the template NEEDS those four sets and an applied theme. Without either, Set up file builds nothing and says
  * what is missing (`DocBlockResult.missing`), and the panel's draw reports the missing template once, the furniture's
@@ -39,7 +40,8 @@
  * `ensureFurnitureTemplates` rule. A set already there is repaired in place (`repairDocBlock`, #2902), never rebuilt.
  * What a shim cannot verify, as for every template here, is the rendered result.
  */
-import { autoLayout, isTemplateSet, stackVariants } from './file-components';
+import { resolveWeightIntent } from '@prism3/engine/components';
+import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
 
@@ -84,8 +86,19 @@ export const BLOCK_COLORS = {
 } as const;
 /** CODE IN THE BLOCKS' PROSE (#3552 Q-UG2 A): a backtick span in any text a block shows is drawn in the brand's inline
  *  code style, over the block's own style for that range, so `<button>` and `htmlFor` read as code. The panel applies it
- *  by range (`doc-panel.ts` `codeRuns`); a file without the style keeps the text in the block's face and names the miss. */
+ *  by range (`doc-panel.ts` `codeRuns`); a file without the style draws the span in the tool's own mono (`TOOL_MONO`). */
 export const CODE_STYLE = 'code/inline/default';
+/** THE TOOL'S OWN MONO (#4806, owner decision 2026-12-02): code styles ship only for a brand that names a code face, so
+ *  a brand without one has no `CODE_STYLE`. Its code spans are drawn in a neutral system monospace that belongs to the
+ *  plugin, not to the brand: no token, no variable, no text style. The first face the host loads wins: the macOS and
+ *  Windows system monos first, then Roboto Mono, which Figma serves on every host. */
+export const TOOL_MONO: readonly { family: string; style: string }[] = [
+  { family: 'Menlo', style: 'Regular' },
+  { family: 'Consolas', style: 'Regular' },
+  { family: 'Roboto Mono', style: 'Regular' },
+];
+/** The text style each text takes, per size. `heading` names the default brand's resolution (`strong`); the build binds
+ *  the file's resolution of its weight intent instead (`headingStyle`). */
 const STYLE: Record<'heading' | 'body' | 'label' | 'caption', Record<DocBlockSize, string>> = {
   heading: { sm: 'title/xs/strong', md: 'title/sm/strong', lg: 'title/md/strong' },
   body: { sm: 'body/sm/default', md: 'body/md/default', lg: 'body/lg/default' },
@@ -161,6 +174,28 @@ export const memberOf = (set: DNode | undefined, want: Readonly<Record<string, s
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
   all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
+
+/**
+ * THE HEADING BINDS BY WEIGHT INTENT, NOT BY NAME (#5205, owner decision A, 2026-12-09). A heading is `bold`: the
+ * heaviest weight the file's title size ships at or above `default`, resolved by `resolveWeightIntent`, the rule
+ * `code-input`'s `typeWeight` uses. A brand with `strong` binds `title/xs/strong` as before; Prism3, whose Instrument
+ * Serif title ships 400 only (decision 3), binds `title/xs/default`. The roles are read off the file's own text styles
+ * (`title/<size>/<role>`), so the block follows the brand the file is themed with. A file with no title style at that
+ * size keeps the authored name, so the miss is still reported by it.
+ */
+export const headingStyle = (styles: readonly { name: string }[], size: DocBlockSize): string => {
+  const authored = STYLE.heading[size];
+  const stem = authored.slice(0, authored.lastIndexOf('/'));
+  const roles = styles.flatMap((s) => {
+    const at = s.name.lastIndexOf(`${stem}/`);
+    if (at < 0 || (at > 0 && s.name[at - 1] !== '/')) return [];
+    const role = s.name.slice(at + stem.length + 1);
+    return role.includes('/') ? [] : [role];
+  });
+  let role: string;
+  try { role = resolveWeightIntent('bold', roles as Parameters<typeof resolveWeightIntent>[1]); } catch { return authored; }
+  return `${stem}/${role}`;
+};
 
 /** #3308 (Q3308.3 A): the def ids `_Doc-block` is built from, in the order a build makes them first. */
 export const DOC_BLOCK_DEFS: readonly string[] = [...new Set(Object.values(BLOCK_PARTS).map((p) => p.set))];
@@ -241,7 +276,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     add(top);
     fill(top);
     const entry: (typeof roots)[number] = { root, top, bottom };
-    if (type === 'Heading') add(await text('text', 'Heading', STYLE.heading[size], BLOCK_COLORS.primary));
+    if (type === 'Heading') add(await text('text', 'Heading', headingStyle(styles, size), BLOCK_COLORS.primary));
     if (type === 'Paragraph') add(await text('text', 'Paragraph', STYLE.body[size], BLOCK_COLORS.secondary));
     if (type === 'Field') {
       const row = frame('row', 'HORIZONTAL', 16);
@@ -323,10 +358,41 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     if (swapId && r.specimen) r.specimen.componentPropertyReferences = { mainComponent: swapId };
   }
   stackVariants(set, roots.map((r) => r.root));
-  const boxes = ((page.children ?? []) as { x?: number; width?: number }[]).filter((n) => n !== (set as unknown));
-  if (boxes.length) { (set as { x?: unknown }).x = Math.max(...boxes.map((b) => (b.x ?? 0) + (b.width ?? 0))) + 160; (set as { y?: unknown }).y = 0; }
+  placeClear(page, [set]);
   out.misses = [...new Set(out.misses)];
   return { ...out, status: 'built' };
+};
+
+/** #4900: how many times `docBlockListed` hands the thread back before the waiting panels are drawn regardless, and how
+ *  long each hand-back is. 30 × 16 ms bounds the wait at about half a second; the owner's Mac listed the property one
+ *  host turn after the build (JOB 128). A host that never lists it gets each panel's own "No specimen" line, as before. */
+export const LISTED_TRIES = 30;
+export const LISTED_WAIT_MS = 16;
+/** Whether a fresh instance of `_Doc-block`'s Specimen block lists the `Specimen` property: what each usage panel's
+ *  specimen needs (`showSpecimen`, `doc-panel.ts`). The probe instance is removed at once. No template, or no Specimen
+ *  block, is true: there is nothing to wait for, and the panel names what it lacks. */
+const specimenListed = (api: Pick<DocBlockApi, 'root'>): boolean => {
+  const set = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[]).find((n) => n.type === 'COMPONENT_SET' && n.name === DOC_BLOCK_SET);
+  const i = (set?.children ?? []).find((m) => m.name === docBlockVariant('Specimen'))?.createInstance?.() as (DNode & { componentProperties?: Record<string, unknown>; remove?(): void }) | undefined;
+  if (!i) return true;
+  try { return Object.keys(i.componentProperties ?? {}).some((k) => k === SPECIMEN || k.startsWith(`${SPECIMEN}#`)); }
+  finally { i.remove?.(); }
+};
+/**
+ * #4900: WAIT FOR `_Doc-block` TO BE LISTED ON ITS INSTANCES before a usage panel is drawn from it. The set lists the
+ * `Specimen` property `ensureDocBlock` adds at once, but on the owner's Mac a new instance listed it only from the host's
+ * next turn (JOB 128): a first run drew Tag's panel straight after building the template, and its anatomy specimens kept
+ * the swap's Badge default, "_Doc-block has no Specimen property", while its Theming specimens, drawn after the panel's
+ * first fresh font load, and every later panel, were right. So the waiting panels (`main.ts`, `docBlockNow`) are drawn
+ * once a probe instance lists it, handing the thread back (`wait`) between probes, at most `LISTED_TRIES` times. True once
+ * listed; false when it never was, and the panels are drawn regardless.
+ */
+export const docBlockListed = async (api: Pick<DocBlockApi, 'root'>, wait: () => Promise<void>): Promise<boolean> => {
+  for (let k = 0; ; k++) {
+    if (specimenListed(api)) return true;
+    if (k >= LISTED_TRIES) return false;
+    await wait();
+  }
 };
 
 /** #3308 (Q3308.3 A): a build's clause when it built the template first, for the usage panels. Empty otherwise. The

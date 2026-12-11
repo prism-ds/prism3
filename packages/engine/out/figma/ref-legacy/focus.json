@@ -1,0 +1,54 @@
+{
+  "$collection": "focus",
+  "$mode": "Default",
+  "variables": [
+    {
+      "name": "refds/focus/ring/width",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "Focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance).",
+      "value": 2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-focus-ring-width)"
+      }
+    },
+    {
+      "name": "refds/focus/ring/offset",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "Focus ring offset — 2px from the element edge",
+      "value": 2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/core/dimension/2"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-focus-ring-offset)"
+      }
+    },
+    {
+      "name": "refds/focus/ring/offset-field",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "STROKE_FLOAT"
+      ],
+      "description": "Focus ring offset on form fields — 0px, so the ring sits on the field edge",
+      "value": 0,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/core/dimension/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-focus-ring-offset-field)"
+      }
+    }
+  ]
+}

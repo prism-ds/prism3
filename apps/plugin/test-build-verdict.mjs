@@ -117,7 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
-import { hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UI = join(ROOT, 'dist/ui.html');
@@ -167,6 +167,8 @@ const ok = (cond, label) => {
   failures.push(label);
   console.error(`  ✗ ${label}`);
 };
+// #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
+hooks.net({ ok, finish });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -229,12 +231,22 @@ const settleMotion = async (page, where) => {
     stuck.length ? ` — still running: ${stuck.slice(0, 3).join(' | ')}` : ''}`);
 };
 const post = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
+/** #4992 S4: History shown: the Updates drawer open (its button pressed only while closed) on its History tab, where the
+ *  Activity drawer's rows are now. */
+const historyOpen = async (page) => {
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), { timeout: 4000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-tab-history"]'), null, { timeout: 5000 }).catch(() => {});
+  if ((await page.locator('[data-p3="update-tab-history"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-history"]'), { timeout: 4000 });
+};
+/** #4992 S4: History closed with the drawer it sits in. */
+const updatesShut = async (page) => { if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'), { timeout: 4000 }); };
 
 /** Update file's labels (#2909 IA v2 phase 1, owner decisions Q668 A and Q2909.5 A; DRAFT words, Q2909.10 A). Typed here,
  *  never read from the source: they are the words a designer reads. Since #2909 the plugin's one write is Update file,
  *  the top bar's filled button, whose checklist lists the sets the file lacks (unticked) and builds the ticked ones; it
  *  is busy, not disabled, while a run is out (#1956 decision 4), and its label reads "Updating" (#2908 Q2908.1 A: the spinner is the one busy signal, so the label carries no "…") in the same cell. */
-const BUILD_LABEL = 'Update file';
+// #4992 S1: the top bar's button reads "Updates"; its count, " · N", is read apart from the label.
+const BUILD_LABEL = 'Updates';
 const BUSY_LABEL = 'Updating';
 
 /** Everything a designer can read about a build, from the rendered DOM only.
@@ -253,7 +265,8 @@ const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperC
 const readSurfaces = (page) => page.evaluate(() => {
   const btn = document.querySelector('[data-p3="update-file"]');
   const busy = btn ? btn.getAttribute('aria-busy') === 'true' : null;
-  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').trim() ?? null : null;
+  // #4992 S4: the idle label's " · Done" / " · Failed" (a result not seen yet) is stripped as the count is.
+  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · (\d+|Done|Failed)$/, '').replace(/\s*· \d+ of \d+$/, '').trim() ?? null : null;
   // #3326 PR 2 (Q3326.4 A): a build Update file runs is its To add step, inside the run's one row ("Update file"); the
   // run's row is read when there is one, else the Build set row. The run's verdict is the strip's; the build's own words
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
@@ -262,8 +275,11 @@ const readSurfaces = (page) => page.evaluate(() => {
   const pill = row?.querySelector('[data-p3="op-head"] [data-p3="op-verdict"]');
   const stepWords = run ? [...run.querySelectorAll('[data-p3="op-step-words"]')].map((n) => n.textContent) : [];
   const parts = run ? [...run.querySelectorAll('[data-p3="op-step-lines"]')] : row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
-  const shown = run ? !!run.querySelector('[data-p3="op-body"]')?.checkVisibility() : parts.every((n) => n.checkVisibility());
   const drawer = document.querySelector('[data-p3="activity-drawer"]');
+  // #4992 S4: History's rows sit in one node, shown only in the Updates drawer's History tab; a row's body is read as the
+  // row draws it, up to that node.
+  const visIn = (n) => { for (let x = n; x && x !== drawer && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return !!n; };
+  const shown = run ? visIn(run.querySelector('[data-p3="op-body"]')) : parts.every(visIn);
   const preview = document.querySelector('[data-p3="components-style-guide"]');
   return {
     button: label,
@@ -308,13 +324,20 @@ const openPanel = async ({ figma } = {}) => {
   await gotoComponents(page);
   return { page, errors };
 };
+/** #5198 slice 1: the Updates drawer lies over a dimmed page that takes no pointer, so a step that goes to another page
+ *  first folds the drawer away by its head's control (into the rail while a run goes, closed otherwise). */
+const drawerAway = async (page) => {
+  if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
+};
 /** The Components area, by its rail tile (#2909): its levers and its preview. */
 const gotoComponents = async (page) => {
+  await drawerAway(page);
   await hooks.click(page.locator('[data-p3="rail-components"]'));
   await hooks.need(page, '[data-p3="components-levers"]');
 };
 /** A Theme page, by the rail's Theme tile and then its tab, named by its hook (#2909: the tab row holds Theme's pages). */
 const gotoTheme = async (page, tab) => {
+  await drawerAway(page);
   await hooks.click(page.locator('[data-p3="rail-theme"]'));
   if (tab) await hooks.click(page.locator(tab));
 };
@@ -325,8 +348,14 @@ const idleAgain = (page) => page.waitForFunction(() => document.querySelector('[
  *  whether it is set up. Waits on the checklist itself, not on time. */
 const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   const asked = await page.evaluate(() => window.__sets);
+  // #4992 S2: the drawer stays open through a run; an opening reads the file, so an open drawer is closed first.
+  if (await page.locator('[data-p3="update-drawer"]').count()) await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await hooks.click(page.locator('[data-p3="update-file"]'));
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  await hooks.need(page, '[data-p3="update-drawer"]');
+  // #4992 S4: an opening shows the last run's receipt, or History while it holds a result not yet seen; this opener is
+  // for the Queue, so it takes the receipt away (Done) and selects the Queue.
+  if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+  if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
@@ -335,19 +364,26 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
  *  #1956's other busy controls, not `aria-disabled`, since its click opens the overlay (`shell/update-file.ts`). The
  *  click stays forced so this arm reads the overlay, not Playwright's actionability rules. */
 const reopen = async (page) => {
-  await hooks.click(page.locator('[data-p3="update-file"]'), { force: true });
-  await hooks.need(page, '[data-p3="update-dialog"]');
+  // #4992 S2: the drawer stays open through a run, so it is pressed only while closed (a press would close it).
+  if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), { force: true });
+  await hooks.need(page, '[data-p3="update-drawer"]');
 };
-/** On the open checklist: set a box to `on`. */
-const setBox = async (page, locator, on) => {
-  if ((await locator.getAttribute('aria-checked')) !== String(on)) await hooks.click(locator);
+/** #4992 S1: an item's place in the open Queue: 'true' while its row is in the Queue, 'false' while it is under Not in
+ *  this update, null while it is not drawn. */
+const ITEM_ROW = { setup: '[data-p3="update-row-setup"]', theme: '[data-p3="update-row-theme"]' };
+const itemIn = (page, kind) => page.evaluate(([row, k]) => (document.querySelector(row) ? 'true'
+  : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? 'false' : null), [ITEM_ROW[kind], kind]);
+/** On the open Queue: put an item in (`on`, its Add) or leave it out (its Remove). */
+const setItem = async (page, kind, on) => {
+  const st = await itemIn(page, kind);
+  if (st !== null && st !== String(on)) await hooks.click(page.locator(`[data-key="${on ? 'add' : 'remove'}-item=${kind}"]`));
 };
 /** #3422 Q44 A: on the demo brand no recount says the file differs, so Theme opens unticked; tick it by hand, as a
  *  designer forcing a re-apply does. The tick checks the file again (#3023 Q701 B), answered as the first read was. */
 const tickTheme = async (page, answer = { present: [], setUp: true }) => {
-  if ((await page.locator('[data-p3="update-check-theme"]').getAttribute('aria-checked').catch(() => null)) !== 'false') return;
+  if ((await itemIn(page, 'theme')) !== 'false') return;
   const asked = await page.evaluate(() => window.__sets);
-  await setBox(page, page.locator('[data-p3="update-check-theme"]'), true);
+  await setItem(page, 'theme', true);
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
@@ -359,10 +395,9 @@ const runSets = async (page, ids, label = 'build') => {
     await openUpdate(page, { present: [], setUp: true, queued: ids });
     // #3023 Q701 B: unticking Theme checks the file again, against the stored brand; it is answered as the first read was.
     // Since #3422 (Q44 A) Theme opens unticked on a file that matches the brand, so there may be nothing to untick.
-    const theme = page.locator('[data-p3="update-check-theme"]');
-    if ((await theme.getAttribute('aria-checked')) === 'true') {
+    if ((await itemIn(page, 'theme')) === 'true') {
       const asked = await page.evaluate(() => window.__sets);
-      await setBox(page, theme, false);
+      await setItem(page, 'theme', false);
       await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
       await post(page, { type: 'file-sets', present: [], setUp: true, queued: ids });
       await hooks.need(page, '[data-p3="update-go"]');
@@ -370,7 +405,7 @@ const runSets = async (page, ids, label = 'build') => {
     await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
     return true;
   } catch (e) {
-    ok(false, `${label}: Update file's checklist could not be driven — ${String(e).split('\n')[0]}`);
+    ok(false, `${label}: Update file's checklist could not be driven — ${firstLineAndWhy(e)}`);
     return false;
   }
 };
@@ -504,14 +539,15 @@ console.log(`\nComponent-build verdict suite (#870) — ${CONDITIONS.length} ter
   await openUpdate(page);
   const list = await page.evaluate(() => ({
     rows: document.querySelectorAll('[data-p3="update-add-row"]').length,
-    group: !!document.querySelector('[data-p3="update-group-add"], [data-p3="update-add-line"]'),
-    theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked') ?? null,
+    group: !!document.querySelector('[data-p3="update-group-components"]'),
+    theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null,
   }));
-  // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, unticked.
+  // #3422 Q44 A: no recount has said the file differs from the brand, so Theme is shown, left out (#4992 S1: under Not in
+  // this update, with Add).
   ok(list.theme === 'false', `Q2909.2 A, #3422 Q44 A: the checklist always shows the theme, unticked while the file matches the brand — read ${list.theme}`);
   hooks.absent(ok, { seen: list.theme !== null, state: 'the checklist drawn, its Theme item shown' }, list.rows === 0 && !list.group,
     `#3129 Q832 A, R7: on a set-up file with nothing queued there is no To add at all; no set is listed to tick — ${JSON.stringify(list)}`);
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await startBuild(page, undefined, 'the fresh panel\'s proving build');
   const during = await readSurfaces(page);
   const queuesBefore = (await page.evaluate(() => window.__queues)).length;
@@ -560,19 +596,14 @@ for (const c of CONDITIONS) {
   hooks.absent(ok, { seen: during.barPending.some((t) => /24 of 648/.test(t ?? '')) && barLanded, state: "the Activity row's progress during the build, then its verdict" },
     after.barPending.length === 0, `${c.name}: no stale fraction is left in the Activity row beside the verdict`);
 
-  // A build a designer must act on keeps the drawer open on its row, its summary showing (#483's rule). A
-  // clean one does not pin it: concept v6 collapses the whole drawer COLLAPSE_MS (4 s) after a success
-  // (UI redesign S11). Asserted because the misses live in the detail, and this suite exists because of them.
+  // A build a designer must act on keeps its row open, its summary showing (#483's rule). #4992 S4: History opens nothing
+  // by itself, so neither verdict opens it; a clean one leaves it as it was. Asserted because the misses live in the
+  // detail, and this suite exists because of them.
   if (c.verdictOpens) {
     ok(after.detail !== null && after.detail.length > 0, `${c.name}: the run's row is open, its To add step holding the misses (#3326 Q3326.6 A: behind the step's own disclosure)`);
     ok((after.detail ?? '').includes(c.msg.summary.slice(0, 24)), `${c.name}: the open row's To add step carries the host's own summary`);
   } else {
-    // v6 holds the collapse while the pointer is over the drawer, and the click that started the build
-    // can leave it there once the drawer opens under it: move it off, as a designer reading the page would.
-    await page.mouse.move(1, 1);
-    const closed = await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 7000 }).then(() => true, () => false);
-    hooks.absent(ok, { seen: after.drawerOpen && barLanded, state: 'the drawer open on the verdict when it landed' },
-      closed, `${c.name}: a clean verdict does not pin the drawer open — it collapses by itself after 4 s`);
+    ok(barLanded && !after.drawerOpen, `${c.name}: a clean verdict opens nothing: History stays as it was, not shown (#4992 S4)`);
   }
 
   ok(errors.length === 0, `${c.name}: no console errors (${errors.slice(0, 2).join(' · ')})`);
@@ -715,7 +746,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const PRUNE_SUMMARY = 'Would remove 4 items: 2 layout modes, 2 grid styles.';
   const preview = { type: 'prune-result', ok: true, applied: false, count: 4, summary: PRUNE_SUMMARY };
   const readPrune = (page) => page.evaluate(() => ({
-    overlay: !!document.querySelector('[data-p3="update-dialog"]'),
+    overlay: !!document.querySelector('[data-p3="update-drawer"]'),
     summary: document.querySelector('[data-p3="clean-prune-summary"]')?.textContent ?? null,
     deleteCta: [...document.querySelectorAll('[data-p3="clean-prune-confirm"]')].map((n) => n.textContent),
     pills: [...document.querySelectorAll('[data-p3="activity-op"][data-op="prune"] [data-p3="op-verdict"]')].map((n) => n.textContent),
@@ -748,19 +779,16 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     ok(s.summary === PRUNE_SUMMARY, `#1663 control: the panel's preview shows in Clean up, in the host's words — read ${JSON.stringify(s.summary)}`);
     ok(s.deleteCta.includes('Remove 4 items'), `#1663 control: Clean up's Delete reads "Remove 4 items" (#4193) — read ${JSON.stringify(s.deleteCta)}`);
     control = s;
-    // #2124 review (findings 1 and 2), re-hosted: the overlay is modal. Focus is inside it, Tab and Shift+Tab stay
-    // inside, and Close returns focus to its opener, Update file.
+    // #2124 review (findings 1 and 2), re-hosted twice: since #4992 S1 the drawer sits beside the page and is not modal, so
+    // Tab may leave it; focus is inside it while Clean up shows, and its collapse control returns focus to its opener,
+    // the Updates button.
     const at = () => page.evaluate(() => ({ hook: document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName ?? null,
-      inside: !!document.activeElement?.closest('[data-p3="update-dialog"]') }));
+      inside: !!document.activeElement?.closest('[data-p3="update-drawer"]') }));
     const f0 = await at();
-    ok(f0.inside, `#2124 Clean up: focus is inside the overlay (on ${f0.hook})`);
-    const walk = [];
-    for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); walk.push(await at()); }
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); walk.push(await at()); }
-    ok(walk.every((x) => x.inside), `#2124 Clean up: Tab and Shift+Tab stay inside the overlay (${walk.map((x) => `${x.hook}${x.inside ? '' : ' OUTSIDE'}`).join(', ')})`);
-    await hooks.click(page.locator('[data-p3="update-cancel"]'), { timeout: 4000 });
+    ok(f0.inside, `#2124 Clean up: focus is inside the drawer (on ${f0.hook})`);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), { timeout: 4000 });
     const f1 = await at();
-    ok(f1.hook === 'update-file', `#2124 Clean up: Close returns focus to Update file, its opener (on ${f1.hook})`);
+    ok(f1.hook === 'update-file', `#2124 Clean up: the collapse control returns focus to the Updates button, its opener (on ${f1.hook})`);
     ok(errors.length === 0, `#1663 control: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -834,23 +862,17 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   });
   // #3129 Q3129.10 A: the queue is the file's, so one set queued (Button) is what the sets step builds.
   await openUpdate(page, { present: [], setUp: false, queued: ['button'] });
-  // #3712 (Q-UD3 A, 2026-11-14): Components opens by itself only for a blocked or due set, so with To add alone it is
-  // folded, its chip "1 to add" (Q-UD2 A, approved as written); its chevron opens it for the reads below.
-  // MUTATION: `compsOpensOf` back to always-open → `#3712 Q-UD3 A: To add alone`, by name.
-  const foldTo = await page.evaluate(() => ({ open: document.querySelector('[data-p3="update-components-fold"]')?.getAttribute('aria-expanded') ?? null,
-    chip: document.querySelector('[data-p3="update-components-chip"]')?.textContent ?? null }));
-  ok(foldTo.open === 'false' && foldTo.chip === '1 to add', `#3712 Q-UD3 A: To add alone: on a file not set up, Components holding To add alone stays folded, its chip "1 to add" — read ${JSON.stringify(foldTo)}`);
-  await hooks.click(page.locator('[data-p3="update-components-fold"]'));
+  // #4992 S1: the Queue's groups never fold (#3712's fold and chip went with the dialog): the queued set is drawn at once.
   await hooks.need(page, '[data-p3="update-add-row"]');
   const first = await page.evaluate(() => ({
-    setup: document.querySelector('[data-p3="update-check-setup"]')?.getAttribute('aria-checked') ?? null,
-    theme: document.querySelector('[data-p3="update-check-theme"]')?.getAttribute('aria-checked') ?? null,
-    guides: document.querySelector('[data-p3="update-check-guides"]')?.getAttribute('aria-checked') ?? null,
+    setup: document.querySelector('[data-p3="update-row-setup"]') ? 'true' : null,
+    theme: document.querySelector('[data-p3="update-row-theme"]') ? 'true' : null,
     sets: [...document.querySelectorAll('[data-p3="update-add-row"]')].map((b) => b.dataset.id),
     go: document.querySelector('[data-p3="update-go"]')?.textContent ?? null,
   }));
-  ok(first.setup === 'true' && first.theme === 'true' && first.guides === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
-    `Q668 A, Q3129.10 A: on a file not set up the first checklist is the setup, its items ticked, the queued set under To add, its action "Set up and update" — read ${JSON.stringify(first)}`);
+  // #4762 (owner decision B): Style guides are not offered on a fresh file (`test-style-guides-page.mjs` measures that).
+  ok(first.setup === 'true' && first.theme === 'true' && JSON.stringify(first.sets) === '["button"]' && first.go === 'Set up and update',
+    `Q668 A, Q3129.10 A: on a file not set up the first Queue is the setup, its items in, the queued set under Components, its action "Set up and update" (#4992 S1; #5198 slice 1 dropped the item count from the button) — read ${JSON.stringify(first)}`);
   // #4480 (Q2 A): opening the checklist asks for the file's style-guide tables, to count them on the Style guides row.
   // These arms read the run's own posts, so the log starts at Update file's action.
   await page.evaluate(() => { window.__posts = []; });
@@ -860,10 +882,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   ok(JSON.stringify(await posts()) === '["file-setup"]' && pending.busy === true && pending.state === 'running' && pending.pending.some((t) => t.includes('Setting up file…')) && !pending.own,
     `#1845 the run starts with Set up file alone, Update file busy and the run's row running on "Setting up file…", with no Set up file row of its own — posted ${JSON.stringify(await posts())}, busy ${pending.busy}, row ${pending.state}, ${JSON.stringify(pending.pending)}`);
   await reopen(page);
-  const line = await page.locator('[data-p3="update-running"]').textContent().catch(() => null);
-  // #3308 (Q3308.4 A): Set up file, Theme, To add, Style guides, then the cover.
-  ok(line === 'Step 1 of 5 · Set up file', `#2909 reopened while it runs, Update file says the step it is on — read ${JSON.stringify(line)}`);
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  // #4992 S2 (board B2): the step it is on is its running row, among the rows the run checked out: Set up file, Theme
+  // and the queued set (the cover, the run's fourth step, has no row of its own).
+  const line = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => `${r.querySelector('.p3-upd-setname')?.textContent}=${r.dataset.state}`));
+  ok(JSON.stringify(line) === '["Set up file=running","Variables and styles=waiting","Button=waiting"]', `#2909 reopened while it runs, Update file says the step it is on (#4992 S2: its row runs) — read ${JSON.stringify(line)}`);
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await post(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: '6 pages added, 2 template assets built' });
   await page.waitForFunction(() => window.__posts.includes('apply-theme'), null, { timeout: 4000 }).catch(() => {});
   const done = await readFs();
@@ -876,7 +899,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // Stop, in the sets step: the set being built finishes, and nothing is posted after it.
   await reopen(page);
   await hooks.click(page.locator('[data-p3="update-stop"]'));
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await post(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
   await idleAgain(page);
   await page.waitForTimeout(200);
@@ -937,13 +960,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // Apply, does post `apply-theme`. Without it a listener that caught nothing would read as "posts nothing".
 //
 // MUTATIONS, each run against the built bundle and each failing here by name:
-//   · `reduce` ignoring `agent-started` → `S11 an agent's Apply Theme run opens the Activity drawer …`.
+//   · `reduce` ignoring `agent-started` → `S11 an agent's Apply Theme run shows on the Apply Theme row …`.
 //   · `settleAgent` dropped → `S11 the agent's verdict lands on the row, still tagged Agent — state running`.
-//   · the drawer's auto-open on a start removed → `S11 an agent's Apply Theme run opens … drawer open false`.
 //   · the row's revert on a run with no verdict removed → `S11 a run that finishes with no verdict reverts …`.
 //   · `opReading` tagging no run as the agent's → `S11 the running row is tagged Agent …` and the build arm.
 //   · the reveal branch removed, or the pill's click without `hostChanged()` → `S11 clicking it opens the drawer …`.
-//   · the success collapse never scheduled → `clean build: a clean verdict does not pin the drawer open …`.
 //   · `runApply`'s busy guard removed → `S11 an Update file run started during an agent's Apply posts no apply-theme …`.
 //   · Update file's start check removed (`startStep` not ending a step whose write refused to start) → the same arm, by
 //     its "is free again" half.
@@ -951,7 +972,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 //   · a clean result after a run leaving its row expanded → `S11 a clean result collapses its row …`; one that
 //     lands with no run (a later read-back) → `S11 a clean read-back reads "Clean" and collapses the row …`.
 //   · `HISTORY_MAX` set to 6 → `S11 the history keeps exactly five earlier results …`.
-//   · the hover hold, or the focus hold, removed from the collapse → `S11 the collapse waits while the pointer …` / `… while focus …`.
 //   · the reveal expanding the first row, not the asked one → `S11 clicking it opens the drawer with the Style guide row expanded …`.
 //   · Read-back's verdict back to the host's sentence → `S11 a failing read-back reads "2 mismatches" …`.
 //   · the page pill's caret dropped → `S11 the page row's verdict keeps its caret …`.
@@ -974,6 +994,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       expanded: row?.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null,
       history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
       drawerOpen: drawer?.dataset.open === 'true',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
       statusRole: document.querySelector('[data-p3="activity-status"]')?.getAttribute('role') ?? null,
     };
@@ -983,8 +1004,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await post(page, { type: 'agent-started', id: 'a1', cmd: 'apply-theme' });
   await settle('apply', 'running');
   const running = await readOp('apply');
-  ok(running.state === 'running' && running.drawerOpen,
-    `S11 an agent's Apply Theme run opens the Activity drawer on the Apply Theme row — state ${running.state}, drawer open ${running.drawerOpen}`);
+  // #4992 S4 (B8): an agent's run opens nothing by itself; History holds its row and the Updates button's dot says it runs.
+  ok(running.state === 'running' && !running.drawerOpen && running.dot === 'run',
+    `S11 an agent's Apply Theme run shows on the Apply Theme row in History, opening nothing, the Updates button's dot running — state ${running.state}, History shown ${running.drawerOpen}, dot ${running.dot}`);
   ok(running.agent && running.verdict === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
     `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, verdict ${JSON.stringify(running.verdict)}, phase ${JSON.stringify(running.phase)}`);
   ok(running.statusRole === 'status' && running.status === 'Apply theme, Writing to Figma…',
@@ -1244,7 +1266,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await waitPosts(before + 1);
   await reopen(page);
   await hooks.click(page.locator('[data-p3="update-stop"]'));
-  await hooks.click(page.locator('[data-p3="update-close"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   await result(ORDER[0]);
   await idleAgain(page);
   await page.waitForTimeout(150);
@@ -1263,7 +1285,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 {
   const fresh = await openPanel();
   await hooks.click(fresh.page.locator('[data-p3="search-open"]'));
-  await fresh.page.locator('[data-p3="search-input"]').fill('neutral');
+  await hooks.fill(fresh.page.locator('[data-p3="search-input"]'), 'neutral');
   await fresh.page.waitForFunction(() => document.querySelectorAll('[data-p3="cp-member"]').length >= 3, null, { timeout: 4000 }).catch(() => {});
   const opened = await fresh.page.evaluate(() => ({
     folds: [...document.querySelectorAll('[data-p3="cp-fold"]')].map((f) => `${f.dataset.key.slice(5)}:${f.getAttribute('aria-expanded')}`),
@@ -1296,9 +1318,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const BUSY = 'Update file is already running. Try again when it finishes.';
   await post(page, { type: 'agent-started', id: 'r1', cmd: 'apply-theme' });
   await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="apply"]')?.dataset.state === 'running', null, { timeout: 5000 }).catch(() => {});
-  // The start opened the drawer; close it by hand, so a refusal that opened it would show.
-  await hooks.click(page.locator('[data-p3="activity-toggle"]'), { timeout: 4000 }).catch(() => {});
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: BUSY });
   await page.waitForTimeout(200);
   const read = await page.evaluate(() => {
@@ -1309,7 +1328,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
       history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
       items: [...(row?.querySelectorAll('[data-p3="op-history-entry"]') ?? [])].map((n) => (n.textContent ?? '').replace(/^\d\d:\d\d · /, '')),
-      count: document.querySelector('[data-p3="activity-toggle"] .p3-drawer-count')?.textContent ?? '',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       open: drawer?.dataset.open ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     };
@@ -1318,7 +1337,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     `#1957 a declined second Apply leaves the row on the running write — the row keeps showing the running write: state ${read.state}, verdict ${JSON.stringify(read.verdict)}`);
   ok(read.history === 'Earlier results (1)' && read.items.length === 1 && read.items[0].includes('Refused') && read.items[0].includes(BUSY),
     `#1957 a declined second Apply goes into Earlier results as "Refused", with the busy message — ${JSON.stringify(read.history)}, ${JSON.stringify(read.items)}`);
-  ok(!/attention/.test(read.count), `#1957 a declined request is not counted as needing attention — count ${JSON.stringify(read.count)}`);
+  ok(read.dot === 'run', `#1957 a declined request is not counted as needing attention: the Updates button's dot says only that a write runs (#4992 S4) — dot ${JSON.stringify(read.dot)}`);
   ok(read.open === 'false', `#1957 a declined request does not open the drawer — open ${read.open}`);
   ok(read.status === 'Apply theme already running; the second request was declined.',
     `#1957 the live line says the second request was declined — read ${JSON.stringify(read.status)}`);
@@ -1341,34 +1360,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // The old Style guide page's row verdict was the last page row with one, and went with the page. Build style guides'
 // own verdict pill opens Activity on its Style guide row, expanded, with its summary: `test-style-guides-page.mjs`.
 
-// ── S11: the 4 s collapse waits while the pointer, or focus, is inside the drawer (concept v6) ──────────
-//
-// The drawer opens by itself on a run; the clean verdict schedules the collapse COLLAPSE_MS (4 s) later.
-// Held, it looks again every COLLAPSE_RECHECK_MS (1.5 s). EXPECTED: still open well past 4 s while held,
-// closed within a recheck of letting go. Each hold is read in its own panel, so one cannot stand in for
-// the other.
-for (const how of ['pointer', 'focus']) {
-  const { page, errors } = await openPanel();
-  await page.mouse.move(1, 1);
-  await post(page, { type: 'agent-started', id: 'c1', cmd: 'apply-theme' });
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'true', null, { timeout: 5000 }).catch(() => {});
-  // The pointer goes in once the verdict has drawn: opening the drawer moves its bar, so a pointer placed
-  // on the bar before the row appears is no longer inside it.
-  if (how === 'focus') await page.locator('[data-p3="activity-toggle"]').focus();
-  await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
-  await post(page, { type: 'agent-finished', id: 'c1', cmd: 'apply-theme' });
-  if (how === 'pointer') await page.locator('[data-p3="activity-op"][data-op="apply"]').hover();
-  await page.waitForTimeout(6000);
-  const held = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open);
-  ok(held === 'true', `S11 the collapse waits while ${how === 'pointer' ? 'the pointer is' : 'focus is'} inside the drawer — open at 6 s: ${held}`);
-  if (how === 'pointer') await page.mouse.move(1, 1);
-  else await page.evaluate(() => document.activeElement?.blur());
-  await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
-  const let_go = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open);
-  ok(let_go === 'false', `S11 control: once the ${how} leaves, the drawer collapses within a recheck — open ${let_go}`);
-  ok(errors.length === 0, `S11 ${how} hold: no console errors (${errors.slice(0, 2).join(' · ')})`);
-  await page.close();
-}
+// ── S11: the 4 s collapse waits while the pointer, or focus, is inside the drawer: RETIRED by #4992 S4. The Activity
+// drawer, which opened by itself and collapsed 4 s after a success, is gone; History is the Updates drawer's tab and
+// opens and closes only by hand.
 
 // ── S11: Read-back's row shows a short verdict, the host's sentence in its details (owner decision #3) ──
 {
@@ -1379,7 +1373,9 @@ for (const how of ['pointer', 'focus']) {
   const rb = await page.evaluate(() => {
     const row = document.querySelector('[data-p3="activity-op"][data-op="readback"]');
     const sums = row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
-    return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length && sums.every((n) => n.checkVisibility()) ? sums.map((n) => n.textContent).join('') : null };
+    // #4992 S4: read as the row draws it, up to History's node, whether or not its tab shows.
+    const visIn = (n) => { for (let x = n; x && x.dataset?.p3 !== 'activity-drawer' && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return true; };
+    return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length && sums.every(visIn) ? sums.map((n) => n.textContent).join('') : null };
   });
   ok(rb.state === 'bad' && rb.verdict === '2 mismatches' && (rb.summary ?? '').includes(SENTENCE),
     `S11 a failing read-back reads "2 mismatches", its sentence showing in the row's details — state ${rb.state}, verdict ${JSON.stringify(rb.verdict)}, summary ${JSON.stringify(rb.summary)}`);
@@ -1489,23 +1485,19 @@ for (const how of ['pointer', 'focus']) {
     return {
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
-      count: document.querySelector('[data-p3="activity-toggle"] .p3-drawer-count')?.textContent ?? '',
+      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
     };
   });
   const until = (page, w) => page.waitForFunction((want) => document.querySelector('[data-p3="activity-op"][data-op="readback"] [data-p3="op-verdict"]')?.textContent === want, w, { timeout: 5000 }).catch(() => {});
-  const closeDrawer = async (page) => {
-    if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open) === 'true') {
-      await hooks.click(page.locator('[data-p3="activity-toggle"]'), { timeout: 4000 }).catch(() => {});
-    }
-    await page.waitForFunction(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open === 'false', null, { timeout: 3000 }).catch(() => {});
-  };
+  // #4992 S4: History is never opened by a result, so this closes the Updates drawer only if a case left it open.
+  const closeDrawer = (page) => updatesShut(page);
   for (const [want, msg] of [['Clean', CLEAN], ['No theme', NO_THEME]]) {
     const check = (r, how) => {
       ok(r.verdict === want && r.state === 'ok',
         `#2008 a "${want}" read-back after a failed restore is a normal row (${how}) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}`);
-      ok(!/attention/.test(r.count), `#2008 a "${want}" read-back after a failed restore is not counted as needing attention (${how}) — count ${JSON.stringify(r.count)}`);
-      ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open the drawer (${how}) — open ${r.open}`);
+      ok(r.dot !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: the Updates button's dot is not the failure's (${how}) — dot ${JSON.stringify(r.dot)}`);
+      ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open History (${how}) — open ${r.open}`);
     };
     // The refusal first, then the read-back. The refusal alone is "Not restored", a bad row, and opens the drawer.
     {
@@ -1545,8 +1537,8 @@ for (const how of ['pointer', 'focus']) {
     await until(page, want);
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === want && r.state === 'bad' && /^1 failed$/.test(r.count) && r.open === 'true',
-      `#2008 control: ${what} after a failed restore is still a bad row, counted, and opens the drawer — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, count ${JSON.stringify(r.count)}, open ${r.open}`);
+    ok(r.verdict === want && r.state === 'bad' && r.dot === 'bad',
+      `#2008 control: ${what} after a failed restore is still a bad row, and the Updates button's dot says a failure (#4992 S4: History opens nothing by itself) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
     ok(errors.length === 0, `#2008 control, ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1559,8 +1551,8 @@ for (const how of ['pointer', 'focus']) {
     await until(page, 'Not restored');
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === 'Not restored' && r.state === 'bad' && /^1 failed$/.test(r.count) && r.open === 'true',
-      `#2008 control: a failed restore on its own is "Not restored", a bad row, counted, and opens the drawer — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, count ${JSON.stringify(r.count)}, open ${r.open}`);
+    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.dot === 'bad',
+      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the Updates button's dot says a failure (#4992 S4) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
     ok(errors.length === 0, `#2008 control, a failed restore on its own: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1661,6 +1653,9 @@ for (const how of ['pointer', 'focus']) {
     const before = await page.evaluate((k) => ({ drawer: !!document.querySelector('[data-p3="activity-drawer"]'), row: !!document.querySelector(`[data-p3="activity-op"][data-op="${k}"]`) }), op);
     ok(before.drawer && !before.row, `#1890 ${v.type}: the drawer is mounted and has no ${op} row before the verdict — drawer ${before.drawer}, row ${before.row}`);
     await post(page, v);
+    // #4992 S4: History opens nothing by itself; the result is read with History shown.
+    await page.waitForFunction((k) => !!document.querySelector(`[data-p3="activity-op"][data-op="${k}"]`), op, { timeout: 5000 }).catch(() => {});
+    await historyOpen(page);
     await page.waitForFunction((k) => {
       // #3113 (Q3113.5 A): a bad result's details are its reason and its lines, so its body is what opens.
       const d = document.querySelector(`[data-p3="activity-op"][data-op="${k}"] [data-p3="op-body"]`);
@@ -1690,7 +1685,7 @@ for (const how of ['pointer', 'focus']) {
         chromeHeight: chrome ? chrome.offsetHeight : null,
         chromeSticky: !!cs && cs.position === 'sticky' && cs.display !== 'contents',
         drawerHolds: !!(drawer && detail && drawer.contains(detail)),
-        drawerPinned: !!drawer && drawer.dataset.open === 'true' && Math.abs(drawer.getBoundingClientRect().bottom - window.innerHeight) <= 1,
+        drawerPinned: !!drawer && drawer.dataset.open === 'true' && !!drawer.closest('[data-p3="update-drawer"]'),
         documentScrolls: maxScroll > 0, atTop, atBottom,
         detailOpen: !!detail && detail.checkVisibility(),
       };
@@ -1698,7 +1693,7 @@ for (const how of ['pointer', 'focus']) {
     ok(seen.detailOpen, `#1890 ${v.type}: a bad verdict opens the ${op} row's summary`);
     ok((seen.summary ?? '').includes(v.summary.slice(0, 24)), `#1890 ${v.type}: the open row carries the host's own summary — read ${JSON.stringify(seen.summary)}`);
     ok(seen.drawerHolds && seen.drawerPinned,
-      `#1890 ${v.type}: the summary opens in the Activity drawer, and the drawer is open and pinned to the bottom edge — in drawer ${seen.drawerHolds}, pinned and open ${seen.drawerPinned}`);
+      `#1890 ${v.type}: the summary opens in History, shown in the Updates drawer's History tab (#4992 S4) — in History ${seen.drawerHolds}, shown in the drawer ${seen.drawerPinned}`);
     ok(!seen.documentScrolls && seen.atTop,
       `#1890 ${v.type}: the open summary is in view, on a page that does not scroll the document (H12) — document scrolls ${seen.documentScrolls}, in view ${seen.atTop}`);
     ok(seen.chromeSticky && seen.finalChromeH === `${seen.chromeHeight}px`,
@@ -1766,7 +1761,7 @@ const readGo = async (page) => {
     const go = document.querySelector('[data-p3="update-go"]');
     return { disabled: go ? go.disabled : null, title: go?.title ?? null };
   });
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   return r;
 };
 const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
@@ -1812,12 +1807,12 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const del = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled ?? null);
   ok(del === true, `#1989 a host prune preview shows in Clean up after a refused restore, and its Delete is off — disabled ${del}`);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), { force: true, timeout: 4000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="update-cancel"]'));
+  await hooks.click(page.locator('[data-p3="update-collapse"]'));
   // Update file's action, forced past its disabled state.
   await openUpdate(page);
   await tickTheme(page);
   await hooks.click(page.locator('[data-p3="update-go"]'), { force: true, timeout: 4000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="update-cancel"]')).catch(() => {});
+  await hooks.click(page.locator('[data-p3="update-collapse"]')).catch(() => {});
   await page.waitForTimeout(500);
   const none = (await writes()).filter((w) => !(w.type === 'prune' && asked.length));
   ok(none.length === 0, `#1989 after a refused restore, Update file and Clean up post nothing to the plugin, Delete included — posted ${JSON.stringify(none)}`);
@@ -1953,9 +1948,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await hooks.need(page, '[data-p3="clean-prune-confirm"]', { timeout: 5000 }).catch(() => {});
     const deleteOff = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled ?? null);
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), { force: true, timeout: 4000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-tab-update"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
     await hooks.click(page.locator('[data-p3="update-go"]'), { force: true, timeout: 4000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="update-cancel"]')).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-collapse"]')).catch(() => {});
     await page.waitForTimeout(500);
     return { deleteOff, posted: await writes(page) };
   };
@@ -1966,6 +1961,11 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await hooks.need(page, '[data-p3="export-page"]', { timeout: 4000 }).catch(() => {});
     // Anchored (callers pass `/^…$/`), so the match is the artifact's own button and no other that merely contains its name.
     await hooks.click(page.locator('[data-p3="export-page"] button', { hasText: artifact }), { timeout: 4000 }).catch(() => {});
+    // #4950: the rail click is a section change, so it closes an open Activity drawer (#4888), and the drawer's body keeps
+    // its room until its hide (a `display` transition, `motion-fast`) ends, when the Download button drops 151px. A forced
+    // click skips Playwright's stability wait, so a press aimed before that end lands where the button was, and downloads
+    // nothing: the control arm failed that way under the live-css sweep's load. The layout is final once motion settles.
+    await settleMotion(page, `#2007 Export › ${artifact.source.replace(/[\^$]/g, '')}`);
     return page.evaluate(() => ({
       off: document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]')?.disabled ?? null,
       note: document.querySelector('[data-p3="export-restore-note"]')?.textContent ?? null,
@@ -2226,10 +2226,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const tier = w === 380 ? 'narrow' : 'wide';   // typed here: 380 is under the narrow tier's 560 ceiling, 1280 over it
     const tierSet = await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, tier, { timeout: 5000 }).then(() => true, () => false);
     ok(tierSet, `#2177 ${k.op} ${w}: the frame reaches the ${tier} tier before the drawer is measured — read ${await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w)}`);
-    if (w === 380) {
-      const sheet = await page.waitForFunction(() => !!document.querySelector('[data-p3="frame"] > [data-p3="activity-drawer"][data-open="true"]'), null, { timeout: 5000 }).then(() => true, () => false);
-      ok(sheet, `#2177 ${k.op} ${w}: the bad verdict opens the drawer, the full-pane sheet at this tier — drawer open ${await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open)}`);
-    }
+    // #4992 S4: the 380 sheet went with the Activity drawer; History, in the Updates drawer, is opened by hand.
+    await page.waitForFunction((k2) => !!document.querySelector(`[data-p3="activity-op"][data-op="${k2}"]`), k.op, { timeout: 5000 }).catch(() => {});
+    await historyOpen(page);
     const shown = await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).then(() => true, () => false);
     ok(shown, `#2177 ${k.op} ${w}: the run's details are shown in the drawer`);
     const seen = await page.evaluate((s) => {
@@ -2237,7 +2236,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       // #3326 (Q3326.1 A): no line is set apart as the reason by its place, so every item is a line of the list.
       const reason = list?.closest('[data-p3="op-body"]')?.querySelector(':scope > .p3-op-reason') ?? null;
       const lines = list ? [...list.children] : [];
-      const body = document.querySelector('[data-p3="activity-body"]');
+      const body = document.querySelector('[data-p3="activity-drawer"]');
       const b = body?.getBoundingClientRect();
       const mono = getComputedStyle(document.documentElement).getPropertyValue('--p3-font-mono').trim();
       const r1 = (n) => Math.round(n * 10) / 10;
@@ -2351,9 +2350,15 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ] },
   ];
   const LIVE = '[aria-live], [role="status"], [role="log"], [role="alert"]';
+  /** #4438: midday on a fixed day; from it, no case reaches the next day. */
+  const PAGE_DAY = new Date(2026, 10, 11, 12, 0, 0);
   ok(KINDS.length === 3, `#2281 the arm drives every run kind #2177 does: Apply, a component build, the style guide (found ${KINDS.length})`);
   for (const w of [1280, 380]) for (const k of KINDS) {
     const { page, errors } = await openPanel();
+    // #4438: the page clock starts at midday on a fixed day and runs on at the real rate (`setSystemTime` without
+    // `install`, so timers are untouched), as #3537 does for test:chrome. A run drops its date only for a run from the
+    // same day, so an arm that crossed midnight drew its older result with a date, and the bare-time head failed.
+    await page.clock.setSystemTime(PAGE_DAY);
     await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
     // Two runs, then a third: the first two are the earlier results, newest first.
     const runs = [...k.runs, { headline: '⚠ latest', items: [['', 'the latest run']] }];
@@ -2364,6 +2369,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       await page.waitForFunction(([op, h]) => document.querySelector(`[data-p3="activity-op"][data-op="${op}"] [data-p3="op-verdict"]`)?.textContent?.includes(h), [k.op, r.headline], { timeout: 5000 }).catch(() => {});
     }
     const row = `[data-p3="activity-op"][data-op="${k.op}"]`;
+    // #4992 S4: the rows are History's, shown in the Updates drawer.
+    await historyOpen(page);
     await hooks.click(page.locator(`${row} [data-p3="op-history"] > summary`));
     // #3113 (Q3113.6 A): each earlier result is one line that opens its own lines.
     for (const e of await page.locator(`${row} [data-p3="op-history-entry"] summary`).all()) await hooks.click(e);
@@ -2480,8 +2487,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'component-update-result', ok: true, headline: DRY_RUN.headline, summary: DRY_RUN.lines.join('\n'), lines: DRY_RUN.lines });
     const head = '[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]';
     await page.waitForFunction((s) => !!document.querySelector(s), head, { timeout: 5000 }).catch(() => {});
-    // An ok result leaves the drawer closed (as the #2858 arm opens it): open the drawer, then the row.
-    if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open !== 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+    // An ok result opens nothing (as the #2858 arm opens it): History, then the row.
+    await historyOpen(page);
     if ((await page.locator(head).getAttribute('aria-expanded')) !== 'true') await hooks.click(page.locator(head));
     const sel = '[data-p3="activity-op"][data-op="components"] [data-p3="op-summary"]';
     const shown = await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).then(() => true, () => false);
@@ -2490,7 +2497,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const seen = await page.evaluate((s) => {
       const list = document.querySelector(s);
       const lines = list ? [...list.querySelectorAll(':scope > [data-p3="op-line"]')] : [];
-      const body = document.querySelector('[data-p3="activity-body"]');
+      const body = document.querySelector('[data-p3="activity-drawer"]');
       const b = body?.getBoundingClientRect();
       return {
         children: list ? list.children.length : 0,
@@ -2519,8 +2526,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const publish = 'Prism3 updated tag. Engine 0.237.0. Token contract 14.7.0.\nNo breaking changes.';
   await post(page, { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 'tag: 3 updated in place.', lines: ['tag: 3 updated in place.'], publish });
   await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]'), null, { timeout: 5000 }).catch(() => {});
-  // An ok result with no run before it leaves the drawer closed: open it, then the row.
-  if (await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"]')?.dataset.open !== 'true')) await hooks.click(page.locator('[data-p3="activity-toggle"]'));
+  // An ok result with no run before it opens nothing: History, then the row.
+  await historyOpen(page);
   const open = () => page.evaluate(() => document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]')?.getAttribute('aria-expanded') === 'true');
   if (!(await open())) await hooks.click(page.locator('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]'));
   await page.waitForFunction(() => !!document.querySelector('[data-p3="op-publish-text"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
@@ -2546,9 +2553,163 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   await page.close();
 }
 
+// ── #4571 PR 7 (Q-ME4 A): the motion editor's edits, made in the panel, are what Apply Theme writes ─────────────────
+//
+// In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
+// which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
+// panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
+// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
+// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+//
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
+// approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
+// the message the bundle posts toward the main thread. Nothing reads the panel's brand state.
+//
+// MUTATION: the Theme step posting the brand with `motionPersonality` dropped → `#4571 PR 7 <w>: Update file's Theme step
+// posts the motion edits made in the panel`, at both sizes.
+for (const w of [1280, 380]) {
+  const at = `#4571 PR 7 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-levers"]');
+  // A preset slot, from its picker.
+  await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
+  await hooks.need(page, '[data-p3="value-picker"]');
+  await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
+  await page.waitForFunction(() => (document.querySelector('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]')?.textContent ?? '').startsWith('duration.slow'), null, { timeout: 5000 }).catch(() => {});
+  // A brand curve, from the add row.
+  await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  await hooks.need(page, '[data-p3="curve-row"]');
+  // A track override, from the stage's timeline: toast enter's transform slides 32px.
+  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+  await hooks.need(page, '[data-p3="motion-stage-preset"]');
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+  await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  await hooks.need(page, '[data-p3="motion-track-distance"]');
+  await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  // Update file, Theme ticked, run.
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => {
+    const m = i.motionPersonality ?? {};
+    return { presets: m.presets ?? null, curves: m.curves ?? null, patterns: m.patterns ?? null };
+  }));
+  const WANT = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.2, 0, 0, 1] }, patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } };
+  ok(sent.length === 1 && JSON.stringify(sent[0]) === JSON.stringify(WANT),
+    `${at}: Update file's Theme step posts the motion edits made in the panel: a preset slot, a brand curve and a track override — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #4875 (owner decision 2026-12-03 B): what the drawer shows of a run, the panel posts for the agent link's `activity` ──
+//
+// The drawer and `activity` read one source: the panel posts what its drawer draws (`activity-running` while a run is
+// out, the run's `activity-note` with its steps when it ends), and the main thread keeps it (`activity-log.ts`, held by
+// `test-activity-parity.ts`). EXPECTED is typed here: the phase and progress the running row shows, and each text the
+// ended run's row draws (its step, the step's words and line, the cause's what, reason, why, what stays and what to
+// do). ACTUAL is read twice: from the drawer's DOM, and from what the panel posted to the main thread.
+// MUTATIONS, each failing here by name:
+//   · `postRunning` posting nothing (its `commit.noteRunning` call dropped) → `#4875 running`.
+//   · the run's note posted without its steps (`{ steps: activitySteps(runReading()) }` dropped) → `#4875 ended`.
+//   · the run's note posted before the run is marked done (in `endStep`, `commit.noteActivity('update', …)` moved back
+//     above `activityRun = { …, done: true, … }`), so a step the run never reached reads `running` and the ones after it
+//     `wait` in a finished run → `#4875 stopped`.
+{
+  const at = '#4875';
+  const { page, errors } = await openPanel();
+  await page.evaluate(() => {
+    window.__running = [];
+    window.__notes = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage;
+      if (m && m.type === 'activity-running') window.__running.push(m.rows);
+      if (m && m.type === 'activity-note') window.__notes.push(m); });
+  });
+  await runSets(page, ['tag'], `${at} a run of one set`);
+  await post(page, { type: 'component-progress', phase: 'build', done: 24, total: 648, chunkMs: 40 });
+  // #4992 S4: the phase is read on the run's History row (the Activity bar row that led with it is gone).
+  const PHASE = '[data-p3="activity-op"][data-op="update"] [data-p3="op-progress"] b';
+  await page.waitForFunction((sel) => (document.querySelector(sel)?.textContent ?? '') === 'Building variants…', PHASE, { timeout: 5000 }).catch(() => {});
+  const shown = await page.evaluate((sel) => ({ phase: document.querySelector(sel)?.textContent ?? null,
+    progress: document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-progress"]')?.textContent ?? null }), PHASE);
+  const sentRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
+  const RUNNING = [{ op: 'update', by: 'panel', phase: 'Building variants…', progress: { done: 24, total: 648 } }];
+  ok(shown.phase === 'Building variants…' && (shown.progress ?? '').includes('24 of 648') && JSON.stringify(sentRunning) === JSON.stringify(RUNNING),
+    `${at} running: the drawer shows Update file's run building, "Building variants…" 24 of 648, and the panel posts that row for \`activity\` — drawn ${JSON.stringify(shown)}, posted ${JSON.stringify(sentRunning)}`);
+
+  const CAUSE = { kind: 'warn', subject: 'tag', what: 'Built with problems', reasons: ['Size=Small: no text style'], why: 'Why it happened.', stays: 'The other members stay.', todo: 'Fix the text style, then build again.' };
+  await post(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ Built with problems', summary: 'Tag: 2 members missed', lines: ['Tag: 2 members missed'], causes: [CAUSE] });
+  await idleAgain(page);
+  await page.waitForFunction(() => window.__notes.some((n) => n.op === 'update'), null, { timeout: 5000 }).catch(() => {});
+  // The row's body holds every text it draws, collapsed or open, and each behind its disclosure: its text is read whole.
+  const drawn = await page.evaluate(() => document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-body"]')?.textContent ?? '');
+  const note = await page.evaluate(() => window.__notes.filter((n) => n.op === 'update').at(-1) ?? null);
+  const step = (note?.steps ?? []).find((x) => x.title === 'To add') ?? null;
+  // Typed here: each text the ended run's row draws.
+  const TEXTS = ['To add', 'Built with problems', 'Size=Small: no text style', 'Why it happened.', 'The other members stay.', 'Fix the text style, then build again.', 'Tag: 2 members missed'];
+  const missingDrawn = TEXTS.filter((t) => !drawn.includes(t));
+  const missingSent = TEXTS.filter((t) => !JSON.stringify(step ?? {}).includes(JSON.stringify(t).slice(1, -1)));
+  ok(missingDrawn.length === 0 && missingSent.length === 0
+    && JSON.stringify(step) === JSON.stringify({ title: 'To add', op: 'components', state: 'warn', words: '⚠ Built with problems', lines: ['Tag: 2 members missed'], causes: [{ ...CAUSE, step: 'To add' }], publish: null }),
+    `${at} ended: every text the drawer draws for Update file's run is in the run's note to the main thread, its To add step whole — not drawn ${JSON.stringify(missingDrawn)}, not sent ${JSON.stringify(missingSent)}, step ${JSON.stringify(step)}`);
+  const lastRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
+  ok(JSON.stringify(lastRunning) === '[]', `${at} idle: once the run ends, the panel posts that nothing runs — posted ${JSON.stringify(lastRunning)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+// #4875 stopped: a run of two steps (Theme, then To add) whose first step fails stops before its last. The note the panel
+// posts reads the run finished: the step it never reached reads `skip`, never `running` or `wait`, and nothing runs.
+{
+  const at = '#4875 stopped';
+  const { page, errors } = await openPanel();
+  await page.evaluate(() => {
+    window.__running = [];
+    window.__notes = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage;
+      if (m && m.type === 'activity-running') window.__running.push(m.rows);
+      if (m && m.type === 'activity-note') window.__notes.push(m); });
+  });
+  await openUpdate(page, { present: [], setUp: true, queued: ['tag'] });
+  await tickTheme(page, { present: [], setUp: true, queued: ['tag'] });
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__running.some((rows) => rows.length > 0), null, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'apply-result', ok: false, headline: '✗ write failed', summary: 'write failed' });
+  await idleAgain(page);
+  await page.waitForFunction(() => window.__notes.some((n) => n.op === 'update'), null, { timeout: 5000 }).catch(() => {});
+  const note = await page.evaluate(() => window.__notes.filter((n) => n.op === 'update').at(-1) ?? null);
+  const states = (note?.steps ?? []).map((x) => [x.title, x.state]);
+  const toAdd = (note?.steps ?? []).find((x) => x.title === 'To add') ?? null;
+  const lastRunning = await page.evaluate(() => window.__running.at(-1) ?? null);
+  // Typed here: Theme ended bad, To add was never reached, so it reads skip with nothing of its own.
+  ok(JSON.stringify(states) === JSON.stringify([['Theme', 'bad'], ['To add', 'skip']])
+    && JSON.stringify(toAdd) === JSON.stringify({ title: 'To add', op: 'components', state: 'skip', words: '', lines: [], causes: [], publish: null })
+    && !(note?.steps ?? []).some((x) => x.state === 'running' || x.state === 'wait')
+    && note?.ok === false && JSON.stringify(lastRunning) === '[]',
+    `${at}: an Update file run that stops at its first of two steps posts its note with the step it never reached reading skip, none running or waiting, and nothing left running — steps ${JSON.stringify(states)}, To add ${JSON.stringify(toAdd)}, ok ${JSON.stringify(note?.ok)}, running ${JSON.stringify(lastRunning)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 await browser.close();
 server.close();
+await finish();
 
+/** The run's report (#2229): the end of a whole run, and what `hooks.net` runs when a step stopped it. */
+async function finish() {
 hooks.report(ok);
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${executed - failed} of ${executed} assertions pass`);
@@ -2558,9 +2719,10 @@ if (failed) {
 }
 // #1066 M23: the count above was printed and read by nothing, so a neutered `ok()` read "0 of 0 assertions pass" at exit
 // 0. An authored floor, the suite's count when it was written: lower it only in the PR that shrinks the suite, saying why.
-const MIN_ASSERTIONS = 425;
+const MIN_ASSERTIONS = 430;
 if (executed < MIN_ASSERTIONS) {
   console.error(`\n❌ only ${executed} assertions ran, below this suite's floor of ${MIN_ASSERTIONS} — the suite shrank or collapsed (#1066)`);
   process.exit(1);
 }
 process.exit(failed === 0 ? 0 : 1);
+}

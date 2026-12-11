@@ -232,6 +232,7 @@ const MUST_COVER = [
   'counter.focusRing', '_slider-thumb.focusRing', 'menu-item.focusRing',
   'counter.focusRing',
   'pagination-item.focusRing',
+  'nav-item.focusRing',
 ];
 
 /**
@@ -272,7 +273,7 @@ const NOT_STROKE_CLEARED: Record<string, string> = {};
  * in every brand: a part offset outward while declaring itself inside is neither. Typed here, not read off the defs,
  * so a def that drops the declaration fails by name below rather than shrinking the list.
  */
-const MUST_DRAW_INSIDE = ['accordion.focusRing'];
+const MUST_DRAW_INSIDE = ['accordion.focusRing', 'nav-item.focusRing'];
 
 /** The naming convention, restated rather than imported from the projector — shortcut 1 above. */
 const nameOf = (ref: string): string => ref.replace(/\./g, '/');
@@ -315,7 +316,7 @@ const brands = (): string[] =>
  * BY TAIL, NOT BY FULL NAME, and this is a plan-meets-file boundary rather than a convenience. Since
  * #1097 the export names every variable `<root>/focus/ring/offset`, while a plan's `absoluteInset` is
  * root-RELATIVE (`focus/ring/offset`) because a plan is brand-agnostic — the same plan is pasted into
- * `prism`, `nbds` and `ref-standard` files. Keying by full name made every lookup below miss and the gate
+ * `prism`, `refds` and `ref-standard` files. Keying by full name made every lookup below miss and the gate
  * reported 45 "not a FLOAT" failures against variables that are all present.
  *
  * The tail must be unique or the lookup is ambiguous, so that is ASSERTED rather than assumed: all of a

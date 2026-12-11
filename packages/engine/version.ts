@@ -79,7 +79,7 @@ export const ENGINE_VERSION = '0.240.0';
  * The guaranteed token-NAME surface. Starts at 1.0 while the engine is still 0.x, and that
  * inversion is intentional rather than a typo: the code is young, the names are settled. The
  * surface is 485 paths that every brand in the corpus emits — spanning both input dialects, a
- * hand-built legacy system (NB) and the sparsest input the engine accepts — with zero `$type`
+ * hand-built legacy system (Ref Legacy) and the sparsest input the engine accepts — with zero `$type`
  * disagreements between them. That is a thing worth promising, so it is promised at 1.x. (The
  * count moves with every bump below — 477 at 1.0.0 — so read it as "as of the latest entry".)
  *
@@ -738,13 +738,56 @@ export const ENGINE_VERSION = '0.240.0';
  * `linearEasing` type, since DTCG has none for it), and `motion.spring-duration.{snappy,gentle,bouncy}`, the time
  * the spring takes to settle, a DTCG `duration`. Both come from `spring.ts`. Six added paths; an added path cannot
  * break a reference. Nothing is removed or retyped: `motion.spring.*` keeps its damping and stiffness.
+ */
+/**
+ * 16.0.0 (#2857 phase 1, #4597, owner Q-MS1 A and Q-MS8 A, 2026-11-25): MAJOR. The motion tokens are rebuilt as
+ * primitives → roles → presets, a clean break; the owner confirmed nothing consumed the motion variables. The four
+ * guaranteed `motion.transition.{default,emphasized,enter,exit}` composites are removed with no replacement path: a
+ * preset composite times one kind of change, not one easing role. No `DEPRECATIONS` entry, the 14.0.0 precedent.
+ * `motion.duration-ms.50` is demoted to `brandDependent`: reduced motion is now `min(full, 100ms)` (Q-MP17 A), so
+ * no brand's reduced `normal` reaches the 50ms floor. Added: each of the ten presets'
+ * `motion.preset.<name>.{duration,easing,delay,duration-reduced,transition}` (50 paths), `motion.delay.{show,min-show}`,
+ * `motion.distance.nudge`, `motion.spring.effects` with its `spring-duration` and `spring-easing`, and
+ * `motion.duration-ms.{100,400,500}`, now reached by every brand. A guaranteed removal, so MAJOR (636 → 690 guaranteed).
+ */
+/**
  * 16.1.0 (#2857 phase 2, owner Q-PT3/4/7/13/14 A, 2026-11-25): MINOR. Two presets join, `motion.preset.pop` and
  * `motion.preset.press`, each with its five slots; each arriving preset (fade, reveal, surface, settle, pop) gains its
  * exit half, `motion.preset.<name>.exit.{duration,easing,delay,duration-reduced,transition}`; and `motion.delay.hide`
  * and `motion.delay.skip` join, at 300ms, with the `motion.duration-ms.300` primitive under them. Added paths only;
  * `move`'s default step moving to normal changes a value, not a name.
  */
-export const CONTRACT_VERSION = '16.1.0';
+/**
+ * 17.0.0 (#4806, owner decision 2026-12-02): MAJOR. Code styles ship only for a brand that names a code face. An
+ * omitted `typography.families.code` now means what `code: null` meant, so the `minimal` corpus member emits no code
+ * category, and two paths leave the guaranteed surface: `core.font.family.code` and the default face's primitive,
+ * `core.font.typeface.jetbrains-mono`. Both are demoted to `brandDependent`, still emitted for every brand that names
+ * that code face (the Prism3 template and Aurora do). `type.code.*` was brand-dependent already (13.0.0). A guaranteed
+ * removal with no migration, so MAJOR (726 guaranteed). The 7.0.0 `DEPRECATIONS` entries that point at the two paths stay:
+ * their targets still exist, conditionally, and the gate reports them as conditional migrations.
+ */
+/**
+ * 17.1.0 (#5185, owner decision 2026-12-08): MINOR. The switch's inset becomes the authored value (1px small, 2px
+ * medium at comfortable) and its thumb what the track leaves inside it, so the comfortable small thumb is 22px, and
+ * `core.dimension.22` joins the guaranteed surface under it. The thumb and inset the switch held before are still fed
+ * to the grid, so no primitive leaves (#1631). One added path; an added path cannot break a reference (727 guaranteed).
+ */
+/**
+ * 17.2.0 (#5185, owner Option A, 2026-12-09): MINOR. The slider thumb's halo gets its own role pair,
+ * `color.interactive.neutral.indicator.halo.{hover,pressed}`: the disc's ink at `opacity.10` and `opacity.20`, emitted
+ * for every brand and every outline method, so a brand on outline interaction `none` keeps its halo. Two added paths;
+ * nothing removed or retyped (729 guaranteed). One PR carries 17.1.0 and this, both added paths only.
+ */
+/**
+ * 18.0.0 (#5185 slice B, owner decision 2026-12-08): MAJOR. Subtle inks are opt-in, off by default. The twenty
+ * `text.<status>-subtle` and `icon.<status>-subtle` roles and their `inverse.` forms (status: brand, success, warning,
+ * danger, info) are emitted only by a brand that sets `statusSubtleInks: true`; no component reads them. Every corpus member
+ * but the reference brand leaves it off, so the twenty leave the guaranteed surface and are demoted to
+ * `brandDependent`. The `foreground.<status>-subtle` tints are fills, not inks, and stay guaranteed. A guaranteed
+ * removal with no migration, so MAJOR (709 guaranteed, 729 − 20). No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no
+ * one path to point at.
+ */
+export const CONTRACT_VERSION = '18.0.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
@@ -759,8 +802,9 @@ export const CONTRACT_VERSION = '16.1.0';
  *                                   edit to the schema moves no shape and needs no bump.
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
- *                                   required, default, values), its states, its variant axes and values, and its
- *                                   slots.
+ *                                   required, default, values), its states, its variant axes and values, its
+ *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
  * both would cry wolf at each of them for the other's changes (#1325 Option 2, rejected).
@@ -789,9 +833,24 @@ export const CONTRACT_VERSION = '16.1.0';
  * 3.0.0 (the contract, MAJOR): `image-placeholder` renamed `image` (#4113, OD-I1 A), with a `status` variant axis and the
  *   props of an image; the old id is a removed name, and the rename register carries a built set across in place.
  * 1.8.0 (the schema, MINOR): #2857 phase 2's `prism3-component-defs/1.8`, the optional `motion.patterns` list added.
+ * 4.0.0 (the contract, MAJOR): navigation gets its own component (#4981, owner decisions D1–D4, held to ship with
+ *   #4344's batch). `nav-item` added; `page-nav-item` removed (the rename register re-points a built set to `nav-item`
+ *   in place); Link's `selection` axis and `current` prop removed and its `tone` axis and prop added; PageNav's items
+ *   take `nav-item`, and its `size` axis and prop are replaced by a one-value `orientation` axis.
+ * 1.9.0 (the schema, MINOR): #822's `prism3-component-defs/1.9`, the optional `contentModel` added (owner decision
+ *   2026-12-06, shape C). The contract is unchanged: its keys are prop names, already guaranteed, and kind, budget and
+ *   overflow are values.
+ * 5.0.0 (the contract, MAJOR): the icons are named by role (#5123, owner decisions of 2026-12-07). The icon's `name`
+ *   values go from 48 to 42: 17 renamed and 6 retired, each old name kept as a deprecated alias that resolves with a
+ *   warning until the next major. The contract now also records each standalone component's name (`icon/<glyph>`,
+ *   `provider-logo/<mark>`, `spinner/<size>`) and the icon set's deprecated aliases, so a rename of either fails this
+ *   gate on its own (decision 2, the build plan's Q2 B). The token contract does not move: it holds no glyph names.
+ * 5.1.0 (the contract, MINOR): 21 icons added (#5123 slice 2, owner decision 7 of 2026-12-07): `edit`, which closes
+ *   #2342, and the research's Tier 2 baseline of 20. Each is a new `name` value and a new `icon/<glyph>` component;
+ *   nothing is renamed or removed.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.8.0';
-export const COMPONENT_CONTRACT_VERSION = '3.0.0';
+export const COMPONENT_SCHEMA_VERSION = '1.9.0';
+export const COMPONENT_CONTRACT_VERSION = '5.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

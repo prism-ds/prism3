@@ -7,19 +7,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/3xl/strong",
+          "variable": "rsds/font-fluid/display/3xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -57,19 +57,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/2xl/strong",
+          "variable": "rsds/font-fluid/display/2xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -107,19 +107,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/xl/strong",
+          "variable": "rsds/font-fluid/display/xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -157,19 +157,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/lg/strong",
+          "variable": "rsds/font-fluid/display/lg/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -207,19 +207,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/md/strong",
+          "variable": "rsds/font-fluid/display/md/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -257,19 +257,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/display",
+          "variable": "rsds/core/font/family/display",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/display/strong",
+          "variable": "rsds/core/font/style/display/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/display/sm/strong",
+          "variable": "rsds/font-fluid/display/sm/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -307,19 +307,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/title/2xl/strong",
+          "variable": "rsds/font-fluid/title/2xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -357,19 +357,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/title/xl/strong",
+          "variable": "rsds/font-fluid/title/xl/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -407,19 +407,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/title/lg/strong",
+          "variable": "rsds/font-fluid/title/lg/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -457,19 +457,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/title/md/strong",
+          "variable": "rsds/font-fluid/title/md/strong",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -507,19 +507,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/20",
+          "variable": "rsds/core/font/size/20",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -557,19 +557,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/title",
+          "variable": "rsds/core/font/family/title",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/title/strong",
+          "variable": "rsds/core/font/style/title/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -607,19 +607,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -657,19 +657,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -707,19 +707,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -757,19 +757,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -807,19 +807,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/16",
+          "variable": "rsds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -857,19 +857,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/16",
+          "variable": "rsds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -907,19 +907,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/16",
+          "variable": "rsds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -957,19 +957,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/16",
+          "variable": "rsds/core/font/size/16",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1007,19 +1007,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1057,19 +1057,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1107,19 +1107,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1157,19 +1157,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1207,19 +1207,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1257,19 +1257,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/default",
+          "variable": "rsds/core/font/style/body/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1307,19 +1307,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1357,19 +1357,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/body",
+          "variable": "rsds/core/font/family/body",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/body/strong",
+          "variable": "rsds/core/font/style/body/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1407,19 +1407,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1457,19 +1457,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1507,19 +1507,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1557,19 +1557,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/18",
+          "variable": "rsds/core/font/size/18",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1607,19 +1607,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1657,19 +1657,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1707,19 +1707,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1757,19 +1757,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1807,19 +1807,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1857,19 +1857,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/default",
+          "variable": "rsds/core/font/style/label/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1907,19 +1907,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -1957,19 +1957,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/label",
+          "variable": "rsds/core/font/family/label",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/label/emphasis",
+          "variable": "rsds/core/font/style/label/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2007,19 +2007,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/default",
+          "variable": "rsds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2057,19 +2057,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/default",
+          "variable": "rsds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2107,19 +2107,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/strong",
+          "variable": "rsds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2157,19 +2157,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/strong",
+          "variable": "rsds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2207,19 +2207,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/default",
+          "variable": "rsds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/11",
+          "variable": "rsds/core/font/size/11",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2257,19 +2257,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/default",
+          "variable": "rsds/core/font/style/caption/default",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/11",
+          "variable": "rsds/core/font/size/11",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2307,19 +2307,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/strong",
+          "variable": "rsds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/11",
+          "variable": "rsds/core/font/size/11",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2357,19 +2357,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/caption",
+          "variable": "rsds/core/font/family/caption",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/caption/strong",
+          "variable": "rsds/core/font/style/caption/strong",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/11",
+          "variable": "rsds/core/font/size/11",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2407,19 +2407,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/eyebrow",
+          "variable": "rsds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/eyebrow/emphasis",
+          "variable": "rsds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/font-fluid/eyebrow/lg/emphasis",
+          "variable": "rsds/font-fluid/eyebrow/lg/emphasis",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
@@ -2457,19 +2457,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/eyebrow",
+          "variable": "rsds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/eyebrow/emphasis",
+          "variable": "rsds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/14",
+          "variable": "rsds/core/font/size/14",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2507,19 +2507,19 @@
       "properties": {
         "fontFamily": {
           "bound": true,
-          "variable": "wds/core/font/family/eyebrow",
+          "variable": "rsds/core/font/family/eyebrow",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontStyle": {
           "bound": true,
-          "variable": "wds/core/font/style/eyebrow/emphasis",
+          "variable": "rsds/core/font/style/eyebrow/emphasis",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "wds/core/font/size/12",
+          "variable": "rsds/core/font/size/12",
           "collection": "core",
           "resolvedType": "FLOAT"
         },
@@ -2544,56 +2544,6 @@
         "textCase": {
           "bindable": false,
           "value": "UPPER"
-        },
-        "textDecoration": {
-          "bindable": false,
-          "value": "NONE"
-        }
-      }
-    },
-    {
-      "name": "code/inline/default",
-      "description": "code inline default — 14px JetBrains Mono, normal line-height, for code.",
-      "properties": {
-        "fontFamily": {
-          "bound": true,
-          "variable": "wds/core/font/family/code",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontStyle": {
-          "bound": true,
-          "variable": "wds/core/font/style/code/default",
-          "collection": "core",
-          "resolvedType": "STRING"
-        },
-        "fontSize": {
-          "bound": true,
-          "variable": "wds/core/font/size/14",
-          "collection": "core",
-          "resolvedType": "FLOAT"
-        },
-        "fontWeight": {
-          "bound": false,
-          "value": 400
-        },
-        "lineHeight": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 150
-          }
-        },
-        "letterSpacing": {
-          "bound": false,
-          "value": {
-            "unit": "PERCENT",
-            "value": 0
-          }
-        },
-        "textCase": {
-          "bindable": false,
-          "value": "ORIGINAL"
         },
         "textDecoration": {
           "bindable": false,

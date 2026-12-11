@@ -3,124 +3,160 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "wds/opacity/0",
+      "name": "rsds/opacity/0",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "0% opacity",
       "value": 0,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-0)"
+      }
     },
     {
-      "name": "wds/opacity/5",
+      "name": "rsds/opacity/5",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "5% opacity",
       "value": 5,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-5)"
+      }
     },
     {
-      "name": "wds/opacity/10",
+      "name": "rsds/opacity/10",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "10% opacity",
       "value": 10,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-10)"
+      }
     },
     {
-      "name": "wds/opacity/20",
+      "name": "rsds/opacity/20",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "20% opacity",
       "value": 20,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-20)"
+      }
     },
     {
-      "name": "wds/opacity/30",
+      "name": "rsds/opacity/30",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "30% opacity",
       "value": 30,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-30)"
+      }
     },
     {
-      "name": "wds/opacity/40",
+      "name": "rsds/opacity/40",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "40% opacity",
       "value": 40,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-40)"
+      }
     },
     {
-      "name": "wds/opacity/50",
+      "name": "rsds/opacity/50",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "50% opacity",
       "value": 50,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-50)"
+      }
     },
     {
-      "name": "wds/opacity/60",
+      "name": "rsds/opacity/60",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "60% opacity",
       "value": 60,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-60)"
+      }
     },
     {
-      "name": "wds/opacity/70",
+      "name": "rsds/opacity/70",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "70% opacity",
       "value": 70,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-70)"
+      }
     },
     {
-      "name": "wds/opacity/80",
+      "name": "rsds/opacity/80",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "80% opacity",
       "value": 80,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-80)"
+      }
     },
     {
-      "name": "wds/opacity/90",
+      "name": "rsds/opacity/90",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "90% opacity",
       "value": 90,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-90)"
+      }
     },
     {
-      "name": "wds/opacity/100",
+      "name": "rsds/opacity/100",
       "resolvedType": "FLOAT",
       "scopes": [
         "OPACITY"
       ],
       "description": "100% opacity",
       "value": 100,
-      "alias": null
+      "alias": null,
+      "codeSyntax": {
+        "WEB": "var(--rsds-opacity-100)"
+      }
     }
   ]
 }

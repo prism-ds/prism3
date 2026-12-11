@@ -12,13 +12,14 @@
  * INDEPENDENT OF WHAT IT CHECKS (docs/34). Every expected write is a JSON literal typed here, from the legacy
  * page's own bytes, INCLUDING ITS TRAPS (an emptied `italicDefault` is unset, a zero nudge leaves `{}`, `responsive.fluid` is written even when true, a removed
  * last library face leaves `[]`), and #2006's rule for the two lists it changed: an emptied `italics` is unset,
- * an emptied `links` is `[]` (none), and a `links` list back at the engine's default is unset. That default is
+ * and a `links` list back at the engine's default is unset (since #4040, body and caption can't be cleared, so the
+ * list is never emptied). That default is
  * typed here as a literal (body and caption), never imported from the engine. The readers' expectations are worked out by hand from the ladders
  * (`LINE_HEIGHT_KEYS` has seven rungs, body derives `normal`, the fourth), never from the module. "The engine
  * takes it" is the engine's own `brandTheme`, and "it resolves to the edit" reads the engine's composites. A
  * cleared edit is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import { isDirty } from './src/provenance';
@@ -71,8 +72,63 @@ reset();
 T.setFamily('light', 'body', '');
 ok(pristine(), 'setFamily(light, body, "") writes nothing (an empty face is never written)');
 T.setFamily('light', 'code', null);
-ok((store.brandState.typography as any).families.code === null && takes() && !engine().composites.some((c) => c.group === 'code'),
-  'setFamily(light, code, null) writes families.code null, and the engine ships no code styles');
+ok(!('code' in (store.brandState.typography as any).families) && takes() && !engine().composites.some((c) => c.group === 'code') && !engine().families.some((f) => f.group === 'code'),
+  '#4806: setFamily(light, code, null) removes families.code (an omitted code face is "None"), and the engine ships no code family or styles');
+T.setFamily('light', 'code', 'JetBrains Mono');
+ok((store.brandState.typography as any).families.code === 'JetBrains Mono' && engine().composites.some((c) => c.group === 'code'),
+  '#4806: naming a code face again writes families.code, and the engine ships the code styles');
+// #4852 (owner decision 2026-12-03): the Code family select offers JetBrains Mono for any brand. Harbor names no face
+// and no library, so its typefaces are Inter alone and it ships no code styles as loaded. Every expectation below is
+// typed here: the face's name, the option lists, and the emitted paths (docs/34), never read from the module.
+{
+  reset('harbor');
+  const faces = (): string[] => engine().typefaces.map((t) => t.name);
+  const tree = (): any => { const t = buildTree(brandTheme(structuredClone(store.brandState))).tree; return t[Object.keys(t)[0]]; };
+  const shipsCode = (): boolean => engine().families.some((f) => f.group === 'code') && engine().composites.some((c) => c.group === 'code')
+    && !!tree().core?.font?.family?.code && !!tree().type?.code?.inline;
+  const shipsNoCode = (): boolean => !engine().families.some((f) => f.group === 'code') && !engine().composites.some((c) => c.group === 'code')
+    && !tree().core?.font?.family?.code && !tree().type?.code;
+  ok(JSON.stringify(faces()) === '["Inter"]' && shipsNoCode(), `#4852: Harbor as loaded names Inter alone and ships no code family or code styles (${JSON.stringify(faces())})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), '')) === '["Inter","JetBrains Mono"]',
+    `#4852: the Code family select offers JetBrains Mono on a brand whose library has no monospace (${JSON.stringify(T.familyChoices('code', faces(), ''))})`);
+  ok(JSON.stringify(T.familyChoices('body', faces(), 'Inter')) === '["Inter"]', '#4852: only the code select offers the built-in face; body offers the library alone');
+  T.setFamily('light', 'code', 'JetBrains Mono');
+  ok((store.brandState.typography as any)?.families?.code === 'JetBrains Mono' && takes() && shipsCode()
+    && engine().families.find((f) => f.group === 'code')?.stack[0] === 'JetBrains Mono' && JSON.stringify(engine().composites.filter((c) => c.group === 'code').map((c) => c.path)) === '["code.inline.default"]',
+    `#4852: picking JetBrains Mono writes typography.families.code, and the engine emits core.font.family.code and type.code.inline.default (${JSON.stringify((store.brandState.typography as any)?.families)})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), 'JetBrains Mono')) === '["Inter","JetBrains Mono"]', '#4852: once bound, JetBrains Mono is listed once, not twice');
+  T.setFamily('light', 'code', null);
+  ok(!('code' in ((store.brandState.typography as any)?.families ?? {})) && takes() && shipsNoCode(),
+    `#4852: None removes families.code again, and the engine emits no code family or code styles (${JSON.stringify((store.brandState.typography as any)?.families)})`);
+  ok(JSON.stringify(T.familyChoices('code', faces(), '')) === '["Inter","JetBrains Mono"]', '#4852: after None, the Code family select still offers JetBrains Mono');
+  ok(JSON.stringify(T.familyChoices('code', ['Inter', 'jetbrains mono'], '')) === '["Inter","jetbrains mono"]', '#4852: a library face that is JetBrains Mono by slug is not listed a second time');
+  // Owner decision 2026-12-04: any mode may override the code face with another, the built-in one included, as the
+  // other categories do per mode; turning code styles on or off stays brand-wide.
+  T.setFamily('light', 'code', 'Inter');
+  ok(JSON.stringify(T.modeFamilyChoices('code', faces(), 'Inter')) === '["JetBrains Mono"]',
+    `#4852: a mode other than Light offers JetBrains Mono for a per-mode code override (${JSON.stringify(T.modeFamilyChoices('code', faces(), 'Inter'))})`);
+  T.setFamily('dark', 'code', 'JetBrains Mono');
+  const darkCode = (): any => tree().core?.font?.family?.code;
+  ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"code":"JetBrains Mono"}}}' && (store.brandState.typography as any).families.code === 'Inter' && takes()
+    && darkCode()?.$value === '{hds.core.font.typeface.inter}' && darkCode()?.$extensions?.prism3?.modes?.dark?.$value === '{hds.core.font.typeface.jetbrains-mono}'
+    && !!tree().core?.font?.typeface?.['jetbrains-mono'],
+    `#4852: choosing JetBrains Mono in Dark writes modeLevers.dark.families.code, and the engine emits Dark's code family as JetBrains Mono over Light's Inter (${JSON.stringify(store.brandState.modeLevers)}, ${JSON.stringify(darkCode()?.$extensions?.prism3?.modes)})`);
+  ok(JSON.stringify(T.modeFamilyChoices('code', engine().typefaces.map((t) => t.name), 'Inter', 'JetBrains Mono')) === '["JetBrains Mono"]',
+    '#4852: once Dark names it, the per-mode code select lists JetBrains Mono once');
+  ok(JSON.stringify(T.modeFamilyChoices('code', ['Inter', 'JetBrains Mono'], 'JetBrains Mono')) === '["Inter"]',
+    '#4852: a mode whose Light code face is JetBrains Mono offers the other faces, not JetBrains Mono again (Auto already gives it)');
+  // None stays brand-wide: it takes the per-mode code override with it, or the engine would refuse the brand.
+  T.setFamily('light', 'code', null);
+  ok(store.brandState.modeLevers === undefined && !('code' in ((store.brandState.typography as any)?.families ?? {})) && takes() && shipsNoCode(),
+    `#4852: None in Light also clears every mode's code override, so the brand builds and ships no code styles in any mode (${JSON.stringify(store.brandState.modeLevers)})`);
+}
+// #4852: the other categories' per-mode lists are unchanged by the built-in code face (Prism3: Playfair Display, Inter
+// and JetBrains Mono, which it binds as code). Typed here, not read from the module.
+reset();
+ok(JSON.stringify(T.modeFamilyChoices('body', ['Playfair Display', 'Inter', 'JetBrains Mono'], 'Inter')) === '["Playfair Display","JetBrains Mono"]'
+  && JSON.stringify(T.modeFamilyChoices('body', ['Inter'], 'Inter')) === '[]'
+  && JSON.stringify(T.modeFamilyChoices('display', ['Playfair Display', 'Inter'], 'Playfair Display', 'Roboto')) === '["Inter","Roboto"]',
+  '#4852: the other categories offer per mode what they did: the brand\'s faces but Light\'s, plus the mode\'s own override, and no built-in face');
 reset();
 T.setFamily('dark', 'body', 'JetBrains Mono');
 ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"body":"JetBrains Mono"}}}' && ty() === JSON.stringify(P3) && takes(),
@@ -112,11 +168,12 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"weights":{"strong"
 T.setWeightRole('dark', 'strong', undefined);
 ok(pristine(), 'setWeightRole(dark, strong, reset) prunes back to the brand as loaded');
 const ORDER = ['subtle', 'default', 'emphasis', 'strong', 'max'];
-T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['emphasis', 'strong']));
-ok(ty() === with3({ weights: { display: ['subtle', 'emphasis', 'strong'], title: ['emphasis', 'strong'] } }) && takes(),
+// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09).
+T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['default']));
+ok(ty() === with3({ weights: { display: ['subtle', 'default'], title: ['default'] } }) && takes(),
   `toggleCategoryWeight(display, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
 T.setCategoryWeights('display', []);
-ok(ty() === with3({ weights: { title: ['emphasis', 'strong'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
+ok(ty() === with3({ weights: { title: ['default'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
 const labelLock = T.categoryWeightLock('label', 'emphasis', new Set(['emphasis']));
 ok(!!labelLock && labelLock.startsWith('Label always ships emphasis — ') && labelLock.endsWith('.'),
   `categoryWeightLock(label, emphasis) refuses: label keeps emphasis (${labelLock})`);
@@ -125,7 +182,7 @@ ok(T.categoryWeightLock('display', 'strong', new Set(['strong'])) === 'Every tex
 ok(T.categoryWeightLock('display', 'strong', new Set(['emphasis', 'strong'])) === undefined && T.categoryWeightLock('label', 'default', new Set(['emphasis'])) === undefined,
   'categoryWeightLock allows an untick with another weight left, and a tick');
 
-console.log('\n4. Italics and links: an emptied italics or italic default is unset; links [] is none, links at the default is unset (#2006)');
+console.log('\n4. Italics and links: an emptied italics or italic default is unset; links at the default is unset (#2006); per-size links (#112)');
 reset();
 T.setItalic('body', false, new Set(['body']));
 ok(ty() === with3({ italics: undefined }) && !('italics' in JSON.parse(ty())) && takes(), `setItalic(body, off) on the last italic category UNSETS italics (#2006) (${ty()})`);
@@ -138,26 +195,53 @@ ok(ty() === with3({ italicDefault: ['title'] }) && takes(), `setItalicDefault(di
 T.setItalicDefault('title', false, new Set(['title']));
 ok(!('italicDefault' in JSON.parse(ty())) && takes(), `setItalicDefault(title, off) on the last one UNSETS italicDefault (${ty()})`);
 reset();
-T.setLink('body', true, new Set());
-ok(ty() === with3({ links: ['body'] }) && takes() && engine().composites.some((c) => c.group === 'body' && c.link),
-  'setLink(body, on) writes links ["body"] and the engine ships body link variants');
-T.setLink('body', false, new Set(['body']));
-ok(ty() === with3({ links: [] }), `setLink(body, off) on the last one writes links [] — none, not unset (${ty()})`);
+// #4040 (owner option 1): body and caption can't leave the list, so the toggles are shown with title and display.
+T.setLink('title', true, ['body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }) && takes() && engine().composites.some((c) => c.group === 'title' && c.link),
+  'setLink(title, on) writes links ["title","body","caption"] and the engine ships title link variants');
+T.setLink('title', false, ['title', 'body', 'caption']);
+ok(pristine(), `setLink(title, off) back at the default pair UNSETS links (#2006) (${ty()})`);
 reset();
-T.setLink('display', true, new Set());
-T.setLink('title', true, new Set());
-ok(ty() === with3({ links: ['title'] }), `a second link toggle reads the set the caller drew, not the first toggle's write (#831, the legacy bytes) (${ty()})`);
+T.setLink('display', true, ['body', 'caption']);
+T.setLink('title', true, ['body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }), `a second link toggle reads the list the caller drew, not the first toggle's write (#831, the legacy bytes) (${ty()})`);
+// #112 (owner decision 2026-12-06): the "All sizes" / "Some sizes" switch and its chips. Every expected write is a
+// literal typed here. Unticking a type removes its sizes too; an empty size list removes the type.
+reset();
+T.setLinkSizes('title', ['xs'], ['title', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'body', 'caption'] }) && takes(),
+  `#112 Some sizes on title writes links ["title.xs","body","caption"], in category order (${ty()})`);
+ok(JSON.stringify(T.linkSizesOf('title', ['title.xs', 'body', 'caption'])) === '["xs"]' && T.linkSizesOf('title', ['title', 'body', 'caption']) === 'all'
+  && T.linkSizesOf('body', ['body', 'caption']) === 'all', '#112 linkSizesOf reads a sized entry as its sizes and a bare one as all');
+T.setLinkSizes('title', ['xs', 'md'], ['title.xs', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'title.md', 'body', 'caption'] }) && takes(), `#112 a second size chip adds title.md after title.xs (${ty()})`);
+T.setLinkSizes('title', 'all', ['title.xs', 'title.md', 'body', 'caption']);
+ok(ty() === with3({ links: ['title', 'body', 'caption'] }) && takes(), `#112 All sizes writes the bare name back (${ty()})`);
+T.setLinkSizes('title', [], ['title.xs', 'body', 'caption']);
+ok(pristine(), `#112 clearing the last size removes title, which leaves the default pair, so links is UNSET (${ty()})`);
+reset();
+T.setLink('title', false, ['title.xs', 'title.md', 'body', 'caption']);
+ok(pristine(), `#112 unticking title removes its sized entries too, back to the default, so links is UNSET (${ty()})`);
+reset();
+T.setLinkSizes('eyebrow', ['sm'], ['title.xs', 'body', 'caption']);
+ok(ty() === with3({ links: ['title.xs', 'body', 'caption', 'eyebrow.sm'] }) && takes(), `#112 a sized eyebrow keeps the sized title it was drawn with (${ty()})`);
 
-// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"] and
-// italicDefault ["display","title"], so each chip's write is a literal worked out from those two lists.
+// S6.3: the italic chips (owner decision Q6) compose the two legacy writes. prism3 loads with italics ["body"]; its
+// headings are upright since #5185 slice E, so this block's fixture puts back the italicDefault ["display","title"] it
+// loaded with before, keeping both lists in play. Each chip's write is a literal worked out from those two lists.
 {
+  const { italics: _i, responsive: _r, ...head } = P3;
+  const ITALIC_FIXTURE = { ...brands.prism3, typography: { ...head, italicDefault: ['display', 'title'], italics: P3.italics, responsive: P3.responsive } } as BrandInput;
+  const I3 = ITALIC_FIXTURE.typography as Record<string, unknown>;
+  const with3 = (patch: Record<string, unknown>): string => JSON.stringify({ ...I3, ...patch });
+  const reset = (): void => { store.initSession(structuredClone(ITALIC_FIXTURE), { kind: 'example', id: 'prism3' }); loaded = JSON.stringify(store.brandState); };
   const sets = (): [Set<string>, Set<string>] => {
     const t = engine();
     return [new Set(t.composites.filter((c) => c.italic).map((c) => c.group)), new Set(t.composites.filter((c) => c.italicDefault).map((c) => c.group))];
   };
   reset();
   ok(T.italicStyleOf('body', ...sets()) === 'both' && T.italicStyleOf('display', ...sets()) === 'only' && T.italicStyleOf('caption', ...sets()) === 'upright',
-    'italicStyleOf reads prism3 as loaded: body Upright + italic, display Italic only, caption Upright');
+    'italicStyleOf reads the fixture as loaded: body Upright + italic, display Italic only, caption Upright');
   T.setItalicStyle('caption', 'upright', ...sets());
   ok(pristine(), 'setItalicStyle(caption, upright) on an upright text type writes nothing');
   T.setItalicStyle('caption', 'both', ...sets());
@@ -204,23 +288,30 @@ ok(ty() === with3({ links: ['title'] }), `a second link toggle reads the set the
   before = JSON.stringify(structuredClone(store.brandState));
   // #2324: label is always underlined (a text button's label), so it ships beside the default body and caption.
   ok(JSON.stringify([...linkSet()].sort()) === JSON.stringify([...LINK_DEFAULT, 'label'].sort()), `aurora as loaded ships links on body and caption, the default, and on label, which always ships them (${[...linkSet()]})`);
-  T.setLink('title', true, linkSet());
+  T.setLink('title', true, T.linkEntries());
   ok(JSON.stringify((store.brandState.typography as any).links) === '["title","body","caption"]' && takes(),
     `setLink(title, on) on a default brand writes links ["title","body","caption"] (${ty()})`);
-  T.setLink('title', false, linkSet());
+  T.setLink('title', false, T.linkEntries());
   ok(JSON.stringify(store.brandState) === before, `links tick a third category then untick it leaves aurora byte-identical to the brand as loaded (${ty()})`);
 
+  // #112: Some sizes then All sizes then untick leaves aurora byte-identical too.
   reset('aurora');
-  T.setLink('body', false, linkSet());
-  ok(JSON.stringify((store.brandState.typography as any).links) === '["caption"]', `setLink(body, off) on a default brand writes links ["caption"] (${ty()})`);
-  T.setLink('caption', false, linkSet());
-  // #2324: label's cell is locked, so it never writes it. #3707 (owner decision A): the engine refuses an empty list,
-  // so this edit no longer builds; how the Studio should stop it is #4041, held for the owner.
-  const refusal = ((): string => { try { brandTheme(structuredClone(store.brandState)); return ''; } catch (e) { return (e as Error).message; } })();
-  ok(JSON.stringify((store.brandState.typography as any).links) === '[]' && /typography\.links is empty/.test(refusal),
-    `#3707 unticking every link writes links [], which the engine refuses, naming typography.links (${ty()}; ${JSON.stringify(refusal)})`);
-  ok(T.linkLock('label') !== undefined && T.linkLock('body') === undefined && T.linkLock('caption') === undefined,
-    `label's Link cell is locked, and body's and caption's are not (#2324): ${JSON.stringify([T.linkLock('label'), T.linkLock('body')])}`);
+  T.setLink('title', true, T.linkEntries());
+  T.setLinkSizes('title', ['xs'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title.xs","body","caption"]' && takes(), `#112 Some sizes on aurora writes title.xs (${ty()})`);
+  T.setLinkSizes('title', 'all', T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title","body","caption"]', `#112 All sizes on aurora writes the bare title back (${ty()})`);
+  T.setLink('title', false, T.linkEntries());
+  ok(JSON.stringify(store.brandState) === before, `#112 the size switch there and back, then an untick, leaves aurora byte-identical (${ty()})`);
+
+  // #4040 (owner option 1, 2026-12-06): body and caption are locked like label, each with a reason, so the list can't
+  // lose either. The lock words are the engine's refusal sentence, typed here as a literal.
+  ok(T.linkLock('label') !== undefined
+    && T.linkLock('body') === 'Body and caption link styles always cover every size, because inline links use them.'
+    && T.linkLock('caption') === T.linkLock('body') && T.linkLock('title') === undefined && T.linkLock('display') === undefined,
+    `#2324 and #4040: label's, body's and caption's Link cells are locked, title's and display's are not: ${JSON.stringify([T.linkLock('label'), T.linkLock('body'), T.linkLock('title')])}`);
+  const refusal = ((): string => { try { brandTheme({ ...structuredClone(store.brandState), typography: { links: ['caption'] } } as never); return ''; } catch (e) { return (e as Error).message; } })();
+  ok(refusal === T.linkLock('body'), `#4040 a list without body is refused in the lock's own words (${JSON.stringify(refusal)})`);
 }
 
 console.log('\n5. Line height and letter spacing: bindings, per-mode swaps, nudges');
@@ -343,11 +434,11 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   const ORDER = ['sm', 'md', 'lg', 'xl', '2xl', '3xl'];
   const below = (pinned: string): string[] => ORDER.slice(0, ORDER.indexOf(pinned));
   const builds = (c: string): boolean => { try { brandTheme({ ...structuredClone(store.brandState), typography: { ...structuredClone(store.brandState.typography), displayCeiling: c as never } }); return true; } catch { return false; } };
-  const check = (what: string, pinned: string | null): void => {
+  const check = (what: string, pinned: string | null, by: 'pinned' | 'link' = 'pinned'): void => {
     const want = pinned ? below(pinned) : [];
     const got = T.ceilingBlocked();
-    ok(JSON.stringify([...got.keys()]) === JSON.stringify(want) && [...got.values()].every((v) => v === pinned),
-      `ceilingBlocked, ${what}: refuses ${JSON.stringify(want)}, each naming ${pinned} (${JSON.stringify([...got])})`);
+    ok(JSON.stringify([...got.keys()]) === JSON.stringify(want) && [...got.values()].every((v) => v.size === pinned && v.by === by),
+      `ceilingBlocked, ${what}: refuses ${JSON.stringify(want)}, each naming ${pinned} as ${by} (${JSON.stringify([...got])})`);
     ok(ORDER.every((c) => builds(c) === !want.includes(c)), `ceilingBlocked, ${what}: the engine refuses exactly those ceilings and builds the rest`);
   };
   reset();
@@ -365,6 +456,30 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   reset();
   T.setSizePin(null, 'display', 'sm', 40);
   check('display sm set: nothing is below it', null);
+  // #5081 (owner option A, 2026-12-07): a sized link entry holds its display size as a pin does, with its own reason.
+  // The issue's reproduction: harbor, display ticked under Underlined link styles, Some sizes, the largest size, 3xl.
+  reset('harbor');
+  check('harbor as loaded, no link entry', null);
+  T.setLinkSizes('display', ['3xl'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["display.3xl","body","caption"]' && takes(), `#5081: harbor with display.3xl linked builds (${ty()})`);
+  check('#5081 harbor, display.3xl linked', '3xl', 'link');
+  T.setLinkSizes('display', ['md'], T.linkEntries());
+  check('#5081 harbor, display.md linked', 'md', 'link');
+  T.setSizePin(null, 'display', 'lg', 72); // harbor's own lg px, so the pin itself builds
+  check('#5081 harbor, display.md linked and display lg set: the larger names the reason, the pin', 'lg', 'pinned');
+  reset('harbor');
+  T.setSizePin(null, 'display', 'md', 56); // harbor's own md px
+  T.setLinkSizes('display', ['xl'], T.linkEntries());
+  check('#5081 harbor, display md set and display.xl linked: the larger names the reason, the link', 'xl', 'link');
+  reset('harbor');
+  T.setLinkSizes('display', ['3xl'], T.linkEntries());
+  T.setSizePin(null, 'display', '3xl', 144); // harbor's own 3xl px
+  check('#5081 harbor, display.3xl linked and display 3xl set: the reason is the pin', '3xl', 'pinned');
+  reset('harbor');
+  T.setLinkSizes('display', 'all', T.linkEntries());
+  check('#5081 harbor, display linked at every size (bare): it follows the ceiling, nothing is refused', null);
+  T.setLinkSizes('display', ['sm'], T.linkEntries());
+  check('#5081 harbor, display.sm linked: nothing is below it', null);
   reset();
 }
 // #2054: the 18px title floor is refused while title 2xs is set individually, so its chip is disabled. EXPECTED from
@@ -372,24 +487,38 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
 // second witness: on 18px each blocked case throws and each other one builds, and on 16px every case builds.
 {
   const at18 = (): boolean => { try { brandTheme({ ...structuredClone(store.brandState), typography: { ...structuredClone(store.brandState.typography), titleFloor: undefined } }); return true; } catch { return false; } };
-  const check = (what: string, want: boolean): void => {
-    ok(T.titleFloorBlocked() === want, `titleFloorBlocked, ${what}: ${want ? 'refuses' : 'offers'} 18px (got ${T.titleFloorBlocked()})`);
+  const check = (what: string, want: 'pinned' | 'link' | null): void => {
+    ok(T.titleFloorBlocked() === want, `titleFloorBlocked, ${what}: ${want ? `refuses 18px, held by ${want}` : 'offers 18px'} (got ${T.titleFloorBlocked()})`);
     ok(takes() && at18() === !want, `titleFloorBlocked, ${what}: the engine takes 16px and ${want ? 'refuses' : 'builds'} 18px`);
   };
   const on16 = (): void => { reset(); T.setTitleFloor(true); store.rebuild(); };
   on16();
-  check('nothing set', false);
+  check('nothing set', null);
   T.setSizePin(null, 'title', 'xl', 36);
-  check('title xl set, not 2xs', false);
+  check('title xl set, not 2xs', null);
   on16();
   T.setSizePin(null, 'title', '2xs', 16);
-  check('title 2xs set on desktop', true);
+  check('title 2xs set on desktop', 'pinned');
   on16();
   T.setMobileSize('title', '2xs', 16);
-  check('title 2xs set on mobile', true);
+  check('title 2xs set on mobile', 'pinned');
   on16();
   T.setSizePin('dark', 'title', '2xs', 16);
-  check('title 2xs set in Dark only', true);
+  check('title 2xs set in Dark only', 'pinned');
+  // #5081 (owner option A, 2026-12-07): a title.2xs link entry holds title 2xs as a pin does, with its own reason.
+  // The issue's reproduction: aurora (title floor 16px), title ticked under Underlined link styles, Some sizes, 2xs.
+  reset('aurora');
+  check('aurora as loaded, no link entry', null);
+  T.setLinkSizes('title', ['2xs'], T.linkEntries());
+  ok(JSON.stringify((store.brandState.typography as any).links) === '["title.2xs","body","caption"]', `#5081: aurora with title.2xs linked writes the sized entry (${ty()})`);
+  check('#5081 aurora, title.2xs linked', 'link');
+  T.setLinkSizes('title', ['xs', 'md'], T.linkEntries());
+  check('#5081 aurora, title.xs and title.md linked, not 2xs', null);
+  T.setLinkSizes('title', 'all', T.linkEntries());
+  check('#5081 aurora, title linked at every size (bare): it follows the floor', null);
+  T.setLinkSizes('title', ['2xs'], T.linkEntries());
+  T.setSizePin(null, 'title', '2xs', 16);
+  check('#5081 aurora, title.2xs linked and title 2xs set: the reason is the pin', 'pinned');
   reset();
 }
 // #2055: turning off fluid headings is refused while a mobile size is set individually, so the switch is
@@ -502,12 +631,18 @@ ok(JSON.stringify(playfair) === '[400,500,600,700,800,900]', `knownWeightsOf("Pl
 }
 
 console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, Q76): display.md.strong, else the largest display style');
-// No corpus brand lacks `display.md.strong`, so the fallback is fed here: the prism3 typography with every
-// `display.md.*` style taken out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
+// Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships `default` only), so its
+// own sample opens on the fallback, `display.3xl.default`. The strong arm runs on Prism3 with display set back to
+// emphasis and strong, and the second fallback is fed here: that typography with every `display.md.*` style taken
+// out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
 // default theme's display ramp: 3xl is 160px, the largest, and `display.3xl.emphasis` is its first style at that
 // size. Then the same check against the largest size the remaining styles carry, read off them here.
 {
   reset();
+  const plain = engine();
+  ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.default',
+    `Prism3, display at default only, has no display.md.strong: the sample opens with the largest display style, display.3xl.default (drew ${typeSamplePicks(plain)[0]?.path})`);
+  T.setCategoryWeights('display', ['emphasis', 'strong']);
   const full = engine();
   ok(TYPE_SAMPLE_DISPLAY === 'display.md.strong' && typeSamplePicks(full)[0]?.path === 'display.md.strong',
     `with display.md.strong emitted, the sample opens with it (drew ${typeSamplePicks(full)[0]?.path})`);
@@ -518,6 +653,7 @@ console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, 
   ok(sizes.length >= 4, `the fixture keeps several display sizes once display.md is gone (${sizes.join(', ')}px)`);
   ok(pick?.path === 'display.3xl.emphasis' && pick.sizePx === 160 && pick.sizePx === Math.max(...sizes),
     `with no display.md.strong, the sample opens with the largest display style by size, display.3xl.emphasis at 160px — drew ${pick?.path} at ${pick?.sizePx}px`);
+  reset();
 }
 
 console.log('\n11. Caption sizes and the letter spacing pin (#3077, owner decisions 2026-10-27: caption A, tracking A)');

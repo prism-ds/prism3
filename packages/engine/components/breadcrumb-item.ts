@@ -23,7 +23,7 @@
  * separator twice, the chevron look at `separator=chevron` and the slash at `separator=slash`: `follow` passes an axis
  * by its own name, and the separator's axis is `type`. The current page has no separator, so no slash member.
  *   - Call 7 A — sizes small and medium (14 / 16px body).
- *   - Call 8 A, 14 A — the overflow item nests FlushIconButton.Neutral, flush, small, showing `more-horizontal-filled`.
+ *   - Call 8 A, 14 A — the overflow item nests FlushIconButton.Neutral, flush, small, showing `more-horizontal`.
  *
  * NO `_` PREFIX, BY OWNER DECISION Q394 A (on #2783). Owner rule Q349 (2026-10-15) gives a part used only inside its
  * parent the `_` prefix, which makes Figma leave the set out of a published library. But a designer adds steps by
@@ -105,7 +105,7 @@ export const breadcrumbItem: ComponentDef = {
         kind: 'nest',
         nests: 'link',
         presentWhen: { kind: ['ancestor'] },
-        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', selection: 'unselected', state: 'rest' }, expose: ['state'], follow: ['size'] },
+        nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
         note: 'An ancestor: a Link, inline and default weight, underlined at every state, at the item\'s size. Its state is set on the item.',
       },
       label: {
@@ -120,7 +120,7 @@ export const breadcrumbItem: ComponentDef = {
         nests: 'flush-icon-button-neutral',
         presentWhen: { kind: ['overflow'] },
         nesting: { kind: 'nest-exposed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' }, expose: ['state'] },
-        overrides: { swaps: { icon: 'more-horizontal-filled' } },
+        overrides: { swaps: { icon: 'more-horizontal' } },
         note: 'The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.',
       },
       separator: {
@@ -217,6 +217,14 @@ export const breadcrumbItem: ComponentDef = {
 
   content: {
     labelPattern: 'Each page\'s own title, short and in sentence case, matching the page heading. No "Back to" and no trailing punctuation.',
+  },
+
+  // #822 (shape C). The label states no length, so it has no budget. `truncate` is the current page's rule, the text
+  // part this label drives; an ancestor's label (the nested link) grows instead. One overflow per prop cannot say both,
+  // and `truncate` was approved (owner approval 2026-12-07, comment 7470870997 on #5078).
+  contentModel: {
+    label: { kind: 'text', overflow: 'truncate' },
+    href: { kind: 'url' },
   },
 
   docs: {

@@ -46,7 +46,7 @@
  *
  * ── THE CORPUS, AND WHY IT IS MORE THAN ONE THEME ──────────────────────────────────────────────
  *
- * nb (the fixture), aurora and harbor (generated from `design.md`), plus two synthetic lever extremes
+ * ref-legacy (the fixture), aurora and harbor (generated from `design.md`), plus two synthetic lever extremes
  * — `radiusScale: 0` (every corner sharp) and `radiusScale: 2` (very soft). Rung NAMES are
  * lever-independent today, so the extremes find nothing; they are here because that is a property of
  * the current `radiusScale`, not a guarantee, and a corpus that only ever runs the default is the
@@ -67,6 +67,9 @@
  *                          the declaration is a false record and the clean line's "every rung the
  *                          studio omits is declared" is printed over it. Added with #1852, whose
  *                          container rungs sit in `omits` until #1881 renders them.
+ *   E  UNEMITTED OPTIONAL — a step a ramp declares `optional` (a brand may legitimately not emit it: #4806's code
+ *                          group) that no exercised brand emits, or that the list no longer holds (STALE OPTIONAL).
+ *                          Arm A admits an optional step's absence from one brand's ladder, never from all.
  *   D  UNKNOWN OMISSION  — an `omits` entry naming no rung of any exercised brand's ladder: a typo, or
  *                          a rung the engine removed. It excuses nothing, so it is an entry nobody can
  *                          check.
@@ -110,7 +113,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Theme } from './theme.ts';
 import { brandTheme } from './theme.ts';
-import { nbTheme } from './nb-fixture.ts';
+import { refLegacyTheme } from './ref-legacy-fixture.ts';
 import { readExampleBrand } from './emit-dtcg.ts';
 
 const HERE = import.meta.dirname;
@@ -176,6 +179,9 @@ type Ramp =
       ladder: (b: Brand) => string[] | null;
       /** Ladder rungs this ramp deliberately does not render, each with the reason it is a decision. */
       omits?: Record<string, string>;
+      /** Steps the authored list holds that a brand may legitimately not emit, each with the reason (#4806). Arm A
+       *  admits such a step's absence from one brand's ladder; arm E fails one no exercised brand emits at all. */
+      optional?: Record<string, string>;
     }
   | { name: string; exempt: string };
 
@@ -208,10 +214,14 @@ const RAMPS: Ramp[] = [
     // real engine counterpart rather than something to exempt, which is the anchor earning its place on
     // its first run. The seven typography groups are authored in the studio and generated in the theme
     // (`typography.families[].group`); a group added to one and not the other is the same silent-resolve
-    // shape as a radius rung. Exact match across nb/aurora/harbor when this landed.
+    // shape as a radius rung. Exact match across ref-legacy/aurora/harbor when this landed.
     name: 'TYPE_GROUP_ORDER',
     label: 'the typography group list',
     source: 'theme.typography.families[].group',
+    optional: {
+      code: '#4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, so a brand '
+        + 'without one binds no code group. The studio still lists code: its Code family select is where a face is named.',
+    },
     ladder: (b) => {
       const fams = (b.theme as unknown as { typography?: { families?: { group?: string }[] } }).typography?.families;
       const groups = [...new Set((fams ?? []).map((f) => f.group).filter((g): g is string => !!g))];
@@ -339,7 +349,7 @@ const discoverByConsumption = (src: string): { name: string; prefix: string }[] 
 const src = STUDIO_FILES.map((f) => readFileSync(join(HERE, f), 'utf8')).join('\n');
 
 const corpus: Brand[] = [
-  { id: 'nb', theme: nbTheme(), tree: readTree('nb') },
+  { id: 'ref-legacy', theme: refLegacyTheme(), tree: readTree('ref-legacy') },
   { id: 'aurora', theme: brandTheme(readExampleBrand('./examples/aurora.design.md')), tree: readTree('aurora') },
   { id: 'harbor', theme: brandTheme(readExampleBrand('./examples/harbor.design.md')), tree: readTree('harbor') },
   // Lever extremes — see the corpus note in the header. Built off aurora's input so only the one
@@ -432,7 +442,7 @@ for (const ramp of RAMPS) {
 
     // ARM A — an authored step the ladder does not have. This is #1177.
     for (const step of steps) {
-      if (!rungs.has(step)) {
+      if (!rungs.has(step) && !(ramp.optional && step in ramp.optional)) {
         failures.push(
           `UNRESOLVABLE STEP — ${STUDIO_LABEL}'s \`${ramp.name}\` lists '${step}', which is NOT a rung of ` +
             `${ramp.source} for brand '${b.id}'. ${ramp.label} will resolve it to nothing and render ` +
@@ -474,6 +484,17 @@ for (const ramp of RAMPS) {
         `UNKNOWN OMISSION — \`${ramp.name}\`'s \`omits\` declares '${rung}', which is not a rung of ` +
           `${ramp.source} for any of the ${exercised} theme(s) compared. A typo, or a rung the engine ` +
           `removed: it excuses nothing, so remove it or fix the name.`,
+      );
+    }
+  }
+  // ARM E — an optional step no exercised brand emits: it excuses an absence that is now universal, which is a
+  // rename or a removal, not a brand's choice (#4806). And one the list no longer holds is stale.
+  for (const step of Object.keys(ramp.optional ?? {})) {
+    if (!steps.includes(step)) failures.push(`STALE OPTIONAL — \`${ramp.name}\`'s \`optional\` declares '${step}', which ${STUDIO_LABEL}'s list no longer holds: remove it.`);
+    else if (exercised && !everyRung.has(step)) {
+      failures.push(
+        `UNEMITTED OPTIONAL — \`${ramp.name}\` lists optional '${step}', and no theme of the ${exercised} compared emits it, so ` +
+          `${ramp.label} can resolve it for no brand. A rename or a removal in the engine, not a brand's choice.`,
       );
     }
   }

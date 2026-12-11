@@ -131,7 +131,7 @@ export type ButtonBorderWeight = 'hairline' | 'thick';
 export const DEFAULT_MIN_WIDTH_MULTIPLIER = 2.25;
 /** A button's derived minimum width (#1667): `height × multiplier`, rounded UP to the 8px spacing grid.
  *  Up, never to nearest — the floor exists so a short label cannot make a stubby button, and rounding
- *  down would put it under the ratio it promises. nb's 36/44/56 → 88/104/128 at 2.25. The epsilon keeps a
+ *  down would put it under the ratio it promises. ref-legacy's 36/44/56 → 88/104/128 at 2.25. The epsilon keeps a
  *  product that is already on the grid (36 × 2 = 72) from rounding a whole step up on float noise. */
 export const buttonMinWidth = (height: number, multiplier: number): number =>
   Math.ceil((height * multiplier) / SPACE_BASE - 1e-9) * SPACE_BASE;
@@ -237,6 +237,21 @@ export const spacePx = (ref: string): number => {
   const m = /^space\.([0-9]+)$/.exec(ref);
   if (m?.[1] === undefined || !SPACE_KEYS.includes(m[1])) throw new Error(`spacePx: '${ref}' is not a step of the space ladder`);
   return (Number(m[1]) / 100) * SPACE_BASE;
+};
+/** A stroke-weight ref's px (#4599): the `border-width.*` rungs and the focus ring's width, fixed in `tree.ts` (not a
+ *  brand lever). The projector needs the number for one write only, the literal reserve a state whose weight differs
+ *  from the part's rest weight takes in place of its stroke (owner decision Q2 A on #4674). `test.ts` checks every
+ *  entry against the emitted tree of two brands (`#4599 STROKE_WEIGHT_PX`), so the two are compared rather than one
+ *  read from the other. Throws on any other
+ *  ref, so a part that binds its stroke to a new token fails here by name. */
+export const STROKE_WEIGHT_PX: Readonly<Record<string, number>> = {
+  'border-width.none': 0, 'border-width.hairline': 1, 'border-width.thick': 2, 'border-width.heavy': 4, 'border-width.x-heavy': 6,
+  'focus.ring.width': 2,
+};
+export const strokeWeightPx = (ref: string): number => {
+  const px = STROKE_WEIGHT_PX[ref];
+  if (px === undefined) throw new Error(`strokeWeightPx: '${ref}' is not a stroke weight this table knows (${Object.keys(STROKE_WEIGHT_PX).join(', ')})`);
+  return px;
 };
 /** How many ladder steps each density moves a comfortable spacing step. */
 export const DENSITY_SPACE_SHIFT: Record<Density, number> = { compact: -1, comfortable: 0, spacious: 1 };
@@ -373,7 +388,7 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 // ---------------------------------------------------------------------------
 // CONTROL SIZES (#900). The dimension of a SMALL CONTROL'S OWN BOX — a checkbox's square, a radio's
 // circle, a switch's track. A different quantity from either neighbour, and one with no token at
-// all until now: `size.<t>.height` is the ROW a control sits in (36/44/56 on nb) and `icon.size.*`
+// all until now: `size.<t>.height` is the ROW a control sits in (36/44/56 on ref-legacy) and `icon.size.*`
 // is the glyph ARTBOARD ladder. Three defs in a row (`checkbox`, `radio`, `switch`) left their
 // control's edge unbound rather than reach for `icon.size.*`, whose values are exactly right and
 // whose meaning is not — the #708 shape, where a binding resolves, typechecks, passes every gate
@@ -421,7 +436,7 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 // confused: the window here is the SAME `DENSITY_START` `componentSizes` uses, so a compact brand's
 // ladder sits one rung below a comfortable brand's. That is the observable difference and the thing
 // to check when reading this tier: a compact brand (the test-only `minimal-compact` corpus member since
-// aurora moved to comfortable, #1215) emits 12/16/20 where nb, harbor and ref-standard emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
+// aurora moved to comfortable, #1215) emits 12/16/20 where ref-legacy, harbor and ref-standard emit 16/20/24. A control family that came out EQUAL in all four brands would be the glyph ladder under
 // a new name, whatever its description claimed.
 //
 // THE NUMBERS, and what they are and are not grounded in. The corpus holds exactly one brief-supplied
@@ -447,15 +462,16 @@ export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }))
 //     above (16/24/32 windowed vs 12/16/20). The switch used to borrow `height` for its track, which is
 //     the undersize #1425 corrects: a track that holds a traveling thumb has to be bigger than a
 //     checkbox square. `md` at the default density is 32 — Prism 2's `toggle-switch.json` track — and
-//     the multiples-of-8 ladder is what keeps the 0.75 thumb and centered inset integer (see the ratio
-//     constants below).
+//     the multiples-of-8 ladder keeps the 2:1 width and every derived thumb integer (see the constants
+//     below).
 //   · `width` is 2x `track` (the track height), NOT 2x the box `height`. The switch track's aspect ratio
 //     is the one number the field really does converge on — Carbon 24x48, Ant 22x44 and Fluent 20x40 are
 //     all exactly 2:1 — and doubling an on-grid track stays on-grid by construction. It is NOT a brand
 //     lever: a `control.track-ratio` token was the named hedge if #900 had gone the other way, and it
 //     did not. Only the switch reads `width`; a checkbox/radio square uses `height` on both axes.
-//   · `thumb` is 0.75 x `track` (#1425), the switch's own traveling mark — Prism 2's 24-in-32. It is a
-//     SEPARATE ratio from `dot` (radio's), the split the #997 inset header flagged as deferred.
+//   · `thumb` is `track` − 2 × `inset` (#5185), the switch's own traveling mark, centered in the track with the
+//     owner's inset on every side. It was 0.75 x `track` (#1425, Prism 2's 24-in-32) until 2026-12-08. It is
+//     separate from `dot` (radio's).
 //   · `dot` is HALF `height`, and the field does NOT converge on that — the honest reading of the
 //     evidence is the reason to state it as a ratio anyway. Three shipping radios: Material 3 at
 //     20/10 is 0.5, Carbon at 20/8 is 0.4, Primer at 16/6 is 0.375. Three points spanning a third of
@@ -484,7 +500,7 @@ const CONTROL_TRACK_RATIO = 2;
 /** The inner mark's share of the box — `dot` = this x `height`. NOT field-convergent (see above): it
  *  is the ratio whose every rung stays an integer, keeps the ladder's floor legible, and puts the
  *  resulting GAP inside the range the field does agree on. Read by RADIO (its dot); the switch's own
- *  traveling mark is `thumb`, a separate, larger ratio (see `SWITCH_THUMB_RATIO`). */
+ *  traveling mark is `thumb`, derived from its own inset (see `SWITCH_INSET_RUNGS`). */
 const CONTROL_DOT_RATIO = 0.5;
 
 /** THE SWITCH TRACK HEIGHT ladder (#1425) — the switch's own cross-axis edge, DISTINCT from the box
@@ -492,48 +508,36 @@ const CONTROL_DOT_RATIO = 0.5;
  *  thumb, which made the track one box tall (16px at aurora's largest switch rung) and the thumb half
  *  that — ~half Prism 2's scale, failing to read as a switch at all and leaning on the row for the whole
  *  hit target. Prism 2's `toggle-switch.json` grounds the real proportions: a 32px track holding a 24px
- *  thumb (0.75), pill-cornered, 2px-bordered. The relationship transfers; the literal 32 is `md` at the
+ *  thumb, pill-cornered, 2px-bordered. The track transfers; the literal 32 is `md` at the
  *  DEFAULT density and the ladder is density-windowed like every other control tier.
  *
- *  MULTIPLES OF 8, deliberately: a 0.75 thumb and a `(track − thumb) / 2` inset both stay integer only
- *  when the track is divisible by 8 (32 → thumb 24, inset 4; 24 → 18/3; 40 → 30/5). An odd or 4-only
- *  step would mint fractional thumbs and half-px insets the grid cannot alias, the same integer argument
- *  `CONTROL_DOT_RATIO` makes one tier over. The increments never shrink (8/8/8/8), so every density's
+ *  MULTIPLES OF 8, deliberately: the 2:1 width and the thumb (`track − 2 × inset`) stay integer at every
+ *  rung, and the track stays on the 8px grid, the same integer argument `CONTROL_DOT_RATIO` makes one tier over. The increments never shrink (8/8/8/8), so every density's
  *  three-name window is three distinct, increasing tracks — the `componentSizes` clamping bug cannot
  *  recur here (asserted in `test.ts`). */
 const SWITCH_TRACK_RUNGS = [16, 24, 32, 40, 48];
-/** The switch thumb's share of its TRACK — `thumb` = this x `track` (#1425). Prism 2's 24/32 = 0.75,
- *  the affordance the issue calls for: at that proportion the thumb reads as the moving element and the
- *  2px border stops reading heavy. NOT `CONTROL_DOT_RATIO` (0.5, radio's) — this is the split the tier's
- *  #997 header anticipated ("0.75 is not adoptable without splitting `dot` away from radio"), taken now
- *  that #1425 asks for it. Every `SWITCH_TRACK_RUNGS` member × 0.75 is an integer by the multiples-of-8
- *  construction above. */
-const SWITCH_THUMB_RATIO = 0.75;
+/** THE SWITCH INSET ladder (#5185, owner decision 2026-12-08: "medium 2, small 1"), one entry per
+ *  `SWITCH_TRACK_RUNGS` rung: the gap between the thumb and the track's edge, on all four sides. The inset is the
+ *  authored value and the thumb is derived from it (`switchThumb`), so the thumb stays centered across the track and
+ *  the gap is the same at both ends of its travel.
+ *
+ *  The owner set the two comfortable rungs the switch shows, 24 (small) → 1 and 32 (medium) → 2. The other three
+ *  rungs reach the switch only at compact (16) and spacious (40), or never (48, `lg`); they keep the thumb's share
+ *  of the track close to the comfortable rungs' (0.875–0.917): 16 → 1, 40 → 2, 48 → 3. Those three are this
+ *  build's recommendation, held for the owner in #5185.
+ *
+ *  It replaced a 0.75 thumb (Prism 2's 24-in-32, #1425), whose inset was derived back out as (track − thumb) / 2:
+ *  4px at medium, which read as a small thumb floating in its track. */
+const SWITCH_INSET_RUNGS = [1, 1, 2, 2, 3];
+/** The thumb a centered inset leaves: `track − 2 × inset`. Every track is a multiple of 8 and every inset an integer,
+ *  so the thumb is an even integer at every rung. */
+const switchThumb = (track: number, inset: number): number => track - 2 * inset;
 
-/** The gap between a mark and its box's boundary — `inset` = (`track` - `thumb`) / 2 (#997, rebased by
- *  #1425 onto the switch's own track/thumb).
- *
- *  NOT A NEW RATIO, and that is the whole reason it is safe to mint. It is the quantity the thumb
- *  argument already reasons in — a thumb centered in its track has an equal gap on all sides, which is
- *  exactly `(track − thumb) / 2` — so deriving it back out cannot disagree with the thumb, at any rung
- *  or density, by construction. A second literal ratio here could — and would be the drift a derived
- *  quantity exists to prevent.
- *
- *  WHY IT HAD TO BECOME A TOKEN. `switch`'s thumb is a flow child of a fixed-size track, positioned by
- *  `positionWhen` onto the track's main-axis distribution (MIN/MAX). With no padding on the track,
- *  MIN and MAX put the thumb's edge exactly on the track's — flush at both ends, which no shipped
- *  switch does (#997). The repair is padding on the track, and padding needs a token: the space scale
- *  is 4/8/12/…, so `md` at 4px had nothing to bind. Anatomy cannot perform the subtraction either, so
- *  by #801's split — the tier holds the inputs, downstream does the arithmetic — the tier is where it
- *  belongs. `dot` took the same shape in #910 for the same reason.
- *
- *  PRISM 2 IS THE SOURCE FOR THE RELATIONSHIP, AND NOW FOR THE NUMBER TOO. `toggle-switch.json` sites
- *  its thumb by giving the TRACK a uniform `padding: 4` at a 32px track with a 24px thumb — an equal
- *  inset on all four sides, i.e. the thumb centered in the track, `(32 − 24) / 2 = 4`. With the switch
- *  now carrying Prism 2's own 0.75 thumb (`SWITCH_THUMB_RATIO`) on a 32px `md` track, the inset lands on
- *  Prism 2's literal 4 rather than being re-derived away from it, and every rung stays integer —
- *  2/3/4/5/6 across `SWITCH_TRACK_RUNGS`. */
-const controlInset = (track: number, thumb: number): number => (track - thumb) / 2;
+/* WHY THE INSET IS A TOKEN (#997). `switch`'s thumb is a flow child of a fixed-size track, positioned by
+ *  `positionWhen` onto the track's main-axis distribution (MIN/MAX). With no padding on the track, MIN and MAX put
+ *  the thumb's edge exactly on the track's, flush at both ends, which no shipped switch does. The repair is padding
+ *  on the track, and padding needs a token: the space scale is 4/8/12/…, so a 1 or 2px gap had nothing to bind.
+ *  `control.size.*.inset` is that token, and the thumb is what the track leaves inside it (`switchThumb`). */
 
 /** THE RADIO DOT SETTING (#3086, owner Q816 A: one share, no new token). `radioDot` sets `control.size.{sm,md,lg}.dot`
  *  as a share of the box edge, in percent, at every size. 50 is `CONTROL_DOT_RATIO`, the default and today's dot.
@@ -573,7 +577,7 @@ export type ControlSizeStep = { name: string; height: number; width: number; dot
  *
  *  TWO INDEPENDENT LADDERS live here (#1425). `height`/`dot` are the SQUARE box a checkbox/radio reads
  *  (12–28 windowed, dot = half). `track`/`thumb`/`width`/`inset` are the switch's non-square TRACK
- *  (16–48 windowed, thumb = 0.75, width = 2× track, inset centers the thumb). They share a rung name and
+ *  (16–48 windowed, width = 2× track, thumb = track − 2 × inset). They share a rung name and
  *  a density window and nothing else — a switch is bigger than a checkbox because a track that holds a
  *  traveling thumb has to be, which is the whole of #1425. */
 export const controlSizes = (density: Density, dotShare: RadioDotShare = RADIO_DOT_DEFAULT): ControlSizeStep[] =>
@@ -581,12 +585,12 @@ export const controlSizes = (density: Density, dotShare: RadioDotShare = RADIO_D
     const height = must(CONTROL_RUNGS[DENSITY_START[density] + i], `control rung ${DENSITY_START[density] + i}`);
     const dot = radioDotPx(height, dotShare);
     const track = must(SWITCH_TRACK_RUNGS[DENSITY_START[density] + i], `switch track rung ${DENSITY_START[density] + i}`);
-    const thumb = track * SWITCH_THUMB_RATIO;
-    return { name, height, width: track * CONTROL_TRACK_RATIO, dot, inset: controlInset(track, thumb), track, thumb };
+    const inset = must(SWITCH_INSET_RUNGS[DENSITY_START[density] + i], `switch inset rung ${DENSITY_START[density] + i}`);
+    return { name, height, width: track * CONTROL_TRACK_RATIO, dot, inset, track, thumb: switchThumb(track, inset) };
   });
 
 // Radius base ramp (px at scale=1) — a small bounded, genuinely-semantic set, so
-// t-shirt naming holds (both NB and Prism2 name it this way).
+// t-shirt naming holds (both Ref Legacy and Prism2 name it this way).
 //
 // THE CONTAINER RUNGS `xl` / `2xl` / `3xl` (#1852). `none`…`lg` stop at 6px, which is a control/field
 // corner; a card, panel, sheet or dialog wanting 8–16px had to reach for a `core.dimension.*` primitive,
@@ -620,7 +624,7 @@ const snap2 = (v: number) => Math.round(v / 2) * 2; // radius rides a 2px sub-gr
  *
  *  THE `hairline` SENTINEL (#1362, owner Option A; ALWAYS present since #2053). The scaled ladder rides an even 2px sub-grid
  *  (`snap2` → `Math.round(v / 2) * 2`), so 1px / 3px / 5px are unreachable from ANY `radiusScale` /
- *  `baseMd` — every non-`none` rung is even by construction. A brand can need 1px (New Balance's
+ *  `baseMd` — every non-`none` rung is even by construction. A brand can need 1px (Ref Legacy's
  *  redesign uses it as its dominant corner, a deliberate near-sharp look, not a rounding artifact). So
  *  `hairline` is a FIXED 1px rung, unscaled: it is pushed the same way the pills are — AFTER the
  *  scaled-ladder computation and its monotonicity guard, so it perturbs neither. It was opt-in until #2053
@@ -671,7 +675,7 @@ export const radiusScale = (scale: number, baseMd = 4, pill = 128, capsule = 999
  * exactly.
  *
  * `min` IS WHAT MAKES IT NON-DESTRUCTIVE, and it is the reason this is a clamp rather than a formula.
- * `snap2(24 ÷ 8)` is 4, so a bare ratio would ROUND UP nb's `large` corner from 2 to 4 — a value change
+ * `snap2(24 ÷ 8)` is 4, so a bare ratio would ROUND UP ref-legacy's `large` corner from 2 to 4 — a value change
  * on four of five brands out of a fix aimed at one. Clamped, the ramp stays the ceiling: a brand that
  * dials radius DOWN keeps its softer intent (`radiusScale: 0` → sharp, since `radius.sm` is 0), and a
  * brand that dials it up stops at what the box can carry. Four of five corpus brands are unchanged to

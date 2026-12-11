@@ -134,9 +134,10 @@ section('map — the per-def reaction map, literal (owner decision Q238 A, part 
     'icon-button': [216, 72, 108], 'icon-button-destructive': [216, 72, 108], 'icon-button-neutral': [216, 72, 108],
     // #2751 (owner Q354): `status` doubles the three choice controls; an errored control still hovers and presses.
     'checkbox-control': [90, 36, 54], 'radio-control': [60, 24, 36], 'switch-control': [40, 16, 24],
-    // #2872 (Q507.2 A): the current page doubles Link's standalone members; a current link still hovers and presses.
-    // #3179 (D-A5 A): x-small makes four sizes, so every Link count grows by a third.
-    'tag': [45, 18, 27], 'tab-item': [30, 12, 18], 'segmented-control-segment': [30, 12, 18], 'link': [192, 96, 144],
+    // #3179 (D-A5 A): x-small makes four sizes. #4981 (D3): the current page left Link and `tone` doubles it, 256 members.
+    'tag': [45, 18, 27], 'tab-item': [30, 12, 18], 'segmented-control-segment': [30, 12, 18], 'link': [256, 128, 192],
+    // #4981: NavItem, 8 (orientation × selection × expansion) coordinates, each rest → hover, rest → pressed, hover → pressed.
+    'nav-item': [32, 16, 24],
     // #2457: the flush icon button, 2 shapes × 3 sizes (Q287 A) × (rest → hover, rest → pressed, hover → pressed), in
     // each of its three families (Q295.2 B).
     'flush-icon-button': [60, 24, 36], 'flush-icon-button-destructive': [60, 24, 36], 'flush-icon-button-neutral': [60, 24, 36],
@@ -273,8 +274,8 @@ section('orphan — a destination the host still resolves, to a node with no par
     const record = pd(NS, BASELINE_KEY);
     set(NS, BASELINE_KEY, '');
     const nb = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
-    const nbRest = nb.states.find((s) => s.member === T('rest'));
-    ok(nbRest?.state === 'update', `orphan/no record: with its record cleared, the dangling Rest member reads to update, not without a record (${JSON.stringify(nbRest)})`);
+    const refLegacyRest = nb.states.find((s) => s.member === T('rest'));
+    ok(refLegacyRest?.state === 'update', `orphan/no record: with its record cleared, the dangling Rest member reads to update, not without a record (${JSON.stringify(refLegacyRest)})`);
     set(NS, BASELINE_KEY, record);
     const child = (restNode.children as Node[])[0];
     // A hand edit on a field (a layer's opacity): the dangle still makes the member "to update".

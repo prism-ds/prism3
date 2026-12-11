@@ -22,7 +22,7 @@
  *
  * NON-VACUOUS. A scan that found no files, or that cannot see a planted reference, would pass on nothing.
  * So the scan must read the shell's files by name (the frame, the page data, the theme, the DOM
- * helpers, from S1.3 the preview header and Inspect, and from S1.4 the Activity drawer and the Figma menu),
+ * helpers, from S1.3 the preview header (and Inspect, until #5095 S2 removed it), and from S1.4 the Activity drawer and the Figma menu),
  * and the detector is run first on a fixture that holds each of the six names and must report
  * all six.
  *
@@ -57,7 +57,7 @@
  * oracle, written here; a tier that no longer exists is still a name the shell must not take up.
  *
  * WHAT A STATIC SCAN OF THE SHELL CANNOT SEE: A CALLBACK `main.ts` LENDS. `main.ts` hands the shell
- * functions to call (`mountFrame(app, { inspect: { contrast, tokens } })`, and whatever S1.4 and later lend).
+ * functions to call (`mountFrame(app, { tokens, activity, report, … })`, and whatever S1.4 and later lend).
  * Those are defined in `main.ts`, outside the scanned folders, and reach the shell as values with neutral
  * names, so a lent closure whose body calls `apply()` or `renderWorkspace()` repaints a legacy tier from a
  * shell call site that names nothing. This guard does not check that and does not pretend to: the lent
@@ -494,11 +494,14 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // its own lever section titled "Disabled", Disabled is matched by its title as well as its description.
   const code = mainSrc.replace(/^\s*(\/\/|\*).*$/gm, '');
   const intSrc = readFileSync(join(SRC, 'preview/interactive.ts'), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
-  for (const [fn, file] of [['disabledSection', 'disabled'], ['interactiveSection', 'interactive']] as const) {
+  // #4804: Disabled moved, with its levers, to Color › Contrast (`preview/contrast.ts`); Interactive draws it no more.
+  const conSrc = readFileSync(join(SRC, 'preview/contrast.ts'), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+  for (const [fn, file, page, src, name] of [['disabledSection', 'disabled', 'Contrast', conSrc, 'contrast'], ['interactiveSection', 'interactive', 'Interactive', intSrc, 'interactive']] as const) {
     ok(new RegExp(`\\b${fn}\\(`).test(code), `src/main.ts draws the Style guide's ${file} section through the shared ${fn}()`);
-    ok(new RegExp(`\\b${fn}\\(`).test(intSrc), `src/preview/interactive.ts draws Color › Interactive's ${file} section through the shared ${fn}()`);
+    ok(new RegExp(`\\b${fn}\\(`).test(src), `src/preview/${name}.ts draws Color › ${page}'s ${file} section through the shared ${fn}()`);
     ok(idx.includes(`from './${file}'`), `preview/sections/index.ts exports the ${file} section from ./${file}`);
   }
+  ok(!/\bdisabledSection\(/.test(intSrc), `#4804: src/preview/interactive.ts draws no Disabled section (it moved to Color › Contrast with its levers)`);
   ok(/\blinksSection\(/.test(intSrc) && idx.includes(`from './links'`), 'src/preview/interactive.ts draws the Links section through the shared linksSection() (preview/sections/links)');
   const ownDisabledTitle = /palSection\(\s*'Disabled'/.test(mainSrc);
   ok(!ownDisabledTitle, `src/main.ts draws no "Disabled" section of its own${ownDisabledTitle ? " — main.ts defines its own \"Disabled\" section (palSection('Disabled', …)): the Style guide would drift from Color › Interactive" : ''}`);

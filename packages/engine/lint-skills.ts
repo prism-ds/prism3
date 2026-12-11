@@ -31,6 +31,10 @@
  *        history, except on a line that also names the new one (a redirect), and no file is named after it (#3412).
  *   10.  STATED DEFAULT check — each default a lever-table row states is the one `levers.ts` (or, for a non-lever
  *        row, `theme-schema.json`) declares (#3385).
+ *   8d.  RULE PHRASE check — each hard-won rule `RULE_PHRASES` registers keeps its key phrase in its skill's section,
+ *        or fails by the rule's id (#5226).
+ *   11.  ROUTING check — each prompt in `skill-routing.json` names words that the right skill's front matter says and
+ *        the wrong skills' do not (#5226).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -170,7 +174,7 @@ const AI_FIELDS = (() => {
  * fix is to widen `DECL` here with a self-check sample, not to drop the quote.
  *
  * A DECLARATION STARTS A LINE (#1725 review). The first cut matched the keyword anywhere, so prose and
- * payload strings declared names: "the type SET" in a comment, "a var NB really exports", `const PLAN=` inside
+ * payload strings declared names: "the type SET" in a comment, "a var Ref Legacy really exports", `const PLAN=` inside
  * an emitted script's template. That is the dangerous direction, since a word a skill invents passes because
  * a comment happens to say it. So `DECL` requires the keyword to open a line, after indentation and an
  * optional `export`/`declare`/`async`/`abstract`. A comment line opens with `*` or `//`, and a declaration
@@ -278,7 +282,7 @@ type Finding = { file: string; kind: string; detail: string };
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -1081,12 +1085,12 @@ const OWNER_RULES: OwnerRule[] = [
     resolve: [],
   },
   {
-    // Owner decision 7175625635 (A): Composed is built only from Prism3's own parts, never a stand-in. The worked
+    // Owner decision 7175625635 (A): Composed is built only from Prism3's own parts, never a substitute. The worked
     // example's brief asks for a card, which Prism3 only plans, so the example leaves it out and names it.
     id: '#4468 the worked ledger leaves out what Prism3 lacks',
     skills: ['prism3-build-ui'],
     roles: [],
-    must: [/"Not built: the card/, /no card component yet \(it is planned\)/, /rather than build a stand-in/],
+    must: [/"Not built: the card/, /no card component yet \(it is planned\)/, /rather than build a substitute\b/],
     resolve: [],
   },
   {
@@ -1106,6 +1110,83 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## The self-check',
     roles: [],
     must: [/render the build/i, /light and dark/i, /phone width/i, /desktop width/i, /then write the ledger/i, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
+  // #4635 (follow-ups from the #4632 build-screens test, wording owner-approved 2026-12-07 on #5105): the pieces that belong
+  // in `prism3-build-ui`, each held to its section. Item 4 (neutral beside destructive) is #4604's rule, above.
+  {
+    // 1. "Say what you can't build" doesn't forbid coded components: in code, a catalog component is built as the
+    // stack's equivalent restyled to its spec, recorded as a stand-in; a planned name still gets no stand-in.
+    id: '#4635 in code, a catalog component is built from its spec',
+    skills: ['prism3-build-ui'],
+    section: "## Say what you can't build",
+    roles: [],
+    must: [/No Prism3 component ships as\s+code yet/, /restyled to that component's spec/, /`planned` list has none/, /`prism3-build-screens`/, /\*\*Stand-ins\*\*/],
+    resolve: [],
+  },
+  {
+    // 2. The shadcn/ui and Tailwind exports, and where their install steps live.
+    id: '#4635 the shadcn/ui and Tailwind themes',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/shadcn\/ui or Tailwind/, /--shadcn --tailwind/, /`export_theme`/, /`apps\/studio\/README\.md`/],
+    resolve: [],
+  },
+  {
+    // 3. The rendered check at fixed widths, with overlays open and closed.
+    id: '#4635 rendered check: fixed widths, overlays open and closed',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/phone width \(390px\)/, /desktop width \(1280px\)/, /open and closed/, /scroll sideways/],
+    resolve: [],
+  },
+  // 3, continued: one rule per pass, since each pass is its own bullet (a block), so dropping one fails by name.
+  {
+    id: '#4635 rendered check: the keyboard path',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/keyboard path/i, /Escape closes/, /focus returns/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: reduced motion',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/`prefers-reduced-motion`/, /becomes a fade/, /`prism3-motion`/],
+    resolve: [],
+  },
+  {
+    id: '#4635 rendered check: hover',
+    skills: ['prism3-build-ui'],
+    section: '## The self-check',
+    roles: [],
+    must: [/\*\*Hover\.\*\*/, /hover state is the spec's/],
+    resolve: [],
+  },
+  // #5117 (owner decision A on #4180, 2026-12-07; replaces #5105's stopgap C): rule 3 points at the brand's full token
+  // CSS, from both routes, at the path they write, with the naming and the mode selectors the build gives it, and says it
+  // is the stock build, so there is no config to write.
+  {
+    id: '#5117 plain CSS: the brand\'s token CSS from --css and export_theme',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/--out <dir> --css`/, /`export_theme` with `css`/, /`css\/<id>\.css`/, /`--<root>-color-text-primary`/,
+      /`\[data-theme="light"\]`/, /`\[data-theme="<mode>"\]`/, /stock Style Dictionary build/, /no config to write/],
+    resolve: [],
+  },
+  // #2874 (owner decision B, (c), 2026-12-07, on #5105): the owner's sentence, word for word, held to the rules. It
+  // can't conflict with Nav item: a page-to-page row is one real link, never a Tab.
+  {
+    id: '#2874 a navigation row is a Nav item, never a Tab',
+    skills: ['prism3-build-ui'],
+    section: '## Rules',
+    roles: [],
+    must: [/\bA\s+navigation\s+row\s+that\s+goes\s+to\s+another\s+page\s+is\s+a\s+Nav\s+item\s+\(one\s+real\s+link\),\s+never\s+a\s+Tab\./],
     resolve: [],
   },
   // #4469 part 1 (owner decision A): a layer built by hand because no component fits is named `GAP / …`, the
@@ -1169,6 +1250,52 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## 9.',
     roles: [],
     must: [/end-of-job note/i, /instances you placed/i, /`GAP \/ ` layers/, /worth suggesting/i],
+    resolve: [],
+  },
+  // #2874 (owner decision, 2026-12-07): a px value between two tokens. Ask the person once, at the start of a rebind,
+  // whether to snap or keep; with no answer, a delta of 4px or less snaps and is listed as a shift, a larger one stays
+  // raw, flagged and proposed as a token; every shift is reported with its before and after values; and a raw value is
+  // never left bound to another library's variable or style, which the rogue-binding audit counts. It replaces "apply the
+  // raw value, never snap it". One rule per bullet, held to its section, so dropping any one fails by its own id.
+  // The 4px pattern is bounded to its sentence ([^.]*?), so it cannot borrow "list it as a shift" from the next bullet.
+  {
+    id: '#2874 ask once, at the start of a rebind (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/ask once, at the start of a rebind/i, /snap to the nearest token, or stay exactly as designed/i, /sets the default for the whole run/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 with no answer, 4px decides (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/decide by the delta/i, /threshold is 4px, the starting\s+default/i, /\*\*4px or less:\*\* snap to the nearest token[^.]*?list it as a\s+shift/, /\*\*More than 4px:\*\* keep the raw value, flag it, and propose it as a token/],
+    resolve: [],
+  },
+  {
+    id: '#2874 report every shift, before and after (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/report every shift with its before and after values/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 raw means raw (section 2)',
+    skills: ['prism3-rebind'],
+    section: '## 2.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /never left bound to another\s+library's variable or style/i, /rogue-binding\s+audit/i],
+    resolve: [],
+  },
+  {
+    id: '#2874 the audit counts a raw value left bound (section 7)',
+    skills: ['prism3-rebind'],
+    section: '## 7.',
+    roles: [],
+    must: [/\*\*Raw means raw\.\*\*/, /legacy library's variable or style is rogue/i],
     resolve: [],
   },
   // #4467 (owner decision A): with the MCP, an agent lists the components, then gets each one it places, before it
@@ -1266,7 +1393,9 @@ const OWNER_RULES: OwnerRule[] = [
     skills: ['prism3-build-screens'],
     section: '## 4.',
     roles: [],
-    must: [/`prefers-reduced-motion`/, /becomes a fade/],
+    // A loop that carries meaning still runs, slower: `prism3-motion` "Before you finish" item 5 (R7), the rule this
+    // bullet cites, and the owner-approved wording of the same pass in `prism3-build-ui` (#5105). #5060.
+    must: [/`prefers-reduced-motion`/, /becomes a fade/, /still runs, slower/],
     resolve: [],
   },
   {
@@ -1275,6 +1404,17 @@ const OWNER_RULES: OwnerRule[] = [
     section: '## 4.',
     roles: [],
     must: [/could\s+not render/, /\*\*Unsure\*\*/],
+    resolve: [],
+  },
+  // #5117 (owner decision A on #4180, 2026-12-07): any brand's token CSS comes from `--css` or `export_theme`, the stock
+  // build `prism3-build-ui` rule 3 names, so set-up step 3 points there instead of telling the agent to write a Style
+  // Dictionary build of its own (the #5105 stopgap). Held to section 2, where the set-up steps are. #5060.
+  {
+    id: '#5117 set-up: the brand\'s token CSS from --css or export_theme (section 2)',
+    skills: ['prism3-build-screens'],
+    section: '## 2.',
+    roles: [],
+    must: [/`css\/<id>\.css`/, /`--css`/, /`export_theme` with `css`/, /`prism3-build-ui` rule 3/, /`\[data-theme="<mode>"\]`/],
     resolve: [],
   },
   // #4604 (owner decision A, comment 7201572369): next to a destructive action, the routine action is the neutral
@@ -1340,6 +1480,132 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/^\| Someone says \| Bind \| Why \|/m, /^\|[^\n]*bouncy[^\n]*`motion\.preset\.pop`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.surface`[^\n]*\|/m, /^\|[^\n]*`motion\.preset\.press`[^\n]*\|/m, /^\|[^\n]*`motion\.stagger`[^\n]*\|/m],
     resolve: ['motion.preset.pop', 'motion.preset.surface', 'motion.preset.press', 'motion.stagger'],
   },
+  // #4328 (owner decision OD-S3 A on #4109): under reduced motion a skeleton's pulse STOPS, where R7 slows every other
+  // functional loop. R7 carries the exception in a bullet of its own; R8 counts the pulse among the functional loops.
+  // `lint-motion-literals` (half 6) holds the def's reduced prose to the same exception.
+  {
+    id: '#4328 OD-S3 A: a skeleton stops under reduced motion (R7)',
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/^- a skeleton is the exception/m, /pulse and its shimmer stop/, /shape stays still/, /`motion\.duration-reduced\.fast`/],
+    resolve: ['motion.duration-reduced.fast'],
+  },
+  {
+    id: "#4328 a skeleton's pulse is a functional loop (R8)",
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/\*\*R8\. Loops end\.\*\*/, /the skeleton's pulse/, /the content arriving/, /doesn't run at all \(R7\)/],
+    resolve: [],
+  },
+  // #4638: a stack's stock motion (shadcn/ui's Dialog and Switch, in the #4632 run) comes off before a recipe goes on,
+  // so an element never moves twice. Held as a rule and as a line of the closing checklist.
+  {
+    id: "#4638 remove the stack's own motion first (R13)",
+    skills: ['prism3-motion'],
+    section: '## The rules',
+    roles: [],
+    must: [/\*\*R13\. Remove the stack's own motion before you apply a recipe\.\*\*/, /shadcn\/ui/, /stock motion/, /moves once/],
+    resolve: [],
+  },
+  {
+    id: "#4638 the checklist asks for the stack's motion gone",
+    skills: ['prism3-motion'],
+    section: '## Before you finish',
+    roles: [],
+    must: [/^\d+\. The stack's own motion is gone/m, /\(R13\)/],
+    resolve: [],
+  },
+];
+// ---- 8d. RULE PHRASES (#5226) ---------------------------------------------------------------------------------------
+// The owner rules above hold the decisions a lane was asked to ship. These hold the rest of what a skill learned the
+// hard way: a `never …` rule that a defect or a review wrote in, held the same way and by the same shipping function, so
+// an edit that drops the rule's key phrase fails by the rule's id. Each entry cites where the rule came from: the
+// decision or issue the skill names beside it, or, where the skill names none, the PR that wrote it in (`git log -S`).
+// Started with the skills the owner-rule register held nothing of (`prism3-theme`, `prism3-build-component`) and the
+// founding rule of each of the others.
+//
+// Independence (docs/34): the phrases are literals here, the subject is the skill text. A phrase is the rule's own
+// load-bearing words, not a heading, so rewording the rule away fails even when its section survives. Each rule that
+// sits in a `## ` section is held to it, so a rule moved out of the place that gives it force fails too. Two sit above
+// `prism3-build-component`'s first section (token names, never values; wireframe before you build), so they pass
+// `undefined` and are held to the file: moving either elsewhere in the file passes (#5235 review, nit 1).
+//
+// WHAT IT CANNOT SEE: a rule nobody registered, and whether a kept phrase still says the rule. It holds the words, not
+// the advice.
+type RulePhrase = OwnerRule & { source: string };
+const rulePhrase = (id: string, skill: string, section: string | undefined, must: RegExp[], source: string): RulePhrase =>
+  ({ id: `#5226 ${id}`, skills: [skill], roles: [], must, resolve: [], ...(section ? { section } : {}), source });
+const RULE_PHRASES: RulePhrase[] = [
+  // prism3-theme
+  rulePhrase('theme: adjectives go to personality, which the engine resolves and logs', 'prism3-theme', '## How to author',
+    [/Map adjectives → `personality`, and let the engine resolve them/, /controlled vocabulary the engine resolves \*\*and\s+logs\*\*/],
+    '#471, which replaced the hand-picked adjective → lever step; the stale step is the defect #492 built this gate for'),
+  rulePhrase('theme: a trait only fills a lever you left absent', 'prism3-theme', '## How to author',
+    [/\*\*A trait only fills a lever you\s+left absent\*\*/, /anything you set explicitly always wins/],
+    '#471 (the personality vocabulary)'),
+  rulePhrase('theme: fix a failed contract in the input, never by moving the primary', 'prism3-theme', '## The compile loop',
+    [/Don't move the primary's lightness/, /picks the action fill's step for\s+contrast/],
+    '#4273 (#4171-#4173)'),
+  // prism3-build-component
+  rulePhrase('build-component: a def binds token names, never values', 'prism3-build-component', undefined,
+    [/\*\*locked token names, never values\*\*/],
+    '#1328, the skill\'s first version'),
+  rulePhrase('build-component: wireframe before you build', 'prism3-build-component', undefined,
+    [/\*\*Wireframe before you build\*\* \(owner rule, #2382\)/, /The build starts after the owner has seen it/],
+    'owner rule, #2382'),
+  rulePhrase('build-component: never write brandGlyphs', 'prism3-build-component', '## 0.',
+    [/Never write `brandGlyphs`/, /`applyIconMap`/],
+    '#3076'),
+  rulePhrase('build-component: the root part is never `root` or the component id', 'prism3-build-component', '## 2.',
+    [/\*\*The root part is named for its role, never `root` and never the component's own id\.\*\*/, /a new\s+role needs an owner decision \(Q365\)/],
+    'owner decision Q365'),
+  rulePhrase('build-component: error is a status axis, never a state', 'prism3-build-component', '## 5.',
+    [/\*\*Error is a `status` axis, never a state\.\*\*/, /owner Q354, #2751/],
+    'owner Q354, #2751'),
+  rulePhrase('build-component: a border never binds an icon or text role', 'prism3-build-component', '## 5.',
+    [/\*\*A border never binds an icon or text role\*\* \(owner decision Q346\)/],
+    'owner decision Q346'),
+  rulePhrase('build-component: a selection mark binds an indicator role', 'prism3-build-component', '## 5.',
+    [/binds `color\.interactive\.<c>\.indicator\.\*`, never a text role and\s+never the outline edge/],
+    '#3346 (owner, 2026-11-03), narrowed by Q-CC13 A'),
+  rulePhrase('build-component: glyph ink binds an icon role, never a text role', 'prism3-build-component', '## 5.',
+    [/\*\*Glyph ink binds an icon role, never a text role \(#1471\)\.\*\*/],
+    '#1471'),
+  rulePhrase('build-component: Figma property names are lowercase', 'prism3-build-component', '## 6.',
+    [/\*\*Figma property names are lowercase \(owner decision Q345\)\.\*\*/, /never `Check icon`/],
+    'owner decision Q345'),
+  rulePhrase('build-component: never add a PENDING naming entry', 'prism3-build-component', '## 6.',
+    [/`PENDING`/, /Never add one: a new def follows the table/],
+    '#2759 (#2763)'),
+  rulePhrase('build-component: never name an axis for a viewport', 'prism3-build-component', '## 6.',
+    [/Never name an axis for a viewport or a width/, /the parent controls\s+the width/],
+    '#3383, owner decision Q3 A (#3396)'),
+  rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## 6.',
+    [/Never declare a toggle\s+per child/],
+    '#2660, owner decision Q307'),
+  // prism3-build-ui
+  rulePhrase('build-ui: names are the API, never invent a token', 'prism3-build-ui', '## Rules',
+    [/\*\*1\. Names are the API — never invent a token\.\*\*/, /do \*\*not\*\* guess a\s+plausible-sounding name/],
+    '#3430 (#3410, #3412), from the skill before its rename'),
+  rulePhrase('build-ui: primitives are private', 'prism3-build-ui', '## The four layers',
+    [/\*\*Primitives\*\*[^\n]*\*\*private\.\*\*[^\n]*Do not bind to them/],
+    '#3430 (#3410, #3412), from the skill before its rename'),
+  rulePhrase('build-ui: never copy a resolved hex', 'prism3-build-ui', '## Rules',
+    [/Never copy a resolved hex into\s+your component/, /pins one mode and breaks the others/],
+    '#3430 (#3410, #3412), from the skill before its rename'),
+  // prism3-rebind
+  rulePhrase('rebind: never detach a Prism3 component', 'prism3-rebind', '## 1.',
+    [/`docs\/46-never-detach\.md`/, /Do not\s+detach it/, /do not build a lookalike\s+frame/],
+    'docs/46-never-detach.md (#2357)'),
+  // prism3-motion
+  rulePhrase('motion: bind a preset or role, never the step behind it', 'prism3-motion', '## The tokens you bind',
+    [/never the\s+shape or step behind it/, /the brand picks the value/],
+    '#3491 (#3413 P1)'),
+  rulePhrase('motion: the focus ring never animates', 'prism3-motion', '## Recipes',
+    [/The focus ring appears at once and leaves at once\. It never animates in\./],
+    '#3491 (#3413 P1)'),
 ];
 const blocks = (text: string): string[] => text.split(/\n(?=\s*\n|- |\d+\. )/);
 export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => string | undefined, color: Record<string, { avoid_when?: string }>, paths: Set<string>): Finding[] => {
@@ -1392,6 +1658,7 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
     process.exit(1);
   }
   for (const rule of OWNER_RULES) findings.push(...ownerRuleFindings(rule, read, color, TOKEN_PATHS));
+  for (const rule of RULE_PHRASES) findings.push(...ownerRuleFindings(rule, read, color, TOKEN_PATHS));
 }
 
 // ---- 8b. THE WORKED LEDGER'S COMPONENTS (#4468 review, M3; delta review, B2) ---------------------------------------
@@ -1400,7 +1667,7 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
 //     component id. Checks 1-3 read only token paths, so `password-input` for `password-field` passed.
 //   · **Composed:** the same for each code span, and it names at least one registered component, so it says what it
 //     was built from. And no component that exists only in a `planned` list (`card`, `form`, `split-button`) appears in
-//     it, in code or in prose: Composed is built only from Prism3's own parts, never a stand-in for a missing one (owner
+//     it, in code or in prose: Composed is built only from Prism3's own parts, never a substitute for a missing one (owner
 //     decision 7175625635). Before, the card could sit under Composed while the report also called it not built.
 // The oracles are the registry (`componentDefs`) and its `planned` lists; the subject is the skill text.
 export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string> = new Set()): Finding[] => {
@@ -1425,7 +1692,7 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
     const words = body.toLowerCase();
     for (const p of plannedOnly) {
       const re = new RegExp(`(^|[^a-z0-9-])(${p.replace(/-/g, '[- ]')})(?![a-z0-9-])`, 'i');
-      if (re.test(words)) out.push({ file, kind: 'ledger component', detail: `the worked ledger's **Composed** names \`${p}\`, which exists only in a \`planned\` list: a stand-in for a missing component, not a composition (leave it out and name it)` });
+      if (re.test(words)) out.push({ file, kind: 'ledger component', detail: `the worked ledger's **Composed** names \`${p}\`, which exists only in a \`planned\` list: a substitute for a missing component, not a composition (leave it out and name it)` });
     }
   }
   return out;
@@ -1589,6 +1856,123 @@ if (dirs.length === 0) {
   process.exit(1);
 }
 
+// ---- 11. ROUTING (#5226) ---------------------------------------------------------------------------------------------
+// The skills' scopes overlap, and an agent picks one by its front matter: `description`, plus `when_to_use` where a
+// skill has one. `skill-routing.json` (beside this file) lists prompts, the skill each should start, the words in the
+// prompt that should route it there, and the skills it must not start. This check holds the front matter to that list
+// without calling a model: each term is in its own prompt, in the right skill's routing text, and in no wrong skill's.
+//
+// A `Not for …` sentence points away from a skill (`prism3-rebind` names the brand-authoring and code-building cases
+// there), so it is cut from that skill's routing text before matching: a term a skill names only to send it elsewhere
+// is not that skill's.
+//
+// Independence (docs/34): the cases are authored by hand in their own file; the subject is the front matter. The terms
+// cannot be lifted from a description to make a case pass, because each must also be in its prompt, words a person
+// types. Every skill under `skills/` must be the right answer for two cases and a wrong one for two, so a skill added
+// without cases fails rather than passing over nothing.
+//
+// WHAT IT CANNOT SEE: how a model actually weighs the descriptions. Words present and absent is a proxy for routing,
+// not routing; a live harness (a model picking a skill per prompt) is a measurement, and would live in `tools/`.
+type RoutingCase = { prompt: string; terms: string[]; not: string[] };
+const ROUTING_MIN = 2;
+/** Folded to what a person types: one space, lower case, and no code-span backticks ("the `motion` field"). */
+const flat = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** Does folded `text` say `term` as words: starting at a word boundary, so "flow" is not found inside "workflow" (#5235 review)?
+ *  No boundary is required after it, so a plural still counts ("anchor" in "anchors"). */
+export const says = (text: string, term: string): boolean => new RegExp(`(?:^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
+/** A skill's routing text: its `description` and `when_to_use` values, folded, with each `Not for …` sentence cut. */
+export const routingText = (md: string): string => {
+  const front = md.split(/^---\s*$/m)[1] ?? '';
+  const lines = front.split('\n');
+  const values: string[] = [];
+  for (const key of ['description', 'when_to_use']) {
+    const at = lines.findIndex((l) => l.startsWith(`${key}:`));
+    if (at < 0) continue;
+    const head = lines[at].slice(key.length + 1).trim();
+    if (/^[>|][-+]?$/.test(head)) {
+      const body: string[] = [];
+      for (const l of lines.slice(at + 1)) { if (!/^\s+\S/.test(l)) break; body.push(l.trim()); }
+      values.push(body.join(' '));
+    } else values.push(head.replace(/^(["'])(.*)\1$/, '$2'));
+  }
+  return flat(flat(values.join(' ')).replace(/\bnot for\b[^.]*(?:\.|$)/g, ' '));
+};
+export const routingFindings = (cases: Record<string, RoutingCase[]>, texts: Record<string, string>): Finding[] => {
+  ran.routing++;
+  const out: Finding[] = [];
+  const file = 'packages/engine/skill-routing.json';
+  const wrongFor: Record<string, number> = {};
+  for (const [skill, list] of Object.entries(cases)) {
+    if (!(skill in texts)) { out.push({ file, kind: 'routing', detail: `cases name \`${skill}\`, which is not a skill under skills/` }); continue; }
+    for (const c of list) {
+      for (const w of c.not) {
+        wrongFor[w] = (wrongFor[w] ?? 0) + 1;
+        if (!(w in texts)) out.push({ file, kind: 'routing', detail: `"${c.prompt}": \`not\` names \`${w}\`, which is not a skill under skills/` });
+        if (w === skill) out.push({ file, kind: 'routing', detail: `"${c.prompt}": \`${skill}\` is both the right skill and a wrong one` });
+      }
+      if (!c.terms.length) out.push({ file, kind: 'routing', detail: `"${c.prompt}": no terms, so nothing routes it` });
+      for (const t of c.terms) {
+        const term = flat(t);
+        if (!flat(c.prompt).includes(term)) out.push({ file, kind: 'routing', detail: `"${c.prompt}": the term "${t}" is not in the prompt; a term is words a person types` });
+        if (!says(texts[skill], term)) out.push({ file: `skills/${skill}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, but its description and when_to_use never say "${t}"` });
+        for (const w of c.not) if (w in texts && says(texts[w], term)) out.push({ file: `skills/${w}/SKILL.md`, kind: 'routing', detail: `"${c.prompt}" should start \`${skill}\`, not \`${w}\`, but \`${w}\`'s description or when_to_use says "${t}"` });
+      }
+    }
+  }
+  for (const skill of Object.keys(texts)) {
+    const right = cases[skill]?.length ?? 0;
+    if (right < ROUTING_MIN) out.push({ file, kind: 'routing', detail: `\`${skill}\` is the right skill for ${right} case(s), below ${ROUTING_MIN}: list prompts that should start it` });
+    if ((wrongFor[skill] ?? 0) < ROUTING_MIN) out.push({ file, kind: 'routing', detail: `\`${skill}\` is a wrong skill for ${wrongFor[skill] ?? 0} case(s), below ${ROUTING_MIN}: list prompts that should not start it, under the skill they should` });
+  }
+  return out;
+};
+let routingSelfRuns = 0;
+{
+  // Self-check through the shipping functions, on planted skills: a passing pair, then one defect each. The planted
+  // wrong skill says "spring" only in a `Not for …` sentence, which must not count as its own.
+  const md = (d: string, w?: string) => `---\nname: x\ndescription: >-\n  ${d}\n${w ? `when_to_use: >-\n  ${w}\n` : ''}---\n# body says spring\n`;
+  const texts = {
+    a: routingText(md('Decide how things move: a spring, an easing.', 'When adding an animation.')),
+    // `b` is one quoted line, as `prism3-bridge` writes it, with a folded `when_to_use` after it.
+    b: routingText('---\nname: y\ndescription: "Build UI from tokens."\nwhen_to_use: >-\n  When writing code. Not for a spring\n  or an animation (use a).\n---\nspring\n'),
+  };
+  const good: Record<string, RoutingCase[]> = {
+    a: [{ prompt: 'Add a spring.', terms: ['spring'], not: ['b'] }, { prompt: 'Add an animation.', terms: ['animation'], not: ['b'] }],
+    b: [{ prompt: 'Write code.', terms: ['code'], not: ['a'] }, { prompt: 'Build UI.', terms: ['build ui'], not: ['a'] }],
+  };
+  const edit = (f: (c: Record<string, RoutingCase[]>) => void) => { const c = JSON.parse(JSON.stringify(good)); f(c); return c; };
+  const checks: [string, Finding[], number][] = [
+    ['a clean pair (and a Not-for sentence cut)', routingFindings(good, texts), 0],
+    // #5235 review: a term found only inside a longer word is not said. Right skill: a finding. Wrong skill: none.
+    ['a term only inside a longer word of the right skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a flow.'; c.a[0].terms = ['flow']; }), { ...texts, a: `${texts.a} a workflow.` }), 1],
+    ['a term only inside a longer word of a wrong skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a flow.'; c.a[0].terms = ['flow']; }), { a: `${texts.a} a flow.`, b: `${texts.b} a workflow.` }), 0],
+    ['a term missing from the right skill', routingFindings(edit((c) => { c.a[0].prompt = 'Add a tween.'; c.a[0].terms = ['tween']; }), texts), 1],
+    ['a term in the wrong skill', routingFindings(good, { ...texts, b: texts.b + ' a spring' }), 1],
+    ['a term not in its prompt', routingFindings(edit((c) => { c.a[0].prompt = 'Make it bounce.'; }), texts), 1],
+    ['a case with no terms', routingFindings(edit((c) => { c.a[0].terms = []; }), texts), 1],
+    // Dropping one of `a`'s cases drops `b`'s wrong count with it: two findings, each true.
+    ['a skill with too few cases', routingFindings(edit((c) => { c.a.pop(); }), texts), 2],
+    ['a skill never a wrong answer', routingFindings(edit((c) => { c.b.forEach((x: RoutingCase) => { x.not = []; }); }), texts), 1],
+    ['a skill with no cases at all', routingFindings(good, { ...texts, c: 'anything' }), 2],
+    ['an unknown skill named', routingFindings(edit((c) => { c.a[0].not = ['b', 'zz']; }), texts), 1],
+    // Listed as its own wrong skill, `a` also says the case's term: two findings, each true.
+    ['the right skill listed as wrong', routingFindings(edit((c) => { c.a[0].not = ['b', 'a']; }), texts), 2],
+  ];
+  routingSelfRuns = checks.length;
+  // `routingText` itself: a quoted one-line description is read without its quotes, a folded one is joined, and the
+  // body (which says "spring" too) is never read.
+  if (texts.b !== 'build ui from tokens. when writing code.' || texts.a.includes('body')) checks.push(['routingText', [{ file: '', kind: '', detail: `read ${JSON.stringify(texts.b)}` }], 0]);
+  const broken = checks.filter(([, f, n]) => f.length !== n);
+  if (broken.length) {
+    console.error(`\n❌ the routing check is broken: ${broken.map(([w, f, n]) => `${w} gave ${f.length} finding(s), expected ${n}`).join('; ')}`);
+    process.exit(1);
+  }
+  const cases = (JSON.parse(readFileSync(join(here, 'skill-routing.json'), 'utf8')) as { cases: Record<string, RoutingCase[]> }).cases;
+  const real = Object.fromEntries(dirs.map((d) => [d, routingText(readFileSync(join(skillsDir, d, 'SKILL.md'), 'utf8'))]));
+  for (const [d, t] of Object.entries(real)) if (t.length < 40) findings.push({ file: `skills/${d}/SKILL.md`, kind: 'routing', detail: `the front matter's description reads as ${t.length} character(s); the routing check reads nothing there` });
+  findings.push(...routingFindings(cases, real));
+}
+
 // ---- WIRING FLOOR: did the scans the self-check validated actually run on the real skills? --------
 // The self-check proves each scan WORKS. Nothing above proves anything still CALLS it. Deleting
 // either call in `scanSkill` leaves every assertion passing — the self-check invokes the functions
@@ -1638,8 +2022,12 @@ if (ran.coverage - before.coverage !== optedIn.length) {
 }
 // Check 8 runs its self-check samples and then every declared rule; a count short of both means the real
 // rules stopped being checked while the samples still pass.
-if (ran.ownerRule - before.ownerRule !== ownerSelfRuns + OWNER_RULES.length) {
-  wiring.push(`the owner-rule check ran ${ran.ownerRule - before.ownerRule}× for ${ownerSelfRuns} self-check sample(s) and ${OWNER_RULES.length} rule(s) — the real rules are no longer checked`);
+if (ran.ownerRule - before.ownerRule !== ownerSelfRuns + OWNER_RULES.length + RULE_PHRASES.length) {
+  wiring.push(`the owner-rule check ran ${ran.ownerRule - before.ownerRule}× for ${ownerSelfRuns} self-check sample(s), ${OWNER_RULES.length} owner rule(s) and ${RULE_PHRASES.length} rule phrase(s) (#5226) — the real rules are no longer checked`);
+}
+// Check 11 runs its self-check samples and then the real cases once.
+if (ran.routing - before.routing !== routingSelfRuns + 1) {
+  wiring.push(`the routing check ran ${ran.routing - before.routing}× for ${routingSelfRuns} self-check sample(s) and the real cases — the real cases are no longer checked (#5226)`);
 }
 // Check 9 runs its self-check samples and then the real repo once; a short count means the real repo was not read.
 if (ran.retiredName - before.retiredName !== retiredSelfRuns + 1 || retiredFilesRead < 500) {

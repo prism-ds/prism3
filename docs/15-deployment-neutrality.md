@@ -47,7 +47,7 @@ What is genuinely **new** — and additive, living entirely in layer 3:
   mechanism for the "enterprise clients at scale" north star already written in `11`.
 
 What does **not** change: the `§9a` shape decisions (`12`) — DTCG is DTCG whether it exits as a
-browser blob-download or an S3 presigned URL — the purity gates, the format contract, the NB
+browser blob-download or an S3 presigned URL — the purity gates, the format contract, the Ref Legacy
 regression. None of it is host-coupled.
 
 ## 3. LLMs as needed — assistive, never in the deterministic path
@@ -64,7 +64,7 @@ layer-1/layer-2 split, and it is a **correctness stance**, not just an architect
   describes, it does not compute them.
 - **Never in the middle.** A ramp step, a contrast ratio, a mode override, an alias resolution
   is *never* an LLM call. Those are math and must stay math — reproducible, testable, and gated
-  (`test.ts` + NB regression). The moment a token *value* depends on a model call, the audit
+  (`test.ts` + Ref Legacy regression). The moment a token *value* depends on a model call, the audit
   trail and the "names are the contract" guarantee (`11`) break.
 
 Bedrock is simply the managed way to run layer 2 next to layer 3 — the same assistive role,

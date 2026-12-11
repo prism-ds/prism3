@@ -24,7 +24,7 @@
  *      descriptions state only what was checked; the rerun report keys rows by variable ID and compares raw
  *      values; the stale report stays inside the run's types and collections; an uncontracted mode is named;
  *      a mixed-font cell loads every segment's font or names the miss;
- *   9. a TWO-ROOT file (`nbds/…` and `pds3/…` in the same collections, as the owner's test file holds them)
+ *   9. a TWO-ROOT file (`refds/…` and `pds3/…` in the same collections, as the owner's test file holds them)
  *      groups within each root and names it in the title, grounds stay in their root, a rerun over the live
  *      run's tables rewrites old titles and reports the per-root tables as replaced and kept; an unbound swatch is a ⚠
  *      with its count; named values lead a ramp;
@@ -52,11 +52,11 @@
  *      or a key; an unknown name reported with the first 8
  *      titles, and not a pass; a renamed group's old table named as staying until an unfiltered run;
  *  14. YIELDING (#1778), with a counting `yieldTo`: a progress reading per table, a yield after every table, and at
- *      least 12 yields inside the 54-row Interactive table, never more than 10 rows apart;
+ *      least 12 yields inside the 56-row Interactive table, never more than 10 rows apart;
  *  15. ONE RUN AT A TIME (#1785), through the plugin's run guard (#1957, `run-guard.ts`): a run asked for while
  *      another is mid-yield is refused, and exactly one set of tables results. (`test-agent-link.ts` drives the same
  *      guard through `main.ts`'s two real entry points.)
- *  16–19. PHASE 2 (#259), on the prism3 emission's dimension and font variables and its 80 text styles, plus a
+ *  16–19. PHASE 2 (#259), on the prism3 emission's dimension and font variables and its 68 text styles, plus a
  *      mode-varying `density` and a `metrics` ramp stored out of order: a table per collection and type on the right
  *      page; spacing bars, brackets and radius swatches at the value with their width or corner bound and each mode
  *      pinned; px and REM at 16px; ramp order; a font variable's one property bound; the fluid type-sets sizes side by
@@ -146,7 +146,7 @@
  *   - the diamond at x = 24, y = 8.44 → "1: the icon diamond's box is 8.44–39.56 on both axes…" fails;
  *   - measure the ink against the bare ground, not the composite → "3: text/primary over
  *     interactive.primary.overlay.hover on background.primary, light: 15.42:1" fails;
- *   - `groundModeFor` always the column's mode → "3: foreground.brand on neutral/050, light: 6.44:1" fails;
+ *   - `groundModeFor` always the column's mode → "3: foreground.brand on neutral/050, light: 3.75:1" fails;
  *   - key by collection name, or by the prefix-relative group → "8: a sibling group added to legacy…" fails;
  *   - the stale check ignores the run's types → "8: a dimension-only run reports no color table stale" fails;
  *   - read no font segments → "8: a mixed-font cell loads every segment's font and is written" fails;
@@ -212,8 +212,8 @@
  *     "11: … a cell renamed in the layers panel …" fail. (`wrapTo` and those three arms were retired 2026-09-29 by the
  *     owner's grid model: nothing wraps.)
  *   - (#1778 and the 2026-09-29 owner decisions; docs/00-progress.md 2026-09-29) the filter ignored → "13: tables:
- *     ["Primary — nbds"] draws that one table" fails; the skipped tables treated as candidates → "13: the tables a
- *     filtered run skips are not stale…" fails; the per-row yield removed → "14: the 54-row Interactive table yields while
+ *     ["Primary — refds"] draws that one table" fails; the skipped tables treated as candidates → "13: the tables a
+ *     filtered run skips are not stale…" fails; the per-row yield removed → "14: the 56-row Interactive table yields while
  *     its rows are placed…" fails; the per-table yield removed → "14: the host gets control back after every table"
  *     fails; the header left at its component width → "2: the table and its header are as wide as its grid…" and "12:
  *     the table and its header hug the grid…" fail; a FIXED column track → "5: every column and row track of every
@@ -250,7 +250,7 @@
  *     row, overlaps nothing…" and "33: a mixed run whose row got shorter starts a new category's row 160px below it…" fail;
  *     the type-sets font-size table kept → "33: no font-size table for the type-sets collection…", "33: a type-sets
  *     font-size table an earlier run drew is deleted…" fail; the page's Text styles mapping dropped → "33: the Build style
- *     guides page lists the 21 type-sets sizes under Text styles…" fails; font weight not split → "33: the 6 raw font
+ *     guides page lists the 11 type-sets sizes under Text styles…" fails; font weight not split → "33: the 6 raw font
  *     weights are their own table…" fails; the wrap left white, or its line removed (the shim's new frame is white, as the
  *     host's is) → "32: no table's outer frame … has a fill" fails; the family set in the cell's own style → "33: the
  *     display family, which has no Regular here…" and three more fail.
@@ -331,7 +331,7 @@ import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
 import type { CellsApi } from './src/style-guide-cells';
 import { STYLE_GUIDE_GROUPS, styleGuideGroupOf } from '@prism3/engine/figma';
-import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables } from './src/style-guide';
+import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
 import { createRunGuard, busyMessage } from './src/run-guard';
 import type { StyleGuideApi, SgNode, SgCatalog, SgCollection, SgVariable, SgTable, TableOutcome, StyleGuideResult, StyleGuideRun, StyleGuideOptions, StyleGuideProgress } from './src/style-guide';
 import { parseDesignMd, brandTheme, resolveAllModes } from '@prism3/engine';
@@ -378,7 +378,7 @@ const insideInstance = (n: N): boolean => { for (let p = n.parent; p; p = p.pare
  * starts with `loadAllPagesAsync`, which makes its shim the one whose fonts, variables and styles a bind reads.
  * Its own weight table, not the plugin's (docs/34): the style a host picks for a weight.
  */
-interface World { fonts: Set<string>; loads: string[]; cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyle[]; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[] }
+interface World { fonts: Set<string>; loads: string[]; cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyle[]; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
 /** When set, applying an effect or a paint style throws, as the host does for a style it refuses (#2353 batch 2a). */
 let refuseStyle = false;
 let active: World | null = null;
@@ -484,6 +484,11 @@ const BUMP: ProxyHandler<object> = {
   defineProperty: (t, k, d) => { epoch++; return Reflect.defineProperty(t, k, d); },
   deleteProperty: (t, k) => { epoch++; return Reflect.deleteProperty(t, k); },
 };
+/** The host refuses a position that is not a finite number, in its own words (#5136, the owner's Update file run). */
+const finiteOrRefuse = (axis: 'x' | 'y', v: unknown): number => {
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`in set_${axis}: Property "${axis}" failed validation: Expected number, received ${typeof v === 'number' ? String(v) : typeof v}`);
+  return v;
+};
 class N {
   id = `node:${nextId++}`;
   name = '';
@@ -513,8 +518,10 @@ class N {
     }
     return this._x;
   }
-  set x(v: number) { if (refuseMove && insideInstance(this)) throw new Error('cannot move a layer inside an instance'); this._x = v; }
-  y = 0;
+  set x(v: number) { if (refuseMove && insideInstance(this)) throw new Error('cannot move a layer inside an instance'); this._x = finiteOrRefuse('x', v); }
+  private _y = 0;
+  get y(): number { return this._y; }
+  set y(v: number) { this._y = finiteOrRefuse('y', v); }
   private _constraints?: { horizontal: string; vertical: string };
   get constraints(): { horizontal: string; vertical: string } | undefined { return this._constraints; }
   set constraints(v: { horizontal: string; vertical: string } | undefined) {
@@ -631,9 +638,18 @@ class N {
     this.children.splice(Math.max(0, Math.min(i, this.children.length)), 0, c);
     epoch++;
   }
+  /** THE HOST'S GRID BOUNDS (#4814): a cell past the last column or row, or before the first, is refused, in the host's
+   *  own words, measured on a real file (the #4799 Mac check, RESULT 118): "appendChildAt: Column index 5 or row index 1
+   *  out of bounds for grid with 5 columns and 36 rows". The animation table appended one column past its grid there,
+   *  and no shim section drew that table, so nothing here caught it. */
+  outOfBounds(call: string, r: number, col: number): Error | null {
+    return r < 0 || col < 0 || r >= this._rows || col >= this._cols
+      ? new Error(`${call}: Column index ${col} or row index ${r} out of bounds for grid with ${this._cols} columns and ${this._rows} rows`) : null;
+  }
   appendChildAt(c: N, r: number, col: number): void {
     if (this.layoutMode !== 'GRID') throw new Error('appendChildAt on a non-grid');
-    if (r >= this._rows || col >= this._cols) throw new Error(`grid cell ${r},${col} out of bounds`);
+    const off = this.outOfBounds('appendChildAt', r, col);
+    if (off) throw off;
     if ([...(this.byRow.get(r) ?? [])].some((k) => k.gridCol === col)) throw new Error(`grid cell ${r},${col} occupied`);
     this.appendChild(c);
     c.gridRow = r; c.gridCol = col;
@@ -649,7 +665,8 @@ class N {
   setGridChildPosition(r: number, col: number): void {
     const p = this.parent;
     if (!p || p.layoutMode !== 'GRID') throw new Error('setGridChildPosition outside a grid');
-    if (r >= p.gridRowCount || col >= p.gridColumnCount) throw new Error(`grid cell ${r},${col} out of bounds`);
+    const off = p.outOfBounds('setGridChildPosition', r, col);
+    if (off) throw off;
     if ([...(p.byRow.get(r) ?? [])].some((k) => k !== this && k.gridCol === col)) throw new Error(`grid cell ${r},${col} occupied`);
     if (this.gridCol !== undefined) p.byCol.get(this.gridCol)?.delete(this);
     if (this.gridRow !== undefined) p.byRow.get(this.gridRow)?.delete(this);
@@ -754,6 +771,15 @@ class N {
     if (refuseStyle || !st) throw new Error(`cannot apply paint style ${id}`);
     this.fillStyleId = id;
     this.fills = st.paints.map((x) => ({ ...x }));
+  }
+  /** #4814: an animation style applied, as the host's `applyAnimationStyle`: the node takes the style's id. A style the
+   *  file does not hold throws. */
+  animationStyleId = '';
+  applyAnimationStyle(id: string, data?: { type: string }): string {
+    const st = active?.animationStyles.find((x) => x.id === id);
+    if (refuseStyle || !st || data?.type !== 'CUSTOM') throw new Error(`cannot apply animation style ${id}`);
+    this.animationStyleId = id;
+    return id;
   }
   textStyleId = '';
   async setTextStyleIdAsync(id: string): Promise<void> {
@@ -864,7 +890,7 @@ const ownerSet = (name: string, variants: string[], withSpecimen: boolean): N =>
 
 /**
  * THE OWNER'S SPACING CELLS, copied from their test file as measured live (2026-09-29, the live run of `4faeb98a`,
- * where every one of 41 "Dimension — nbds" rows drew the same 8px bracket and the run read "unbound: 0"). Each member
+ * where every one of 41 "Dimension — refds" rows drew the same 8px bracket and the run read "unbound: 0"). Each member
  * is a 72 × 83 HORIZONTAL auto-layout that hugs; its one child is a frame without auto layout, constrained MIN/MIN:
  * `spacing-filled-example` (8 × 20, clipped, one fill), and `spacing-line-example` (8 × 16) holding three rectangles,
  * `left-bar` (1 × 16 at 0,0), `horizontal-line` (8 × 1 at 0,8) and `right-bar` (1 × 16 at 7,0), every one MIN/MIN.
@@ -953,7 +979,18 @@ const headerSet = (name = '_Section-header', sizes: readonly string[] = ['XL', '
   return set;
 };
 
-interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[] }
+interface Shim { api: StyleGuideApi & CellsApi; pages: N[]; vars: ShimVar[]; cols: ShimCol[]; fontFails: Set<string>; styles: ShimStyle[]; world: World; effectStyles: ShimEffectStyle[]; paintStyles: ShimPaintStyle[]; gridStyles: ShimGridStyle[]; animationStyles: ShimAnimationStyle[] }
+/** A local custom animation style, as `getLocalCustomAnimationStylesAsync` returns one (#4814). Each entry carries a
+ *  `styleId`, its `name` and its `props`. Read back off a style on a real host (the JOB 134 Mac probe on #4956), the
+ *  `styleId` is a node id that names no kind and doesn't resolve (`CodeComponentId:408:54314`), the name is a localization
+ *  key (`motion.preset_name.position`), and `props.type` says the kind (`slide_in`). A fresh add's `styleId` is the
+ *  add-time id (`Position`). The not-carried list rides on shared plugin data, as the writer stamps it. Empty unless a
+ *  section adds some. */
+interface ShimAnimationStyle {
+  id: string; name: string; description: string;
+  animationEntries: { styleId?: string; name: string; props?: Record<string, unknown> }[];
+  getSharedPluginData?(ns: string, key: string): string;
+}
 /** A local grid style, as `getLocalGridStylesAsync` returns one (#3171). Empty unless a section adds some. */
 interface ShimGridStyle { id: string; name: string; description: string; layoutGrids: { pattern: string; alignment?: string; count?: number; gutterSize?: number; offset?: number; color?: { r: number; g: number; b: number; a: number } }[] }
 /** A local effect style and a local paint style, as `getLocalEffectStylesAsync` and `getLocalPaintStylesAsync` return them
@@ -974,7 +1011,8 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
   const effectStyles: ShimEffectStyle[] = [];
   const paintStyles: ShimPaintStyle[] = [];
   const gridStyles: ShimGridStyle[] = [];
-  const world: World = { fonts: new Set(), loads: [], cols, vars, styles, effectStyles, paintStyles, gridStyles };
+  const animationStyles: ShimAnimationStyle[] = [];
+  const world: World = { fonts: new Set(), loads: [], cols, vars, styles, effectStyles, paintStyles, gridStyles, animationStyles };
   const root = {
     get children() { return pages; },
     findAllWithCriteria: (c: { types: string[] }) => pages.flatMap((p) => p.findAllWithCriteria(c)),
@@ -1001,6 +1039,7 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
     getLocalEffectStylesAsync: async () => effectStyles,
     getLocalPaintStylesAsync: async () => paintStyles,
     getLocalGridStylesAsync: async () => gridStyles,
+    getLocalCustomAnimationStylesAsync: async () => animationStyles,
     createComponent: () => new N('COMPONENT'),
     // The host's default for a new text node: it sizes to its words.
     createText: () => { const t = new N('TEXT'); t.textAutoResize = 'WIDTH_AND_HEIGHT'; return t; },
@@ -1018,7 +1057,7 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
       setBoundVariableForPaint: (paint: object, field: string, v: { id: string }) => ({ ...paint, boundVariables: { [field]: { type: 'VARIABLE_ALIAS', id: v.id } } }),
     },
   };
-  return { api: api as unknown as StyleGuideApi & CellsApi, pages, vars, cols, fontFails, styles, world, effectStyles, paintStyles, gridStyles };
+  return { api: api as unknown as StyleGuideApi & CellsApi, pages, vars, cols, fontFails, styles, world, effectStyles, paintStyles, gridStyles, animationStyles };
 };
 
 /** The prism3 variables, as a theme write leaves them: `core` (Default) and `color` (four modes). */
@@ -1064,20 +1103,22 @@ const { 'brand-b': _bbOverrides, ...overrides1 } = (input1.overrides ?? {}) as R
 const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), ...(input1.overrides ? { overrides: overrides1 as typeof input1.overrides } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 const contract = resolveAllModes(brandTheme(input));
 
-/** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,940px by the shim's own metric, with no
+/** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,891px by the shim's own metric, with no
  *  gap between them since #2336 (the row lines are drawn; they were 2px gaps). 2,828 before the Token column printed
- *  the full path (#2372): `pds3/color/text/` is 16 characters, 16 × 7 = 112px more. */
-const TEXT_OWNER_W = 2940;
+ *  the full path (#2372): `pds3/color/text/` is 16 characters, 16 × 7 = 112px more. 2,940 before #5185 slice B made the
+ *  subtle inks opt-in: the description column lost 35px (its longest line 90 → 85 characters, × 7) and the Token column
+ *  14px (its longest name `pds3/color/text/warning-subtle`, 30 characters, → `pds3/color/text/link/default`, 28). */
+const TEXT_OWNER_W = 2891;
 /** The first three semantic tables' x in a row (decision 16): Background at the row's start, then each 160px after the
  *  one before it, whose widths the shim measures as 2,489 (Background) and 3,301 (Foreground): fourteen tracks each,
  *  with no gap between them since #2336 (2,361 and 3,173 with the thirteen 2px gaps, short names). The full path in the
  *  Token column (#2372) adds `pds3/color/background/` and `pds3/color/foreground/`, 22 characters each: 22 × 7 = 154px
  *  on 2,335 and 3,147. */
 const XS_THREE = ['Background 0', `Foreground ${2489 + 160}`, `Text ${2489 + 160 + 3301 + 160}`];
-/** A 120-character description widens the Text table's description column from 662 (its longest, 90 characters:
- *  630 + 16 + 16) to 872 (840 + 16 + 16): 210px. */
-const WIDEN_TEXT = 210;
-/** A 150-character description widens Primary — nbds's description column from 550 (its longest, 74 characters:
+/** A 120-character description widens the Text table's description column from 627 (its longest, tertiary's 85
+ *  characters since #5185 slice B: 595 + 16 + 16) to 872 (840 + 16 + 16): 245px. */
+const WIDEN_TEXT = 245;
+/** A 150-character description widens Primary — refds's description column from 550 (its longest, 74 characters:
  *  518 + 16 + 16) to 1,082 (1,050 + 16 + 16): 532px. */
 const WIDEN_PRIMARY = 532;
 /** A 100-character description widens Density's description column from its "Description" header (11 characters:
@@ -1095,25 +1136,25 @@ const PRIM = '↳ Primitive tokens';
 const SEM = '↳ Semantic tokens';
 const FC = '↳ File Components';
 
-/** The owner's test file: TWO roots in the same collections — `nbds/…` written first, then `pds3/…` — as a
- *  copy of the prism3 variables under `nbds/`, with new ids and every alias pointed at the nbds copy. */
+/** The owner's test file: TWO roots in the same collections — `refds/…` written first, then `pds3/…` — as a
+ *  copy of the prism3 variables under `refds/`, with new ids and every alias pointed at the refds copy. */
 const twoRootVariables = (): { cols: ShimCol[]; vars: ShimVar[] } => {
   const { cols, vars } = prism3Variables();
   const pds = vars.filter((v) => v.name.startsWith('pds3/'));
-  const nbId = new Map(pds.map((v) => [v.id, v.id.replace('VariableID:', 'VariableID:nb-')]));
+  const refLegacyId = new Map(pds.map((v) => [v.id, v.id.replace('VariableID:', 'VariableID:ref-legacy-')]));
   const nb = pds.map((v) => ({
     ...v,
-    id: nbId.get(v.id)!,
-    name: v.name.replace(/^pds3\//, 'nbds/'),
+    id: refLegacyId.get(v.id)!,
+    name: v.name.replace(/^pds3\//, 'refds/'),
     valuesByMode: Object.fromEntries(Object.entries(v.valuesByMode).map(([m, x]) => {
       const a = x as { type?: string; id?: string };
-      return [m, a.type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS', id: nbId.get(a.id!) } : x];
+      return [m, a.type === 'VARIABLE_ALIAS' ? { type: 'VARIABLE_ALIAS', id: refLegacyId.get(a.id!) } : x];
     })),
   }));
   return { cols, vars: [...nb, ...vars] };
 };
 
-/** PHASE 2's file (#259): the prism3 emission's dimension and font variables and its 80 text styles, as a theme write
+/** PHASE 2's file (#259): the prism3 emission's dimension and font variables and its 68 text styles, as a theme write
  *  leaves them — `core` (dimension + font), `space`, `radius`, `size`, `type-sets` (desktop, mobile), `opacity` — plus
  *  two foreign collections: `density`, a dimension that varies by mode (compact 8/32, comfortable 12/40), and
  *  `metrics`, a size ramp stored out of order (16, 4, 100, 2) with a line height (24) and a letter spacing (−0.5). */
@@ -1368,12 +1409,13 @@ const main = async (): Promise<void> => {
     ok(off.length === 0, `2: no text in the owner's cells is wider than its column (${off.slice(0, 3).join('; ')})`);
     ok(!!g && trackW(g, 1) === 99, `2: the owner's swatch column is the wider of the 80px specimen and its "light" header, 35 + 24 + 40 = 99 (got ${g ? trackW(g, 1) : '?'})`);
     // THE OWNER'S GRID MODEL (owner decision, 2026-09-29): the description never wraps. Its text hugs its words on one
-    // line, and its column is the longest line — success-subtle's 90 characters, 630px — plus the owner's 24 + 40.
+    // line, and its column is the longest line — tertiary's 85 characters, 595px, since #5185 slice B made the subtle
+    // inks (success-subtle's 90 characters before) opt-in — plus the owner's 24 + 40.
     const descCol = g ? g.gridColumnCount - 1 : -1;
-    const ownCell = g ? cellAt(g, rowOf(g, 'success-subtle'), descCol) : undefined;
+    const ownCell = g ? cellAt(g, rowOf(g, 'tertiary'), descCol) : undefined;
     const ownDesc = ownCell?.findOne((k) => k.type === 'TEXT');
-    ok(!!g && trackW(g, descCol) === 694 && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === 694,
-      `2: the owner's description column is its longest line, 630 + 24 + 40 = 694, the text on one line (got ${g ? trackW(g, descCol) : '?'}, ${ownDesc?.textAutoResize}, ${ownDesc ? linesOf(ownDesc) : '?'} lines)`);
+    ok(!!g && trackW(g, descCol) === 659 && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === 659,
+      `2: the owner's description column is its longest line, 595 + 24 + 40 = 659, the text on one line (got ${g ? trackW(g, descCol) : '?'}, ${ownDesc?.textAutoResize}, ${ownDesc ? linesOf(ownDesc) : '?'} lines)`);
     // THE HEADER SPANS ITS TABLE (owner decision, 2026-09-29): the table is as wide as its grid, and so is its header,
     // not the header component's 2,517px. 2,854 is the owner-cell Text table's fourteen tracks and thirteen 2px gaps.
     const hdr = text?.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'header');
@@ -1393,7 +1435,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 269 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, '3: every color variable is a row (269 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables)');
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 269 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (269 + 164; #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1408,10 +1450,11 @@ const main = async (): Promise<void> => {
     const scrim = byTitle('semantic', 'Scrim')!.rows[0];
     ok(scrim.cells[0].value === '#000000 · 40%' && scrim.display === 'transparency', '3: a translucent role prints its alpha and draws the checkerboard');
     const iconOnBrand = byTitle('semantic', 'Icon')!.rows.find((r) => r.token === 'on-brand')!;
-    ok(contrastText(iconOnBrand.cells[0].contrast) === '7.82:1 — clears the 4.5:1 floor\non foreground/brand', '3: icon.on-brand measures against foreground/brand');
+    // 4.55 on #026DFD since #5185 slice E (7.82 on #1E1EFF).
+    ok(contrastText(iconOnBrand.cells[0].contrast) === '4.55:1 — clears the 4.5:1 floor\non foreground/brand', `3: icon.on-brand measures against foreground/brand (${JSON.stringify(contrastText(iconOnBrand.cells[0].contrast))})`);
     // A palette-step ground, in another collection: resolved in ITS default mode, not the column's (`groundModeFor`).
     const fgBrand = byTitle('semantic', 'Foreground')!.rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(fgBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non pds3/core/palette/neutral/050', '3: foreground.brand on neutral/050, light: 6.44:1');
+    ok(contrastText(fgBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 3.75:1, 6.44 before #5185 slice E (${JSON.stringify(contrastText(fgBrand.cells[0].contrast))})`);
     // An ink-on-wash role: the ink measured over the wash composited on the ground. The house brand emits no wash since
     // #4604 (Hover fill None), so this reads aurora's committed emission and contract, on the default wash.
     {
@@ -1452,7 +1495,7 @@ const main = async (): Promise<void> => {
     ok(header?.mainComponent?.name === 'Size=Medium' && header.findOne((k) => k.name === 'Title')?.characters === 'Text', '5: the table opens with a Size=Medium header titled "Text"');
     ok(header?.componentProperties?.['Description#1:0']?.value === true, '5: the header shows its description');
     const g = gridOf(text);
-    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 14 && g.gridRowCount === 24, '5: a 14 × 24 grid (23 text roles + the header row)');
+    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 14 && g.gridRowCount === 19, '5: a 14 × 19 grid (18 text roles + the header row; 23 before #5185 slice B made the five subtle inks opt-in)');
     // THE OWNER'S GRID MODEL (owner decision, 2026-09-29), in every table: HUG tracks both ways, every cell FILLs its
     // track on both axes, every text hugs its words on one line and nothing truncates.
     const grids = [...tablesOn(f.sem), ...tablesOn(f.prim)].map(gridOf);
@@ -1557,14 +1600,14 @@ const main = async (): Promise<void> => {
     ok(trackW(gridOf(neutralT), 1) === 81 && dflt?.characters === 'Default' && linesOf(dflt) === 1, `5: the "Default" header sits on one line in its 81px column (got ${trackW(gridOf(neutralT), 1)}, ${dflt ? linesOf(dflt) : '?'} lines)`);
     const headers = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => gridOf(w).children.filter((k) => k.gridRow === 0).flatMap((k) => k.findAll((x) => x.type === 'TEXT')));
     ok(headers.length > 0 && headers.every((x) => linesOf(x) === 1), `5: every header in every table sits on one line (${headers.filter((x) => linesOf(x) !== 1).map((x) => x.characters).slice(0, 3).join(', ')})`);
-    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line, success-subtle's 90
-    // characters at 7px, plus the built cell's 16 + 16.
-    const long = cellAt(g, rowOf(g, 'success-subtle'), 13);
+    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line, tertiary's 85
+    // characters at 7px (success-subtle's 90 before #5185 slice B), plus the built cell's 16 + 16.
+    const long = cellAt(g, rowOf(g, 'tertiary'), 13);
     const longText = long?.findOne((k) => k.type === 'TEXT');
-    ok(trackW(g, 13) === 662 && long?.width === 662 && longText?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(longText) === 1,
-      `5: the description column is its longest line, 630 + 16 + 16 = 662, on one line (got ${trackW(g, 13)}, ${long?.width}, ${longText?.textAutoResize})`);
+    ok(trackW(g, 13) === 627 && long?.width === 627 && longText?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(longText) === 1,
+      `5: the description column is its longest line, 595 + 16 + 16 = 627, on one line (got ${trackW(g, 13)}, ${long?.width}, ${longText?.textAutoResize})`);
     const descs = g.children.filter((k) => k.gridCol === 13 && k.gridRow! > 0);
-    ok(descs.length === 23 && descs.every((k) => k.width === 662), '5: every description cell FILLs to the column, 662, the short ones included');
+    ok(descs.length === 18 && descs.every((k) => k.width === 627), '5: every description cell FILLs to the column, 627, the short ones included');
     const off = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => clipped(gridOf(w)).map((x) => `${w.name} ${x}`));
     ok(off.length === 0, `5: no cell in any table is wider than its column (${off.slice(0, 3).join('; ')})`);
     ok(JSON.stringify(neutral.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn).slice(0, 4)) === JSON.stringify(['pds3/core/palette/neutral/025', 'pds3/core/palette/neutral/050', 'pds3/core/palette/neutral/100', 'pds3/core/palette/neutral/150']),
@@ -1703,7 +1746,7 @@ const main = async (): Promise<void> => {
   console.log('8. keys, headers, the rerun report and fonts');
   {
     ok(byTitle('primitive', 'Legacy')!.key === 'color|VariableCollectionId:legacy|legacy/ramp' && byTitle('semantic', 'Text')!.key === 'color|VariableCollectionId:color|pds3/color/text', '8: a table is keyed by collection ID and the group\'s full path');
-    ok(byTitle('semantic', 'Text')!.description === '23 text roles in color, per mode, each measured against the ground it is contracted for', '8: Text header: every role measured');
+    ok(byTitle('semantic', 'Text')!.description === '18 text roles in color, per mode, each measured against the ground it is contracted for', '8: Text header: every role measured');
     ok(byTitle('semantic', 'Scrim')!.description === '1 scrim role in color, per mode', '8: Scrim header: no role is measured, so it does not say so');
     ok(byTitle('primitive', 'Legacy')!.description === '4 primitive colors in legacy', '8: Legacy header: nothing references it, so it does not say so');
     ok(byTitle('primitive', 'Primary')!.description === '20 primitive colors in core, each referenced by a semantic role', '8: Primary header counts its referenced steps');
@@ -1760,40 +1803,40 @@ const main = async (): Promise<void> => {
     const two = twoRootVariables();
     const p2 = planStyleGuide({ collections: two.cols, variables: two.vars }, contract);
     const fams = ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', ...SEM_INVERSE];
-    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — nbds`), ...fams.map((x) => `${x} — pds3`)]), '9: a two-root color collection groups by family within each root, the root named in the title');
+    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — refds`), ...fams.map((x) => `${x} — pds3`)]), '9: a two-root color collection groups by family within each root, the root named in the title');
     const pal = ['Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha'];
-    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'primitive').map((t) => t.title)) === JSON.stringify(['Core — nbds base', ...pal.map((x) => `${x} — nbds`), 'Core — pds3 base', ...pal.map((x) => `${x} — pds3`), 'Legacy']), '9: the two Primary palettes are told apart by their root; a one-root collection names none');
+    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'primitive').map((t) => t.title)) === JSON.stringify(['Core — refds base', ...pal.map((x) => `${x} — refds`), 'Core — pds3 base', ...pal.map((x) => `${x} — pds3`), 'Legacy']), '9: the two Primary palettes are told apart by their root; a one-root collection names none');
     const t9 = (title: string): SgTable => p2.tables.find((t) => t.title === title)!;
-    ok(t9('Text — nbds').key === 'color|VariableCollectionId:color|nbds/color/text' && t9('Primary — nbds').key === 'color|VariableCollectionId:core|nbds/core/palette/primary', '9: keys stay collection ID + full path');
-    ok(t9('Text — nbds').rows[0].token === 'primary' && t9('Primary — nbds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
-    const nbBrand = t9('Foreground — nbds').rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(nbBrand.cells[0].contrast) === '6.44:1 — clears the 3:1 floor\non nbds/core/palette/neutral/050', "9: an nbds role measures against nbds's own palette step");
+    ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
+    ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
+    const refLegacyBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
+    ok(contrastText(refLegacyBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 6.44 before #5185 slice E) (${JSON.stringify(contrastText(refLegacyBrand.cells[0].contrast))})`);
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
     const r9 = await draw(f9.api, contract);
     ok(tablesOn(f9.sem).length === 38 && tablesOn(f9.prim).length === 21, '9: 38 semantic and 21 primitive tables');
     const ground = (root: string): string | undefined => { const g = gridOf(tableFrame(f9.sem, `Text — ${root}`)!); return boundId(cellAt(g, rowOf(g, 'primary'), 1)?.fills); };
-    ok(ground('nbds') === id9('nbds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
+    ok(ground('refds') === id9('refds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
     ok(styleGuideSummary(r9).headline === '✓ style guide: 59 tables', `9: headline "✓ style guide: 59 tables" (got "${styleGuideSummary(r9).headline}")`);
 
     // A RERUN over the live run's tables: one per root for a semantic collection, keyed at the root, and primitive
     // tables titled without their root. Planted as that build left them.
-    const old = new N('FRAME'); old.name = 'Style guide — Nbds'; old.pluginData['prism3-style-guide'] = 'color|VariableCollectionId:color|nbds'; f9.sem.appendChild(old);
-    const prim = tableFrame(f9.prim, 'Primary — nbds')!;
+    const old = new N('FRAME'); old.name = 'Style guide — Refds'; old.pluginData['prism3-style-guide'] = 'color|VariableCollectionId:color|refds'; f9.sem.appendChild(old);
+    const prim = tableFrame(f9.prim, 'Primary — refds')!;
     const pTitle = prim.children[0].findOne((k) => k.name === 'Title')!;
     prim.name = 'Style guide — Primary'; pTitle.characters = 'Primary';
     delete prim.pluginData['prism3-style-guide-title']; delete prim.pluginData['prism3-style-guide-description'];
-    const neu = tableFrame(f9.prim, 'Neutral — nbds')!;
+    const neu = tableFrame(f9.prim, 'Neutral — refds')!;
     const nTitle = neu.children[0].findOne((k) => k.name === 'Title')!;
     nTitle.characters = 'Grays';
     const again = await draw(f9.api, contract);
     ok(tablesOn(f9.sem).length === 39 && tablesOn(f9.prim).length === 21 && again.tables.every((t) => t.status === 'updated'), '9: rerun: every table updated in place, no duplicates');
-    ok(JSON.stringify(again.replaced) === JSON.stringify(['Style guide — Nbds']) && again.stale.length === 0, '9: the per-root table is reported as replaced, not stale');
-    ok(old.parent === f9.sem && JSON.stringify(again.kept) === JSON.stringify([{ name: 'Style guide — Nbds', reason: 'unrecorded' }]), '9: the per-root table has no fingerprint, so it is left in place');
-    ok(styleGuideSummary(again).summary.includes('1 table Prism3 no longer draws was left in place — drawn before edits were tracked, so Prism3 never deletes it; delete it by hand if no longer needed: Style guide — Nbds'), '9: the summary names the kept table and why it is kept');
-    ok(prim.name === 'Style guide — Primary — nbds' && pTitle.characters === 'Primary — nbds', `9: an earlier run's title is rewritten to name its root (${prim.name} / ${pTitle.characters})`);
-    ok(nTitle.characters === 'Grays' && neu.name === 'Style guide — Neutral — nbds', '9: a title the designer typed is kept');
+    ok(JSON.stringify(again.replaced) === JSON.stringify(['Style guide — Refds']) && again.stale.length === 0, '9: the per-root table is reported as replaced, not stale');
+    ok(old.parent === f9.sem && JSON.stringify(again.kept) === JSON.stringify([{ name: 'Style guide — Refds', reason: 'unrecorded' }]), '9: the per-root table has no fingerprint, so it is left in place');
+    ok(styleGuideSummary(again).summary.includes('1 table Prism3 no longer draws was left in place — drawn before edits were tracked, so Prism3 never deletes it; delete it by hand if no longer needed: Style guide — Refds'), '9: the summary names the kept table and why it is kept');
+    ok(prim.name === 'Style guide — Primary — refds' && pTitle.characters === 'Primary — refds', `9: an earlier run's title is rewritten to name its root (${prim.name} / ${pTitle.characters})`);
+    ok(nTitle.characters === 'Grays' && neu.name === 'Style guide — Neutral — refds', '9: a title the designer typed is kept');
 
     // A swatch member with layers and no paint anywhere. A FILL swatch still binds: since #2336 the instance paints the
     // color itself, edge to edge, so the 94 prism3 roles that draw the plain swatch (#3049 added foreground.raised, #3346 the 18 selection marks), in four modes, are 376 bound
@@ -1808,10 +1851,13 @@ const main = async (): Promise<void> => {
     const u = await draw(makeShim([fc, sgc, sem], prism3Variables().cols, prism3Variables().vars).api, contract, { collections: ['color'] });
     const us = styleGuideSummary(u);
     const plainBound = tablesOn(sem).flatMap((w) => gridOf(w).children.filter((k) => k.mainComponent?.name === 'type=Default' && boundId(k.fills) !== undefined));
-    // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file.
-    ok(plainBound.length === 372, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 372)`);
-    ok(u.unbound === 244 && !us.ok && us.headline === '⚠ 244 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
-    ok(us.summary.includes('244 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
+    // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file. 444 since #5185
+    // slice E: the solid-tint wash's 18 subtle fills, in four modes. 452 since #5185 slice C: the slider halo's 2
+    // variables add a plain swatch in each of the 4 modes.
+    ok(plainBound.length === 452, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 452)`);
+    // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
+    ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
+    ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
 
     // Named values first in the file's order, then the numeric steps ascending.
     const named = { collections: cols, variables: [...vars, ...['white', 'black'].map((n, i) => ({ id: `VariableID:legacy:n${i}`, name: `legacy/ramp/${n}`, variableCollectionId: 'VariableCollectionId:legacy', resolvedType: 'COLOR', description: '', valuesByMode: { 'legacy:0': { r: 1, g: 1, b: 1, a: 1 } } }))] };
@@ -2137,7 +2183,7 @@ const main = async (): Promise<void> => {
   {
     const f13 = await fullFile(twoRootVariables());
     await draw(f13.api, contract);
-    const PRIMARY = 'Primary — nbds';
+    const PRIMARY = 'Primary — refds';
     const target = tableFrame(f13.prim, PRIMARY)!;
     const PRINT = 'prism3-style-guide-print';
     const AT = 'prism3-style-guide-at';
@@ -2145,28 +2191,28 @@ const main = async (): Promise<void> => {
     const targetGrid = gridOf(target).id;
     // THE DESIGNER'S HAND, before the filtered runs (#2801: guides sit in groups). On the primitive page, the page the
     // filter draws on: the fourth table, Accent, dragged out of its group onto the page, 600px below it; and Warning,
-    // reordered by hand to the end of its group. On the semantic page, which the filter does not draw on, Text — nbds
+    // reordered by hand to the end of its group. On the semantic page, which the filter does not draw on, Text — refds
     // dragged out the same way. A filtered run must move none of them, and write no record for any.
     const palettes = groupFrame(f13.prim, 'Palettes')!;
-    const accent = tableFrame(f13.prim, 'Accent — nbds')!;
+    const accent = tableFrame(f13.prim, 'Accent — refds')!;
     f13.prim.appendChild(accent);
     accent.x = Number(palettes.x); accent.y = Number(palettes.y) + palettes.height + 600;
-    const warning = tableFrame(f13.prim, 'Warning — nbds')!;
+    const warning = tableFrame(f13.prim, 'Warning — refds')!;
     const pg = warning.parent!;
     pg.gridColumnCount = pg.gridColumnCount + 1; pg.gridColumnSizes = pg.gridColumnSizes.map(() => ({ type: 'HUG' }));
     warning.setGridChildPosition(0, pg.gridColumnCount - 1);
     const warningCell = cellOf(warning);
-    const textNb = tableFrame(f13.sem, 'Text — nbds')!;
+    const textNb = tableFrame(f13.sem, 'Text — refds')!;
     f13.sem.appendChild(textNb);
     textNb.x = -5000; textNb.y = 0;
     const snap = new Map(others.map((n) => [n, { page: n.parent, grid: gridOf(n).id, print: n.pluginData[PRINT], x: n.x, y: n.y, at: n.pluginData[AT], cell: cellOf(n) }]));
     const groupsAt = new Map([...pageFrames(f13.prim), ...pageFrames(f13.sem)].map((n) => [n, { x: n.x, y: n.y, w: n.width }]));
-    const p500 = f13.vars.find((v) => v.name === 'nbds/core/palette/primary/500')!;
+    const p500 = f13.vars.find((v) => v.name === 'refds/core/palette/primary/500')!;
     p500.valuesByMode['core:0'] = { r: 0.1, g: 0.2, b: 0.3, a: 1 };
     const r1 = await draw(f13.api, contract, { tables: [PRIMARY] });
     ok(others.length === 58 && r1.tables.length === 1 && r1.tables[0].title === PRIMARY && r1.tables[0].status === 'updated', `13: tables: ["${PRIMARY}"] draws that one table (${r1.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
     const d1 = (r1.tables[0] as Extract<TableOutcome, { status: 'updated' }>).diff;
-    ok(tableFrame(f13.prim, PRIMARY) === target && gridOf(target).id !== targetGrid && JSON.stringify(d1.changed) === JSON.stringify(['nbds/core/palette/primary/500']),
+    ok(tableFrame(f13.prim, PRIMARY) === target && gridOf(target).id !== targetGrid && JSON.stringify(d1.changed) === JSON.stringify(['refds/core/palette/primary/500']),
       '13: a filtered rerun updates its table in place: the same frame, a new grid, primary/500 reported changed');
     ok(r1.stale.length === 0 && r1.replaced.length === 0 && r1.deleted.length === 0 && r1.kept.length === 0,
       `13: the tables a filtered run skips are not stale, not replaced, not deleted and not reported (stale ${r1.stale.length}, deleted ${r1.deleted.length}, kept ${r1.kept.length})`);
@@ -2179,7 +2225,7 @@ const main = async (): Promise<void> => {
     const pageMoved = (): N[] => [...groupsAt].filter(([n, x]) => n.x !== x.x || n.y !== x.y).map(([n]) => n);
     ok(movedAt(snap).length === 0 && recorded(snap).length === 0 && pageMoved().length === 0 && cellOf(warning) === warningCell,
       `13: a filtered run whose table keeps its height moves no table and writes no position record — Accent stays where it was dragged, Warning keeps its cell (${movedAt(snap).length} moved: ${movedAt(snap).slice(0, 3).map((n) => n.name).join(', ')}; ${recorded(snap).length} recorded; ${pageMoved().map((n) => n.name).join(', ')})`);
-    ok(textNb.x === -5000 && textNb.y === 0 && !textNb.pluginData[AT], `13: the semantic page, which the filtered run did not draw on, is not touched (Text — nbds at ${textNb.x},${textNb.y})`);
+    ok(textNb.x === -5000 && textNb.y === 0 && !textNb.pluginData[AT], `13: the semantic page, which the filtered run did not draw on, is not touched (Text — refds at ${textNb.x},${textNb.y})`);
     ok(styleGuideSummary(r1).ok && styleGuideSummary(r1).headline === '✓ style guide: 1 table', `13: the verdict counts the one table (${styleGuideSummary(r1).headline})`);
 
     // WIDENING, then NARROWING: two new steps, one with a 150-character description, widen the table's description column,
@@ -2188,7 +2234,7 @@ const main = async (): Promise<void> => {
     const w0 = target.width;
     const gw0 = palettes.width;
     const targetCell = cellOf(target);
-    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:nb-grow:${step}`, name: `nbds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
+    const steps = ['960', '970'].map((step, i) => ({ id: `VariableID:ref-legacy-grow:${step}`, name: `refds/core/palette/primary/${step}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: i ? '' : 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } }));
     f13.vars.push(...steps);
     await draw(f13.api, contract, { tables: [PRIMARY] });
     ok(target.width - w0 === WIDEN_PRIMARY, `13: a 150-character description widens ${PRIMARY} by ${WIDEN_PRIMARY}px (got ${target.width - w0})`);
@@ -2204,24 +2250,24 @@ const main = async (): Promise<void> => {
       `13: narrowing back narrows the group by exactly that, and moves nothing (Palettes ${palettes.width}, was ${gw0})`);
     // A FIRST-TIME TABLE FROM A FILTERED RUN joins the END of its group (#2801): one column past the last guide.
     const lastCol = Math.max(...guidesOf(palettes)!.children.map((k) => k.gridCol!));
-    f13.vars.push({ id: 'VariableID:nb-new:0', name: 'nbds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
-    const rz = await draw(f13.api, contract, { tables: ['Zest — nbds'] });
-    const zest = tableFrame(f13.prim, 'Zest — nbds');
+    f13.vars.push({ id: 'VariableID:ref-legacy-new:0', name: 'refds/core/palette/zest/100', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: '', valuesByMode: { 'core:0': { r: 0.9, g: 0.8, b: 0.1, a: 1 } } });
+    const rz = await draw(f13.api, contract, { tables: ['Zest — refds'] });
+    const zest = tableFrame(f13.prim, 'Zest — refds');
     ok(rz.tables[0]?.status === 'created' && zest?.parent === guidesOf(palettes) && cellOf(zest) === `0,${lastCol + 1}` && pageMoved().length === 0,
       `13: a table a filtered run draws for the first time joins the end of its group, and nothing on the page moves (${cellOf(zest)} for 0,${lastCol + 1})`);
     f13.vars.pop();
     zest?.remove();
 
     // NAMED IN ANY CASE, OR BY KEY.
-    const r3 = await draw(f13.api, contract, { tables: ['primary — NBDS', 'color|variablecollectionid:color|pds3/color/text'] });
+    const r3 = await draw(f13.api, contract, { tables: ['primary — REFDS', 'color|variablecollectionid:color|pds3/color/text'] });
     ok(JSON.stringify(r3.tables.map((t) => t.title)) === JSON.stringify([PRIMARY, 'Text — pds3']) && r3.unmatched.length === 0, `13: a table is named by its title in any case, or by its key (${r3.tables.map((t) => t.title).join(', ')})`);
 
     // A NAME THAT MATCHES NOTHING is reported by name, with the first 8 of the 59 titles this run can draw and a count
     // of the rest, and is not a pass.
-    const r4 = await draw(f13.api, contract, { tables: [PRIMARY, 'Primry — nbds'] });
+    const r4 = await draw(f13.api, contract, { tables: [PRIMARY, 'Primry — refds'] });
     const s4 = styleGuideSummary(r4);
-    const first8 = 'Core — nbds base, Primary — nbds, Neutral — nbds, Accent — nbds, Success — nbds, Warning — nbds, Info — nbds, Danger — nbds';
-    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — nbds']) && s4.summary.includes(`No table is titled or keyed "Primry — nbds"; the tables this run can draw are ${first8} and 51 more`),
+    const first8 = 'Core — refds base, Primary — refds, Neutral — refds, Accent — refds, Success — refds, Warning — refds, Info — refds, Danger — refds';
+    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — refds']) && s4.summary.includes(`No table is titled or keyed "Primry — refds"; the tables this run can draw are ${first8} and 51 more`),
       `13: an unknown name is reported by name, with the first 8 titles this run can draw and "and 51 more" (${s4.summary.slice(0, 160)})`);
     ok(!s4.ok && s4.headline === '⚠ 1 drawn, 1 not found', `13: an unknown name is not a pass: "⚠ 1 drawn, 1 not found" (got "${s4.headline}")`);
     const r5 = await draw(f13.api, contract, { tables: ['Nope'] });
@@ -2233,10 +2279,10 @@ const main = async (): Promise<void> => {
 
     // A RENAMED GROUP, drawn under its new title by a filtered run: the new table is created, and the old one, which
     // Prism3 no longer draws, stays until an unfiltered run judges it — and the report says so.
-    for (const v of f13.vars) if (v.name.startsWith('nbds/core/palette/info/')) v.name = v.name.replace('/info/', '/notice/');
-    const r6 = await draw(f13.api, contract, { tables: ['Notice — nbds'] });
-    ok(r6.tables.length === 1 && r6.tables[0].status === 'created' && !!tableFrame(f13.prim, 'Info — nbds')
-      && styleGuideSummary(r6).summary.includes('Style guide — Info — nbds stays in place: Prism3 no longer draws it, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete it'),
+    for (const v of f13.vars) if (v.name.startsWith('refds/core/palette/info/')) v.name = v.name.replace('/info/', '/notice/');
+    const r6 = await draw(f13.api, contract, { tables: ['Notice — refds'] });
+    ok(r6.tables.length === 1 && r6.tables[0].status === 'created' && !!tableFrame(f13.prim, 'Info — refds')
+      && styleGuideSummary(r6).summary.includes('Style guide — Info — refds stays in place: Prism3 no longer draws it, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete it'),
       `13: a filtered run that draws a renamed group's new table says the old one stays until a run without a Tables filter (${styleGuideSummary(r6).summary.slice(0, 200)})`);
   }
 
@@ -2267,9 +2313,11 @@ const main = async (): Promise<void> => {
     ok(silent.length === 0, `14: the host gets control back after every table (none after table ${silent.join(', ')})`);
     const gaps = rowsAt.map((n, i) => n - (i ? rowsAt[i - 1] : 0));
     // 64 rows since #3346 (55 before), 54 since #4604 (Hover fill None dropped the nine overlay rows and the selected
-    // subtle fill): the last yield inside the table falls after row 54, and the one after the table reads the next table.
-    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 54 && Math.max(...gaps) <= 10,
-      `14: the 54-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
+    // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills), 64 since
+    // #5185 slice C (the slider halo's 2): the last yield inside the table falls
+    // after row 64, and the one after the table reads the next table.
+    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 64 && Math.max(...gaps) <= 10,
+      `14: the 64-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
   }
 
   console.log('15. one run at a time, through the run guard (#1785, #1957)');
@@ -2405,8 +2453,8 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(size, rowOf(size, '16'), 2)) === '16px' && textIn(cellAt(size, rowOf(size, '16'), 3)) === '1rem', '17: its value is "16px", and "1rem" in the REM column');
     const fam = gridOf(tableFrame(p2.prim, 'Font family')!);
     const fDisplay = textOf(cellAt(fam, rowOf(fam, 'display'), 1));
-    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'Playfair Display',
-      `17: font family display binds fontFamily alone and reads "Playfair Display" (${bindings(fDisplay)})`);
+    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'Instrument Serif',
+      `17: font family display binds fontFamily alone and reads "Instrument Serif" (#5185 slice E) (${bindings(fDisplay)})`);
     // The raw weights on Primitive tokens and the weight roles on Semantic tokens, each its own table (#2371).
     const wt = gridOf(tableFrame(p2.prim, 'Font weight')!);
     const w600 = textOf(cellAt(wt, rowOf(wt, '600'), 1));
@@ -2439,8 +2487,9 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(headerRow(ts)) === JSON.stringify(['Token', 'desktop', 'Size / line height', 'REM', 'mobile', 'Size / line height', 'REM', 'Family', 'Weight', 'Style', 'Letter spacing', 'REM', 'Description']),
       `18: the text-style table: a specimen, size and REM per type-sets mode, then family, weight, style, letter spacing and its REM (${headerRow(ts).join(' · ')})`);
     const names = tg.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn);
-    // 80 since Q226 A (2026-10-10): every brand ships the default label weight and its underlined twin (six styles).
-    ok(names.length === 80 && JSON.stringify(names) === JSON.stringify(p2.styles.map((st) => st.name)), `18: one row per text style, 80, in the file's order (${names.slice(0, 2).join(', ')} …)`);
+    // 80 since Q226 A (2026-10-10): every brand ships the default label weight and its underlined twin (six styles). 68
+    // since #5205 decision 3: Prism3's display and title ship 400 only, so their emphasis and strong styles are gone.
+    ok(names.length === 68 && JSON.stringify(names) === JSON.stringify(p2.styles.map((st) => st.name)), `18: one row per text style, 68, in the file's order (${names.slice(0, 2).join(', ')} …)`);
     const body = rowOf(tg, 'body/lg/default');
     const bodyId = p2.styles.find((st) => st.name === 'body/lg/default')!.id;
     const spec = [cellAt(tg, body, 1), cellAt(tg, body, 4)];
@@ -2450,12 +2499,13 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(tg, body, 2)) === '18px / 150% | ↗ | pds3/core/font/size/18' && textIn(cellAt(tg, body, 3)) === '1.125rem' && textIn(cellAt(tg, body, 7)) === 'Inter | ↗ | pds3/core/font/family/body'
       && textIn(cellAt(tg, body, 8)) === '400 · Regular' && textIn(cellAt(tg, body, 9)) === 'Regular | ↗ | pds3/core/font/style/body/default' && textIn(cellAt(tg, body, 10)) === '0%' && textIn(cellAt(tg, body, 11)) === '—',
       `18: body/lg/default reads 18px / 150% with 1.125rem in its REM column, Inter, 400 · Regular, style Regular, 0%, and "—" for the REM of a letter spacing stored as a percentage (${[2, 3, 7, 8, 9, 10, 11].map((c) => textIn(cellAt(tg, body, c))).join(' ‖ ')})`);
-    const hero = rowOf(tg, 'display/3xl/emphasis');
-    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/emphasis' && textIn(cellAt(tg, hero, 3)) === '10rem'
-      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/emphasis' && textIn(cellAt(tg, hero, 6)) === '3rem'
-      && textIn(cellAt(tg, hero, 7)) === 'Playfair Display | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '500 · Medium'
-      && textIn(cellAt(tg, hero, 9)) === 'Medium Italic | ↗ | pds3/core/font/style/display/emphasis' && textIn(cellAt(tg, hero, 10)) === '-3%',
-      `18: display/3xl/emphasis reads 160px (10rem) on desktop and 48px (3rem) on mobile, Playfair Display, 500 · Medium, style Medium Italic, -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
+    // The hero row: display/3xl/default since #5205 decision 3 (display ships 400 only; it was display/3xl/emphasis at 500).
+    const hero = rowOf(tg, 'display/3xl/default');
+    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 3)) === '10rem'
+      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 6)) === '3rem'
+      && textIn(cellAt(tg, hero, 7)) === 'Instrument Serif | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '400 · Regular'
+      && textIn(cellAt(tg, hero, 9)) === 'Regular | ↗ | pds3/core/font/style/display/default' && textIn(cellAt(tg, hero, 10)) === '-3%',
+      `18: display/3xl/default reads 160px (10rem) on desktop and 48px (3rem) on mobile, Instrument Serif, 400 · Regular, style Regular (#5205 decision 3), -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
     // THE TOGGLED COLUMNS: paragraph spacing and text decoration appear only when asked for.
     const tog = await phase2File();
     await draw(tog.api, contract, { types: ['typography'], paragraphSpacing: true, textDecoration: true });
@@ -2577,9 +2627,9 @@ const main = async (): Promise<void> => {
     await draw(t20.api, contract, { titleCell: true });
     const ts20 = tableFrame(t20.sem, 'Text styles')!;
     const space20 = tableFrame(t20.sem, 'Space')!;
-    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/emphasis') === 'Display 3XL Emphasis' && nameOf(space20, '050') === 'Space 050'
+    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/default') === 'Display 3XL Default' && nameOf(space20, '050') === 'Space 050'
       && nameOf(tableFrame(t20.sem, 'Size')!, 'xs/height') === 'XS Height' && nameOf(tableFrame(t20.prim, 'Font size')!, '16') === 'Size 16',
-      `20: a text style reads "Display 3XL Emphasis", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/emphasis')}, ${nameOf(space20, '050')})`);
+      `20: a text style reads "Display 3XL Default", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/default')}, ${nameOf(space20, '050')})`);
     // A DESIGNER'S EDIT SURVIVES; an unedited title follows a rename.
     const titleText = (w: N, token: string): N => cellAt(gridOf(w), rowBy(gridOf(w), token), 0)!.findOne((k) => k.type === 'TEXT')!;
     titleText(space20, '050').characters = 'Gutter small';
@@ -2612,7 +2662,7 @@ const main = async (): Promise<void> => {
   console.log('21. the review of 4faeb98a: variable kinds, a refused resize, fonts loaded, pinned before bound, superseded phase-2 tables');
   {
     // (1) A FLOAT IS A LENGTH ONLY WHEN ITS SCOPES OR NAME SAY SO. Literal fixtures, one per shape the review found on
-    // the reference/ exports (Prism2, New Balance), plus camelCase names and a FLOAT nothing places.
+    // the reference/ exports (Prism2, Ref Legacy), plus camelCase names and a FLOAT nothing places.
     const kindOf = (name: string, scopes: string[] = [], resolvedType = 'FLOAT'): string | null =>
       varKind({ id: name, name, variableCollectionId: 'c', resolvedType, valuesByMode: {}, scopes });
     const shapes: [string, string[], string, string][] = [
@@ -2623,10 +2673,10 @@ const main = async (): Promise<void> => {
       ['pds/shadow/md/bottom/blur', [], 'FLOAT', 'effect'],
       ['pds/color/gradient/brand/primary/stops/0/position', [], 'FLOAT', 'gradient'],
       ['pds/color/gradient/brand/primary/angle', [], 'FLOAT', 'gradient'],
-      ['nbds/font/paragraph-spacing/16', ['PARAGRAPH_SPACING'], 'FLOAT', 'paragraphSpacing'],
+      ['refds/font/paragraph-spacing/16', ['PARAGRAPH_SPACING'], 'FLOAT', 'paragraphSpacing'],
       ['brand/text/paragraphSpacing/body', [], 'FLOAT', 'paragraphSpacing'],
       ['pds/font/lineHeight/body/default', [], 'FLOAT', 'lineHeight'],
-      ['nbds/font/lineheight/1p1', [], 'FLOAT', 'lineHeight'],
+      ['refds/font/lineheight/1p1', [], 'FLOAT', 'lineHeight'],
       ['pds/font/letterSpacing/tight', [], 'FLOAT', 'letterSpacing'],
       ['brand/fade/disabled', ['OPACITY'], 'FLOAT', 'opacity'],
       ['pds/dimension/4', [], 'FLOAT', 'scale'],
@@ -2744,9 +2794,9 @@ const main = async (): Promise<void> => {
       const cols = [one('core'), one('space'), one('radius')];
       const vars: ShimVar[] = [];
       const add = (col: string, name: string, value: number, scopes: string[]): void => { vars.push({ id: `VariableID:${name}`, name, variableCollectionId: `VariableCollectionId:${col}`, resolvedType: 'FLOAT', description: '', valuesByMode: { [`${col}:0`]: value }, scopes }); };
-      for (const n of [0, 4, 8, 64, 128]) add('core', `nbds/dimension/${n}`, n, []);
-      for (const n of [4, 64]) add('space', `nbds/space/${n}`, n, ['GAP']);
-      add('radius', 'nbds/radius/md', 8, ['CORNER_RADIUS']);
+      for (const n of [0, 4, 8, 64, 128]) add('core', `refds/dimension/${n}`, n, []);
+      for (const n of [4, 64]) add('space', `refds/space/${n}`, n, ['GAP']);
+      add('radius', 'refds/radius/md', 8, ['CORNER_RADIUS']);
       const s = makeShim([page('Cover'), prim, sem, fc, sgc], cols, vars);
       await ensureStyleGuideCells(s.api, fc);
       return { ...s, prim };
@@ -2756,7 +2806,7 @@ const main = async (): Promise<void> => {
     const bracket = (w: N, token: string): string => {
       const f = layer(w, token, 'spacing-line-example');
       const part = (n: string): N | null => f?.findOne((k) => k.name === n) ?? null;
-      return JSON.stringify({ w: f?.width, bound: f?.boundVariables.paddingLeft?.id === `VariableID:nbds/dimension/${token}`, line: part('horizontal-line')?.width,
+      return JSON.stringify({ w: f?.width, bound: f?.boundVariables.paddingLeft?.id === `VariableID:refds/dimension/${token}`, line: part('horizontal-line')?.width,
         left: part('left-bar')?.x, right: part('right-bar')?.x });
     };
     // THE OWNER'S CELLS, as measured live (fixed-width frames, bars in flow at MIN): a plugin cannot size them inside an
@@ -2769,7 +2819,7 @@ const main = async (): Promise<void> => {
       `22: the owner's fixed-width cells: all 7 spacing specimens counted, and one line says what the component needs (${spacingLines.join(' / ')})`);
     const rx = tableFrame(o.prim, 'Radius') ? gridOf(tableFrame(o.prim, 'Radius')!) : null;
     const ex = rx ? cellAt(rx, rowOf(rx, 'md'), 1)?.findOne((k) => k.name === 'radius-example') : null;
-    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => ex?.boundVariables[k]?.id === 'VariableID:nbds/radius/md'),
+    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => ex?.boundVariables[k]?.id === 'VariableID:refds/radius/md'),
       `22: the owner's radius swatch binds all four corners of radius-example, the layer its clip shows (${Object.keys(ex?.boundVariables ?? {}).join(', ') || 'none bound'})`);
 
     // THE OWNER'S CELLS AS RESTRUCTURED (their layer names, the padding recipe's tree): sized like the built ones.
@@ -2780,7 +2830,7 @@ const main = async (): Promise<void> => {
     const rroL = await draw(orrL.api, contract, { dimensionDisplay: 'line' });
     const dimO = tableFrame(orrL.prim, 'Dimension')!;
     const spaceO = tableFrame(orr.prim, 'Space')!;
-    const filledO = (t: string): string => { const f = layer(spaceO, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:nbds/space/${t}`}`; };
+    const filledO = (t: string): string => { const f = layer(spaceO, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:refds/space/${t}`}`; };
     ok(bracket(dimO, '4') === JSON.stringify({ w: 4, bound: true, line: 4, left: 0, right: 3 }) && bracket(dimO, '64') === JSON.stringify({ w: 64, bound: true, line: 64, left: 0, right: 63 })
       && filledO('4') === '4:true' && filledO('64') === '64:true' && rro.unbound === 0 && rroL.unbound === 0 && ![...rro.misses, ...rroL.misses].some((m) => /spacing/.test(m)),
       `22: the owner's cells restructured to the padding recipe are sized: the bracket 4 and 64, right-bar at 3 and 63, the bar 4 and 64, nothing unbound (${bracket(dimO, '4')} ${bracket(dimO, '64')} ${filledO('4')} ${filledO('64')}; ${rro.unbound})`);
@@ -2800,7 +2850,7 @@ const main = async (): Promise<void> => {
     const g0 = gridOf(dimO), z0 = cellAt(g0, rowOf(g0, '0'), 1);
     const zText = cellAt(g0, rowOf(g0, '0'), 2)?.findOne((k) => k.type === 'TEXT')?.characters;
     const zName = cellAt(g0, rowOf(g0, '0'), 0)?.findOne((k) => k.type === 'TEXT')?.characters;
-    ok(z0?.type === 'INSTANCE' && z0.visible === false && !z0.findOne((k) => k.name === 'spacing-line-example')?.boundVariables.paddingLeft && rroL.unbound === 0 && zName === 'nbds/dimension/0' && zText === '0px',
+    ok(z0?.type === 'INSTANCE' && z0.visible === false && !z0.findOne((k) => k.name === 'spacing-line-example')?.boundVariables.paddingLeft && rroL.unbound === 0 && zName === 'refds/dimension/0' && zText === '0px',
       `22: dimension/0 draws nothing: its specimen hidden, not bound and not counted, its row still "0 | 0px" (${z0?.type} visible ${z0?.visible}; ${rroL.unbound} unbound; ${zName} | ${zText})`);
 
     // THE CELLS SET UP FILE BUILDS, by the real builder: sized by their left padding at the value, the bracket's
@@ -2812,7 +2862,7 @@ const main = async (): Promise<void> => {
     const rbL = await draw(obL.api, contract, { dimensionDisplay: 'line' });
     const dimB = tableFrame(obL.prim, 'Dimension')!;
     const spaceB = tableFrame(ob.prim, 'Space')!;
-    const filledB = (t: string): string => { const f = layer(spaceB, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:nbds/space/${t}`}`; };
+    const filledB = (t: string): string => { const f = layer(spaceB, t, 'spacing-filled-example'); return `${f?.width}:${f?.boundVariables.paddingLeft?.id === `VariableID:refds/space/${t}`}`; };
     const exB = cellAt(gridOf(tableFrame(ob.prim, 'Radius')!), 1, 1)?.findOne((k) => k.name === 'radius-example');
     ok(bracket(dimB, '4') === JSON.stringify({ w: 4, bound: true, line: 4, left: 0, right: 3 })
       && bracket(dimB, '64') === JSON.stringify({ w: 64, bound: true, line: 64, left: 0, right: 63 }) && rbL.unbound === 0,
@@ -2829,7 +2879,7 @@ const main = async (): Promise<void> => {
     const rb24 = gf ? (sizeByPadding(gf as never, (n) => { (n as unknown as N).setBoundVariable('paddingLeft', v24); return true; }), `${gf.width} right ${gf.findOne((k) => k.name === 'right-bar')?.x}`) : 'none';
     const rb2 = gf ? (sizeByPadding(gf as never, (n) => { (n as unknown as N).setBoundVariable('paddingLeft', v2); return true; }), `${gf.width} right ${gf.findOne((k) => k.name === 'right-bar')?.x}`) : 'none';
     ok(rb24 === '24 right 23' && rb2 === '2 right 1', `22: a bracket grown to 24 and rebound to 2 shrinks to 2, right-bar at 23 then 1 (${rb24}; ${rb2})`);
-    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => exB?.boundVariables[k]?.id === 'VariableID:nbds/radius/md') && rb.unbound === 0
+    ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => exB?.boundVariables[k]?.id === 'VariableID:refds/radius/md') && rb.unbound === 0
       && styleGuideSummary(rb).headline === '✓ style guide: 3 tables',
       `22: the built radius swatch's four corners bound, and nothing unbound: "${styleGuideSummary(rb).headline}" (${rb.misses.join(' / ')})`);
 
@@ -2906,7 +2956,7 @@ const main = async (): Promise<void> => {
       fc.appendChild(headerSet());
       if (spacing) sgc.appendChild(spacing);
       const one = (id: string): ShimCol => ({ id: `VariableCollectionId:${id}`, name: id, modes: [{ modeId: `${id}:0`, name: 'Default' }], defaultModeId: `${id}:0` });
-      const vars: ShimVar[] = [0, 4, 8, 64, 128].map((n) => ({ id: `VariableID:nbds/dimension/${n}`, name: `nbds/dimension/${n}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'FLOAT', description: '', valuesByMode: { 'core:0': n }, scopes: [] }));
+      const vars: ShimVar[] = [0, 4, 8, 64, 128].map((n) => ({ id: `VariableID:refds/dimension/${n}`, name: `refds/dimension/${n}`, variableCollectionId: 'VariableCollectionId:core', resolvedType: 'FLOAT', description: '', valuesByMode: { 'core:0': n }, scopes: [] }));
       const s = makeShim([page('Cover'), prim, sem, fc, sgc], [one('core')], vars);
       await ensureStyleGuideCells(s.api, fc);
       return { ...s, prim, fc };
@@ -3048,12 +3098,18 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 19 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 30 tables in draw order, all color, 19 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:269', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:269', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
       && item('pds3/core/palette/white')?.value === '#FFFFFF' && item('pds3/color/background/secondary')?.value === '#E9E9E9' && item('pds3/core/palette/transparent')?.value === '#000000 · 0%',
       `26: a variable names the table it is drawn in, and its value in the default mode (text/primary in ${cat.tables[item('pds3/color/text/primary')!.table]?.title}; white ${item('pds3/core/palette/white')?.value})`);
+    // #4762 (owner decision B, 2026-12-02): before any draw, no table reads as drawn, so Update file offers no style guides.
+    // (mutation: `drawnOf` answering `current` for a key the file does not hold → `26 #4762 undrawn`)
+    const pages25 = f25.api.root.children as unknown as Parameters<typeof catalogFor>[3];
+    const before = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(before.tables.length === 30 && before.tables.every((t) => t.drawn === undefined),
+      `26 #4762 undrawn: on a file that holds no style guide, no table reads as drawn (${before.tables.filter((t) => t.drawn).map((t) => t.title).join(', ')})`);
     // THE TREE AGREES WITH THE RUN: draw the file, then read each drawn table's rows back off the frame's own record
     // (the variable IDs the executor wrote), never off the plan. Every variable sits under the table that drew it.
     await draw(f25.api, contract);
@@ -3068,6 +3124,48 @@ const main = async (): Promise<void> => {
     }
     ok(wrong.length === 0 && cat.collections.flatMap((c) => c.items).every((i) => i.table >= 0),
       `26: every drawn row's variable is listed under the table that drew it (${wrong.length} not: ${wrong.slice(0, 3).join(', ')})`);
+    // #4762: drawn just now, every table holds the rows a run would draw: all current. A table whose record no longer
+    // matches (one row dropped from it, as a variable added since would) reads as changed, that table alone. Literals.
+    // (mutation: `catalogFor` reading every drawn table as current → `26 #4762 changed`, alone)
+    const after = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(after.tables.length === 30 && after.tables.every((t) => t.drawn === 'current'),
+      `26 #4762 current: just drawn, every table reads as current (${after.tables.filter((t) => t.drawn !== 'current').map((t) => `${t.title}:${t.drawn}`).join(', ')})`);
+    const textTable = tablesOn(f25.sem).find((w) => w.name === 'Style guide — Text')!;
+    const textRows = textTable.pluginData['prism3-style-guide-rows'];
+    const rec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, unknown>;
+    delete rec[Object.keys(rec)[0]];
+    textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(rec);
+    const stale = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(JSON.stringify(stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text'])
+      && stale.tables.filter((t) => t.drawn === 'current').length === 29,
+      `26 #4762 changed: a table whose rows a run would redraw reads as changed, and only it (${stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')})`);
+    // #4762 (review nit 2): a table stale only because a variable was renamed, its values the same, reads as changed too:
+    // the record's name for one row differs from the plan's. The record the run wrote is put back first, so only the rename differs.
+    // (mutation: `catalogFor`'s `drawn` ignoring `renamed` → `26 #4762 renamed`, alone)
+    textTable.pluginData['prism3-style-guide-rows'] = textRows;
+    const restored = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    const renamedRec = JSON.parse(textTable.pluginData['prism3-style-guide-rows']) as Record<string, { name: string; values: Record<string, string> }>;
+    const firstId = Object.keys(renamedRec)[0];
+    renamedRec[firstId] = { ...renamedRec[firstId], name: 'pds3/color/text/was-renamed' };
+    textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(renamedRec);
+    const renamed = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
+    ok(restored.tables.every((t) => t.drawn === 'current')
+      && JSON.stringify(renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text']) && renamed.tables.filter((t) => t.drawn === 'current').length === 29,
+      `26 #4762 renamed: a table whose only difference is a renamed variable reads as changed, and only it (${renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')}; restored ${restored.tables.filter((t) => t.drawn !== 'current').length} not current)`);
+    // A designer's copy on a token page carries the record, but its mark names the table it was copied from: not the
+    // table. A frame marked as its own on a page no table is drawn on is not one either.
+    const copyOn = (pageName: string, ownMark: boolean): readonly { name: string; drawn?: string }[] => {
+      const pg = page(pageName);
+      const copy = new N('FRAME');
+      copy.pluginData = { ...textTable.pluginData };
+      if (ownMark) copy.pluginData['prism3-style-guide-mark'] = `${pg.id}|${copy.id}`;
+      pg.appendChild(copy);
+      return catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, [pg] as unknown as Parameters<typeof catalogFor>[3]).tables.map((t) => ({ name: t.title, drawn: t.drawn }));
+    };
+    const copied = copyOn(SEM, false);
+    const offPage = copyOn('Scratch', true);
+    ok(copyOn(SEM, true).filter((t) => t.drawn).length === 1 && copied.every((t) => t.drawn === undefined) && offPage.every((t) => t.drawn === undefined),
+      `26 #4762 copy: a copy that does not name itself, or a table on another page, is not the table (${copied.filter((t) => t.drawn).map((t) => t.name)}; ${offPage.filter((t) => t.drawn).map((t) => t.name)})`);
     ok(cat.setUp === true, '26: the file with both cell sets and both token pages is set up');
     const bare = makeShim([page('Cover'), page(PRIM), page(SEM)], [], []);
     const fc25 = page(FC);
@@ -3081,8 +3179,8 @@ const main = async (): Promise<void> => {
     const cat2 = catalogFor({ collections: f25b.cols, variables: f25b.vars, textStyles: f25b.styles }, contract, true);
     const all2 = cat2.collections.flatMap((c) => c.items);
     const ts = cat2.collections.find((c) => c.textStyles);
-    ok(ts?.name === 'Text styles' && ts.items.length === 80 && ts.items.every((i) => cat2.tables[i.table]?.title === 'Text styles' && cat2.tables[i.table]?.kind === 'text'),
-      `26: the 80 text styles are listed last, as "Text styles", each under the text-style table (${ts?.items.length})`);
+    ok(ts?.name === 'Text styles' && ts.items.length === 68 && ts.items.every((i) => cat2.tables[i.table]?.title === 'Text styles' && cat2.tables[i.table]?.kind === 'text'),
+      `26: the 68 text styles are listed last, as "Text styles", each under the text-style table (${ts?.items.length})`);
     const later = all2.filter((i) => i.table < 0).map((i) => i.name);
     const tableOf2 = (name: string): string | undefined => cat2.tables[all2.find((i) => i.name === name)?.table ?? -1]?.title;
     ok(later.length === 0 && tableOf2('pds3/opacity/50') === 'Opacity' && tableOf2('pds3/space/050') === 'Space',
@@ -3171,7 +3269,7 @@ const main = async (): Promise<void> => {
     ok(!last.stopped && last.tables.length === 29, `29: a stop that turns true only after the last table is not a stop (${JSON.stringify(last.stopped)})`);
   }
 
-  console.log('30. the NB master QA (2026-10-06): font-size rows, the palette swatch, the skip count, a filtered run (#2267, #2268, #2261, #2269)');
+  console.log('30. the Ref Legacy master QA (2026-10-06): font-size rows, the palette swatch, the skip count, a filtered run (#2267, #2268, #2261, #2269)');
   {
     // #2267: a font-size specimen at the font's own line height. The text cell's text keeps a fixed 20px line, so a 128px
     // specimen drew a 20px box and spilled over its neighbors (measured live, 2026-10-07: 128px text, a 20px line, a 20px
@@ -3229,7 +3327,7 @@ const main = async (): Promise<void> => {
       `30 #2261: one table skipped for missing cell sets reads "1 table skipped" (${one('no-cells')})`);
 
     // #2269: a filtered run of several palettes on a page that already holds content draws them apart, from each other
-    // and from what was there. (The owner's first NB run limited itself to the primitive palettes.)
+    // and from what was there. (The owner's first Ref Legacy run limited itself to the primitive palettes.)
     const titles = tablesOn(fresh.prim).map((w) => w.name.replace(/^Style guide — /, '')).slice(0, 3);
     const multi = await fullFile();
     const note = new N('FRAME'); note.name = 'designer note'; note.w = 600; note.h = 400; note.x = 0; note.y = 0;
@@ -3239,7 +3337,7 @@ const main = async (): Promise<void> => {
     const hits = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).map((b) => `${a.n} × ${b.n}`));
     ok(titles.length === 3 && tablesOn(multi.prim).length === 3 && boxes.length === 2 && hits.length === 0,
       `30 #2269: three palettes drawn in one filtered run on a page with content overlap nothing (${boxes.map((b) => `${b.n} ${b.x},${b.y} ${b.w}×${b.h}`).join(' | ')}${hits.length ? ` — overlap: ${hits.join(', ')}` : ''})`);
-    // THE OWNER'S CASE, found live on the NB copy (2026-10-07): the run started while the page it draws on is the current
+    // THE OWNER'S CASE, found live on the Ref Legacy copy (2026-10-07): the run started while the page it draws on is the current
     // page, as it is when a designer is looking at it. The host puts each new frame there at 0, 0 before the run places it,
     // so a filtered run of tables in two categories (dimension and font) drew the second category's first table on top of
     // the first row (live: Primary 260,0, and a new category's row at 260,0 too).
@@ -3268,7 +3366,7 @@ const main = async (): Promise<void> => {
       ok(!!INV_GROUND && c?.name === 'Ground' && boundId(c.fills) === INV_GROUND,
         `31: an inverse ${token.split('/')[0]} sample (inverse/${token}) sits on the inverse background (${say(c)}; want ${INV_GROUND})`);
     }
-    // THE OWNER'S FILE has no saved brand, so the run has no contract (the NB copy, 2026-10-08): the ground then comes
+    // THE OWNER'S FILE has no saved brand, so the run has no contract (the Ref Legacy copy, 2026-10-08): the ground then comes
     // from the path below the table's own prefix, `…/inverse`, which no longer says inverse. The detection reads the
     // whole name, so it still lands on the inverse background.
     const bare = await fullFile();
@@ -3382,19 +3480,20 @@ const main = async (): Promise<void> => {
       `33: an unfiltered mixed run overlaps nothing on either page (${[...overlapsOn(mf.prim), ...overlapsOn(mf.sem)].join('; ') || 'none'})`);
 
     // (2) NO FONT-SIZE TABLE FOR THE TEXT STYLES' RESPONSIVE COLLECTION (owner decision Q133 A): type-sets, desktop and
-    // mobile, whose 21 sizes the Text styles table prints per mode. The count is the emission's own, read here.
+    // mobile, whose 11 sizes the Text styles table prints per mode (21 until #5205 decision 3 left display and title at one
+    // weight). The count is the emission's own, read here.
     const tsNames = (JSON.parse(readFileSync(join(OUT, 'type-sets.desktop.json'), 'utf8')) as { variables: { name: string }[] }).variables.map((v) => v.name);
     const fx2 = phase2Variables();
     const cat2: SgCatalog = { collections: fx2.cols, variables: fx2.vars, textStyles: fx2.styles };
     const plan2 = planStyleGuide(cat2, contract);
     const tsTables = plan2.tables.filter((t) => t.type === 'fontSize' && t.collectionId === 'VariableCollectionId:ts');
-    ok(tsNames.length === 21 && tsTables.length === 0 && plan2.tables.filter((t) => t.type === 'fontSize').map((t) => t.title).join() === 'Font size',
+    ok(tsNames.length === 11 && tsTables.length === 0 && plan2.tables.filter((t) => t.type === 'fontSize').map((t) => t.title).join() === 'Font size',
       `33: no font-size table for the type-sets collection; the one left is the primitives', titled "Font size" (${plan2.tables.filter((t) => t.type === 'fontSize').map((t) => `${t.title} ${t.collectionId}`).join(', ')})`);
     const page2 = catalogFor(cat2, contract, true);
     const tsItems = page2.collections.find((c) => c.name === 'type-sets')?.items ?? [];
     const inText = tsItems.filter((it) => page2.tables[it.table]?.title === 'Text styles');
-    ok(tsItems.length === 21 && inText.length === 21,
-      `33: the Build style guides page lists the 21 type-sets sizes under Text styles, not as a later phase (${inText.length} of ${tsItems.length}; ${tsItems.filter((it) => page2.tables[it.table]?.title !== 'Text styles').slice(0, 2).map((it) => `${it.name} → ${it.table}`).join(', ')})`);
+    ok(tsItems.length === 11 && inText.length === 11,
+      `33: the Build style guides page lists the 11 type-sets sizes under Text styles, not as a later phase (${inText.length} of ${tsItems.length}; ${tsItems.filter((it) => page2.tables[it.table]?.title !== 'Text styles').slice(0, 2).map((it) => `${it.name} → ${it.table}`).join(', ')})`);
     // An earlier run's type-sets table is superseded: drawn while the file had no text styles, deleted unedited once it does.
     const old2 = await phase2File();
     const kept2 = old2.styles.splice(0, old2.styles.length);
@@ -3426,18 +3525,20 @@ const main = async (): Promise<void> => {
     ok(['Font family', 'Font size', 'Font weight'].every((t) => fontRow.includes(t)), `33: font weight sits in the font row, beside font family and size (${fontRow.join(', ')})`);
 
     // (5) A FAMILY IN A FACE IT HAS: the owner's file has its display and title families in one face only, and the
-    // specimen asked for Regular. Here Playfair Display has no Regular; the text styles set display and title in Medium
-    // Italic (the emission's `font/style/display/emphasis` and `title/emphasis`, typed here), so the specimens take that
-    // face and stay bound to their variables, with no miss.
+    // specimen asked for Regular. Here Instrument Serif (the display face since #5185 slice E, Playfair Display before)
+    // has no Regular; the text styles set display and title in its other cut, Italic, so the specimens take that face and
+    // stay bound to their variables, with no miss. Since #5205 decision 3 the emission sets them in Regular, the face's
+    // one weight, so the file's styles are moved to Italic here (Medium, the emission's `display/emphasis`, before).
     const f5 = await phase2File();
-    f5.fontFails.add('Playfair Display Regular');
+    for (const st of f5.styles) if (st.fontName.family === 'Instrument Serif') st.fontName = { family: 'Instrument Serif', style: 'Italic' };
+    f5.fontFails.add('Instrument Serif Regular');
     const r5 = await draw(f5.api, contract, { tables: ['Font family'] });
     const fam5 = gridOf(tableFrame(f5.prim, 'Font family'));
     const spec5 = (token: string): N | null => cellAt(fam5, rowOf(fam5, token), 1)?.findOne((k) => k.type === 'TEXT') ?? null;
     const say5 = (t: N | null): string => `${fontId(t?.fontName)}, bound ${t?.boundVariables.fontFamily?.id ?? 'nothing'}`;
     for (const role of ['display', 'title']) {
       const t = spec5(role);
-      ok(fontId(t?.fontName) === 'Playfair Display Medium Italic' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
+      ok(fontId(t?.fontName) === 'Instrument Serif Italic' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
         `33: the ${role} family, which has no Regular here, is set in its role's face and bound (${say5(t)})`);
     }
     ok(r5.unbound === 0 && !r5.misses.some((m) => /unavailable|not bound/.test(m)) && styleGuideSummary(r5).ok,
@@ -3512,15 +3613,15 @@ const main = async (): Promise<void> => {
 
     // TEXT STYLES THAT SHARE A ROOT (#2475): the fixture's styles start at `body/…` and `display/…`, which share no
     // prefix, so short and full printed the same text and a planner that always printed the full name passed. Here
-    // the same styles sit under one root, `nbds/type/`, as a brand's text styles do: short drops the root, full keeps
+    // the same styles sit under one root, `refds/type/`, as a brand's text styles do: short drops the root, full keeps
     // it. The root is TWO segments deep so "strip the common prefix" and "strip one segment" print different text.
     const p34r = await phase2File();
-    const rooted = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles.map((st) => ({ ...st, name: `nbds/type/${st.name}` })) };
+    const rooted = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles.map((st) => ({ ...st, name: `refds/type/${st.name}` })) };
     const tsOf = (file: SgCatalog, name: string, o: StyleGuideOptions): string | undefined => planStyleGuide(file, contract, o).tables.find((t) => t.title === 'Text styles')?.rows.find((r) => r.name === name)?.tokenCell;
-    const ts = (o: StyleGuideOptions): string | undefined => tsOf(rooted, 'nbds/type/body/lg/default', o);
+    const ts = (o: StyleGuideOptions): string | undefined => tsOf(rooted, 'refds/type/body/lg/default', o);
     ok(ts({ tokenNames: 'short' }) === 'body/lg/default',
-      `34: short: text styles under one root print the name below it, body/lg/default for nbds/type/body/lg/default (${ts({ tokenNames: 'short' })})`);
-    ok(ts({}) === 'nbds/type/body/lg/default', `34: default: the same style prints its whole name, nbds/type/body/lg/default (${ts({})})`);
+      `34: short: text styles under one root print the name below it, body/lg/default for refds/type/body/lg/default (${ts({ tokenNames: 'short' })})`);
+    ok(ts({}) === 'refds/type/body/lg/default', `34: default: the same style prints its whole name, refds/type/body/lg/default (${ts({})})`);
     // And the mirror: the plain fixture's styles share no root, so short mode has nothing to drop.
     const plain = { collections: p34r.cols, variables: p34r.vars, textStyles: p34r.styles };
     const plainTok = tsOf(plain, 'body/lg/default', { tokenNames: 'short' });
@@ -3578,9 +3679,9 @@ const main = async (): Promise<void> => {
     const ts35 = byTitle('Text styles');
     ok(JSON.stringify(ts35?.columns) === JSON.stringify(['Token', 'desktop', 'Size / line height', 'REM', 'mobile', 'Size / line height', 'REM', 'Family', 'Weight', 'Style', 'Letter spacing', 'REM', 'Description']),
       `35: the Text styles table has a Style column after Weight (${ts35?.columns.join(', ')})`);
-    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/emphasis');
-    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '500 · Medium', alias: null }, { value: 'Medium Italic', alias: 'pds3/core/font/style/display/emphasis' }]),
-      `35: display/3xl/emphasis: Weight "500 · Medium", Style "Medium Italic" with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
+    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/default');
+    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '400 · Regular', alias: null }, { value: 'Regular', alias: 'pds3/core/font/style/display/default' }]),
+      `35: display/3xl/default: Weight "400 · Regular", Style "Regular" (one weight since #5205 decision 3) with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
 
     // THE LATER-PHASE NOTE: none of the four groups, and still what is left: the unbound font style. The breakpoints and
     // grid variables are printed in the Grid styles table since #3171.
@@ -3712,9 +3813,9 @@ const main = async (): Promise<void> => {
     const tsW = tableFrame(b1.sem, 'Text styles')!;
     const tsG = gridOf(tsW);
     const styleCol = headerRow(tsW).indexOf('Style');
-    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol)) === 'Medium Italic | ↗ | pds3/core/font/style/display/emphasis'
-      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol - 1)) === '500 · Medium',
-      `35: drawn, the Style column reads "Medium Italic" with its variable's chip, and Weight "500 · Medium" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/emphasis'), styleCol))}")`);
+    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol)) === 'Regular | ↗ | pds3/core/font/style/display/default'
+      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol - 1)) === '400 · Regular',
+      `35: drawn, the Style column reads "Regular" (one weight since #5205 decision 3) with its variable's chip, and Weight "400 · Regular" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol))}")`);
   }
 
   console.log("35b. #2505: the focus ring rows read focus's DEFAULT mode when focus names its modes differently");
@@ -3946,14 +4047,14 @@ const main = async (): Promise<void> => {
       `36: one row per effect style, in the file's order, the one Prism3 did not make included (${fx?.rows.map((r) => r.tokenCell).join(', ')})`);
     // ONE LINE A LAYER, every layer, in every value column: the cell's value, then the extras (X, Y, Blur, Spread, Color).
     const fxRow = (name: string): string[] => { const r = fx?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
-    ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0A1228 · 14%\n#0A1228 · 12%']),
-      `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0A1228 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
-    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0A1228 · 30%']),
-      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0A1228 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
+    ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0C1420 · 14%\n#0C1420 · 12%']),
+      `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0C1420 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
+    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0C1420 · 30%']),
+      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0C1420 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
     ok(JSON.stringify(fxRow('Brand/Frost')) === JSON.stringify(['Layer blur\nDrop shadow', '—\n4px', '—\n6px', '8px\n10px', '—\n2px', '—\n#000000 · 25%']),
       `36: a blur layer prints its type and blur, "—" for what it has not, beside the shadow layer (${JSON.stringify(fxRow('Brand/Frost'))})`);
-    ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(10, 18, 40, 0.1)\nrgba(10, 18, 40, 0.06)'),
-      '36: a shadow color follows the Color value format: rgba(10, 18, 40, 0.1) and 0.06 for shadow/xs');
+    ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(12, 20, 32, 0.1)\nrgba(12, 20, 32, 0.06)'),
+      '36: a shadow color follows the Color value format: rgba(12, 20, 32, 0.1) and 0.06 for shadow/xs (#0C1420 since #5205 item 6; #0A1228 before)');
     // A HIDDEN LAYER is still listed, its Type line marked: planned off a copy, so the counts above stand.
     const veiled = planStyleGuide({ ...cat36, effectStyles: [...f.effectStyles, { id: 'S:effect:veil,', name: 'Brand/Veil', description: '', effects: [
       { type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 0, y: 2 }, radius: 4, spread: 0, visible: false },
@@ -3967,10 +4068,10 @@ const main = async (): Promise<void> => {
       && JSON.stringify(gr.rows.map((r) => r.tokenCell)) === JSON.stringify(GRAD_ROWS),
       `36: the gradient paint styles draw one table, "Gradient styles": Token · Specimen · Type · Position · Color · Variable · Description, a row per gradient in the file's order and none for the solid Brand/Ink (${gr?.key}; ${gr?.columns.join(', ')}; ${gr?.rows.map((r) => r.tokenCell).join(', ')})`);
     const grRow = (name: string, t = gr): string[] => { const r = t?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
-    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#1E1EFF\n#7A3CFF', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
-      `36: gradient/brand prints its stops, one line each: 0% #1E1EFF on primary/600, 100% #7A3CFF on accent/500 (${JSON.stringify(grRow('gradient/brand'))})`);
-    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#8D6FFC\n#1408C6', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
-      `36: gradient/glow is Radial, 0% #8D6FFC on accent/400, 100% #1408C6 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
+    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#0054C8\n#167EA8', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
+      `36: gradient/brand prints its stops, one line each: 0% #0054C8 on primary/600, 100% #167EA8 on accent/500 (#5185 slice E's #026DFD and #47C3FB) (${JSON.stringify(grRow('gradient/brand'))})`);
+    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#2B99C8\n#003D97', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
+      `36: gradient/glow is Radial, 0% #2B99C8 on accent/400, 100% #003D97 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
     ok(JSON.stringify(grRow('Brand/Sunset')) === JSON.stringify(['Linear', '0%\n35%\n100%', '#FF8000\n#FF0080 · 50%\n#330066', '—\n—\n—']),
       `36: Brand/Sunset prints its three stops at 0%, 35% and 100%, a stop bound to nothing as "—" (${JSON.stringify(grRow('Brand/Sunset'))})`);
     const noAlias = planStyleGuide(cat36, contract, { types: ['gradient'], aliases: false }).tables[0];
@@ -4045,7 +4146,7 @@ const main = async (): Promise<void> => {
       `36: every Effect styles specimen sits at the Specimen header's x (${headX}) in its column, in all ${EFFECT_ROWS.length} rows, its shadow overflowing an unclipped cell (off: ${drift.map((r) => `${r.n} at ${r.x}${r.clips !== false ? ', clipped' : ''}`).join(', ') || 'none'})`);
     const at = (g: N, name: string, col: number): string => textIn(cellAt(g, rowOf(g, name), col));
     ok(at(fxG, 'shadow/2xl', 2) === 'Drop shadow\nDrop shadow' && at(fxG, 'shadow/2xl', 4) === '6px\n22px' && at(fxG, 'shadow/2xl', 5) === '12px\n52px' && at(fxG, 'shadow/2xl', 6) === '-6px\n-12px'
-      && at(fxG, 'shadow/2xl', 7) === '#0A1228 · 14%\n#0A1228 · 12%' && at(fxG, 'shadow/2xl', 8) === 'Elevation 6 of 6 — light mode',
+      && at(fxG, 'shadow/2xl', 7) === '#0C1420 · 14%\n#0C1420 · 12%' && at(fxG, 'shadow/2xl', 8) === 'Elevation 6 of 6 — light mode',
       `36: drawn, shadow/2xl's cells read its two layers, one line each, and its description (${[2, 4, 5, 6, 7, 8].map((c) => JSON.stringify(at(fxG, 'shadow/2xl', c))).join(' · ')})`);
     const grW = tableFrame(f.sem, 'Gradient styles')!;
     const grG = gridOf(grW);
@@ -4725,7 +4826,7 @@ const main = async (): Promise<void> => {
     };
     type LayoutFile = Awaited<ReturnType<typeof layoutFile>>;
     // The directory the reference brand's emission is committed under, and the breakpoints each brand's layout files hold.
-    const REF = ['nb', ['sm', 'md', 'lg', 'xl', '2xl']] as const;
+    const REF = ['ref-legacy', ['sm', 'md', 'lg', 'xl', '2xl']] as const;
     const CORPUS = ['aurora', ['xs', 'sm', 'md', 'lg', 'xl', '2xl']] as const;
     const COLUMNS = ['Token', 'Specimen', 'Min width', 'Columns', 'Gutter', 'Margin', 'Column', 'Max width', 'Description'];
     /** The chip a gutter or margin must carry in a mode, read off the catalog: the space step it aliases, else what it
@@ -5069,6 +5170,287 @@ const main = async (): Promise<void> => {
     ok(tall.moved > 0 && h0 !== h1 && w0 === w1 && JSON.stringify(tall.r.deleted) === JSON.stringify([TS]) && editedOf(tall.r).length === 0 && tall.t.removed,
       `44: theme font/auto line height: a family change that moves an AUTO line height is not a hand edit; the superseded Text styles table is deleted (table ${tall.size[0]} → ${tall.size[1]}; deleted ${JSON.stringify(tall.r.deleted)}, kept ${JSON.stringify(tall.r.kept)})`);
     familyMetrics = null;
+  }
+
+  console.log('45. the Animation styles table (#4814, #4815, #4865): the shim refuses a cell past the grid as the host does; the table draws, one row per pattern, each playing its style on a light gray, bordered card; the page lists it');
+  {
+    // THE SHIM'S BOUND (#4814), on a bare grid: the host's own words, from the #4799 Mac check (RESULT 118), typed.
+    const bare = new N('FRAME');
+    bare.layoutMode = 'GRID';
+    bare.gridRowCount = 36; bare.gridColumnCount = 5;
+    const refusal = (f: () => void): string => { try { f(); return 'accepted'; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 1, 5)) === 'appendChildAt: Column index 5 or row index 1 out of bounds for grid with 5 columns and 36 rows',
+      `45 #4814 shim bound: appending one column past the last is refused in the host's words (${refusal(() => bare.appendChildAt(new N('FRAME'), 1, 5))})`);
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 36, 0)) === 'appendChildAt: Column index 0 or row index 36 out of bounds for grid with 5 columns and 36 rows'
+      && /^appendChildAt: Column index -1 /.test(refusal(() => bare.appendChildAt(new N('FRAME'), 0, -1))),
+      '45 #4814 shim bound: one row past the last, and a column before the first, are refused too');
+    ok(refusal(() => bare.appendChildAt(new N('FRAME'), 35, 4)) === 'accepted', '45 #4814 shim bound: the last cell is accepted');
+
+    // THE FILE: 59 animation styles, as Apply Theme writes the 22 starter patterns (Q-PT16 A), typed by hand from the
+    // pattern list, never read off the engine or the planner. A folder holds `default` and, where reduced motion keeps a
+    // movement, `reduced`. The accordion's indicators, the tabs' underline, the switch's thumb and the segmented pill have
+    // no reduced style. Hover, pressed and pressed/release have no style at all: they are style-guide only (Q-PT18 A).
+    // The file is one an earlier build themed: it still holds the three travel styles (the tabs' underline, the switch's
+    // thumb, the segmented pill), which Apply Theme leaves in place but no longer writes (Q-MF3 A, 2026-12-07). Their rows
+    // are style-guide only too, drawn in those styles' place.
+    const PAIRED = [
+      ...['Dialog/enter', 'Dialog/exit', 'Dialog/bottom/enter', 'Dialog/bottom/exit'].flatMap((p) => ['scrim', 'panel', 'content'].map((e) => `${p}/${e}`)),
+      ...['Dialog/end/enter', 'Dialog/end/exit'].flatMap((p) => ['scrim', 'panel'].map((e) => `${p}/${e}`)),
+      'Toast/enter', 'Toast/exit', 'Tooltip/show', 'Tooltip/hide', 'Popover/open', 'Popover/close', 'Fade/in', 'Fade/out',
+      'Accordion/expand/panel', 'Accordion/collapse/panel', 'Tabs/select/panel',
+    ];
+    const DEFAULT_ONLY = ['Accordion/expand/indicator', 'Accordion/collapse/indicator', 'Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
+    const TRAVEL = ['Tabs/select/underline', 'Switch/toggle/thumb', 'Segmented/select/pill'];
+    const GUIDE_ONLY = ['State/hover', 'State/pressed', 'State/pressed/release', ...TRAVEL];
+    /** The 29 folders whose row plays a style. */
+    const STYLED = [...PAIRED, ...DEFAULT_ONLY].filter((f) => !TRAVEL.includes(f));
+    // Each entry as a real host reads it back (the JOB 134 Mac probe on #4956): a node id for its styleId, a localization
+    // key for its name, and its kind in props.type. The Plays cell prints each animation's plain name (#4717, owner A).
+    const PLAYS = 'Opacity · Position';
+    const af = await phase2File();
+    let n45 = 0;
+    const style = (name: string, description: string): ShimAnimationStyle =>
+      ({ id: `S:animation:${n45++},`, name, description, animationEntries: [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+        { styleId: 'CodeComponentId:408:54314', name: 'motion.preset_name.position', props: { type: 'slide_in' } },
+      ] });
+    for (const folder of PAIRED) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`), style(`${folder}/reduced`, `R:${folder}`));
+    for (const folder of DEFAULT_ONLY) af.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
+    // 59 styles, 32 folders with a default style, 3 of them travels: 29 rows with a style and 6 style-guide-only rows, 35
+    // rows, 36 grid rows with the header.
+    ok(af.animationStyles.length === 59 && PAIRED.length + DEFAULT_ONLY.length === 32 && STYLED.length === 29 && GUIDE_ONLY.length === 6,
+      `45: the fixture holds 59 animation styles in 32 folders (${af.animationStyles.length}; ${PAIRED.length + DEFAULT_ONLY.length})`);
+    const idOf = (folder: string): string | undefined => af.animationStyles.find((s) => s.name === `${folder}/default`)?.id;
+
+    // DRAWN (#4814): every cell inside the grid, so the host's bound refuses none.
+    for (const description of [true, false]) {
+      const r = await draw(af.api, contract, { types: ['animation'], description });
+      const wrap = tableFrame(af.sem, 'Animation styles');
+      const g = gridOf(wrap);
+      const cols = description ? 5 : 4;
+      ok(JSON.stringify(r.tables.map((t) => `${t.title}:${t.status}:${t.rows}`)) === JSON.stringify([`Animation styles:${description ? 'created' : 'updated'}:35`]) && r.unbound === 0,
+        `45 #4814 draws${description ? '' : ', description off'}: the Animation styles table is drawn with 35 rows, every specimen bound (${r.tables.map((t) => `${t.title}:${t.status}:${t.rows}${t.reason ? ` ${t.reason}` : ''}`).join(', ')}; unbound ${r.unbound})`);
+      ok(g.gridRowCount === 36 && g.gridColumnCount === cols && g.children.length === 36 * cols && g.children.every((k) => k.gridCol! < cols && k.gridRow! < 36),
+        `45 #4814 draws${description ? '' : ', description off'}: a 36 × ${cols} grid, every cell filled once and none past it (${g.gridRowCount} × ${g.gridColumnCount}; ${g.children.length} cells)`);
+      ok(JSON.stringify(headerRow(wrap!)) === JSON.stringify(['Token', 'Specimen', 'Plays', 'Reduced', ...(description ? ['Description'] : [])]),
+        `45 #4814 draws${description ? '' : ', description off'}: the header row (${headerRow(wrap!).join(', ')})`);
+      const toast = rowOf(g, 'Toast/enter');
+      const want = ['Toast/enter', PLAYS, 'R:Toast/enter', ...(description ? ['D:Toast/enter'] : [])];
+      const got = [0, 2, 3, ...(description ? [4] : [])].map((c) => textIn(cellAt(g, toast, c)));
+      ok(JSON.stringify(got) === JSON.stringify(want), `45 #4814 draws${description ? '' : ', description off'}: Toast/enter prints Plays once, then Reduced${description ? ', then Description' : ''} (${JSON.stringify(got)})`);
+    }
+    // EACH PATTERN ROW PLAYS ITS STYLE: the card is the type=default member, its folder's default style applied. A
+    // style-guide-only row draws the card alone.
+    const g45 = gridOf(tableFrame(af.sem, 'Animation styles'));
+    const card = (folder: string): N | undefined => cellAt(g45, rowOf(g45, folder), 1)?.findOne((k) => k.type === 'INSTANCE') ?? undefined;
+    const notPlaying = STYLED.filter((f) => !idOf(f) || card(f)?.animationStyleId !== idOf(f) || card(f)?.mainComponent?.name !== 'type=default');
+    ok(notPlaying.length === 0, `45 #4814 plays: each of the 29 pattern rows' card plays its default style (not: ${notPlaying.map((f) => `${f}→${String(card(f)?.animationStyleId)}`).join(', ') || 'none'})`);
+    const guideOff = GUIDE_ONLY.filter((f) => !card(f) || card(f)!.animationStyleId !== '');
+    ok(guideOff.length === 0, `45 #4814 plays: the 6 style-guide-only rows, the three travels among them (Q-MF3 A), draw a card with no style (off: ${guideOff.join(', ') || 'none'})`);
+    // THE CARD SHOWS ON ITS WHITE CELL (#4865, owner 2026-12-03): the style guide's own light gray, #F7F7F7, with a 1px
+    // #E0E0E0 border inside, on every row, a pattern's or a style-guide-only one. Typed by hand, never read off the drawer.
+    const paintOf = (paints: unknown): string => JSON.stringify((Array.isArray(paints) ? paints : []).map((p: { type?: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number } }) =>
+      `${p.type}:${p.visible !== false}:${p.opacity ?? 1}:${p.color ? [p.color.r, p.color.g, p.color.b].map((x) => Math.round(x * 255)).join(',') : '-'}`));
+    const cardOff = [...STYLED, ...GUIDE_ONLY].flatMap((f) => {
+      const k = card(f);
+      const got = k ? `fill ${paintOf(k.fills)}; stroke ${paintOf(k.strokes)} ${String(k.strokeWeight)} ${String(k.strokeAlign)}` : 'no card';
+      return got === `fill ["SOLID:true:1:247,247,247"]; stroke ["SOLID:true:1:224,224,224"] 1 INSIDE` ? [] : [`${f}: ${got}`];
+    });
+    ok(cardOff.length === 0, `45 #4865 card: each of the 35 rows' card is light gray #F7F7F7 with a 1px #E0E0E0 border inside (off: ${cardOff.slice(0, 3).join(' | ') || 'none'}${cardOff.length > 3 ? ` … ${cardOff.length} rows` : ''})`);
+    // EACH CARD PLAYS ONLY ITS OWN STYLE (#4943, item 2): the style goes on the card, never on the shared type=default
+    // main, so no card plays a style through its main; and the 29 pattern cards hold 29 different styles, one each.
+    // Playing one card in Figma still plays them all, because a Motion timeline belongs to the top-level frame, and every
+    // card sits in the one table frame: host behavior, not ours (the PR's evidence and Mac check).
+    const main45 = card('Toast/enter')?.mainComponent;
+    const cardIds = STYLED.map((f) => card(f)?.animationStyleId ?? '');
+    const cardNodes = new Set([...STYLED, ...GUIDE_ONLY].map((f) => card(f)));
+    ok(!!main45 && main45.animationStyleId === '' && new Set(cardIds).size === 29 && !cardIds.includes('') && cardNodes.size === 35 && !cardNodes.has(undefined),
+      `45 #4943 own style: the type=default main carries no animation style, the 35 cards are 35 nodes, and the 29 pattern cards hold 29 different styles (main ${JSON.stringify(main45?.animationStyleId)}; ${cardNodes.size} nodes; ${new Set(cardIds).size} styles)`);
+    // THE HEADER COUNTS BOTH KINDS OF ROW (#4943, item 1; owner decision A, 2026-12-05): 29 pattern rows carry a style and
+    // 6 are style guide only (Q-MF3 A: the travels), so the header says both over the table's 35 rows, typed by hand. Read off the plan and off
+    // the drawn table's header, which records the words it wrote.
+    const plan45 = planStyleGuide({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] });
+    const an45 = plan45.tables.find((t) => t.title === 'Animation styles');
+    const drawnDesc = tableFrame(af.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
+    ok(an45?.rows.length === 35 && an45.description === '29 animation styles in this file, 6 style guide only' && drawnDesc === '29 animation styles in this file, 6 style guide only',
+      `45 #4943 count: the Animation styles header says "29 animation styles in this file, 6 style guide only" over its 35 rows, planned and drawn (${an45?.rows.length} rows; plan "${an45?.description}"; drawn "${String(drawnDesc)}")`);
+    // A STYLE UNDER A STATE ROW'S NAME IS DRAWN AS A STYLE (owner decision A): a file whose hover and press patterns each
+    // hold a style draws them as styles. The three travel rows are style guide only in every file (Q-MF3 A), so the header
+    // keeps its second clause: 4 styles and 3 travels, 7 rows, typed by hand.
+    const nf = await phase2File();
+    for (const folder of ['Toast/enter', ...GUIDE_ONLY]) nf.animationStyles.push(style(`${folder}/default`, `D:${folder}`));
+    await draw(nf.api, contract, { types: ['animation'] });
+    const nfPlan = planStyleGuide({ collections: nf.cols, variables: nf.vars, textStyles: nf.styles, animationStyles: nf.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: s.animationEntries.map((e) => e.name) })) }, contract, { types: ['animation'] })
+      .tables.find((t) => t.title === 'Animation styles');
+    const nfDrawn = tableFrame(nf.sem, 'Animation styles')?.pluginData['prism3-style-guide-description'];
+    ok(nfPlan?.rows.length === 7 && nfPlan.description === '4 animation styles in this file, 3 style guide only' && nfDrawn === '4 animation styles in this file, 3 style guide only',
+      `45 #4943 count, state rows styled: the header is "4 animation styles in this file, 3 style guide only" over its 7 rows, planned and drawn (${nfPlan?.rows.length} rows; plan "${nfPlan?.description}"; drawn "${String(nfDrawn)}")`);
+
+    // THE PAGE'S CATALOG (#4815): an Animation styles entry, one item per row the table draws, each under that table.
+    // Each style's entries as `readCatalog` gives them, by plain name (#4717), typed.
+    const cat45 = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true);
+    const anCol = cat45.collections.find((c) => c.name === 'Animation styles');
+    const anTable = cat45.tables.findIndex((t) => t.title === 'Animation styles');
+    const ROWS = [...STYLED, ...GUIDE_ONLY].sort();
+    ok(!!anCol && anCol.animationStyles === true && anCol.items.length === 35 && anTable >= 0 && cat45.tables[anTable].kind === 'animation' && cat45.tables[anTable].rows === 35
+      && anCol.items.every((it) => it.table === anTable) && JSON.stringify(anCol.items.map((it) => it.name).sort()) === JSON.stringify(ROWS),
+      `45 #4815 catalog: an Animation styles entry with 35 items, one per row, each under the Animation styles table of kind animation (${anCol ? `${anCol.items.length} items → ${[...new Set(anCol.items.map((it) => cat45.tables[it.table]?.title))].join(', ')}` : 'no entry'}; table ${anTable >= 0 ? `${cat45.tables[anTable].kind}, ${cat45.tables[anTable].rows} rows` : 'none'})`);
+    // WITH #4782's ADD MODEL: Update file posts the queued table by key, with no type filter. Drawn so, the table is
+    // redrawn whole, and the catalog then reads it as drawn and current, so it leaves Update file until it is stale.
+    const byKey = await draw(af.api, contract, { tables: ['animation|animation-styles|'] });
+    const gKey = gridOf(tableFrame(af.sem, 'Animation styles'));
+    const cat45b = catalogFor({ collections: af.cols, variables: af.vars, textStyles: af.styles, animationStyles: af.animationStyles.map((s) => ({ id: s.id, name: s.name, description: s.description, entries: PLAYS.split(' · ') })) }, contract, true, af.pages as unknown as Parameters<typeof catalogFor>[3]);
+    const anDrawn = cat45b.tables.find((t) => t.title === 'Animation styles')?.drawn;
+    ok(JSON.stringify(byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`)) === JSON.stringify(['animation|animation-styles|:updated:35']) && gKey.gridRowCount === 36 && gKey.gridColumnCount === 5
+      && gKey.children.length === 180 && anDrawn === 'current',
+      `45 #4815 by key: drawn by its key, as Update file posts it, the table is redrawn whole and then reads as drawn and current (${byKey.tables.map((t) => `${t.key}:${t.status}:${t.rows}`).join(', ')}; ${gKey.gridRowCount} × ${gKey.gridColumnCount}; drawn ${String(anDrawn)})`);
+    ok(cat45.collections[cat45.collections.length - 1]?.name === 'Animation styles',
+      `45 #4815 catalog: the entry comes last, after the other style entries (${cat45.collections.map((c) => c.name).join(', ')})`);
+
+    // EACH KIND'S PLAIN NAME (#4717, owner decision A, 2026-12-04), as a fresh add gives the entries: the seven add-time ids
+    // a real host takes (the 2026-11-29 Mac check on #4694), each keyed. An unknown id and an entry with neither a known
+    // id nor a key print the neutral word, never the id or the name (#4956). Typed.
+    const kf = await phase2File();
+    kf.animationStyles.push({ id: 'S:animation:kinds,', name: 'Toast/enter/default', description: 'D:Toast/enter', animationEntries: [...[
+      ['Position', 'position'], ['Scale', 'scale'], ['Rotation', 'rotation'], ['Size', 'size'], ['Opacity', 'opacity'], ['Path', 'path'],
+      ['TextStagger', 'text_stagger'], ['WobbleSpin', 'wobble_spin'],
+    ].map(([styleId, k]) => ({ styleId, name: `motion.preset_name.${k}` })), { name: 'Bounce' }] });
+    // The add-time id as the last resort: a name that is no key (another prefix, a localized label) and no props.type.
+    kf.animationStyles.push({ id: 'S:animation:rekeyed,', name: 'Toast/exit/default', description: 'D:Toast/exit', animationEntries: [
+      { styleId: 'Position', name: 'motion.animation.position' }, { styleId: 'Opacity', name: 'Opacidad' }, { styleId: 'TextStagger', name: 'Texto' },
+    ] });
+    await draw(kf.api, contract, { types: ['animation'] });
+    const gk = gridOf(tableFrame(kf.sem, 'Animation styles'));
+    const kinds = textIn(cellAt(gk, rowOf(gk, 'Toast/enter'), 2));
+    ok(kinds === 'Position · Scale · Rotation · Size · Opacity · Path · Text stagger · Unknown · Unknown',
+      `45 #4717 kind names: the Plays cell names each of the seven animations plainly, and an unknown kind by the neutral word (${kinds})`);
+    const rekeyed = textIn(cellAt(gk, rowOf(gk, 'Toast/exit'), 2));
+    ok(rekeyed === 'Position · Opacity · Text stagger',
+      `45 #4956 by add-time id: with no props.type and no key, each cell names the add-time id's animation (${rekeyed})`);
+
+    // THE REAL HOST'S READ-BACK SHAPE (#4956 reopened; the JOB 134 Mac probe, comment of 2026-12-07): each entry's styleId
+    // is a node id per kind that names no kind and doesn't resolve, its name a localization key, its kind in props.type.
+    // JOB 133 step 19 printed the ids. Every expectation typed by hand.
+    const REAL = {
+      opacity: { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+      position: { styleId: 'CodeComponentId:408:54314', name: 'motion.preset_name.position', props: { type: 'slide_in' } },
+      scale: { styleId: 'CodeComponentId:408:54288', name: 'motion.preset_name.scale', props: { type: 'scaleIn' } },
+    };
+    const rf = await phase2File();
+    const real = (folder: string, animationEntries: ShimAnimationStyle['animationEntries'], notCarried?: string[]): ShimAnimationStyle => ({
+      id: `S:animation:real:${folder},`, name: `${folder}/default`, description: `D:${folder}`, animationEntries,
+      ...(notCarried ? { getSharedPluginData: (ns: string, key: string) => (ns === 'prism3' && key === 'animation-not-carried' ? JSON.stringify(notCarried) : '') } : {}),
+    });
+    rf.animationStyles.push(
+      real('Toast/enter', [REAL.position]), real('Toast/exit', [REAL.scale]), real('Tooltip/show', [REAL.opacity]),
+      real('Tabs/select/underline', [REAL.position], ['where it travels from and to']),
+      real('Popover/open', [{ styleId: 'CodeComponentId:408:59999', name: 'motion.preset_name.wobble', props: { type: 'wobbleIn' } }, { styleId: 'CodeComponentId:408:60001', name: 'Rebote' }]),
+      // props.type alone names the kind: names that are no key.
+      real('Popover/close', [
+        { styleId: 'CodeComponentId:408:54314', name: 'Desplazamiento', props: { type: 'slide_out' } },
+        { styleId: 'CodeComponentId:408:54282', name: 'Opacidad', props: { type: 'fadeOut' } },
+        { styleId: 'CodeComponentId:408:54288', name: 'motion.animation.scale', props: { type: 'scaleOut' } },
+      ]),
+      // The name's key alone names the kind: a props.type more than one kind has, or none, and a hyphenated tail.
+      real('Fade/in', [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'custom' } },
+        { styleId: 'CodeComponentId:408:54400', name: 'motion.preset_name.text-stagger' },
+      ]),
+    );
+    await draw(rf.api, contract, { types: ['animation'] });
+    const gr = gridOf(tableFrame(rf.sem, 'Animation styles'));
+    const playsOf = (folder: string): string => textIn(cellAt(gr, rowOf(gr, folder), 2));
+    ok(playsOf('Toast/enter') === 'Position', `45 #4956 real host, Position: a read-back Position entry reads "Position" (${playsOf('Toast/enter')})`);
+    ok(playsOf('Toast/exit') === 'Scale', `45 #4956 real host, Scale: a read-back Scale entry reads "Scale" (${playsOf('Toast/exit')})`);
+    ok(playsOf('Tooltip/show') === 'Opacity', `45 #4956 real host, Opacity: a read-back Opacity entry reads "Opacity" (${playsOf('Tooltip/show')})`);
+    // Q-MF3 A (2026-12-07): a travel style an earlier build wrote, still in the file, is drawn as its style-guide row.
+    ok(playsOf('Tabs/select/underline') === 'Style guide only' && cellAt(gr, rowOf(gr, 'Tabs/select/underline'), 1)?.findOne((k) => k.type === 'INSTANCE')?.animationStyleId === '',
+      `45 Q-MF3 real host, travel: a travel style still in the file is drawn as a style-guide-only row, its card playing nothing (${playsOf('Tabs/select/underline')})`);
+    const unresolved = playsOf('Popover/open');
+    ok(unresolved === 'Unknown · Unknown' && !unresolved.includes('CodeComponentId') && !unresolved.includes('motion.') && !unresolved.includes('Rebote'),
+      `45 #4956 real host, unresolved: an entry no read names prints the neutral word, never "CodeComponentId", a key or its name (${unresolved})`);
+    ok(playsOf('Popover/close') === 'Position · Opacity · Scale',
+      `45 #4956 by type: with names that are no key, props.type names each kind, exits included (${playsOf('Popover/close')})`);
+    ok(playsOf('Fade/in') === 'Opacity · Text stagger',
+      `45 #4956 by name: with props.type custom or absent, the key's tail names the kind, a hyphen included (${playsOf('Fade/in')})`);
+    const anyId = [...gr.children].map((k) => textIn(k)).filter((t) => t.includes('CodeComponentId'));
+    ok(anyId.length === 0, `45 #4956 real host: no cell in the table prints "CodeComponentId" (${anyId.join(' | ') || 'none'})`);
+  }
+
+  console.log('46. a position the host refuses is never written (#5136): Update file\'s partial run draws a grouped table and the first loose one, and a NaN is skipped and named');
+  {
+    // THE SHIM REFUSES AS THE HOST DOES (#5136): the owner's words from the Update file run on the Prism3 template, typed.
+    const bare = new N('FRAME');
+    const refusal = (f: () => void): string => { try { f(); return 'accepted'; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+    ok(refusal(() => { bare.y = NaN; }) === 'in set_y: Property "y" failed validation: Expected number, received NaN'
+      && refusal(() => { bare.x = Infinity; }) === 'in set_x: Property "x" failed validation: Expected number, received Infinity'
+      && refusal(() => { bare.y = 12; }) === 'accepted',
+      `46 #5136 shim: a NaN y and an Infinity x are refused in the host's words, a number is taken (${refusal(() => { bare.y = NaN; })})`);
+
+    // THE REPRO: the template's state. Semantic tokens holds grouped tables an earlier run drew; the file then gains its
+    // animation styles, the three travels among them, as an earlier build wrote them; and Update file draws only the
+    // tables due or queued (`guidesRunOf`), so the run is partial: one grouped table and the new Animation styles table,
+    // which is in no group and lands loose with its position recorded.
+    const tf = await phase2File();
+    await draw(tf.api, contract, {});
+    const groupedKey = tablesOn(tf.sem).find((n) => n.pluginData['prism3-style-guide-in-group'])?.pluginData['prism3-style-guide'];
+    let n46 = 0;
+    for (const name of ['Toast/enter/default', 'Toast/enter/reduced', 'Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default']) {
+      tf.animationStyles.push({ id: `S:animation:t${n46++},`, name, description: `D:${name}`, animationEntries: [
+        { styleId: 'CodeComponentId:408:54282', name: 'motion.preset_name.opacity', props: { type: 'fadeIn' } },
+      ] });
+    }
+    let thrown = '';
+    let r46: StyleGuideResult | null = null;
+    try { r46 = await draw(tf.api, contract, { tables: [groupedKey ?? '', 'animation|animation-styles|'] }); } catch (e) { thrown = e instanceof Error ? e.message : String(e); }
+    const anim = tableFrame(tf.sem, 'Animation styles');
+    const groups = pageFrames(tf.sem).filter((n) => n !== anim);
+    const lowest = Math.max(...groups.map((n) => Number(n.y) + n.height));
+    // TABLE_GAP is 160, typed: the new table starts one gap below the lowest group on the page.
+    ok(!!groupedKey && thrown === '' && r46?.tables.find((t) => t.title === 'Animation styles')?.status === 'created',
+      `46 #5136 repro: Update file's partial run over a grouped table and the new Animation styles table finishes (grouped ${String(groupedKey)}; threw "${thrown}"; ${r46?.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
+    ok(!!anim && Number(anim.y) === lowest + 160 && anim.pluginData['prism3-style-guide-at'] === `${Number(anim.x)},${lowest + 160}`,
+      `46 #5136 repro: the Animation styles table sits 160 below the lowest group, its record where it is (at ${anim ? `${String(anim.x)},${String(anim.y)}` : 'none'}; record ${String(anim?.pluginData['prism3-style-guide-at'])}; lowest group ends ${lowest})`);
+    const notPlaced = (r46?.misses ?? []).filter((m) => m.startsWith('Could not place'));
+    ok(notPlaced.length === 0, `46 #5136 repro: nothing went unplaced, so the cause is fixed and not only caught (${notPlaced.join(' | ') || 'none'})`);
+
+    // THE GUARD, FED A NaN DIRECTLY: nothing is written, the node keeps its place, and its name is kept once.
+    const card = new N('FRAME');
+    card.name = 'Card';
+    card.x = 10; card.y = 20;
+    const unplaced: string[] = [];
+    let guardThrew = '';
+    let placed: boolean | null = null;
+    try { placed = placeAt(card as unknown as SgNode, 30, NaN, unplaced); placeAt(card as unknown as SgNode, Infinity, 40, unplaced); } catch (e) { guardThrew = e instanceof Error ? e.message : String(e); }
+    ok(guardThrew === '' && placed === false && card.x === 10 && card.y === 20 && JSON.stringify(unplaced) === '["Card"]',
+      `46 #5136 guard: a NaN y and an Infinity x write nothing, the node stays at 10,20, and "Card" is named once (threw "${guardThrew}"; placed ${String(placed)}; at ${card.x},${card.y}; ${JSON.stringify(unplaced)})`);
+    ok(placeAt(card as unknown as SgNode, 30, 40, unplaced) && card.x === 30 && card.y === 40 && unplaced.length === 1,
+      `46 #5136 guard: a finite position is written (${card.x},${card.y})`);
+    ok(unplacedMiss(['Card']) === 'Could not place Card, so it stays where it was'
+      && unplacedMiss(['Style guides — Borders', 'Style guides — Fonts']) === 'Could not place Style guides — Borders and Style guides — Fonts, so they stay where they were'
+      && unplacedMiss([]) === null,
+      `46 #5136 guard: the miss names each layer, one and two, and says nothing for none (${String(unplacedMiss(['Card']))})`);
+    // AN UNNAMED LAYER (approved by the owner, 2026-12-07): the fallback reads mid-sentence, so it is lowercase.
+    const nameless: string[] = [];
+    placeAt(new N('FRAME') as unknown as SgNode, NaN, 0, nameless);
+    ok(unplacedMiss(nameless) === 'Could not place a layer, so it stays where it was',
+      `46 #5136 guard: an unnamed layer is "a layer" mid-sentence (${String(unplacedMiss(nameless))})`);
+
+    // THE GUARD IN A RUN: a group whose height reads NaN would move every group stacked under it by NaN. The run finishes,
+    // each group below it stays where it was, and the run's misses name them.
+    const gf = await phase2File();
+    await draw(gf.api, contract, {});
+    const stack = pageFrames(gf.sem).filter((n) => n.pluginData['prism3-style-guide-group']).sort((a, b) => Number(a.y) - Number(b.y));
+    const first = stack[0];
+    const below = stack.slice(1).map((n) => ({ name: n.name, y: Number(n.y) }));
+    Object.defineProperty(first, 'height', { get: () => NaN, configurable: true });
+    let runThrew = '';
+    let rg: StyleGuideResult | null = null;
+    try { rg = await draw(gf.api, contract, {}); } catch (e) { runThrew = e instanceof Error ? e.message : String(e); }
+    const stayed = below.filter((b) => Number(pageFrames(gf.sem).find((n) => n.name === b.name)?.y) === b.y);
+    const miss = (rg?.misses ?? []).find((m) => m.startsWith('Could not place')) ?? '';
+    ok(stack.length >= 2 && runThrew === '' && stayed.length === below.length && below.every((b) => miss.includes(b.name)),
+      `46 #5136 guard in a run: a NaN height ends nothing; the ${below.length} groups under it stay put and are named (threw "${runThrew}"; stayed ${stayed.length}; "${miss}")`);
   }
 
   if (failures) { console.error(`\n${failures} style-guide check(s) failed`); process.exit(1); }

@@ -10,9 +10,15 @@
  *   npx tsx tools/file-seed-comparison/compare.ts --external <dir>      # add the external rows (README.md): their
  *                                                                      #   reports, answer key and agent fixtures
  *
+ * THE EXIT. 0 with a table, as a tool does, except when the instrument's input is broken: an `--external` answer-key
+ * row or `<row>.report.json` that names no pending row of the committed key exits 1 and names it (#2853 Q-SC3 A).
+ * It used to be skipped, so a row named by letter scored as nothing while the table still printed.
+ *
  * THE EXTERNAL ROWS stay out of this public repo: a report names a file's pages, styles and components. `<dir>`
  * holds `<row>.report.json` (from `scan-script.ts`), `answer-key.json` (the same shape as this directory's, for those
- * rows) and `agent/<row>.design.md`. Only the verdicts go into the findings.
+ * rows) and `agent/<row>.design.md`. `<row>` is a corpus letter, one of the committed key's pending rows (`A`, `B`,
+ * `C`, `D-whole`, `D-handoff`, `E`; docs/superpowers/theme-inference-spike.md §5.1). Only the verdicts go into the
+ * findings.
  *
  * THE TWO PATHS, from the same evidence:
  *   · ENGINE — `seedFromFacts` (packages/engine/file-seed.ts) over the row's facts report, run live.
@@ -35,7 +41,7 @@
  * The engine path's output is not the agent's input (the agent sees only the facts report and the skill), and the
  * agent fixtures were recorded before the key's verdicts were printed to the recording agent.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDesignMd } from '../../packages/engine/design-md';
@@ -51,7 +57,7 @@ const flag = (f: string): string | undefined => { const i = args.indexOf(f); ret
 
 /** The repo-derived rows (`snapshots.ts`). */
 export const REPO_ROWS: Record<string, string> = {
-  'reference-brand': 'reference/New Balance/tokens/raw-figma',
+  'reference-brand': 'reference/ref-legacy/tokens/raw-figma',
   prism2: 'reference/Prism2/tokens/raw-figma',
   'emission-prism3': 'packages/engine/out/figma/prism3',
   'emission-aurora': 'packages/engine/out/figma/aurora',
@@ -125,9 +131,24 @@ const main = async (): Promise<void> => {
   const reportsDir = flag('--reports');
   const externalDir = flag('--external');
   const key = JSON.parse(readFileSync(join(here, 'answer-key.json'), 'utf8')).rows as Record<string, KeyRow>;
-  if (externalDir && existsSync(join(externalDir, 'answer-key.json')))
-    for (const [row, k] of Object.entries(JSON.parse(readFileSync(join(externalDir, 'answer-key.json'), 'utf8')).rows as Record<string, KeyRow>))
-      if (key[row]?.pending) key[row] = k;
+  if (externalDir) {
+    // #2853 Q-SC3 A: an external row fills a pending slot by name (the corpus letters), and one that names no pending
+    // slot stops the run by name. Skipping it would score the row as nothing and still print a table.
+    const slots = Object.keys(key).filter((row) => key[row].pending);
+    const priv = existsSync(join(externalDir, 'answer-key.json'))
+      ? JSON.parse(readFileSync(join(externalDir, 'answer-key.json'), 'utf8')).rows as Record<string, KeyRow> : {};
+    const reports = readdirSync(externalDir).filter((f) => f.endsWith('.report.json')).map((f) => f.slice(0, -'.report.json'.length));
+    const stray = [
+      ...Object.keys(priv).filter((row) => !slots.includes(row)).map((row) => `answer-key.json row "${row}"`),
+      ...reports.filter((row) => !slots.includes(row)).map((row) => `${row}.report.json`),
+    ];
+    if (stray.length) {
+      console.error(`✗ --external ${externalDir}: ${stray.join(', ')} ${stray.length === 1 ? 'names' : 'name'} no pending row of the committed tools/file-seed-comparison/answer-key.json, so ${stray.length === 1 ? 'it' : 'they'} would score as nothing. Name each external row by one of: ${slots.join(', ')}.`);
+      process.exit(1);
+    }
+    // The committed kind is kept: it is the letter's kind and nothing more, so the table never prints a private one.
+    for (const [row, k] of Object.entries(priv)) key[row] = { ...k, kind: key[row].kind };
+  }
   if (reportsDir) mkdirSync(reportsDir, { recursive: true });
   const out: unknown[] = [];
   const lines: string[] = [];

@@ -52,12 +52,12 @@ eq(tree.kind, 'tree', 'a string with a space is the plugin form');
 eq(tree.kind === 'tree' ? tree.builtAt : null, '2026-08-26T14:03:07Z', 'the timestamp is everything before the first space');
 eq(tree.kind === 'tree' ? tree.tree : null, '/tmp/p3-buildid', 'the tree is everything after it');
 
-// THE REASON THE TIMESTAMP GOES FIRST. This repo contains `reference/New Balance/`, so a tree path can
-// hold spaces; a parse that split on the LAST space, or searched for a separator from the right, would
+// THE REASON THE TIMESTAMP GOES FIRST. A checkout can sit under a folder with a space in its name, so a
+// tree path can hold spaces; a parse that split on the LAST space, or searched for a separator from the right, would
 // truncate exactly the field that identifies the checkout. Splitting on the first space makes the
 // path's own content irrelevant, which is why this is a total function and not a heuristic.
-const spacey = parseBuildId('2026-08-26T14:03:07Z /Users/me/New Balance/p3 lane');
-eq(spacey.kind === 'tree' ? spacey.tree : null, '/Users/me/New Balance/p3 lane',
+const spacey = parseBuildId('2026-08-26T14:03:07Z /Users/me/My Projects/p3 lane');
+eq(spacey.kind === 'tree' ? spacey.tree : null, '/Users/me/My Projects/p3 lane',
   'a tree path containing spaces survives the parse whole');
 eq(spacey.kind === 'tree' ? spacey.builtAt : null, '2026-08-26T14:03:07Z',
   'and its timestamp is still just the head');
@@ -94,7 +94,7 @@ ok(buildChip(TREE_ID).endsWith('Z'), 'the chip marks its time as UTC — 08-26 1
 ok(!buildChip(LOCAL_ID).endsWith('Z') && !buildChip(COMMIT_ID).endsWith('Z'),
   "and the web's two forms are untouched by that — they carry no time at all");
 
-// The stamp (`.p3-menu-stamp`, at the foot of the Inspect menu since S8.2, C3 A; `.rail-build` before) is a
+// The stamp (`.p3-menu-stamp`, at the foot of the Appearance menu since #5095 S2, of the Inspect menu from S8.2, C3 A; `.rail-build` before) is a
 // wrapping flex row with no width to spare. A single token with no break opportunity would overflow the
 // menu rather than wrap onto a second line, so the space between the two fields is load-bearing layout,
 // not just punctuation. (`.p3-menu-stamp-b` also carries `overflow-wrap:anywhere` for the case a branch

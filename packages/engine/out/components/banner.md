@@ -22,8 +22,8 @@ Shown on the default member: tone `info`, edge `contained`.
 1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined) with a 1px edge in the tone's border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
 2. **Info glyph** (optional) — The info glyph, an i in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
 3. **Success glyph** (optional) — The success glyph, a check in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-4. **Warning glyph** (optional) — The warning glyph, an exclamation in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-5. **Danger glyph** (optional) — The danger glyph, an exclamation in a triangle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
+4. **Warning glyph** (optional) — The warning glyph, an exclamation in a triangle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
+5. **Danger glyph** (optional) — The danger glyph, an exclamation in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
 6. **Content** — The title, the body and the action, stacked. It fills the row between the glyph and the close button.
 7. **Title box** (optional) — The title's row, padded down so its first line centers on the glyph.
 8. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
@@ -88,8 +88,8 @@ Use a Banner for an important message the user should see and may need to act on
 
 ### Motion
 
-- **Enter:** Fades in. A banner inserted at the top of a page reserves its space, so the content below does not jump.
-- **Exit:** Collapses its height and fades on motion.duration.fast with motion.easing-role.exit, so the content below moves up smoothly.
+- **Enter:** Fades in on motion.preset.fade. A banner inserted at the top of a page reserves its space, so the content below does not jump.
+- **Exit:** Collapses its height and fades on motion.preset.fade.exit, so the content below moves up smoothly.
 - **Reduced motion:** Under prefers-reduced-motion it fades only, on motion.preset.fade.duration-reduced to appear and motion.preset.fade.exit.duration-reduced to go, and its height changes at once when it is dismissed.
 
 ## Content guidelines
@@ -365,7 +365,7 @@ Keyed by `tone`, `edge`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.background.secondary` | `color.border.tertiary` | — | — |
+| `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -373,20 +373,20 @@ Keyed by `tone`, `edge`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.background.secondary` | `color.border.tertiary` | — | — |
+| `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
 ### Nesting and properties
 
-- `container/infoGlyph` nests `icon/info-circle`
-- `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, selection=unselected, state=rest`
+- `container/infoGlyph` nests `icon/status-info`
+- `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/richBody` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
-- `container/successGlyph` nests `icon/check-circle`
-- `container/warningGlyph` nests `icon/error-circle`
-- `container/dangerGlyph` nests `icon/warning-triangle`
+- `container/successGlyph` nests `icon/status-success`
+- `container/warningGlyph` nests `icon/status-warning`
+- `container/dangerGlyph` nests `icon/status-danger`
 
 | Property | Type | Default |
 | --- | --- | --- |

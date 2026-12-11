@@ -13,7 +13,7 @@
  *      read from the manifest, never listed here, so the next retirement needs no edit to this file.
  *   2. HOME VIEWS (V1, V12, IA-1). Every tab without sub-pages and every sub-page declares exactly one
  *      home view, from `VIEWS`; a tab with sub-pages declares none and has no sections of its own; no
- *      section declares one; no home is an Inspect view; and every view is some page's home.
+ *      section declares one; and every view is some page's home (#5095 S2: Inspect, whose views were never a home, is gone).
  *   3. ROLES (V2, the v6 review's #3). Every color role the default theme emits belongs to exactly one
  *      Color sub-page's Roles families, by the longest prefix that matches it; no prefix is declared
  *      twice, and none matches nothing. Surfaces & fills and Interactive carry families; Palettes does not.
@@ -21,7 +21,7 @@
  * The duplicate-key check `build-v6.mjs` ran with a second JSON parser is `typecheck`'s here: a key
  * written twice in one object literal is TS1117.
  *
- * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `DOMAINS`, `VIEWS` and `INSPECT` in
+ * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `DOMAINS`, `VIEWS` and `RAIL_AREAS` in
  * `src/shell/pages.ts`. The oracles are read from the ENGINE, never from the page data: the lever list
  * from the committed `packages/engine/schema/lever-manifest.json`, the color roles from the committed
  * `packages/engine/out/prism3.tokens.json`. The decisions are literals typed here: `FIRST_CLASS`,
@@ -42,12 +42,19 @@
  *   · `searchFieldStyle`'s row put back on Shape › Radius (#2952) → `manifest keys with more than one home: searchFieldStyle →
  *     Shape › Radius + Components › Search` and `#2952: searchFieldStyle's one home is Components › Search, not Shape …`;
  *   · `strictInteractiveContrast` put behind Show advanced →
- *     `strictInteractiveContrast: … placed advanced in Color › Interactive › … (every lever on this page is shown)`.
+ *     `strictInteractiveContrast: … placed advanced in Color › Contrast › … (every lever on this page is shown)`;
+ *   · #4804: the Disabled section put back on Interactive (and dropped from Contrast) → `#4804: disabledStrategy's one
+ *     home is Color › Contrast (homes: color/interactive)`; the floor's row put back on Surfaces & fills → `#4804: the
+ *     contrast floor's row is drawn on Color › Contrast only (rows on: color/fills, color/contrast)`;
+ *   · #4812: Shadow tint put back behind Show advanced → `shadow.tint: manifest advanced=true, placed advanced in
+ *     Shape & depth › Shadow tint (every lever on this page is shown)`; the Depth tab put back → `the tabs are IA-1's`;
+ *     the tab relabelled → `#4812: the merged tab is labelled "Shape & depth"`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DOMAINS, INSPECT, VIEWS, railAreas, type Domain, type PageData } from './src/shell/pages';
+import { DOMAINS, MENU_PAGES, VIEWS, railAreas, type Domain, type PageData } from './src/shell/pages';
+import * as PAGES_MODULE from './src/shell/pages';
 
 let failed = 0;
 let executed = 0;
@@ -63,13 +70,16 @@ const tokens = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.to
 
 // ── the decisions, as literals ─────────────────────────────────────────────────────────────────────
 /** IA-1's tabs and Color's sub-pages, in order. */
-const IA_TABS = ['brand', 'color', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];   // #4571 Q-ME3 A: Motion split from Depth
-const IA_COLOR = ['palettes', 'fills', 'interactive'];
+// #4571 Q-ME3 A: Motion split from Depth; #4812 (owner, 2026-12-02): Depth merged into Shape, one tab.
+const IA_TABS = ['brand', 'color', 'type', 'shape', 'motion', 'layout', 'components'];
+const IA_COLOR = ['palettes', 'fills', 'interactive', 'contrast'];   // #4804: Contrast, after Interactive (owner, 2026-12-02)
 /** Pages where the manifest flag does not decide the tier: every lever is shown (Q4, V10, v6 review #2). */
-const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive'];
+const FIRST_CLASS = ['layout', 'color/fills', 'color/interactive', 'color/contrast', 'shape'];   // #4812: Shape & depth shows every setting
+/** #4812 (owner decisions, 2026-12-02): the merged tab, by the owner's label, and its sections in order. */
+const SHAPE_DEPTH = { label: 'Shape & depth', sections: ['Density', 'Radius', 'Base radius', 'Elevation', 'Shadow tint'] };
 /** Which Color sub-pages carry role families, and which must not (v6 review #3: palettes are primitives). No
  *  Roles toggle is drawn from them (owner decision Q31); they hold the one-page-per-role coverage below. */
-const ROLES_PAGES = ['fills', 'interactive'];
+const ROLES_PAGES = ['fills', 'interactive', 'contrast'];
 const NO_ROLES = ['palettes'];
 
 type Page = PageData & { key: string; name: string };
@@ -136,12 +146,17 @@ const indicatorHome = seen.get('currentIndicator') ?? [];
 ok(JSON.stringify(indicatorHome) === JSON.stringify(['Components › Page navigation']), `#3345: currentIndicator's one home is Components › Page navigation (${indicatorHome.join(' + ') || 'none'})`);
 ok(tierWrong.length === 0, `each lever's tier follows the manifest flag, outside ${FIRST_CLASS.join(', ')}${tierWrong.length ? ` — advanced tier disagrees with the manifest flag: ${tierWrong.join('; ')}` : ''}`);
 for (const k of FIRST_CLASS) ok(PAGES.some((p) => p.key === k), `FIRST_CLASS names a page the data has: ${k}`);
+const shapeDepth = PAGES.find((p) => p.key === 'shape');
+ok(shapeDepth?.label === SHAPE_DEPTH.label, `#4812: the merged tab is labelled "${SHAPE_DEPTH.label}" (reads "${shapeDepth?.label}")`);
+const sdTitles = shapeDepth?.sections.map((s) => s.title) ?? [];
+ok(JSON.stringify(sdTitles) === JSON.stringify(SHAPE_DEPTH.sections), `#4812: ${SHAPE_DEPTH.label} holds ${SHAPE_DEPTH.sections.join(', ')}, in order (reads ${sdTitles.join(', ') || 'none'})`);
+const sdAdv = (shapeDepth?.sections ?? []).filter((s) => s.advanced || s.rows.some((r) => r.advanced)).map((s) => s.title);
+ok(sdAdv.length === 0, `#4812: nothing on ${SHAPE_DEPTH.label} waits behind Show advanced${sdAdv.length ? ` — advanced: ${sdAdv.join(', ')}` : ''}`);
 
 // ── 2. home views ──────────────────────────────────────────────────────────────────────────────────
 console.log('\n2. Home views (V1, IA-1)');
 const viewIds = new Set<string>(VIEWS.map(([id]) => id));
-const inspectIds = new Set<string>(INSPECT.map(([id]) => id));
-ok(viewIds.size >= 1 && inspectIds.size >= 1, `there are views (${viewIds.size}) and Inspect views (${inspectIds.size})`);
+ok(viewIds.size >= 1, `there are views (${viewIds.size})`);
 const homeCount = new Map<string, string[]>([...viewIds].map((v) => [v, []]));
 const isHome = (h: unknown): boolean => h !== undefined && h !== null && h !== '';
 for (const d of DATA) {
@@ -159,7 +174,6 @@ for (const p of PAGES) {
   const h = p.home as unknown;
   if (!isHome(h)) { ok(false, `${kind} with no home view: ${p.name}`); continue; }
   if (typeof h !== 'string') { ok(false, `${kind} with more than one home view: ${p.name} → ${JSON.stringify(h)}`); continue; }
-  if (inspectIds.has(h)) { ok(false, `${kind} whose home is an Inspect view: ${p.name} → ${h} (Inspect views are opened, never a home)`); continue; }
   if (!viewIds.has(h)) { ok(false, `${kind} whose home is not in VIEWS: ${p.name} → ${h}`); continue; }
   homeCount.get(h)!.push(p.name);
   ok(true, `${p.name} has one home: ${h}`);
@@ -212,6 +226,8 @@ ok(dead.length === 0, `every Roles prefix matches an emitted role${dead.length ?
 const EXPECT_HOME: ReadonlyArray<readonly [string, string]> = [
   ['field', 'Surfaces & fills'], ['inverse.field', 'Surfaces & fills'],
   ['text.link', 'Interactive'], ['inverse.text.link', 'Interactive'], ['interactive', 'Interactive'],
+  // #4804: the disabled roles went to Contrast with the Disabled section that edits them.
+  ['disabled', 'Contrast'], ['inverse.disabled', 'Contrast'],
 ];
 for (const [fam, page] of EXPECT_HOME) {
   const members = emitted.filter((r) => r.startsWith(`${fam}.`));
@@ -225,7 +241,7 @@ console.log(`  ${Object.entries(perSub).map(([s, n]) => `${s} ${n}`).join(', ')}
 // ── 4. moved pages (S2 on) ─────────────────────────────────────────────────────────────────────────
 console.log('\n4. Moved pages (every tab since S8.2; the legacy lists went in H12, #2289)');
 /** The pages the slices moved, literally: every page, so a page added without moving fails here. */
-const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'type', 'shape', 'depth', 'motion', 'layout', 'components'];
+const MOVED = ['brand', 'color/palettes', 'color/fills', 'color/interactive', 'color/contrast', 'type', 'shape', 'motion', 'layout', 'components'];
 for (const p of PAGES) {
   ok(MOVED.includes(p.key) && p.status === 'new', `${p.name} is a moved page (status "${p.status}")`);
   ok(!('legacy' in (p as object)), `${p.name} carries no legacy page list (H12): ${JSON.stringify((p as { legacy?: unknown }).legacy)}`);
@@ -242,6 +258,20 @@ for (const [key, page] of LEVER_HOME) {
   const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
   ok(homes.length === 1 && homes[0] === page, `Q2909.4 A: ${key}'s one home is ${page} (homes: ${homes.join(', ') || 'none'})`);
 }
+/** #4804 (the owner's decision of 2026-12-02): the contrast controls live on Color › Contrast and nowhere else. The three
+ *  levers by their manifest keys, literally; the floor, a setting inside `surfaces` with no key of its own, by its row. */
+for (const key of ['strictInteractiveContrast', 'statusSubtleInks', 'disabledStrategy', 'disabledMin']) {
+  const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);
+  ok(homes.length === 1 && homes[0] === 'color/contrast', `#4804: ${key}'s one home is Color › Contrast (homes: ${homes.join(', ') || 'none'})`);
+}
+const floorPages = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => r.ctl === 'floor'))).map((p) => p.key);
+ok(JSON.stringify(floorPages) === JSON.stringify(['color/contrast']), `#4804: the contrast floor's row is drawn on Color › Contrast only (rows on: ${floorPages.join(', ') || 'none'})`);
+const contrastPage = PAGES.find((p) => p.key === 'color/contrast');
+// #5185 slice B adds Subtle text and icons after Strict interactive contrast (its place is DRAFT for the owner).
+ok(JSON.stringify(contrastPage?.sections.map((sec) => sec.title)) === JSON.stringify(['Contrast background', 'Strict interactive contrast', 'Subtle text and icons', 'Disabled']),
+  `#4804: Color › Contrast holds the floor, Strict interactive contrast, Subtle text and icons and Disabled, in the owner's order (${contrastPage?.sections.map((sec) => sec.title).join(', ') ?? 'no page'})`);
+ok(contrastPage?.label === 'Contrast', `#4804: the tab is named "Contrast" (${JSON.stringify(contrastPage?.label)})`);
+
 /** Where each lever homed elsewhere shows its read-only line (Q2909.3 A), by the row that draws it, literally. */
 const LINES: ReadonlyArray<readonly [string, string, string]> = [
   ['controlShapeLink', 'shape', 'Radius'], ['densityLink', 'components', 'Shared by every component'], ['densityLink', 'components', 'Button'],
@@ -252,9 +282,14 @@ for (const [ctl, page, section] of LINES) {
   const sec = p?.sections.find((x) => x.title === section);
   ok(!!sec?.rows.some((r) => r.ctl === ctl && !(r.keys ?? []).length), `Q2909.3 A: ${page} › ${section} draws ${ctl}, a read-only line with no key of its own`);
 }
-ok(JSON.stringify(INSPECT.map(([v]) => v)) === JSON.stringify(['contrast', 'tokens']), `Q2909.7 A: Inspect holds Contrast and Tokens, and no Decisions log (${INSPECT.map(([v]) => v).join(', ')})`);
-ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'export']), `Q2909.9 A: the web's rail holds Theme, Components and Export only (${railAreas('web').map((a) => a.id).join(', ')})`);
-ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'documentation', 'export']), `the plugin's rail keeps its four areas (${railAreas('figma').map((a) => a.id).join(', ')})`);
+// #5095 S2 (the owner's rail order, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin",
+// typed here. Docs keeps its place before Export (an owner call on the S2 PR). Inspect is gone: no `INSPECT` export.
+// MUTATION: Tokens dropped from `RAIL_AREAS` → both rail arms, by name.
+ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'export']), `#5095 S2: the web's rail holds Theme, Components, Tokens and Export (${railAreas('web').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'documentation', 'export']), `#5095 S2: the plugin's rail holds Theme, Components, Tokens, Docs and Export (${railAreas('figma').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
+ok((MENU_PAGES as readonly string[]).includes('tokens'), `#5095 S2: Tokens is a full-width page of its own, as Export is (menu pages: ${MENU_PAGES.join(', ')})`);
+ok(!('INSPECT' in PAGES_MODULE), `#5095 S2: the page data names no Inspect views (INSPECT ${'INSPECT' in PAGES_MODULE ? 'still exported' : 'gone'})`);
 
 console.log(`\n${executed - failed}/${executed} page-data assertions passed.`);
 if (failed) process.exit(1);

@@ -30,11 +30,12 @@ import { brandState, currentMode, getPath, lastError, searchQuery, setPage, setS
 import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
+import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { valuePicker, type PickerValue } from '../ui/value-picker';
-import { choice, leverBlock, leverOf, promoteLever, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 const section = (title: string) => PAGE.sections.find((s) => s.title === title)!;
@@ -44,7 +45,6 @@ const section = (title: string) => PAGE.sections.find((s) => s.title === title)!
 export const MOTION_COPY = {
   autoLight: (v: string): string => `Auto · follows Light (${v})`,
   toAuto: 'Return to Auto',
-  editing: (m: string): string => `Editing ${m}, the mode the preview shows.`,
   easingRow: (role: string): string => `Easing for ${role}`,
   easingHint: 'The six curves are fixed. Each role picks one.',
   next: 'Continue to Layout',
@@ -76,6 +76,18 @@ export const MOTION_COPY = {
       'exit-not-shorter': 'plays as long as its entrance or longer. Leaving usually runs one step shorter.',
       delay: 'Every motion on this preset waits before it starts.',
     } as Record<string, string>,
+  },
+  /** #4571 PR 6 (Q-ME6 A): the brand curves block. All DRAFT. A refusal is never worded here: it is the engine's. */
+  curves: {
+    label: 'Brand curves',
+    tip: 'The brand’s own curves. Roles and presets use them like the six fixed curves.',
+    add: 'Add a curve',
+    name: 'Name of the new curve',
+    starts: 'A new curve starts as a copy of standard. Drag a handle, or type its numbers.',
+    taken: (n: string): string => `The brand already has a curve named '${n}'.`,
+    remove: 'Remove',
+    handle: (curve: string, i: number): string => `${curve}, handle ${i}`,
+    brandWide: 'Curves are brand-wide. Preview Light to edit them.',
   },
 } as const;
 
@@ -188,7 +200,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const ov = light() ? undefined : easingOverride(mode, r.role);
       const cur = ov ?? brandCurve;
       const id = `p3-easing-${r.role}`;
-      const row = hook(h('div', 'p3-tweight'), 'easing-row');
+      const row = hook(h('div', 'p3-tweight p3-easing-row'), 'easing-row');
       row.dataset.role = r.role;
       const now = !light() && ov === undefined ? MOTION_COPY.autoLight(brandCurve) : cur;
       const btn = pickButton(r.role, 'easing-pick', id, now, `${MOTION_COPY.easingRow(r.role)}, ${modeLabel(mode)}: ${now}. Pick a value`, ov !== undefined);
@@ -215,6 +227,178 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     }
     b.ctl.append(rows);
     return { el: b.el, said: `${b.said} ${theme.motion.easingRoles.map((r) => `${MOTION_COPY.easingRow(r.role)} motion.easing-role.${r.role}`).join(' ')}`.toLowerCase(), key: 'motionPersonality.easingRoles', block: b };
+  };
+
+  // ── Brand curves (#4571 PR 6, Q-ME6 A) ─────────────────────────────────────────────────────────
+  const C = MOTION_COPY.curves;
+  /** The last refusal the curve editor showed, by curve ('' for the add row), kept across a repaint. */
+  let curveNo: { curve: string; text: string } | null = null;
+  let addName = '';
+  /** A handle coordinate to two places, so design.md stays legible. */
+  const r2 = (n: number): number => Number(n.toFixed(2));
+  /** One curve's editor: its plot with two handles, dragged or moved by the arrow keys. Every move asks the engine
+   *  first; a refused move keeps the handle where it was and shows the engine's message. A drag writes on release. */
+  const curveEditor = (name: string, b0: readonly number[], readOnly: boolean, say: (t: string | null) => void): SVGElement => {
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '-25 -25 150 150');
+    svg.setAttribute('class', 'p3-curve-edit');
+    const mk = (tag: string, a: Record<string, string>): SVGElement => {
+      const e = document.createElementNS(SVGNS, tag);
+      for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+      svg.append(e);
+      return e;
+    };
+    mk('path', { d: 'M0,0 L0,100 L100,100 L100,0 Z', fill: 'none', stroke: 'currentColor', 'stroke-opacity': '0.35', 'stroke-width': '1' });
+    const arms = [mk('path', { stroke: 'currentColor', 'stroke-width': '1.5' }), mk('path', { stroke: 'currentColor', 'stroke-width': '1.5' })];
+    const line = mk('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round' });
+    let b = [...b0];
+    // Each handle's hit area is a transparent circle of radius 16, at least 24 px across (WCAG 2.5.8), and paints
+    // nothing. Both hit areas come first in the DOM and both drawn handles after them, so a drawn handle is always on
+    // top of the other handle's hit area: a press on a handle's own dot takes that handle, however near the two are.
+    const hits = readOnly ? [] : [0, 1].map((i) => {
+      const t = hook(mk('circle', { r: '16', class: 'p3-curve-hit', fill: 'transparent', 'aria-hidden': 'true' }) as unknown as HTMLElement, 'curve-hit');
+      t.dataset.curve = name;
+      t.dataset.handle = String(i + 1);
+      return t;
+    });
+    const handles = [0, 1].map((i) => {
+      const c = hook(mk('circle', { r: '6', class: 'p3-curve-handle' }) as unknown as HTMLElement, 'curve-handle');
+      c.dataset.curve = name;
+      c.dataset.handle = String(i + 1);
+      if (!readOnly) { c.setAttribute('tabindex', '0'); c.setAttribute('role', 'slider'); c.setAttribute('aria-label', C.handle(name, i + 1)); c.setAttribute('aria-valuemin', '0'); c.setAttribute('aria-valuemax', '1'); }
+      return c;
+    });
+    const draw = (): void => {
+      const P = (x: number, y: number): string => `${x * 100},${100 - y * 100}`;
+      line.setAttribute('d', `M${P(0, 0)} C${P(b[0]!, b[1]!)} ${P(b[2]!, b[3]!)} ${P(1, 1)}`);
+      arms[0]!.setAttribute('d', `M${P(0, 0)} L${P(b[0]!, b[1]!)}`);
+      arms[1]!.setAttribute('d', `M${P(1, 1)} L${P(b[2]!, b[3]!)}`);
+      handles.forEach((c, i) => {
+        for (const e of [c, hits[i]]) { e?.setAttribute('cx', String(b[i * 2]! * 100)); e?.setAttribute('cy', String(100 - b[i * 2 + 1]! * 100)); }
+        // A slider's value is one number (ARIA 1.2 requires it): the handle's x, in [0, 1]. The text gives x and y.
+        if (!readOnly) c.setAttribute('aria-valuenow', String(b[i * 2]));
+        c.setAttribute('aria-valuetext', `x ${b[i * 2]!.toFixed(2)}, y ${b[i * 2 + 1]!.toFixed(2)}`);
+      });
+    };
+    /** Move handle `i` to (x, y) if the engine takes the curve so moved. */
+    const tryMove = (i: number, x: number, y: number): boolean => {
+      const next = [...b];
+      next[i * 2] = r2(x);
+      next[i * 2 + 1] = r2(y);
+      const no = curveRefusal(name, next);
+      say(no);
+      if (no !== null) return false;
+      b = next;
+      draw();
+      return true;
+    };
+    const commit = (): void => { if (b.some((v, k) => v !== b0[k])) { const nb = [...b]; edit('motionPersonality.curves', () => { setCurve(name, nb); }); } };
+    draw();
+    if (readOnly) return svg;
+    handles.forEach((c, i) => {
+      // A press on the drawn handle or on its hit area drags the handle; the handle holds the pointer until release.
+      const press = (e: PointerEvent): void => {
+        e.preventDefault();
+        c.setPointerCapture(e.pointerId);
+        const m = svg.getScreenCTM()?.inverse();
+        const move = (ev: PointerEvent): void => {
+          if (!m) return;
+          const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m);
+          tryMove(i, pt.x / 100, (100 - pt.y) / 100);
+        };
+        const up = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); commit(); };
+        c.addEventListener('pointermove', move);
+        c.addEventListener('pointerup', up);
+      };
+      c.addEventListener('pointerdown', press);
+      hits[i]!.addEventListener('pointerdown', press);
+      c.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 0.1 : 0.01;
+        const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] } as Record<string, number[]>)[e.key];
+        if (!d) return;
+        e.preventDefault();
+        if (tryMove(i, b[i * 2]! + d[0]!, b[i * 2 + 1]! + d[1]!)) commit();
+      });
+    });
+    return svg;
+  };
+
+  const curves = (): Item => {
+    const b = leverBlock('motionPersonality.curves', { label: C.label, desc: C.tip, group: true });
+    const readOnly = !light();
+    if (readOnly && !derived()) b.ctl.append(hook(stateLine(C.brandWide), 'curves-brand-wide'));
+    const list = hook(h('div', 'p3-presets'), 'curve-rows');
+    /** The engine's refusal under the row it was made in, kept until the next move the engine takes. */
+    const refusal = (key: string): { el: HTMLElement; say: (t: string | null) => void } => {
+      const el = hook(h('p', 'p3-state p3-state-warn'), 'curve-refusal');
+      el.setAttribute('role', 'alert');
+      el.dataset.curve = key;
+      const show = (t: string | null): void => { curveNo = t === null ? null : { curve: key, text: t }; el.hidden = t === null; el.replaceChildren(...(t === null ? [] : [glyph('warn'), h('span', undefined, t)])); };
+      show(curveNo?.curve === key ? curveNo.text : null);
+      return { el, say: show };
+    };
+    const own = Object.entries(brandCurves());
+    for (const [name, bez] of own) {
+      const row = hook(h('div', 'p3-preset'), 'curve-row');
+      row.dataset.curve = name;
+      const head = h('div', 'p3-preset-head');
+      head.append(tokenLabel(`motion.easing.${name}`, name));
+      const no = refusal(name);
+      if (!readOnly) {
+        const rm = hook(h('button', 'p3-btn p3-btn-page'), 'curve-remove');
+        rm.type = 'button';
+        rm.dataset.curve = name;
+        rm.setAttribute('aria-label', `${C.remove} ${name}`);
+        rm.append(h('span', 'p3-btn-label', C.remove));
+        rm.onclick = () => { const t = curveRefusal(name, undefined); if (t !== null) { no.say(t); return; } curveNo = null; edit('motionPersonality.curves', () => { setCurve(name, undefined); }); };
+        head.append(rm);
+      }
+      const body = h('div', 'p3-curve-body');
+      body.append(curveEditor(name, bez, readOnly, no.say));
+      const nums = h('div', 'p3-curve-nums');
+      ['x1', 'y1', 'x2', 'y2'].forEach((k, i) => {
+        const id = `p3-curve-${name}-${k}`;
+        const f = textField(id, 'curve-num', { mono: true, label: `${name}, ${k}`, onCommit: (v, field) => {
+          const next = [...bez];
+          next[i] = v.trim() === '' ? NaN : Number(v);
+          const t = curveRefusal(name, next);
+          if (t !== null) { no.say(t); field.value = String(bez[i]); return; }
+          curveNo = null;
+          edit('motionPersonality.curves', () => { setCurve(name, next); });
+        } });
+        f.el.dataset.curve = name;
+        f.el.dataset.k = k;
+        f.el.inputMode = 'decimal';
+        f.el.disabled = readOnly;
+        f.set(String(bez[i]));
+        const cell = h('div', 'p3-field');
+        cell.append(h('label', 'p3-fill-name', k), f.el);
+        (cell.firstChild as HTMLLabelElement).htmlFor = id;
+        nums.append(cell);
+      });
+      body.append(nums);
+      row.append(head, body, no.el);
+      list.append(row);
+    }
+    b.ctl.append(list);
+    if (!readOnly) {
+      const add = h('div', 'p3-curve-add');
+      const no = refusal('');
+      const f = textField('p3-curve-add-name', 'curve-add-name', { mono: true, label: C.name, onInput: (v) => { addName = v; } });
+      f.set(addName);
+      const go = (): void => {
+        const n = addName.trim();
+        const t = Object.prototype.hasOwnProperty.call(brandCurves(), n) ? C.taken(n) : curveRefusal(n, theme.motion.easing.standard);
+        if (t !== null) { no.say(t); return; }
+        curveNo = null;
+        addName = '';
+        edit('motionPersonality.curves', () => { setCurve(n, theme.motion.easing.standard); });
+      };
+      f.el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      add.append(f.el, addRowButton('curve-add', C.add, go));
+      b.ctl.append(add, subLine(C.starts), no.el);
+    }
+    return { el: b.el, said: `${b.said} ${own.map(([n]) => n).join(' ')}`.toLowerCase(), key: 'motionPersonality.curves', block: b };
   };
 
   // ── Presets (#4571) ──────────────────────────────────────────────────────────────────────────────
@@ -357,7 +541,6 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     head.append(t);
     if (desc) head.append(h('p', 'p3-lsec-desc', desc));
     el.append(head);
-    if (!light() && !derived() && i === 0) el.append(hook(subLine(MOTION_COPY.editing(modeLabel(currentMode))), 'motion-editing'));
     return el;
   };
 
@@ -375,7 +558,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const m = sectionShell(mot.title, mot.desc, 0);
     const t = tempo();
     const ez = easing();
-    m.append(t.el, ez.el);
+    const cv = curves();
+    m.append(t.el, ez.el, cv.el);
     const pre = section('Presets');
     const ps = sectionShell(pre.title, pre.desc, 1);
     const pr = presets();
@@ -383,7 +567,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     // The Presets title says it once (owner, 2026-11-27): the lever's own label, "Motion presets", stays in the
     // manifest for wherever settings are listed on their own, and its info button moves up beside the title.
     promoteLever(ps, pr.block);
-    items.push(t, ez, pr);
+    items.push(t, ez, cv, pr);
     parts.push(m, ps);
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'motion-continue');
     next.type = 'button';
@@ -406,7 +590,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (shape() !== shapeKey) { render(); return; }
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
   }));
-  cleanups.push(subscribe('mode', () => { openPick = null; render(); }));
+  cleanups.push(subscribe('mode', () => { openPick = null; curveNo = null; render(); }));
   cleanups.push(subscribe('search', () => { if (shape() !== shapeKey) render(); else filter(); }));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();

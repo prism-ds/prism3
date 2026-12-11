@@ -77,7 +77,15 @@ export type ComponentRename =
    *  so the content stays where it is; an emptied one turns `hide` off. Every instance moved is listed
    *  (`apps/plugin/src/slot-text-migration.ts`). `lint-component-renames.ts` demands the entry when a def that held a
    *  slot gains a TEXT property on a sibling of it. */
-  | { readonly def: string; readonly kind: 'slot-text'; readonly slot: string; readonly text: string; readonly property: string; readonly show: string; readonly hide: string; readonly issue: number };
+  | { readonly def: string; readonly kind: 'slot-text'; readonly slot: string; readonly text: string; readonly property: string; readonly show: string; readonly hide: string; readonly issue: number }
+  /** #5094 — A NESTED INSTANCE'S TEXT CARRIED ONTO THE SET'S OWN TEXT PROPERTY, when a re-pointed def stops nesting it.
+   *  PageNav.Item held its label as an override on a nested Link (`nest`, the layer, and `from`, Link's TEXT property);
+   *  NavItem holds it as its own TEXT property (`to`). The update rebuilds each member without the nested instance, and
+   *  Figma carries nothing from a removed layer's override to a new property, so the update reads every placed instance's
+   *  nested value before the set changes and writes it into `to` after (`apps/plugin/src/nest-text-carry.ts`). Any other
+   *  value a placed instance set on the nested instance has no successor there and is listed as a miss, never dropped
+   *  silently. `def` is the NEW id, as entries after a def rename are. */
+  | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number };
 
 /**
  * THE LEDGER. Names are the Figma panel's, as a set holds them: an axis renamed only for display
@@ -202,6 +210,46 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #3647 (owner decision Q192 A) — Tag's × glyph is named by its shape, a fixed `close`, like the `close` control on Banner,
   // Toast and Dialog. Renamed in place, so every placed tag keeps the overrides a designer made on the glyph.
   { def: 'tag', kind: 'part', from: 'dismissGlyph', to: 'closeGlyph', issue: 3647 },
+  // #4981 (owner decisions 2026-12-05 D1–D3, 2026-12-06) — navigation gets its own component. Link's current-page
+  // `selection` axis retires with no successor on Link. It merges into `unselected` rather than dropping: once the axis
+  // goes, each current member would land on its plain twin's coordinate, and two members cannot share one name, so an
+  // axis-level drop refuses the whole set. Merged, an update swaps each placed current link onto its plain interactive
+  // twin and removes the current members (the #3392 precedent); the migration note says to replace those links with
+  // Nav items, ideally before updating Link. PageNav.Item re-points to NavItem, which supersedes it:
+  // the set is renamed in place, so a placed item keeps its id and becomes a horizontal Nav item (`orientation` and
+  // `expansion` arrive at their first values), keeping whether it is current. Its `size` axis only sized the item, and
+  // NavItem has one size, so the small members merge into the medium ones. PageNav's `size` goes the same way (its
+  // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
+  // #5123 (owner decisions of 2026-12-07) — the icons are named by role. Each glyph is a single component, `icon/<name>`,
+  // so an update renames the component in place and every placed instance keeps it, as #2343 renamed the provider
+  // logos. Typed from the research comment's table, never read from `ICON_ALIASES`, which is the engine's own copy.
+  // Each entry moves one DRAWING: `warning-triangle` was always the triangle, so it is `status-warning` (Q-N3 B puts
+  // the triangle on warning), and a def that drew it for danger is corrected in the def.
+  ...([
+    ['close-filled', 'clear'],
+    ['info-circle', 'status-info'], ['info-circle-filled', 'status-info-solid'],
+    ['check-circle', 'status-success'], ['check-circle-filled', 'status-success-solid'],
+    ['warning-triangle', 'status-warning'], ['warning-triangle-filled', 'status-warning-solid'],
+    ['error-circle', 'status-danger'], ['error-circle-filled', 'status-danger-solid'],
+    ['eye', 'show'], ['eye-off', 'hide'],
+    ['more-horizontal-filled', 'more-horizontal'], ['more-vertical-filled', 'more-vertical'], ['external-link-filled', 'external-link'],
+    ['play-circle', 'play'], ['pause-circle', 'pause'],
+    ['FPO-default-icon', 'placeholder'],
+  ] as const).map(([from, to]) => ({ def: 'icon', kind: 'value', axis: 'name', from, to, issue: 5123 }) as const),
+  // The six retired names have no successor of their own: each is an alias of its twin in code, and in Figma its
+  // component is kept, marked deprecated, so a placed instance stays linked until a designer swaps it. A rename onto
+  // the twin cannot be declared: the twin's component already holds that name.
+  ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)
+    .map((value) => ({ def: 'icon', kind: 'drop', axis: 'name', value, issue: 5123 }) as const),
+  { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', issue: 4981 },
+  { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
+  { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
+  { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
+  // #5094 — the re-point above kept each placed item's node and its current state, but not its label: PageNav.Item's
+  // label was an override on its nested `link` instance's `label`, which the rebuilt member no longer holds. The update
+  // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
+  // icon, used as a has-children chevron) has no place on a horizontal Nav item and is listed by name.
+  { def: 'nav-item', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
@@ -211,6 +259,10 @@ export const slotMigrationOf = (def: string, ledger: readonly ComponentRename[] 
 /** The ledger's slot-text entry for `def`, if its slot's plain text moved out to a TEXT property (#3225). */
 export const slotTextMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot-text' }> | undefined =>
   ledger.find((r): r is Extract<ComponentRename, { kind: 'slot-text' }> => r.def === def && r.kind === 'slot-text');
+
+/** The ledger's nest-text entries for `def`: the nested instances' text values its update carries onto its own (#5094). */
+export const nestTextCarriesOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'nest-text' }>[] =>
+  ledger.filter((r): r is Extract<ComponentRename, { kind: 'nest-text' }> => r.def === def && r.kind === 'nest-text');
 
 /** The id a def has now, its ledger renames followed (`a` → `b` → `c` resolves to `c`). The id itself when the
  *  ledger does not rename it. A cycle is a ledger error, refused by throwing. */
@@ -435,6 +487,13 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       if (!props) continue;
       if (props[r.property] !== 'TEXT') bad.push(`${r.def}: slot-text entry writes '${r.property}', which the set does not declare as TEXT`);
       for (const b of [r.show, r.hide]) if (props[b] !== 'BOOLEAN') bad.push(`${r.def}: slot-text entry toggles '${b}', which the set does not declare as BOOLEAN`);
+      continue;
+    }
+    if (r.kind === 'nest-text') {
+      // #5094 — what the update writes must be on the set: its own TEXT property.
+      const props = after[r.def]?.properties;
+      if (!after[r.def]) { bad.push(`${r.def}: nest-text entry names a def that projects no set`); continue; }
+      if (props && props[r.to] !== 'TEXT') bad.push(`${r.def}: nest-text entry writes '${r.to}', which the set does not declare as TEXT`);
       continue;
     }
     if (r.kind === 'def') {

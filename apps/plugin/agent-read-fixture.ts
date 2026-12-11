@@ -183,12 +183,14 @@ export const activityExpected = (since: number, total: number, build: string) =>
   runs: [
     { seq: since + 2, op: 'update', by: 'panel', cmd: null, at: AT, verdict: { type: 'activity-note', ok: false }, headline: 'Stopped at To add',
       summary: '0:42 Built 2 sets · 1 with problems. Details in Activity. sets: not ok, Built 2 sets · 1 with problems',
-      lines: ['0:42', 'Built 2 sets · 1 with problems. Details in Activity.', 'sets: not ok, Built 2 sets · 1 with problems'], problems: [], built: { commit: null, build } },
+      lines: ['0:42', 'Built 2 sets · 1 with problems. Details in Activity.', 'sets: not ok, Built 2 sets · 1 with problems'], problems: [], causes: [], publish: null, steps: [], built: { commit: null, build } },
     { seq: since + 1, op: 'components', by: 'panel', cmd: null, at: AT, verdict: { type: 'activity-note', ok: false }, headline: 'Built 2 sets · 1 with problems',
-      summary: 'Built Badge, Link on ↳ Badge. Link: built with problems.', lines: ['Built Badge, Link on ↳ Badge.', 'Link: built with problems.'], problems: [], built: { commit: null, build } },
+      summary: 'Built Badge, Link on ↳ Badge. Link: built with problems.', lines: ['Built Badge, Link on ↳ Badge.', 'Link: built with problems.'], problems: [], causes: [], publish: null, steps: [], built: { commit: null, build } },
   ],
   total,
   latest: since + 2,
+  // #4875: nothing runs while the suite reads (the drawer's running rows, posted by the panel; none in these suites).
+  running: [],
 });
 
 /**
@@ -197,7 +199,7 @@ export const activityExpected = (since: number, total: number, build: string) =>
  * mailbox suite stores a brand and reads it back. The protected nodes are the fixture's: the FINAL page `P5` (listed, not
  * walked, so its locked frame is not listed apart), the locked instance `I1` inside `F1`, the locked frame `L1` (its
  * locked child is inside it, so not listed apart), the backup `O1` (its locked instance likewise), and `X1`, which
- * throws on read and is listed unreadable while the walk goes on. The suites run a dev build, so `run-code` is listed.
+ * throws on read and is listed unreadable while the walk goes on. The suites run a dev build, so `run-code` is listed, and `scan-facts` (#2853), which writes nothing, as a read.
  */
 export const contextExpected = (fileName: string, engineVersion: string) => ({
   file: { name: fileName, currentPage: 'Page 1', pages: 5 },
@@ -211,8 +213,8 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
     note: 'Read-only: leave these, and anything inside them, unchanged.',
   },
   commands: {
-    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'],
-    write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'run-code'],
+    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'scan-facts'],
+    write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'run-code'],
   },
   readFirst: ['prism3://skills/prism3-rebind', 'prism3://skills/prism3-build-ui', 'prism3://commands'],
   engineMcp: { server: 'prism3-engine', for: 'validate or change the brand input', tools: ['validate_brand', 'theme_brand', 'export_theme'] },
