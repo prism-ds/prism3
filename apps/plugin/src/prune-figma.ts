@@ -765,9 +765,9 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  */
 export const PRUNE_COPY = {
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
-   *  so there is nothing to judge against. DRAFT, for the owner. */
+   *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
   noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',
-  /** #5262: the brand the file holds was saved by a build this one can't read. DRAFT, for the owner. */
+  /** #5262: the brand the file holds was saved by a build this one can't read. Approved by the owner (2026-12-11). */
   unreadableBrand: "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
   /** The confirm's `previewHash` is not the plan a fresh read gives now. */
   moved: 'Nothing removed — the file changed after the check. Check again.',

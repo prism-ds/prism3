@@ -12,8 +12,15 @@ would have deleted every `default` the headings bind.
 change is the Queue's job.
 - **The plan's brand.** `prune` (`apps/plugin/src/main.ts`) reads the brand the file holds (`restoreInput`) and plans
   that. The posted `input` stays in the message, since the agent link's `prune` takes it, and is not read.
-- **A file with no brand, or one this build can't read,** lists nothing, with a line saying why. Both lines are
-  DRAFT for the owner.
+- **A file with no brand, or one this build can't read,** lists nothing, with a line saying why. The owner approved
+  both lines on 2026-12-11.
+- **The Clean up tab shows those lines** (the review, F2). `cleanBody` drew "Nothing stale in this file." for any
+  check that found nothing, whether or not it ran, so neither line could reach the panel. It now draws it only for an
+  `ok` check, and otherwise the plugin's reason. That covers the confirm's own refusals too (the file moved, no version
+  saved).
+- **The guides** (the review, F1). `update-a-file-safely.md` says Clean up judges against the brand the file holds,
+  and that a Remove is refused only when the file changed after the check. `agent-link.md`'s `prune` row says `input`
+  is accepted and not read.
 - **The confirm's first guard is gone** (#3697 R6: the file must hold the posted input), and with it its
   owner-approved refusal line. It held only while the plan came from that input. The plan is now the file's own
   brand, and a brand a Theme run changed after the preview changes the hash, which the confirm still checks.
@@ -28,10 +35,14 @@ arms:
 - the leftover is listed, though the panel's brand writes it;
 - no brand, and an unreadable one, list nothing, each with its own line.
 
+**The panel's line** has its own arm, `test:chrome` §5262. It posts each refusal and a found-nothing check, and reads
+the result line by its hook.
+
 **Mutations,** each after a `wip:` commit and reset after, each failing by name:
 - **the fix reverted** (the plan from the posted input again): all four `#5262 main/…` arms. The first lists the
   owner's `display/*/default` set;
-- **the no-brand line dropped:** `#5262 main/no brand`.
+- **the no-brand line dropped:** `#5262 main/no brand`;
+- **`cleanBody` not reading `ok`:** §5262's three refusal arms, in both themes.
 
 **Not changed:** the drawer. Clean up's preview is asked for each time the drawer opens. A Theme run inside one
 opening can leave the list showing the brand from before it until the drawer is reopened, and a Remove from that list
