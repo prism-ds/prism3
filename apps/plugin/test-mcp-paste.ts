@@ -60,6 +60,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
+import { readRecord, recordOf } from './src/theme-record';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 import { fixHostMethods } from './component-shim';
@@ -169,7 +170,9 @@ const arms = (a: Snap, b: Snap, plans: ReturnType<typeof themePlans>): [string, 
     ['grid styles', a.styles.grid, b.styles.grid],
     ['text styles', a.styles.text, b.styles.text],
     ['mode stamps (#1581)', a.collections.map((c) => [c.name, c.owned]), b.collections.map((c) => [c.name, c.owned])],
-    ['persisted brand (#131)', Object.entries(a.root), Object.entries(b.root)],
+    // By key: the root's shared data is a key-value store, and the two paths write its keys in different orders (#5198
+    // slice 2: the paste writes the value record's parts in their own scripts, before persist; Apply Theme after the brand).
+    ['persisted brand (#131)', Object.entries(a.root).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)), Object.entries(b.root).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))],
   ];
   return pairs.map(([name, x, y]) => {
     const emptyOk = planned[name] === 0;
@@ -273,6 +276,10 @@ await section('interrupted', async () => {
   const firstWrite = all.findIndex((s) => s.phase === 'theme');
   await runAll(all.slice(0, firstWrite + 1), B);
   ok(!root.getSharedPluginData(NS, EMISSION_KEY), `interrupted/first step: the print is cleared by the paste's first write step (${all[firstWrite]?.label})`);
+  // #5198 slice 2: the value record goes with the print. Two guards hold it: `writeStep` clears the index, and `readRecord`
+  // refuses an index taken with another print than the file's (cleared here). Mutation: the clear dropped from `writeStep`
+  // → `idempotent/…` (a second paste no longer leaves the file byte-identical); this arm still holds by the print check.
+  ok(readRecord(root) === null, `interrupted/no record: the value record is cleared by the paste's first write step too (${all[firstWrite]?.label})`);
   // Stopped just before persist: every write done, nothing stamped.
   await runAll(all.slice(firstWrite + 1, persistAt), B);
   ok(themeDue(root, first, () => printOf(first)), 'interrupted/A not matching: the file no longer reads as holding brand A, whose variables the stopped paste replaced');
@@ -281,6 +288,9 @@ await section('interrupted', async () => {
   await runAll(all, B);
   ok(!themeDue(root, second, () => printOf(second)) && root.getSharedPluginData(NS, EMISSION_KEY) === printOf(second),
     'interrupted/rerun: a whole paste of brand B stamps its print again, and the recount finds nothing to apply');
+  // #5198 slice 2: and its value record, the plugin's own for the same plans (`recordOf`). Mutation: the index dropped
+  // from `runPersist` → this arm.
+  ok(JSON.stringify(readRecord(root)) === JSON.stringify(recordOf(themePlans(second))), 'interrupted/record: a whole paste of brand B stamps the value record Apply Theme would, from its record scripts and persist');
 });
 
 /* ── slicing: the file does not depend on where the plan is cut ────────────────────────────────────── */

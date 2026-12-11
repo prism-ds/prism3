@@ -25,7 +25,8 @@ import type { BrandInput } from '@prism3/engine';
 
 export const EMISSION_KEY = 'themeEmission';
 
-const fnv = (s: string): string => {
+/** Exported for the value record's style prints (`theme-record.ts`), so both use the one hash. */
+export const fnv = (s: string): string => {
   let h1 = 0x811c9dc5, h2 = 0x01000193;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);

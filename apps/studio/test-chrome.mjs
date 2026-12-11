@@ -27694,6 +27694,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the count's middle dot dropped from `UPDATE_COPY.count` → this arm, by name.
     ok(c0.label === 'Updates · 3' && c0.count === ' · 3' && c0.btnName === 'Updates, 2 to add, 1 due' && c0.expanded === 'false' && !c0.open,
       `${where}: the top bar's button reads "Updates · 3", named "Updates, 2 to add, 1 due", collapsed (${JSON.stringify([c0.label, c0.count, c0.btnName, c0.expanded, c0.open])})`);
+    // #5251 (the owner, 2026-12-10): the count is plain text in the button's own ink and size, no pill (the drawer's
+    // Hand-edited badge has its own class), and it stands space-100 (8px) from the label: from the label's last glyph,
+    // read with a Range, to the count's first drawn glyph, the separator. Computed, never read from chrome.css.
+    const cnt = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="update-file"]'), c = b?.querySelector('[data-p3="update-badge"]'), idle = b?.querySelector('.p3-pend-idle');
+      if (!b || !c || !idle) return null;
+      const tn = [...idle.childNodes].find((n) => n.nodeType === 3);
+      const lr = document.createRange(); lr.selectNodeContents(tn);
+      const dot = document.createRange(); const t = c.firstChild; const at = t.textContent.indexOf('·'); dot.setStart(t, at); dot.setEnd(t, at + 1);
+      const cs = getComputedStyle(c), bs = getComputedStyle(b), probe = document.createElement('span');
+      probe.style.marginInlineStart = 'var(--p3-space-100)'; c.after(probe); const want = parseFloat(getComputedStyle(probe).marginInlineStart); probe.remove();
+      return { border: [cs.borderTopWidth, cs.borderRightWidth], radius: cs.borderTopLeftRadius, fill: cs.backgroundColor, ink: [cs.color, bs.color], size: [cs.fontSize, getComputedStyle(idle).fontSize],
+        gap: +(dot.getBoundingClientRect().left - lr.getBoundingClientRect().right).toFixed(2), want };
+    });
+    // MUTATION: the drawer's badge back on `.p3-upd-badge` (its rule then draws the count as a pill) → this arm, by name.
+    ok(!!cnt && cnt.border.every((x) => x === '0px') && cnt.radius === '0px' && /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(cnt.fill) && cnt.ink[0] === cnt.ink[1] && cnt.size[0] === cnt.size[1],
+      `${where}: #5251: the button's count " · 3" is plain text in the button's own ink and size, with no pill: no border, no fill (${JSON.stringify(cnt)})`);
+    // MUTATION: the count's `margin-inline-start: var(--p3-space-100)` dropped → this arm, by name.
+    ok(!!cnt && cnt.want === 8 && Math.abs(cnt.gap - cnt.want) <= 0.5,
+      `${where}: #5251: the count stands space-100 (8px) from the label, the label's last glyph to the separator (${JSON.stringify(cnt && [cnt.gap, cnt.want])})`);
     step = 'open';
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
@@ -28093,6 +28113,181 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992
+// =============================================================================================
+// #5198 slice 2 — THE THEME SLIDE-OVER (the q4-theme-slide board, approved as drawn 2026-12-09; owner decisions 2026-12-10)
+// =============================================================================================
+// The plugin, light and dark at 1280 and light at 380. The file holds Button, Tag, Icon and Focus ring, every set current,
+// nothing queued, so the Queue holds the Theme row alone. The recount's answers (`file-due`) are planted as `main.ts` posts
+// them, with a Theme detail as `theme-record.ts` works it out. Each state is read as drawn:
+//   · no record yet (Q5198.5 A): Theme due, no detail: no chevron on the row;
+//   · Theme "Up to date" (Q5198.7 A): no chevron, even with a detail beside it;
+//   · with a record: the row's chevron, named "Variables and styles", slides to Variables and styles: back ("Back to
+//     Queue"), the title, "2 collections · 3 values · 2 text styles", a row per collection and style kind with its count,
+//     the board's note, no checkbox; the foot unchanged;
+//   · color: "2 changed values · 288 variables"; the changed value as two swatches, the record's old color then the new
+//     one, the first changed mode's pair (Q5198.1), the other changed modes named under it ("dark · hc-dark"), "Changed";
+//     the added value as its new swatch alone, "Added" (Q5198.3);
+//   · control: "16 → 18", "Changed" (Q5198.2); Text styles: "Changed" and "Added" alone, no pair;
+//   · Escape steps back one level (Q5198.6 A), focus on the control that opened it; at the Queue, Escape closes.
+// INDEPENDENCE (docs/34): every string, count and color below is typed from the board, the decisions and the fixture;
+// nothing is read from `UPDATE_COPY`. "The old value read from the record": the old swatch is the fixture's `from`
+// (#123456), the record's value as the main thread posts it; the main thread's half (the record, not the file's
+// variables) is `apps/plugin/test-theme-record.ts`.
+// Mutations, each failing by name:
+//   · the chevron drawn with no detail (`det ? btn(…) : null` always a button) → `… no record yet: …`;
+//   · `themeDetailShown` not reading `live.theme` → `… Theme up to date: …`;
+//   · a number pair drawn as its new value alone → `… control: "16 → 18" …`;
+//   · every row's word "Changed" (the added test dropped) → `… color: the added value …`;
+//   · the other modes' line dropped → `… color: the changed value …`;
+//   · the old swatch drawn from the new value → `… color: the changed value …`;
+//   · Escape closing the drawer from the slide-over (`slideBack` dropped from the drawer's keydown) → `… Escape steps back …`.
+const S2_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: [],
+  due: { button: { state: 'current' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' }, tag: { state: 'current' } } };
+const S2_DETAIL = {
+  collections: [
+    { name: 'color', total: 288, rows: [
+      { name: 'pds3/color/interactive/primary/fill/rest', status: 'changed', kind: 'c', mode: 'light', others: ['dark', 'hc-dark'], from: '#123456', to: '#654321' },
+      { name: 'pds3/color/interactive/primary/indicator/rest', status: 'added', kind: 'c', mode: 'light', others: [], from: null, to: '#0a7f3c' }] },
+    { name: 'control', total: 36, rows: [
+      { name: 'pds3/control/size/md/height', status: 'changed', kind: 'n', mode: 'Default', others: [], from: '16', to: '18' }] }],
+  styles: [{ kind: 'text', total: 68, rows: [{ name: 'body/md/default', status: 'changed' }, { name: 'label/xs/default', status: 'added' }] }],
+};
+const s2Read = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="update-drawer"]');
+  const txt = (n) => n?.textContent ?? null;
+  const a = document.activeElement;
+  const sl = d?.querySelector('[data-p3="update-slide"]');
+  const chev = d?.querySelector('[data-p3="update-row-theme"] [data-p3="update-theme-open"], [data-p3="update-left-row"][data-id="theme"] [data-p3="update-theme-open"]');
+  const bd = d?.querySelector('[data-p3="update-body"]');
+  return {
+    open: !!d,
+    themeRow: !!d?.querySelector('.p3-upd-pick[data-id="theme"]'),
+    themeWord: txt(d?.querySelector('.p3-upd-pick[data-id="theme"] [data-p3="update-theme-current"]')),
+    chevron: d?.querySelector('[data-p3="update-theme-open"]') ? [chev ? 'in-row' : 'elsewhere', d.querySelector('[data-p3="update-theme-open"]').getAttribute('aria-label')] : null,
+    level: sl?.dataset.level ?? null,
+    back: sl ? sl.querySelector('[data-p3="update-slide-back"]')?.getAttribute('aria-label') ?? null : null,
+    title: txt(sl?.querySelector('[data-p3="update-slide-title"]')),
+    summary: txt(sl?.querySelector('[data-p3="update-slide-summary"]')),
+    links: [...(sl?.querySelectorAll('[data-p3="update-slide-collection"]') ?? [])].map((b) => [txt(b.querySelector('.p3-upd-setname')), txt(b.querySelector('[data-p3="update-slide-count"]'))]),
+    note: txt(sl?.querySelector('[data-p3="update-theme-note"]')),
+    boxes: sl ? sl.querySelectorAll('[role="checkbox"]').length : null,
+    values: [...(sl?.querySelectorAll('[data-p3="update-slide-value"]') ?? [])].map((r) => {
+      const p = r.querySelector('[data-p3="update-slide-pair"]');
+      return { name: txt(r.querySelector('.p3-upd-setname')), modes: txt(r.querySelector('[data-p3="update-slide-modes"]')),
+        swatches: p ? [...p.querySelectorAll('.p3-upd-swatch > span')].map((s) => getComputedStyle(s).backgroundColor) : null,
+        text: p && p.dataset.kind === 'text' ? txt(p.querySelector('.p3-upd-pairdrawn')) : null,
+        said: txt(p?.querySelector('.p3-sr')), word: txt(r.querySelector('[data-p3="update-slide-word"]')), rowH: Math.round(r.getBoundingClientRect().height) };
+    }),
+    foot: d ? [...d.querySelectorAll('[data-p3="update-foot-buttons"] > button')].map((x) => txt(x)) : null,
+    countLine: txt(d?.querySelector('[data-p3="update-count-line"]')),
+    tabSel: d?.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
+    sideways: bd ? bd.scrollWidth - bd.clientWidth : null,
+    focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null,
+  };
+});
+if (runs('5198-S2')) {
+console.log(`\n#5198 slice 2 — the Theme slide-over: Variables and styles, a collection, its changed values\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `5198-S2 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'no record';
+  let seq = 3e6;
+  const due = (extra) => postMsg(page, { type: 'file-due', seq: seq++, present: S2_FILE.present, due: {}, queued: [], ...extra });
+  const openDrawer = async () => {
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S2_FILE);
+    await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]', WAIT);
+    await settle(page);
+  };
+  const closeDrawer = async () => { await page.keyboard.press('Escape'); await settle(page); };
+  try {
+    await postMsg(page, S2_FILE);
+    await due({ theme: true });
+    await openDrawer();
+    const n0 = await s2Read(page);
+    ok(n0.themeRow && n0.chevron === null,
+      `${where}: #5198 no record yet: Theme is due and its row is drawn, with no chevron (Q5198.5 A) (${JSON.stringify([n0.themeRow, n0.chevron])})`);
+    await closeDrawer();
+    step = 'up to date';
+    await due({ theme: false, themeDetail: S2_DETAIL });
+    await openDrawer();
+    const u0 = await s2Read(page);
+    ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
+      `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
+    await closeDrawer();
+    step = 'with a record';
+    await due({ theme: true, themeDetail: S2_DETAIL });
+    await openDrawer();
+    const q0 = await s2Read(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s2-queue-${theme}-${w}.png`) });
+    ok(JSON.stringify(q0.chevron) === JSON.stringify(['in-row', 'Variables and styles']),
+      `${where}: #5198 with a record: the Theme row carries a chevron, named "Variables and styles" (${JSON.stringify(q0.chevron)})`);
+    await hooks.click(page.locator('[data-key="theme-open"]'));
+    await settle(page);
+    const t0 = await s2Read(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s2-variables-${theme}-${w}.png`) });
+    ok(t0.level === 'top' && t0.title === 'Variables and styles' && t0.summary === '2 collections · 3 values · 2 text styles' && t0.back === 'Back to Queue' && t0.focus === 'theme-back',
+      `${where}: #5198 the chevron slides to Variables and styles: back ("Back to Queue", focused), the title, "2 collections · 3 values · 2 text styles" (${JSON.stringify([t0.level, t0.title, t0.summary, t0.back, t0.focus])})`);
+    ok(JSON.stringify(t0.links) === JSON.stringify([['color', '2 values'], ['control', '1 value'], ['Text styles', '2 styles']]) && t0.note === 'Theme is in or out as a whole. Hold it on the list with its checkbox.' && t0.boxes === 0,
+      `${where}: #5198 Variables and styles: a row per collection and style kind with its count, the board's note, and no checkbox (${JSON.stringify([t0.links, t0.note, t0.boxes])})`);
+    ok(t0.tabSel === 'Queue · 1' && t0.countLine === 'Updating 1 of 1 changes' && JSON.stringify(t0.foot) === JSON.stringify(['Cancel', 'Update file']) && t0.sideways === 0,
+      `${where}: #5198 the slide-over sits under the Queue tab, over the same foot, with no sideways scroll (${JSON.stringify([t0.tabSel, t0.countLine, t0.foot, t0.sideways])})`);
+    step = 'color';
+    await hooks.click(page.locator('[data-key="theme-col=color"]'));
+    await settle(page);
+    const c0 = await s2Read(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s2-color-${theme}-${w}.png`) });
+    ok(c0.level === 'collection' && c0.title === 'color' && c0.summary === '2 changed values · 288 variables' && c0.back === 'Back to Variables and styles' && c0.focus === 'theme-back',
+      `${where}: #5198 color: its head reads "2 changed values · 288 variables", back to Variables and styles, focused (${JSON.stringify([c0.title, c0.summary, c0.back, c0.focus])})`);
+    const [cv, av] = c0.values;
+    ok(cv?.name === 'pds3/color/interactive/primary/fill/rest' && JSON.stringify(cv.swatches) === JSON.stringify(['rgb(18, 52, 86)', 'rgb(101, 67, 33)']) && cv.modes === 'dark · hc-dark' && cv.word === 'Changed'
+      && cv.said === 'light: #123456 → #654321',
+      `${where}: #5198 color: the changed value shows the record's old swatch (#123456) then the new one, the first changed mode's pair, the other changed modes named under it, then "Changed" (${JSON.stringify(cv)})`);
+    ok(av?.name === 'pds3/color/interactive/primary/indicator/rest' && JSON.stringify(av.swatches) === JSON.stringify(['rgb(10, 127, 60)']) && av.modes === null && av.word === 'Added',
+      `${where}: #5198 color: the added value shows its new swatch alone, then "Added" (${JSON.stringify(av)})`);
+    ok(c0.values.every((v) => v.rowH >= 40) && c0.boxes === 0 && c0.sideways === 0, `${where}: #5198 color: 40px rows, no checkbox, no sideways scroll (${JSON.stringify([c0.values.map((v) => v.rowH), c0.boxes, c0.sideways])})`);
+    step = 'Escape from color';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const e1 = await s2Read(page);
+    ok(e1.open && e1.level === 'top' && e1.focus === 'theme-col=color',
+      `${where}: #5198 Escape steps back one level: from color to Variables and styles, focus on color's row (${JSON.stringify([e1.open, e1.level, e1.focus])})`);
+    step = 'control';
+    await hooks.click(page.locator('[data-key="theme-col=control"]'));
+    await settle(page);
+    const n1 = await s2Read(page);
+    ok(n1.title === 'control' && n1.values.length === 1 && n1.values[0].text === '16 → 18' && n1.values[0].word === 'Changed' && n1.values[0].swatches.length === 0,
+      `${where}: #5198 control: "16 → 18" in the swatch slot, then "Changed" (Q5198.2) (${JSON.stringify(n1.values)})`);
+    step = 'back control';
+    await hooks.click(page.locator('[data-key="theme-back"]'));
+    await settle(page);
+    const b1 = await s2Read(page);
+    ok(b1.level === 'top' && b1.focus === 'theme-col=control', `${where}: #5198 the back control steps back to Variables and styles, focus on control's row (${JSON.stringify([b1.level, b1.focus])})`);
+    step = 'Text styles';
+    await hooks.click(page.locator('[data-key="theme-styles=text"]'));
+    await settle(page);
+    const x1 = await s2Read(page);
+    ok(x1.title === 'Text styles' && JSON.stringify(x1.values.map((v) => [v.name, v.swatches, v.text, v.word])) === JSON.stringify([['body/md/default', null, null, 'Changed'], ['label/xs/default', null, null, 'Added']]),
+      `${where}: #5198 Text styles: each style with "Changed" or "Added" alone, no pair (Q5198.2) (${JSON.stringify([x1.title, x1.values])})`);
+    step = 'Escape to the Queue';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const e2 = await s2Read(page);
+    ok(e2.open && e2.level === null && e2.themeRow && e2.focus === 'theme-open',
+      `${where}: #5198 Escape steps back one level again: Variables and styles to the Queue, focus on the Theme row's chevron (${JSON.stringify([e2.open, e2.level, e2.focus])})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const e3 = await s2Read(page);
+    ok(!e3.open, `${where}: #5198 at the Queue, Escape closes the drawer (${e3.open})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5198-S2
 // =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05)
 // =============================================================================================
@@ -29315,6 +29510,30 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: an opening always on the Queue (`firstTab` → 'queue') → this arm, by name.
     ok(x1.tab === 'History' && x1.histShown && JSON.stringify(x1.histRows.find((x) => x[0] === 'apply')) === '["apply","bad","true"]' && x1.dot === 'none' && !(x1.btnName ?? '').includes('new failure'),
       `${where}: opened with nothing else to show, the drawer opens on History, the failure's row expanded; seen, the dot goes (${JSON.stringify([x1.tab, x1.histShown, x1.histRows, x1.dot, x1.btnName])})`);
+    // ── #5251 (the owner, 2026-12-10): History's dot at the button's top end corner, green for a result nobody has seen ──
+    step = 'the dot for a new result';
+    await page.locator('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]').focus();
+    await page.keyboard.press('Escape');
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'the file took the write', lines: ['the file took the write'] });
+    await settle(page);
+    const y0 = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="update-file"]'), d = b?.querySelector('[data-p3="update-history-dot"]');
+      if (!b || !d) return null;
+      const br = b.getBoundingClientRect(), dr = d.getBoundingClientRect(), gl = b.querySelector('.p3-upd-glyph > .p3-ico');
+      // The rail tiles' unread green (D-RED A), resolved by a probe painted with the token beside the dot.
+      const probe = document.createElement('span'); probe.style.background = 'var(--p3-ok-icon)'; b.append(probe);
+      const green = getComputedStyle(probe).backgroundColor; probe.remove();
+      return { state: d.dataset.state, fill: getComputedStyle(d).backgroundColor, green,
+        // The dot's center from the button's top end corner (its right in LTR), and from the glyph's, as drawn.
+        fromCorner: [+(br.right - (dr.left + dr.width / 2)).toFixed(1), +((dr.top + dr.height / 2) - br.top).toFixed(1)], size: +dr.width.toFixed(1),
+        glyph: gl && gl.getClientRects().length ? (() => { const g = gl.getBoundingClientRect(); return +(Math.abs(g.right - (dr.left + dr.width / 2))).toFixed(1); })() : null };
+    });
+    // MUTATION: the button's `.p3-status-dot[data-state="unread"]` green dropped (back to the black `--p3-icon`) → this arm, by name.
+    ok(!!y0 && y0.state === 'unread' && y0.fill === y0.green,
+      `${where}: #5251: a result nobody has seen puts History's dot on the button in the rail tiles' unread green, --p3-ok-icon (${JSON.stringify(y0 && [y0.state, y0.fill, y0.green])})`);
+    // MUTATION: the glyph's `position: relative` back (the dot on the glyph again) → this arm, by name.
+    ok(!!y0 && y0.fromCorner.every((x) => x >= 0 && x <= y0.size) && (y0.glyph === null || y0.glyph > y0.size),
+      `${where}: #5251: History's dot sits at the button's top end corner, its center within one dot of that corner, not on the glyph (${JSON.stringify(y0)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

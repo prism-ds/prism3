@@ -35,8 +35,9 @@ import { preflightApply } from './preflight';
 import type { PreflightPlan } from './preflight';
 import { availableStylesByFamily, preloadFonts, resolveCutPlan } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
-import { persistInput } from './persist-figma';
+import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
+import { clearRecord, recordIndexOf, recordPartKey, RECORD_KEY } from './theme-record';
 import { isEngineDescription } from './prune-figma';
 import type { StyleKind } from './prune-figma';
 import { resolveComponentPage } from './file-setup';
@@ -288,6 +289,9 @@ const writeStep = async (
     // rather than as matching the brand it held before. Every step, not only the first: the steps can be cut and run in
     // any slicing, and clearing is idempotent. A host that refuses shared plugin data keeps no print to clear.
     if (kind !== 'persist') { try { stampEmission(host.root, ''); } catch { /* no shared plugin data on this host */ } }
+    // #5198 slice 2: the value record goes with the print. Only on a host that keeps shared plugin data: in ledger mode the
+    // file holds none for the plugin to read, and the record's parts would ride every later script's ledger.
+    if (kind !== 'persist' && shared.mode === 'live') { try { clearRecord(host.root); } catch { /* as above */ } }
     if (d.fonts) {
       const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host));
       r.fonts = { loaded: pf.loaded, attempted: pf.attempted, unavailable: pf.unavailable };
@@ -380,10 +384,19 @@ export const runText = (raw: unknown) => writeStep(raw, 'text', async (host, d, 
 });
 
 /** PERSIST (#131) — last, as in the plugin, where it runs only after every executor returned. */
-export const runPersist = (raw: unknown) => writeStep(raw, 'persist', async (host, d) => {
+export const runPersist = (raw: unknown) => writeStep(raw, 'persist', async (host, d, r) => {
   persistInput(host.root, d.input as BrandInput);
   // #3422 Q44.1 A: the print of what the paste wrote, worked out by `mcp-paste.ts`, as Apply Theme stamps its own.
   if (typeof d.emission === 'string') stampEmission(host.root, d.emission);
+  // #5198 slice 2: the value record's index, last, over the parts the record steps wrote (`runRecord`), as Apply Theme
+  // stamps it after the print (`theme-record.ts`).
+  if (typeof d.emission === 'string' && typeof d.recordParts === 'number' && r.shared.mode === 'live') host.root.setSharedPluginData(NS, RECORD_KEY, recordIndexOf(d.recordParts, d.emission));
+});
+
+/** RECORD (#5198 slice 2) — one part of the value record (`theme-record.ts`), worked out in Node by `mcp-paste.ts`. Each
+ *  part is its own script, under the ceiling; the persist step after them writes the index that makes them a record. */
+export const runRecord = (raw: unknown) => writeStep(raw, 'record', async (host, d, r) => {
+  if (r.shared.mode === 'live') host.root.setSharedPluginData(NS, recordPartKey(d.part as number), d.text as string);
 });
 
 /* ── read-back ─────────────────────────────────────────────────────────────────────────────────────── */
