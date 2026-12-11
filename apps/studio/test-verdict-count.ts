@@ -4,11 +4,11 @@
  *   npx tsx apps/studio/test-verdict-count.ts
  *
  * The owner decided what the verdict counts (v4 review Q2): every role with a floor, in every mode, which
- * is 1145 for prism3 (1115 before #5185 slice E, 1205 before #4604), 229 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
+ * is 1045 for prism3 (1145 before #5185 slice B made the subtle inks opt-in, 1115 before #5185 slice E, 1205 before #4604), 209 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
  * until #3346 added 18 gated selection-mark roles per mode: the rule is the owner's, the count follows it.)
  *
  * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The oracle is the decision's literal numbers, typed
- * here: 1145 (1115 before #5185's solid-tint wash, 1205 before #4604's Hover fill None, 964 before #1729's Brand B), 229 and the five mode names. They are never computed from the engine or the module. An
+ * here: 1045 (1145 before #5185 slice B's opt-in subtle inks, 1115 before #5185's solid-tint wash, 1205 before #4604's Hover fill None, 964 before #1729's Brand B), 209 and the five mode names. They are never computed from the engine or the module. An
  * engine change that adds or drops gated roles fails this BY NAME, which is the point: the decision named
  * a number, and a moved number is the owner's to re-decide, not this file's to follow.
  *
@@ -49,8 +49,10 @@ const ok = (cond: boolean, label: string): void => {
 // selected of three columns, on the page and the band), so each mode gates 223.
 // 1145 since #5185 slice E: the solid-tint wash (owner, 2026-12-08) adds the gated hover fill of three columns, on the
 // page and the band (`subtle-fill.hover`, 4.5:1 for the control's ink on it), so each mode gates 229.
-const PRISM3_TOTAL = 1145;
-const PRISM3_PER_MODE = 229;
+// 1045 since #5185 slice B: subtle inks are off by default, so the twenty gated `(inverse.)text|icon.<status>-subtle`
+// roles leave every mode: 229 − 20 = 209 per mode, 5 × 209 = 1045.
+const PRISM3_TOTAL = 1045;
+const PRISM3_PER_MODE = 209;
 const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b'];
 
 const input = (examples as Record<string, BrandInput>).prism3;
@@ -64,7 +66,7 @@ ok(v.fail === 0 && v.modesFailing === 0, `prism3 has no role below its floor (fa
 ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve per edit)');
 
 // The copy, verbatim from concept v6.
-ok(verdictLine(v) === 'All 1145 pairs at or above floor', `the bar reads "All 1145 pairs at or above floor" — read "${verdictLine(v)}"`);
+ok(verdictLine(v) === 'All 1045 pairs at or above floor', `the bar reads "All 1045 pairs at or above floor" — read "${verdictLine(v)}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -75,7 +77,7 @@ if (badTheme) {
   const bv = verdictOf(badTheme, resolvePreview(badTheme).modes);
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
-  ok(/^\d+ of 1145 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1145 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
+  ok(/^\d+ of 1045 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1045 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -88,10 +90,10 @@ if (badTheme) {
 // 4.54:1, neutral.450 in Dark at 4.64:1, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
-// and 1 in Dark, 2 modes failing, out of the same 1145.
-const TWO_MODES_LINE = '2 of 1145 below floor, 2 modes';
+// and 1 in Dark, 2 modes failing, out of the same 1045.
+const TWO_MODES_LINE = '2 of 1045 below floor, 2 modes';
 // Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
-const TWO_MODES_PER = [['light', 1, 229], ['dark', 1, 229], ['hc-light', 0, 229], ['hc-dark', 0, 229], ['brand-b', 0, 229]];
+const TWO_MODES_PER = [['light', 1, 209], ['dark', 1, 209], ['hc-light', 0, 209], ['hc-dark', 0, 209], ['brand-b', 0, 209]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -111,7 +113,7 @@ if (twoTheme) {
 // below from the engine's own resolved record, never from the verdict module). Nothing else is measured
 // against `text.tertiary`, and no other mode carries an override. Its icon twin is pinned at its own derived step,
 // neutral.450 (3.18:1), for the same reason as above (#1968). So: 1 failure, in Light, 1 mode.
-const NEAR_LINE = '1 of 1145 below floor, 1 mode';
+const NEAR_LINE = '1 of 1045 below floor, 1 mode';
 const near = structuredClone(input) as BrandInput;
 near.overrides = { light: { 'text.tertiary': { palette: 'neutral', step: '400' }, 'icon.tertiary': { palette: 'neutral', step: '450' } } } as BrandInput['overrides'];
 let nearTheme;

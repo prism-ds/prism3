@@ -288,6 +288,9 @@ export const DOMAINS = [
         sections: [
           { title: FLOOR_HEADING, rows: [{ ctl: 'floor', schemaOnly: ['surfaces'], drive: 'surface' }] },
           { title: 'Strict interactive contrast', rows: [{ ctl: 'toggle', keys: ['strictInteractiveContrast'], drive: 'inverse' }] },
+          // #5185 slice B: subtle inks are opt-in, off by default. The section takes its lever's own name, said once, as
+          // Strict interactive contrast does. Its name, its place here and its copy are DRAFT for the owner.
+          { title: 'Subtle text and icons', rows: [{ ctl: 'statusSubtleInks', keys: ['statusSubtleInks'], drive: 'text' }] },
           {
             // S5.3 (the owner's QA-I8): the disabled contrast is the "Full contrast" switch, and the floor chips show
             // only while it is off.

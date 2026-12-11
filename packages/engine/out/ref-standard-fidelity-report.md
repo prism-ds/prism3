@@ -8,7 +8,7 @@
 ## Headline
 
 - **Anchor reproduction** — provided `primary` `#C8102E` vs generated `primary.500` `#c8102e`: **ΔE00 0.00** (≈0 confirms exact-anchor preservation).
-- **Aliases**: 1682/1682 resolve · **mode contrast contracts**: 1060/1060 hold.
+- **Aliases**: 1602/1602 resolve · **mode contrast contracts**: 980/980 hold.
 - **`primary` on white**: the engine measures **5.88:1** (clears small-text AA). The engine measures every contract, so if the brief's prose states a different figure, the *measured* value governs — a stale contrast claim in the source can't propagate.
 - Palettes generated: primary, neutral, secondary, tertiary, success, warning, info, danger · danger draws from `danger`.
 - x-prism3 levers: root=rsds.
@@ -205,6 +205,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 - interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead; 'none' adds no hover.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
+- subtle inks: off (default) — no muted status or brand text and icon colors are emitted.
 
 ### Interchange notes
 

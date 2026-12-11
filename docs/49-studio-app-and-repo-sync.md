@@ -1,10 +1,11 @@
 # 49 — Studio as the hub: brand startup, Figma, the repo, and ejected code
 
-> **Status: vision draft for the owner, 2026-12-09. The owner approved the direction on 2026-12-09;
-> Q-SA1 to Q-SA13 stay open, and nothing is built.** Every product and design call in this doc is the
-> owner's: what Studio becomes, which surface ships first, how a brand starts, what a pull request
-> carries, and what ejection means. The doc sets out the idea while it is fresh, grounds it in
-> what the repo already holds, and ends with questions, each with options.
+> **Status: vision, with the owner's answers, 2026-12-10. The owner approved the direction on
+> 2026-12-09 and answered Q-SA1 to Q-SA13 on 2026-12-10 (§10). Twelve are answered; Q-SA7, whether
+> ejection is tracked, is parked for a deeper discussion (§4.3). Nothing is built.** Every product and
+> design call in this doc is the owner's: what Studio becomes, which surface ships first, how a brand
+> starts, what a pull request carries, and what ejection means. The doc sets out the idea, grounds it
+> in what the repo already holds, and ends with the questions, their options and the owner's answers.
 >
 > Facts about Prism3 come from `origin/main` at `63b7af2`, this PR's base. Facts about Figma and GitHub
 > come from their public developer docs, read on 2026-12-09 (sources at the end). Anything not checked
@@ -70,8 +71,8 @@ change is made once, in Studio, as a `design.md` edit. From there:
                          engine (pure, in Studio)
                  ┌────────────────┴────────────────┐
         Figma leg (plugin)                  Repo leg (GitHub)
-   Updates drawer: Queue, Keep /       a pull request: design.md, tokens,
-   Overwrite / Accept as baseline      CSS, contract and version notes
+   Updates drawer: Queue, Keep /       a pull request: the full ejection,
+   Overwrite / Accept as baseline      the starter repo (Q-SA5 D)
                  │                                  │
      read back by TokenPress              read back by the code-to-token
      (drift: Figma → design.md)           mapping (drift: code → design.md)
@@ -79,7 +80,8 @@ change is made once, in Studio, as a `design.md` edit. From there:
 
 `design.md` stays the source on both legs. Drift is **reported** back to Studio as a proposed
 `design.md` change, never written straight from one leg to the other. That keeps `docs/07` §2's
-exclusion intact: no code→Figma round trip.
+exclusion intact: no code→Figma round trip. The owner confirmed report-only drift on 2026-12-10
+(Q-SA6 A).
 
 ## 4. The four pillars
 
@@ -129,7 +131,12 @@ no preview step, so a Studio-started theme write may need one.
 ### 4.2 The repo: a brand change opens a pull request
 
 - **Connect a repo.** Studio stores a repo, a branch and a path for the brand's files.
-- **A brand change opens a pull request** carrying:
+- **The pull request carries a full ejection (owner, 2026-12-10, Q-SA5 D).** The owner chose an
+  option of their own over the three drafted: the pull request carries the starter repo that the code
+  POC's ejection produces from its command line (#3408, its ejection scenario): tokens, token CSS,
+  Storybook setup and the rest. A person starts it from a friendly screen in Studio. An agent can start
+  the same ejection, through the same command or the MCP. It goes past the draft's recommendation, A,
+  which carried:
   - the new `design.md`;
   - the regenerated tokens (the consumer set: `<brand>.base.tokens.json` plus one overlay per mode,
     as Export writes today);
@@ -137,6 +144,17 @@ no preview step, so a Studio-started theme write may need one.
   - a body with the contract and version notes: `ENGINE_VERSION` and `CONTRACT_VERSION` before and
     after, any guaranteed name added or removed (`token-contract.json`), and a link to that engine
     version's release notes (`docs/public/releases/`, #2650).
+
+  How a client ejects is still decision #625 (a command line, a template repo or a documented copy);
+  D names the POC's command line as the source of the starter repo.
+- **Two points stay open for D.**
+  - **A target repo that already has code.** An empty repo raises no question here: the pull request
+    adds the whole starter repo. A repo with its own code raises what the pull request does where a file
+    it would write already exists, and where in the repo the ejection lands. Unanswered.
+  - **Where the ejection runs.** A full ejection is far larger than a token export, and it runs
+    Style Dictionary and sets up Storybook. It could run in the browser, in the Mac app, or on a
+    server. Which one, given its size, is unmeasured. The assumption below, about building the
+    token CSS in the browser, is the smallest part of this question.
 - **Drift, both ways.**
   - *Figma → design.md:* TokenPress reads the file out to DTCG; a by-path diff against the emission
     shows what a designer changed by hand. This is what `test:readback-parity` (#2351) already
@@ -150,6 +168,10 @@ Node with Style Dictionary. Whether Style Dictionary bundles for a browser, or t
 Node sidecar, is unmeasured.
 
 ### 4.3 Ejection: tracked, so updates arrive as diffs
+
+**Parked (owner, 2026-12-10, Q-SA7).** Whether ejection is tracked is held for a deeper discussion.
+The owner leans to a clean break. This section describes the tracked option as drafted; §4.3.1 sets
+out the pros and cons.
 
 - **Record what was taken.** When a team ejects generated components into its codebase, Studio
   records which components, at which engine and component-contract versions, and the files' content
@@ -165,6 +187,29 @@ Node sidecar, is unmeasured.
 `@prism3/web-components` and `@prism3/css` (`docs/35` §9.1), generated from the defs export
 (`docs/19` §10.1). What ships today is the token CSS (#3408 S1). So ejection tracking can start with
 tokens and add components when the POC reports.
+
+#### 4.3.1 Tracked or a clean break: pros and cons
+
+Set out for the discussion Q-SA7 is parked for. The choice is the owner's.
+
+**A clean break** (the owner's lean, and `docs/19` §2's "cut the cord").
+- *For:* the team owns its code outright, which is why some teams eject at all (§9). Studio keeps no
+  record in the client repo and owes no update path. The ejection is simpler to build and to explain.
+- *Against:* a team learns nothing about what moved upstream (#3411), and takes a fix only by
+  re-ejecting over its own edits or copying it by hand.
+
+**Tracked** (the draft's recommendation, A).
+- *For:* engine updates arrive as reviewable diffs, with the same Keep / Overwrite / Accept as
+  baseline choices designers already have in the Updates drawer. #3411's gap closes.
+- *Against:* it reverses "cut the cord" (§9). It puts a lockfile in the client repo and a three-way
+  comparison in Studio, and the cord it keeps is one some teams eject to be rid of.
+
+**A clean break that records a baseline manifest keeps tracking cheap to add later** (orchestrator,
+2026-12-10). If the ejection writes a manifest, each file it wrote and that file's content hash,
+tracking can be added later: the manifest is the "what was ejected" side of the three-way comparison.
+Without a manifest, that side is lost when the pull request merges, and tracking cannot be added to an
+ejection that has already happened. Recording one costs one small file and does not track anything
+by itself.
 
 ### 4.4 Brand startup: from whatever exists to a confirmed `design.md`
 
@@ -222,8 +267,10 @@ pillar:
   the bridge hosts the capture with it.
 
 **Assumption:** the web, PDF and repo adapters can run locally, in the app. Reading a PDF's text and
-images, or a web page as rendered, may need a model or a browser engine. Which parts need a network
-call, and whether a client's documents may leave the machine for one, is unsettled (Q-SA12).
+images, or a web page as rendered, may need a model or a browser engine. The owner decided on
+2026-12-10 that every adapter runs on the machine (Q-SA12 A). Choosing A over C rules out a network
+call where local reading falls short, so an adapter that can't read its source locally has no
+fallback in this plan.
 
 ## 5. What exists now that this builds on
 
@@ -249,20 +296,24 @@ call, and whether a client's documents may leave the machine for one, is unsettl
 ## 6. Sequencing: each phase ships alone
 
 Two tracks. They share the app at the end but nothing before it, so they can run in either order or
-side by side. How they interleave is the owner's call (Q-SA9).
+side by side. **The owner put brand startup first** (2026-12-10, Q-SA9 A), and web and plugin before
+a Mac app (Q-SA1 B).
 
 **The sync track (pillars 4.1–4.3).**
 
 1. **Plugin: open a pull request after Update file.** The plugin's UI iframe can call any domain its
    manifest lists (`docs/18` §2), so adding `https://api.github.com` would let it commit the brand's
    files and open a PR once Update file finishes. It needs a token (§8). It changes the
-   manifest's stated promise, "makes no other network calls", so it is an owner call (Q-SA2). The
-   offline plugin stays as it is.
+   manifest's stated promise, "makes no other network calls"; the owner accepted that for "Prism3
+   Studio" on 2026-12-10 (Q-SA2 A). The offline plugin stays as it is. What the PR carries is the
+   full ejection (§4.2, Q-SA5 D).
 2. **Web Studio: GitHub sign-in and "Open a pull request" in Export.** The same PR, from the browser.
-   This needs a small server, because web Studio has none today (§8).
+   This needs a small server, because web Studio has none today (§8): a token-exchange function on
+   the existing Vercel project (Q-SA3 A). What the PR carries is the full ejection (§4.2, Q-SA5 D).
 3. **Drift reports.** Figma drift from the TokenPress read-back; code drift once #5227 lands. Each
    shows as a proposed `design.md` change in Studio.
-4. **Ejection tracking**, tokens first, components once the POC's packages exist.
+4. **Ejection tracking**, tokens first, components once the POC's packages exist. Parked with Q-SA7
+   (§4.3).
 5. **The Mac app**: local files and a real git working copy, background drift checks with a nudge,
    tokens in the Keychain, and the desktop bridge, the main path to Figma (§4.1), started by the app
    instead of by hand with `npx tsx tools/figma-bridge/server.ts`.
@@ -279,12 +330,15 @@ closed, and it works on the repo the developer already has checked out.
 1. **Finish what #2853 decided, with no new surface:** score the external corpus rows, extend the seed
    lever by lever, write the draft and sidecar with its conflict list, and produce the agent-run report
    (the spike's §8 steps 2–4). This is the gate Q7 A set before any screen.
-2. **The review screen, in Studio and the plugin.** One source-agnostic screen, first fed by the Figma
-   scan, plus the plugin's start option on files with no Prism3 theme (Q7 A). The plugin's scan
-   command is in the dev build only today (#4718), so shipping it in the release build is part of this
-   phase (Q-SA11). The no-brand intake can join here if the owner moves it into Studio (#5225).
-3. **Source adapters**, each feeding the same screen: web page, guideline PDF, tone-of-voice PDF, repo
-   (#2852). Their order is the owner's (Q-SA12).
+2. **The review screen, in Studio and the plugin.** One source-agnostic screen, shared by Studio's web
+   and plugin builds from the start (Q-SA10 A), first fed by the Figma scan, plus the plugin's start
+   option on files with no Prism3 theme (Q7 A). It lives in a Start area beside Theme, Components, Docs
+   and Export, with sources added as they ship (Q-SA13 A). The plugin's scan command is in the dev
+   build only today (#4718); it ships in both released plugins, "Prism3 Studio" and the offline
+   plugin, when the review screen ships (Q-SA11 A). The no-brand intake can join here if the owner
+   moves it into Studio (#5225).
+3. **Source adapters**, each feeding the same screen, in the owner's order (Q-SA12 A): guideline PDF,
+   then web page, then tone-of-voice PDF, then repo (#2852), all run on the machine.
 4. **In the Mac app:** drop in files, folders and repos, and run long scans in the background through
    the bridge the app hosts. This shares phase 5 of the sync track.
 
@@ -310,7 +364,9 @@ measured on this repo. A spike would measure an empty shell plus Studio for each
 The bridge row weighs most. The bridge is the main path to Figma (§4.1), and the facts capture already
 runs through it, so whichever option hosts the bridge hosts both. It is Node today.
 
-**Leaning, for the owner to confirm or reject:** Electron is the shortest path, because the bridge and
+**The owner chose a spike first** (2026-12-10, Q-SA8 D): it measures Electron, Tauri and a native
+wrapper before any is picked, and comes later, with the app (Q-SA1 B). The draft's leaning, kept as
+the spike's starting hypothesis: Electron is the shortest path, because the bridge and
 the Studio build are already TypeScript on Node and run unchanged; its cost is bundle size. Tauri is
 the better long-term fit if size or memory matters and the bridge can move to a sidecar. A native
 wrapper is smallest but Mac-only, and adds a language nobody on this repo writes today.
@@ -322,15 +378,16 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
     its user tokens can expire and be renewed. An *OAuth app*, once authorized, "has access to all of
     the user's or organization owner's accessible resources". GitHub's own guidance: "In general,
     GitHub Apps are preferred over OAuth apps." A *personal access token* is pasted by hand and lives
-    as long as the user sets it. Recommendation: a GitHub App, so Studio can only touch the repos a team
-    installs it on.
+    as long as the user sets it. Decided: a GitHub App (owner, 2026-12-10, Q-SA4 A), so Studio can
+    only touch the repos a team installs it on.
   - **The token exchange needs a secret and a server.** GitHub's web flow lists `client_secret` as
     Required when the code is exchanged for a token (`POST https://github.com/login/oauth/access_token`).
     A secret can't be kept in a static site or a plugin iframe, so neither web Studio nor the plugin can
     finish sign-in alone; each needs a small server that holds the secret. (The same page also says
     "CORS pre-flight requests (OPTIONS) are not supported at this time", under its first step, the
     authorize request. The secret, not CORS, is the reason.) That is new infrastructure for a
-    product that has no backend today.
+    product that has no backend today. The owner chose a small token-exchange function on the
+    existing Vercel project (2026-12-10, Q-SA3 A).
   - **The Mac app can use the device flow**, which GitHub offers for apps without a browser. It must be
     turned on in the app's settings, and it needs no server.
 - **Figma.** The plugin needs no Figma token: it runs as the designer, inside Figma. A Figma token is
@@ -345,8 +402,8 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
     The app could move it to the Keychain.
 - **Client source material.** Brand startup reads a client's PDFs, files and repos. The facts report
   already carries no file name, file key or timestamp (#3685), and the spike keeps corpus ids in the
-  private capture. The same rule applies to every adapter: sources stay on the machine unless the owner
-  decides otherwise (Q-SA12), and nothing from them lands in this public repo.
+  private capture. The same rule applies to every adapter: sources stay on the machine (owner,
+  2026-12-10, Q-SA12 A), and nothing from them lands in this public repo.
 - **Write scope.** Studio opens pull requests and never pushes to a default branch. Merge stays with the
   repo's own review and CI.
 
@@ -371,45 +428,87 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
 
 ## 10. Questions for the owner
 
-Each answers with one letter. Recommendations are marked; every one is yours to change. Q-SA9 to
-Q-SA13 are about brand startup and how it is sequenced against the sync pillars.
+Each answers with one letter. Recommendations are marked as drafted on 2026-12-09. Q-SA9 to Q-SA13 are
+about brand startup and how it is sequenced against the sync pillars.
+
+### 10.1 Decided (2026-12-10, #5254): the owner's answers to Q-SA1 to Q-SA13
+
+The owner answered on 2026-12-10. Each question below carries its answer.
+
+| Q | Answer |
+|---|---|
+| Q-SA1 What Studio becomes | **B**: web and plugin first, a Mac app later |
+| Q-SA2 Network in the plugin | **A**: "Prism3 Studio" adds `api.github.com`; the offline plugin stays offline |
+| Q-SA3 A server for web sign-in | **A**: a small token-exchange function on the existing Vercel project |
+| Q-SA4 GitHub auth | **A**: a GitHub App |
+| Q-SA5 What the pull request carries | **D**, the owner's own: a full ejection, the starter repo, opened as a pull request, from a friendly screen or by an agent; two points open (§4.2) |
+| Q-SA6 Drift handling | **A**: report only, as a proposed `design.md` change |
+| Q-SA7 Ejection tracking | **Parked** for a deeper discussion; the owner leans to a clean break (§4.3.1) |
+| Q-SA8 App framework | **D**: a spike measuring Electron, Tauri and a native wrapper first |
+| Q-SA9 Brand startup against sync | **A**: brand startup first |
+| Q-SA10 Where the review screen lives first | **A**: Studio's web and plugin builds together, one shared screen |
+| Q-SA11 The scan in the released plugin | **A**: `scan-facts` ships in both released plugins when the review screen ships |
+| Q-SA12 Other sources | **A**: guideline PDF, then web page, then tone-of-voice PDF, then repo, all run on the machine |
+| Q-SA13 A Start area before the app | **A**: yes, a Start area beside Theme, Components, Docs and Export |
+
+**Follow-ups to file:** a Q-SA7 discussion of the pros and cons (§4.3.1), a feasibility note on a full
+ejection through a pull request (Q-SA5 D, §4.2), and the Q-SA8 spike, later, with the app.
+
+### 10.2 The questions as asked
 
 - **Q-SA1. What Studio becomes.** A) stays web and plugin; sync arrives there only. B) web and plugin
   first, a Mac app later (**recommended**: phases 1–4 ship value with no app). C) the Mac app first.
+  **Answered 2026-12-10: B.**
 - **Q-SA2. Network in the plugin.** A) "Prism3 Studio" adds `api.github.com`; the offline plugin stays
   offline (**recommended**). B) a third plugin build with GitHub. C) no GitHub from the plugin; PRs come
   from Studio only.
+  **Answered 2026-12-10: A.**
 - **Q-SA3. A server for web sign-in.** A) a small token-exchange function on the existing Vercel
   project (**recommended**, if Q-SA1 is A or B). B) no server: web Studio asks for a token pasted in. C)
   no GitHub in web Studio at all.
+  **Answered 2026-12-10: A.**
 - **Q-SA4. GitHub auth.** A) a GitHub App (**recommended**). B) an OAuth app. C) a personal access token.
+  **Answered 2026-12-10: A.**
 - **Q-SA5. What the pull request carries.** A) `design.md` plus tokens plus token CSS, with version
   notes (**recommended**). B) `design.md` only, with the repo's own build generating the rest. C) tokens
   and CSS only.
+  D) *added by the owner:* a full ejection, the starter repo the POC's command-line ejection produces
+  (tokens, token CSS, Storybook setup and the rest), opened as a pull request, started from a friendly
+  screen or by an agent through the same command or the MCP. **Answered 2026-12-10: D**, with two
+  points open: a target repo that already has code, and where the ejection runs (§4.2).
 - **Q-SA6. Drift handling.** A) report only, as a proposed `design.md` change (**recommended**; keeps
   `docs/07` §2). B) offer one-click fixes on either leg.
+  **Answered 2026-12-10: A.**
 - **Q-SA7. Ejection.** A) tracked ejection, with Keep / Overwrite / Accept as baseline per file
   (**recommended**). B) ejection stays a clean cut, as `docs/19` §2 says; sync covers packages only. C)
   both, chosen per team at eject.
+  **Parked 2026-12-10** for a deeper discussion; the owner leans to a clean break. Pros, cons and the
+  baseline-manifest point: §4.3.1.
 - **Q-SA8. The app's framework, if Q-SA1 is B or C.** A) Electron. B) Tauri. C) a native wrapper. D)
   a spike measuring all three first (**recommended**).
+  **Answered 2026-12-10: D.**
 - **Q-SA9. Brand startup against sync: which goes first.** A) brand startup first, since every other
   pillar needs a `design.md` and #2853 is already under way (**recommended**). B) sync first, since it
   serves brands that already exist. C) side by side, one lane each.
+  **Answered 2026-12-10: A.**
 - **Q-SA10. Where the review screen lives first.** A) Studio's web and plugin builds together, as one
   shared screen (**recommended**: the one-UI rule, `docs/22` §1). B) the plugin first, as #2853 Q7 A
   describes, and web Studio later. C) wait for the Mac app.
+  **Answered 2026-12-10: A.**
 - **Q-SA11. The scan in the released plugin.** A) ship `scan-facts` in "Prism3 Studio" and the offline
   plugin when the review screen ships (**recommended**: it reads the open file and makes no network
   call; it added 45,039 bytes to the dev build's `main.js`, #4718). B) keep it in the dev build, so only the app and maintainers run scans. C) ship it in the
   network build only.
+  **Answered 2026-12-10: A.**
 - **Q-SA12. The other sources: order, and where they run.** A) guideline PDF first, then web page, then
   tone-of-voice PDF, then repo, all run on the machine (**recommended**, on an assumption not yet
   measured: a guideline PDF states more levers than a web page does). B) web page first. C) allow a network call where local reading falls short, with the
   owner deciding per adapter whether a client's document may leave the machine.
+  **Answered 2026-12-10: A.**
 - **Q-SA13. A brand-startup section in Studio before the Mac app.** A) yes: a Start area beside
   Theme, Components, Docs and Export, with sources added as they ship (**recommended**). B) no: brand
   startup waits for the app, which can take folders and run long scans.
+  **Answered 2026-12-10: A.**
 
 ## Sources
 

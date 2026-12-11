@@ -618,6 +618,8 @@ export const GROUND_INPUT: Record<string, string> = {
  * and the final contrast sweep warns for it exactly as it does for the label.
  */
 const TEXT_SEGMENT = /(^|\.)text\./;
+/** A subtle ink role path (#5185 slice B): emitted only under `statusSubtleInks`. */
+export const SUBTLE_INK = /^(?:inverse\.)?(?:text|icon)\.(?:brand|success|warning|danger|info)-subtle$/;
 const ALWAYS_TWINNED = /^(?:(?:inverse\.)?interactive\.|(?:inverse\.)?text\.(?:primary|tertiary|(?:brand|success|warning|danger|info)-subtle)$|text\.on-[^.]+$)/;
 export function withIconTwins(
   ov: ModeOverrides | undefined, roles: Record<string, unknown>, iconContrast: Theme['iconContrast'],
@@ -2354,7 +2356,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // a collision surfaces as a failure rather than needing speculative machinery now (cf. the L-01
     // distinctness note on interactive states above, which needed the mechanism because it HAD
     // collided).
-    for (const r of SEMANTICS)
+    //
+    // OPT-IN (#5185 slice B, owner 2026-12-08): no component reads a subtle ink, so a brand that does not set
+    // `statusSubtleInks` emits none of them, page or inverse, text or icon. The tints they were measured beside
+    // (`foreground.<r>-subtle`) are fills and stay.
+    if (theme.statusSubtleInks) for (const r of SEMANTICS)
       T(`${r}-subtle`, rated(chromatic(r2p[r], g.mutedStep, g.base, p.tertiaryMin), g.base), p.label === 'text'
         ? `Muted ${r} text — ${p.tertiaryMin}:1 on ${g.baseName}${largeOnly(p, p.tertiaryMin)}`
         : `Muted ${r} ${p.label} — low-emphasis accent, ${p.tertiaryMin}:1 on ${g.baseName}`, g.baseName, p.tertiaryMin);
@@ -2689,6 +2695,10 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       throw new Error(`overrides[${mode}]: '${key}' is a translucent wash (#3072): its strength is the alpha step it aliases, so a palette step would emit it opaque, and its contrast is '${wash.legibleFor}' on the composite. It cannot be overridden on its own.`);
     // A SUBTLE FILL (#3072) is put after every mode resolves (`settleSolidTint`), from its fill at an opacity step, so
     // an override here never reached the output and was dropped without a word. Refused, pointing at its fill.
+    // A SUBTLE INK while `statusSubtleInks` is off (#5185 slice B) is not in the tree, so the skip below would drop the
+    // override without a word. Refused, pointing at the setting that emits it.
+    if (!theme.statusSubtleInks && SUBTLE_INK.test(key))
+      throw new Error(`overrides[${mode}]: '${key}' is a subtle ink, and subtle inks are off for this brand (#5185). Set \`statusSubtleInks: true\` to emit them, or remove the override.`);
     const tint = /^((?:inverse\.)?interactive\.[^.]+\.)subtle-fill\./.exec(key);
     if (tint)
       throw new Error(`overrides[${mode}]: '${key}' is a subtle fill (#3072), the category's fill at an opacity step, set after this layer. It cannot be overridden on its own. Override '${tint[1]}fill.rest' and the tint follows it.`);

@@ -493,7 +493,7 @@ export type TypographyInput = {
 /** #415 — the default FACE per category, replacing the old category→role map. Uniform except `code`,
  *  because the role tier is what used to carry the grouping; a brand now states the faces it chooses
  *  and every unset category takes the system default. */
-const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: string[] }> = {
+export const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: string[] }> = {
   display: { face: 'Inter', fallback: SANS_FALLBACK }, title: { face: 'Inter', fallback: SANS_FALLBACK },
   label: { face: 'Inter', fallback: SANS_FALLBACK }, eyebrow: { face: 'Inter', fallback: SANS_FALLBACK },
   body: { face: 'Inter', fallback: SANS_FALLBACK }, caption: { face: 'Inter', fallback: SANS_FALLBACK },

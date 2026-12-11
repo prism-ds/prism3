@@ -208,8 +208,9 @@ that hold across brands:
   `disabled.fill`) each carry a 3:1 contract (4.5:1 in the high-contrast modes). Score a disabled
   label as `ui` (3:1), not `text`; it passes. `disabled.fill` itself carries no contract.
 - **Tertiary and subtle inks are for large text.** A role with a `usage_limit` (`text.tertiary`,
-  `text.*-subtle`, and their icon and inverse twins) clears 3:1, not 4.5:1: use it for large text,
-  icons and non-essential text only, and its `body_text_alternative` for body-size text.
+  and its icon and inverse twins) clears 3:1, not 4.5:1: use it for large text, icons and
+  non-essential text only, and its `body_text_alternative` for body-size text. The subtle status
+  inks are the same, and exist only in a brand that opts in to them; most brands don't emit them.
 - **Subtle tints aren't solid fills.** `foreground.*-subtle` is a low-emphasis tint surface;
   body text on it still needs a real 4.5:1 check (pair the matching `text.*`, not `text.on-*`).
 

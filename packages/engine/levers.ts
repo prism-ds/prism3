@@ -152,6 +152,13 @@ export const leverManifest: Lever[] = [
   { key: 'strictInteractiveContrast', group: 'color', kind: 'value', label: 'Strict interactive contrast', control: 'toggle', advanced: true, default: false,
     tip: 'Keeps inverse button labels at 4.5:1 on hover and pressed, not only at rest.',
     description: 'Opt-in (off by default). The inverse filled button steps its fill per state; the primary and destructive labels’ colored ink clears AA at rest but dips on the transient hover/pressed steps. On swaps both inverse labels to the neutral high-contrast ink so every state clears AA over brand color.' },
+  // #5185 slice B (owner 2026-12-08): subtle inks are opt-in, off by default. The label and description are the owner's
+  // (2026-12-09, on #5206), "muted" in the copy; the tip is the owner's decision of 2026-12-10, within #4193's 90:
+  // https://github.com/prism-ds/prism3/pull/5206#issuecomment-7573450387
+  // It adds or removes token names, the twenty `(inverse.)text|icon.<status>-subtle`.
+  { key: 'statusSubtleInks', group: 'color', kind: 'value', label: 'Subtle text and icons', control: 'toggle', advanced: true, default: false,
+    tip: 'Muted text and icon colors for each status and the brand. Large text and icons only, 3:1.',
+    description: 'Opt-in (off by default). Adds a muted text and icon color for each status and the brand, on the page and on the inverse band, held to 3:1: large text and icons only. No component uses them, so off they are not emitted. The subtle status fills are emitted either way.' },
   { key: 'linkStateRungs', group: 'color', kind: 'value', label: 'Link states', control: 'object', advanced: true,
     tip: 'How far hover, pressed and visited links shift from the resting link, in shades.',
     description: 'Optional. Set how far each engaged link state — hover, pressed, visited — steps from the resting link, one state at a time, as a count of ramp steps. An unset state keeps the tuned walk; the resting link and its focus follow the link palette. Each step is held to the link’s contrast floor, so it respaces a state without dropping the link below 4.5:1.' },

@@ -26,7 +26,11 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     ['Semantic — subtle', SEM.map(([n, s]) => [n, `text.${s}-subtle`] as [string, string]), false],
     ['Links', [['Link', 'text.link.default'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
   ];
-  for (const [glab, items, ul] of tcGroups) {
+  for (const [glab, all, ul] of tcGroups) {
+    // A role the brand does not emit is not drawn: the subtle inks are opt-in (#5185 slice B, `statusSubtleInks`), so a brand
+    // that leaves them off has no "Semantic — subtle" group at all, rather than a group of unpainted rows.
+    const items = all.filter(([, k]) => c.role(cur, k) !== undefined);
+    if (!items.length) continue;
     secText.append(subHead(glab));
     const g = el('div', 'sg-tcg'); g.style.setProperty('--lbg', lbg); g.style.setProperty('--dbg', dbg);
     g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.tertiary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.tertiary')), tcHead('Token', 'sg-t', 'var(--faint)'));

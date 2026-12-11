@@ -101,31 +101,6 @@
           "$value": "{ads.core.palette.info.700}",
           "$description": "info text — 7:1 on `background.secondary` and on its own tint"
         },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.primary.500}",
-          "$description": "Muted brand text — 4.5:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.success.500}",
-          "$description": "Muted success text — 4.5:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.warning.500}",
-          "$description": "Muted warning text — 4.5:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.danger.500}",
-          "$description": "Muted danger text — 4.5:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.info.500}",
-          "$description": "Muted info text — 4.5:1 on `background.primary`"
-        },
         "link": {
           "default": {
             "$type": "color",
@@ -241,31 +216,6 @@
           "$type": "color",
           "$value": "{ads.core.palette.info.550}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
-        },
-        "brand-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.primary.500}",
-          "$description": "Muted brand icon — low-emphasis accent, 4.5:1 on `background.primary`"
-        },
-        "success-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.success.500}",
-          "$description": "Muted success icon — low-emphasis accent, 4.5:1 on `background.primary`"
-        },
-        "warning-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.warning.500}",
-          "$description": "Muted warning icon — low-emphasis accent, 4.5:1 on `background.primary`"
-        },
-        "danger-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.danger.500}",
-          "$description": "Muted danger icon — low-emphasis accent, 4.5:1 on `background.primary`"
-        },
-        "info-subtle": {
-          "$type": "color",
-          "$value": "{ads.core.palette.info.500}",
-          "$description": "Muted info icon — low-emphasis accent, 4.5:1 on `background.primary`"
         },
         "link": {
           "default": {
@@ -728,31 +678,6 @@
             "$value": "{ads.core.palette.info.300}",
             "$description": "info text — 7:1 on `inverse.background.secondary` and on its own tint"
           },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.primary.500}",
-            "$description": "Muted brand text — 4.5:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.success.500}",
-            "$description": "Muted success text — 4.5:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.warning.500}",
-            "$description": "Muted warning text — 4.5:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.danger.500}",
-            "$description": "Muted danger text — 4.5:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.info.500}",
-            "$description": "Muted info text — 4.5:1 on `inverse.background.primary`"
-          },
           "link": {
             "default": {
               "$type": "color",
@@ -868,31 +793,6 @@
             "$type": "color",
             "$value": "{ads.core.palette.info.450}",
             "$description": "info icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
-          },
-          "brand-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.primary.500}",
-            "$description": "Muted brand icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
-          },
-          "success-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.success.500}",
-            "$description": "Muted success icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
-          },
-          "warning-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.warning.500}",
-            "$description": "Muted warning icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
-          },
-          "danger-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.danger.500}",
-            "$description": "Muted danger icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
-          },
-          "info-subtle": {
-            "$type": "color",
-            "$value": "{ads.core.palette.info.500}",
-            "$description": "Muted info icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
           },
           "link": {
             "default": {

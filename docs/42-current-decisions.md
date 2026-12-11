@@ -124,17 +124,31 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |
 | brands as modes: one file holds several brands, and a new brand takes its colors, type, shape and motion from its design.md (B) | 2026-11-25 | `docs/47-brands-as-modes.md` §2.1 | #4472 |
-| a brand axis next to the appearance axis: color varies by brand × appearance, type, shape and motion by brand, in a new `brand` collection, and components are not rebound (Q1 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.2 | #4472 |
+| a brand axis next to the appearance axis: color varies by brand × appearance, type, shape and motion by brand, in a new `brand` collection, and components are not rebound (Q1 A) *(superseded in part by §2.16 and §2.17: `color` keeps its appearances, and the brand is picked on the `brand` layer)* | 2026-11-26 | `docs/47-brands-as-modes.md` §2.2 | #4472 |
 | each brand gets every appearance the file has on, high contrast included (Q2 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.3 | #4472 |
 | colors, type, corners, shadow, density and motion vary per brand; spacing and breakpoints stay shared (Q3 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.4 | #4472 |
 | component style choices stay one per file until each is brought to the owner (Q4) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.5 | #4472 |
 | a field a brand can't hold is imported anyway, the file's value kept and the field named in the report (Q5 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.6 | #4472 |
-| a `brand` collection whose modes are brand names, and color modes named like "B · dark" (Q6 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.7 | #4472 |
+| a `brand` collection whose modes are brand names, and color modes named like "B · dark" (Q6 A) *(the color half superseded by §2.17)* | 2026-11-26 | `docs/47-brands-as-modes.md` §2.7 | #4472 |
 | Studio shows one brand at a time with a switcher; the compare view is #4616 (Q7) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.8 | #4472 |
 | the file's original brand stays the default brand (Q8 A) | 2026-11-26 | `docs/47-brands-as-modes.md` §2.9 | #4472 |
 | the contract version is settled by docs/30's policy when the build reaches it | 2026-11-26 | `docs/47-brands-as-modes.md` §2.10 | #4472 |
+| the default brand's modes keep today's names; only an added brand's modes carry its name (§4 A) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.11 | #4472 |
+| converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it (§4 B) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.12 | #4472 |
+| an added brand's modes are named `<brand>-<appearance>` (§4 C A) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.13 | #4472 |
+| an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales (§4 D) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.14 | #4472 |
+| a re-import of the same brand updates it in place; a different brand whose names collide is refused (§4 E) | 2026-11-29 | `docs/47-brands-as-modes.md` §2.15 | #4472 |
+| a `brand` layer under today's collections, one mode per brand named after the brand | 2026-12-09 | `docs/47-brands-as-modes.md` §2.16 | #4472 |
+| appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast always generated | 2026-12-09 | `docs/47-brands-as-modes.md` §2.17 | #4472 |
+| the brand layer's variables are hidden from publishing, with empty scopes | 2026-12-11 | `docs/47-brands-as-modes.md` §2.18 | #4472 |
+| the variable paths inside `brand` put appearance first, then mirror the variable they feed (Q-BL1 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.1 | #4472 |
+| `brand` holds each brand's font family name, and `core/font/family/*` aliases it (Q-BL2 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.2 | #4472 |
+| an added brand's durations snap to the nearest step the file has, and the import report names each snap (Q-BL3 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.3 | #4472 |
+| no Add a brand for designers until each brand's high contrast is generated (Q-BL4 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.4 | #4472 |
+| the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer (Q-BL5 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.5 | #4472 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
+| Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
 
 ## Known gaps, named rather than silent
 

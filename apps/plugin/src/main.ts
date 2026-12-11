@@ -43,6 +43,7 @@ import { conflictSummary, modeLimitLine } from './preflight';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
+import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
 import { fieldStyleNote, searchFieldStyleNote } from './field-style-note';
 import { tagStyleNote } from './tag-style-note';
 import { gridSkippedNote } from './write-grid-styles';
@@ -72,7 +73,7 @@ import { coverLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot 
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_OFF, readDocSettings, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1876,11 +1877,22 @@ const ledgerSets = async (): Promise<void> => {
  *  replaced. */
 /** #3422 Q44.1 A: the print of what Apply Theme would write for the panel's brand, for the last brand asked about. A
  *  slider's recounts each ask once (about 0.2 s of planning); the same brand asked again is free. */
-let emissionMemo: { key: string; print: string } | null = null;
-const emissionNow = (input: BrandInput): string => {
+let emissionMemo: { key: string; print: string; record: ThemeRecord } | null = null;
+const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord } => {
   const key = serializeBrandInput(input);
-  if (emissionMemo?.key !== key) emissionMemo = { key, print: emissionOf(themePlans(input)) };
-  return emissionMemo.print;
+  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans) }; }
+  return emissionMemo;
+};
+const emissionNow = (input: BrandInput): string => emissionMemoOf(input).print;
+/** #5198 slice 2 (Q5198.4, .5, .7): what Theme would change, from the value record Apply Theme last stamped to the record
+ *  of what it would write for the panel's brand. Null while Theme would change nothing, and for a file with no whole
+ *  record (themed before the record, or by a write that stopped): the drawer then draws no chevron. */
+const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail | null => {
+  if (!input || !due) return null;
+  try {
+    const was = readValueRecord(figma.root);
+    return was ? detailOf(was, emissionMemoOf(input).record) : null;
+  } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
  *  variables and styles were written by another emission than this plugin's (an engine update under the same brand). */
@@ -1899,7 +1911,8 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
-    postToUi({ type: 'file-due', seq, present, theme: themeDiffers(input), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []), queued: queuedFor(present), ...unpaneled });
+    const theme = themeDiffers(input);
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []), queued: queuedFor(present), ...unpaneled });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -3222,8 +3235,11 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: boolean): ((def: string) => { panel?: number; changed?: string }) => {
+const panelFormatOf = (panels?: boolean): ((def: string) => { panel?: number; changed?: string; line?: string }) => {
   const on = panels ?? docSettingsNow().panels;
+  // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
+  let line: string | undefined;
+  const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (on && leadsPanel(id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id) } : {});
+  return (id) => (on && leadsPanel(id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow() } : {});
 };

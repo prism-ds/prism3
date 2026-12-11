@@ -31,8 +31,8 @@
  * instance, as the style guide pins a swatch's (`setExplicitVariableModeForCollection`), so the template carries no
  * Mode axis.
  *
- * THE LAYER NAMES ARE THE CONTRACT with `doc-panel.ts`, which writes into an instance by them: `text`; `label` and
- * `text` in a Field's `row`; `heading`, `rule` and `item1`…`item4` in the `do` and `dont` columns; `stage`,
+ * THE LAYER NAMES ARE THE CONTRACT with `doc-panel.ts`, which writes into an instance by them: `text`; `label` (in its
+ * `label-cell`, #5250) and `text` in a Field's `row`; `heading`, `rule` and `item1`…`item4` in the `do` and `dont` columns; `stage`,
  * `specimen` and `caption`; `marker`; `label`, `chips` (`chip1`…`chip16`) and `note`; `divider`. `test-doc-panel.ts`
  * holds both sides to a list of its own.
  *
@@ -116,6 +116,7 @@ export interface DNode extends FNode {
   textAutoResize?: unknown;
   setTextStyleIdAsync?(id: string): Promise<void>;
   createInstance?(): DNode;
+  insertChild?(index: number, child: unknown): void;
 }
 /** What the template build reads of the file: every component set, the variables and the text styles. */
 export interface DocBlockApi extends TemplatesApi {
@@ -134,6 +135,43 @@ export interface DocBlockResult {
 }
 
 /**
+ * THE FIRST-LINE OFFSET (#5250, owner decision C, 2026-12-10). A Field's label and its description start at one top
+ * edge, but their first lines are not one height: the label's style (`label/sm/emphasis`, 12px at 115%) gives a 13.8px
+ * line, the description's (`body/sm/default`, 14px at 150%) a 21px one, so the label sat 3.6px above the description's
+ * first line. So the label sits in `label-cell`, a frame that pads it down by half the difference, (description line −
+ * label line) / 2, and the two first lines share a center however far either wraps. The label keeps its text style: the
+ * number is worked out from the two styles, never written over them. The usage panel's part disc takes the same rule
+ * against the description (`doc-panel.ts`, `entryPads`).
+ *
+ * Read off the text nodes the styles are applied to, as the executor reads a first line (#3360, `write-components.ts`):
+ * `PIXELS` as is, `PERCENT` of the font size. `AUTO` or a mixed value has no number, so it is undefined and the caller
+ * names it rather than guessing.
+ */
+export const LABEL_CELL = 'label-cell';
+export const lineBox = (t: { lineHeight?: unknown; fontSize?: unknown } | undefined): number | undefined => {
+  const lh = t?.lineHeight as { unit?: unknown; value?: unknown } | undefined, fs = t?.fontSize;
+  if (!lh || typeof lh !== 'object' || typeof lh.value !== 'number') return undefined;
+  const px = lh.unit === 'PIXELS' ? lh.value : lh.unit === 'PERCENT' && typeof fs === 'number' ? (lh.value / 100) * fs : NaN;
+  return px > 0 ? px : undefined;
+};
+/** How far the shorter of two first lines pads down to center on the taller: half the difference, never under 0. */
+export const firstLinePad = (line: number, shorter: number): number => Math.max(0, (line - shorter) / 2);
+/** A Field `row`'s label cell and its two texts, whichever way the row was built: the label in its cell, or (a template
+ *  from before #5250) straight in the row. */
+const fieldParts = (row: DNode): { cell?: DNode; label?: DNode; value?: DNode } => {
+  const kids = row.children ?? [];
+  const cell = kids.find((c) => c.name === LABEL_CELL && c.type !== 'TEXT');
+  const label = (cell?.children ?? kids).find((c) => c.name === 'label' && c.type === 'TEXT');
+  return { cell, label, value: kids.find((c) => c.name === 'text' && c.type === 'TEXT') };
+};
+/** The label cell's top padding for a Field `row`, from its own two styled texts; undefined when either has no px line. */
+export const labelPad = (row: DNode): number | undefined => {
+  const { label, value } = fieldParts(row);
+  const L = lineBox(label), D = lineBox(value);
+  return L === undefined || D === undefined ? undefined : firstLinePad(D, L);
+};
+
+/**
  * THE BLOCK'S STRETCHED LAYERS (#2902), by the layer names `doc-panel.ts` writes into: each fills the block's width. They
  * are set to FILL only once appended, because a node is FILL only inside an auto-layout parent, and `layoutAlign` set
  * before the append did not take in a real file (the horizontal frames kept their own HUG width: Do-Dont's columns at
@@ -145,11 +183,13 @@ const fill = (n: DNode): void => { n.layoutSizingHorizontal = 'FILL'; };
 
 /**
  * Bring a `_Doc-block` built before #2902 up to date in place: each member's `FILLED` layers to FILL and Field's label to
- * grow to its text. Never deletes or rebuilds the set: instances in usage panels point at it, the `stretchSwatches`
- * repair's rule (#2268). Only the block's own layers by name, never inside a nested instance. Idempotent: returns how
- * many layers it changed, 0 on a set already right.
+ * grow to its text. Since #5250 also each Field's first-line offset: a label still straight in its `row` is moved into a
+ * `label-cell` (with `api`, which makes the frame), and the cell's top padding is worked out again from the two texts'
+ * styles, so a brand whose type changed since the template was built lines up again. Never deletes or rebuilds the set:
+ * instances in usage panels point at it, the `stretchSwatches` repair's rule (#2268). Only the block's own layers by name,
+ * never inside a nested instance. Idempotent: returns how many layers it changed, 0 on a set already right.
  */
-export const repairDocBlock = (set: DNode): number => {
+export const repairDocBlock = (set: DNode, api?: Pick<DocBlockApi, 'createFrame'>): number => {
   let changed = 0;
   const set1 = (n: DNode, key: 'layoutSizingHorizontal' | 'textAutoResize', v: string): void => {
     if (n[key] === v) return;
@@ -159,10 +199,31 @@ export const repairDocBlock = (set: DNode): number => {
     if (!(FILLED as readonly unknown[]).includes(n.name)) continue;
     set1(n, 'layoutSizingHorizontal', 'FILL');
     if (n.name !== 'row') continue;
-    const label = (n.children ?? []).find((c) => c.name === 'label' && c.type === 'TEXT');
+    let { cell, label } = fieldParts(n);
+    if (label && !cell && api) {
+      try {
+        cell = labelCell(api);
+        n.insertChild?.((n.children ?? []).indexOf(label), cell);
+        cell.appendChild?.(label);
+        label.layoutAlign = 'INHERIT';
+        changed++;
+      } catch { /* a host that refuses it leaves the label where it was */ }
+    }
     if (label) set1(label, 'textAutoResize', 'HEIGHT');
+    const pad = labelPad(n);
+    if (cell && pad !== undefined && !(Math.abs(Number(cell.paddingTop ?? 0) - pad) <= 0.01)) {
+      try { cell.paddingTop = pad; changed++; } catch { /* as above */ }
+    }
   }
   return changed;
+};
+/** The frame a Field's label sits in (#5250): no fill, hugging the label both ways, its top padding the first-line offset. */
+const labelCell = (api: Pick<DocBlockApi, 'createFrame'>): DNode => {
+  const f = api.createFrame() as DNode;
+  f.name = LABEL_CELL;
+  f.fills = [];
+  autoLayout(f, { dir: 'VERTICAL' });
+  return f;
 };
 
 /** A member's coordinate values off its variant name (`type=count, tone=neutral` → {type: count, tone: neutral}). */
@@ -213,7 +274,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     const n = node as { type?: unknown; name?: unknown };
     return n.type === 'COMPONENT_SET' && isTemplateSet(n.name, DOC_BLOCK_SET);
   }) as DNode | null | undefined;
-  if (has) return { ...out, status: 'present', repaired: repairDocBlock(has) };
+  if (has) return { ...out, status: 'present', repaired: repairDocBlock(has, api) };
   const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
   const setOf = (name: string) => sets.find((s) => s.type === 'COMPONENT_SET' && s.name === name);
   const parts = Object.fromEntries(Object.entries(BLOCK_PARTS).map(([k, p]) => [k, setOf(p.set)])) as Record<keyof typeof BLOCK_PARTS, DNode | undefined>;
@@ -280,6 +341,8 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     if (type === 'Paragraph') add(await text('text', 'Paragraph', STYLE.body[size], BLOCK_COLORS.secondary));
     if (type === 'Field') {
       const row = frame('row', 'HORIZONTAL', 16);
+      // #5250: the label in its cell, padded down to the description's first line (`labelPad`).
+      const cell = labelCell(api);
       const label = await text('label', 'Label', STYLE.label[size], BLOCK_COLORS.primary);
       label.layoutAlign = 'INHERIT';
       label.layoutSizingHorizontal = 'FIXED';
@@ -287,11 +350,15 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
       const value = await text('text', 'Value', STYLE.body[size], BLOCK_COLORS.secondary);
       value.layoutAlign = 'INHERIT';
       value.layoutGrow = 1;
-      row.appendChild?.(label);
+      cell.appendChild?.(label);
+      row.appendChild?.(cell);
       row.appendChild?.(value);
       add(row);
       fill(row);
       label.textAutoResize = 'HEIGHT';
+      const pad = labelPad(row);
+      if (pad === undefined) out.misses.push(`a px line height on ${STYLE.label[size]} or ${STYLE.body[size]}`);
+      else cell.paddingTop = pad;
     }
     if (type === 'Do-Dont') {
       const cols = frame('columns', 'HORIZONTAL', 16);

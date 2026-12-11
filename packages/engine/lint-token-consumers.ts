@@ -93,18 +93,16 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 117,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read.)' },
-  { match: 'color.text.*-subtle', count: 5,
-    reason: 'Text in each status and brand hue at its subtle strength. The status families carry the full role set (text, icon, fill, border, each strong and subtle, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need.' },
-  { match: 'color.icon.*-subtle', count: 5,
-    reason: 'An icon in each status and brand hue at its subtle strength: the status families\' full role set (see `color.text.*-subtle`).' },
+  { match: 'color.inverse.**', count: 107,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface.)' },
+  // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
+  // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 5,
-    reason: 'An icon on each status and brand bold fill: the status families\' full role set (see `color.text.*-subtle`). The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
+    reason: 'An icon on each status and brand bold fill. The status families carry the full role set (text, icon, fill, border, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need. The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
   { match: 'color.border.brand', count: 1,
-    reason: 'The brand family\'s border role: its full role set (see `color.text.*-subtle`).' },
+    reason: 'The brand family\'s border role: its full role set (see `color.icon.on-*`).' },
   { match: 'color.foreground.brand-subtle', count: 1,
-    reason: 'The brand family\'s subtle fill: its full role set (see `color.text.*-subtle`).' },
+    reason: 'The brand family\'s subtle fill: its full role set (see `color.icon.on-*`).' },
   { match: 'core.palette.**', count: 14,
     reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step. (15 until #5185 put the light cards and tints on 025; 14 since slice E moved the house brand\'s colors.)' },
   { match: 'core.dimension.*', count: 15,

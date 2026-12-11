@@ -1,4 +1,6 @@
 .DS_Store
+# A local browser tool's scratch folder (#5253): left untracked, it stamps every plugin build -dirty (#3239).
+.playwright-mcp/
 
 # monorepo adapters (Node/bundler artifacts). The engine core stays buildless.
 node_modules/

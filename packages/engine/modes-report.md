@@ -1322,6 +1322,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - modePalettes: in brand-b, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
+- subtle inks: off (default) — no muted status or brand text and icon colors are emitted.
 
 Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, warning, info, danger. Danger draws from `danger`.
 
@@ -1506,11 +1507,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.550 | 4.56 | 4.5 | ✅ |
 | text.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | text.info | info.550 | 4.56 | 4.5 | ✅ |
-| text.brand-subtle | primary.450 | 4.55 | 3 | ✅ |
-| text.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| text.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| text.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| text.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | text.on-brand | white | 4.55 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -1529,11 +1525,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.550 | 4.56 | 4.5 | ✅ |
 | icon.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | icon.info | info.550 | 4.56 | 4.5 | ✅ |
-| icon.brand-subtle | primary.450 | 4.55 | 3 | ✅ |
-| icon.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| icon.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| icon.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| icon.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | icon.on-brand | white | 4.55 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -1552,11 +1543,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.550 | 3.48 | 3 | ✅ |
-| inverse.text.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.text.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.text.link.default | primary.400 | 4.79 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.300 | 6.89 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.100 | 12.75 | 4.5 | ✅ |
@@ -1570,11 +1556,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.550 | 3.48 | 3 | ✅ |
-| inverse.icon.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.icon.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.icon.link.default | primary.400 | 4.79 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.300 | 6.89 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.100 | 12.75 | 4.5 | ✅ |
@@ -1800,11 +1781,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | text.info | info.450 | 4.63 | 4.5 | ✅ |
-| text.brand-subtle | primary.350 | 6.26 | 3 | ✅ |
-| text.success-subtle | success.350 | 7.09 | 3 | ✅ |
-| text.warning-subtle | warning.350 | 6.84 | 3 | ✅ |
-| text.danger-subtle | danger.350 | 6.88 | 3 | ✅ |
-| text.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | text.on-brand | black | 4.60 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -1823,11 +1799,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| icon.brand-subtle | primary.350 | 6.26 | 3 | ✅ |
-| icon.success-subtle | success.350 | 7.09 | 3 | ✅ |
-| icon.warning-subtle | warning.350 | 6.84 | 3 | ✅ |
-| icon.danger-subtle | danger.350 | 6.88 | 3 | ✅ |
-| icon.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | icon.on-brand | black | 4.60 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -1846,11 +1817,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 7.62 | 3 | ✅ |
-| inverse.text.success-subtle | success.650 | 7.51 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 7.60 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 7.67 | 3 | ✅ |
-| inverse.text.info-subtle | info.650 | 7.60 | 3 | ✅ |
 | inverse.text.link.default | primary.550 | 4.58 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
@@ -1864,11 +1830,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 7.62 | 3 | ✅ |
-| inverse.icon.success-subtle | success.650 | 7.51 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 7.60 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 7.67 | 3 | ✅ |
-| inverse.icon.info-subtle | info.650 | 7.60 | 3 | ✅ |
 | inverse.icon.link.default | primary.550 | 4.58 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
@@ -2094,11 +2055,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.700 | 8.10 | 7 | ✅ |
 | text.danger | danger.700 | 8.22 | 7 | ✅ |
 | text.info | info.700 | 8.05 | 7 | ✅ |
-| text.brand-subtle | primary.450 | 4.55 | 4.5 | ✅ |
-| text.success-subtle | success.500 | 4.58 | 4.5 | ✅ |
-| text.warning-subtle | warning.500 | 4.58 | 4.5 | ✅ |
-| text.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| text.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | text.on-brand | white | 9.93 | 4.5 | ✅ |
 | text.on-success | white | 9.73 | 4.5 | ✅ |
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -2117,11 +2073,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.700 | 8.10 | 7 | ✅ |
 | icon.danger | danger.700 | 8.22 | 7 | ✅ |
 | icon.info | info.700 | 8.05 | 7 | ✅ |
-| icon.brand-subtle | primary.450 | 4.55 | 4.5 | ✅ |
-| icon.success-subtle | success.500 | 4.58 | 4.5 | ✅ |
-| icon.warning-subtle | warning.500 | 4.58 | 4.5 | ✅ |
-| icon.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| icon.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | icon.on-brand | white | 9.93 | 4.5 | ✅ |
 | icon.on-success | white | 9.73 | 4.5 | ✅ |
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -2140,11 +2091,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.500 | 4.59 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.500 | 4.57 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.500 | 4.57 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.500 | 4.60 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.text.link.default | primary.300 | 8.07 | 7 | ✅ |
 | inverse.text.link.hover | primary.200 | 11.10 | 7 | ✅ |
 | inverse.text.link.visited | primary.025 | 19.52 | 7 | ✅ |
@@ -2158,11 +2104,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.icon.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.icon.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.icon.brand-subtle | primary.500 | 4.59 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.500 | 4.57 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.500 | 4.57 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.500 | 4.60 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.default | primary.300 | 8.07 | 7 | ✅ |
 | inverse.icon.link.hover | primary.200 | 11.10 | 7 | ✅ |
 | inverse.icon.link.visited | primary.025 | 19.52 | 7 | ✅ |
@@ -2388,11 +2329,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.300 | 7.33 | 7 | ✅ |
 | text.danger | danger.300 | 7.42 | 7 | ✅ |
 | text.info | info.300 | 7.50 | 7 | ✅ |
-| text.brand-subtle | primary.350 | 6.76 | 4.5 | ✅ |
-| text.success-subtle | success.350 | 7.67 | 4.5 | ✅ |
-| text.warning-subtle | warning.350 | 7.40 | 4.5 | ✅ |
-| text.danger-subtle | danger.350 | 7.44 | 4.5 | ✅ |
-| text.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | text.on-brand | black | 9.53 | 4.5 | ✅ |
 | text.on-success | black | 8.97 | 4.5 | ✅ |
 | text.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -2411,11 +2347,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.300 | 7.33 | 7 | ✅ |
 | icon.danger | danger.300 | 7.42 | 7 | ✅ |
 | icon.info | info.300 | 7.50 | 7 | ✅ |
-| icon.brand-subtle | primary.350 | 6.76 | 4.5 | ✅ |
-| icon.success-subtle | success.350 | 7.67 | 4.5 | ✅ |
-| icon.warning-subtle | warning.350 | 7.40 | 4.5 | ✅ |
-| icon.danger-subtle | danger.350 | 7.44 | 4.5 | ✅ |
-| icon.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | icon.on-brand | black | 9.53 | 4.5 | ✅ |
 | icon.on-success | black | 8.97 | 4.5 | ✅ |
 | icon.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -2434,11 +2365,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 8.16 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.650 | 8.05 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 8.21 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.text.link.default | primary.650 | 8.16 | 7 | ✅ |
 | inverse.text.link.hover | primary.750 | 11.91 | 7 | ✅ |
 | inverse.text.link.visited | primary.950 | 19.52 | 7 | ✅ |
@@ -2452,11 +2378,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.icon.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.icon.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 8.16 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.650 | 8.05 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 8.21 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.icon.link.default | primary.650 | 8.16 | 7 | ✅ |
 | inverse.icon.link.hover | primary.750 | 11.91 | 7 | ✅ |
 | inverse.icon.link.visited | primary.950 | 19.52 | 7 | ✅ |
@@ -2682,11 +2603,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.550 | 4.56 | 4.5 | ✅ |
 | text.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | text.info | info.550 | 4.56 | 4.5 | ✅ |
-| text.brand-subtle | brand-b-primary.450 | 3.88 | 3 | ✅ |
-| text.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| text.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| text.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| text.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | text.on-brand | white | 6.42 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -2705,11 +2621,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.550 | 4.56 | 4.5 | ✅ |
 | icon.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | icon.info | info.550 | 4.56 | 4.5 | ✅ |
-| icon.brand-subtle | brand-b-primary.450 | 3.88 | 3 | ✅ |
-| icon.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| icon.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| icon.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| icon.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | icon.on-brand | white | 6.42 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -2728,11 +2639,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.brand-subtle | brand-b-primary.550 | 3.02 | 3 | ✅ |
-| inverse.text.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.text.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.text.link.default | brand-b-primary.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.link.hover | brand-b-primary.350 | 6.40 | 4.5 | ✅ |
 | inverse.text.link.visited | brand-b-primary.150 | 11.40 | 4.5 | ✅ |
@@ -2746,11 +2652,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | brand-b-primary.550 | 3.02 | 3 | ✅ |
-| inverse.icon.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.icon.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.icon.link.default | brand-b-primary.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.hover | brand-b-primary.350 | 6.40 | 4.5 | ✅ |
 | inverse.icon.link.visited | brand-b-primary.150 | 11.40 | 4.5 | ✅ |
@@ -2870,6 +2771,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - action: anchored at 'accent' step 500, the brand's own shade — moved only if it misses 3:1 (7:1 in high contrast) against the contrast floor or background.tertiary.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
+- subtle inks: off (default) — no muted status or brand text and icon colors are emitted.
 
 Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws from `danger`.
 
@@ -3072,11 +2974,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.warning | warning.550 | 4.57 | 4.5 | ✅ |
 | text.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | text.info | info.550 | 4.56 | 4.5 | ✅ |
-| text.brand-subtle | primary.450 | 3.88 | 3 | ✅ |
-| text.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| text.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| text.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| text.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | text.on-brand | white | 6.42 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -3095,11 +2992,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.warning | warning.500 | 3.78 | 3 | ✅ |
 | icon.danger | danger.500 | 3.76 | 3 | ✅ |
 | icon.info | info.500 | 3.75 | 3 | ✅ |
-| icon.brand-subtle | primary.450 | 3.88 | 3 | ✅ |
-| icon.success-subtle | success.450 | 3.82 | 3 | ✅ |
-| icon.warning-subtle | warning.450 | 3.89 | 3 | ✅ |
-| icon.danger-subtle | danger.450 | 3.92 | 3 | ✅ |
-| icon.info-subtle | info.450 | 3.86 | 3 | ✅ |
 | icon.on-brand | white | 6.42 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -3118,11 +3010,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.550 | 3.02 | 3 | ✅ |
-| inverse.text.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.text.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.text.link.default | accent.400 | 5.34 | 4.5 | ✅ |
 | inverse.text.link.hover | accent.300 | 7.32 | 4.5 | ✅ |
 | inverse.text.link.visited | accent.100 | 12.95 | 4.5 | ✅ |
@@ -3136,11 +3023,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.90 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.92 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.92 | 3 | ✅ |
-| inverse.icon.brand-subtle | primary.550 | 3.02 | 3 | ✅ |
-| inverse.icon.success-subtle | success.550 | 3.54 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.550 | 3.50 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.550 | 3.49 | 3 | ✅ |
-| inverse.icon.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.icon.link.default | accent.500 | 3.92 | 3 | ✅ |
 | inverse.icon.link.hover | accent.400 | 5.34 | 3 | ✅ |
 | inverse.icon.link.visited | accent.200 | 9.81 | 3 | ✅ |
@@ -3367,11 +3249,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | text.info | info.450 | 4.63 | 4.5 | ✅ |
-| text.brand-subtle | primary.350 | 6.94 | 3 | ✅ |
-| text.success-subtle | success.350 | 7.09 | 3 | ✅ |
-| text.warning-subtle | warning.350 | 6.84 | 3 | ✅ |
-| text.danger-subtle | danger.350 | 6.88 | 3 | ✅ |
-| text.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | text.on-brand | white | 4.57 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -3390,11 +3267,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.warning | warning.500 | 3.90 | 3 | ✅ |
 | icon.danger | danger.500 | 3.92 | 3 | ✅ |
 | icon.info | info.500 | 3.92 | 3 | ✅ |
-| icon.brand-subtle | primary.350 | 6.94 | 3 | ✅ |
-| icon.success-subtle | success.350 | 7.09 | 3 | ✅ |
-| icon.warning-subtle | warning.350 | 6.84 | 3 | ✅ |
-| icon.danger-subtle | danger.350 | 6.88 | 3 | ✅ |
-| icon.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | icon.on-brand | white | 4.57 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
@@ -3413,11 +3285,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.57 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.52 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 8.56 | 3 | ✅ |
-| inverse.text.success-subtle | success.650 | 7.51 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 7.60 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 7.67 | 3 | ✅ |
-| inverse.text.info-subtle | info.650 | 7.60 | 3 | ✅ |
 | inverse.text.link.default | accent.550 | 4.69 | 4.5 | ✅ |
 | inverse.text.link.hover | accent.650 | 6.84 | 4.5 | ✅ |
 | inverse.text.link.visited | accent.850 | 13.25 | 4.5 | ✅ |
@@ -3431,11 +3298,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.78 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.76 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.75 | 3 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 8.56 | 3 | ✅ |
-| inverse.icon.success-subtle | success.650 | 7.51 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 7.60 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 7.67 | 3 | ✅ |
-| inverse.icon.info-subtle | info.650 | 7.60 | 3 | ✅ |
 | inverse.icon.link.default | accent.500 | 3.76 | 3 | ✅ |
 | inverse.icon.link.hover | accent.600 | 5.64 | 3 | ✅ |
 | inverse.icon.link.visited | accent.800 | 11.47 | 3 | ✅ |
@@ -3662,11 +3524,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.warning | warning.700 | 8.11 | 7 | ✅ |
 | text.danger | danger.700 | 8.23 | 7 | ✅ |
 | text.info | info.700 | 8.05 | 7 | ✅ |
-| text.brand-subtle | primary.500 | 4.57 | 4.5 | ✅ |
-| text.success-subtle | success.500 | 4.58 | 4.5 | ✅ |
-| text.warning-subtle | warning.500 | 4.58 | 4.5 | ✅ |
-| text.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| text.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | text.on-brand | white | 9.17 | 4.5 | ✅ |
 | text.on-success | white | 9.73 | 4.5 | ✅ |
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -3685,11 +3542,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.warning | warning.550 | 4.57 | 4.5 | ✅ |
 | icon.danger | danger.550 | 4.57 | 4.5 | ✅ |
 | icon.info | info.550 | 4.56 | 4.5 | ✅ |
-| icon.brand-subtle | primary.500 | 4.57 | 4.5 | ✅ |
-| icon.success-subtle | success.500 | 4.58 | 4.5 | ✅ |
-| icon.warning-subtle | warning.500 | 4.58 | 4.5 | ✅ |
-| icon.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| icon.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | icon.on-brand | white | 9.17 | 4.5 | ✅ |
 | icon.on-success | white | 9.73 | 4.5 | ✅ |
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -3708,11 +3560,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.500 | 4.57 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.500 | 4.57 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.500 | 4.60 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.text.link.default | accent.350 | 7.35 | 7 | ✅ |
 | inverse.text.link.hover | accent.250 | 9.97 | 7 | ✅ |
 | inverse.text.link.visited | accent.050 | 17.32 | 7 | ✅ |
@@ -3726,11 +3573,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.450 | 5.39 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 5.35 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 5.43 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.500 | 4.57 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.500 | 4.57 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.500 | 4.60 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.default | accent.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.hover | accent.400 | 6.26 | 4.5 | ✅ |
 | inverse.icon.link.visited | accent.200 | 11.51 | 4.5 | ✅ |
@@ -3957,11 +3799,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.warning | warning.300 | 7.33 | 7 | ✅ |
 | text.danger | danger.300 | 7.41 | 7 | ✅ |
 | text.info | info.300 | 7.49 | 7 | ✅ |
-| text.brand-subtle | primary.350 | 7.50 | 4.5 | ✅ |
-| text.success-subtle | success.350 | 7.67 | 4.5 | ✅ |
-| text.warning-subtle | warning.350 | 7.40 | 4.5 | ✅ |
-| text.danger-subtle | danger.350 | 7.44 | 4.5 | ✅ |
-| text.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | text.on-brand | black | 8.73 | 4.5 | ✅ |
 | text.on-success | black | 8.97 | 4.5 | ✅ |
 | text.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -3980,11 +3817,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| icon.brand-subtle | primary.350 | 7.50 | 4.5 | ✅ |
-| icon.success-subtle | success.350 | 7.67 | 4.5 | ✅ |
-| icon.warning-subtle | warning.350 | 7.40 | 4.5 | ✅ |
-| icon.danger-subtle | danger.350 | 7.44 | 4.5 | ✅ |
-| icon.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | icon.on-brand | black | 8.73 | 4.5 | ✅ |
 | icon.on-success | black | 8.97 | 4.5 | ✅ |
 | icon.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -4003,11 +3835,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 9.17 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.650 | 8.05 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 8.21 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.text.link.default | accent.650 | 8.30 | 7 | ✅ |
 | inverse.text.link.hover | accent.750 | 11.95 | 7 | ✅ |
 | inverse.text.link.visited | accent.950 | 19.38 | 7 | ✅ |
@@ -4021,11 +3848,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.600 | 6.72 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 6.76 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 6.70 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 9.17 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.650 | 8.05 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 8.21 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.icon.link.default | accent.500 | 4.56 | 4.5 | ✅ |
 | inverse.icon.link.hover | accent.600 | 6.85 | 4.5 | ✅ |
 | inverse.icon.link.visited | accent.800 | 13.91 | 4.5 | ✅ |
@@ -4127,6 +3949,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - surfaces: the light page is neutral.50, not the default — the contrast floor moves with it.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
+- subtle inks: off (default) — no muted status or brand text and icon colors are emitted.
 
 Palettes: primary, neutral, success, warning, info, danger. Danger draws from `danger`.
 
@@ -4329,11 +4152,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | text.warning | warning.600 | 4.86 | 4.5 | ✅ |
 | text.danger | danger.600 | 4.91 | 4.5 | ✅ |
 | text.info | info.600 | 4.84 | 4.5 | ✅ |
-| text.brand-subtle | primary.450 | 3.19 | 3 | ✅ |
-| text.success-subtle | success.450 | 3.15 | 3 | ✅ |
-| text.warning-subtle | warning.450 | 3.18 | 3 | ✅ |
-| text.danger-subtle | danger.450 | 3.23 | 3 | ✅ |
-| text.info-subtle | info.450 | 3.18 | 3 | ✅ |
 | text.on-brand | white | 6.79 | 4.5 | ✅ |
 | text.on-success | white | 4.60 | 4.5 | ✅ |
 | text.on-warning | white | 4.60 | 4.5 | ✅ |
@@ -4352,11 +4170,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | icon.warning | warning.600 | 4.86 | 4.5 | ✅ |
 | icon.danger | danger.600 | 4.91 | 4.5 | ✅ |
 | icon.info | info.600 | 4.84 | 4.5 | ✅ |
-| icon.brand-subtle | primary.450 | 3.19 | 3 | ✅ |
-| icon.success-subtle | success.450 | 3.15 | 3 | ✅ |
-| icon.warning-subtle | warning.450 | 3.18 | 3 | ✅ |
-| icon.danger-subtle | danger.450 | 3.23 | 3 | ✅ |
-| icon.info-subtle | info.450 | 3.18 | 3 | ✅ |
 | icon.on-brand | white | 6.79 | 4.5 | ✅ |
 | icon.on-success | white | 4.60 | 4.5 | ✅ |
 | icon.on-warning | white | 4.60 | 4.5 | ✅ |
@@ -4375,11 +4188,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.text.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.550 | 3.46 | 3 | ✅ |
-| inverse.text.success-subtle | success.550 | 3.53 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.550 | 3.48 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.550 | 3.47 | 3 | ✅ |
-| inverse.text.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.text.link.default | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.350 | 6.36 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.150 | 11.36 | 4.5 | ✅ |
@@ -4393,11 +4201,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.550 | 3.46 | 3 | ✅ |
-| inverse.icon.success-subtle | success.550 | 3.53 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.550 | 3.48 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.550 | 3.47 | 3 | ✅ |
-| inverse.icon.info-subtle | info.550 | 3.50 | 3 | ✅ |
 | inverse.icon.link.default | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.350 | 6.36 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.150 | 11.36 | 4.5 | ✅ |
@@ -4624,11 +4427,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | text.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | text.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | text.info | info.450 | 4.63 | 4.5 | ✅ |
-| text.brand-subtle | primary.350 | 6.90 | 3 | ✅ |
-| text.success-subtle | success.350 | 7.01 | 3 | ✅ |
-| text.warning-subtle | warning.350 | 6.87 | 3 | ✅ |
-| text.danger-subtle | danger.350 | 6.90 | 3 | ✅ |
-| text.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | text.on-brand | neutral.025 | 5.23 | 4.5 | ✅ |
 | text.on-success | white | 4.60 | 4.5 | ✅ |
 | text.on-warning | white | 4.60 | 4.5 | ✅ |
@@ -4647,11 +4445,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | icon.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | icon.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| icon.brand-subtle | primary.350 | 6.90 | 3 | ✅ |
-| icon.success-subtle | success.350 | 7.01 | 3 | ✅ |
-| icon.warning-subtle | warning.350 | 6.87 | 3 | ✅ |
-| icon.danger-subtle | danger.350 | 6.90 | 3 | ✅ |
-| icon.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | icon.on-brand | neutral.025 | 5.23 | 4.5 | ✅ |
 | icon.on-success | white | 4.60 | 4.5 | ✅ |
 | icon.on-warning | white | 4.60 | 4.5 | ✅ |
@@ -4670,11 +4463,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.text.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 7.72 | 3 | ✅ |
-| inverse.text.success-subtle | success.650 | 7.55 | 3 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 7.59 | 3 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 7.69 | 3 | ✅ |
-| inverse.text.info-subtle | info.650 | 7.59 | 3 | ✅ |
 | inverse.text.link.default | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.700 | 8.19 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.900 | 14.72 | 4.5 | ✅ |
@@ -4688,11 +4476,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 7.72 | 3 | ✅ |
-| inverse.icon.success-subtle | success.650 | 7.55 | 3 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 7.59 | 3 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 7.69 | 3 | ✅ |
-| inverse.icon.info-subtle | info.650 | 7.59 | 3 | ✅ |
 | inverse.icon.link.default | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.700 | 8.19 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.900 | 14.72 | 4.5 | ✅ |
@@ -4919,11 +4702,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | text.warning | warning.700 | 7.12 | 7 | ✅ |
 | text.danger | danger.700 | 7.24 | 7 | ✅ |
 | text.info | info.700 | 7.07 | 7 | ✅ |
-| text.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| text.success-subtle | success.500 | 4.60 | 4.5 | ✅ |
-| text.warning-subtle | warning.500 | 4.60 | 4.5 | ✅ |
-| text.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| text.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | text.on-brand | white | 9.96 | 4.5 | ✅ |
 | text.on-success | white | 11.64 | 4.5 | ✅ |
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -4942,11 +4720,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | icon.warning | warning.700 | 7.12 | 7 | ✅ |
 | icon.danger | danger.700 | 7.24 | 7 | ✅ |
 | icon.info | info.700 | 7.07 | 7 | ✅ |
-| icon.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| icon.success-subtle | success.500 | 4.60 | 4.5 | ✅ |
-| icon.warning-subtle | warning.500 | 4.60 | 4.5 | ✅ |
-| icon.danger-subtle | danger.500 | 4.56 | 4.5 | ✅ |
-| icon.info-subtle | info.500 | 4.55 | 4.5 | ✅ |
 | icon.on-brand | white | 9.96 | 4.5 | ✅ |
 | icon.on-success | white | 11.64 | 4.5 | ✅ |
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
@@ -4965,11 +4738,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.66 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.500 | 4.56 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.500 | 4.56 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.500 | 4.59 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.text.link.default | primary.350 | 7.46 | 7 | ✅ |
 | inverse.text.link.hover | primary.250 | 10.10 | 7 | ✅ |
 | inverse.text.link.visited | primary.050 | 17.25 | 7 | ✅ |
@@ -4983,11 +4751,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.icon.danger | danger.300 | 8.66 | 7 | ✅ |
 | inverse.icon.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.icon.brand-subtle | primary.500 | 4.58 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.500 | 4.56 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.500 | 4.56 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.500 | 4.59 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.default | primary.350 | 7.46 | 7 | ✅ |
 | inverse.icon.link.hover | primary.250 | 10.10 | 7 | ✅ |
 | inverse.icon.link.visited | primary.050 | 17.25 | 7 | ✅ |
@@ -5214,11 +4977,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | text.warning | warning.300 | 7.33 | 7 | ✅ |
 | text.danger | danger.300 | 7.38 | 7 | ✅ |
 | text.info | info.300 | 7.49 | 7 | ✅ |
-| text.brand-subtle | primary.350 | 7.46 | 4.5 | ✅ |
-| text.success-subtle | success.350 | 7.59 | 4.5 | ✅ |
-| text.warning-subtle | warning.350 | 7.43 | 4.5 | ✅ |
-| text.danger-subtle | danger.350 | 7.46 | 4.5 | ✅ |
-| text.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | text.on-brand | black | 8.72 | 4.5 | ✅ |
 | text.on-success | black | 8.97 | 4.5 | ✅ |
 | text.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -5237,11 +4995,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | icon.warning | warning.300 | 7.33 | 7 | ✅ |
 | icon.danger | danger.300 | 7.38 | 7 | ✅ |
 | icon.info | info.300 | 7.49 | 7 | ✅ |
-| icon.brand-subtle | primary.350 | 7.46 | 4.5 | ✅ |
-| icon.success-subtle | success.350 | 7.59 | 4.5 | ✅ |
-| icon.warning-subtle | warning.350 | 7.43 | 4.5 | ✅ |
-| icon.danger-subtle | danger.350 | 7.46 | 4.5 | ✅ |
-| icon.info-subtle | info.350 | 7.51 | 4.5 | ✅ |
 | icon.on-brand | black | 8.72 | 4.5 | ✅ |
 | icon.on-success | black | 8.97 | 4.5 | ✅ |
 | icon.on-warning | black | 8.60 | 4.5 | ✅ |
@@ -5260,11 +5013,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 10.00 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.brand-subtle | primary.650 | 8.27 | 4.5 | ✅ |
-| inverse.text.success-subtle | success.650 | 8.09 | 4.5 | ✅ |
-| inverse.text.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.text.danger-subtle | danger.650 | 8.24 | 4.5 | ✅ |
-| inverse.text.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.text.link.default | primary.650 | 8.27 | 7 | ✅ |
 | inverse.text.link.hover | primary.750 | 11.77 | 7 | ✅ |
 | inverse.text.link.visited | primary.950 | 19.29 | 7 | ✅ |
@@ -5278,11 +5026,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.icon.danger | danger.700 | 10.00 | 7 | ✅ |
 | inverse.icon.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.icon.brand-subtle | primary.650 | 8.27 | 4.5 | ✅ |
-| inverse.icon.success-subtle | success.650 | 8.09 | 4.5 | ✅ |
-| inverse.icon.warning-subtle | warning.650 | 8.14 | 4.5 | ✅ |
-| inverse.icon.danger-subtle | danger.650 | 8.24 | 4.5 | ✅ |
-| inverse.icon.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
 | inverse.icon.link.default | primary.650 | 8.27 | 7 | ✅ |
 | inverse.icon.link.hover | primary.750 | 11.77 | 7 | ✅ |
 | inverse.icon.link.visited | primary.950 | 19.29 | 7 | ✅ |

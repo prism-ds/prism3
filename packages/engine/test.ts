@@ -25,6 +25,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
+import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
@@ -430,6 +431,15 @@ const BRAND_SOLID_TINT = new Set(['prism3']);
 const BRAND_OPAQUE_FILL: Record<string, string[]> = {
   'ref-legacy': ['', 'inverse/'].flatMap((g) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `color/${g}interactive/${c}/hover-fill/${st}`))),
 };
+/** The twenty subtle inks (#5185 slice B, owner 2026-12-08), root stripped: `(inverse/)text|icon/<status>-subtle`. They are
+ *  emitted only for a brand that sets `statusSubtleInks: true`. Spelled here, never read off the engine's own pattern. */
+const SUBTLE_INK_TAILS = ['', 'inverse/'].flatMap((g) => ['text', 'icon'].flatMap((f) =>
+  ['brand', 'success', 'warning', 'danger', 'info'].map((st) => `color/${g}${f}/${st}-subtle`)));
+/** The brands that opt in to subtle inks, by name: the reference brand, whose frozen Figma export carries them. Spelled
+ *  from the decision, never read off the input, so the family appearing on any other brand fails. */
+const BRAND_SUBTLE_INKS: Record<string, string[]> = { 'ref-legacy': SUBTLE_INK_TAILS };
+/** A tail this brand does not emit because it left subtle inks off: a conditional name, not a missing one. */
+const subtleInkOptedOut = (brand: string, tail: string): boolean => SUBTLE_INK_TAILS.includes(tail) && !BRAND_SUBTLE_INKS[brand];
 const exampleTheme = <T = Theme,>(name: string, build: () => T): T | undefined => {
   try { return build(); } catch (e) {
     // LOAD-BEARING, and the one line here that looks tidiable. When a single row is dropped (one density
@@ -2096,8 +2106,11 @@ for (const b of brands) {
 // arms (2) and (3); (d) run the carry in light only → arm (1b)
 // in dark, and arm (4); (e) the explicit icon override always loses to the carried text → arm (5). Arm (1a)
 // holds the derivation, which the carry does not touch.
-{
-  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1' };
+// The block is labeled so a failed precondition ends it, reported by name, rather than crashing the suite on the first
+// missing role below and hiding every later arm (#5185 slice B's on-side mutation found that).
+it03: {
+  // `statusSubtleInks: true` (#5185 slice B): the twelve include the subtle inks, which are opt-in.
+  const inp = { id: 'it03', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, iconContrast: '3:1', statusSubtleInks: true };
   type IRole = { hex: string };
   const SEVEN: Array<[string, string]> = [
     ['icon.primary', 'text.primary'], ['inverse.icon.primary', 'inverse.text.primary'],
@@ -2134,8 +2147,10 @@ for (const b of brands) {
   };
   const OV_MODES = ['light', 'dark'];
   const pins = Object.fromEntries(OV_MODES.map((m) => [m, pinFor(m)]));
-  ok(FOLLOW.length === 19 && NOT_CARRIED.length === 12 && OV_MODES.every((m) => modeNames.includes(m) && !!pins[m]) && modeNames.every((m) => [...FOLLOW, ...NOT_CARRIED].every(([i, t]) => !!baseOf(m)[i] && !!baseOf(m)[t])),
+  const it03Pre = FOLLOW.length === 19 && NOT_CARRIED.length === 12 && OV_MODES.every((m) => modeNames.includes(m) && !!pins[m]) && modeNames.every((m) => [...FOLLOW, ...NOT_CARRIED].every(([i, t]) => !!baseOf(m)[i] && !!baseOf(m)[t]));
+  ok(it03Pre,
     `IT-03: the brand emits all nineteen following pairs and the twelve editable ones in every mode, with a free neutral pin in light and dark (precondition; modes ${modeNames.join(', ')})`);
+  if (!it03Pre) break it03;
 
   // (1a) by derivation, in every mode
   for (const m of modeNames) for (const [i, t] of FOLLOW) {
@@ -6291,6 +6306,8 @@ arm: {
           .filter((n: string) => !(BRAND_ADDED_GLASS[b] ?? []).includes(n))
           // #3071: the opaque outline hover fill is emitted only for a brand that opts in, spelled per brand the same way.
           .filter((n: string) => !(BRAND_OPAQUE_FILL[b] ?? []).includes(n))
+          // #5185 slice B: subtle inks are emitted only for a brand that opts in, spelled per brand the same way.
+          .filter((n: string) => !(BRAND_SUBTLE_INKS[b] ?? []).includes(n))
           .sort().join('|'));
       // `roleSets[0]` only exists if the floor arm above passed. Guarded rather than indexed blind: an
       // empty `figmaBrands` used to CRASH here, so the floor arm's failure was reported and then buried
@@ -6836,6 +6853,615 @@ arm: {
     '#1729 an empty modePalettes entry produces byte-identical output');
   ok(JSON.stringify(parseDesignMd(toDesignMd(prism3)).input.modePalettes) === JSON.stringify(prism3.modePalettes),
     `#1729 parseDesignMd(toDesignMd(prism3)) preserves modePalettes (${JSON.stringify(parseDesignMd(toDesignMd(prism3)).input.modePalettes)})`);
+}
+
+// BRANDS AS MODES, PHASE 2 (#4472, docs/47 §3 step 2): `addBrandAsModes` adds a second brand's design.md to a file as
+// custom modes. Four arms. (a) The naming rule, against names WRITTEN here. (b) The round trip, against the second
+// brand compiled on its own: an independent build, never the translator's output read back (docs/34). (c) Every
+// design.md field the modes don't hold is named: each field of a probe is removed in turn, and a removal that leaves
+// the held output unchanged must be in `dropped`, so a field the translator stops holding fails here by its name. The
+// field list is `theme-schema.json`'s, written apart from the translator's own table. (d) Refusals, by name.
+{
+  const threw = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
+
+  // (a) The naming rule (owner decisions 2026-11-29: §4 A, and "keep the naming rule in one place").
+  ok(brandModeName({ slug: 'harbor', isDefault: true }, 'light') === 'light' && brandModeName({ slug: 'harbor', isDefault: true }, 'dark') === 'dark',
+    '#4472 the default brand\'s modes keep today\'s names, light and dark (§4 A)');
+  ok(brandModeName({ slug: 'aurora', isDefault: false }, 'light') === 'aurora-light' && brandModeName({ slug: 'aurora', isDefault: false }, 'dark') === 'aurora-dark',
+    `#4472 an added brand's modes carry its name (${brandModeName({ slug: 'aurora', isDefault: false }, 'dark')})`);
+  ok(brandPaletteName({ slug: 'aurora', isDefault: false }, 'primary') === 'aurora-primary', '#4472 an added brand\'s primary is the palette aurora-primary');
+  ok(brandModeSlug('Harbor Fleet_2') === 'harbor-fleet-2' && threw(() => brandModeSlug('--')).includes('no letter or digit'),
+    `#4472 a brand id becomes a mode-name segment, and one with no letter or digit is refused (${brandModeSlug('Harbor Fleet_2')})`);
+  const hb = addBrandAsModes(prism3, harbor);
+  ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
+    `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
+  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b","base":"light"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+    `#4472 the new modes follow the file's own custom mode, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
+  // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
+  ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
+    `#4472 each brand's mode in the brand layer is named after the brand, the default brand's too (${brandLayerModeName({ slug: 'prism3', isDefault: true })})`);
+  ok(JSON.stringify(hb.notAdded) === '["hc-light","hc-dark"]', `#4472 the high-contrast modes carry no second brand yet (${JSON.stringify(hb.notAdded)})`);
+  ok(JSON.stringify(addBrandAsModes({ ...harbor, modes: ['light'] }, aurora).modes.map((m) => m.name)) === '["aurora-light"]',
+    '#4472 a file with light only gains the second brand in light only');
+  ok(JSON.stringify(prism3) === JSON.stringify(ex['prism3']), '#4472 addBrandAsModes leaves the file\'s brand as it was');
+
+  // (b) The round trip, over all six ordered pairs of the three example brands (aurora differs from the other two in
+  // radius, tempo, easing, shadow, weights, families and surfaces, so a held value written from the wrong brand shows).
+  // EXPECTED is the second brand compiled ON ITS OWN, never the translator's output read back (docs/34), in two forms:
+  //   · `solo`, its own design.md as it is. Each role it draws from its primary must land on the mode's copy of that
+  //     palette at the same step and color, unless a NAMED drop moves that role (`held` below differs from `solo` there).
+  //   · `held`, the same design.md with each named drop set to the file's value, as Q5 A says the file keeps it: the
+  //     brand as the file can hold it. Every color role (palette names read without the brand's prefix) and every
+  //     non-color token value in the emitted tree (radius, sizes, durations, easing, shadow, weights, heading sizes,
+  //     families) must equal the mode's. Only the named fields are set from the file, so a held value written from the
+  //     file's brand instead of the second brand's (a radius, a weight) still differs here, by token.
+  // The file's own modes don't move, and every contrast contract passes in the new ones.
+  const STATUS = ['success', 'warning', 'danger', 'info'];
+  // The drops `held` leaves as the second brand has them: per-mode data the file's own modes hold, palettes, and the
+  // gradients (color stops, compared by their roles' palettes). Role choices are set to the file's palette below.
+  const NOT_SET_FROM_FILE = new Set(['brandColors', 'surfaces', 'overrides', 'modeAnchors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'gradients', 'actionPalette', 'linkPalette', 'roleColors']);
+  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[]): BrandInput => {
+    const p = JSON.parse(JSON.stringify(inc)) as any, h = host as any;
+    for (const { field } of dropped) {
+      const seg = field.split('.');
+      if (NOT_SET_FROM_FILE.has(seg[0]!)) continue;
+      let hv: any = h; for (const s of seg) hv = hv?.[s];
+      let o = p; for (const s of seg.slice(0, -1)) o = (o[s] ??= {});
+      if (hv === undefined) delete o[seg[seg.length - 1]!]; else o[seg[seg.length - 1]!] = JSON.parse(JSON.stringify(hv));
+    }
+    // A role choice the file keeps: the role draws from the file's palette, so `held` takes that palette (the file's
+    // color, when the second brand has none of that name).
+    const choose = (pal: string): string => {
+      if (pal !== 'primary' && pal !== 'neutral' && !STATUS.includes(pal) && !(p.brandColors ?? []).some((c: any) => c.name === pal))
+        p.brandColors = [...(p.brandColors ?? []), JSON.parse(JSON.stringify((host.brandColors ?? []).find((c) => c.name === pal)))];
+      return pal;
+    };
+    const hAction = host.roleColors?.action ?? host.actionPalette ?? 'primary';
+    for (const { field } of dropped) {
+      if (field === 'actionPalette' || field === 'roleColors.action') { p.actionPalette = choose(hAction); if (p.roleColors) delete p.roleColors.action; }
+      else if (field === 'linkPalette') p.linkPalette = choose(host.linkPalette ?? hAction);
+      else if (field.startsWith('roleColors.')) { const r = field.slice('roleColors.'.length); (p.roleColors ??= {})[r] = choose((host.roleColors as any)?.[r] ?? r); }
+    }
+    return p as BrandInput;
+  };
+  // Every non-color token in the emitted tree, by `$type` and path below the root, at mode `m`: its per-mode value
+  // where it has one, its base value otherwise. Aliases are read without the root.
+  const tokensAt = (theme: Theme, m: string): Map<string, string> => {
+    const out = new Map<string, string>();
+    const walk = (n: any, path: string[]): void => {
+      if (!n || typeof n !== 'object') return;
+      if ('$value' in n) {
+        if (n.$type === 'color' || n.$type === 'gradient') return;
+        const mv = n.$extensions?.prism3?.modes?.[m];
+        out.set(`${n.$type} ${path.slice(1).join('.')}`, JSON.stringify(mv !== undefined ? (mv.$value ?? mv) : n.$value).split(`{${theme.root}.`).join('{'));
+        return;
+      }
+      for (const k of Object.keys(n)) if (!k.startsWith('$')) walk(n[k], [...path, k]);
+    };
+    walk(buildTree(theme).tree, []);
+    return out;
+  };
+  const pairs = [['prism3', 'harbor'], ['harbor', 'prism3'], ['prism3', 'aurora'], ['aurora', 'prism3'], ['harbor', 'aurora'], ['aurora', 'harbor']] as const;
+  for (const [hostId, incId] of pairs) {
+    const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
+    const r = addBrandAsModes(host, inc);
+    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped));
+    const got = resolveAllModes(t), want = resolveAllModes(solo), held = resolveAllModes(heldTheme), before = resolveAllModes(brandTheme(host));
+    const bare = (path: string) => path.replace(/^[^.]+\./, '').replace(`.palette.${incId}-`, '.palette.');
+    for (const m of r.modes) {
+      const g = got.find((x) => x.mode === m.name)!, w = want.find((x) => x.mode === m.appearance)!, hw = held.find((x) => x.mode === m.appearance)!;
+      // The roles are chosen from the second brand's own build (those on its primary), and the palette they must land
+      // on is written here, never read from the translator's swap map.
+      const off: string[] = [];
+      let checked = 0, governed = 0;
+      for (const [k, role] of Object.entries(w.roles)) {
+        const pm = role.path.match(/^[^.]+\.core\.palette\.primary\.(.+)$/);
+        if (!pm) continue;
+        if (bare(hw.roles[k]?.path ?? '') !== bare(role.path) || hw.roles[k]?.hex !== role.hex) { governed++; continue; }
+        checked++;
+        const gr = g.roles[k];
+        if (gr?.path !== `${t.root}.core.palette.${incId}-primary.${pm[1]}` || gr.hex !== role.hex) off.push(`${k}: ${role.path} ${role.hex} → ${gr?.path} ${gr?.hex}`);
+      }
+      // The floor only keeps the check from passing empty. A pair whose file draws action from another palette moves
+      // most primary roles by that named drop, leaving 8 or 9 checked since the subtle inks went opt-in (#5206).
+      ok(checked >= 5 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles no named drop moves lands on its own step of ${incId}-primary in ${m.name} (${governed} moved by a named drop; off: ${JSON.stringify(off.slice(0, 3))})`);
+      const roleOff = Object.keys(hw.roles).filter((k) => !g.roles[k] || bare(g.roles[k]!.path) !== bare(hw.roles[k]!.path) || g.roles[k]!.hex !== hw.roles[k]!.hex);
+      ok(Object.keys(hw.roles).length > 100 && roleOff.length === 0 && Object.keys(g.roles).length === Object.keys(hw.roles).length,
+        `#4472 ${hostId} + ${incId}: every color role in ${m.name}, surfaces included, is ${incId}'s as the file holds it (off: ${JSON.stringify(roleOff.slice(0, 3))})`);
+      const gt = tokensAt(t, m.name), ht = tokensAt(heldTheme, m.appearance);
+      // The tempo-scaled durations snap to the file's steps (owner Q-BL3 A), so they are arm (i)'s, not the solo build's.
+      const snapsTo = (k: string): boolean => /^duration motion\.(duration|duration-reduced)\.|^duration motion\.stagger$/.test(k);
+      const tokOff = [...ht].filter(([k, v]) => gt.has(k) && !snapsTo(k) && gt.get(k) !== v).map(([k, v]) => `${k}: ${v} → ${gt.get(k)}`);
+      const types = new Set([...ht.keys()].filter((k) => gt.has(k)).map((k) => k.split(' ')[0]));
+      const needTypes = ['dimension', 'duration', 'cubicBezier', 'shadow', 'fontWeight', 'fontFamily', 'typography'];
+      ok(needTypes.every((x) => types.has(x)) && tokOff.length === 0,
+        `#4472 ${hostId} + ${incId}: every non-color token in ${m.name} (radius, sizes, easing, shadow, weights, heading sizes, families; durations in arm (i)) is ${incId}'s own (off: ${JSON.stringify(tokOff.slice(0, 3))}; missing types: ${JSON.stringify(needTypes.filter((x) => !types.has(x)))})`);
+      const fails = Object.entries(g.roles).filter(([, x]) => x.min > 0 && x.ratio < x.min).map(([k]) => k);
+      ok(fails.length === 0 && !(g.warnings ?? []).length, `#4472 ${hostId} + ${incId}: every contrast contract passes in ${m.name} (failing: ${JSON.stringify(fails.slice(0, 3))})`);
+    }
+    for (const b of before)
+      ok(JSON.stringify(got.find((x) => x.mode === b.mode)?.roles) === JSON.stringify(b.roles), `#4472 ${hostId} + ${incId}: the file's own ${b.mode} mode doesn't move`);
+  }
+  // `held` above sets each NAMED field to the file's value, so a held lever the translator moves into `dropped` moves
+  // both sides of (b) together and passes (docs/34, expected derived from the subject; review of PR #4696). This arm
+  // is the independent side: for each of the six pairs, the exact fields the file keeps over the second brand's,
+  // WRITTEN here. Each list was derived by hand from the three example brands' fields (`exampleBrands()`), under the
+  // rule in docs/47 §2.6 (Q5 A): a field is named when the two brands' values differ, an unset field read as its schema
+  // default, and the held set (primary and same-named colors, radius, density, tempo, easing roles, shadow softness and
+  // a brand's own tint, families but not `variable`, weight roles, per-mode heading sizes, and surfaces, overrides and
+  // anchors for light and dark) never named. Then each was compared with the translator's output, and they agreed. The
+  // derivation, per pair (host + incoming):
+  //   · every pair: `name`, `root`, `neutral` differ; `status` differs wherever harbor is in the pair (it alone sets one),
+  //     and so do `gradients` wherever either brand sets them (harbor sets none; prism3's and aurora's stops differ).
+  //   · prism3 + harbor: prism3 alone sets `outlineInteraction`, `outlineWash`, `buttonIcons`, `buttonMinWidthMultiplier`,
+  //     `shadow.tint`, `typography.weights`, `italics`, `responsive`; harbor alone sets `typeScale`. Its tempo and
+  //     prism3's families and weight roles are held. (Since #5205 prism3 sets no `status` and no `italicDefault`.)
+  //   · harbor + prism3: the same typography and button and outline fields, plus prism3's three colors harbor has no
+  //     counterpart for, its own-mode fields (`customModes`, `modeLevers`, `modePalettes`) and its `brand-b` surfaces
+  //     and overrides. prism3's tint is held (the brand's own).
+  //   · prism3 + aurora: aurora's action and link draw from `accent`, the file's from primary; aurora alone sets
+  //     `iconContrast`, `layout`, `displayCeiling`, `titleFloor`, `families.variable`, `typeScale`; `responsive`
+  //     differs; prism3 alone sets the same button and outline fields, `weights`, `italics`. Radius, tempo,
+  //     softness, tint, families, weight roles are held.
+  //   · aurora + prism3: as prism3 + aurora, plus prism3's two `brand-b` colors and its own-mode, `brand-b` fields
+  //     (its `accent` has aurora's to swap).
+  //   · harbor + aurora: as prism3 + aurora without prism3's own fields, plus `brandColors.accent` (harbor has none).
+  //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
+  //     none), and aurora's `iconContrast`, `layout` and typography fields.
+  const DROPPED_BY_PAIR: Record<string, string[]> = {
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'surfaces.brand-b', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
+    'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
+  };
+  for (const [hostId, incId] of pairs) {
+    const want = DROPPED_BY_PAIR[`${hostId} + ${incId}`]!;
+    const gotFields = addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).dropped.map((d) => d.field).sort();
+    ok(JSON.stringify(gotFields) === JSON.stringify(want),
+      `#4472 ${hostId} + ${incId} names exactly the ${want.length} fields the file keeps over ${incId}'s (extra: ${JSON.stringify(gotFields.filter((f) => !want.includes(f)))}; missing: ${JSON.stringify(want.filter((f) => !gotFields.includes(f)))})`);
+  }
+  // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
+  // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
+  ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
+    `#4472 a brand-wide field the file sets and the design.md leaves at its default is named (${JSON.stringify(hb.dropped.find((d) => d.field === 'outlineInteraction'))})`);
+  // prism3's light overrides travel into prism3-light (Q5 A: per-mode data the mode holds). Since #5205 its one light
+  // override is on `neutral`, which both brands share, so it travels as written; the palette swap is the arm below.
+  ok(JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides?.['prism3-light' as never]?.['border.primary']) === '{"palette":"neutral","step":"050"}',
+    `#4472 the second brand's light overrides reach its light mode, on its own copy of the palette (${JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides)})`);
+  // An override on a palette the file doesn't hold has nothing to point at: it is named by its role and not written.
+  // harbor has no `accent`; prism3 has one, so the same override travels into prism3 on aurora's copy (the control).
+  {
+    const withOv = { ...aurora, overrides: { light: { 'foreground.brand-subtle': { palette: 'accent', step: '050' } } } } as unknown as BrandInput;
+    const intoHarbor = addBrandAsModes(harbor, withOv), intoPrism3 = addBrandAsModes(prism3, withOv);
+    ok(intoHarbor.dropped.some((d) => d.field === 'overrides.light.foreground.brand-subtle')
+      && (intoHarbor.input.overrides as any)?.['aurora-light']?.['foreground.brand-subtle'] === undefined,
+      `#4472 an override on a palette the file doesn't hold is named by its role and not written (${JSON.stringify(intoHarbor.dropped.filter((d) => d.field.startsWith('overrides')))})`);
+    ok(JSON.stringify((intoPrism3.input.overrides as any)?.['aurora-light']?.['foreground.brand-subtle']) === '{"palette":"aurora-accent","step":"050"}'
+      && !intoPrism3.dropped.some((d) => d.field.startsWith('overrides')),
+      `#4472 the same override, into a file that holds the palette, lands on the brand's own copy (${JSON.stringify((intoPrism3.input.overrides as any)?.['aurora-light'])})`);
+  }
+  // Anchors. One on an interactive column the file lacks is named by its column and not written. One on a column the
+  // file has is carried into the brand's mode for that appearance, and its effect is read from the built tree against
+  // the probe compiled ON ITS OWN (docs/34): the anchored fill lands on the same step of the brand's own primary copy
+  // in `probe-light`, at the same color, and the probe's anchor moves its fill at all (or the check proves nothing).
+  // The probe shares harbor's neutral, so the floor the anchor is gated against is the same in both builds.
+  {
+    const REST = 'interactive.primary.fill.rest';
+    const noCol = addBrandAsModes(harbor, { ...aurora, interactivePalettes: ['accent'], modeAnchors: { light: { accent: 600 } } } as unknown as BrandInput);
+    ok(noCol.dropped.some((d) => d.field === 'modeAnchors.light.accent') && (noCol.input.modeAnchors as any)?.['aurora-light']?.accent === undefined,
+      `#4472 an anchor on an interactive column the file lacks is named by its column and not written (${JSON.stringify(noCol.dropped.filter((d) => d.field.startsWith('modeAnchors')))})`);
+    const plain = { id: 'probe', primary: aurora.primary, neutral: harbor.neutral } as unknown as BrandInput;
+    const anchoredProbe = { ...plain, modeAnchors: { light: { primary: 700 } } } as unknown as BrandInput;
+    const lightOf = (b: BrandInput, m: string) => resolveAllModes(brandTheme(b)).find((x) => x.mode === m)!.roles[REST]!;
+    const soloA = lightOf(anchoredProbe, 'light'), soloP = lightOf(plain, 'light');
+    const r = addBrandAsModes(harbor, anchoredProbe);
+    const t = brandTheme(r.input), got = resolveAllModes(t).find((x) => x.mode === 'probe-light')!.roles[REST]!;
+    const step = soloA.path.match(/\.core\.palette\.primary\.(.+)$/)?.[1];
+    ok(soloA.path !== soloP.path && step !== undefined && got.path === `${t.root}.core.palette.probe-primary.${step}` && got.hex === soloA.hex
+      && !r.dropped.some((d) => d.field.startsWith('modeAnchors')),
+      `#4472 an anchor the file can hold reaches the brand's light mode, on its own copy of the palette (solo ${soloA.path} ${soloA.hex}, unanchored ${soloP.path}; probe-light ${got.path} ${got.hex})`);
+  }
+  // An empty motion map and an unset one hold the same nothing, so neither is named (review nit, PR #4696). A real
+  // difference still is: the control.
+  {
+    const curve = { brandEase: [0.3, 0, 0.2, 1] };
+    const emptyCurves = addBrandAsModes(harbor, { ...aurora, motionPersonality: { ...aurora.motionPersonality, curves: {} } } as unknown as BrandInput);
+    const realCurves = addBrandAsModes(harbor, { ...aurora, motionPersonality: { ...aurora.motionPersonality, curves: curve } } as unknown as BrandInput);
+    ok(!emptyCurves.dropped.some((d) => d.field === 'motionPersonality.curves') && realCurves.dropped.some((d) => d.field === 'motionPersonality.curves'),
+      `#4472 an empty motion map reads as unset and is not named; a real one is (${JSON.stringify(emptyCurves.dropped.filter((d) => d.field.startsWith('motion')))})`);
+  }
+  // An unset field reads as the schema's default: the translator's table, held to `theme-schema.json` both ways.
+  {
+    const sch = JSON.parse(readFileSync(join(HERE, 'schema/theme-schema.json'), 'utf8')) as { properties: Record<string, { default?: unknown; properties?: Record<string, { default?: unknown }> }> };
+    const PER_MODE_LEVER = ['density'];   // held per mode by the lever code, which reads its own default
+    const top = Object.entries(sch.properties).filter(([k, v]) => v.default !== undefined && !PER_MODE_LEVER.includes(k));
+    const typo = Object.entries(sch.properties['typography']!.properties ?? {}).filter(([, v]) => v.default !== undefined);
+    const mism = [
+      ...top.filter(([k, v]) => JSON.stringify((UNSET_AS as any)[k]) !== JSON.stringify(v.default)).map(([k]) => k),
+      ...Object.keys(UNSET_AS).filter((k) => !top.some(([s]) => s === k)),
+      ...typo.filter(([k, v]) => JSON.stringify((TYPOGRAPHY_UNSET_AS as any)[k]) !== JSON.stringify(v.default)).map(([k]) => `typography.${k}`),
+      ...Object.keys(TYPOGRAPHY_UNSET_AS).filter((k) => !typo.some(([s]) => s === k)).map((k) => `typography.${k}`),
+    ];
+    ok(top.length > 20 && mism.length === 0, `#4472 an unset field reads as theme-schema.json's default, for each of its ${top.length + typo.length} defaults (differ: ${JSON.stringify(mism)})`);
+  }
+
+  // (c) Every unheld field is named. The probe is aurora, plus a value for every schema field aurora leaves out (the
+  // sentinel differs from any host value; dropped fields are compared, never read). `personality` is the one schema
+  // field left out: the vocabulary resolves it into the levers before translation and deletes it (`vocabulary.ts`).
+  const schema = JSON.parse(readFileSync(join(HERE, 'schema/theme-schema.json'), 'utf8')) as { properties: Record<string, { properties?: Record<string, unknown> }> };
+  const probe = JSON.parse(JSON.stringify(aurora)) as Record<string, any>;
+  const sentinel = (k: string) => ({ probe: k });
+  Object.assign(probe, { radiusScale: 0.5, density: 'compact', linkPalette: 'accent', roleColors: { info: 'accent' }, shadow: { softness: 1.6, tint: { hue: 40, amount: 0.2 } },
+    surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
+  probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
+  probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' } };
+  for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
+  for (const parent of ['typography', 'motionPersonality'])
+    for (const k of Object.keys(schema.properties[parent]!.properties ?? {})) if (probe[parent][k] === undefined) probe[parent][k] = sentinel(`${parent}.${k}`);
+  const paths: string[] = [];
+  for (const k of Object.keys(probe)) {
+    paths.push(k);
+    if (['typography', 'motionPersonality', 'shadow', 'surfaces', 'roleColors'].includes(k)) for (const s of Object.keys(probe[k])) paths.push(`${k}.${s}`);
+  }
+  for (const s of Object.keys(probe.typography.families)) paths.push(`typography.families.${s}`);
+  const without = (path: string) => {
+    const p = JSON.parse(JSON.stringify(probe)); const seg = path.split('.'); let o = p;
+    for (const s of seg.slice(0, -1)) o = o[s];
+    delete o[seg[seg.length - 1]!];
+    return p;
+  };
+  for (const host of [prism3, harbor]) {
+    const full = addBrandAsModes(host, probe as BrandInput);
+    const heldFull = JSON.stringify(full.input);
+    const silent: string[] = [];
+    for (const path of paths) {
+      if (path === 'id') continue;   // the brand's name: it names the modes, so it is always held
+      const named = full.dropped.some((d) => d.field === path || d.field.startsWith(`${path}.`));
+      if (!named && JSON.stringify(addBrandAsModes(host, without(path) as BrandInput).input) === heldFull) silent.push(path);
+    }
+    ok(paths.length > 90 && silent.length === 0, `#4472 into ${host.id}, every one of the probe's ${paths.length} fields is held or named (dropped silently: ${JSON.stringify(silent)})`);
+  }
+  // The other shape: the FILE sets a field and the design.md leaves it out. The host is harbor plus the probe's value for
+  // every field harbor leaves out; the incoming brand states only its id and primary. Each host field is removed in
+  // turn: if the new modes' own data (their palettes, levers, surfaces, overrides and anchors) is unchanged by it, the
+  // new modes take that field from the file, as the file's value where the brand would have had the default, so it
+  // must be named. Left out, each for its reason: `id` (the file's name), `primary` and `brandColors` (swapped, or
+  // a palette no role of the brand draws from unless a role choice says so, which is named under that choice), and the
+  // fields keyed by the file's own modes, which a new mode never reads (#1946).
+  {
+    const OWN = ['id', 'primary', 'brandColors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'overrides', 'modeAnchors', 'surfaces'];
+    const hostProbe = JSON.parse(JSON.stringify(harbor)) as Record<string, any>;
+    for (const k of Object.keys(probe)) if (hostProbe[k] === undefined && !OWN.includes(k)) hostProbe[k] = JSON.parse(JSON.stringify(probe[k]));
+    Object.assign(hostProbe, { density: 'compact', radiusScale: 0.5 });   // harbor states both at the default, which loses the brand nothing
+    for (const parent of ['typography', 'motionPersonality', 'shadow'])
+      for (const k of Object.keys(probe[parent] ?? {})) if (hostProbe[parent][k] === undefined) hostProbe[parent][k] = JSON.parse(JSON.stringify(probe[parent][k]));
+    const bare = { id: 'bare', primary: aurora.primary } as unknown as BrandInput;
+    const newModes = (h: Record<string, any>) => {
+      const out = addBrandAsModes(h as BrandInput, bare), i = out.input as any, names = out.modes.map((m) => m.name);
+      const slice = (o: any) => names.map((n) => o?.[n] ?? null);
+      return { out, data: JSON.stringify([i.customModes.filter((c: any) => names.includes(c.name)), slice(i.modePalettes), slice(i.modeLevers), slice(i.surfaces), slice(i.overrides), slice(i.modeAnchors), i.brandColors.filter((c: any) => c.name.startsWith('bare-'))]) };
+    };
+    const full = newModes(hostProbe);
+    const hostPaths: string[] = [];
+    for (const k of Object.keys(hostProbe)) {
+      if (OWN.includes(k)) continue;
+      hostPaths.push(k);
+      if (['typography', 'motionPersonality', 'shadow'].includes(k)) for (const s of Object.keys(hostProbe[k])) hostPaths.push(`${k}.${s}`);
+    }
+    const silent: string[] = [];
+    for (const path of hostPaths) {
+      const h = JSON.parse(JSON.stringify(hostProbe)); const seg = path.split('.'); let o = h;
+      for (const s of seg.slice(0, -1)) o = o[s];
+      delete o[seg[seg.length - 1]!];
+      const named = full.out.dropped.some((d) => d.field === path || d.field.startsWith(`${path}.`) || path.startsWith(`${d.field}.`));
+      if (!named && newModes(h).data === full.data) silent.push(path);
+    }
+    ok(hostPaths.length > 70 && silent.length === 0, `#4472 every one of the file's ${hostPaths.length} fields the design.md leaves out is held or named (dropped silently: ${JSON.stringify(silent)})`);
+  }
+
+  // A surfaces key the added brand gets no mode for is named as such: the file has an hc-light mode, the brand doesn't.
+  const hcDrop = addBrandAsModes(harbor, { ...aurora, surfaces: { 'hc-light': {} } } as BrandInput).dropped.find((d) => d.field === 'surfaces.hc-light');
+  ok(hcDrop?.kept === 'nothing: aurora gets no hc-light mode in the file', `#4472 a surfaces mode the added brand doesn't get is named as the brand's, not the file's (${JSON.stringify(hcDrop)})`);
+  // (d) Refusals: a different brand whose names the file already has is refused (owner E A, docs/47 §2.15).
+  ok(threw(() => addBrandAsModes(harbor, { ...harbor, root: 'other' })).includes("is the file's own brand"), '#4472 a brand can\'t be added to itself');
+  ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
+    '#4472 a mode name the file already has is refused, not renamed');
+  ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark', brand: 'other' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
+    '#4472 a mode name another brand holds is refused, not taken over');
+  ok(threw(() => addBrandAsModes({ ...harbor, brandColors: [{ name: 'aurora-primary', oklch: { l: 0.5, c: 0.1, h: 20 } }] }, aurora)).includes("already has a color named 'aurora-primary'"),
+    '#4472 a palette name the file already has is refused, not renamed');
+
+  // (e) The brand record (docs/47 §2.16). `brandTheme` holds it: a brand has one mode per appearance, can't be the
+  // file's own, is a slug, and holds one set of non-color settings across its modes (they are the brand's, not an
+  // appearance's). Each refusal is against an input written here; the translator's own output compiles (arm (b)).
+  {
+    const two = { ...harbor, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-dark', base: 'dark', brand: 'x' }] } as BrandInput;
+    ok(threw(() => brandTheme(two)) === '', `#4472 a brand's light and dark modes compile together (${threw(() => brandTheme(two))})`);
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-other', base: 'light', brand: 'x' }] } as BrandInput)).includes("customModes: 'x-light' and 'x-other' both belong to brand 'x' as its light mode; a brand has one mode per appearance"),
+      '#4472 a brand with two modes for one appearance is refused');
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'harbor' }] } as BrandInput)).includes("names the file's own brand"),
+      '#4472 a mode can\'t mark the file\'s own brand as an added one');
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'X Brand' }] } as BrandInput)).includes("isn't a slug"),
+      '#4472 a brand record that isn\'t a slug is refused');
+    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2 } } } as BrandInput)).includes("modeLevers: 'x-light' and 'x-dark' both belong to brand 'x', so they must hold the same non-color settings, and they differ"),
+      '#4472 a brand whose modes hold different non-color settings is refused');
+    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2, density: 'compact' }, 'x-dark': { density: 'compact', radius: 2 } } } as BrandInput)) === '',
+      '#4472 the same non-color settings in another key order are the same');
+  }
+
+  // (f) A RE-IMPORT of the same brand updates it in place (owner E B, docs/47 §2.15). EXPECTED: a fresh import of the
+  // new design.md into the file without the brand, with each name and place written here as a literal; and the new
+  // primary read from the design.md itself, not from the translator.
+  {
+    const harbor2 = { ...harbor, primary: { l: 0.42, c: 0.11, h: 160 } } as BrandInput;
+    const once = addBrandAsModes(prism3, harbor);
+    const withAurora = addBrandAsModes(once.input, aurora).input;
+    const held: { r?: ReturnType<typeof addBrandAsModes> } = {};
+    const err = threw(() => { held.r = addBrandAsModes(withAurora, harbor2); });
+    const again = held.r;
+    const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
+    ok(err === '' && JSON.stringify(again?.updated) === '["harbor-light","harbor-dark"]',
+      `#4472 a re-import of the same brand updates its modes in place, not refused (${err || JSON.stringify(again?.updated)})`);
+    ok(JSON.stringify(again?.input.customModes?.map((c) => c.name)) === '["brand-b","harbor-light","harbor-dark","aurora-light","aurora-dark"]',
+      `#4472 a re-import keeps each of the brand's modes in its place (${JSON.stringify(again?.input.customModes?.map((c) => c.name))})`);
+    const hp = again?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
+    ok(hp.length === 1 && JSON.stringify(hp[0].oklch) === JSON.stringify(harbor2.primary)
+      && JSON.stringify(again?.input.brandColors?.map((c) => c.name)) === JSON.stringify(withAurora.brandColors?.map((c) => c.name)),
+      `#4472 a re-import recolors the brand's palette in place, under the same name (${JSON.stringify(hp)})`);
+    const fresh = addBrandAsModes(addBrandAsModes(prism3, harbor2).input, aurora).input;   // no re-import: never throws on one
+    ok(canon(again?.input) === canon(fresh), '#4472 a re-import gives what a fresh import of the new design.md gives, names and places kept');
+    ok(again !== undefined && threw(() => brandTheme(again.input)) === '', '#4472 the re-imported file compiles');
+    // Each call below can throw under a regression; caught, so the arm fails by its name and the run goes on.
+    const tryAdd = (f: BrandInput, i: BrandInput) => { try { return addBrandAsModes(f, i); } catch { return undefined; } };
+    const withAccent = addBrandAsModes(prism3, { ...harbor, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.12, h: 40 } }] } as BrandInput).input;
+    const plain = tryAdd(withAccent, harbor);
+    ok(JSON.stringify(plain?.stalePalettes) === '["harbor-accent"]' && plain?.input.brandColors?.some((c) => c.name === 'harbor-accent') === true
+      && plain?.input.modePalettes?.['harbor-light']?.accent === undefined,
+      `#4472 a palette the earlier import took and the re-import doesn't stays in the file, named (${JSON.stringify(plain?.stalePalettes)})`);
+  }
+
+  // (g) An anchor on an interactive column the file names with an object entry is carried: the engine names that
+  // column by the entry's `name` (theme-brand.ts), so the translator does too.
+  {
+    const host = { ...prism3, interactivePalettes: [{ name: 'cta', palette: 'brand-b-accent' }] } as unknown as BrandInput;
+    const r = addBrandAsModes(host, { id: 'probe', primary: aurora.primary, neutral: harbor.neutral, modeAnchors: { light: { cta: 700 } } } as unknown as BrandInput);
+    ok(!r.dropped.some((d) => d.field.startsWith('modeAnchors')) && (r.input.modeAnchors as any)?.['probe-light']?.cta === 700 && threw(() => brandTheme(r.input)) === '',
+      `#4472 an anchor on a column the file names with an object entry is carried, not named (${JSON.stringify(r.dropped.filter((d) => d.field.startsWith('modeAnchors')))})`);
+  }
+
+  // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
+  // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
+  // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
+  {
+    const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
+      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
+      return (j.variables ?? []).map((v) => `${j.$collection}:${v.name}`);
+    }));
+    for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
+      const before = namesOf(ex[hostId] as BrandInput);
+      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
+      const slug = brandModeSlug(incId);
+      // A `brand` twin (phase 5, docs/47 §4.1) is no new value on a scale: it is allowed when it feeds a variable the file
+      // already had, its name with `brand/` (and a color's appearance) taken out.
+      const bare = new Set([...before].map((n) => n.slice(n.indexOf(':') + 1)));
+      const feedsExisting = (n: string): boolean => {
+        const m = /^brand:([^/]+)\/brand\/(?:(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
+        return !!m && bare.has(`${m[1]}/${m[2]}`);
+      };
+      const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
+        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
+      ok(added.length > 0 && outside.length === 0,
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+    }
+  }
+
+  // (i) THE SNAP (owner Q-BL3 A, docs/47 §4.3): each of an added brand's durations takes the nearest step the file already
+  // emits (on a tie, the shorter), and the import report names each one that moved. EXPECTED, from independent builds:
+  // the steps are the file's own `motion.duration-ms` names in its OWN emission, the brand's values are the brand
+  // compiled ON ITS OWN, and the nearest step is worked out here, not by the engine's `snapToStep`.
+  {
+    for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
+      const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
+      const steps = figmaArtifacts(brandTheme(host)).artifacts.flatMap((a) => {
+        const j = JSON.parse(a.content) as { variables?: { name: string }[] };
+        return (j.variables ?? []).map((v) => v.name.match(/\/motion\/duration-ms\/([0-9]+)$/)?.[1]).filter((x): x is string => x !== undefined).map(Number);
+      });
+      const nearest = (ms: number): number => { let best = steps[0]!; for (const s of steps) if (Math.abs(s - ms) < Math.abs(best - ms) || (Math.abs(s - ms) === Math.abs(best - ms) && s < best)) best = s; return best; };
+      const solo = brandTheme(inc).motion;
+      const r = addBrandAsModes(host, inc);
+      const byMode = brandTheme(r.input).motion.motionByMode;
+      const sameTempo = (host.motionPersonality?.tempo ?? 'standard') === (inc.motionPersonality?.tempo ?? 'standard');
+      const off: string[] = [];
+      const want: { token: string; from: number; to: number }[] = [];
+      let present = 0;
+      // Both of the brand's modes, light and dark (the fix-delta review): the snap is the brand's, not one appearance's.
+      for (const mode of [`${incId}-light`, `${incId}-dark`]) {
+        const got = byMode?.[mode];
+        if (got) present++;
+        const check = (token: string, from: number, at: number | undefined): void => {
+          const to = nearest(from);
+          if (mode.endsWith('-light') && to !== from) want.push({ token, from, to });
+          if (!sameTempo && at !== to) off.push(`${mode} ${token}: ${from} → ${at}, nearest ${to}`);
+        };
+        for (const [role, ms] of Object.entries(solo.duration)) check(`motion.duration.${role}`, ms, got?.duration[role]);
+        for (const [role, ms] of Object.entries(solo.durationReduced)) check(`motion.duration-reduced.${role}`, ms, got?.durationReduced[role]);
+        check('motion.stagger', solo.stagger, got?.stagger);
+      }
+      ok(steps.length > 5 && present === (sameTempo ? 0 : 2) && off.length === 0,
+        `#4472 ${hostId} + ${incId}: each of ${incId}'s durations, in its light and dark modes, snaps to the nearest of the file's ${steps.length} steps (off: ${JSON.stringify(off.slice(0, 3))})`);
+      ok(JSON.stringify(sameTempo ? [] : want) === JSON.stringify(r.snapped),
+        `#4472 ${hostId} + ${incId}: the import report names each snapped duration, from and to (want ${JSON.stringify(sameTempo ? [] : want).slice(0, 160)}; got ${JSON.stringify(r.snapped).slice(0, 160)})`);
+    }
+    // Written by hand for one pair, from the two example files (prism3 standard, harbor relaxed): relaxed's 260ms
+    // `normal` lands on standard's 300ms, and its 1040ms `slower` and 1170ms `long` both on 1100ms.
+    const ph = brandTheme(addBrandAsModes(prism3, harbor).input).motion.motionByMode?.['harbor-light']?.duration;
+    ok(ph?.normal === 300 && ph?.slower === 1100 && ph?.long === 1100,
+      `#4472 prism3 + harbor: harbor's normal is 300ms and its slower and long are 1100ms in the file (${JSON.stringify(ph)})`);
+    // The control: a custom mode no added brand owns keeps its exact ramp (the snap is the brand layer's alone).
+    const plainMode = { ...harbor, customModes: [{ name: 'calm', base: 'light' }], modeLevers: { calm: { tempo: 'standard' } } } as unknown as BrandInput;
+    ok(brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal === brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration.normal
+      && brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal !== undefined,
+      '#4472 a custom mode no added brand owns keeps its exact durations');
+  }
+
+  // (j) A palette the designer pointed a brand's mode at is the file's, not the brand's: a re-import never names it
+  // stale (review of PR #4696, should-fix 3, the reviewer's repro).
+  {
+    const once = addBrandAsModes(prism3, harbor).input;
+    const edited = { ...once, modePalettes: { ...once.modePalettes, 'harbor-light': { ...once.modePalettes?.['harbor-light'], accent: 'brand-b-accent' }, 'harbor-dark': { ...once.modePalettes?.['harbor-dark'], accent: 'brand-b-accent' } } } as BrandInput;
+    const compiles = threw(() => brandTheme(edited)) === '';
+    let again: string[] | undefined; try { again = addBrandAsModes(edited, harbor).stalePalettes; } catch { again = undefined; }
+    ok(compiles && JSON.stringify(again) === '[]',
+      `#4472 a re-import doesn't name one of the file's own palettes as the brand's stale palette (${JSON.stringify(again)})`);
+  }
+
+  // (k) The converse (the fix-delta review): another mode borrowing one of the brand's palettes doesn't make it the file's.
+  // brand-b's accent points at harbor-primary; a re-import still updates harbor in place (owner E B), recolors that one
+  // palette under its name, and brand-b keeps borrowing it.
+  {
+    const once = addBrandAsModes(prism3, harbor).input;
+    const borrowed = { ...once, modePalettes: { ...once.modePalettes, 'brand-b': { ...once.modePalettes?.['brand-b'], accent: 'harbor-primary' } } } as BrandInput;
+    const harbor2 = { ...harbor, primary: { l: 0.42, c: 0.11, h: 160 } } as BrandInput;
+    const held: { r?: ReturnType<typeof addBrandAsModes> } = {};
+    const err = threw(() => { held.r = addBrandAsModes(borrowed, harbor2); });
+    const hp = held.r?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
+    ok(err === '' && JSON.stringify(held.r?.updated) === '["harbor-light","harbor-dark"]' && hp.length === 1 && JSON.stringify(hp[0]!.oklch) === JSON.stringify(harbor2.primary)
+      && held.r?.input.modePalettes?.['brand-b']?.accent === 'harbor-primary' && JSON.stringify(held.r?.stalePalettes) === '[]'
+      && threw(() => brandTheme(held.r!.input)) === '',
+      `#4472 a re-import updates a brand whose palette another mode borrows, recoloring it in place (${err || JSON.stringify(hp)})`);
+  }
+}
+
+// BRANDS AS MODES, PHASE 5 (#4472, docs/47 §2.16–§2.18, §4.1–§4.3): the brand layer in the Figma emission. A file with a
+// second brand gains one `brand` collection, and today's collections alias into it. Every expected value here is
+// written in this block or read from a side the brand layer never touches: names typed here, the committed one-brand
+// emissions under `out/figma/<id>/`, and the per-collection builders' own output from before the layer regroups it
+// (docs/34). Eight arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
+// alias their twins, through to each brand's own colors; high contrast untouched. (d) Families: each brand's in `brand`,
+// every family a text style binds aliasing it, no new `core` family. (e) Hidden, unscoped, no code syntax. (f) A file
+// with one brand emits exactly what is committed, with no brand layer. (g) Durations already snapped: no new motion
+// variable, every motion twin on a step the file has. (h) Today's collections keep their names and their variables.
+{
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
+  type V = { name: string; scopes: string[]; value: unknown; alias: { name: string } | null; hiddenFromPublishing?: boolean; codeSyntax?: unknown; aliasOpacity?: unknown };
+  type F = { $collection: string; $mode: string; variables: V[] };
+  const filesOf = (input: BrandInput): Map<string, F> => new Map(figmaArtifacts(brandTheme(input)).artifacts.map((a) => [a.path, JSON.parse(a.content)]));
+  const committed = (id: string, path: string): F => JSON.parse(readFileSync(resolve(HERE, `./out/figma/${id}/${path}`), 'utf8'));
+  const byName = (f: F | undefined): Map<string, V> => new Map((f?.variables ?? []).map((v) => [v.name, v]));
+  const phIn = addBrandAsModes(prism3, harbor).input, paIn = addBrandAsModes(prism3, aurora).input;
+  const ph = filesOf(phIn), pa = filesOf(paIn);
+  const brandFiles = (m: Map<string, F>): F[] => [...m.values()].filter((f) => f.$collection === 'brand');
+
+  // (a) One mode per brand, named after it, the file's own first (owner 2026-12-09: `prism3`, not `default`).
+  const three = filesOf(addBrandAsModes(phIn, aurora).input);
+  ok(JSON.stringify(brandFiles(ph).map((f) => f.$mode)) === '["prism3","harbor"]' && ph.has('brand.prism3.json') && ph.has('brand.harbor.json')
+    && JSON.stringify(brandFiles(three).map((f) => f.$mode)) === '["prism3","harbor","aurora"]',
+    `#4472 the brand collection has one mode per brand, named after it, the file's own first (${JSON.stringify(brandFiles(three).map((f) => f.$mode))})`);
+
+  // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
+  const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
+  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/color\/|(?!light\/|dark\/)(?!color\/))/.test(n));
+  ok(phNames.includes('pds3/brand/light/color/text/primary') && phNames.includes('pds3/brand/dark/color/text/primary') && paNames.includes('pds3/brand/radius/md')
+    && byName(pa.get('radius.json')).get('pds3/radius/md')?.alias?.name === 'pds3/brand/radius/md' && !misplaced.length,
+    `#4472 brand paths put the appearance first, then the path the variable feeds (misplaced: ${JSON.stringify(misplaced.slice(0, 3))})`);
+
+  // (c) `color` keeps its appearances, and the non-brand custom mode. Light and dark alias their twins; the chain lands on
+  // the file's own colors in its mode and on the per-collection builder's added-brand colors in harbor's. High contrast
+  // is byte-for-byte the one-brand file's.
+  const colorModes = [...ph.values()].filter((f) => f.$collection === 'color').map((f) => f.$mode);
+  const pre = buildFigmaColor(brandTheme(phIn)).color;
+  const chainOff: string[] = [];
+  for (const app of ['light', 'dark'] as const) {
+    const own = byName(committed('prism3', `color.${app}.json`)), added = byName(pre.find((f) => f.$mode === `harbor-${app}`));
+    const pBrand = byName(ph.get('brand.prism3.json')), hBrand = byName(ph.get('brand.harbor.json'));
+    for (const v of ph.get(`color.${app}.json`)!.variables) {
+      if (v.aliasOpacity) { if (v.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`${app} wash ${v.name}`); continue; }
+      const twin = `pds3/brand/${app}/${v.name.slice('pds3/'.length)}`;
+      if (v.alias?.name !== twin) chainOff.push(`${app} ${v.name} → ${v.alias?.name}`);
+      else if (pBrand.get(twin)?.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`prism3 ${app} ${twin}`);
+      else if (hBrand.get(twin)?.alias?.name !== added.get(v.name)?.alias?.name) chainOff.push(`harbor ${app} ${twin}`);
+    }
+  }
+  const hcSame = ['hc-light', 'hc-dark'].every((m) => JSON.stringify(ph.get(`color.${m}.json`)) === JSON.stringify(committed('prism3', `color.${m}.json`)));
+  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark","brand-b"]' && !chainOff.length && hcSame,
+    `#4472 color keeps its appearances; light and dark alias brand/{light,dark}, each brand's chain landing on its own colors; high contrast untouched (${JSON.stringify({ colorModes, chainOff: chainOff.slice(0, 3), hcSame })})`);
+
+  // (d) Each brand's family lives in `brand` (Q-BL2 A): every core family aliases its twin, which holds the family each brand
+  // has on its own, and every family a text style binds is one of them, so a component's label follows the brand switch
+  // (JOB 137's third lesson). No new `core` family variable.
+  // A category harbor doesn't ship (`code`) keeps the file's family in harbor's mode: a mode never drops a category, and
+  // the file keeps its value (§2.6).
+  const famOf = (f: F): Map<string, unknown> => new Map(f.variables.filter((v) => /\/core\/font\/family\//.test(v.name)).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
+  const pFam = famOf(committed('prism3', 'core.font.Default.json')), hFam = famOf(committed('harbor', 'core.font.json'));
+  const phFont = ph.get('core.font.Default.json')!, pB = byName(ph.get('brand.prism3.json')), hB = byName(ph.get('brand.harbor.json'));
+  const famOff: string[] = [];
+  for (const [path] of pFam) {
+    const twin = `pds3/brand/${path}`;
+    if (byName(phFont).get(`pds3/${path}`)?.alias?.name !== twin) famOff.push(`${path} not aliased`);
+    else if (pB.get(twin)?.value !== pFam.get(path) || hB.get(twin)?.value !== (hFam.get(path) ?? pFam.get(path))) famOff.push(`${path}: ${String(pB.get(twin)?.value)} / ${String(hB.get(twin)?.value)}`);
+  }
+  const bound = [...new Set((JSON.parse(figmaArtifacts(brandTheme(phIn)).artifacts.find((a) => a.path === 'text-styles.json')!.content).styles as Array<{ properties: { fontFamily?: { variable?: string } } }>)
+    .map((s) => s.properties.fontFamily?.variable).filter((n): n is string => !!n))];
+  const unfollowed = bound.filter((n) => !byName(phFont).get(n)?.alias?.name?.startsWith('pds3/brand/'));
+  const coreSame = JSON.stringify(phFont.variables.map((v) => v.name)) === JSON.stringify(committed('prism3', 'core.font.Default.json').variables.map((v) => v.name));
+  ok(pFam.size >= 3 && !famOff.length && bound.length >= 2 && !unfollowed.length && coreSame,
+    `#4472 each brand's font family lives in brand, every core family and every family a text style binds aliasing it, with no new core variable (${JSON.stringify({ famOff, unfollowed, coreSame })})`);
+
+  // (e) Hidden from publishing, no scopes, no code syntax (§2.18), and every brand's mode lists the same variables.
+  const loud = [...brandFiles(ph), ...brandFiles(pa), ...brandFiles(three)].flatMap((f) => f.variables)
+    .filter((v) => v.hiddenFromPublishing !== true || v.scopes.length !== 0 || v.codeSyntax !== undefined).map((v) => v.name);
+  const complete = [ph, pa, three].every((m) => new Set(brandFiles(m).map((f) => JSON.stringify(f.variables.map((v) => v.name)))).size === 1);
+  ok(phNames.length > 100 && !loud.length && complete,
+    `#4472 every brand variable is hidden from publishing with no scopes or code syntax, and each brand's mode lists the same ones (${JSON.stringify({ loud: loud.slice(0, 3), complete })})`);
+
+  // (f) One brand: exactly the committed emission, file for file and byte for byte, with no brand layer.
+  const oneBrand: Array<[string, Theme]> = [['prism3', brandTheme(prism3)], ['harbor', brandTheme(harbor)], ['aurora', brandTheme(aurora)], ['ref-legacy', refLegacyTheme()]];
+  const drift: string[] = [];
+  for (const [id, theme] of oneBrand) {
+    const made = new Map(figmaArtifacts(theme).artifacts.map((a) => [a.path, a.content]));
+    const disk = readdirSync(resolve(HERE, `./out/figma/${id}`)).filter((p) => p.endsWith('.json'));
+    if (JSON.stringify([...made.keys()].sort()) !== JSON.stringify(disk.sort())) drift.push(`${id}: files`);
+    for (const p of disk) if (made.get(p) !== readFileSync(resolve(HERE, `./out/figma/${id}/${p}`), 'utf8')) drift.push(`${id}/${p}`);
+    if ([...made.keys()].some((p) => p.startsWith('brand.'))) drift.push(`${id}: a brand layer`);
+  }
+  ok(!drift.length, `#4472 a file with one brand emits exactly what is committed, with no brand layer (${JSON.stringify(drift.slice(0, 4))})`);
+
+  // (g) Durations arrive snapped (Q-BL3 A): motion keeps one mode and exactly the one-brand file's variables, and every motion
+  // twin in every brand lands on a duration step the file already has.
+  const steps = new Set(committed('prism3', 'motion.json').variables.map((v) => v.name).filter((n) => n.startsWith('pds3/motion/duration-ms/')));
+  const motionOff: string[] = [];
+  for (const [label, m] of [['harbor', ph], ['aurora', pa]] as const) {
+    const motionFiles = [...m.keys()].filter((p) => p.startsWith('motion.'));
+    if (JSON.stringify(motionFiles) !== '["motion.json"]') motionOff.push(`${label}: ${JSON.stringify(motionFiles)}`);
+    if (JSON.stringify(m.get('motion.json')?.variables.map((v) => v.name)) !== JSON.stringify(committed('prism3', 'motion.json').variables.map((v) => v.name))) motionOff.push(`${label}: names`);
+    for (const f of brandFiles(m)) for (const v of f.variables) {
+      if (!/^pds3\/brand\/motion\/(duration|duration-reduced)\/|^pds3\/brand\/motion\/stagger$/.test(v.name)) continue;
+      if (v.alias ? !steps.has(v.alias.name) : !steps.has(`pds3/motion/duration-ms/${Math.round(Number(v.value) * 1000)}`)) motionOff.push(`${label} ${f.$mode} ${v.name}`);
+    }
+  }
+  const motionTwins = brandFiles(ph)[0]!.variables.filter((v) => v.name.startsWith('pds3/brand/motion/')).length;
+  ok(motionTwins > 0 && !motionOff.length,
+    `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
+
+  // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
+  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
+    .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
+  const oneShape = shape(filesOf(prism3));
+  const leaked = [...ph.values(), ...pa.values()].filter((f) => Array.isArray(f.variables))
+    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora)-(light|dark)/.test(s));
+  ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
+    `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,
@@ -11562,6 +12188,93 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(noOverride.notes.some((n) => n === 'success: default hue 145 — status.success is not set.'), 'L-07: the engine-default status note names the default hue and why (status.success is not set)');
 }
 
+// ------------------------------------------- #5185 slice B: subtle inks are opt-in, off by default
+//
+// The owner's decision (2026-12-08): the twenty subtle inks, `(inverse.)text|icon.<status>-subtle`, are emitted only for
+// a brand that sets `statusSubtleInks: true`. The names below are LITERALS, spelled here, never read off the engine's own
+// pattern (`SUBTLE_INK` in modes.ts), so a gate cannot agree with a subject that changed both.
+//   (a) OFF, by default: none of the twenty is in any mode's roles, in the DTCG tree, in the Figma color emission, in the
+//       `.ai.json`, or in the shipped CSS. The tints (`foreground.<status>-subtle`) are still there.
+//   (b) ON: every one of the twenty is in every mode, and every OTHER role is byte-identical to the off build — on is
+//       off plus the twenty, nothing else. Pinned to today's values on the Prism3 brand (main at 42703a1).
+//   (c) An override aimed at a subtle ink while off is refused, naming the setting; on, it applies.
+//   (d) `statusSubtleInks` takes a boolean only.
+// BY-NAME MUTATIONS: the gate in modes.ts removed (`if (theme.statusSubtleInks)` → `if (true)`) → `(a) … off emits no subtle
+// ink`; the gate inverted → `(b) … on emits all twenty`; the refusal removed → `(c) … refused while off`.
+{
+  const STATUSES_B = ['brand', 'success', 'warning', 'danger', 'info'];
+  const TWENTY = ['', 'inverse.'].flatMap((g) => ['text', 'icon'].flatMap((f) => STATUSES_B.map((st) => `${g}${f}.${st}-subtle`)));
+  const inpB = { id: 'subtle-b', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const offT = brandTheme(inpB as any), onT = brandTheme({ ...inpB, statusSubtleInks: true } as any);
+  const offModes = resolveAllModes(offT), onModes = resolveAllModes(onT);
+  ok(TWENTY.length === 20 && offT.statusSubtleInks === false && onT.statusSubtleInks === true,
+    `#5185 B: the twenty subtle inks are spelled, and the default resolves off (off ${offT.statusSubtleInks}, on ${onT.statusSubtleInks})`);
+  // (a) resolved modes
+  const offLeaks = offModes.flatMap((m) => TWENTY.filter((k) => k in (m.roles as any)).map((k) => `${m.mode} ${k}`));
+  const tints = offModes.every((m) => STATUSES_B.every((st) => `foreground.${st}-subtle` in (m.roles as any) && `inverse.foreground.${st}-subtle` in (m.roles as any)));
+  ok(offModes.length >= 4 && offLeaks.length === 0 && tints,
+    `#5185 B (a): off emits no subtle ink in any of ${offModes.length} modes, and keeps every subtle tint${offLeaks.length ? ` — EMITTED: ${offLeaks.slice(0, 4).join(', ')}` : ''}${tints ? '' : ' — a tint is missing'}`);
+  // (a) every output: the DTCG tree, Figma color, .ai.json. A path in any of them names the ink with `.`, `/` or `-`.
+  const inkRe = new RegExp(`(?:^|[./"-])(?:inverse[./-])?(?:text|icon)[./-](?:${STATUSES_B.join('|')})-subtle(?![a-z-])`);
+  const pathsOf = (n: any, pre = ''): string[] => n && typeof n === 'object'
+    ? Object.entries(n).flatMap(([k, v]) => [`${pre}.${k}`, ...pathsOf(v, `${pre}.${k}`)])
+    : typeof n === 'string' ? [`${pre}=${n}`] : [];
+  const leaksIn = (o: unknown): string[] => pathsOf(o).filter((p) => inkRe.test(p.replace(/\.color\./g, '.')));
+  const offTree = buildTree(offT).tree as any, onTree = buildTree(onT).tree as any;
+  const outputs = (t: Theme, tree: any) => ({ dtcg: tree, figma: buildFigmaColor(t).color, ai: buildAiMetadata(t, tree) });
+  const offOut = outputs(offT, offTree), onOut = outputs(onT, onTree);
+  for (const [name, o] of Object.entries(offOut)) {
+    const l = leaksIn(o);
+    ok(l.length === 0, `#5185 B (a): off emits no subtle ink in the ${name} output${l.length ? ` — EMITTED: ${l.slice(0, 3).join(', ')}` : ''}`);
+  }
+  // The scan finds the inks where they ARE (docs/34 shape 9): on, each output carries them.
+  for (const [name, o] of Object.entries(onOut)) {
+    const l = leaksIn(o);
+    ok(l.length >= 20, `#5185 B (b): on, the ${name} output carries the subtle inks — the scan in (a) can see them (${l.length} hits)`);
+  }
+  // (a) the shipped CSS, through the stock build (`brand-css.ts`), off and on.
+  if (existsSync(resolve(HERE, '../tokens/sd.ship.mjs'))) {
+    const { buildBrandCss } = await import('./brand-css');
+    const cssVar = new RegExp(`--[a-z0-9]+-color-(?:inverse-)?(?:text|icon)-(?:${STATUSES_B.join('|')})-subtle:`, 'g');
+    const offCss = buildBrandCss(offTree), onCss = buildBrandCss(onTree);
+    const offHits = offCss.match(cssVar) ?? [], onHits = new Set(onCss.match(cssVar) ?? []);
+    ok(offHits.length === 0 && onHits.size === 20,
+      `#5185 B (a)/(b): the shipped CSS declares no subtle ink off and all twenty on (off ${offHits.length}, on ${onHits.size} distinct)${offHits.length ? ` — OFF DECLARES: ${offHits.slice(0, 3).join(' ')}` : ''}`);
+  } else ok(false, '#5185 B (a): the CSS build (packages/tokens/sd.ship.mjs) is not in this checkout');
+  // (b) on = off + the twenty, every other role identical
+  const missingOn = onModes.flatMap((m) => TWENTY.filter((k) => !(k in (m.roles as any))).map((k) => `${m.mode} ${k}`));
+  ok(missingOn.length === 0, `#5185 B (b): on emits all twenty subtle inks in every mode${missingOn.length ? ` — MISSING: ${missingOn.slice(0, 4).join(', ')}` : ''}`);
+  const moved: string[] = [];
+  for (const m of onModes) {
+    const off = offModes.find((x) => x.mode === m.mode)!.roles as Record<string, any>, on = m.roles as Record<string, any>;
+    const keys = new Set([...Object.keys(off), ...Object.keys(on).filter((k) => !TWENTY.includes(k))]);
+    for (const k of keys) if (JSON.stringify(off[k]) !== JSON.stringify(on[k])) moved.push(`${m.mode} ${k}`);
+  }
+  ok(moved.length === 0, `#5185 B (b): on is off plus the twenty — every other role is byte-identical in every mode${moved.length ? ` — MOVED: ${moved.slice(0, 4).join(', ')}` : ''}`);
+  // (b) today's values, on the Prism3 brand opted in (read from main's committed emission before this change).
+  const p3on = exampleTheme('prism3, subtle inks on (#5185 B)', () => brandTheme({ ...readExampleBrand('./examples/prism3.design.md'), statusSubtleInks: true } as any));
+  if (p3on) {
+    const R = Object.fromEntries(resolveAllModes(p3on).map((m) => [m.mode, m.roles as Record<string, any>]));
+    const got = [R.light?.['text.danger-subtle']?.path, R.dark?.['text.danger-subtle']?.path, R.light?.['icon.danger-subtle']?.path, R.light?.['inverse.text.info-subtle']?.path, R.dark?.['inverse.text.info-subtle']?.path];
+    const want = ['danger.450', 'danger.350', 'danger.450', 'info.550', 'info.650'];
+    ok(got.every((g, i) => typeof g === 'string' && g.endsWith(want[i])),
+      `#5185 B (b): Prism3 opted in keeps today's subtle inks — text.danger-subtle 450 light / 350 dark, icon.danger-subtle 450, inverse.text.info-subtle 550 / 650 (got ${got.join(', ')})`);
+  }
+  // (c) the override refusal
+  const ovB = { light: { 'text.danger-subtle': { palette: 'neutral', step: '600' } } };
+  let refused = '';
+  try { resolveAllModes(brandTheme({ ...inpB, overrides: ovB } as any)); } catch (e) { refused = String((e as Error).message); }
+  ok(/text\.danger-subtle/.test(refused) && /statusSubtleInks: true/.test(refused),
+    `#5185 B (c): an override of text.danger-subtle is refused while off, naming \`statusSubtleInks: true\` (got ${refused || 'no refusal'})`);
+  const applied = resolveAllModes(brandTheme({ ...inpB, statusSubtleInks: true, overrides: ovB } as any)).find((m) => m.mode === 'light')!.roles as Record<string, any>;
+  ok(/neutral\.600$/.test(applied['text.danger-subtle']?.path ?? ''),
+    `#5185 B (c): on, the same override applies (text.danger-subtle → ${applied['text.danger-subtle']?.path})`);
+  // (d) validation
+  let bad = '';
+  try { brandTheme({ ...inpB, statusSubtleInks: 'yes' } as any); } catch (e) { bad = String((e as Error).message); }
+  ok(/^statusSubtleInks: "yes" is invalid/.test(bad), `#5185 B (d): statusSubtleInks takes a boolean only (got ${bad || 'accepted'})`);
+}
+
 // ------------------------------------------- surface/content model invariants
 {
   const th = brandTheme({ id: 'sm', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } });
@@ -11592,8 +12305,8 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(L['inverse.text.primary'] !== undefined && L['text.on-emphasis'] === undefined && L['text.on-inverse.primary'] === undefined,
     'text.on-emphasis → on-inverse → inverse.text');
   ok(L['text.link.default'] !== undefined && L['text.interactive.default'] === undefined, 'links use text.link.*');
-  // subtle semantic foreground + ink present (suffix form)
-  ok(L['foreground.danger-subtle'] !== undefined && L['text.danger-subtle'] !== undefined, 'subtle semantic foreground + ink present');
+  // subtle semantic foreground present (suffix form); the subtle ink is opt-in since #5185 slice B, so this default brand has none
+  ok(L['foreground.danger-subtle'] !== undefined && L['text.danger-subtle'] === undefined, 'subtle semantic foreground present, and no subtle ink by default (#5185)');
   // HC carries elevation by border: raised tiers collapse to the base
   ok(p(HCD, 'background.secondary') === p(HCD, 'background.primary'), 'HC flattens background tiers to the base');
   ok(p(HCD, 'foreground.secondary') === p(HCD, 'foreground.primary'), 'HC flattens foreground tiers to the base');
@@ -37150,7 +37863,10 @@ arm: {
     // Direction 1: the map points at something real. A `to` that resolves nowhere is a migration that
     // would rename a live variable to a name the engine has stopped writing — manufacturing an orphan
     // out of a healthy variable, the one way this operation is worse than doing nothing.
-    const unresolved = colorRows.filter((r) => !idx.has(rooted(r.to)));
+    // #5185 slice B: a migration onto a subtle ink is CONDITIONAL on a brand that left them off, as the contract reports
+    // it. At apply time its row is `target-not-planned`, a reported no-op. Exempted by the hand-spelled table, never by
+    // whatever happens to be absent, and the reference brand, which opts in, still resolves every one.
+    const unresolved = colorRows.filter((r) => !idx.has(rooted(r.to)) && !subtleInkOptedOut(brand, r.to));
     ok(unresolved.length === 0,
       `rename-map(${brand}): every derived \`color\` target is a name the emission carries${unresolved.length ? ` — UNRESOLVED: ${unresolved.slice(0, 3).map((r) => rooted(r.to)).join(', ')}` : ` (${colorRows.length} entries)`}`);
 
@@ -37164,7 +37880,7 @@ arm: {
     // And the entry's claimed collection is where the target actually lives. An entry filed under the
     // wrong collection never fires (the executor filters by collection name) and reports nothing —
     // exactly the shape of a silently inert map.
-    const misfiled = colorRows.filter((r) => idx.get(rooted(r.to)) !== r.collection);
+    const misfiled = colorRows.filter((r) => idx.get(rooted(r.to)) !== r.collection && !subtleInkOptedOut(brand, r.to));
     ok(misfiled.length === 0,
       `rename-map(${brand}): every entry is filed under the collection its target is emitted into${misfiled.length ? ` — MISFILED: ${misfiled.slice(0, 3).map((r) => `${rooted(r.to)} is in ${idx.get(rooted(r.to))}, entry says ${r.collection}`).join('; ')}` : ''}`);
 
@@ -37273,10 +37989,12 @@ arm: {
     // lookup and the `breaks` message both have to happen in the emission's own space or the arm reports
     // 100% breaks and diagnoses the namespace instead of the map.
     const breaks: string[] = [];
-    let plannedRows = 0;
+    let plannedRows = 0, conditionalRows = 0;
     for (const r of map.variables) {
       const to = `${rootOfBrand(brand)}/${r.to}`;
       if (plannedBy.get(r.collection)?.has(to)) { plannedRows++; continue; }
+      // #5185 slice B: a subtle-ink target on a brand that left them off is conditional, its own bucket.
+      if (subtleInkOptedOut(brand, r.to)) { conditionalRows++; continue; }
       breaks.push(`[${r.collection}] ${r.from} → ${r.to} (not planned in '${r.collection}'; and since #1148 there is no mirror group it could be migrating in instead)`);
     }
     ok(map.variables.length >= 40,
@@ -37286,8 +38004,10 @@ arm: {
     // early `break`, a filter that empties `map.variables`. Requiring the two to SUM to the row count, and
     // the planned bucket to be non-empty, makes "no breaks" mean "every row was examined and passed"
     // rather than "no row was examined".
-    ok(plannedRows + breaks.length === map.variables.length && plannedRows > 0,
-      `rename-map(${brand}) #1087: every row classifies and the planned bucket is real — planned ${plannedRows}, break ${breaks.length} of ${map.variables.length}`);
+    ok(plannedRows + conditionalRows + breaks.length === map.variables.length && plannedRows > 0,
+      `rename-map(${brand}) #1087: every row classifies and the planned bucket is real — planned ${plannedRows}, conditional ${conditionalRows}, break ${breaks.length} of ${map.variables.length}`);
+    ok(BRAND_SUBTLE_INKS[brand] ? conditionalRows === 0 : true,
+      `rename-map(${brand}) #5185: a brand that opts in to subtle inks has no conditional row — every subtle-ink target is planned (conditional ${conditionalRows})`);
     ok(breaks.length === 0,
       `rename-map(${brand}) #1087: every derived row's target is planned IN ITS OWN COLLECTION — checked in the executor's space, not emission-wide, and with no mirror-group excuse available since #1148${breaks.length ? ` — BREAKS: ${breaks.slice(0, 3).join(' · ')}` : ''}`);
   }
@@ -39015,7 +39735,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 234 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 234: #2750 rates the two disabled borders)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 214 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 214: #2750 rates the two disabled borders, and #5185 slice B leaves the twenty subtle inks off)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -40578,7 +41298,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,prism3-heading-one-weight-5205' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185,prism3-heading-one-weight-5205' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -41680,8 +42400,11 @@ arm: {
 
     // Design-UX order, not alphabetical: a literal spot-check per axis that an alphabetical sort breaks.
     const at = (k: string): number => def.indexOf(k);
-    ok(at('text.brand') < at('text.success') && at('text.success') < at('text.danger') && at('text.danger') < at('text.info') && at('text.info') < at('text.brand-subtle'),
-      `#2860 ${brand}: design-UX order, not alphabetical — the statuses run brand, success, danger, info ahead of their subtle tints on text`);
+    // The subtle inks are opt-in (#5185 slice B): where a brand emits them they follow the statuses; where it does not,
+    // the `on-` inks do. Alphabetical order puts both ahead of `success`, so either spot-check breaks under a sort.
+    const afterStatuses = BRAND_SUBTLE_INKS[brand] ? 'text.brand-subtle' : 'text.on-brand';
+    ok(at('text.brand') < at('text.success') && at('text.success') < at('text.danger') && at('text.danger') < at('text.info') && at('text.info') < at(afterStatuses),
+      `#2860 ${brand}: design-UX order, not alphabetical — the statuses run brand, success, danger, info ahead of ${afterStatuses} on text`);
     ok(at('interactive.primary.fill.rest') < at('interactive.primary.fill.hover')
       && at('interactive.primary.fill.hover') < at('interactive.primary.fill.pressed')
       && at('interactive.primary.fill.pressed') < at('interactive.primary.fill.focused')
@@ -48487,6 +49210,57 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   let refused = '';
   try { seedFromFacts({ ...p2, format: 'prism3-file-facts/9.9' } as unknown as R); } catch (e) { refused = (e as Error).message; }
   ok(refused.startsWith('file facts report format "prism3-file-facts/9.9" is not one this engine reads'), `#2853 seed: an unknown facts format is refused by name (got ${JSON.stringify(refused)})`);
+}
+
+// #2853 Q-SC3 A — the seed comparison scores the private corpus by letter. `compare.ts --external <dir>` used to fill a
+// private answer-key row only when its name was one of the committed key's old pending slots, and skipped any other
+// row in silence, so a row named `A` or `D-handoff` scored as nothing while the table still printed. The tool runs here
+// as a Mac lane runs it, over synthetic rows (no private key is read). EXPECTED is the corpus names typed below, from
+// docs/superpowers/theme-inference-spike.md §5.1, never read from the tool or its key.
+{
+  const CORPUS = ['A', 'B', 'C', 'D-whole', 'D-handoff', 'E'];
+  const toolDir = resolve(HERE, '../../tools/file-seed-comparison');
+  const committed = JSON.parse(readFileSync(join(toolDir, 'answer-key.json'), 'utf8')).rows as Record<string, Record<string, unknown>>;
+  const pendingRows = Object.keys(committed).filter((r) => committed[r].pending);
+  ok(JSON.stringify(pendingRows) === JSON.stringify(CORPUS), `#2853 scorer rows: the committed key's pending rows are the corpus letters ${CORPUS.join(', ')} (got ${pendingRows.join(', ')})`);
+  const valued = pendingRows.filter((r) => Object.keys(committed[r]).some((f) => f !== 'kind' && f !== 'pending'));
+  ok(valued.length === 0, `#2853 scorer rows: a committed pending row carries a kind and nothing else, no value (valued: ${valued.join(', ') || 'none'})`);
+
+  const facts = JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())));
+  // A private kind the table must never print: the committed kind wins the merge.
+  const keyRow = (h: number) => ({ kind: 'PRIVATE-KIND', primary: { l: 0.55, c: 0.18, h }, accent: { value: null }, families: { display: 'Synthetic Display', body: 'Synthetic Body' },
+    density: { value: 'comfortable' }, radiusScale: { bucket: 'standard' }, actionPalette: { value: 'primary' } });
+  const runExternal = (rows: Record<string, unknown>, reports: string[]) => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-sc3-'));
+    writeFileSync(join(dir, 'answer-key.json'), JSON.stringify({ rows }));
+    for (const r of reports) writeFileSync(join(dir, `${r}.report.json`), facts);
+    const run = spawnSync('npx', ['tsx', join(toolDir, 'compare.ts'), '--json', '--external', dir], { encoding: 'utf8' });
+    rmSync(dir, { recursive: true, force: true });
+    return run;
+  };
+
+  // Every corpus letter, keyed and reported, comes back scored: not skipped, not pending, not missing its key.
+  const all = runExternal(Object.fromEntries(CORPUS.map((r, i) => [r, keyRow(30 + 50 * i)])), CORPUS);
+  let rows: { row: string; kind?: string; engine?: { score: { primary: { verdict: string } } } }[] = [];
+  try { rows = JSON.parse(all.stdout); } catch { /* reported below */ }
+  for (const letter of CORPUS) {
+    const got = rows.find((r) => r.row === letter);
+    ok(all.status === 0 && !!got?.engine?.score?.primary?.verdict && got.kind === committed[letter].kind,
+      `#2853 scorer rows: a private row named ${letter} is scored, not ignored, and keeps the committed kind (exit ${all.status}, got ${JSON.stringify(got)?.slice(0, 160)}${all.stderr ? `, stderr ${all.stderr.trim().slice(0, 200)}` : ''})`);
+  }
+
+  // A private row that names no pending slot stops the run, by name: an unknown letter, an old slot name, a repo row,
+  // and a report whose name matches no slot.
+  for (const [label, rows, reports, name] of [
+    ['an unknown letter', { F: keyRow(10) }, [], '"F"'],
+    ['an old slot name', { 'external-variables-1': keyRow(10) }, [], '"external-variables-1"'],
+    ['a repo row', { prism2: keyRow(10) }, [], '"prism2"'],
+    ['a report named by no slot', {}, ['D'], 'D.report.json'],
+  ] as const) {
+    const run = runExternal(rows, [...reports]);
+    ok(run.status === 1 && run.stderr.includes(name),
+      `#2853 scorer rows: ${label} (${name}) fails the run by name instead of being skipped (exit ${run.status}, stderr ${JSON.stringify(run.stderr.trim().slice(0, 240))})`);
+  }
 }
 
 // #3873 — an AUTHORED interactive anchor is applied exactly (#331), and `pickBrand` swapped an off-ramp step for 500

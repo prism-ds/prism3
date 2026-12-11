@@ -778,7 +778,16 @@ export const ENGINE_VERSION = '0.240.0';
  * for every brand and every outline method, so a brand on outline interaction `none` keeps its halo. Two added paths;
  * nothing removed or retyped (729 guaranteed). One PR carries 17.1.0 and this, both added paths only.
  */
-export const CONTRACT_VERSION = '17.2.0';
+/**
+ * 18.0.0 (#5185 slice B, owner decision 2026-12-08): MAJOR. Subtle inks are opt-in, off by default. The twenty
+ * `text.<status>-subtle` and `icon.<status>-subtle` roles and their `inverse.` forms (status: brand, success, warning,
+ * danger, info) are emitted only by a brand that sets `statusSubtleInks: true`; no component reads them. Every corpus member
+ * but the reference brand leaves it off, so the twenty leave the guaranteed surface and are demoted to
+ * `brandDependent`. The `foreground.<status>-subtle` tints are fills, not inks, and stay guaranteed. A guaranteed
+ * removal with no migration, so MAJOR (709 guaranteed, 729 − 20). No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no
+ * one path to point at.
+ */
+export const CONTRACT_VERSION = '18.0.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
