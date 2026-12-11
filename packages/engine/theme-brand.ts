@@ -131,10 +131,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       throw new Error(`customModes: '${cm.name}' names the file's own brand, '${cm.brand}', as an added brand`);
     const seen = brandBases.get(cm.brand) ?? [];
     const twin = seen.find((s) => s.base === cm.base);
-    if (twin) throw new Error(`customModes: '${twin.name}' and '${cm.name}' are both brand '${cm.brand}''s ${cm.base} mode; a brand has one mode per appearance`);
+    if (twin) throw new Error(`customModes: '${twin.name}' and '${cm.name}' both belong to brand '${cm.brand}' as its ${cm.base} mode; a brand has one mode per appearance`);
     const first = seen[0];
     if (first && canonJson(input.modeLevers?.[first.name] ?? {}) !== canonJson(input.modeLevers?.[cm.name] ?? {}))
-      throw new Error(`modeLevers: '${first.name}' and '${cm.name}' are both brand '${cm.brand}''s, so they hold the same non-color settings; they differ`);
+      throw new Error(`modeLevers: '${first.name}' and '${cm.name}' both belong to brand '${cm.brand}', so they must hold the same non-color settings, and they differ`);
     brandBases.set(cm.brand, [...seen, { base: cm.base, name: cm.name }]);
   }
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the

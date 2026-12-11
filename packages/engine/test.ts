@@ -7181,13 +7181,13 @@ arm: {
   {
     const two = { ...harbor, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-dark', base: 'dark', brand: 'x' }] } as BrandInput;
     ok(threw(() => brandTheme(two)) === '', `#4472 a brand's light and dark modes compile together (${threw(() => brandTheme(two))})`);
-    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-other', base: 'light', brand: 'x' }] } as BrandInput)).includes('a brand has one mode per appearance'),
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-other', base: 'light', brand: 'x' }] } as BrandInput)).includes("customModes: 'x-light' and 'x-other' both belong to brand 'x' as its light mode; a brand has one mode per appearance"),
       '#4472 a brand with two modes for one appearance is refused');
     ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'harbor' }] } as BrandInput)).includes("names the file's own brand"),
       '#4472 a mode can\'t mark the file\'s own brand as an added one');
     ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'X Brand' }] } as BrandInput)).includes("isn't a slug"),
       '#4472 a brand record that isn\'t a slug is refused');
-    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2 } } } as BrandInput)).includes('hold the same non-color settings'),
+    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2 } } } as BrandInput)).includes("modeLevers: 'x-light' and 'x-dark' both belong to brand 'x', so they must hold the same non-color settings, and they differ"),
       '#4472 a brand whose modes hold different non-color settings is refused');
     ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2, density: 'compact' }, 'x-dark': { density: 'compact', radius: 2 } } } as BrandInput)) === '',
       '#4472 the same non-color settings in another key order are the same');
