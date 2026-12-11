@@ -27714,6 +27714,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the count's middle dot dropped from `UPDATE_COPY.count` → this arm, by name.
     ok(c0.label === 'Updates · 3' && c0.count === ' · 3' && c0.btnName === 'Updates, 2 to add, 1 due' && c0.expanded === 'false' && !c0.open,
       `${where}: the top bar's button reads "Updates · 3", named "Updates, 2 to add, 1 due", collapsed (${JSON.stringify([c0.label, c0.count, c0.btnName, c0.expanded, c0.open])})`);
+    // #5251 (the owner, 2026-12-10): the count is plain text in the button's own ink and size, no pill (the drawer's
+    // Hand-edited badge has its own class), and it stands space-100 (8px) from the label: from the label's last glyph,
+    // read with a Range, to the count's first drawn glyph, the separator. Computed, never read from chrome.css.
+    const cnt = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="update-file"]'), c = b?.querySelector('[data-p3="update-badge"]'), idle = b?.querySelector('.p3-pend-idle');
+      if (!b || !c || !idle) return null;
+      const tn = [...idle.childNodes].find((n) => n.nodeType === 3);
+      const lr = document.createRange(); lr.selectNodeContents(tn);
+      const dot = document.createRange(); const t = c.firstChild; const at = t.textContent.indexOf('·'); dot.setStart(t, at); dot.setEnd(t, at + 1);
+      const cs = getComputedStyle(c), bs = getComputedStyle(b), probe = document.createElement('span');
+      probe.style.marginInlineStart = 'var(--p3-space-100)'; c.after(probe); const want = parseFloat(getComputedStyle(probe).marginInlineStart); probe.remove();
+      return { border: [cs.borderTopWidth, cs.borderRightWidth], radius: cs.borderTopLeftRadius, fill: cs.backgroundColor, ink: [cs.color, bs.color], size: [cs.fontSize, getComputedStyle(idle).fontSize],
+        gap: +(dot.getBoundingClientRect().left - lr.getBoundingClientRect().right).toFixed(2), want };
+    });
+    // MUTATION: the drawer's badge back on `.p3-upd-badge` (its rule then draws the count as a pill) → this arm, by name.
+    ok(!!cnt && cnt.border.every((x) => x === '0px') && cnt.radius === '0px' && /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(cnt.fill) && cnt.ink[0] === cnt.ink[1] && cnt.size[0] === cnt.size[1],
+      `${where}: #5251: the button's count " · 3" is plain text in the button's own ink and size, with no pill: no border, no fill (${JSON.stringify(cnt)})`);
+    // MUTATION: the count's `margin-inline-start: var(--p3-space-100)` dropped → this arm, by name.
+    ok(!!cnt && cnt.want === 8 && Math.abs(cnt.gap - cnt.want) <= 0.5,
+      `${where}: #5251: the count stands space-100 (8px) from the label, the label's last glyph to the separator (${JSON.stringify(cnt && [cnt.gap, cnt.want])})`);
     step = 'open';
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
@@ -28066,6 +28086,18 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the foot's select back (`handN`'s block restored) → this arm, by name.
     ok(!!hd && hd.foot === 0, `${where}: #5252: the foot holds no "Hand edits" select and no hint line, as on the approved Q4 board (${JSON.stringify(hd?.foot)})`);
     ok(!!hd && hd.sideways[0] <= hd.sideways[1], `${where}: #5252: with Tag's choice and ⋯ in its row, the body has no sideways scroll (${JSON.stringify(hd?.sideways)})`);
+    // #5251's bug, held for both kinds of row (#5263's review): a class the "Hand-edited" badge shares with the top bar's
+    // count lets one's rule restyle the other (the count drawn as a pill). Read as drawn, every badge in the Queue against
+    // the count, by class list, never by a class name typed here. MUTATION: `handBadge()` back on `.p3-upd-badge` → this
+    // arm, by name.
+    const shared = await page.evaluate(() => {
+      const count = document.querySelector('[data-p3="update-file"] [data-p3="update-badge"]');
+      const badges = [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-hand-badge"]')];
+      return { count: count ? [...count.classList] : null, badges: badges.map((b) => [b.closest('.p3-upd-pick')?.dataset.id ?? null, [...b.classList]]),
+        shared: count ? badges.flatMap((b) => [...b.classList].filter((c) => count.classList.contains(c))) : null };
+    });
+    ok(!!shared.count && shared.badges.length === 2 && shared.shared?.length === 0,
+      `${where}: #5252: the "Hand-edited" badge on Tag's due row and on Icon's Kept edits row shares no class with the top bar's count (${JSON.stringify(shared)})`);
     const ha = await uAlign(page);
     const tagA = ha.find((r) => r.id === 'tag'), iconA = ha.find((r) => r.id === 'icon');
     // Above the narrow tier the choice and ⋯ sit on the name's line; at 380 the choice wraps under the text, as a Kept
@@ -29575,6 +29607,30 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: an opening always on the Queue (`firstTab` → 'queue') → this arm, by name.
     ok(x1.tab === 'History' && x1.histShown && JSON.stringify(x1.histRows.find((x) => x[0] === 'apply')) === '["apply","bad","true"]' && x1.dot === 'none' && !(x1.btnName ?? '').includes('new failure'),
       `${where}: opened with nothing else to show, the drawer opens on History, the failure's row expanded; seen, the dot goes (${JSON.stringify([x1.tab, x1.histShown, x1.histRows, x1.dot, x1.btnName])})`);
+    // ── #5251 (the owner, 2026-12-10): History's dot at the button's top end corner, green for a result nobody has seen ──
+    step = 'the dot for a new result';
+    await page.locator('[data-p3="update-drawer"] [role="tab"][aria-selected="true"]').focus();
+    await page.keyboard.press('Escape');
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'the file took the write', lines: ['the file took the write'] });
+    await settle(page);
+    const y0 = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="update-file"]'), d = b?.querySelector('[data-p3="update-history-dot"]');
+      if (!b || !d) return null;
+      const br = b.getBoundingClientRect(), dr = d.getBoundingClientRect(), gl = b.querySelector('.p3-upd-glyph > .p3-ico');
+      // The rail tiles' unread green (D-RED A), resolved by a probe painted with the token beside the dot.
+      const probe = document.createElement('span'); probe.style.background = 'var(--p3-ok-icon)'; b.append(probe);
+      const green = getComputedStyle(probe).backgroundColor; probe.remove();
+      return { state: d.dataset.state, fill: getComputedStyle(d).backgroundColor, green,
+        // The dot's center from the button's top end corner (its right in LTR), and from the glyph's, as drawn.
+        fromCorner: [+(br.right - (dr.left + dr.width / 2)).toFixed(1), +((dr.top + dr.height / 2) - br.top).toFixed(1)], size: +dr.width.toFixed(1),
+        glyph: gl && gl.getClientRects().length ? (() => { const g = gl.getBoundingClientRect(); return +(Math.abs(g.right - (dr.left + dr.width / 2))).toFixed(1); })() : null };
+    });
+    // MUTATION: the button's `.p3-status-dot[data-state="unread"]` green dropped (back to the black `--p3-icon`) → this arm, by name.
+    ok(!!y0 && y0.state === 'unread' && y0.fill === y0.green,
+      `${where}: #5251: a result nobody has seen puts History's dot on the button in the rail tiles' unread green, --p3-ok-icon (${JSON.stringify(y0 && [y0.state, y0.fill, y0.green])})`);
+    // MUTATION: the glyph's `position: relative` back (the dot on the glyph again) → this arm, by name.
+    ok(!!y0 && y0.fromCorner.every((x) => x >= 0 && x <= y0.size) && (y0.glyph === null || y0.glyph > y0.size),
+      `${where}: #5251: History's dot sits at the button's top end corner, its center within one dot of that corner, not on the glyph (${JSON.stringify(y0)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

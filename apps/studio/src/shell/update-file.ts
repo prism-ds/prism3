@@ -218,7 +218,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'p3-upd-drawer');
   const label = pendingLabel(UPDATE_COPY.button, UPDATE_COPY.busy);
-  // #4992 S4 (B12): a dot on the glyph while History holds something nobody has seen, or a write runs outside the run.
+  // #4992 S4 (B12): a dot while History holds something nobody has seen, or a write runs outside the run. #5251 (the
+  // owner, 2026-12-10): it sits at the button's top end corner, not on the glyph, and a result nobody has seen is green.
   const hdot = hook(h('span', 'p3-dot p3-status-dot p3-upd-dot'), 'update-history-dot');
   hdot.setAttribute('aria-hidden', 'true');
   const gl = h('span', 'p3-upd-glyph');
@@ -871,8 +872,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (o.end) row.append(o.end);
       return row;
     };
-    /** A set's "Hand-edited" badge, after its name (the owner, 2026-12-09, #5200; on a due row too, #5252). */
-    const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-badge', UPDATE_COPY.word.hand), 'update-hand-badge');
+    /** A set's "Hand-edited" badge, after its name (the owner, 2026-12-09, #5200; on a due row too, #5252), on its own
+     *  class (#5251): the top bar's count is `.p3-upd-badge`. */
+    const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge');
     /** A set's own Keep / Overwrite / Accept as baseline select (#3421, #5200), kept in `ticks.kept` by def and named by
      *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
     const handChoice = (role: string, key: string, id: string, onPick: () => void): HTMLElement => {
@@ -1119,7 +1121,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
-      // a hairline pill of its own (`.p3-upd-badge`, the owner's option B): the Style guide's tag fills with `fill-1`, the
+      // a hairline pill of its own (`.p3-upd-handbadge`, the owner's option B; #5251: not the top bar count's class): the Style guide's tag fills with `fill-1`, the
       // drawer body's own ground, so it would draw no edge there.
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, choice: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
