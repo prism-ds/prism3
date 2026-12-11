@@ -6597,7 +6597,10 @@ await hooks.arm('smoke arm 41 of 42', async () => {
 // vacuous). BY-NAME MUTATION: make `paint` rebuild the radios every call → the same-node arm fails.
 await hooks.arm('smoke arm 42 of 42', async () => {
 {
-  const { ctx, page, drain } = await openBrand(BRANDS[0]);
+  // A brand whose modes fit the radios: the default theme's six (Brand B's light and dark since #4472) show the select at
+  // this viewport (owner, 2026-12-11), and this arm is about the radios' repaint.
+  const fits = BRANDS.find((b) => !/prism3/i.test(b)) ?? BRANDS[0];
+  const { ctx, page, drain } = await openBrand(fits);
   // On Surfaces & fills: on the opening Palettes the mode control is held (PM1 B, #2321).
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
   await hooks.need(page, '[data-p3="fills-levers"]');
