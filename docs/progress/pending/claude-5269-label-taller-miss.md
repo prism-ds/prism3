@@ -9,12 +9,13 @@ today reaches it: at sm the label's leading would have to be more than 14/12 of 
 
 - **`labelLineMiss(row, size)`** in `apps/plugin/src/doc-block.ts` names what a Field can't line up, in one wording for
   the build and the repair. It returns the existing `AUTO` miss (`pxLineMiss`) when either text has no px line, and,
-  new, `a label line no taller than the description's (label/sm/emphasis is 30px, body/sm/default 24px)` (DRAFT) when
-  the label line is taller. The build still sets the clamped 0 padding, as before. Only the miss is new.
+  new, `a label line no taller than the description's (label/sm/emphasis is 30px, body/sm/default 24px)` when the
+  label line is taller, in the owner's wording (2026-12-11 on #5277). Lengths print through `formatPx`, the plugin's
+  px formatter, since a hand two-place round trips #3697 L3. The build still sets the clamped 0 padding, as before. Only the miss is new.
 - **The repair** names it through the misses channel #5270 adds. The run reports it once for the template, never in a
   panel's own clause.
-- **Not done: padding the description down.** The block has no cell for it, and whether to add one is the owner's visual
-  call, asked on #5269.
+- **Not done: padding the description down.** The block has no cell for it; the owner chose A on #5269 (2026-12-11):
+  named only.
 
 ### Depends on #5270
 

@@ -42,6 +42,7 @@
  */
 import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
+import { formatPx } from './style-guide';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
 
@@ -171,14 +172,14 @@ const fieldParts = (row: DNode): { cell?: DNode; label?: DNode; value?: DNode } 
  * What a Field `row` can't line up, in the words the build and the repair both name it by, or undefined when its two
  * first lines center. Either text with no px line (`pxLineMiss`, #5270), or, since #5269, a label line TALLER than the
  * description's: `firstLinePad` clamps at 0, so the description's first line sits high against the label, and the block
- * has no cell to pad the description down (that is the owner's visual call, held on #5269). DRAFT wording.
+ * has no cell to pad the description down (owner decision A on #5269, 2026-12-11: named only). The wording is the
+ * owner's (2026-12-11 on #5277). Lengths print through `formatPx`, the plugin's one px formatter (#3697 L3).
  */
 export const labelLineMiss = (row: DNode, size: DocBlockSize): string | undefined => {
   const { label, value } = fieldParts(row);
   const L = lineBox(label), D = lineBox(value);
   if (L === undefined || D === undefined) return pxLineMiss(size);
-  const px = (x: number): string => String(Math.round(x * 100) / 100);
-  return L - D > 0.01 ? `a label line no taller than the description's (${STYLE.label[size]} is ${px(L)}px, ${STYLE.body[size]} ${px(D)}px)` : undefined;
+  return L - D > 0.01 ? `a label line no taller than the description's (${STYLE.label[size]} is ${formatPx(L)}, ${STYLE.body[size]} ${formatPx(D)})` : undefined;
 };
 /** The label cell's top padding for a Field `row`, from its own two styled texts; undefined when either has no px line. */
 export const labelPad = (row: DNode): number | undefined => {
