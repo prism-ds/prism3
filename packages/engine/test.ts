@@ -16489,9 +16489,12 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     ok(fx[0]?.boundVariables?.radius?.type === 'VARIABLE_ALIAS' && fx[0].boundVariables.radius.name === wanted,
       `glass ${b}: the effect's radius BINDS ${wanted}, not a literal (got ${JSON.stringify(fx[0]?.boundVariables ?? null)})`);
     const colorModes = readdirSync(dir).filter((x) => /^color\.[a-z-]+\.json$/.test(x));
+    // A two-brand file's light and dark alias their `brand` twins (#4472): followed to each brand's own alias, every brand's.
+    const brandFiles = readdirSync(dir).filter((x) => /^brand\.[^.]+\.json$/.test(x)).map((x) => JSON.parse(readFileSync(resolve(dir, x), 'utf8')).variables as any[]);
     const unbound = colorModes.filter((x) => {
       const gv = JSON.parse(readFileSync(resolve(dir, x), 'utf8')).variables.find((y: any) => y.name === `${root}/color/glass/surface`);
-      return !(gv?.alias?.name && /\/core\/palette\/(?:white|black)-alpha\/\d+$/.test(gv.alias.name) && gv.value.a > 0.5 && gv.value.a < 1);
+      const ends = gv?.alias?.name?.startsWith(`${root}/brand/`) ? brandFiles.map((f) => f.find((y) => y.name === gv.alias.name)) : [gv];
+      return !ends.length || !ends.every((e: any) => e?.alias?.name && /\/core\/palette\/(?:white|black)-alpha\/\d+$/.test(e.alias.name) && e.value.a > 0.5 && e.value.a < 1);
     });
     ok(colorModes.length >= 1 && unbound.length === 0, `glass ${b}: color/glass/surface aliases a translucent alpha primitive in every color mode (${colorModes.length})${unbound.length ? ` — NOT IN: ${unbound.join(', ')}` : ''}`);
   }
@@ -34224,8 +34227,9 @@ arm: {
   // counts each pass computes were invisible, and the write path only LOOKED verified. Top-level
   // `await` is supported, so the wrapper was pure loss. Asserted per pass — the whole value of these
   // payloads is that a paste can be checked, and one re-wrapped pass is one blind pass.
+  // The two brand passes (#4472) have no payload for a one-brand tree, so they are read off prism3's two-brand tree.
   for (const name of passOrder()) {
-    const js = passJs('ref-legacy', name);
+    const js = passJs(passPayloads('ref-legacy', name).length ? 'ref-legacy' : 'prism3', name);
     ok(!/\(async\s*\(\)\s*=>\s*\{/.test(js) && !/\}\)\(\)\s*$/.test(js.trim()),
       `materialise: pass '${name}' emits top-level await, NOT an async IIFE (figma_execute drops the Promise → result: undefined)`);
     // `dims-create` returns a bare array (one entry per collection) rather than an object — both are
@@ -34420,7 +34424,7 @@ arm: {
     }
     const worst = sizes.reduce((a, b) => (b.bytes > a.bytes ? b : a), { label: 'none', bytes: 0 });
     const over = sizes.filter((s) => s.bytes > FIGMA_EXECUTE_CEILING);
-    ok(sizes.length >= passOrder().length && over.length === 0,
+    ok(sizes.length >= passOrder().filter((n) => passPayloads(id, n).length).length && sizes.length >= passOrder().length - 2 && over.length === 0,
       `materialise budget: ${id} — every pass payload and every chunk is ≤ ${FIGMA_EXECUTE_CEILING} B (largest: ${worst.label}, ${worst.bytes} B, of ${sizes.length} payloads)${over.length ? ` — OVER: ${over.map((s) => `${s.label} ${s.bytes} B`).join(', ')}` : ''}`);
   }
 
@@ -34470,7 +34474,8 @@ arm: {
   };
   const setUp = async (id: string) => {
     const s = makeShim();
-    for (const name of ['palette', 'color-create', 'dims-create']) for (const js of passPayloads(id, name)) await s.run(name, js);
+    // `brand` (#4472): a two-brand tree's twins, which its roles alias; no payload for a tree with one brand.
+    for (const name of ['palette', 'color-create', 'dims-create', 'brand']) for (const js of passPayloads(id, name)) await s.run(name, js);
     return s;
   };
   // An alias value, rendered by TARGET NAME: a plain alias is its target's name, a wash is
@@ -40063,6 +40068,7 @@ arm: {
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
     'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.5], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
     'prism3 brand-b-light': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
+    'prism3 brand-b-dark': [4.25, 3.91, 3.48],   // Brand B's dark (#4472): Brand B's own primary on dark's page tiers
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
   const tierWrong: string[] = [];
@@ -50969,9 +50975,9 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     }
   }
   // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
-  // 108 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 5 and 1, the synthetic at 4).
-  // #5208 added the 11th corpus member, `minimal-solid-tint`.
-  const expected = 108;
+  // 110 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 6 and 1, the synthetic at 4).
+  // #5208 added the 11th corpus member, `minimal-solid-tint`; #4472 gave prism3's Brand B a dark mode (5 → 6).
+  const expected = 110;
   ok(committed === 13 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
     `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);

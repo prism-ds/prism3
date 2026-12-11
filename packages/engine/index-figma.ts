@@ -11,7 +11,7 @@ export type {
   FigmaLayered, FloatCollectionPlan, GradientTransform, GridStylePlan, Rgba, StylesPlan, TextStylePlan, VarCollectionPlan,
   WritePlan,
 } from './write-plan';
-export { BRAND_COLLECTION } from './emit-figma-brand';
+export { BRAND_COLLECTION, brandInternalModes } from './emit-figma-brand';
 export { CORE_COLLECTION, UNSCOPED_TYPES, buildFigmaColor } from './emit-figma-color';
 export { ANIMATION_STYLE_SEPARATOR, ANIMATION_STYLE_SWITCHES, FORMER_ANIMATION_STYLE_SEPARATOR, STATE_PATTERNS, animationGuideOnlyRows, animationReducedWords, animationStyleName, buildAnimationStylesPlan, formerAnimationStyleName, presetVariable } from './figma-animation-styles';
 export type { AnimationEntryKind, AnimationEntryRow, AnimationStyleRow, AnimationStylesPlan } from './figma-animation-styles';
