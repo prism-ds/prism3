@@ -146,7 +146,7 @@ for (const run of [1, 2]) {
 {
   // A read (Prune's preview, confirm off) writes nothing and commits nothing.
   events.length = 0;
-  await A.prune(brand, false, undefined, sink);
+  await A.prune(false, null, sink);
   ok(!events.includes('commit'), `#4158 a read commits nothing (${JSON.stringify(events.slice(0, 3))})`);
 }
 console.log = log;

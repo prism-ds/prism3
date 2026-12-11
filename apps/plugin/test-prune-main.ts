@@ -15,7 +15,6 @@
  *
  * Mutations this fails by name:
  *   · `main.ts`'s `saveVersion(figma, { run: 'prune' })` dropped → `main/version first`;
- *   · `pruneConfirmRefusal` ignoring `holdsInput` → `main/unapplied input refused`;
  *   · `pruneConfirmRefusal` ignoring the hash → `main/missing hash refused`, `main/wrong hash refused`;
  *   · `applyPrunePlan`'s per-removal try dropped (a bare `remove()`) → `main/throw at removal 2`;
  *   · `main.ts` calling `applyPrunePlan` without its running `counts` → `main/throw after removals` (#3709 S1);
@@ -29,6 +28,9 @@
  *   · `unlessRenamedPlanned` dropped from `orphanStyles` → `main/prune spares renamed style` (#3860).
  *   · `unlessRenamedPlanned` dropped from `computePrunePlan`'s variables arm → `main/prune spares renamed variable` (#3869).
  *   · `unlessRenamedPlanned` dropped from Apply Theme's `allOrphans` → `main/apply note spares renamed variable` (#3869).
+ *   · `prune` planning the posted `input` again, not the file's brand (`brandTheme(input)`) → `#5262 main/prune judges the file's brand`
+ *     and `#5262 main/prune lists what the file's brand no longer writes`;
+ *   · the held-brand read's `noBrand` post dropped, so a file with no brand is judged against nothing → `#5262 main/no brand`.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -49,10 +51,11 @@ console.log('A confirmed prune through the real main.ts: version first, input he
 
 const REPO = join(import.meta.dirname, '..', '..');
 const input: BrandInput = brandFromDesignMd(readFileSync(join(REPO, 'packages/engine/examples/aurora.design.md'), 'utf8'));
-const other: BrandInput = { ...input, controlShape: input.controlShape === 'pill' ? 'rounded' : 'pill' };
 
 // The owner's copy, typed here (`prune-figma.ts`'s `PRUNE_COPY`, approved as D3709.1).
-const NOT_APPLIED = "Nothing removed — the file doesn't hold this brand yet. Run Update file with Theme ticked, then check again.";
+// #5262 (owner decision (b)): DRAFT, the owner's to approve.
+const NO_BRAND = 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.';
+const UNREADABLE = "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.";
 const MOVED = 'Nothing removed — the file changed after the check. Check again.';
 
 const file = new FileShim();
@@ -163,12 +166,6 @@ ok(preview?.applied === false && preview.count === 3 && typeof preview.previewHa
   `main/preview: the preview offers the three planted variables and carries a hash (count ${preview?.count}, hash ${JSON.stringify(preview?.previewHash)})`);
 const hash = String(preview?.previewHash ?? '');
 events.length = 0;
-
-// An input the file does not hold, with the hash its own preview gave.
-const otherPreview = await send({ type: 'prune', input: other, confirm: false }, ['prune-result']);
-const r1 = await send({ type: 'prune', input: other, confirm: true, previewHash: String(otherPreview?.previewHash ?? '') }, ['prune-result']);
-ok(r1?.ok === false && r1.applied === false && r1.summary === NOT_APPLIED && live().length === 3 && events.length === 0,
-  `main/unapplied input refused: a confirm whose input the file does not hold removes nothing and saves no version (${JSON.stringify(r1?.summary)}, ${live().length} left, ${JSON.stringify(events)})`);
 
 // No hash, and a wrong one.
 const r2 = await send({ type: 'prune', input, confirm: true, previewHash: '' }, ['prune-result']);
@@ -407,6 +404,48 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const lines: string[] = after?.lines ?? [];
   ok(after?.ok === true && file.vars.includes(renamed) && !lines.some((l) => l.includes('orphaned variables')) && !String(after.summary).includes('orphaned variables'),
     `main/apply note spares renamed variable: #3869, with the hand-made one gone, a re-apply's orphan note does not count "${wname} (Prism3)" (${JSON.stringify(lines.filter((l) => l.includes('orphaned')))})`);
+}
+
+// #5262 (owner decision (b), 2026-12-11) — CLEAN UP JUDGES AGAINST THE BRAND THE FILE HOLDS, NOT THE ONE OPEN IN THE
+// PANEL. The owner's template: the file holds Prism3's preset (display and title at `default`, #5205) and still carries
+// a `display/3xl/emphasis` from the preset before it, while the panel's brand ships display and title at `emphasis` and
+// `strong`. Both directions, typed here from that file and never read from a plan (docs/34):
+//   · nothing the file's brand writes is listed, though the panel's brand does not write it (the `…/default` items);
+//   · what the file's brand no longer writes is listed, though the panel's brand writes it (`display/3xl/emphasis`).
+// Then a file that holds no brand, and one whose brand this build can't read: nothing is listed, and the line says why.
+{
+  const X: BrandInput = brandFromDesignMd(readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8'));
+  const Y = { ...X, typography: { ...X.typography, weights: { display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
+  for (const b of [X, Y]) for (const r of themePlans(b).textPlan) {
+    if (!file.faces.some((f) => f.family === r.fontFamilyPrimary && f.style === r.fontStyle)) file.faces.push({ family: r.fontFamilyPrimary, style: r.fontStyle });
+  }
+  const ax = await send({ type: 'apply-theme', input: X }, ['apply-result']);
+  if (ax?.type !== 'apply-result') throw new Error(`premise: Apply Theme of Prism3's preset did not answer (${JSON.stringify(ax)?.slice(0, 300)})`);
+  const textNames = (): string[] => (file as any).styles.text.map((st: any) => String(st.name));
+  if (!textNames().includes('display/3xl/default') || textNames().includes('display/3xl/emphasis')) throw new Error(`premise: Prism3's preset writes display/3xl/default and not …/emphasis (${JSON.stringify(textNames().filter((n) => n.startsWith('display/3xl')))})`);
+  const leftover = file.createTextStyle();
+  leftover.name = 'display/3xl/emphasis';
+  const pv = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
+  const styles: string[] = (pv?.groups?.styles ?? []).flatMap((g: any) => (g.kind === 'text' ? g.names : []));
+  const vars: string[] = (pv?.groups?.variables ?? []).flatMap((g: any) => g.names);
+  const DEFAULT = /^(display|title)\/[^/]+\/default$|font\/style\/(display|title)\/default$|font-fluid\/(display|title)\/[^/]+\/default$/;
+  const heading = (n: string): boolean => /^(display|title)\/|font\/style\/(display|title)\/|font-fluid\/(display|title)\//.test(n);
+  ok(pv?.type === 'prune-result' && pv.applied === false && !styles.some((n) => DEFAULT.test(n)) && !vars.some((n) => DEFAULT.test(n)),
+    `#5262 main/prune judges the file's brand: with the panel's display and title weights at emphasis and strong, nothing the file's brand writes is listed, none of its display/title …/default styles or variables (listed: ${JSON.stringify([...styles, ...vars].filter(heading))})`);
+  ok(styles.includes('display/3xl/emphasis'),
+    `#5262 main/prune lists what the file's brand no longer writes, though the panel's brand writes it: display/3xl/emphasis (listed: ${JSON.stringify(styles.filter(heading))})`);
+  const NS = 'prism3', KEY = 'brandInput';
+  const held = root.getSharedPluginData(NS, KEY);
+  root.setSharedPluginData(NS, KEY, '');
+  const nb = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
+  ok(nb?.ok === false && nb.applied === false && nb.count === 0 && nb.summary === NO_BRAND,
+    `#5262 main/no brand: a file that holds no brand lists nothing and says so (${JSON.stringify([nb?.count, nb?.summary])})`);
+  root.setSharedPluginData(NS, KEY, '{"v":');
+  const ub = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
+  ok(ub?.ok === false && ub.applied === false && ub.count === 0 && ub.summary === UNREADABLE,
+    `#5262 main/unreadable brand: a file whose brand this build can't read lists nothing and says so (${JSON.stringify([ub?.count, ub?.summary])})`);
+  root.setSharedPluginData(NS, KEY, held);
+  leftover.remove();
 }
 
 console.log = log;

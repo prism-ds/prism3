@@ -82,7 +82,8 @@ export type AgentArgs = {
   /** The color style-guide tables (#259) — every field optional, as the panel's Customize options. */
   'style-guide': StyleGuideOptions;
   /** `confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that
-   *  `previewHash` (#3697 R6); the file must hold `input` as its brand, and a named version is saved first. */
+   *  `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for
+   *  `input`, which is accepted and not read (#5262). */
   prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string };
   /** The boot read-back (`seed-info`) plus a census of every component page. Read-only. */
   readback: Record<string, never>;
