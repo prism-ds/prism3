@@ -48971,6 +48971,7 @@ const MIN_ASSERTIONS = 1800;
 
 // (imports hoist; kept beside the arms so no line a guide cites moves)
 import { seedFromFacts, seedDesignMd } from './file-seed';
+import { BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, checkDraft, confirmPick, confirmedInput, openPicks, reviewDesignMd, reviewFromSeed, reviewSidecar } from './file-review';
 import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // ── #2075 part 2: the engine-only seed from a file facts report (file-seed.ts) ─────────────────────────────────
 // Every report below is written by hand, and every expected pick is stated here from the rule in file-seed.ts's
@@ -49125,6 +49126,103 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   let refused = '';
   try { seedFromFacts({ ...p2, format: 'prism3-file-facts/9.9' } as unknown as R); } catch (e) { refused = (e as Error).message; }
   ok(refused.startsWith('file facts report format "prism3-file-facts/9.9" is not one this engine reads'), `#2853 seed: an unknown facts format is refused by name (got ${JSON.stringify(refused)})`);
+
+  // #2075 S1 — the review model (file-review.ts), owner decisions Q-SR1 to Q-SR12 A. Every expectation is stated here
+  // from the decisions and the seed's header rule, never read back from file-review.ts's tables (docs/34).
+  {
+    const hexes = (cs: { hex: string }[] | undefined) => (cs ?? []).map((c) => c.hex);
+    // Q-SR5 A, the corpus caps: a primary and an accent the seed is sure of (one primary-named family: share 4/5 = 0.8;
+    // one accent-named family alone: share 1), and an action palette at confidence 1 (blackActions, above).
+    const sure = seedFromFacts(report({ vars: [v('brand/primary', 'COLOR', '#1e1eff'), v('brand/accent', 'COLOR', '#ff7a00')] }));
+    const sureR = reviewFromSeed(sure);
+    const actR = reviewFromSeed(blackActions);
+    ok(sure.picks.primary.confidence === 0.8 && sureR.picks.primary.seedBand === 'strong' && sureR.picks.primary.band === 'likely' && sureR.picks.primary.capped,
+      `#2075 review: primary never shows above Likely, even at seed confidence 0.8 (got ${JSON.stringify({ c: sure.picks.primary.confidence, seed: sureR.picks.primary.seedBand, band: sureR.picks.primary.band })})`);
+    ok(sure.picks.accent.confidence === 1 && sureR.picks.accent.seedBand === 'strong' && sureR.picks.accent.band === 'check' && sureR.picks.accent.capped,
+      `#2075 review: accent never shows above Check, even at seed confidence 1 (got ${JSON.stringify({ c: sure.picks.accent.confidence, seed: sureR.picks.accent.seedBand, band: sureR.picks.accent.band })})`);
+    ok(actR.picks.actionPalette.seedBand === 'strong' && actR.picks.actionPalette.band === 'check' && actR.picks.actionPalette.capped,
+      `#2075 review: the action palette never shows above Check, even at seed confidence 1 (got ${JSON.stringify(actR.picks.actionPalette.band)})`);
+    const r = reviewFromSeed(s);
+    ok(r.picks.density.band === 'strong' && !r.picks.density.capped && r.picks.radiusScale.band === 'strong' && !r.picks.radiusScale.capped,
+      `#2075 review: density (0.7) and radius (0.8) are uncapped and show Strong (got ${r.picks.density.band}, ${r.picks.radiusScale.band})`);
+    ok(BAND_LABEL.strong === 'Strong' && BAND_LABEL.likely === 'Likely' && BAND_LABEL.check === 'Check', '#2075 review: the bands are Strong, Likely and Check (DRAFT), with no number');
+
+    // Q-SR3 A + Q-SR6 A: the weak picks and any low-band pick start open in "check"; strong picks start confirmed; a
+    // pick with no evidence sits in "default", confirmed. Raw-only density (median padding, 0.35) is low-band.
+    const stateOf = (x: ReturnType<typeof reviewFromSeed>) => PICK_ORDER.map((k) => `${k}:${x.picks[k].section}/${x.picks[k].state}`).join(' ');
+    ok(stateOf(r) === 'primary:check/open accent:check/open actionPalette:check/open families:found/confirmed density:found/confirmed radiusScale:found/confirmed',
+      `#2075 review: on a named file the three weak picks start open and the strong picks start confirmed (got ${stateOf(r)})`);
+    const ur = reviewFromSeed(u);
+    ok(ur.picks.density.band === 'check' && ur.picks.density.section === 'check' && ur.picks.density.state === 'open',
+      `#2075 review: a low-band pick that is not weak (density from padding, 0.35) also starts open in check (got ${JSON.stringify([ur.picks.density.band, ur.picks.density.section, ur.picks.density.state])})`);
+    const er = reviewFromSeed(empty);
+    ok(er.picks.density.class === 'defaulted' && er.picks.density.section === 'default' && er.picks.density.state === 'confirmed'
+      && er.picks.accent.class === 'defaulted' && er.picks.accent.section === 'check' && er.picks.accent.state === 'open',
+      `#2075 review: a defaulted pick sits in default, confirmed, but a defaulted weak pick (accent) still starts open (got ${stateOf(er)})`);
+
+    // Q-SR6 A: "use" stays off until every open pick is confirmed, changed, or accepted all at once.
+    let refusedUse = '';
+    try { confirmedInput(r); } catch (e) { refusedUse = (e as Error).message; }
+    ok(!canUse(r) && refusedUse.includes('primary, accent, actionPalette'),
+      `#2075 review: weak picks need confirming before use, and the refusal names them (got ${canUse(r)}, ${JSON.stringify(refusedUse)})`);
+    const two = confirmPick(confirmPick(r, 'primary'), 'accent');
+    ok(!canUse(two) && JSON.stringify(openPicks(two)) === '["actionPalette"]', `#2075 review: one open pick still blocks use (open: ${JSON.stringify(openPicks(two))})`);
+    const noAccent = changePick(two, 'accent', null);
+    const done = confirmPick(noAccent, 'actionPalette');
+    ok(canUse(done) && noAccent.picks.accent.state === 'changed' && confirmedInput(done).brandColors === undefined && JSON.stringify(confirmedInput(done).primary) === JSON.stringify(s.input.primary),
+      `#2075 review: confirming or changing each weak pick enables use, and "No accent" leaves the accent out (got ${canUse(done)}, ${JSON.stringify(confirmedInput(done).brandColors)})`);
+    ok(canUse(acceptAll(r)) && openPicks(r).length === 3, '#2075 review: accept all confirms every open pick, and leaves the review it was given unchanged');
+
+    // Q-SR4 A: the top three evidence lines, each naming its source, name, value and layer count.
+    ok(s.picks.families.evidence.length > 3 && r.picks.families.evidence.length === 3
+      && JSON.stringify(r.picks.families.evidence.map((e) => e.name)) === JSON.stringify(s.picks.families.evidence.slice(0, 3).map((e) => e.name)),
+      `#2075 review: a pick shows its top three evidence lines, not all ${s.picks.families.evidence.length} (got ${r.picks.families.evidence.length})`);
+    ok(r.picks.density.evidence[0]?.text === 'Variable · size/component/height-md · 44px · 0 layers',
+      `#2075 review: an evidence line reads source · name · value · layers (got ${JSON.stringify(r.picks.density.evidence[0]?.text)})`);
+    ok(er.picks.primary.evidence.length === 0 && NO_EVIDENCE === 'Nothing in the file pointed to a value', '#2075 review: a defaulted pick carries no evidence lines, and says so (DRAFT)');
+    ok(r.picks.primary.class === 'observed' && ur.picks.primary.class === 'inferred' && r.picks.density.class === 'inferred' && er.picks.radiusScale.class === 'defaulted',
+      `#2075 review: a named variable is observed, layer usage alone or a rule is inferred, no evidence is defaulted (got ${[r.picks.primary.class, ur.picks.primary.class, r.picks.density.class, er.picks.radiusScale.class]})`);
+
+    // Q-SR7 A: the ranked color candidates, the pick first, each with its usage layers; and every color the file holds.
+    // The red ramp step itself carries no status word, so it is weighed (weight 1); the ten error roles pointing at it
+    // are dropped, so it ranks last rather than first.
+    ok(hexes(r.picks.primary.candidates).join() === '#1e1eff,#6502e6,#d83c43' && hexes(r.picks.accent.candidates).join() === '#6502e6,#d83c43',
+      `#2075 review: the primary's candidates are blue, violet, then the red ramp its status roles never lifted; the accent's lead with the violet pick (got ${hexes(r.picks.primary.candidates)} | ${hexes(r.picks.accent.candidates)})`);
+    ok(JSON.stringify(ur.picks.primary.candidates?.map((c) => [c.hex, c.layers])) === '[["#0a7d4f",12],["#c2410c",30]]',
+      `#2075 review: raw-only candidates rank by weight (button-like 12 × 4 over icon 30 × 1) and carry their layers (got ${JSON.stringify(ur.picks.primary.candidates)})`);
+    ok(JSON.stringify(ur.fileColors.map((c) => [c.hex, c.layers])) === '[["#1f2933",200],["#ffffff",90],["#c2410c",30],["#0a7d4f",12]]',
+      `#2075 review: every color the file holds is listed, most used first (got ${JSON.stringify(ur.fileColors.map((c) => [c.hex, c.layers]))})`);
+
+    // The confirmed draft goes through the normal compile and contrast checks.
+    const input = confirmedInput(acceptAll(r));
+    const chk = checkDraft(input);
+    ok(chk.ok && chk.refused === null && chk.modeChecks > 0 && chk.modePass === chk.modeChecks && chk.failures.length === 0 && validateBrandInput(input).length === 0,
+      `#2075 review: the confirmed draft validates, compiles, resolves and holds every contrast contract (got ${JSON.stringify({ ...chk, failures: chk.failures.slice(0, 3) })})`);
+    const bad = checkDraft({ ...input, density: 'roomy' } as unknown as BrandInput);
+    ok(!bad.ok && !!bad.refused, `#2075 review: a draft the engine refuses is reported, not thrown (got ${JSON.stringify(bad.refused)})`);
+
+    // The sidecar (spike §3.2): every value with an evidence entry or the defaulted class, and the empty conflict lists.
+    const side = reviewSidecar(r);
+    ok(JSON.stringify(side.values.map((x) => `${x.id}:${x.lever}`)) === JSON.stringify(['P-01:primary', 'P-02:accent', 'P-03:actionPalette', 'P-04:families', 'P-05:density', 'P-06:radiusScale', 'P-07:neutral'])
+      && side.format === 'prism3-inference/0.1' && side.usable === false && side.conflicts.length === 0 && side.noHome.length === 0,
+      `#2075 review: the sidecar carries all seven values by provenance id, not yet usable, no conflicts (got ${JSON.stringify(side.values.map((x) => x.id))})`);
+    const es = reviewSidecar(er);
+    ok(es.values.every((x) => x.evidence.length > 0 || x.class === 'defaulted') && side.values.every((x) => x.evidence.length > 0 || x.class === 'defaulted'),
+      '#2075 review: provenance is complete: every sidecar value has evidence or the defaulted class');
+
+    // Q4 A: the draft design.md, one provenance comment per value, compiling to the confirmed input.
+    for (const [label, rv] of [['named', acceptAll(r)], ['empty', acceptAll(er)], ['no-accent', done]] as const) {
+      const md = reviewDesignMd(rv);
+      const parsed = parseDesignMd(md).input;
+      const ids = ['P-01', 'P-02', 'P-03', 'P-04', 'P-05', 'P-06', 'P-07'].map((id) => md.split(`# ${id} `).length - 1);
+      ok(JSON.stringify(parsed) === JSON.stringify(confirmedInput(rv)) && ids.every((n) => n === 1) && validateBrandInput(parsed).length === 0,
+        `#2075 review: the ${label} draft design.md parses back to the confirmed input with one provenance comment per value (comment counts ${ids})`);
+    }
+    const emd = reviewDesignMd(acceptAll(er));
+    ok(/^primary: .*# P-01 defaulted · check 0 · confirmed · Nothing in the file pointed to a value$/m.test(emd) && /^# P-02 defaulted .* accent left to the engine default$/m.test(emd),
+      `#2075 review: a defaulted value's comment says so, and a value with no frontmatter line keeps its comment on a line of its own (got ${JSON.stringify(emd.split('\n').filter((l) => l.includes('# P-0')))})`);
+    ok(JSON.stringify(reviewFromSeed(seedFromFacts(p2))) === JSON.stringify(r), '#2075 review: the same seed gives the same review bytes');
+  }
 }
 
 // #2853 Q-SC3 A — the seed comparison scores the private corpus by letter. `compare.ts --external <dir>` used to fill a
