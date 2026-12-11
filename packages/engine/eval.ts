@@ -168,6 +168,19 @@ export const cssPaths = (tree: any, root: string): Set<string> => {
   return paths;
 };
 
+/** #4129: each CSS custom property name (no `--`) a CSS build writes for `paths`, in the brand's `--<root>-…` and the
+ *  shipped `--pds3-…` spelling, with the tree path it names. No two leaves of a built tree share a name once `.` reads as
+ *  `-` (every committed brand checked, #4129); were two to, the first in tree order would win, as in a stock CSS build.
+ *  #5088: shared by `scoreConsumption` and `scoreContractCompliance`, so a ref and a pair side read the same spellings. */
+export const cssNames = (paths: Iterable<string>, root: string): Map<string, string> => {
+  const css = new Map<string, string>();
+  const list = [...paths];
+  for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
+    for (const p of list) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
+  }
+  return css;
+};
+
 /** True if a root-relative token path reaches into the raw primitive tier (`core.palette.*` etc.). */
 export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === PRIMITIVE_TIER;
 
@@ -186,12 +199,7 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
   // #5091: a CSS ref resolves only to a leaf a CSS build writes, so `--pds3-motion-spring-snappy` (a `spring`) is
   // invented: the tree has it, a browser does not. Its suggestions are drawn from the same leaves.
   const inCss = cssPaths(tree, root);
-  // CSS name (no `--`) → tree path. No two leaves of a built tree share a name once `.` reads as `-` (every
-  // committed brand checked, #4129); were two to, the first in tree order would win, as in a stock CSS build.
-  const css = new Map<string, string>();
-  for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
-    for (const p of inCss) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
-  }
+  const css = cssNames(inCss, root);
   const inventedSet = new Set<string>(), leakSet = new Set<string>();
   const canonical: Record<string, string> = {}, suggestions: Record<string, string> = {};
   // Suggestion candidates, built at most once per call (#4129 review): the dotted paths, and the same paths with `.` as
@@ -281,15 +289,25 @@ const minForKind = (kind?: string): number => (kind === 'ui' || kind === 'large-
  * theme generates. A pair fails if, in any mode where both roles resolve, the RAW contrast is
  * below the kind's floor. `theme` is a `brandTheme(...)` result (resolved via `resolveAllModes`).
  */
-export const scoreContractCompliance = (pairs: UsedPair[], theme: any): ContractCompliance => {
+export const scoreContractCompliance = (pairs: UsedPair[], theme: any, tree?: any): ContractCompliance => {
   const modes = resolveAllModes(theme);
   let checked = 0, pass = 0;
   const failures: ContractCompliance['failures'] = [];
   const unresolved = new Set<string>(), leaks = new Set<string>();
+  // #5088: a side written as a CSS custom property (`--<root>-…`, `--pds3-…`, either inside `var()`) reads as the tree
+  // path it names, through the lookup `scoreConsumption` uses for refs, and then exactly as that path would. A property
+  // no CSS build writes names nothing, so its pair is unresolved. Built only when a pair is CSS and the tree was given.
+  let css: Map<string, string> | undefined;
+  const side = (s: string): string => {
+    const name = cssRefName(s);
+    if (name === undefined || tree === undefined) return s;
+    return (css ??= cssNames(cssPaths(tree, theme.root), theme.root)).get(name) ?? s;
+  };
   for (const pair of pairs) {
-    const fgK = roleKey(pair.fg), bgK = roleKey(pair.bg), min = minForKind(pair.kind);
+    const fgP = side(pair.fg), bgP = side(pair.bg);
+    const fgK = roleKey(fgP), bgK = roleKey(bgP), min = minForKind(pair.kind);
     const label = `${pair.fg} on ${pair.bg}`;
-    const fgPrim = primitiveHex(pair.fg, theme), bgPrim = primitiveHex(pair.bg, theme);
+    const fgPrim = primitiveHex(fgP, theme), bgPrim = primitiveHex(bgP, theme);
     let anyResolved = false;
     for (const m of modes) {
       const fg = fgPrim ?? m.roles[fgK]?.hex, bg = bgPrim ?? m.roles[bgK]?.hex;

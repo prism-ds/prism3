@@ -33,7 +33,9 @@ export type Ticks = {
   /** #3137 Q3137.1 A: the Usage panels group's one tick. */
   readonly panels: boolean;
   readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
-  /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run. */
+  /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
+   *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
+   *  runs by its tick in `update`, whatever its choice. `handEdits` is then the choice for every set not named. */
   readonly kept: ReadonlyMap<string, HandEditChoice>;
 };
 

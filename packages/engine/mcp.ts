@@ -989,7 +989,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     const out: Record<string, unknown> = { consumption: scoreConsumption(args.refs as string[], tree, theme.root) };
     // Pairs are optional: contract compliance is a different question from ref hygiene, and an agent
     // that only reports the tokens it named should still get the first two metrics.
-    if (Array.isArray(args.pairs) && args.pairs.length) out.contracts = scoreContractCompliance(args.pairs as UsedPair[], theme);
+    if (Array.isArray(args.pairs) && args.pairs.length) out.contracts = scoreContractCompliance(args.pairs as UsedPair[], theme, tree);
     return structured(out);
   }
 
