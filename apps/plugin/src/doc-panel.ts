@@ -634,6 +634,9 @@ export interface PanelOutcome {
   /** A mode whose example stays the default though it reads under the floor there (#5242): each is its own clause,
    *  since that example was written, not missed. The wording is the owner's (2026-12-10 on #5244), not DRAFT. */
   grounds?: string[];
+  /** What the shared template's repair could not line up (#5270), in the build's words (`pxLineMiss`). The template is
+   *  one for the file, so the run names it once (`templateItems`), never in each panel's clause. */
+  template?: string[];
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -1317,7 +1320,9 @@ export const drawDocPanel = async (
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
   // #5250: the template's label offset worked out again from the brand's type as it is now, before any block is drawn.
-  try { repairDocBlock(blocks as DNode, api as never); } catch { /* the blocks are drawn as the template has them */ }
+  const tmpl: string[] = [];
+  try { repairDocBlock(blocks as DNode, api as never, tmpl); } catch { /* the blocks are drawn as the template has them */ }
+  if (tmpl.length) out.template = [...new Set(tmpl)];
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
   const { modes, pin } = await panelModes(api);
   const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases });
@@ -1942,6 +1947,12 @@ export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unkno
   return n;
 };
 
+/** #5270: the run's one clause for the template its panels share: what its repair could not line up, across every
+ *  panel drawn, each named once. Empty when nothing was missed. DRAFT wording, the build's (`builtDocBlockItem`). */
+export const templateItems = (outcomes: readonly (PanelOutcome | undefined)[]): string[] => {
+  const misses = [...new Set(outcomes.flatMap((o) => o?.template ?? []))];
+  return misses.length ? [`Kept ${DOC_BLOCK_SET} (⚠ not found: ${misses.slice(0, 3).join('; ')}${misses.length > 3 ? '; …' : ''})`] : [];
+};
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
