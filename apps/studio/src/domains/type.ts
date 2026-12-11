@@ -1319,7 +1319,9 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const needs = new Map<string, number[]>();
     for (const c of ty.composites) {
       const fam = fams.find((f) => f.group === c.group)?.stack[0];
-      const v = roles.find((w) => w.role === c.weightRole)?.value;
+      // #5224: a style the engine moved draws the weight it moved to, so that is the weight it needs a cut for.
+      const t = (mode !== 'light' ? c.weightTargetByMode?.[mode] : undefined) ?? c.weightTarget;
+      const v = t && 'weight' in t ? t.weight : roles.find((w) => w.role === (t?.role ?? c.weightRole))?.value;
       if (fam && v !== undefined) needs.set(fam, [...(needs.get(fam) ?? []), v]);
     }
     for (const [fam, ws] of needs) {

@@ -168,10 +168,13 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"weights":{"strong"
 T.setWeightRole('dark', 'strong', undefined);
 ok(pristine(), 'setWeightRole(dark, strong, reset) prunes back to the brand as loaded');
 const ORDER = ['subtle', 'default', 'emphasis', 'strong', 'max'];
-// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09).
-T.toggleCategoryWeight('display', 'subtle', ORDER, new Set(['default']));
-ok(ty() === with3({ weights: { display: ['subtle', 'default'], title: ['default'] } }) && takes(),
-  `toggleCategoryWeight(display, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
+// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09). Since #5224 the
+// tick is on body (Inter, which has 300): display is Instrument Serif, which has only 400, so the engine refuses subtle
+// there and the Type page disables that box. Body ships its default set, `default` and `strong`.
+T.toggleCategoryWeight('body', 'subtle', ORDER, new Set(['default', 'strong']));
+ok(ty() === with3({ weights: { display: ['default'], title: ['default'], body: ['subtle', 'default', 'strong'] } }) && takes(),
+  `toggleCategoryWeight(body, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
+T.setCategoryWeights('body', []);
 T.setCategoryWeights('display', []);
 ok(ty() === with3({ weights: { title: ['default'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
 const labelLock = T.categoryWeightLock('label', 'emphasis', new Set(['emphasis']));
@@ -633,7 +636,7 @@ ok(JSON.stringify(playfair) === '[400,500,600,700,800,900]', `knownWeightsOf("Pl
 console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, Q76): display.md.strong, else the largest display style');
 // Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships `default` only), so its
 // own sample opens on the fallback, `display.3xl.default`. The strong arm runs on Prism3 with display set back to
-// emphasis and strong, and the second fallback is fed here: that typography with every `display.md.*` style taken
+// emphasis and strong (on Playfair Display, #5224), and the second fallback is fed here: that typography with every `display.md.*` style taken
 // out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
 // default theme's display ramp: 3xl is 160px, the largest, and `display.3xl.emphasis` is its first style at that
 // size. Then the same check against the largest size the remaining styles carry, read off them here.
@@ -642,6 +645,9 @@ console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, 
   const plain = engine();
   ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.default',
     `Prism3, display at default only, has no display.md.strong: the sample opens with the largest display style, display.3xl.default (drew ${typeSamplePicks(plain)[0]?.path})`);
+  // Since #5224 a display set naming 500 and 600 needs a display face that has them: Instrument Serif has only 400, and
+  // the engine refuses the pick. Playfair Display (400 to 900), Prism3's display face before #5185 slice E, has both.
+  T.setFamily('light', 'display', 'Playfair Display');
   T.setCategoryWeights('display', ['emphasis', 'strong']);
   const full = engine();
   ok(TYPE_SAMPLE_DISPLAY === 'display.md.strong' && typeSamplePicks(full)[0]?.path === 'display.md.strong',
