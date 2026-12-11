@@ -104,6 +104,19 @@ const weightRoleFromAlias = (aliasStr: string): string => {
   const m = /font\.weight-role\.([^.}]+)\}?$/.exec(aliasStr);
   return m ? m[1] : 'default';
 };
+/** The weight role a composite is NAMED for (`type.display.md.strong` → `strong`), which keys its cut slot and its
+ *  style's words. Since #5224 a derived weight the face lacks may alias another role, or be a number, so the name
+ *  comes from the leaf's `weightRole` extension, not the alias. */
+const nameRoleOf = (leaf: any): string =>
+  String(leaf.$extensions?.prism3?.weightRole ?? weightRoleFromAlias(String(leaf.$value?.fontWeight)));
+/** The number a composite's `fontWeight` resolves to in `mode` ('Default' for the base): a literal (#5224) as written,
+ *  else its weight role's numeric for that mode. */
+const weightNumericOf = (font: any, fontWeight: unknown, mode: string): number => {
+  if (typeof fontWeight === 'number') return fontWeight;
+  const roleLeaf = font['weight-role']?.[weightRoleFromAlias(String(fontWeight))];
+  const ov = mode === 'Default' ? undefined : (roleLeaf?.$extensions?.prism3?.modes as any)?.[mode];
+  return ov ? (ov.weight as number) : ((roleLeaf?.$extensions?.prism3?.numeric as number) ?? 400);
+};
 
 const collectComposites = (typeNode: any, prefix: string, out: Array<{ path: string; leaf: any }> = []): Array<{ path: string; leaf: any }> => {
   for (const k in typeNode) {
@@ -121,14 +134,17 @@ const collectComposites = (typeNode: any, prefix: string, out: Array<{ path: str
 /** A distinct cut slot, keyed by `cutSlug`. The (category, weight-role, italic) descriptor is
  *  mode-invariant; the numeric (and hence a derived cut) is resolved per-mode where the variable is
  *  emitted. `facePin` rides the slot because it is keyed (category, weight-role). */
-type CutSlot = { slug: string; category: string; weightRole: string; italic: boolean; slanted: boolean; facePin?: { family: string; style: string } };
+type CutSlot = { slug: string; category: string; weightRole: string; italic: boolean; slanted: boolean; facePin?: { family: string; style: string };
+  /** The slot's `fontWeight` as its first composite writes it, base and per mode (#5224: every composite in a slot
+   *  resolves its weight the same way, since a move depends only on the category's face and the role's number). */
+  fontWeight: unknown; fontWeightByMode: Record<string, unknown> };
 const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
   const bySlug = new Map<string, CutSlot>();
   for (const { leaf } of composites) {
     const v = leaf.$value as Record<string, string>;
     const ext = leaf.$extensions?.prism3 ?? {};
     const category = familyCategoryFromAlias(v.fontFamily);
-    const weightRole = weightRoleFromAlias(v.fontWeight);
+    const weightRole = nameRoleOf(leaf);
     // TWO READINGS, and #1296 is where they came apart. `italic` is the MODIFIER in the composite's NAME
     // (`strong-italic`), and it keys the slot, so the cut variable is named after the text style that
     // binds it. `slanted` is what the composite RENDERS — the modifier, or an italic-default category's
@@ -139,7 +155,9 @@ const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
     const slanted = italic || v.fontStyle === 'italic';
     const facePin = ext.facePin as { family: string; style: string } | undefined;
     const slug = cutSlug(category, weightRole, italic);
-    if (!bySlug.has(slug)) bySlug.set(slug, { slug, category, weightRole, italic, slanted, facePin });
+    const fontWeightByMode = Object.fromEntries(Object.entries((ext.modes ?? {}) as Record<string, any>)
+      .filter(([, mv]) => mv?.$value?.fontWeight !== undefined).map(([m, mv]) => [m, mv.$value.fontWeight]));
+    if (!bySlug.has(slug)) bySlug.set(slug, { slug, category, weightRole, italic, slanted, facePin, fontWeight: v.fontWeight, fontWeightByMode });
   }
   return [...bySlug.values()];
 };
@@ -262,10 +280,11 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
     // bindable, themeable variable rather than a baked literal the numeric weight axis can never reach.
     // The derived value follows the SAME weight-role numeric the FLOAT `weight-role` var carries for
     // this mode (a per-mode weight re-point moves both together); a facePin is verbatim + mode-invariant.
+    // #5224 — the numeric is the one the slot's composites RESOLVE to in this mode: their own role's, or, for a derived
+    // weight the face lacks, the role or number it moved to, so the cut names a weight the face has.
     for (const slot of cutSlots) {
-      const roleLeaf = font['weight-role'][slot.weightRole];
-      const ov = mode === 'Default' ? undefined : (roleLeaf?.$extensions?.prism3?.modes as any)?.[mode];
-      const numeric = ov ? (ov.weight as number) : (roleLeaf?.$extensions?.prism3?.numeric as number);
+      const fw = mode !== 'Default' && mode in slot.fontWeightByMode ? slot.fontWeightByMode[mode] : slot.fontWeight;
+      const numeric = weightNumericOf(font, fw, mode);
       variables.push({
         name: ns(slot.slug),
         resolvedType: 'STRING',
@@ -417,11 +436,6 @@ const orderComposites = (composites: Array<{ path: string; leaf: any }>): Array<
     .map(({ c }) => c);
 };
 
-/** Numeric weight (100..900) for a weight-role by reading the weight-role leaf. */
-const numericWeightForRole = (fontNode: any, role: string): number => {
-  const leaf = fontNode['weight-role']?.[role];
-  return (leaf?.$extensions?.prism3?.numeric as number) ?? 400;
-};
 export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => {
   const { tree } = buildTree(theme);
   const root = Object.keys(tree)[0];
@@ -432,8 +446,8 @@ export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => {
     const v = leaf.$value as Record<string, string>;
     const ext = leaf.$extensions?.prism3 ?? {};
     const familyCategory = familyCategoryFromAlias(v.fontFamily);
-    const weightRole = weightRoleFromAlias(v.fontWeight);
-    const numeric = numericWeightForRole(font, weightRole);
+    const weightRole = nameRoleOf(leaf);
+    const numeric = weightNumericOf(font, v.fontWeight, 'Default');   // #5224: a moved weight's number, not its name's
     const italic = !!ext.italic;   // the MODIFIER — keys the cut slot and the style's words (see `collectCutSlots`, #1296)
     // #1368 — a verbatim face pin bakes its Figma STYLE directly, OVERRIDING the numeric-weight →
     // style-name derivation (which can only reach weights, never a WIDTH cut like "Light Condensed").

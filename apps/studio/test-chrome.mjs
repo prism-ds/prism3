@@ -9581,18 +9581,52 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
-    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.display leaves
-    // and its display sizes, so ticking one more weight adds one style per size.
-    const dispLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.display); return out; })();
-    const dispSizes = new Set(dispLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
-    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent ?? null);
-    ok((await countOf()) === `${dispLeaves.length} styles`, `#831: display's style count is the emission's ${dispLeaves.length} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length + dispSizes} styles`, { timeout: 5000 }).catch(() => {});
-    ok((await countOf()) === `${dispLeaves.length + dispSizes} styles`, `#831: ticking subtle on display repaints its count at once, ${dispLeaves.length + dispSizes} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#831: unticking it returns the persisted brand to its bytes');
+    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
+    // name in the body face. On Prism3 (the brand file) display ships `default` alone, in Instrument Serif, which has only
+    // 400; `strong` is body's and caption's, in Inter. So default's 600 step draws Instrument Serif at 400, its nearest,
+    // with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers typed here.
+    const sampleAt = async (role, v) => {
+      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
+      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
+      await close();
+      return r;
+    };
+    const headSample = await sampleAt('default', 600), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?Instrument Serif"?/.test(headSample.family) && headSample.weight === '400' && headSample.synth === 'none',
+      `#5224 heading sample: default's 600 step draws in Instrument Serif at 400, synthesis off (${JSON.stringify(headSample)})`);
+    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
+      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
+    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
+    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
+    // display's face (Instrument Serif) has only 400, so display's other boxes are disabled; eyebrow is Inter, which
+    // has 300, and ships no link styles, so one weight is one style per size.
+    const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
+    const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
+    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent ?? null);
+    ok((await countOf()) === `${ebLeaves.length} styles`, `#831: eyebrow's style count is the emission's ${ebLeaves.length} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length + ebSizes} styles`, { timeout: 5000 }).catch(() => {});
+    ok((await countOf()) === `${ebLeaves.length + ebSizes} styles`, `#831: ticking subtle on eyebrow repaints its count at once, ${ebLeaves.length + ebSizes} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
+    // Prism3's brand file leaves eyebrow's set unset, so unticking writes the set the box was drawn from, eyebrow's
+    // default ['emphasis'], explicitly, and nothing else: the same emission. The arms below read from that brand.
+    const pEb = JSON.parse(JSON.stringify(p0));
+    pEb.typography.weights = { ...pEb.typography.weights, eyebrow: ['emphasis'] };
+    const pAfter = await persisted(page);
+    ok(JSON.stringify(pAfter) === JSON.stringify(pEb), `#831: unticking it writes eyebrow's default set, ['emphasis'], and nothing else (${JSON.stringify(pAfter?.typography?.weights)})`);
+    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
+    // Prism3's display face, Instrument Serif, has only 400; its subtle is 300 and its strong 600 (the brand file), so
+    // both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
+    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Instrument Serif has no 300 weight.',
+      `#5224: display's subtle box is off, "Instrument Serif has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Instrument Serif has no 600 weight.',
+      `#5224: display's strong box is off, "Instrument Serif has no 600 weight." (${JSON.stringify(dStrong)})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pAfter), '#5224: clicking a weight the face lacks writes nothing');
     // A line height in Light (brand-wide, #3079's menu), its bytes noted, then back to Default. The menu's values: -1
     // is Default, then each line height name by its ramp index (relaxed is 5).
     const BODY_LH = '[data-p3="type-lh"][data-group="body"]';
@@ -9604,7 +9638,7 @@ for (const host of ['web', 'figma']) {
     await pick(BODY_LH, -1);
     await close();
     const pZero = await persisted(page);
-    ok(JSON.stringify(pZero) === JSON.stringify(p0), `#3079: Default removes the pin, and the brand returns to its bytes (${JSON.stringify(pZero?.typography)})`);
+    ok(JSON.stringify(pZero) === JSON.stringify(pAfter), `#3079: Default removes the pin, and the brand returns to its bytes (${JSON.stringify(pZero?.typography)})`);
     await chooseMode(page, 'dark');
     // Dark: the weight.
     const auto = await page.evaluate(() => document.querySelector('[data-p3="weight-pick"][data-role="strong"] .p3-btn-label')?.textContent);
@@ -23016,10 +23050,34 @@ const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its neares
 const CUT_WITNESS = (() => {
   const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
   const out = src.replace(/^id: prism3$/m, 'id: cut-witness').replace(/^name: Prism3$/m, 'name: Cut witness').replace(/^root: pds3$/m, 'root: cutw')
-    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }');
-  if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
+    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }')
+    // #5224: the engine refuses an explicit weight a KNOWN face lacks, so this witness would no longer load. Declared
+    // variable, the heading face is never guarded or moved by the engine, while the Studio's cut notes still read the
+    // host's own cuts (Figma's style names, a loaded Google face): the path these arms test, which a face the engine
+    // cannot vouch for still reaches.
+    .replace('  families: { display: Instrument Serif, title: Instrument Serif,', '  families: { variable: { display: true, title: true }, display: Instrument Serif, title: Instrument Serif,');
+  if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]') || !out.includes('variable: { display: true, title: true }')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
   return out;
 })();
+/** #5224: Prism3's brief with its heading weights left unset, so display's and title's derived `strong` (600) is moved
+ *  to Instrument Serif's 400: no style asks for a cut the face lacks, and the weight control names no gap. */
+const MOVED_WITNESS = (() => {
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  const out = src.replace(/^id: prism3$/m, 'id: moved-witness').replace(/^name: Prism3$/m, 'name: Moved witness').replace(/^root: pds3$/m, 'root: movw')
+    .replace('  weights: { display: [default], title: [default] }\n', '');
+  if (!out.includes('id: moved-witness') || !out.includes('name: Moved witness') || !out.includes('root: movw') || out.includes('weights: { display:')) throw new Error('#5224: MOVED_WITNESS could not be made from prism3.design.md');
+  return out;
+})();
+/** Load a brief through the brand menu's paste, and wait for its name on the switcher. */
+const loadBrief = async (page, brief, name) => {
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
+  await page.fill('[data-p3="import-text"]', brief);
+  await hooks.click(page.locator('[data-p3="import-load"]'));
+  await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.includes(n), name, { timeout: 15000 });
+};
 /** Load CUT_WITNESS through the brand menu's paste, and wait for its name on the switcher. */
 const loadCutWitness = async (page) => {
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
@@ -23091,6 +23149,17 @@ for (const host of ['web', 'figma']) {
       await hooks.need(page, '[data-p3="weight-cuts-note"]', { timeout: 10000 });
       const weightNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
       ok(weightNotes.includes(WEIGHT_NOTE), `${where}: FIGMA the weight control names Instrument Serif's two styles and the weights with no cut (${JSON.stringify(weightNotes)})`);
+      // #5224: a derived heading weight the engine moved to 400 needs no cut the face lacks, so the note names no gap
+      // (it read the role's 600 before, not the weight the style draws).
+      step = 'load the moved witness';
+      await loadBrief(page, MOVED_WITNESS, 'Moved witness');
+      await goPlace(page, 'type');
+      await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
+      await openTypeAdvanced(page);
+      await hooks.need(page, '[data-p3="weights-row"]', { timeout: 10000 });
+      await page.waitForTimeout(300);
+      const movedNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
+      ok(!movedNotes.some((t) => t.includes('Instrument Serif')), `${where}: #5224 a heading weight moved to 400 needs no cut, so no weight note names Instrument Serif (${JSON.stringify(movedNotes)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
