@@ -1933,8 +1933,9 @@ type filter and the FLOAT read-back would have come back empty in production).
 
 ### Reviewing a PR: CI runs the whole list, the reviewer runs what the change touches (#3216)
 
-Owner decision Q-CI1 A. **The author still runs the whole list before pushing** (`npm run verify`,
-CLAUDE.md §4); nothing here changes that. What changes is the reviewer's share: a full
+Owner decision Q-CI1 A. **The author runs the gates the change touches plus a mutation that fails by name**
+(CLAUDE.md §4, owner decision 2026-12-11), and CI's full `gates` job on the exact head is the arbiter
+for the rest. What changes here is the reviewer's share: a full
 reviewer run repeats CI's gates on the same tree, so the reviewer now:
 
 - **relies on CI for the full gate list**: every check-run green on the exact head SHA, and the `gates`
