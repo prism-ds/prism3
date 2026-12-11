@@ -24,6 +24,11 @@ The owner reviewed the Updates drawer's Queue tab on #5252 and decided two items
   a foot select restored); Tag's choice and ⋯ on its name's line above 380 (mutation: the ⋯ column rule dropped); and
   Overwrite posted as Tag's own choice (mutation: the pick stored nowhere). The `ia2` section's #3083 arms, which
   asserted the foot select, now assert Button's row select, its pick sent as `sets: { button: 'overwrite' }`, and an
-  empty foot. #3028's row read takes the badge as the row's tag.
+  empty foot. #3028's row read takes the badge as the row's tag. #3133's arm asserted that a due row's status word
+  sits off the name's line. It held only because rows centered on the whole text block, and the owner's alignment puts
+  the word on the name's line, so the arm now asserts that (mutation: `align-items: center` back).
+- **The guide follows the app.** `docs/public/guides/update-a-file-safely.md` described the foot's "Hand edits" choice;
+  it now says each set with hand edits shows "Hand-edited" after its name and its own choice at the row's end, citing
+  the code that holds them (`lint-guide-claims.ts` failed CI on the removed strings).
 - **No change note.** Only the Studio's chrome, its Queue code and its test change. No engine code, committed artifact
   or projected component surface moves, so no `ENGINE_VERSION` bump is owed.

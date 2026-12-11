@@ -22927,9 +22927,12 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
       `${where}: each due set's tag is drawn whole, inside the Update dialog's body and its own row (body content ${JSON.stringify(rows.inner)}, scrolls sideways ${rows.scrolls}${out.length ? `; ${out.map((r) => `${r.id} "${r.tag}" ${r.l}–${r.r}, row to ${r.rowR}${r.tagWhole ? '' : ', clipped'}`).join('; ')}` : ''})`);
     const cut = rows.rows.filter((r) => !r.nameWhole).map((r) => r.id);
     ok(cut.length === 0, `${where}: each due set's name is drawn whole beside or above its tag (${cut.length ? `cut: ${cut.join(', ')}` : 'none cut'})`);
-    // #4992 S1 (board B1): in the drawer the reason is the row's sub-line, under its name, at every window width.
-    const on = rows.rows.filter((r) => r.sameLine).map((r) => r.id);
-    ok(on.length === 0, `${where}: each due set's reason sits on its own line under its name (${on.length ? `on the name's line: ${on.join(', ')}` : 'all under it'})`);
+    // #5198 slice 1: the reason is the row's status word, at its end. #5252 (the owner, 2026-12-10): every part of a row
+    // centers on the name's first line, so the word sits on the name's line at every window width; before #5252 it was
+    // centered on the whole text block, which this arm read as "under the name". MUTATION: the rows' `align-items:
+    // flex-start` back to `center` → this arm, by name.
+    const off = rows.rows.filter((r) => !r.sameLine).map((r) => r.id);
+    ok(off.length === 0, `${where}: #5252: each due set's reason sits at its row's end on the name's line (${off.length ? `off the name's line: ${off.join(', ')}` : 'all on it'})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
