@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, masterOf, statusWordOf, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanRowsOf, cleanConsequenceOf, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -607,6 +607,27 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(UPDATE_COPY.inUpdate(12, 15) === 'In this update (12 of 15)' && UPDATE_COPY.updatingOf(12, 15) === 'Updating 12 of 15 changes'
     && UPDATE_COPY.held === 'Held · stays for a later update' && UPDATE_COPY.removeFromQueue === 'Remove from queue',
     '#5198 words: the master, the foot, the held line and the menu item read as approved on the Q4 board');
+}
+
+// #5198 slice 2 (owner decisions 2026-12-10): the Theme slide-over's state. The summary is the board's form, typed by hand;
+// the chevron's detail is shown only while Theme is due (Q5198.7 A) with a record that lists something (Q5198.5 A).
+// Mutations: `themeDetailShown` not reading `live.theme` → `#5198 slice 2 chevron: …`; the summary's style kinds dropped →
+// `#5198 slice 2 summary: …`.
+{
+  const D = { collections: [{ name: 'color', total: 288, rows: [
+    { name: 'a', status: 'changed' as const, kind: 'c' as const, mode: 'light', others: [], from: '#000000', to: '#111111' },
+    { name: 'b', status: 'added' as const, kind: 'c' as const, mode: 'light', others: [], from: null, to: '#111111' }] },
+    { name: 'control', total: 36, rows: [{ name: 'c', status: 'changed' as const, kind: 'n' as const, mode: 'Default', others: [], from: '16', to: '18' }] }],
+    styles: [{ kind: 'text' as const, total: 68, rows: [{ name: 'x', status: 'changed' as const }, { name: 'y', status: 'added' as const }, { name: 'z', status: 'changed' as const }] }] };
+  const live = (theme: boolean, themeDetail: typeof D | null | undefined, error: string | null = null) => ({ present: [], theme, error, due: {}, themeDetail });
+  ok(themeSummaryOf(D) === '2 collections · 3 values · 3 text styles', `#5198 slice 2 summary: "2 collections · 3 values · 3 text styles" (${themeSummaryOf(D)})`);
+  ok(themeDetailShown(live(true, D)) === D && themeDetailShown(live(false, D)) === null && themeDetailShown(live(true, null)) === null && themeDetailShown(live(true, undefined)) === null
+    && themeDetailShown(live(true, { collections: [], styles: [] })) === null && themeDetailShown(live(true, D, 'unread')) === null && themeDetailShown(null) === null,
+    '#5198 slice 2 chevron: a detail only while Theme is due with a record that lists something; none up to date, with no record, or on a failed read');
+  ok(UPDATE_COPY.values(1) === '1 value' && UPDATE_COPY.values(14) === '14 values' && UPDATE_COPY.styles(3) === '3 styles' && UPDATE_COPY.changedValues(14, 288) === '14 changed values · 288 variables'
+    && UPDATE_COPY.valuePair('16', '18') === '16 → 18' && UPDATE_COPY.changed === 'Changed' && UPDATE_COPY.added === 'Added' && UPDATE_COPY.themeStyleKind.text === 'Text styles'
+    && UPDATE_COPY.themeNote === 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
+    '#5198 slice 2 words: the counts, the pair, the words and the note read as drawn on the q4-theme-slide board');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

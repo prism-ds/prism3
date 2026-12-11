@@ -336,7 +336,21 @@ accepts('file-sets with a malformed partial and atOpen leaves both off', { type:
 accepts('file-sets with the add queue', { type: 'file-sets', present: [], setUp: true, due: {}, queued: ['tag', 7, 'badge'] },
   { kind: 'file-sets', present: [], setUp: true, error: null, due: {}, queued: ['tag', 'badge'] });
 accepts('file-due with the add queue', { type: 'file-due', seq: 2, present: [], theme: false, due: {}, queued: 'tag' },
-  { kind: 'file-due', seq: 2, present: [], theme: false, error: null, due: {}, queued: [] });
+  { kind: 'file-due', seq: 2, present: [], theme: false, themeDetail: null, error: null, due: {}, queued: [] });
+// #5198 slice 2: the Theme detail crosses whole, or not at all: a row of an unknown status, a changed row with no old value,
+// or a style of an unknown kind drops the detail (the drawer then draws no chevron). Mutation: the row check's
+// changed-needs-from clause dropped → `#5198 slice 2 file-due drops a changed value with no old value`.
+{
+  const row = { name: 'p/color/a', status: 'changed', kind: 'c', mode: 'light', others: ['dark'], from: '#000000', to: '#111111' };
+  const good = { collections: [{ name: 'color', total: 3, rows: [row, { ...row, name: 'p/color/b', status: 'added', from: null, others: [] }] }], styles: [{ kind: 'text', total: 2, rows: [{ name: 'x', status: 'changed' }] }] };
+  const base = { type: 'file-due', seq: 5, present: [], theme: true, due: {}, queued: [] };
+  const got = (detail: unknown) => (toHostMessage(wire({ ...base, themeDetail: detail })) as { themeDetail?: unknown } | null)?.themeDetail;
+  ok(JSON.stringify(got(good)) === JSON.stringify(good), `#5198 slice 2 file-due carries a well-formed Theme detail whole (${JSON.stringify(got(good))})`);
+  ok(got({ ...good, collections: [{ ...good.collections[0], rows: [{ ...row, status: 'moved' }] }] }) === null, '#5198 slice 2 file-due drops a detail with a row of an unknown status');
+  ok(got({ ...good, collections: [{ ...good.collections[0], rows: [{ ...row, from: null }] }] }) === null, '#5198 slice 2 file-due drops a changed value with no old value');
+  ok(got({ ...good, styles: [{ kind: 'sound', total: 1, rows: [{ name: 'x', status: 'changed' }] }] }) === null, '#5198 slice 2 file-due drops a detail with a style kind Theme does not write');
+  ok(got(undefined) === null && got('x') === null, '#5198 slice 2 file-due with no detail, or not an object, reads as none');
+}
 accepts('add-queue, the answer to a queue write', { type: 'add-queue', queued: ['tag'] }, { kind: 'add-queue', queued: ['tag'], error: null });
 drops('the panel\'s own add-queue request, which carries no queue', wire({ type: 'add-queue', ids: ['tag'], on: true }));
 // #3119: whether the file holds a set. Only `inFile: true` reads as in the file, so the drawer never offers a set it

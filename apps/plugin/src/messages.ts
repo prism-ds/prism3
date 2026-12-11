@@ -28,6 +28,7 @@ import type { WriteCmd } from './run-guard';
 import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
+import type { ThemeDetail } from './theme-detail';
 import type { ActivityStep, ActivityRunning } from './activity-log';
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
@@ -723,6 +724,9 @@ export type MainToUi =
    *  them, or read again after a write), each read against the ledger under the panel's brand, and `theme`: the file does
    *  not hold that brand, so Apply Theme would change it. `error` when the file could not be read. */
   | { type: 'file-due'; seq: number; present: string[]; theme: boolean; due: Record<string, SetDue>; error?: string; queued: string[];
+      /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
+       *  while `theme` is false and for a file with no whole record. */
+      themeDetail?: ThemeDetail | null;
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
        *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
