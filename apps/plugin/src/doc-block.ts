@@ -42,6 +42,7 @@
  */
 import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
+import { formatPx } from './format-px';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
 
@@ -167,6 +168,19 @@ const fieldParts = (row: DNode): { cell?: DNode; label?: DNode; value?: DNode } 
   const label = (cell?.children ?? kids).find((c) => c.name === 'label' && c.type === 'TEXT');
   return { cell, label, value: kids.find((c) => c.name === 'text' && c.type === 'TEXT') };
 };
+/**
+ * What a Field `row` can't line up, in the words the build and the repair both name it by, or undefined when its two
+ * first lines center. Either text with no px line (`pxLineMiss`, #5270), or, since #5269, a label line TALLER than the
+ * description's: `firstLinePad` clamps at 0, so the description's first line sits high against the label, and the block
+ * has no cell to pad the description down (owner decision A on #5269, 2026-12-11: named only). The wording is the
+ * owner's (2026-12-11 on #5277). Lengths print through `formatPx`, the plugin's one px formatter (#3697 L3).
+ */
+export const labelLineMiss = (row: DNode, size: DocBlockSize): string | undefined => {
+  const { label, value } = fieldParts(row);
+  const L = lineBox(label), D = lineBox(value);
+  if (L === undefined || D === undefined) return pxLineMiss(size);
+  return L - D > 0.01 ? `a label line no taller than the description's (${STYLE.label[size]} is ${formatPx(L)}, ${STYLE.body[size]} ${formatPx(D)})` : undefined;
+};
 /** The label cell's top padding for a Field `row`, from its own two styled texts; undefined when either has no px line. */
 export const labelPad = (row: DNode): number | undefined => {
   const { label, value } = fieldParts(row);
@@ -216,8 +230,10 @@ export const repairDocBlock = (set: DNode, api?: Pick<DocBlockApi, 'createFrame'
     const pad = labelPad(n);
     // #5270: a style switched to an `AUTO` line height since the build gives no number, so the cell keeps its old padding
     // and the repair names it, in the build's words. No number is guessed for `AUTO` (#3360 reads PIXELS and PERCENT).
+    // #5269: and a label line now taller than the description's, the same way (`labelLineMiss`).
     const size = variantValues(member.name).Size as DocBlockSize;
-    if (cell && label && pad === undefined && (DOC_BLOCK_SIZES as readonly string[]).includes(size)) misses?.push(pxLineMiss(size));
+    const miss = cell && label && (DOC_BLOCK_SIZES as readonly string[]).includes(size) ? labelLineMiss(n, size) : undefined;
+    if (miss) misses?.push(miss);
     if (cell && pad !== undefined && !(Math.abs(Number(cell.paddingTop ?? 0) - pad) <= 0.01)) {
       try { cell.paddingTop = pad; changed++; } catch { /* as above */ }
     }
@@ -368,8 +384,9 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
       fill(row);
       label.textAutoResize = 'HEIGHT';
       const pad = labelPad(row);
-      if (pad === undefined) out.misses.push(pxLineMiss(size));
-      else cell.paddingTop = pad;
+      const miss = labelLineMiss(row, size);   // #5269: no px line, or a label line taller than the description's
+      if (miss) out.misses.push(miss);
+      if (pad !== undefined) cell.paddingTop = pad;
     }
     if (type === 'Do-Dont') {
       const cols = frame('columns', 'HORIZONTAL', 16);

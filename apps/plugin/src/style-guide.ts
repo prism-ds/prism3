@@ -120,6 +120,7 @@ export type SgContract = readonly {
 
 export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
 import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind } from './messages'; import { failureDetail } from './host-detail';   // #4253
+import { formatPx, trimNum } from './format-px';
 
 /** The types phases 1 and 2 document: `color`; `dimension` (spacing, size, radius and icon-size variables); `borderWidth`
  *  and `opacity` (#2353 batch 1); the five font-variable kinds, one table each; `typography`, the file's text styles;
@@ -713,11 +714,9 @@ const OPACITY_INK = { type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORM
 /** An opacity as the table prints it: Figma stores a layer opacity variable in percent (0–100), and so does the engine. */
 export const formatOpacity = (n: number): string => `${trimNum(n, 2)}%`;
 
-/** A number as the table prints it: up to `d` places, trailing zeros dropped. */
-const trimNum = (n: number, d: number): string => String(Math.round(n * 10 ** d) / 10 ** d);
-/** A length in its BASE unit, pixels: what a value column prints. REM is never in the same cell (owner decision,
- *  2026-09-29: "REM is always an addition to the base value, never a replacement"); it has its own column. */
-export const formatPx = (px: number): string => `${trimNum(px, 2)}px`;
+// `trimNum` and `formatPx` live in the leaf `format-px.ts` (#5269), so `doc-block.ts` can print a length without
+// importing this file; `formatPx` is re-exported here for this file's callers.
+export { formatPx };
 /** The same length in REM at a 16px base (`REM_BASE`), for the REM column. */
 export const formatRem = (px: number): string => `${trimNum(px / REM_BASE, 4)}rem`;
 /** Whether a table's lengths get a REM column: the `rem` option, on by default. Every value column prints its base
