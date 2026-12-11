@@ -25,6 +25,12 @@
  *                  it fails here. Mutation: one more field in the signature → `format/pinned`.
  *   theme/…        what Apply Theme moves (values behind a binding, derived geometry) is NOT a hand edit.
  *                  Mutation: the signature hashes a bound field's value → `theme/no hand edits`.
+ *   cause/…        a member read as hand-edited logs, per flagged path, the fields that differ from its record
+ *                  (#5266), and a theme-only change logs nothing. Mutations: the digest's field comparison dropped
+ *                  (every path "no recorded field differs") → `cause/binding`, `cause/characters`; a record with no
+ *                  digest read as an empty one → `cause/older record`; the `fv` check dropped → `cause/other fv`; a
+ *                  FIELD_KEYS entry removed → `cause/every field listed`; a bound paint's color hashed (a theme then
+ *                  reads as an edit) → `theme/no cause logged`; two FIELD_KEYS entries swapped → `format/fields pinned`.
  *   edit/…         also: with no plan or executor change, a hand edit is never a conflict — the update would
  *                  write nothing over it. Mutation: the `moved` condition dropped → `edit/path`.
  *   plan/…         a plan change on an unedited member reads `update` with its field change, and with a hand
@@ -115,11 +121,11 @@ import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
-import { BASELINE_KEY, BASELINE_V, baselineOf, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
+import { BASELINE_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baselineOf, fieldDigest, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
-  adoptMembers, adoptVerdictText, ADOPTED,
+  adoptMembers, adoptVerdictText, ADOPTED, causeSink,
   previewLine, variablesLine,
   type HostSetView, type HostMember, type UpdateHost, type SetPreview, type UpdatePreview,
 } from './src/update-plan';
@@ -207,6 +213,10 @@ console.log('update dry run + as-built baseline (#2265) — against the in-memor
 // The subject is TAG: 45 members on four axes, small enough to rebuild per case, with nested frames and
 // bindings on every level. BUTTON, the 576-member set (432 before #2350's flush text members), runs at full size.
 const TAG = 'tag';
+// The hand-edit cause log (#5266), tapped: every line the dry run writes lands here, not on the console.
+const causeLines: string[] = [];
+causeSink.log = (line) => causeLines.push(line);
+const causesSince = (from: number): string[] => causeLines.slice(from);
 
 /* ── fresh ───────────────────────────────────────────────────────────────────────────────────────────── */
 section('fresh — a set the executor just built reads current, every member carrying its baseline');
@@ -375,6 +385,14 @@ section('format — what the hash covers is pinned to BASELINE_V');
   const now = baselineOf(fixture).nodes;
   ok(JSON.stringify(now) === JSON.stringify(PINNED[BASELINE_V]),
     `format/pinned: the fixture hashes as pinned for BASELINE_V ${BASELINE_V}. If nodeSignature changed on purpose, raise BASELINE_V and pin ${JSON.stringify(now)}`);
+  // The field digest (#5266) is pinned per FIELDS_V the same way: a field's code is its place in FIELD_KEYS, so moving
+  // one renames every recorded field. Mutation: two FIELD_KEYS entries swapped → `format/fields pinned`.
+  const FIELDS_PINNED: Record<number, Record<string, string>> = {
+    1: { '.': '0092001fb7024db030da0m3100r4c01634019413', label: '00d7801741198181bac71if5d', note: '00d7801741020b01a7411c0db1jb51', icon: '00f98017411kfd11l0c9' },
+  };
+  const digest = baselineOf(fixture).fields;
+  ok(JSON.stringify(digest) === JSON.stringify(FIELDS_PINNED[FIELDS_V]),
+    `format/fields pinned: the fixture's field digest is as pinned for FIELDS_V ${FIELDS_V}. If FIELD_KEYS moved on purpose, raise FIELDS_V and pin ${JSON.stringify(digest)}`);
 }
 
 /* ── theme ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -412,8 +430,79 @@ section('theme — what Apply Theme moves is not a hand edit');
   for (const v of (await b.shim.variables.getLocalVariablesAsync()) as { id: string; setValueForMode(m: string, v: unknown): void; resolveForConsumer(n: unknown): { value: { a?: number } } }[])
     if (paintVars.has(v.id)) v.setValueForMode('theme', { r: 0.11, g: 0.22, b: 0.33, a: v.resolveForConsumer(null).value?.a ?? 1 });
   ok(moved > 200 && movedBound > 100, `premise: the theme moved values on many nodes, many of them behind a binding (${moved}, ${movedBound} bound)`);
+  const logged = causeLines.length;
   const p = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  ok(causesSince(logged).length === 0, `theme/no cause logged: a theme-only change writes no hand-edit line to the run log (${causesSince(logged).join(' | ')})`);
   ok(p.handEdits.length === 0 && p.counts.current === 45, `theme/no hand edits: every member still current after the values moved (${p.handEdits.length} edits, ${p.counts.current} current)`);
+}
+
+/* ── cause ───────────────────────────────────────────────────────────────────────────────────────────── */
+section('cause — a member read as hand-edited names, in the run log, the fields that differ from its record (#5266)');
+{
+  // Every key `signatureOf` can write is a named field. The three lists it walks are its own; the rest are the keys it
+  // writes by name. A key missing from FIELD_KEYS would be logged as an unlisted field.
+  const written = [...SIGNATURE_LISTS.flat(), 'type', 'kids', 'fills', 'strokes', 'textStyle', 'fontSize', 'lineHeight', 'fontName',
+    'letterSpacing', 'effectStyle', 'effects', 'refs', 'characters', 'main', 'props'];
+  const unlisted = written.filter((k) => !(FIELD_KEYS as readonly string[]).includes(k));
+  // The edit sections above logged these same edits on these same members; this section reads its own.
+  causeSink.seen.clear();
+  ok(unlisted.length === 0, `cause/every field listed: each key the signature writes is in FIELD_KEYS (${unlisted.join(', ')})`);
+  const b = await build(TAG);
+  const snaps = await Promise.all(membersOf(b.set).map((m) => snapshotMember(m)));
+  const zz = snaps.flatMap((sn) => Object.entries(baselineOf(sn).fields ?? {}).filter(([, d]) => { for (let i = 0; i < d.length; i += 5) if (d.slice(i, i + 2) === 'zz') return true; return false; }).map(([p]) => p));
+  ok(zz.length === 0, `cause/no unlisted field: no built member's record holds a field outside FIELD_KEYS (${zz.slice(0, 3).join(', ')})`);
+
+  // A binding swapped by hand: the line names the member, the path and that one field.
+  const m = membersOf(b.set)[3];
+  (childNamed(m, 'content').setBoundVariable as (f: string, v: { id: string }) => void)('itemSpacing', { id: await varId(b, 'space/0') });
+  let from = causeLines.length;
+  const p = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  const lines = causesSince(from);
+  ok(p.counts.handEdited === 1 && lines.length === 1 && lines[0].includes(`${TAG} › ${m.name} › content: itemSpacing — compared by`),
+    `cause/binding: the one flagged path is logged with the field it moved, itemSpacing (${lines.join(' | ')})`);
+  // Read again, the same flag logs nothing new: one line per cause a session.
+  from = causeLines.length;
+  await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
+  ok(causesSince(from).length === 0, `cause/once: the same cause read again is not logged twice (${causesSince(from).length})`);
+
+  // Text no property owns, retyped: named as characters.
+  const mText = membersOf(b.set)[1];
+  const t = (b.shim.createText as () => Node)();
+  t.name = 'caption';
+  await (b.raw.loadFontAsync as (f: unknown) => Promise<void>)(t.fontName);
+  t.characters = 'Fixed';
+  (childNamed(mText, 'content').appendChild as (c: Node) => void)(t);
+  await writeBaseline(mText);
+  t.characters = 'Edited';
+  from = causeLines.length;
+  await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
+  const tl = causesSince(from).filter((l) => l.includes(`› ${mText.name} ›`));
+  ok(tl.length === 1 && / › content\/caption: characters — compared by nodes$/.test(tl[0]), `cause/characters: retyped text is logged as characters, compared by the node hash (${tl.join(' | ')})`);
+
+  // A record from before #5266 carries no digest: the flag and the state are the same, and the line says why it names
+  // no field. Its hashes are the record's own, so the preview reads exactly as with the digest.
+  const recOf = (n: Node): string => (n.getSharedPluginData as (ns: string, k: string) => string)(NS, BASELINE_KEY);
+  const rec = JSON.parse(recOf(m)) as Record<string, unknown>;
+  ok(typeof rec.fields === 'object' && rec.fv === 1, 'premise: a record this build wrote carries the field digest');
+  const { fields: _f, fv: _v, ...older } = rec;
+  (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify(older));
+  from = causeLines.length;
+  const p2 = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  const ol = causesSince(from).filter((l) => l.includes(`› ${m.name} ›`));
+  ok(ol.length === 1 && ol[0].includes('› content: fields not recorded'), `cause/older record: a record without a digest says its fields were not recorded (${ol.join(' | ')})`);
+  // A record whose digest was written under another FIELDS_V: its codes may name other fields, so it is not read. The
+  // digest kept as it is, only `fv` moved, so a reader that ignored `fv` would compare it and name itemSpacing.
+  (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify({ ...rec, fv: FIELDS_V + 1 }));
+  // Its line is the older record's, word for word, so the session's once-only set is cleared first.
+  causeSink.seen.clear();
+  from = causeLines.length;
+  await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
+  const fl = causesSince(from).filter((l) => l.includes(`› ${m.name} ›`));
+  ok(fl.length === 1 && fl[0].includes('› content: fields not recorded'), `cause/other fv: a digest under another FIELDS_V is not read, and the line says its fields were not recorded (${fl.join(' | ')})`);
+  (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify(older));
+  const on = (q: SetPreview) => JSON.stringify(q.handEdits.filter((h) => h.member === m.name));
+  ok(on(p2) === on(p) && p2.counts.handEdited === 2,
+    `cause/read only: the digest moves no flag, no path and no count (${JSON.stringify(p2.counts)})`);
 }
 
 /* ── plan ────────────────────────────────────────────────────────────────────────────────────────────── */
