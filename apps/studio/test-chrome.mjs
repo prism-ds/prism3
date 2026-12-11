@@ -9558,6 +9558,21 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
+    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
+    // name in the body face. On Prism3 (the brand file) display ships `default` alone, in Instrument Serif, which has only
+    // 400; `strong` is body's and caption's, in Inter. So default's 600 step draws Instrument Serif at 400, its nearest,
+    // with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers typed here.
+    const sampleAt = async (role, v) => {
+      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
+      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
+      await close();
+      return r;
+    };
+    const headSample = await sampleAt('default', 600), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?Instrument Serif"?/.test(headSample.family) && headSample.weight === '400' && headSample.synth === 'none',
+      `#5224 heading sample: default's 600 step draws in Instrument Serif at 400, synthesis off (${JSON.stringify(headSample)})`);
+    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
+      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
     // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
     // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
     // display's face (Instrument Serif) has only 400, so display's other boxes are disabled; eyebrow is Inter, which

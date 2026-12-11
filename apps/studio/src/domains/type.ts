@@ -62,7 +62,7 @@ import {
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
   spacingMenu, spacingRungs, setSpacing, type SpacingKind, type SpacingRun,
 } from '../state/type-input';
-import { faceLacks, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
+import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
 import { valuePicker, type ValuePickerOpts } from '../ui/value-picker';
 import { emToPercentLabel } from '../em-percent';
@@ -178,7 +178,8 @@ export const S63 = {
   lighterThan: (r: string, n: number): string => `Lighter than ${r} (${n}). Weights stay in order.`,
   heavierThan: (r: string, n: number): string => `Heavier than ${r} (${n}). Weights stay in order.`,
   orderWarn: 'A weight now reads lighter than the name before it. The names read in order, from subtle to max.',
-  /** #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks. DRAFT wording. */
+  /** #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks. The owner's wording
+   *  (2026-12-11): "<Face> has no <N> weight." */
   faceLacks: (face: string, n: number, mode: string | null): string => `${face} has no ${n} weight${mode ? ` in ${mode}` : ''}.`,
   matrixLabel: 'Weights each text type ships',
   matrixTip: 'Each weight a text type ships is a text style at every size. Link adds an underline.',
@@ -1268,7 +1269,17 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const roles = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
     const body = ty.families.find((f) => f.group === 'body') ? stackOf('body') : 'inherit';
     const rows = hook(h('div', 'p3-fillrows'), 'weight-rows');
+    // #5224 (owner decision A, 2026-12-11): a weight name that display or title ships draws its samples in that heading
+    // face, any other name in the body face; each step at the weight the face can draw: for a known face lacking it, the
+    // nearest it has, a tie to the heavier, synthesis off (`nearestWeight`, the engine's list and rule, which the
+    // emission moves a derived weight by). An unknown face draws the step as asked.
+    const famsNow = ty.familiesByMode?.[mode] ?? ty.families;
+    const sampleGroup = (role: string): string =>
+      (['display', 'title'] as const).find((g) => ty.composites.some((c) => c.group === g && c.weightRole === role)) ?? 'body';
     roles.forEach((w, i) => {
+      const sg = sampleGroup(w.role);
+      const sampleStack = famsNow.find((f) => f.group === sg) ? stackOf(sg) : body;
+      const sampleFace = famsNow.find((f) => f.group === sg)?.stack[0];
       const lightV = ty.weightRoles.find((x) => x.role === w.role)?.value ?? w.value;
       const ov = light ? getPath(brandState, `typography.weightRoles.${w.role}`) as number | undefined : getModeLever(mode, `weights.${w.role}`) as number | undefined;
       const value = light ? (ov ?? w.value) : (ov ?? w.value);
@@ -1288,7 +1299,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         current: value,
         values: WEIGHT_STEPS.map((n) => ({
           v: n, label: `${n}${WEIGHT_NAME[n] ? ` · ${WEIGHT_NAME[n]}` : ''}`,
-          sample: (e: HTMLElement) => { e.textContent = 'Ag 123'; e.style.fontFamily = body; e.style.fontWeight = String(n); },
+          sample: (e: HTMLElement) => { e.textContent = 'Ag 123'; e.style.fontFamily = sampleStack; e.dataset.sampleGroup = sg;
+            const has = knownWeightsOf(sampleFace), drawn = has && !has.includes(n) ? nearestWeight(has, n) : n;
+            e.style.fontWeight = String(drawn);
+            if (drawn !== n) e.style.setProperty('font-synthesis', 'none'); },
           refuse: prev && n < prev.value ? S63.lighterThan(prev.role, prev.value) : next && n > next.value ? S63.heavierThan(next.role, next.value) : undefined,
         })),
         reset: light ? { label: S63.toDefault, enabled: ov !== undefined } : { label: S63.toAuto, enabled: ov !== undefined },
