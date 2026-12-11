@@ -3093,6 +3093,20 @@ section('template/… — `_Doc-block`');
       `#5270 auto line/once: the run names the template's miss once across ${autoOuts.length} panels, as "${AUTO_CLAUSE}" (${JSON.stringify(said)})`);
     ok(Math.abs(Number(fieldOf(blocks.children.find((c) => c.name === 'Type=Field, Size=sm')!).label.parent?.paddingTop ?? NaN) - keptPad) <= 0.01,
       `#5270 auto line/kept: the cell keeps its padding (${fmt(keptPad)}); no number is guessed for AUTO`);
+
+    // #5269: A LABEL LINE TALLER THAN THE DESCRIPTION'S. label/sm at 12px with a 30px line, typed, over body/sm's 24px
+    // (16 at 150%, from the arm above). `firstLinePad` clamps at 0, so the description's first line sits high; the build
+    // and the repair both name it, in one wording typed here, and the run says the repair's once for the template.
+    TYPE['label/sm/emphasis'] = { fontSize: 12, lineHeight: { unit: 'PIXELS', value: 30 } };
+    const TALL_MISS = "a label line no taller than the description's (label/sm/emphasis is 30px, body/sm/default 24px)";
+    const tallBuilt = await ensureDocBlock(api(libs, true), page('↳ File Components tall label') as never);
+    ok(tallBuilt.status === 'built' && tallBuilt.misses.includes(TALL_MISS),
+      `#5269 tall label/build: the template build names "${TALL_MISS}" (${JSON.stringify(tallBuilt.misses)})`);
+    const tallOuts = [];
+    for (const x of panels) tallOuts.push(await drawDocPanel(lineHost([lp]), x.set, x.def, { names }));
+    const tallSaid = furnitureItems(tallOuts.map((o) => ({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [], panel: o })), 'update');
+    ok(tallOuts.length > 1 && tallOuts.every((o) => JSON.stringify(o.template) === JSON.stringify([TALL_MISS])) && tallSaid.filter((x) => x === `Kept _Doc-block (⚠ not found: ${TALL_MISS})`).length === 1,
+      `#5269 tall label/repair: each draw's repair names it, and the run says it once (${JSON.stringify(tallOuts.map((o) => o.template))}; ${JSON.stringify(tallSaid)})`);
   }
 }
 
