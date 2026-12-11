@@ -490,6 +490,97 @@
       "section": "2.10"
     },
     {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "the default brand's modes keep today's names; only an added brand's modes carry its name",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.11"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.12"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "an added brand's modes are named `<brand>-<appearance>`",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.13"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.14"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "a re-import of the same brand updates it in place; a different brand whose names collide is refused",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.15"
+    },
+    {
+      "date": "2026-12-09",
+      "issue": 4472,
+      "title": "a `brand` layer under today's collections, with one mode per brand, named after the brand",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.16"
+    },
+    {
+      "date": "2026-12-09",
+      "issue": 4472,
+      "title": "appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.17"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the brand layer's variables are hidden from publishing, with empty scopes",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.18"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the variable paths inside `brand` put appearance first, then mirror the variable they feed",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.1"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "`brand` holds each brand's font family name, and `core/font/family/*` aliases it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.2"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "an added brand's durations snap to the nearest step the file already has, and the import report names each snap",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.3"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "designers don't get Add a brand until each brand's high contrast is generated",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.4"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.5"
+    },
+    {
       "date": "2026-12-02",
       "issue": 618,
       "title": "no jargon in labels or descriptions",

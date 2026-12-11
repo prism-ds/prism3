@@ -13,12 +13,13 @@ import { currentIconNames, iconMapErrors } from './icon-map';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
-import { buildMotion, modeEasings, REDUCED_CAP_MS, type MotionAxis } from './theme-motion';
+import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
+import { brandModeSlug } from './brand-mode';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -115,6 +116,26 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (cm.base !== 'light' && cm.base !== 'dark')
       throw new Error(`customModes: '${cm.name}' base '${cm.base}' must be a CUSTOMIZABLE built-in (light or dark) — hc/wireframe cannot be a custom-mode base`);
     customNames.push(cm.name);
+  }
+  // AN ADDED BRAND'S MODES (#4472, docs/47 §2.16): `brand` groups one added brand's modes, one per appearance, so the brand
+  // layer switches them as one. Its non-color values are the brand's, not an appearance's, so every one of its modes
+  // holds the same `modeLevers`; and the file's own brand is never an added one.
+  const canonJson = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
+  const brandBases = new Map<string, { base: string; name: string }[]>();
+  for (const cm of customModes) {
+    if (cm.brand === undefined) continue;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cm.brand))
+      throw new Error(`customModes: '${cm.name}' names its brand '${cm.brand}', which isn't a slug (lowercase letters and digits, single hyphens between them)`);
+    if (cm.brand === brandModeSlug(input.id))
+      throw new Error(`customModes: '${cm.name}' names the file's own brand, '${cm.brand}', as an added brand`);
+    const seen = brandBases.get(cm.brand) ?? [];
+    const twin = seen.find((s) => s.base === cm.base);
+    if (twin) throw new Error(`customModes: '${twin.name}' and '${cm.name}' both belong to brand '${cm.brand}' as its ${cm.base} mode; a brand has one mode per appearance`);
+    const first = seen[0];
+    if (first && canonJson(input.modeLevers?.[first.name] ?? {}) !== canonJson(input.modeLevers?.[cm.name] ?? {}))
+      throw new Error(`modeLevers: '${first.name}' and '${cm.name}' both belong to brand '${cm.brand}', so they must hold the same non-color settings, and they differ`);
+    brandBases.set(cm.brand, [...seen, { base: cm.base, name: cm.name }]);
   }
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the
   // shared ALL_MODES constant is never mutated when `input.modes` was omitted.
@@ -627,10 +648,18 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   motion.patterns = resolvePatterns(input.motionPersonality?.patterns, motion.presets.map((p) => p.preset));
   const baseTempo = input.motionPersonality?.tempo ?? 'standard';
   const motionByMode: NonNullable<MotionAxis['motionByMode']> = {};
+  // AN ADDED BRAND'S DURATIONS SNAP to the file's own steps (#4472, owner Q-BL3 A, docs/47 §4.3): a brand's mode
+  // re-derives its ramp at its tempo, then each value takes the nearest step the file already has, so adding a brand
+  // adds no `motion.duration-ms` primitive. A custom mode no added brand owns keeps its exact ramp, as before.
+  const brandModes = new Set(customModes.filter((c) => c.brand !== undefined).map((c) => c.name));
+  const steps = fileDurationSteps(motion);
+  const snap = (rec: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, snapToStep(v, steps)]));
   for (const [m, lev] of Object.entries(modeLevers)) {
     if (lev?.tempo && lev.tempo !== baseTempo) {
       const mm = buildMotion({ ...input.motionPersonality, tempo: lev.tempo });
-      motionByMode[m] = { tempo: mm.tempo, duration: mm.duration, durationReduced: mm.durationReduced, stagger: mm.stagger };
+      motionByMode[m] = brandModes.has(m)
+        ? { tempo: mm.tempo, duration: snap(mm.duration), durationReduced: snap(mm.durationReduced), stagger: snapToStep(mm.stagger, steps) }
+        : { tempo: mm.tempo, duration: mm.duration, durationReduced: mm.durationReduced, stagger: mm.stagger };
     }
   }
   if (Object.keys(motionByMode).length) motion.motionByMode = motionByMode;
