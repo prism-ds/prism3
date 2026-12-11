@@ -19,6 +19,7 @@
  * cross-axis links are emitted as VARIABLE_ALIAS-by-name (space→dimension, size→dimension/space,
  * radius→dimension, layout grid→space), resolved by the executor's global name map.
  */
+import { brandInternalModes } from './emit-figma-brand';
 import { withCodeSyntax } from './code-syntax';
 import { Theme, defaultTypeMode } from './theme';
 import { buildTree, at, deref } from './tree';
@@ -610,6 +611,8 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
   const motion = tree[root].motion;
   // A mode is any mode a tempo lever or an easing-role lever moves, in the order the theme declares them.
   const modes = ['Default', ...new Set([...Object.keys(theme.motion.motionByMode ?? {}), ...Object.keys(theme.motion.easingRolesByMode ?? {})])];
+  // An added brand's internal modes are named in no description (#4472): the brand layer moves their values into `brand`.
+  const described = (m: string): boolean => !brandInternalModes(theme).has(m);
   const isAlias = (v: unknown): v is string => typeof v === 'string' && /^\{.+\}$/.test(v);
   const pick = (leaf: any, mode: string): any => (mode === 'Default' ? leaf : leaf.$extensions?.prism3?.modes?.[mode] ?? leaf);
 
@@ -643,7 +646,7 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
     const sems: FigmaVar[] = semantics.map(({ name, leaf, describe }) => {
       const overrides: Record<string, any> = leaf.$extensions?.prism3?.modes ?? {};
       const source = pick(leaf, mode);
-      const byMode: Array<[string, number]> = modes.slice(1).filter((m) => overrides[m]).map((m) => [m, msFromValue(tree, overrides[m].$value)]);
+      const byMode: Array<[string, number]> = modes.slice(1).filter((m) => overrides[m] && described(m)).map((m) => [m, msFromValue(tree, overrides[m].$value)]);
       return {
         name: ns(name),
         resolvedType: 'TIMING' as const,
@@ -666,7 +669,7 @@ export const buildFigmaMotion = (theme: Theme): FigmaCollectionFile[] => {
       const leaf = motion['easing-role'][role];
       const overrides: Record<string, any> = leaf.$extensions?.prism3?.modes ?? {};
       const source = pick(leaf, mode);
-      const byMode: Array<[string, string]> = modes.slice(1).filter((m) => overrides[m]).map((m) => [m, curveOf(overrides[m].$value)]);
+      const byMode: Array<[string, string]> = modes.slice(1).filter((m) => overrides[m] && described(m)).map((m) => [m, curveOf(overrides[m].$value)]);
       return {
         name: ns(`motion/easing-role/${role}`),
         resolvedType: 'EASING' as const,

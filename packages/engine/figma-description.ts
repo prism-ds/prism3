@@ -450,6 +450,11 @@ export const figmaWeightRoleDescription = (role: string, numeric: number): strin
 export const figmaFontCutDescription = (category: string, weightRole: string, italic: boolean): string =>
   `Font style for ${category} ${weightRole}${italic ? ' italic' : ''} text styles`;
 
+/** A `brand/*` twin (#4472, docs/47 §4.1): the variable it feeds, and the appearance for a color. Hidden from every
+ *  picker (§2.18), so the line is for whoever opens the Variables panel to see where a value comes from. */
+export const figmaBrandTwinDescription = (feeds: string, appearance?: string): string =>
+  `Each brand's value for ${feeds}${appearance ? ` in ${appearance}` : ''}`;
+
 // ── component sets (#4886) ───────────────────────────────────────────────────────────────────────
 
 /** The labels of the two guidance lines (owner decision #4886, 2026-12-03). */

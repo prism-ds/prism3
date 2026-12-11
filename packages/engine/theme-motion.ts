@@ -366,6 +366,21 @@ const resolvePreset = (d: { preset: string; step: string; role: string }, given:
   return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: exitStep, role: 'exit' }, gx, easing, springs, roles) };
 };
 
+/** THE FILE'S DURATION STEPS (#4472, docs/47 §4.3, owner Q-BL3 A, 2026-12-11): every millisecond value a file's own
+ *  motion emits as a `motion.duration-ms.<n>` primitive (its durations, reduced durations, stagger, delays, and what a
+ *  preset aliases directly), ascending. An added brand's durations snap onto these, so adding a brand adds no step. */
+export const fileDurationSteps = (m: MotionAxis): number[] => {
+  const steps = new Set<number>([...Object.values(m.duration), ...Object.values(m.durationReduced), m.stagger, ...Object.values(m.delay)]);
+  for (const pr of m.presets) for (const h of pr.exit ? [pr, pr.exit] : [pr]) {
+    if (h.delay === null) steps.add(0);
+    if ('ms' in h.reduced) steps.add(h.reduced.ms);
+  }
+  return [...steps].sort((a, b) => a - b);
+};
+/** The step nearest `ms`; on a tie, the shorter one. */
+export const snapToStep = (ms: number, steps: readonly number[]): number =>
+  steps.reduce((best, s) => (Math.abs(s - ms) < Math.abs(best - ms) ? s : best), steps[0] ?? ms);
+
 export const buildMotion = (p: MotionPersonality = {}): MotionAxis => {
   const known = new Set(MOTION_PRESET_DEFAULTS.map((d) => d.preset));
   for (const name of Object.keys(p.presets ?? {}))
