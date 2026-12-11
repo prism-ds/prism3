@@ -4349,7 +4349,13 @@
           "light",
           "dark",
           "hc-light",
-          "hc-dark",
+          "hc-dark"
+        ]
+      },
+      {
+        "name": "brand",
+        "modes": [
+          "prism3",
           "brand-b"
         ]
       },
@@ -4423,8 +4429,7 @@
       {
         "name": "core",
         "modes": [
-          "Default",
-          "brand-b"
+          "Default"
         ]
       },
       {
