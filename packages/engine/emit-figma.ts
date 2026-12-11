@@ -116,6 +116,8 @@ export { buildFigmaDims, buildFigmaLayout, buildFigmaMotion, LAYOUT_MODES } from
 // they bundle into the plugin. Imported for the CLI below + re-exported so every `from './emit-figma'`
 // importer (and `test.ts`) stay unchanged.
 import { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './emit-figma-styles';
+import { applyBrandLayer } from './emit-figma-brand';
+export { applyBrandLayer, brandLayerOf, brandTwinName, brandInternalModes, BRAND_COLLECTION } from './emit-figma-brand';
 export type {
   FigmaEffect, FigmaEffectStyle, FigmaEffectStylesFile,
   FigmaPaintStop, FigmaPaintStyle, FigmaPaintStylesFile,
@@ -174,13 +176,27 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   const artifacts: FigmaArtifact[] = [];
   const add = (path: string, value: unknown): void => { artifacts.push({ path, content: json(value) }); };
 
-  const { palette, color } = buildFigmaColor(theme);
+  const { palette, color: colorAll } = buildFigmaColor(theme);
+  const dims = buildFigmaDims(theme);
+  // THE BRAND LAYER (#4472, docs/47 §2.16): with a second brand, its internal per-appearance modes leave every collection
+  // they were added to, the rows they change alias twins in one `brand` collection, and that collection is written next.
+  // With one brand this returns the groups it was given, so every file below is byte-identical (`emit-figma-brand.ts`).
+  const layered = applyBrandLayer(theme, [
+    { key: 'color', files: colorAll },
+    { key: 'core.font', files: buildFigmaFont(theme) },
+    { key: 'radius', files: dims.radius },
+    { key: 'motion', files: buildFigmaMotion(theme) },
+  ]);
+  const group = (key: string): FigmaCollectionFile[] => layered.groups.find((g) => g.key === key)!.files;
+  const color = group('color');
+  dims.radius = group('radius');
   for (const c of color) add(`${c.$collection}.${c.$mode}.json`, c);
+  for (const b of layered.brand) add(`${b.$collection}.${b.$mode}.json`, b);
 
   // core-font is per-mode (Phase D): a brand with no per-mode typography emits ONE Default-mode file
   // (byte-identical to pre-D); a brand overriding font family/weight per mode emits one per mode,
   // matching the colour/radius per-mode convention.
-  const fontFiles = buildFigmaFont(theme);
+  const fontFiles = group('core.font');
 
   const fluid = buildFigmaFontFluid(theme);
   for (const f of fluid) add(`${f.$collection}.${f.$mode}.json`, f);
@@ -188,7 +204,6 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   const textStyles = buildFigmaTextStyles(theme);
   add('text-styles.json', textStyles);
 
-  const dims = buildFigmaDims(theme);
   // Radius is per-mode (docs/11 Pillar 1b): a non-wireframe brand emits ONE Default-mode file at
   // `radius.json` (byte-identical to the pre-1b world); a wireframe-opted-in brand emits per-mode
   // filenames `radius.Default.json` + `radius.wireframe.json`, matching the colour axis convention.
@@ -241,7 +256,7 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   // MOTION (#2394, #2412) — TIMING seconds and EASING curves, roles and springs. Same single-vs-per-mode rule as
   // `radius`: a brand with no per-mode tempo or easing role emits one `motion.json`; one whose mode levers move
   // either emits one per mode.
-  const motion = buildFigmaMotion(theme);
+  const motion = group('motion');
   if (motion.length === 1) add('motion.json', motion[0]);
   else for (const m of motion) add(`motion.${m.$mode}.json`, m);
   const shadows = buildFigmaShadow(theme);
@@ -253,7 +268,7 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   // breakpoints = N styles; the variables stay the responsive source of truth.
   const gridStyles = buildFigmaGridStyles(theme);
   add('grid-styles.json', gridStyles);
-  const summary = `core ${palette.variables.length + dims.dimension.variables.length + fontFiles[0].variables.length} (palette ${palette.variables.length} + dimension ${dims.dimension.variables.length} + font ${fontFiles[0].variables.length}${fontFiles.length > 1 ? `×${fontFiles.length}modes` : ''}) + color ${color.length}×${color[0].variables.length} + font-fluid ${fluid.length}×${fluid[0].variables.length} + text-styles ${textStyles.styles.length} + dims ${dimsCount} (${Object.keys(dims).length - 1} colls) + layout ${layout.length}×${layout[0].variables.length} + motion ${motion.length}×${motion[0].variables.length} + shadow ${shadows.styles.length} + gradient ${gradients.styles.length} + grid ${gridStyles.styles.length}`;
+  const summary = `core ${palette.variables.length + dims.dimension.variables.length + fontFiles[0].variables.length} (palette ${palette.variables.length} + dimension ${dims.dimension.variables.length} + font ${fontFiles[0].variables.length}${fontFiles.length > 1 ? `×${fontFiles.length}modes` : ''}) + color ${color.length}×${color[0].variables.length} + font-fluid ${fluid.length}×${fluid[0].variables.length} + text-styles ${textStyles.styles.length} + dims ${dimsCount} (${Object.keys(dims).length - 1} colls) + layout ${layout.length}×${layout[0].variables.length} + motion ${motion.length}×${motion[0].variables.length} + shadow ${shadows.styles.length} + gradient ${gradients.styles.length} + grid ${gridStyles.styles.length}${layered.brand.length ? ` + brand ${layered.brand.length}×${layered.brand[0]!.variables.length}` : ''}`;
   return { artifacts, summary };
 };
 
