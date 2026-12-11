@@ -2054,6 +2054,39 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-docs-missing { display: grid; gap: var(--p3-space-075); }
 .p3-docs-missing > .p3-btn { justify-self: start; }
 
+/* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts ──────────── */
+.p3-start-line { margin: 0; }
+.p3-start-hint { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
+.p3-start-link { min-height: 0; padding: 0; vertical-align: baseline; text-decoration: underline; }
+.p3-start-file { display: none; }
+.p3-start-actions, .p3-start-swatches, .p3-start-pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-start-section { display: grid; gap: var(--p3-space-100); }
+.p3-start-sectitle { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
+details.p3-start-section > summary { cursor: pointer; }
+/* Q-SR3 A: the draft's preview stays pinned at the top of the list while it scrolls. Its colors are the draft theme's,
+   set on the node itself, never this stylesheet's. */
+.p3-start-preview {
+  position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--p3-space-150); padding: var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl);
+}
+.p3-start-ptext { margin: 0; font-size: var(--p3-fs-14); }
+.p3-start-pbtn { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h-sm); padding: 0 var(--p3-space-150); font-weight: var(--p3-fw-strong); }
+.p3-start-pick[data-state="open"] { border-color: var(--p3-line-2); }
+.p3-start-pname { margin: 0; font-weight: var(--p3-fw-strong); }
+.p3-start-pvalue { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-default); color: var(--p3-text-2); }
+.p3-start-band, .p3-start-state { font-size: var(--p3-fs-12); color: var(--p3-text-2); }
+.p3-start-why > summary, .p3-start-more > summary { cursor: pointer; }
+.p3-start-whysum { font-size: var(--p3-fs-12); }
+.p3-start-why, .p3-start-more, .p3-start-control { display: grid; gap: var(--p3-space-075); }
+.p3-start-control > .p3-btn, .p3-start-control > label { justify-self: start; }
+.p3-start-swatch { gap: var(--p3-space-075); }
+.p3-start-chip { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); }
+.p3-start-corner { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border-top: var(--p3-bw-thick) solid var(--p3-icon-2); border-left: var(--p3-bw-thick) solid var(--p3-icon-2); }
+.p3-start-field { min-height: var(--p3-ctl-h-sm); padding: 0 var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-md); font-family: var(--p3-font-mono); }
+.p3-start-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
+.p3-start-fail { display: grid; gap: var(--p3-space-050); }
+.p3-start-fail > .p3-start-line { color: var(--p3-bad-text); }
+
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }
 .p3-bardlg.p3-export-page { max-width: none; width: auto; margin: 0; border: 0; border-radius: 0; max-height: none; box-sizing: border-box; flex: 1 1 auto; min-height: 0; }

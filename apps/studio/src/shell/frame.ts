@@ -85,6 +85,7 @@ import { mountShapePreview } from '../preview/shape';
 import { mountLayoutLevers } from '../domains/layout';
 import { mountLayoutPreview } from '../preview/layout';
 import { mountComponentsLevers } from '../domains/components';
+import { mountStart, type StartLend } from './start-area';
 import { mountComponentsPreview } from '../preview/components';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
 
@@ -225,6 +226,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly collisions: CollisionsLend | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
+  /** #2075 S2: Start's reads and acts, in both hosts (Q-SR1 A). */
+  readonly start: StartLend;
   /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. #4992 S4: read by the
    *  Updates drawer; nothing draws the strip itself any more. */
   readonly status: StatusLend | null;
@@ -688,6 +691,10 @@ export const mountFrame = (app: HTMLElement, opts: {
       } else if (want === 'tokens') {
         menuCleanups = [];
         mountTokens(menuCleanups);
+      } else if (want === 'start') {
+        // #2075 S2: Start, its review kept across visits (`start-area.ts` holds it for the session).
+        menuCleanups = [];
+        mountStart(menuPage, opts.start, menuCleanups);
       }
     }
     rail.paint(homeView ? null : areaOfPage(page));

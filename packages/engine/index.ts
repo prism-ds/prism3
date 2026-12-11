@@ -6,7 +6,7 @@
  * A file move or split inside the engine then edits one of these five files and no surface.
  *
  *   `@prism3/engine`             this file — the token core: theme, color, modes, tree, scale, levers, design.md,
- *                                and the component rename record. Web-safe: no module here defines a component or
+ *                                the component rename record, and the file-scan review (#2075 S2). Web-safe: no module here defines a component or
  *                                imports the projector, so the web studio imports it without pulling in a
  *                                definition (`vercel-ignore-check.mjs`). The rename record (`component-renames.ts`,
  *                                data with no imports) sits here, not in `/components`, for two readers that must
@@ -100,3 +100,14 @@ export {
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
 export { componentDefsFileNames } from './component-defs-names';
+// The file-scan review (#2075 S2): a facts report read into the seed, then the review model a designer confirms or
+// corrects (`file-review.ts`, S1). Pure and node-free, so the web studio reviews an imported report the plugin saved.
+export { FACTS_FORMATS_READ, FILE_FACTS_FORMAT, requireFactsFormat } from './file-facts';
+export type { FileFactsReport, FactsScope } from './file-facts';
+export { seedFromFacts } from './file-seed';
+export type { ActionPalette, ColorCandidate, Families, FileColor, FileSeed } from './file-seed';
+export {
+  BAND_CAPS, BAND_LABEL, EVIDENCE_SOURCE, FILE_REVIEW_FORMAT, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, checkDraft,
+  confirmPick, confirmedInput, layersLabel, openPicks, reviewDesignMd, reviewFromSeed, reviewSidecar,
+} from './file-review';
+export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Review, ReviewPick, Section } from './file-review';

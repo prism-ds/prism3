@@ -1,6 +1,6 @@
 /**
- * The resumable file facts scan's two steps (#2853), shared by both ways of running it: the dev build's bridge command
- * `scan-facts` (`scan-facts.ts`, run state kept in the plugin's memory) and the `use_figma` capture
+ * The resumable file facts scan's two steps (#2853), shared by every way of running it: the bridge command `scan-facts`
+ * (`scan-facts.ts`, run state kept in the plugin's memory), Start's scan (`panel-scan.ts`, #2075 S2) and the `use_figma` capture
  * (`tools/file-seed-comparison/scan-runtime.ts`, which bundles this module). Moved here from `scan-runtime.ts` so the
  * two paths run the same code, not two copies of it.
  *
@@ -16,7 +16,7 @@
  * byte (`scan-script.ts selftest`, `test-scan-facts.ts`).
  *
  * READ-ONLY, as the one-pass scan is: it loads pages and reads. It never changes the selection or the current page.
- * Main thread only; dev builds and tools only (nothing in the release build imports it, `lint-release-bundle.ts`).
+ * Main thread only. Both released plugins carry it since #2075 S2 (Q-SA11 A, `lint-release-bundle.ts`).
  */
 import { figmaFactsSource, type FactsHost, type ScopeChoice } from './file-facts-figma';
 import { mergeFactsParts, scanFactsPart, type FactsPage, type FactsPart, type FactsScope } from '@prism3/engine/figma';

@@ -1,9 +1,8 @@
 /**
- * DEV-ONLY AGENT COMMAND `scan-facts` (#2853): the file facts scan (#2075 part 1) run through the desktop bridge, a step
- * at a time, with the scan code already in the plugin, so an agent never pastes it. DEV BUILDS ONLY, like `run-code`
- * (`dev-commands.ts`): the dispatcher reaches this module through a `PRISM3_DEV &&` branch that the release build folds
- * away, and `lint-release-bundle.ts` checks `release/` carries none of it. Where the facts report surfaces in the
- * product is the owner's call (#2075 part 3, `file-facts-figma.ts`), so this is a lane's measuring tool, not a feature.
+ * THE AGENT COMMAND `scan-facts` (#2853): the file facts scan (#2075 part 1) run through the desktop bridge, a step at a
+ * time, with the scan code already in the plugin, so an agent never pastes it. Dev-only until #2075 S2, when the owner's
+ * Q-SA11 A shipped it in both released plugins with Start's review screen (which runs the same steps itself,
+ * `panel-scan.ts`); `lint-release-bundle.ts` checks both releases carry it.
  *
  * WHY THE BRIDGE AND NOT `use_figma` (#2853, the real host): nothing persists between `use_figma` calls. No global
  * survives, `figma.clientStorage` is not a supported API there ("getAsync"/"setAsync" is not a supported API), and

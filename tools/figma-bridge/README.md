@@ -81,7 +81,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
 2. `figma_status` — `connected: true`, plus the link state the plugin last reported, and `commands`: the commands the
-   connected build answers. A dev build adds `run-code` and `scan-facts`; with no plugin connected, the list is the
+   connected build answers. Every build adds `scan-facts` (#2075 S2), and a dev build `run-code`; with no plugin connected, the list is the
    commands every build answers (#4690).
 3. `figma_run { cmd: "status" }` — confirms the round trip, the engine version and the plugin build.
 4. `figma_run { cmd, args, timeoutMs }` for each command. The result is the protocol's result
@@ -143,7 +143,7 @@ land, so read the file again before relying on its state. This server needs no c
 `cmd` through. A release build answers it `unknown-command`, and `figma_status` lists it only while a dev build is
 connected (#4690).
 
-**A dev build also answers `scan-facts {op, …}`** (#2853): the file facts scan (#2075 part 1) a step at a time, with
+**Every build also answers `scan-facts {op, …}`** (#2853; dev-only until #2075 S2): the file facts scan (#2075 part 1) a step at a time, with
 the run kept in the plugin's memory between calls: `start` (the scope), `batch` until `next` is `slice`, then each
 `slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,
 so that path would paste the whole scan into every call. The steps, the limits it keeps and the join are in

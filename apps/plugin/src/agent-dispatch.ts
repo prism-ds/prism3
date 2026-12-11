@@ -163,7 +163,7 @@ type Deps = {
   activity?(args: ActivityArgs): unknown;
   /** #3300 B: the main thread's facts for the read-only `context` command (the stored brand, the variables, the ledger). */
   contextFacts?(): Promise<ContextFacts>;
-  /** #2853, dev builds only: the host the `scan-facts` command reads (`figma` in `main.ts`). Asked at each op. */
+  /** #2853: the host the `scan-facts` command reads (`figma` in `main.ts`). Asked at each op. Every build since #2075 S2. */
   factsHost?(): FactsHost;
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
@@ -297,9 +297,8 @@ const teeConsole = async <T>(sink: (line: string) => void, run: () => Promise<T>
  */
 export const createDispatcher = (deps: Deps) => {
   const now = deps.now ?? (() => new Date());
-  // #2853: the scan's run lives here, for as long as the plugin stays loaded; a dev build's only. Made at its first
-  // command, inside the `PRISM3_DEV &&` branch below, never here: a suite that loads `main.ts` without the build's
-  // define would throw on the bare name, and a release build folds the branch, and this module, away.
+  // #2853: the scan's run lives here, for as long as the plugin stays loaded. Made at its first command, never here.
+  // Since #2075 S2 (owner decision Q-SA11 A) it ships in both released plugins, so its branch is no longer `PRISM3_DEV`'s.
   let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
@@ -320,8 +319,8 @@ export const createDispatcher = (deps: Deps) => {
         ? { ok: false, id: parsed.id, cmd: parsed.cmd, error: { code: 'bad-args', message: rc } }
         : { ok: true, command: { v: r.v, id: r.id, cmd: RUN_CODE, args: rc, issuedAt: r.issuedAt } };
     }
-    // #2853, dev builds only, the same way: the file facts scan a step at a time (`scan-facts.ts`).
-    if (PRISM3_DEV && !parsed.ok && parsed.error.code === 'unknown-command' && parsed.cmd === SCAN_FACTS) {
+    // #2853, the same way: the file facts scan a step at a time (`scan-facts.ts`). In every build since #2075 S2 (Q-SA11 A).
+    if (!parsed.ok && parsed.error.code === 'unknown-command' && parsed.cmd === SCAN_FACTS) {
       const r = raw as { v: number; id: string; args?: unknown; issuedAt: string };
       const a = r.args === undefined ? {} : r.args;
       const sf = a && typeof a === 'object' && !Array.isArray(a) ? parseScanFacts(a as Record<string, unknown>) : 'args for \'scan-facts\' must be an object';
@@ -377,7 +376,7 @@ export const createDispatcher = (deps: Deps) => {
       // #2530: the dev command is a dev build's only; in a release the branch is folded away with `dev-commands.ts`.
       await teeConsole(onLine, () => (PRISM3_DEV && c.cmd === RUN_CODE
         ? runCode((c as Extract<ValidCommand, { cmd: 'run-code' }>).args, sink.data)
-        : PRISM3_DEV && c.cmd === SCAN_FACTS
+        : c.cmd === SCAN_FACTS
           ? (scanFacts ??= createScanFacts())(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
           : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
@@ -407,9 +406,9 @@ export const createDispatcher = (deps: Deps) => {
     const verdict = verdicts.length ? verdicts[verdicts.length - 1] : null;
     if (verdicts.length > 1) data.earlierVerdicts = verdicts.slice(0, -1);
     // A write command that posted no verdict at all is not a success: the panel would still say pending.
-    // A read posts no verdict: `status`, the read-only commands (#3147, #3309), and in a dev build its dev command, whose
-    // value is its data (#2530).
-    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (PRISM3_DEV && (c.cmd === RUN_CODE || c.cmd === SCAN_FACTS));
+    // A read posts no verdict: `status`, the read-only commands (#3147, #3309), `scan-facts` (#2853), and in a dev build
+    // its dev command, whose value is its data (#2530).
+    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || c.cmd === SCAN_FACTS || (PRISM3_DEV && c.cmd === RUN_CODE);
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
     // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
     let stopped: { by: 'person'; at: string } | null = null;

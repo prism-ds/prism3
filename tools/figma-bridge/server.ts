@@ -1111,8 +1111,8 @@ export type Bridge = ReturnType<typeof createBridge>;
 
 /**
  * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
- * publishes in its link state (`AgentLinkState.commands`): a dev build adds `run-code` and `scan-facts`, which a release
- * build refuses. With no plugin connected, or one from before the field, it is `AGENT_COMMANDS`, which every build answers.
+ * publishes in its link state (`AgentLinkState.commands`): every build adds `scan-facts` (#2075 S2), and a dev build
+ * `run-code` too, which a release build refuses. With no plugin connected, or one from before the field, it is `AGENT_COMMANDS`, which every build answers.
  * It was `AGENT_COMMANDS` always, so a dev build's `run-code` ran through figma_run and was missing here.
  */
 export const commandsOf = (state: { commands?: unknown } | null): string[] => {

@@ -100,6 +100,11 @@ export type UiToMain =
    *  each, its text styles, the tables a run would draw, and whether Set up file has run. Answered with one
    *  `style-guide-catalog`. Reads and writes nothing else, so it is never refused by the run guard. */
   | { type: 'style-guide-catalog-request' }
+  /** #2075 S2 (Q-SR1 A, #2853 Q1 A): Start's "From this Figma file". Scan the canvas selection, or the current page when
+   *  nothing is selected, for its file facts report (`panel-scan.ts`). A READ: it loads the current page and reads, never
+   *  writes, so it is never refused by the run guard. Answered with `scan-progress` readings, then one `scan-result` or
+   *  `scan-error`. A second `scan-file` while one runs is dropped. */
+  | { type: 'scan-file' }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -515,6 +520,14 @@ export type MainToUi =
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could
    *  not be read: the page says so rather than showing an empty file as if it had nothing in it. */
   | { type: 'style-guide-catalog'; catalog: StyleGuideCatalog; error?: string }
+  /** #2075 S2: how far `scan-file` has got, for Start's scope line (Q-SR12 A). `from` is what it reads: the selection, or
+   *  the current page when nothing was selected. `frames` counts the scope's top-level layers, `layers` the layers read
+   *  so far. Non-terminal: never a verdict. */
+  | { type: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
+  /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen. */
+  | { type: 'scan-result'; report: unknown }
+  /** #2075 S2: the scan could not finish; `message` says why (the engine's or the host's own words). */
+  | { type: 'scan-error'; message: string }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
    *  before the first `style-guide-table`. Not posted for an agent's run: the agent link's sink would count each
    *  of these as a verdict, and Activity already shows an agent's run by its `agent-progress` count (owner decision

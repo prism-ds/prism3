@@ -29,6 +29,7 @@ import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab } from './shell/pages';
 import { gripGlyph } from './shell/dom';
+import { startHostMessage, type StartLend } from './shell/start-area';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -377,6 +378,20 @@ const setHost = (patch: Partial<HostSession>): void => { host = { ...host, ...pa
 // lose a case silently, and `apps/plugin/test-build-verdict.mjs` now reads every topic's surface back.
 /** The host's fonts, for a renderer whose own `host` names its element (#3138: the Style guide's type sample). */
 const hostFonts = (): HostFonts => host;
+/** #2075 S2 (Q-SR1 A, #2853 Q7 A): whether the open file holds a Prism3 theme, as the restore answered it; `null` until
+ *  it has. Start offers "From this Figma file" only on a file that holds none. A file this panel applied a theme to holds
+ *  one from then on. */
+let fileThemed: boolean | null = null;
+/** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
+const startLend = (): StartLend => ({
+  host: commit.isFigma ? 'figma' : 'web',
+  themed: () => fileThemed,
+  scan: () => commit.scanFile(),
+  openTheme: () => setPage(pageOfTab('brand')),
+  // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
+  use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
+  download,
+});
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
@@ -389,6 +404,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
+  // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
+  if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
+  if (m.kind === 'restore-input' || m.kind === 'restore-input-library' || m.kind === 'restore-input-error') fileThemed = true;
+  else if (m.kind === 'restore-input-empty') fileThemed = false;
+  else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
@@ -1142,6 +1162,7 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: commit.isFigma ? collisionsLend : null,
         documentation: commit.isFigma ? documentationLend : null,
+        start: startLend(),
         status: commit.isFigma ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
         openDocs: commit.isFigma ? () => commit.openDocs() : null,

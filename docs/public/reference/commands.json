@@ -1480,9 +1480,9 @@
       {
         "name": "scan-facts",
         "args": "{ op: 'start'; scope: 'file' | 'selection' | string[]; budgetMs?: number; sliceBytes?: number } | { op: 'batch'; run: string } | { op: 'slice'; run: string; k: number } | { op: 'clear'; run?: string }",
-        "description": "Dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload.",
+        "description": "The file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload.",
         "source": "apps/plugin/src/scan-facts.ts#parseScanFacts",
-        "writes": "Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin's memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.",
+        "writes": "Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin's memory until clear or a reload; pages are loaded, never switched to.",
         "refuses": [
           {
             "message": "scan-facts start needs args.scope: 'file', 'selection', or a non-empty array of page or layer ids",
@@ -1517,7 +1517,7 @@
             "source": "apps/plugin/src/scan-facts.ts#parseScanFacts"
           }
         ],
-        "devOnly": true
+        "devOnly": false
       }
     ]
   },

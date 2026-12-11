@@ -106,6 +106,7 @@ import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, 
 import { breakingOf, type CheckProgress } from './update-plan';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
+import { scanForPanel } from './panel-scan';
 
 // Show the UI iframe. `__html__` is the bundled shared-UI HTML Figma injects from `manifest.ui`
 // (the inlined `apps/studio/src` app; declared for the sandbox global in `figma-env.d.ts`). The shared
@@ -2462,6 +2463,23 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
   }
 };
 
+/** #2075 S2: whether Start's scan is running; a second `scan-file` while it runs is dropped. */
+let panelScanning = false;
+/** #2075 S2 (Q-SR1 A, Q-SA11 A): Start's scan of the selection or the current page (`panel-scan.ts`), its readings
+ *  posted as it goes and the report at the end. It only reads. */
+const panelScan = async (): Promise<void> => {
+  if (panelScanning) return;
+  panelScanning = true;
+  try {
+    const report = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }));
+    postToUi({ type: 'scan-result', report });
+  } catch (e) {
+    postToUi({ type: 'scan-error', message: (e as Error)?.message ?? String(e) });
+  } finally {
+    panelScanning = false;
+  }
+};
+
 /**
  * WHAT THE BUILD STYLE GUIDES PAGE SHOWS (S11.2): the file's collections, variables and text styles, the tables an
  * unfiltered run would draw, and whether Set up file has run (`catalogFor`, `isSetUp`). Reads only; posts one
@@ -2864,9 +2882,10 @@ let addNotice: NotificationHandler | null = null;
 /** Show a kept add's notice, one at a time; View updates opens Update file. */
 const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, kind, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
- *  ones (#2530); a release build's list has none. Read at call time, like every `PRISM3_DEV` branch. The link publishes
+ *  ones (#2530); a release build's list has `scan-facts` only, which ships in both released plugins since #2075 S2
+ *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
-const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS]);
+const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
 const dispatch = createDispatcher({
   actions: ACTIONS,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -2914,7 +2933,7 @@ const dispatch = createDispatcher({
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,
-  // #2853, dev builds only: what `scan-facts` reads. It only reads it (`scan-facts.ts`); a release build never asks.
+  // #2853: what `scan-facts` reads. It only reads it (`scan-facts.ts`). Every build since #2075 S2 (Q-SA11 A).
   factsHost: () => figma,
   // #3300 B: the read-only `context` command's facts. Each read is caught on its own, so one that fails leaves the rest.
   contextFacts: async (): Promise<ContextFacts> => {
@@ -3157,6 +3176,10 @@ onUiMessage((msg: UiToMain) => {
     case 'style-guide-catalog-request':
       // S11.2 — the Build style guides page's tree, titles and Set up file state. A read: never guarded.
       void styleGuideCatalog();
+      return;
+    case 'scan-file':
+      // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
+      void panelScan();
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.

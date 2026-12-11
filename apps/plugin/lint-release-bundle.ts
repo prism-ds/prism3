@@ -43,6 +43,15 @@
  * `DEV_ONLY` to `NETWORK_ONLY`: present in `dist/` and `release/`, absent from `release-offline/`. `run-code` stays
  * in `DEV_ONLY`, absent from both releases (Q3147.4 A: no arbitrary code in a release).
  *
+ * ── THE FILE SCAN SHIPS (#2075 S2) ────────────────────────────────────────────────────────────────
+ *
+ * The file facts scan was dev-only (#2853, #4718's Q1 A). The owner's Q-SA11 A replaced that when Start's review screen
+ * shipped: `scan-facts` and the scan behind it ship in both released plugins, and Start's "From this Figma file" posts
+ * `scan-file`. So `SHIPPED`'s markers must be present in `dist/`, `release/` and `release-offline/`. Two of them were
+ * `DEV_ONLY` markers before (`dev-command-scan-facts`, `dev-facts-format`); they flipped from absent to present.
+ * BY-NAME MUTATION (#2075 S2's PR): the scan's branch in `agent-dispatch.ts` put back behind `PRISM3_DEV &&` →
+ * `[scan-facts-command]` fails as absent from both releases.
+ *
  * Since #3218 the main thread's side of it is network-only too: the pairing token's clientStorage key and its readers sit
  * behind `PRISM3_NETWORK` in `main.ts`, so `[bridge-token]` checks `main.js` the same way.
  *
@@ -118,24 +127,6 @@ const DEV_ONLY: readonly Marker[] = [
     what: "the dev-only command's evaluation (`dev-commands.ts`): no eval of any kind ships in a release",
   },
   {
-    // #2853: the dev-only file facts scan (`scan-facts.ts`, `file-facts-run.ts`), its command name and the report
-    // format it assembles. The release build's agent link answers it `unknown-command` and carries none of the scan.
-    name: 'dev-command-scan-facts',
-    re: /\bscan-facts\b/,
-    in: ['main.js'],
-    positive: 'var SCAN_FACTS = "scan-facts";',
-    negative: 'var SCAN_FACTS = "scan-factsheet";',
-    what: 'the dev-only `scan-facts` command (`scan-facts.ts`), its name, parse and messages',
-  },
-  {
-    name: 'dev-facts-format',
-    re: /prism3-file-facts\//,
-    in: ['main.js'],
-    positive: 'var FILE_FACTS_FORMAT = "prism3-file-facts/0.2";',
-    negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
-    what: 'the file facts scan the dev-only `scan-facts` runs (`file-facts.ts` through `file-facts-run.ts`): no scan ships in a release',
-  },
-  {
     // #4994 (owner decision, 2026-12-06): a dev build remembers the Agent link's switch across launches; a release build
     // keeps it off at every launch, so it carries neither the clientStorage key nor its reader and writer (`main.ts`).
     name: 'dev-agent-link-kept',
@@ -155,6 +146,40 @@ const DEV_ONLY: readonly Marker[] = [
     positive: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left on last time."',
     negative: 'AGENT_KEPT_ON_LINE = "Agent link on \u2014 left off last time."',
     what: "the dev build's notice that the Agent link came on by itself (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`)",
+  },
+];
+
+/** THE FILE SCAN SHIPS (#2075 S2, owner decision Q-SA11 A, which replaced #4718's Q1 A): the file facts scan left dev-only
+ *  when Start's review screen shipped. So each marker must be PRESENT in the dev build and in BOTH releases. Until #2075 S2
+ *  the first two were `DEV_ONLY` markers (`dev-command-scan-facts`, `dev-facts-format`), absent from both releases; they
+ *  flipped from absent to present here. Authored from what the scan is, not read from a bundle. */
+const SHIPPED: readonly Marker[] = [
+  {
+    // #2853: the agent link's `scan-facts` command (`scan-facts.ts`), a step at a time, read-only.
+    name: 'scan-facts-command',
+    re: /\bscan-facts\b/,
+    in: ['main.js'],
+    positive: 'var SCAN_FACTS = "scan-facts";',
+    negative: 'var SCAN_FACTS = "scan-factsheet";',
+    what: 'the `scan-facts` command (`scan-facts.ts`), its name, parse and messages',
+  },
+  {
+    // The report the scan assembles (`file-facts.ts` through `file-facts-run.ts`), in the main thread.
+    name: 'scan-facts-format',
+    re: /prism3-file-facts\//,
+    in: ['main.js', 'ui.html'],
+    positive: 'var FILE_FACTS_FORMAT = "prism3-file-facts/0.2";',
+    negative: 'var FILE_FACTS_FORMAT = "prism3-file-fact/0.2";',
+    what: 'the file facts scan (`file-facts.ts` through `file-facts-run.ts`) in the main thread, and the format the review reads in the panel',
+  },
+  {
+    // #2075 S2: Start's "From this Figma file" asks for it (`panel-scan.ts`), in both contexts.
+    name: 'panel-scan-message',
+    re: /["']scan-file["']/,
+    in: ['main.js', 'ui.html'],
+    positive: 'post({ type: "scan-file" });',
+    negative: 'post({ type: "scan-files" });',
+    what: "Start's scan message (`messages.ts` `scan-file`), posted by the panel and answered by `panel-scan.ts`",
   },
 ];
 
@@ -219,7 +244,7 @@ const near = (text: string, re: RegExp): string => {
 console.log('\nRelease bundle — no dev-only code (#2530)\n');
 
 // The detector first: a pattern that cannot match, or matches everything, makes every other check meaningless.
-for (const m of [...DEV_ONLY, ...NETWORK_ONLY]) {
+for (const m of [...DEV_ONLY, ...NETWORK_ONLY, ...SHIPPED]) {
   ok(m.re.test(m.positive) && !m.re.test(m.negative), `detector [${m.name}]: matches its positive control and not its negative`);
 }
 
@@ -239,6 +264,15 @@ for (const m of DEV_ONLY) {
     ok(m.re.test(dev[f]), `[${m.name}] is in the dev build's dist/${f}, so its absence from a release means something`,
       `the marker no longer names code the dev build carries (${m.what}): update DEV_ONLY with the code`);
     for (const [name, rel] of rels) ok(rel[f].length > 0 && !m.re.test(rel[f]), `[${m.name}] is absent from ${name}/${f}: ${m.what}`, near(rel[f], m.re));
+  }
+}
+
+// The file scan (#2075 S2, Q-SA11 A): in the dev build and in both releases.
+for (const m of SHIPPED) {
+  for (const f of m.in) {
+    ok(m.re.test(dev[f]), `[${m.name}] is in the dev build's dist/${f}`, `the marker no longer names code the dev build carries (${m.what}): update SHIPPED with the code`);
+    for (const [name, rel] of rels) ok(m.re.test(rel[f]), `[${m.name}] is present in ${name}/${f}: both released plugins ship ${m.what} (Q-SA11 A)`,
+      'the scan is gated out of a release: since #2075 S2 it ships in both, so no `PRISM3_DEV` guard may hold it');
   }
 }
 

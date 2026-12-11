@@ -409,9 +409,8 @@ export const context = async (host: ReadHost, facts: ContextFacts) => {
   }
   // The commands that write nothing to the file: `status`, `readback` and the read commands (`commands.json` says
   // "Nothing" for each; `test-agent-bridge.ts` `context/commands` holds this list to it).
-  // A dev build's `scan-facts` (#2853) writes nothing too. `typeof` first: Node-side tools import this file without the
-  // build's define, and a release build folds the branch away with the name.
-  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, ...(typeof PRISM3_DEV !== 'undefined' && PRISM3_DEV ? [SCAN_FACTS] : [])]);
+  // `scan-facts` (#2853) writes nothing too. Every build answers it since #2075 S2 (owner decision Q-SA11 A).
+  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, SCAN_FACTS]);
   return {
     file: { ...facts.file, pages: host.root.children.length },
     prism3: facts.prism3,
