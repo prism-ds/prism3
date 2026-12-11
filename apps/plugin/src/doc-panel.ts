@@ -1948,10 +1948,11 @@ export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unkno
 };
 
 /** #5270: the run's one clause for the template its panels share: what its repair could not line up, across every
- *  panel drawn, each named once. Empty when nothing was missed. DRAFT wording, the build's (`builtDocBlockItem`). */
+ *  panel drawn, each named once. Empty when nothing was missed. The owner's wording (2026-12-11 on #5273), in Set up
+ *  file's word order (`docBlockNote`). */
 export const templateItems = (outcomes: readonly (PanelOutcome | undefined)[]): string[] => {
   const misses = [...new Set(outcomes.flatMap((o) => o?.template ?? []))];
-  return misses.length ? [`Kept ${DOC_BLOCK_SET} (⚠ not found: ${misses.slice(0, 3).join('; ')}${misses.length > 3 ? '; …' : ''})`] : [];
+  return misses.length ? [`${DOC_BLOCK_SET} kept (⚠ not found: ${misses.slice(0, 3).join('; ')}${misses.length > 3 ? '; …' : ''})`] : [];
 };
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {

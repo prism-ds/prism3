@@ -495,10 +495,10 @@ export const docBlockListed = async (api: Pick<DocBlockApi, 'root'>, wait: () =>
 export const builtDocBlockItem = (r: DocBlockResult | null): string =>
   r?.status === 'built' ? `Built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}` : '';
 
-/** Set up file's clause for the template: what it built, or what it needs first. Empty when it was already there.
- *  DRAFT wording for the owner. */
+/** Set up file's clause for the template: what it built, what it needs first, or, on a template already there, what its
+ *  repair could not line up (#5270). Empty when it was already there and nothing was missed. The built and needs-first
+ *  wordings are DRAFT; the kept wording is the owner's (2026-12-11 on #5273), one word order with the run's clause. */
 export const docBlockNote = (r: DocBlockResult): string => {
-  // #5270: a set already there names what its repair could not line up, in the build's words. DRAFT wording.
   if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;
   const sets = r.missing.filter((m) => m !== 'theme');
