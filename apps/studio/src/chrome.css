@@ -2136,6 +2136,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The Queue's groups: a small-capital title, then its rows, each a name, its lines, and its Remove (✕) or Add back. */
 .p3-upd-qgroup { display: grid; gap: var(--p3-space-025); }
 .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
+/* #5252 (the owner's option D, 2026-12-11): Components' subgroup of the sets that update after Theme, set off from the list
+   above it as the mock had it. */
+.p3-upd-qgroup > .p3-upd-subgroup { margin-top: var(--p3-space-200); }
 .p3-upd-qgroup .p3-upd-subtitle { margin: 0; padding: 0; font-size: inherit; }
 /* #5198 slice 1: the Queue's group labels are small and in sentence case, as on the Q4 board (Figma's Publish dialog),
    not the cards' tracked capitals. */

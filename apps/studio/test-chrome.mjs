@@ -21770,6 +21770,29 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         await postMsg(page, { type: 'update-check', previewHash: 'H-TB0', missing: [], refused: [], sets: TB0 });
         await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       }
+      // #5252 (the owner's option D, 2026-12-11): Select, held only by what Theme writes, sits in Components' own "After
+      // Theme" subgroup, its heading counting it and the reason said once under it (the words as the owner's mock had them,
+      // typed here); its row draws no line of its own, and no row says "Updated after Theme". Button, not held, stays in
+      // the main list with its check line.
+      const tg = await page.evaluate(() => {
+        const comps = document.querySelector('[data-p3="update-group-components"]'), sub = comps?.querySelector('[data-p3="update-group-after-theme"]');
+        const ids = (root) => [...(root?.querySelectorAll(':scope > .p3-upd-qlist > [data-id]') ?? [])].map((r) => r.dataset.id);
+        return { main: ids(comps), sub: ids(sub), title: sub?.querySelector('[data-p3="update-subgroup-title"]')?.textContent ?? null,
+          why: sub?.querySelector('[data-p3="update-after-theme-why"]')?.textContent ?? null,
+          subLines: [...(sub?.querySelectorAll('.p3-upd-pick .p3-upd-setline') ?? [])].map((n) => n.textContent),
+          buttonLine: comps?.querySelector(':scope > .p3-upd-qlist > [data-id="button"] [data-p3="update-set-check"]')?.textContent ?? null,
+          repeated: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-setline')].filter((n) => /Updated after Theme/.test(n.textContent)).length };
+      });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-after-theme-${theme}-${w}.png`) });
+      // MUTATION: a held row appended to the main list (`comps.list` for both) → this arm, by name.
+      ok(JSON.stringify(tg.main) === '["button"]' && JSON.stringify(tg.sub) === '["select"]',
+        `${where}: #5252 option D: Select, held for Theme, sits in Components' "After Theme" subgroup; Button stays in the main list (${JSON.stringify(tg)})`);
+      // MUTATION: the heading counting every due set (`afterThemeTitle(updating.length)`) → this arm, by name.
+      ok(tg.title === 'After Theme (1)' && tg.why === 'Theme writes the variables and styles this set binds first, so it updates after Theme.',
+        `${where}: #5252 option D: the subgroup is headed "After Theme (1)", counting its one set, with the reason once under it (${JSON.stringify([tg.title, tg.why])})`);
+      // MUTATION: the held row keeps its line (`line: check`) → this arm, by name.
+      ok(tg.subLines.length === 0 && tg.repeated === 0 && /members change/.test(tg.buttonLine ?? ''),
+        `${where}: #5252 option D: Select's row draws no line of its own and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await updatesClosed(page);

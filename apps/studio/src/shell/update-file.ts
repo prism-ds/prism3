@@ -1070,6 +1070,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         btn('p3-btn p3-btn-page p3-upd-addall', 'update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), () => { refocus = `pick-add=${addable[0]}`; lend.queueSets(addable, true); }));
     }
     const pending = new Set<string>();
+    // #5252 (the owner, 2026-12-11, option D): the due sets Theme unblocks, those the check found held only by variables
+    // and styles Theme writes first, sit in their own subgroup under Components, the reason said once under its heading,
+    // never on each row. Every other set stays in the main list.
+    const afterTheme = h('div', 'p3-upd-qlist');
     for (const id of updating) {
       const d = f.due[id];
       const shown = lineOf(id);
@@ -1078,6 +1082,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const name = nameOf(id);
       // The second line: the check's ("4 of 30 members change") once it has read the set; while it reads, "Checking…";
       // before it, nothing (#3302 Q3302.2 A). Why it is due is the word on the right.
+      const held = !!shown?.blocked && t.theme && !!shown.themeBlocked;
       const text = shown ? UPDATE_COPY.checked(shown, t.theme, nameOf) : prog?.next === id ? UPDATE_COPY.checkingSet : '';
       const check = hook(h('p', 'p3-sub p3-upd-setline', text), 'update-set-check');
       check.dataset.state = shown ? 'checked' : prog?.next === id ? 'checking' : chk === 'pending' ? 'waiting' : 'none';
@@ -1098,7 +1103,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
-      comps.list.append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: check, held: !on, end: menu, extra,
+      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: held ? null : check, held: !on, end: menu, extra,
         badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
         word: sw && !hand ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
@@ -1108,6 +1113,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         }, on ? `add-due=${id}` : `remove-due=${id}`) }));
     }
     pendingLines = pending;
+    if (afterTheme.children.length) {
+      const n = afterTheme.children.length;
+      const sub = hook(h('div', 'p3-upd-qgroup p3-upd-subgroup'), 'update-group-after-theme');
+      const head = h('div', 'p3-upd-grouphead');
+      head.append(hook(h('h4', 'p3-card-title p3-upd-subtitle', UPDATE_COPY.afterThemeTitle(n)), 'update-subgroup-title'));
+      sub.append(head, hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.afterThemeWhy(n)), 'update-after-theme-why'), afterTheme);
+      comps.list.after(sub);
+    }
     if (chk && chk !== 'pending' && chk.error && updating.length) comps.grp.append(hook(h('p', 'p3-sg-error', UPDATE_COPY.checkError), 'update-check-error'));
     // #3421 (Q39 A): each set whose last update kept hand edits over changes the plan makes, what they hold back, and its
     // own choice in the status word's place: Keep (it stays listed), Overwrite, or Accept as baseline.

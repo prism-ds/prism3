@@ -426,6 +426,11 @@ export const UPDATE_COPY = {
   checkError: 'Couldn’t check the sets. Close this and try again.',
   /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
+  /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets
+   *  Theme unblocks, its heading and the reason said once under it, in place of `afterTheme` on every row. */
+  afterThemeTitle: (n: number): string => `After Theme (${n})`,
+  afterThemeWhy: (n: number): string => n === 1 ? 'Theme writes the variables and styles this set binds first, so it updates after Theme.'
+    : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
     : c.upToDate ? 'No member changes' : [`${c.update} of ${c.members} members change`, c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · '),
   /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */

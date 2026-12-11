@@ -35,5 +35,13 @@ The owner reviewed the Updates drawer's Queue tab on #5252 and decided two items
 - **The guide follows the app.** `docs/public/guides/update-a-file-safely.md` described the foot's "Hand edits" choice;
   it now says each set with hand edits shows "Hand-edited" after its name and its own choice at the row's end, citing
   the code that holds them (`lint-guide-claims.ts` failed CI on the removed strings).
+- **The sets Theme unblocks sit in their own subgroup (the owner's option D, 2026-12-11).** Each such row used to read
+  "Updated after Theme — Theme writes the variables and styles it binds first", which repeated down the list. Now a due set
+  the check found held only by what Theme writes, with Theme ticked, sits under Components in an "After Theme (N)"
+  subgroup, with "Theme writes the variables and styles these sets bind first, so they update after Theme." once under
+  its heading (the singular for one set), and its row draws no line of its own. Every other set stays in the main list.
+  The words are the owner's mock's. With one held set the subgroup stays, because the decision puts every held set
+  there. Three `ia2` arms, each mutated to fail by name: the grouping (a held row put in the main list), the heading's
+  count (counting every due set), and no line on a held row (the line kept).
 - **No change note.** Only the Studio's chrome, its Queue code and its test change. No engine code, committed artifact
   or projected component surface moves, so no `ENGINE_VERSION` bump is owed.
