@@ -24,7 +24,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
-import { addBrandAsModes, brandModeName, brandPaletteName, brandSlug, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrandAsModes, brandLayerModeName, brandModeName, brandPaletteName, brandSlug, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
@@ -6876,8 +6876,11 @@ arm: {
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
-  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b","base":"light"},{"name":"harbor-light","base":"light"},{"name":"harbor-dark","base":"dark"}]',
-    `#4472 the new modes follow the file's own custom mode, each based on its appearance (${JSON.stringify(hb.input.customModes)})`);
+  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b","base":"light"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+    `#4472 the new modes follow the file's own custom mode, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
+  // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
+  ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
+    `#4472 each brand's mode in the brand layer is named after the brand, the default brand's too (${brandLayerModeName({ slug: 'prism3', isDefault: true })})`);
   ok(JSON.stringify(hb.notAdded) === '["hc-light","hc-dark"]', `#4472 the high-contrast modes carry no second brand yet (${JSON.stringify(hb.notAdded)})`);
   ok(JSON.stringify(addBrandAsModes({ ...harbor, modes: ['light'] }, aurora).modes.map((m) => m.name)) === '["aurora-light"]',
     '#4472 a file with light only gains the second brand in light only');
@@ -6960,7 +6963,9 @@ arm: {
         const gr = g.roles[k];
         if (gr?.path !== `${t.root}.core.palette.${incId}-primary.${pm[1]}` || gr.hex !== role.hex) off.push(`${k}: ${role.path} ${role.hex} → ${gr?.path} ${gr?.hex}`);
       }
-      ok(checked > 10 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles no named drop moves lands on its own step of ${incId}-primary in ${m.name} (${governed} moved by a named drop; off: ${JSON.stringify(off.slice(0, 3))})`);
+      // The floor only keeps the check from passing empty. A pair whose file draws action from another palette moves
+      // most primary roles by that named drop, leaving 8 or 9 checked since the subtle inks went opt-in (#5206).
+      ok(checked >= 5 && off.length === 0, `#4472 ${hostId} + ${incId}: every one of ${incId}'s ${checked} primary roles no named drop moves lands on its own step of ${incId}-primary in ${m.name} (${governed} moved by a named drop; off: ${JSON.stringify(off.slice(0, 3))})`);
       const roleOff = Object.keys(hw.roles).filter((k) => !g.roles[k] || bare(g.roles[k]!.path) !== bare(hw.roles[k]!.path) || g.roles[k]!.hex !== hw.roles[k]!.hex);
       ok(Object.keys(hw.roles).length > 100 && roleOff.length === 0 && Object.keys(g.roles).length === Object.keys(hw.roles).length,
         `#4472 ${hostId} + ${incId}: every color role in ${m.name}, surfaces included, is ${incId}'s as the file holds it (off: ${JSON.stringify(roleOff.slice(0, 3))})`);
@@ -6985,16 +6990,17 @@ arm: {
   // a brand's own tint, families but not `variable`, weight roles, per-mode heading sizes, and surfaces, overrides and
   // anchors for light and dark) never named. Then each was compared with the translator's output, and they agreed. The
   // derivation, per pair (host + incoming):
-  //   · every pair: `name`, `root`, `neutral` differ; `status` differs (aurora sets none; prism3's and harbor's differ),
+  //   · every pair: `name`, `root`, `neutral` differ; `status` differs wherever harbor is in the pair (it alone sets one),
   //     and so do `gradients` wherever either brand sets them (harbor sets none; prism3's and aurora's stops differ).
-  //   · prism3 + harbor: prism3 alone sets `outlineInteraction`, `shadow.tint`, `typography.weights`, `italicDefault`,
-  //     `italics`, `responsive`; harbor alone sets `typeScale`. Its tempo and prism3's families and weight roles are held.
-  //   · harbor + prism3: the same typography and `outlineInteraction`, plus prism3's three colors harbor has no
+  //   · prism3 + harbor: prism3 alone sets `outlineInteraction`, `outlineWash`, `buttonIcons`, `buttonMinWidthMultiplier`,
+  //     `shadow.tint`, `typography.weights`, `italics`, `responsive`; harbor alone sets `typeScale`. Its tempo and
+  //     prism3's families and weight roles are held. (Since #5205 prism3 sets no `status` and no `italicDefault`.)
+  //   · harbor + prism3: the same typography and button and outline fields, plus prism3's three colors harbor has no
   //     counterpart for, its own-mode fields (`customModes`, `modeLevers`, `modePalettes`) and its `brand-b` surfaces
   //     and overrides. prism3's tint is held (the brand's own).
   //   · prism3 + aurora: aurora's action and link draw from `accent`, the file's from primary; aurora alone sets
   //     `iconContrast`, `layout`, `displayCeiling`, `titleFloor`, `families.variable`, `typeScale`; `responsive`
-  //     differs; prism3 alone sets `outlineInteraction`, `weights`, `italicDefault`, `italics`. Radius, tempo,
+  //     differs; prism3 alone sets the same button and outline fields, `weights`, `italics`. Radius, tempo,
   //     softness, tint, families, weight roles are held.
   //   · aurora + prism3: as prism3 + aurora, plus prism3's two `brand-b` colors and its own-mode, `brand-b` fields
   //     (its `accent` has aurora's to swap).
@@ -7002,10 +7008,10 @@ arm: {
   //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
   //     none), and aurora's `iconContrast`, `layout` and typography fields.
   const DROPPED_BY_PAIR: Record<string, string[]> = {
-    'prism3 + harbor': ['gradients', 'name', 'neutral', 'outlineInteraction', 'root', 'shadow.tint', 'status', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
-    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
-    'prism3 + aurora': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
-    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.displayCeiling', 'typography.families.variable', 'typography.italicDefault', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'surfaces.brand-b', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
     'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
     'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
   };
@@ -7019,8 +7025,9 @@ arm: {
   // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
   ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
     `#4472 a brand-wide field the file sets and the design.md leaves at its default is named (${JSON.stringify(hb.dropped.find((d) => d.field === 'outlineInteraction'))})`);
-  // prism3's light overrides travel into prism3-light, with their palette swapped (Q5 A: per-mode data the mode holds).
-  ok(JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides?.['prism3-light' as never]?.['foreground.brand-subtle']) === '{"palette":"prism3-primary","step":"050"}',
+  // prism3's light overrides travel into prism3-light (Q5 A: per-mode data the mode holds). Since #5205 its one light
+  // override is on `neutral`, which both brands share, so it travels as written; the palette swap is the arm below.
+  ok(JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides?.['prism3-light' as never]?.['border.primary']) === '{"palette":"neutral","step":"050"}',
     `#4472 the second brand's light overrides reach its light mode, on its own copy of the palette (${JSON.stringify(addBrandAsModes(harbor, prism3).input.overrides)})`);
   // An override on a palette the file doesn't hold has nothing to point at: it is named by its role and not written.
   // harbor has no `accent`; prism3 has one, so the same override travels into prism3 on aurora's copy (the control).
@@ -7157,12 +7164,94 @@ arm: {
   // A surfaces key the added brand gets no mode for is named as such: the file has an hc-light mode, the brand doesn't.
   const hcDrop = addBrandAsModes(harbor, { ...aurora, surfaces: { 'hc-light': {} } } as BrandInput).dropped.find((d) => d.field === 'surfaces.hc-light');
   ok(hcDrop?.kept === 'nothing: aurora gets no hc-light mode in the file', `#4472 a surfaces mode the added brand doesn't get is named as the brand's, not the file's (${JSON.stringify(hcDrop)})`);
-  // (d) Refusals: a taken name stops the import, as built while docs/47 §4 E is held for the owner.
+  // (d) Refusals: a different brand whose names the file already has is refused (owner E A, docs/47 §2.15).
   ok(threw(() => addBrandAsModes(harbor, { ...harbor, root: 'other' })).includes("is the file's own brand"), '#4472 a brand can\'t be added to itself');
   ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
     '#4472 a mode name the file already has is refused, not renamed');
+  ok(threw(() => addBrandAsModes({ ...harbor, customModes: [{ name: 'aurora-dark', base: 'dark', brand: 'other' }] }, aurora)).includes("already has a mode named 'aurora-dark'"),
+    '#4472 a mode name another brand holds is refused, not taken over');
   ok(threw(() => addBrandAsModes({ ...harbor, brandColors: [{ name: 'aurora-primary', oklch: { l: 0.5, c: 0.1, h: 20 } }] }, aurora)).includes("already has a color named 'aurora-primary'"),
     '#4472 a palette name the file already has is refused, not renamed');
+
+  // (e) The brand record (docs/47 §2.16). `brandTheme` holds it: a brand has one mode per appearance, can't be the
+  // file's own, is a slug, and holds one set of non-color settings across its modes (they are the brand's, not an
+  // appearance's). Each refusal is against an input written here; the translator's own output compiles (arm (b)).
+  {
+    const two = { ...harbor, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-dark', base: 'dark', brand: 'x' }] } as BrandInput;
+    ok(threw(() => brandTheme(two)) === '', `#4472 a brand's light and dark modes compile together (${threw(() => brandTheme(two))})`);
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'x' }, { name: 'x-other', base: 'light', brand: 'x' }] } as BrandInput)).includes('a brand has one mode per appearance'),
+      '#4472 a brand with two modes for one appearance is refused');
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'harbor' }] } as BrandInput)).includes("names the file's own brand"),
+      '#4472 a mode can\'t mark the file\'s own brand as an added one');
+    ok(threw(() => brandTheme({ ...two, customModes: [{ name: 'x-light', base: 'light', brand: 'X Brand' }] } as BrandInput)).includes("isn't a slug"),
+      '#4472 a brand record that isn\'t a slug is refused');
+    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2 } } } as BrandInput)).includes('hold the same non-color settings'),
+      '#4472 a brand whose modes hold different non-color settings is refused');
+    ok(threw(() => brandTheme({ ...two, modeLevers: { 'x-light': { radius: 2, density: 'compact' }, 'x-dark': { density: 'compact', radius: 2 } } } as BrandInput)) === '',
+      '#4472 the same non-color settings in another key order are the same');
+  }
+
+  // (f) A RE-IMPORT of the same brand updates it in place (owner E B, docs/47 §2.15). EXPECTED: a fresh import of the
+  // new design.md into the file without the brand, with each name and place written here as a literal; and the new
+  // primary read from the design.md itself, not from the translator.
+  {
+    const harbor2 = { ...harbor, primary: { l: 0.42, c: 0.11, h: 160 } } as BrandInput;
+    const once = addBrandAsModes(prism3, harbor);
+    const withAurora = addBrandAsModes(once.input, aurora).input;
+    const held: { r?: ReturnType<typeof addBrandAsModes> } = {};
+    const err = threw(() => { held.r = addBrandAsModes(withAurora, harbor2); });
+    const again = held.r;
+    const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
+    ok(err === '' && JSON.stringify(again?.updated) === '["harbor-light","harbor-dark"]',
+      `#4472 a re-import of the same brand updates its modes in place, not refused (${err || JSON.stringify(again?.updated)})`);
+    ok(JSON.stringify(again?.input.customModes?.map((c) => c.name)) === '["brand-b","harbor-light","harbor-dark","aurora-light","aurora-dark"]',
+      `#4472 a re-import keeps each of the brand's modes in its place (${JSON.stringify(again?.input.customModes?.map((c) => c.name))})`);
+    const hp = again?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
+    ok(hp.length === 1 && JSON.stringify(hp[0].oklch) === JSON.stringify(harbor2.primary)
+      && JSON.stringify(again?.input.brandColors?.map((c) => c.name)) === JSON.stringify(withAurora.brandColors?.map((c) => c.name)),
+      `#4472 a re-import recolors the brand's palette in place, under the same name (${JSON.stringify(hp)})`);
+    const fresh = addBrandAsModes(addBrandAsModes(prism3, harbor2).input, aurora).input;   // no re-import: never throws on one
+    ok(canon(again?.input) === canon(fresh), '#4472 a re-import gives what a fresh import of the new design.md gives, names and places kept');
+    ok(again !== undefined && threw(() => brandTheme(again.input)) === '', '#4472 the re-imported file compiles');
+    // Each call below can throw under a regression; caught, so the arm fails by its name and the run goes on.
+    const tryAdd = (f: BrandInput, i: BrandInput) => { try { return addBrandAsModes(f, i); } catch { return undefined; } };
+    const withAccent = addBrandAsModes(prism3, { ...harbor, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.12, h: 40 } }] } as BrandInput).input;
+    const plain = tryAdd(withAccent, harbor);
+    ok(JSON.stringify(plain?.stalePalettes) === '["harbor-accent"]' && plain?.input.brandColors?.some((c) => c.name === 'harbor-accent') === true
+      && plain?.input.modePalettes?.['harbor-light']?.accent === undefined,
+      `#4472 a palette the earlier import took and the re-import doesn't stays in the file, named (${JSON.stringify(plain?.stalePalettes)})`);
+  }
+
+  // (g) An anchor on an interactive column the file names with an object entry is carried: the engine names that
+  // column by the entry's `name` (theme-brand.ts), so the translator does too.
+  {
+    const host = { ...prism3, interactivePalettes: [{ name: 'cta', palette: 'brand-b-accent' }] } as unknown as BrandInput;
+    const r = addBrandAsModes(host, { id: 'probe', primary: aurora.primary, neutral: harbor.neutral, modeAnchors: { light: { cta: 700 } } } as unknown as BrandInput);
+    ok(!r.dropped.some((d) => d.field.startsWith('modeAnchors')) && (r.input.modeAnchors as any)?.['probe-light']?.cta === 700 && threw(() => brandTheme(r.input)) === '',
+      `#4472 an anchor on a column the file names with an object entry is carried, not named (${JSON.stringify(r.dropped.filter((d) => d.field.startsWith('modeAnchors')))})`);
+  }
+
+  // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing or other
+  // non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read from
+  // the Figma emission of the file with the brand added, against the file's own, over all six example pairs.
+  // HELD: motion durations (owner Q-BL3, PR #4696): a brand whose tempo differs adds `motion/duration-ms/*` today, and
+  // whether it snaps to the file's steps or keeps the file's tempo is the owner's. Until then only that path is exempt.
+  {
+    const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
+      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
+      return (j.variables ?? []).map((v) => `${j.$collection}:${v.name}`);
+    }));
+    for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
+      const before = namesOf(ex[hostId] as BrandInput);
+      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
+      const slug = brandSlug(incId);
+      const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
+        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !/^motion:[^/]+\/motion\/duration-ms\/[0-9]+$/.test(n));
+      ok(added.length > 0 && outside.length === 0,
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+    }
+  }
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,

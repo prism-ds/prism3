@@ -19,6 +19,7 @@ import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypograph
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
+import { brandSlug } from './brand-mode';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -115,6 +116,26 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (cm.base !== 'light' && cm.base !== 'dark')
       throw new Error(`customModes: '${cm.name}' base '${cm.base}' must be a CUSTOMIZABLE built-in (light or dark) — hc/wireframe cannot be a custom-mode base`);
     customNames.push(cm.name);
+  }
+  // AN ADDED BRAND'S MODES (#4472, docs/47 §2.16): `brand` groups one added brand's modes, one per appearance, so the brand
+  // layer switches them as one. Its non-color values are the brand's, not an appearance's, so every one of its modes
+  // holds the same `modeLevers`; and the file's own brand is never an added one.
+  const canonJson = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
+  const brandBases = new Map<string, { base: string; name: string }[]>();
+  for (const cm of customModes) {
+    if (cm.brand === undefined) continue;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cm.brand))
+      throw new Error(`customModes: '${cm.name}' names its brand '${cm.brand}', which isn't a slug (lowercase letters and digits, single hyphens between them)`);
+    if (cm.brand === brandSlug(input.id))
+      throw new Error(`customModes: '${cm.name}' names the file's own brand, '${cm.brand}', as an added brand`);
+    const seen = brandBases.get(cm.brand) ?? [];
+    const twin = seen.find((s) => s.base === cm.base);
+    if (twin) throw new Error(`customModes: '${twin.name}' and '${cm.name}' are both brand '${cm.brand}''s ${cm.base} mode; a brand has one mode per appearance`);
+    const first = seen[0];
+    if (first && canonJson(input.modeLevers?.[first.name] ?? {}) !== canonJson(input.modeLevers?.[cm.name] ?? {}))
+      throw new Error(`modeLevers: '${first.name}' and '${cm.name}' are both brand '${cm.brand}''s, so they hold the same non-color settings; they differ`);
+    brandBases.set(cm.brand, [...seen, { base: cm.base, name: cm.name }]);
   }
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the
   // shared ALL_MODES constant is never mutated when `input.modes` was omitted.

@@ -1,8 +1,8 @@
 /**
  * Prism3 engine — A BRAND AS MODES (#4472 phase 2, `docs/47-brands-as-modes.md` §3 step 2).
  *
- * `addBrandAsModes(host, incoming)` is a pure translator: it takes a file's brand (`host`) and a second brand's parsed
- * design.md (`incoming`), and returns the host with the second brand added as custom modes, one per appearance the
+ * `addBrandAsModes(file, incoming)` is a pure translator: it takes a file's brand (`file`) and a second brand's parsed
+ * design.md (`incoming`), and returns the file with the second brand added as custom modes, one per appearance the
  * host has on that a custom mode can hold today (light, dark). It writes only today's per-mode fields:
  *
  *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's,
@@ -24,9 +24,12 @@
  * PURE: no I/O, no `node:*`, neither argument mutated. It does not compile either brand; the caller runs `brandTheme`
  * on the result, which validates it as it validates any brand.
  *
+ * THE BRAND LAYER (owner 2026-12-09, docs/47 §2.16). Each new mode carries the brand's slug in `customModes[].brand`, so
+ * the brand-layer emission can group them into one `brand` mode, and a re-import of the same brand finds them.
+ *
  * WHAT IT DOES NOT DO YET (later phases of docs/47 §3). The neutral and status palettes stay the host's (phase 3), the
- * high-contrast modes carry no second brand (phase 3: a high-contrast mode is generate-only today), and there is no
- * brand axis: each new mode is a flat custom mode (phase 4).
+ * high-contrast modes carry no second brand (phase 3: a high-contrast mode is generate-only today), and the Figma
+ * emission still writes each new mode into the collections it changes, until the brand-layer emission (phase 5).
  */
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES } from './theme-types';
@@ -38,10 +41,10 @@ import { resolveVocabulary } from './vocabulary';
 
 // ---------------------------------------------------------------------------------------------------------------
 // THE NAMING RULE — the one place a brand's mode and palette names are made (#4472, owner 2026-11-29: "keep the
-// naming rule in one place"). Owner decision §4 A: the default brand's modes keep today's names (`light`, `dark`), and
+// naming rule in one place"). Owner decision §2.11: the default brand's modes keep today's names (`light`, `dark`), and
 // only an added brand's modes carry its name. A later "every mode carries its brand's name" (`harbor-light`) is the
-// one-line change of dropping the `isDefault` branch below. The added brand's form, `<brand>-<appearance>`, is HELD
-// for the owner (docs/47 §4 C); so are its palette names (§4 D). Both are written here and nowhere else.
+// one-line change of dropping the `isDefault` branch below. The added brand's form is `<brand>-<appearance>` (§2.13)
+// and its palettes' `<brand>-<palette>` (§2.14). The brand layer's mode is the brand's slug (§2.16).
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The two appearances a custom mode can be based on today. */
@@ -61,6 +64,10 @@ export const brandModeName = (brand: BrandRef, appearance: BrandAppearance): str
 
 /** The palette an added brand's color becomes in the file (`primary`, or one of its `brandColors`). */
 export const brandPaletteName = (brand: BrandRef, palette: string): string => `${brand.slug}-${palette}`;
+
+/** A brand's mode in the brand layer, the default brand's included (owner, docs/47 §2.16: named after the brand,
+ *  `prism3`, not `default`). Its internal per-appearance modes (`brandModeName`) never reach Figma as mode names. */
+export const brandLayerModeName = (brand: BrandRef): string => brand.slug;
 
 // ---------------------------------------------------------------------------------------------------------------
 // The fate of every input field. `satisfies Record<keyof …>` makes the table complete: a field added to `BrandInput`
@@ -84,7 +91,7 @@ const FIELD_FATE = {
   density: 'mode', radiusScale: 'mode', baseMd: 'dropped', controlShape: 'dropped', fieldStyle: 'dropped',
   searchFieldStyle: 'dropped', tagStyle: 'dropped', dialogTitleSize: 'dropped', bannerStyle: 'dropped', icons: 'dropped',
   currentIndicator: 'dropped', radiusHairline: 'dropped', buttonIcons: 'dropped', buttonContentSize: 'dropped',
-  buttonMinWidthMultiplier: 'dropped', buttonLabelWeight: 'dropped', buttonTextHover: 'dropped', buttonBorderWeight: 'dropped',
+  buttonMinWidthMultiplier: 'dropped', buttonLabelWeight: 'dropped', buttonTextHover: 'dropped', buttonBorderWeight: 'dropped', statusSubtleInks: 'dropped',
 } as const satisfies Record<keyof BrandInput, Fate>;
 
 const TYPOGRAPHY_FATE = {
@@ -106,8 +113,8 @@ export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   neutralEmphasis: 'subtle', raisedSurface: 'card', scrimStrength: 'standard', secondaryTextGround: 'floor',
   interactiveGround: 'floor', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
-  currentIndicator: 'partial', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
-  buttonMinWidthMultiplier: 2.25, buttonLabelWeight: 'emphasis', buttonTextHover: 'text', buttonBorderWeight: 'hairline',
+  currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
+  buttonMinWidthMultiplier: 2.25, buttonLabelWeight: 'emphasis', buttonTextHover: 'text', buttonBorderWeight: 'hairline', statusSubtleInks: false,
 };
 export const TYPOGRAPHY_UNSET_AS: Partial<Record<keyof TypographyInput, unknown>> = {
   typeScale: 'default', displayCeiling: '3xl', titleFloor: 18, captionFloor: 11, sizeFloor: 10, underline: { thickness: 'auto', offset: 'auto' },
@@ -125,8 +132,13 @@ export type DroppedField = { field: string; kept: string };
 export type BrandModes = {
   /** The host with the second brand's modes added. Pass it to `brandTheme`. */
   input: BrandInput;
-  /** The added modes, in the order they were added. */
+  /** The added modes, in the order they were added. A re-import writes the same names, in the same places. */
   modes: { name: string; appearance: BrandAppearance }[];
+  /** On a re-import of the same brand: the brand's modes it updated in place (owner E B, docs/47 §2.15). */
+  updated: string[];
+  /** On a re-import: the brand's palettes from the earlier import that this one no longer takes. They stay in the file,
+   *  unchanged, so nothing bound to one loses its value. */
+  stalePalettes: string[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
   /** The host's appearances that carry no second brand yet (the high-contrast modes, docs/47 §3 step 3). */
@@ -145,13 +157,20 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
 const STATUS_ROLES: Role[] = ['success', 'warning', 'danger', 'info'];
+/** The per-mode maps an added brand's mode owns an entry in, keyed by the mode's name. */
+const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'modeAnchors'] as const;
 
 /**
- * Add `incoming` (a parsed design.md) to `host` as custom modes. Throws when a mode or palette name the second brand
- * takes is already in the file, or when it is the file's own brand. Refusing a taken name, a re-import of the same
- * brand included, is held for the owner (docs/47 §4 E: refuse, update in place, or add under another name).
+ * Add `incoming` (a parsed design.md) to `file` as an added brand: one custom mode per appearance, each carrying the
+ * brand's slug in `brand` (docs/47 §2.16), which the brand layer groups into one mode. Throws when it is the file's own
+ * brand, or when a mode or palette name it takes is already in the file and isn't this brand's own (owner E A, §2.15).
+ *
+ * A RE-IMPORT of the same brand updates it in place (owner E B, §2.15). The brand is recognized by its record: the
+ * file's custom modes whose `brand` is this brand's slug, and the palettes their `modePalettes` swap in. The result is
+ * exactly a fresh import into the file without them, except that each of the brand's modes and palettes keeps its name
+ * and its place. A palette the earlier import took and this one doesn't stays as it was, named in `stalePalettes`.
  */
-export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAuthored): BrandModes => {
+export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAuthored): BrandModes => {
   const hexed = resolveHexAnchors(incomingAuthored);
   const vocab = resolveVocabulary(hexed.input);
   const incoming = vocab.input as BrandInput;
@@ -160,15 +179,36 @@ export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAu
   const drop = (field: string, kept: string): void => { dropped.push({ field, kept }); };
 
   const brand: BrandRef = { slug: brandSlug(incoming.id), isDefault: false };
-  const fileBrand: BrandRef = { slug: brandSlug(host.id), isDefault: true };
+  const fileBrand: BrandRef = { slug: brandSlug(file.id), isDefault: true };
   if (brand.slug === fileBrand.slug) throw new Error(`'${incoming.id}' is the file's own brand, so it can't be added to it as a second brand.`);
 
-  // Appearances: every one the host has on that a custom mode can hold (owner Q2 A, docs/47 §2.3).
+  // A RE-IMPORT (§2.15): this brand's own modes and palettes, by its record. `host` is the file without them, so every
+  // line below reads it as a fresh import would; `input` puts each back in its place at the end.
+  const own = (file.customModes ?? []).filter((c) => c.brand === brand.slug);
+  const ownNames = new Set(own.map((c) => c.name));
+  const fileColorNames = new Set((file.brandColors ?? []).map((c) => c.name));
+  const ownPalettes = new Set(own.flatMap((c) => Object.values(file.modePalettes?.[c.name] ?? {})).filter((p) => fileColorNames.has(p)));
+  const host: BrandInput = copy(file);
+  if (own.length) {
+    host.customModes = (host.customModes ?? []).filter((c) => !ownNames.has(c.name));
+    if (!host.customModes.length) delete host.customModes;
+    host.brandColors = (host.brandColors ?? []).filter((c) => !ownPalettes.has(c.name));
+    for (const key of PER_MODE_MAPS) {
+      const map = host[key] as Record<string, unknown> | undefined;
+      if (!map) continue;
+      for (const name of ownNames) delete map[name];
+      if (!Object.keys(map).length) delete host[key];
+    }
+  }
+
+  // Appearances: every one the host has on that a custom mode can hold (owner Q2 A, docs/47 §2.3), and on a re-import
+  // every one the brand already has a mode for, so none of its modes is left behind with the earlier import's values.
   const hostModes = host.modes ?? ALL_MODES;
-  const appearances = (['light', 'dark'] as const).filter((a) => hostModes.includes(brandModeName(fileBrand, a)));
+  const appearances = (['light', 'dark'] as const).filter((a) => hostModes.includes(brandModeName(fileBrand, a)) || own.some((c) => c.base === a));
   const notAdded = hostModes.filter((m) => !(appearances as readonly string[]).includes(m));
   const taken = new Set<string>([...hostModes, 'wireframe', ...(host.customModes ?? []).map((c) => c.name)]);
-  const modes = appearances.map((appearance) => ({ name: brandModeName(brand, appearance), appearance }));
+  // On a re-import, each appearance keeps the name the brand's mode has in the file.
+  const modes = appearances.map((appearance) => ({ name: own.find((c) => c.base === appearance)?.name ?? brandModeName(brand, appearance), appearance }));
   for (const m of modes) if (taken.has(m.name)) throw new Error(`the file already has a mode named '${m.name}', the name ${incoming.id}'s ${m.appearance} mode takes, so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
 
   // Colors. The second brand's primary, and each of its colors named like one of the host's, become palettes; each
@@ -284,7 +324,11 @@ export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAu
       (overridesOut[m.name] ??= {})[role] = { ...ref, palette: p };
     }
   }
-  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes) ? host.interactivePalettes : [])]);
+  // The file's interactive columns as the engine names them (`theme-brand.ts`): an entry's `name`, else its palette; a
+  // bare `accentPalette` is the one column `accent`.
+  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes)
+    ? host.interactivePalettes.map((e) => (typeof e === 'string' ? e : e.name ?? e.palette))
+    : host.interactivePalettes === undefined && host.accentPalette !== undefined ? ['accent'] : [])]);
   const anchorsOut: Record<string, Record<string, number>> = {};
   const anchorsI = (incoming.modeAnchors ?? {}) as Record<string, Record<string, number> | undefined>;
   for (const key of Object.keys(anchorsI)) {
@@ -303,9 +347,19 @@ export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAu
     if (!same(incoming[k] ?? UNSET_AS[k], host[k] ?? UNSET_AS[k])) drop(k, keptOf(host[k]));
   }
 
+  // Each of the brand's modes and palettes goes back where the file had it (a re-import); a new one goes last.
   const input: BrandInput = copy(host);
-  input.customModes = [...(input.customModes ?? []), ...modes.map((m) => ({ name: m.name, base: m.appearance }))];
-  input.brandColors = [...hostColors.map(copy), ...added.map(copy)];
+  const newModes = modes.map((m) => ({ name: m.name, base: m.appearance, brand: brand.slug }));
+  const fileModes = file.customModes ?? [];
+  input.customModes = [
+    ...fileModes.map((c) => (ownNames.has(c.name) ? newModes.find((m) => m.name === c.name) ?? copy(c) : copy(c))),
+    ...newModes.filter((m) => !fileModes.some((c) => c.name === m.name)),
+  ];
+  const stalePalettes = [...ownPalettes].filter((p) => !added.some((a) => a.name === p));
+  input.brandColors = [
+    ...(file.brandColors ?? []).map((c) => (ownPalettes.has(c.name) ? copy(added.find((a) => a.name === c.name) ?? c) : copy(c))),
+    ...added.filter((a) => !ownPalettes.has(a.name)).map(copy),
+  ];
   input.modePalettes = { ...(input.modePalettes ?? {}) };
   input.surfaces = { ...(input.surfaces ?? {}) };
   if (Object.keys(levers).length) input.modeLevers = { ...(input.modeLevers ?? {}) };
@@ -316,5 +370,5 @@ export const addBrandAsModes = (host: BrandInput, incomingAuthored: BrandInputAu
     input.surfaces[m.name] = copy(surfacesI[m.appearance] ?? {});
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
-  return { input, modes, dropped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, notAdded, notes };
 };
