@@ -7268,20 +7268,26 @@ arm: {
       const nearest = (ms: number): number => { let best = steps[0]!; for (const s of steps) if (Math.abs(s - ms) < Math.abs(best - ms) || (Math.abs(s - ms) === Math.abs(best - ms) && s < best)) best = s; return best; };
       const solo = brandTheme(inc).motion;
       const r = addBrandAsModes(host, inc);
-      const got = brandTheme(r.input).motion.motionByMode?.[`${incId}-light`];
+      const byMode = brandTheme(r.input).motion.motionByMode;
       const sameTempo = (host.motionPersonality?.tempo ?? 'standard') === (inc.motionPersonality?.tempo ?? 'standard');
       const off: string[] = [];
       const want: { token: string; from: number; to: number }[] = [];
-      const check = (token: string, from: number, at: number | undefined): void => {
-        const to = nearest(from);
-        if (to !== from) want.push({ token, from, to });
-        if (!sameTempo && at !== to) off.push(`${token}: ${from} → ${at}, nearest ${to}`);
-      };
-      for (const [role, ms] of Object.entries(solo.duration)) check(`motion.duration.${role}`, ms, got?.duration[role]);
-      for (const [role, ms] of Object.entries(solo.durationReduced)) check(`motion.duration-reduced.${role}`, ms, got?.durationReduced[role]);
-      check('motion.stagger', solo.stagger, got?.stagger);
-      ok(steps.length > 5 && (sameTempo ? got === undefined : got !== undefined) && off.length === 0,
-        `#4472 ${hostId} + ${incId}: each of ${incId}'s durations snaps to the nearest of the file's ${steps.length} steps (off: ${JSON.stringify(off.slice(0, 3))})`);
+      let present = 0;
+      // Both of the brand's modes, light and dark (the fix-delta review): the snap is the brand's, not one appearance's.
+      for (const mode of [`${incId}-light`, `${incId}-dark`]) {
+        const got = byMode?.[mode];
+        if (got) present++;
+        const check = (token: string, from: number, at: number | undefined): void => {
+          const to = nearest(from);
+          if (mode.endsWith('-light') && to !== from) want.push({ token, from, to });
+          if (!sameTempo && at !== to) off.push(`${mode} ${token}: ${from} → ${at}, nearest ${to}`);
+        };
+        for (const [role, ms] of Object.entries(solo.duration)) check(`motion.duration.${role}`, ms, got?.duration[role]);
+        for (const [role, ms] of Object.entries(solo.durationReduced)) check(`motion.duration-reduced.${role}`, ms, got?.durationReduced[role]);
+        check('motion.stagger', solo.stagger, got?.stagger);
+      }
+      ok(steps.length > 5 && present === (sameTempo ? 0 : 2) && off.length === 0,
+        `#4472 ${hostId} + ${incId}: each of ${incId}'s durations, in its light and dark modes, snaps to the nearest of the file's ${steps.length} steps (off: ${JSON.stringify(off.slice(0, 3))})`);
       ok(JSON.stringify(sameTempo ? [] : want) === JSON.stringify(r.snapped),
         `#4472 ${hostId} + ${incId}: the import report names each snapped duration, from and to (want ${JSON.stringify(sameTempo ? [] : want).slice(0, 160)}; got ${JSON.stringify(r.snapped).slice(0, 160)})`);
     }
@@ -7306,6 +7312,22 @@ arm: {
     let again: string[] | undefined; try { again = addBrandAsModes(edited, harbor).stalePalettes; } catch { again = undefined; }
     ok(compiles && JSON.stringify(again) === '[]',
       `#4472 a re-import doesn't name one of the file's own palettes as the brand's stale palette (${JSON.stringify(again)})`);
+  }
+
+  // (k) The converse (the fix-delta review): another mode borrowing one of the brand's palettes doesn't make it the file's.
+  // brand-b's accent points at harbor-primary; a re-import still updates harbor in place (owner E B), recolors that one
+  // palette under its name, and brand-b keeps borrowing it.
+  {
+    const once = addBrandAsModes(prism3, harbor).input;
+    const borrowed = { ...once, modePalettes: { ...once.modePalettes, 'brand-b': { ...once.modePalettes?.['brand-b'], accent: 'harbor-primary' } } } as BrandInput;
+    const harbor2 = { ...harbor, primary: { l: 0.42, c: 0.11, h: 160 } } as BrandInput;
+    const held: { r?: ReturnType<typeof addBrandAsModes> } = {};
+    const err = threw(() => { held.r = addBrandAsModes(borrowed, harbor2); });
+    const hp = held.r?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
+    ok(err === '' && JSON.stringify(held.r?.updated) === '["harbor-light","harbor-dark"]' && hp.length === 1 && JSON.stringify(hp[0]!.oklch) === JSON.stringify(harbor2.primary)
+      && held.r?.input.modePalettes?.['brand-b']?.accent === 'harbor-primary' && JSON.stringify(held.r?.stalePalettes) === '[]'
+      && threw(() => brandTheme(held.r!.input)) === '',
+      `#4472 a re-import updates a brand whose palette another mode borrows, recoloring it in place (${err || JSON.stringify(hp)})`);
   }
 }
 

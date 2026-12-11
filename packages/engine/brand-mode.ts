@@ -194,12 +194,13 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const ownNames = new Set(own.map((c) => c.name));
   const fileColorNames = new Set((file.brandColors ?? []).map((c) => c.name));
   // The brand's own palettes are the ones an import CREATED: `brandPaletteName(brand, k)` for each palette `k` its modes
-  // swap, which the file holds and no other mode swaps in. A palette the designer later pointed a brand mode at (one of
-  // the file's own) is not the brand's, so a re-import never counts it stale (review of PR #4696, should-fix 3). When
-  // the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry that name too.
-  const otherSwaps = new Set(Object.entries(file.modePalettes ?? {}).filter(([m]) => !ownNames.has(m)).flatMap(([, swaps]) => Object.values(swaps ?? {})));
+  // swap, which the file holds. A palette the designer later pointed a brand mode at (one of the file's own) isn't named
+  // that way, so a re-import never counts it stale (review of PR #4696, should-fix 3). Another mode borrowing one of the
+  // brand's palettes doesn't make it the file's: it stays the brand's, recolored in place, and the borrower follows (the
+  // fix-delta review). When the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry
+  // that name too.
   const ownPalettes = new Set(own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k))
-    .filter((p) => fileColorNames.has(p) && !otherSwaps.has(p)));
+    .filter((p) => fileColorNames.has(p)));
   const host: BrandInput = copy(file);
   if (own.length) {
     host.customModes = (host.customModes ?? []).filter((c) => !ownNames.has(c.name));
