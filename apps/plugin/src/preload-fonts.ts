@@ -221,6 +221,8 @@ export const cutPairsOf = (text: TextStylePlan): [string, string][] => {
   for (const r of text) if (r.fontStyleVar && r.fontFamilyVar) out.set(r.fontStyleVar, r.fontFamilyVar);
   return [...out];
 };
+/** A `brand` twin's name (#4472): `<root>/brand/…`, the path rule `brandTwinName` states. */
+const isBrandTwin = (name: string): boolean => /^[^/]+\/brand\//.test(name);
 const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t is readonly (readonly [string, string])[] => Array.isArray(t[0]);
 
 /**
@@ -259,7 +261,10 @@ export const resolveCutPlan = (
         if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
-        if (typeof family !== 'string' || fam.row.aliasByMode[j]) return cut;
+        // A family that aliases its `brand` twin (#4472) still holds the file's own family as its literal, the value its
+        // default brand's twin holds, so the cut is spelled for that family. Any other alias leaves the cut as planned.
+        const via = fam.row.aliasByMode[j];
+        if (typeof family !== 'string' || (via && !isBrandTwin(via))) return cut;
         const avail = stylesByFamily.get(family);
         const real = avail && resolveFontStyle(avail, cut);
         if (!real || real === cut) return cut;
@@ -433,7 +438,9 @@ export const fillMissingWeights = (
         if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
-        if (typeof family !== 'string' || fam.row.aliasByMode[j]) return cut;
+        // Through a `brand` twin the family's literal is still the file's own (#4472), as `resolveCutPlan` reads it.
+        const via = fam.row.aliasByMode[j];
+        if (typeof family !== 'string' || (via && !isBrandTwin(via))) return cut;
         const used = stand(family, cut);
         if (!used) return cut;
         moved = true;
