@@ -1,0 +1,84 @@
+/**
+ * Start's review, with no DOM (#2075 S2, owner decisions Q-SR1 to Q-SR12 A): what `state/start-review.ts` shows and
+ * decides around the engine's review model.
+ *
+ *   npx tsx apps/studio/test-start-review.ts
+ *
+ * INDEPENDENT OF THE SUBJECT (docs/34). The scope and coverage lines run over reports typed here with hand-chosen counts,
+ * and their expected text is typed here too, never built from the functions' own templates. The review runs over a
+ * real scan of the engine's multi-page fixture (`factsPagesSnapshot`), and what it must do is stated by the owner's
+ * answers: a weak pick starts open and keeps "Use these" off (Q-SR6 A), a refusal is never used (Q-SR11 A).
+ *
+ * Mutations that fail here by name (each after a `wip:` commit):
+ *   · `coverageLine` counting raw usage as bound (`bound += s.variable + s.style + s.raw`) → `#2075 coverage: 3 of 8 bound`;
+ *   · `scopeLine` reading `from` backwards → `#2075 scope: the selection` and `#2075 scope: the page`;
+ *   · `pressUse` dropping its `canUse` guard → `#2075 use: an open pick keeps the draft unused`;
+ *   · `pressUse` using a refused draft on the second press → `#2075 use: a refusal is never used, pressed twice`;
+ *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
+ */
+import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
+import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
+import { coverageLine, fileFonts, leftToConfirm, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, scopeLine, scopeOfReport } from './src/state/start-review';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string, detail?: unknown): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}${detail === undefined ? '' : `\n      got: ${JSON.stringify(detail)?.slice(0, 400)}`}`); }
+};
+
+// ── the scope line while the plugin scans (#2853 Q1 A: the selection, or the current page) ──
+ok(scopeLine({ from: 'selection', frames: 2, layers: 41 }) === 'Reading the selection: 2 frames, 41 layers', '#2075 scope: the selection', scopeLine({ from: 'selection', frames: 2, layers: 41 }));
+ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this page: 1 frame, 1 layer', '#2075 scope: the page, one of each', scopeLine({ from: 'current-page', frames: 1, layers: 1 }));
+
+// ── the coverage line, from the report's own scope and coverage (S1's PR: the sidecar holds neither) ──
+const typed = (scope: unknown, layers: number, bindingSummary: unknown): FileFactsReport =>
+  ({ scope, coverage: { layers }, bindingSummary } as unknown as FileFactsReport);
+const r8 = typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 120, {
+  paints: { variable: 2, style: 0, raw: 3 }, typography: { variable: 0, style: 1, raw: 2 }, spacing: { variable: 0, style: 0, raw: 0 }, radius: { variable: 0, style: 0, raw: 0 },
+});
+ok(coverageLine(r8) === '120 layers read · 38% bound to styles or variables', '#2075 coverage: 3 of 8 bound', coverageLine(r8));
+const r0 = typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 1, { paints: { variable: 0, style: 0, raw: 0 } });
+ok(coverageLine(r0) === '1 layer read · 0% bound to styles or variables', '#2075 coverage: nothing to bind reads 0%, not NaN', coverageLine(r0));
+ok(scopeOfReport(typed({ kind: 'page', from: 'selection', ids: ['1:2'], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The selection on Checkout', '#2075 scope of a report: the selection names its page');
+ok(scopeOfReport(typed({ kind: 'page', from: 'current-page', ids: [], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The page Checkout', '#2075 scope of a report: the page names itself');
+ok(scopeOfReport(typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 0, {})) === 'The whole file', '#2075 scope of a report: the whole file');
+
+// ── an imported file (Q-SR2 A): refused in the engine's words, or reviewed ──
+const notObj = reviewOfReport(null);
+ok('error' in notObj && notObj.error === 'it holds no JSON object', '#2075 import: no JSON object is refused', notObj);
+const other = reviewOfReport({ format: 'prism3-inference/0.1' });
+ok('error' in other && /prism3-inference\/0\.1/.test(other.error) && /prism3-file-facts\//.test(other.error), '#2075 import: another format is refused by name', other);
+
+const report = JSON.parse(JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())))) as FileFactsReport;
+const got = reviewOfReport(report);
+if ('error' in got) { console.error(`  ✗ #2075 import: the fixture's scan is reviewed (${got.error})`); process.exit(1); }
+ok(true, '#2075 import: the fixture\'s scan is reviewed');
+const rv = got.review;
+// The fixture's text layers set Inter and Noto Sans JP (file-facts-pages.ts); Inter on more layers.
+ok(JSON.stringify(fileFonts(report)) === JSON.stringify(['Inter', 'Noto Sans JP']), '#2075 fonts: the file\'s families, most used first', fileFonts(report));
+
+// ── "Use these" (Q-SR6 A, Q-SR11 A) ──
+ok(leftToConfirm(rv) > 0 && pressUse(rv, null).act === 'none', '#2075 use: an open pick keeps the draft unused', { left: leftToConfirm(rv), act: pressUse(rv, null).act });
+const all = acceptAll(rv);
+const used = pressUse(all, null);
+ok(leftToConfirm(all) === 0 && used.act === 'use', '#2075 use: every pick confirmed, a clean draft is used at once', used.act);
+const bad = changePick(all, 'radiusScale', -5);
+const first = pressUse(bad, null);
+ok(first.act === 'show' && !!first.check.refused && /radiusScale/.test(first.check.refused), '#2075 use: a refused draft is shown first, naming the value', first);
+const second = first.act === 'show' ? pressUse(bad, first.check) : first;
+ok(second.act === 'show', '#2075 use: a refusal is never used, pressed twice', second.act);
+
+// ── the preview and the palette choices (Q-SR3 A, Q-SR8 A) ──
+const pv = previewOf(draftInput(rv));
+ok(!!pv && /^#[0-9a-f]{6}$/.test(pv.fill) && pv.fill !== pv.surface && pv.font === 'Inter', '#2075 preview: the draft\'s button, page and body face', pv);
+ok(previewOf(draftInput(bad)) === null, '#2075 preview: a draft the engine refuses draws no preview');
+const sw = paletteSwatches(rv);
+ok(!!sw.primary && !!sw.neutral && sw.primary.fill !== sw.neutral.fill, '#2075 palette: primary and neutral each draw their own button', sw);
+const noAccent = paletteSwatches(changePick(rv, 'accent', null));
+ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
+
+console.log(`\n${executed - failed}/${executed} passed`);
+if (executed !== 19) { console.error(`expected 19 arms, ran ${executed}`); process.exit(1); }
+if (failed) process.exit(1);

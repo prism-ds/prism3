@@ -13,3 +13,4 @@ export { validate } from './json-schema-lite';
 export { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
 export { isEntry } from './entry-point';
 export { factsPagesSnapshot } from './fixtures/file-facts-pages';
+export { scanFileFacts, sourceFromSnapshot } from './file-facts';

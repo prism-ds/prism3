@@ -25,8 +25,13 @@
  *     one, slices of two runs, a failed call and a tampered text, by name.
  *   · args line/…: the hand-typed args line in `docs/public/reference/commands.json` is the shape `parseScanFacts`
  *     reads: the same ops, every listed field read, required and optional as listed, every field it reads listed.
- *   · args/… and release/…: bad args are `bad-args` by name; with `PRISM3_DEV` false (the release build) the command is
- *     `unknown-command` and nothing runs.
+ *   · panel/…: Start's "From this Figma file" (`panel-scan.ts`, #2075 S2) over the same Proxied host: the selection, or
+ *     the current page when nothing is selected (#2853 Q1 A), its report byte for byte the one-pass scan of that scope,
+ *     its progress readings naming that scope with the layer count never falling, ending at the report's own count,
+ *     and the write log empty; again with a clock that ends every batch after one layer. Mutation: `panel-scan.ts`
+ *     asking `factsDefs` for `{ from: 'whole-file' }` → `panel/selection: the report is the one-pass scan`.
+ *   · args/… and release/…: bad args are `bad-args` by name; with `PRISM3_DEV` false (the release build) the command
+ *     still runs, since it ships in every build (#2075 S2, Q-SA11 A), and its join is the same one-pass bytes.
  *
  * The expected values are the one-pass scan's output and Node's byte counts, never anything the command computes.
  */
@@ -40,6 +45,7 @@ const g = globalThis as Record<string, unknown>;
 g.PRISM3_DEV = true;   // the dev build's define (#2530); the release section sets it false
 const { createDispatcher } = await import('./src/agent-dispatch');
 const { createScanFacts, parseScanFacts, SCAN_DEFAULT_SLICE_BYTES, SCAN_SLICE_BYTES } = await import('./src/scan-facts');
+const { scanForPanel } = await import('./src/panel-scan');
 
 let failed = 0;
 let executed = 0;
@@ -374,14 +380,34 @@ section('args line — the agent reference\'s args for scan-facts is the shape p
   }
 }
 
-section('release — with PRISM3_DEV false, scan-facts is unknown-command and nothing runs');
+section('panel — Start\'s "From this Figma file": the selection or the current page, read-only, the one-pass bytes (#2075 S2)');
+for (const [label, sel, choice, from] of [
+  ['selection', ['p1:cta', 'p1:card1'], { from: 'selection' }, 'selection'],
+  ['current-page', [], { from: 'selection' }, 'current-page'],
+] as const) {
+  for (const clock of ['real', 'one layer a batch'] as const) {
+    const log: string[] = [];
+    const seen: { from: string; frames: number; layers: number }[] = [];
+    let t = 0;
+    const report = await scanForPanel(watched(hostOf(fixture, [...sel]), log), (p) => seen.push(p),
+      { yieldToHost: async () => undefined, ...(clock === 'real' ? {} : { now: () => (t += 100000) }) });
+    const tag = clock === 'real' ? label : `${label}, ${clock}`;
+    ok(JSON.stringify(report) === await onePass(fixture, choice as ScopeChoice, [...sel]), `panel/${tag}: the report is the one-pass scan of that scope, byte for byte`);
+    ok(log.length === 0, `panel/${tag}: nothing in the file is written, called or reached`, log);
+    ok(seen.length >= 2 && seen.every((p) => p.from === from) && seen.every((p, i) => i === 0 || p.layers >= seen[i - 1].layers)
+      && seen[seen.length - 1].layers === report.coverage.layers,
+      `panel/${tag}: each reading names the ${from}, the layer count never falls, and the last is the report's ${report.coverage.layers}`, seen);
+  }
+}
+
+section('release — with PRISM3_DEV false, scan-facts still runs: it ships in every build (#2075 S2, Q-SA11 A)');
 {
   g.PRISM3_DEV = false;
   const log: string[] = [];
-  let asked = 0;
-  const d = createDispatcher({ actions: {} as never, status: async () => ({}), census: async () => [], factsHost: () => { asked++; return watched(hostOf(fixture), log); } });
-  const r = await d(envelope({ op: 'start', scope: 'file' }), 'bridge');
-  ok(r.ok === false && r.error?.code === 'unknown-command' && asked === 0, `release/scan-facts is unknown-command and the host is never asked (${r.error?.code}, asked ${asked})`);
+  const send = sender(dispatcherOver(() => watched(hostOf(fixture), log)));
+  const got = await capture(send, { scope: 'file', sliceBytes: SCAN_SLICE_BYTES.min });
+  ok(got.text === await onePass(fixture, { from: 'whole-file' }) && log.length === 0,
+    `release/scan-facts: a release build runs the scan, its joined slices are the one-pass bytes, and it writes nothing (${got.error ?? 'joined'}, ${log.length} writes)`, got.error);
   g.PRISM3_DEV = true;
 }
 
