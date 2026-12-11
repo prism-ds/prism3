@@ -308,10 +308,11 @@ await section('slicing', async () => {
   // keeps its point, and sits about 500 over the largest one-item script. 31,000 since #1904: the binding-target index
   // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack. 31,500
   // since #4667: the code syntax write and its transport column grew the bundle again, the largest one-item script (a
-  // color create row) to 30,992, past 31,000 less the slack.
-  const scripts = number(themeScripts(input, { sliceCeiling: 31_500 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
+  // color create row) to 30,992, past 31,000 less the slack. 32,000 since #4472: the color executor's lookup of a `brand`
+  // twin grew the color bundle past 31,500 less the slack.
+  const scripts = number(themeScripts(input, { sliceCeiling: 32_000 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
   const floatAliasScripts = scripts.filter((s) => s.label.startsWith('float aliases')).length;
-  ok(floatAliasScripts >= 3, `slicing/${id}: a 31,500-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
+  ok(floatAliasScripts >= 3, `slicing/${id}: a 32,000-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
   const res = await runAll(scripts, B);
   ok(res.every((r) => r.ok), `slicing/${id}: every step of the finely-cut run is ok${res.filter((r) => !r.ok).slice(0, 2).map((r) => ` — ${r.label}: ${r.threw ?? J(r.misses).slice(0, 120)}`).join('')}`);
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(input))) ok(pass, `slicing/${id}: ${name}${why}`);
@@ -708,8 +709,11 @@ const PASTE_CEILING: number = 45_000;   // `use_figma` takes 50,000 characters; 
 const HEADROOM_MARGIN: number = 2_000;
 const PACKED_PASSES: readonly string[] = ['pre-flight', 'float create', 'float aliases', 'palette', 'color create', 'color aliases', 'effect + paint styles', 'grid styles', 'text styles'];
 const PACKED_KINDS: readonly string[] = ['component-chunk', 'component-emit'];
+/** The brand layer's two packed passes (#4472): emitted only for a brand with a layer, so not held to "every packed pass is
+ *  emitted" on a one-brand file; prism3 emits both, and the arm below says so. */
+const PACKED_LAYER_PASSES: readonly string[] = ['brand twins', 'brand aliases'];
 const isPacked = (s: { kind: string; label: string }): boolean =>
-  PACKED_KINDS.includes(s.kind) || PACKED_PASSES.some((p) => s.label.startsWith(`${p} `) && /^\d+\/\d+$/.test(s.label.slice(p.length + 1)));
+  PACKED_KINDS.includes(s.kind) || [...PACKED_PASSES, ...PACKED_LAYER_PASSES].some((p) => s.label.startsWith(`${p} `) && /^\d+\/\d+$/.test(s.label.slice(p.length + 1)));
 const HELD_THEME: readonly string[] = ['font variables', 'motion variables', 'motion presets', 'persist brand', 'clean up theme'];
 await section('headroom', async () => {
   ok(SCRIPT_CEILING <= PASTE_CEILING, `headroom: the generator's ceiling (${SCRIPT_CEILING}) is at most the ${PASTE_CEILING} this gate states`);
@@ -738,6 +742,10 @@ await section('headroom', async () => {
       if (!ledger) {
         const missing = PACKED_PASSES.filter((p) => !scripts.some((s) => isPacked(s) && s.label.startsWith(`${p} `)));
         ok(missing.length === 0, `${name}: every packed pass is emitted, sliced, so each exemption is in use${missing.length ? ` — not emitted: ${missing.join(', ')}` : ''}`);
+        if (id.startsWith('prism3')) {
+          const layerMissing = PACKED_LAYER_PASSES.filter((p) => !scripts.some((s) => isPacked(s) && s.label.startsWith(`${p} `)));
+          ok(layerMissing.length === 0, `${name}: the two-brand house brand emits both brand-layer passes, sliced (#4472)${layerMissing.length ? ` — not emitted: ${layerMissing.join(', ')}` : ''}`);
+        }
       }
     }
   }

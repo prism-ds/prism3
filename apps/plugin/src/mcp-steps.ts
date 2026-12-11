@@ -379,15 +379,15 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
 
 /**
  * THE BRAND LAYER (#4472, `write-brand.ts`): a slice of the `brand` collection's twins, through the mixed-type executor.
- * The twins slices run first, with no aliases (`literal`); the alias slices run after motion; the last slice carries
- * every twin's name (`planned`) and removes each twin no plan writes and nothing aliases, as Apply Theme does.
+ * The twins slices run first, with no aliases (`literal`); the alias slices run after motion; the last one (`cleanup`)
+ * also removes each twin nothing aliases any more (`removeOrphanTwins`, its paste form).
  */
 export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
   const plans = d.plans as VarCollectionPlan[];
   const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
-  if (Array.isArray(d.planned) && plans[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, d.planned as string[]));
+  if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null));
 });
 
 /** TEXT styles (#237). */

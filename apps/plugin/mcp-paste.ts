@@ -356,13 +356,12 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   }
 
   // THE BRAND LAYER'S ALIASES (#4472) — after motion, as in Apply Theme, now that every primitive a twin aliases exists.
-  // The last slice also removes each twin no brand needs now (`removeOrphanTwins`), so it carries every twin's name.
+  // The last slice also removes each twin nothing aliases any more (`removeOrphanTwins`, its paste form).
   if (bItems.length && bPlan) {
-    const planned = bPlan.rows.map((r) => r.name);
-    const bas = slice(bItems, (s) => assemble('runBrand', brandData('brand aliases', s, { planned })), 'brand aliases');
+    const bas = slice(bItems, (s) => assemble('runBrand', brandData('brand aliases', s, { cleanup: true })), 'brand aliases');
     bas.forEach((s, i) => {
       const label = `brand aliases ${i + 1}/${bas.length}`;
-      add({ phase: 'theme', kind: 'brand', label, purpose: 'Binds a slice of the `brand` variables to the primitives they alias, per brand; the last slice removes each brand variable no brand needs now.', expect: '{ ok: true, misses: [], refused: [] }' }, 'runBrand', brandData(label, s, i === bas.length - 1 ? { planned } : {}));
+      add({ phase: 'theme', kind: 'brand', label, purpose: 'Binds a slice of the `brand` variables to the primitives they alias, per brand; the last slice removes each brand variable nothing uses now.', expect: '{ ok: true, misses: [], refused: [] }' }, 'runBrand', brandData(label, s, i === bas.length - 1 ? { cleanup: true } : {}));
     });
   }
 

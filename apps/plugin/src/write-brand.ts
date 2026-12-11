@@ -80,24 +80,27 @@ const aliasedIds = async (vars: VariablesApi): Promise<Set<string>> => {
 };
 
 /**
- * The orphaned twins, removed (#5281 item 2): every variable in the `brand` collection under the plan's twin root
+ * The orphaned twins, removed (#5281 item 2): every variable in the `brand` collection under the twin root
  * (`<root>/brand/`) that the plan does not write, unless some variable in the file still aliases it, in any mode. Only
  * that root is a candidate, so a variable a designer put in the collection by hand is never removed. Run after every row
- * has been written, so a row that left the layer no longer reads its twin. The paste path's last brand step calls it too.
+ * has been written, so a row that left the layer no longer reads its twin.
+ *
+ * `planned` null is the paste path's form (its last brand step cannot carry every twin's name under the script ceiling):
+ * then a twin is an orphan when nothing aliases it. Every twin a plan writes feeds a row that aliases it, so on a clean
+ * run the two forms name the same twins; a run whose row failed to bind reports that miss in the same step.
  */
-export const removeOrphanTwins = async (vars: VariablesApi, collection: string, planned: readonly string[], tick?: Tick): Promise<{ removed: string[]; kept: string[] }> => {
+export const removeOrphanTwins = async (vars: VariablesApi, collection: string, root: string, planned: readonly string[] | null, tick?: Tick): Promise<{ removed: string[]; kept: string[] }> => {
   const removed: string[] = [], kept: string[] = [];
-  if (!planned.length) return { removed, kept };
-  const twinRoot = `${planned[0]!.split('/')[0]}/brand/`;
-  const keep = new Set(planned);
+  const twinRoot = `${root}/brand/`;
+  const keep = new Set(planned ?? []);
   const col = (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === collection);
-  if (!col) return { removed, kept };
+  if (!col || !root) return { removed, kept };
   const all = await vars.getLocalVariablesAsync();
-  const orphans = all.filter((v) => v.variableCollectionId === col.id && v.name.startsWith(twinRoot) && !keep.has(v.name));
-  if (!orphans.length) return { removed, kept };
+  const candidates = all.filter((v) => v.variableCollectionId === col.id && v.name.startsWith(twinRoot) && !keep.has(v.name));
+  if (!candidates.length) return { removed, kept };
   const read = await aliasedIds(vars);
-  for (const v of orphans) {
-    if (read.has(v.id) || !v.remove) { kept.push(v.name); continue; }
+  for (const v of candidates) {
+    if (read.has(v.id) || !v.remove) { if (planned) kept.push(v.name); continue; }
     v.remove();
     removed.push(v.name);
     await tick?.();
@@ -117,7 +120,8 @@ export const bindBrandTwins = async (
   if (!plans.length || !first) return null;
   const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn);
   const plan = plans[0]!;
-  const { removed, kept } = await removeOrphanTwins(vars, plan.name, plan.rows.map((row) => row.name), tick);
+  const root = plan.rows[0]?.name.split('/')[0] ?? '';
+  const { removed, kept } = await removeOrphanTwins(vars, plan.name, root, plan.rows.map((row) => row.name), tick);
   return {
     brands: [...plan.modes],
     total: plan.rows.length,
