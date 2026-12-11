@@ -49,7 +49,7 @@
  *                   `last changed/<def>` and `last changed/hand edit`; the lead's release read at the plugin's engine,
  *                   not the one passed → `last changed/button`, `last changed/text-field`, `last changed/link`, `fold/moved panel due`; the block left out of the
  *                   plan's hash → `fold/moved panel due`; the block's credit dropped from `dueOf` → `fold/ledger`;
- *                   `changed` not kept by `recordSets` → `fold/record keeps`.
+ *                   `changed` not kept by `recordSets` → `fold/record keeps`; `line` not kept by it → `#5250 first line/record keeps`.
  *   room/…          the update spaces two built sets past the first one's panel when the file has `_Doc-block` (160px
  *                   visible gap, #2842), through the real apply, and a live panel moves with its set. Mutations:
  *                   `respaceLive` given no reach (M1) → `room/apply`; the live panel dropped from `pageViews`' furniture
@@ -2311,6 +2311,12 @@ section('last changed/… — "Last changed in <version> · <date>" under the he
   recordSets(root, ledger);
   recordSets(root, { divider: { def: 'd:divider', rev: EXECUTOR_REVISION, engine: ENGINE_VERSION } });
   ok(readLedger(root).divider?.changed === ledger.divider.changed, '#2889 fold/record keeps: a write with the panels off keeps the block\'s record');
+  // #5250: and the first lines the panel was checked with (`line`, typed here), so a write with the panels off does not
+  // make every lead set due for its panel on the next check.
+  const lined = (() => { const d: Record<string, string> = {}; return { getPluginData: (k: string) => d[k] ?? '', setPluginData: (k: string, v: string) => { d[k] = v; } }; })();
+  recordSets(lined, { divider: { ...ledger.divider, line: '13.8/21' } });
+  recordSets(lined, { divider: { def: 'd:divider', rev: EXECUTOR_REVISION, engine: ENGINE_VERSION } });
+  ok(readLedger(lined).divider?.line === '13.8/21', `#5250 first line/record keeps: a write with the panels off keeps the first lines' record (${String(readLedger(lined).divider?.line)})`);
   // The print covers the block: its line rewritten by hand keeps the panel aside on the next draw.
   const line = t.panel && blockOf(t.panel) && walk(blockOf(t.panel)!).find((c) => c.type === 'TEXT');
   if (line) line.characters = 'Last changed when we said so';
