@@ -2090,16 +2090,21 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* #4992 S1: the top bar's Updates button, drawn pressed while its drawer is open (the expanded picker's edge, as the
    chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
 .p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
-.p3-upd-badge { white-space: pre; }
-/* #4992 S4 (B12): a result not yet seen, its mark and " · Done", in the count's place; and History's dot on the glyph, the
-   Activity tile's (running, a failure, a result nobody has opened). */
+/* #5251 (the owner, 2026-12-10): the count stands `space-100` from the label. It is its own box, so its copy's leading
+   space (" · N") falls at the start of its line and is not drawn: the gap is the margin alone. */
+.p3-upd-badge { display: inline-block; margin-inline-start: var(--p3-space-100); white-space: nowrap; }
+/* #4992 S4 (B12): a result not yet seen, its mark and " · Done", in the count's place; and History's dot, the Activity
+   tile's (running, a failure, a result nobody has opened). */
 .p3-upd-result { white-space: pre; }
 .p3-upd-result[hidden] { display: none; }
 .p3-upd-result > .p3-ico { display: inline-block; vertical-align: text-bottom; color: var(--p3-ok-icon); }
 .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
-.p3-upd-glyph { position: relative; display: inline-flex; }
-.p3-upd-glyph > .p3-dot { position: absolute; inset-block-start: calc(-1 * var(--p3-space-025)); inset-inline-end: calc(-1 * var(--p3-space-050)); }
+/* #5251 (the owner, 2026-12-10): History's dot sits at the button's own top end corner (the glyph holds no position, so
+   the button is the dot's box), and a result nobody has opened is the tiles' ok green (D-RED A), as on the rail. */
+.p3-upd-glyph { display: inline-flex; }
+.p3-upd-glyph > .p3-dot { position: absolute; inset-block-start: calc(-1 * var(--p3-space-025)); inset-inline-end: calc(-1 * var(--p3-space-025)); }
+.p3-upd-glyph > .p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
 /* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
    and keeps its words and count, the width Update file took before it. */
 .p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }
@@ -2159,11 +2164,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    with it. */
 .p3-upd-nameline { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-100); row-gap: var(--p3-space-025); min-width: 0; }
 .p3-upd-nameline > .p3-upd-setname { flex: 0 1 auto; min-width: 0; }
-/* The badge itself (the owner's option B, 2026-12-09): the top bar's hairline pill, its own class, inked in the muted
+/* The badge itself (the owner's option B, 2026-12-09): the top bar's hairline pill, its own class (#5251: it shared the
+   top bar count's `.p3-upd-badge` before, which drew that count as a pill), inked in the muted
    secondary color, `text-2`, measured at 5.15:1 light and 4.64:1 dark on the drawer's body (`fill-1`). The bar's badge
    keeps `text` because `text-2` falls to 4.16:1 on the dark bar; this one never sits there. One type role down from the
    name's neighbors (the owner's decision B, 2026-12-10, #5245): `fs-11` with `0 space-075` padding. */
-.p3-upd-badge {
+.p3-upd-handbadge {
   flex: none; padding: 0 var(--p3-space-075); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-pill);
   color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-11); line-height: var(--p3-lh-cozy); white-space: nowrap;
 }
