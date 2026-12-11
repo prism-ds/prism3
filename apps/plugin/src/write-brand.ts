@@ -1,0 +1,143 @@
+/**
+ * Prism3 Figma plugin — THE BRAND LAYER WRITER (#4472, docs/47 §2.16–§2.18, §3 step 6).
+ *
+ * A file with a second brand gets one `brand` collection, one mode per brand (the file's own first), and today's
+ * collections alias into it: `color`'s light and dark roles, every `core/font/family/*`, and each `radius`, font or
+ * motion row a brand changes. The engine decides all of that (`applyBrandLayer`, `figmaLayered`); Apply Theme's plans
+ * carry it, so this module only orders the writes and tidies up after them.
+ *
+ * ── THE ORDER, AND WHY THE LAYER IS WRITTEN TWICE ──────────────────────────────────────────────────────────────────
+ *
+ * The aliases run both ways across the apply's stages. A twin aliases a primitive (`core/palette/*`, `core/dimension/*`,
+ * a `motion/duration-ms/*` step); the row it feeds aliases the twin. So no single position in the stage order works:
+ *   1. `writeBrandTwins` — FIRST, inside the float stage before any other variable: the collection, its modes, and every
+ *      twin with its literal value per brand, no alias. Every twin exists before any row aliases one.
+ *   2. The usual executors, which bind each fed row to its twin (`applyWritePlan`, `applyFloatPlan` and
+ *      `applyVarCollectionPlan` find a target outside their own plans in the collections this apply writes).
+ *   3. `bindBrandTwins` — LAST, after motion: the same plan again with its aliases, now that every primitive exists, then
+ *      the orphaned twins removed (below).
+ *
+ * ── CONVERSION, AND ROWS MOVING IN AND OUT (#5281 item 2) ──────────────────────────────────────────────────────────
+ *
+ * Every executor finds by name and updates in place, so applying a two-brand plan to a file that holds one brand
+ * converts it: the `brand` collection is created, and each fed row keeps its id (every binding to it holds) and is
+ * re-pointed at its twin. The same holds for every later apply, which is what makes the set of rows the layer carries
+ * free to change:
+ *   · a THIRD BRAND that differs on a row the first two shared (aurora's radius) gives that row a twin: step 1 creates
+ *     it and step 2 re-points the row;
+ *   · a RE-IMPORT that makes a brand match the file again takes a row's twin away: step 2 writes the row's own value or
+ *     alias over its twin alias, and step 3 removes the twin, which nothing then reads.
+ * A twin is removed only when no variable in the file aliases it in any mode, so a row this apply does not write (a mode
+ * the plan no longer names) never loses its value. One still aliased is kept and named.
+ *
+ * Every twin is hidden from publishing with no scopes (§2.18): the plan says so and `applyVarCollectionPlan` writes it.
+ *
+ * Compiled under `tsconfig.main.json`. The executor and its port are `write-figma.ts`'s, so the shim drives this too.
+ */
+import type { VarCollectionPlan } from '@prism3/engine/figma';
+import { applyVarCollectionPlan, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
+
+/** What the layer writer did, for the run's report. `null` from a file with one brand: nothing was written. */
+export type BrandLayerResult = {
+  /** The brands, in mode order: the file's own first. */
+  brands: string[];
+  /** The twins the plan writes, and how many this apply created. */
+  total: number;
+  created: number;
+  /** Twins the last apply wrote that this one does not, removed because nothing aliases them any more. */
+  removed: string[];
+  /** Twins this one does not write that a variable still aliases, so they are kept. */
+  kept: string[];
+  bound: number;
+  misses: string[];
+  refused: VarCollectionApplyResult['refused'];
+};
+
+/** The plan with every alias taken out: step 1's literal-only write. */
+export const literalOnly = (plans: readonly VarCollectionPlan[]): VarCollectionPlan[] =>
+  plans.map((p) => ({ ...p, rows: p.rows.map((r) => ({ ...r, aliasByMode: r.aliasByMode.map(() => null) })) }));
+
+/** Step 1: the collection, its modes and every twin's literal value. */
+export const writeBrandTwins = async (plans: readonly VarCollectionPlan[], vars: VariablesApi, mig?: Migration, tick?: Tick, bindIn?: readonly string[]) => {
+  if (!plans.length) return null;
+  return applyVarCollectionPlan(literalOnly(plans), vars, mig, tick, bindIn);
+};
+
+/** The variable ids some variable in the file aliases, in any mode: a plain alias, or a wash's color or opacity. */
+const aliasedIds = async (vars: VariablesApi): Promise<Set<string>> => {
+  const out = new Set<string>();
+  const add = (x: unknown): void => {
+    const a = x as { type?: string; id?: string } | null;
+    if (a && typeof a === 'object' && a.type === 'VARIABLE_ALIAS' && typeof a.id === 'string') out.add(a.id);
+  };
+  for (const v of await vars.getLocalVariablesAsync()) {
+    for (const value of Object.values(v.valuesByMode ?? {})) {
+      add(value);
+      if (value && typeof value === 'object' && 'color' in value) { add((value as { color: unknown }).color); add((value as { opacity?: unknown }).opacity); }
+    }
+  }
+  return out;
+};
+
+/**
+ * The orphaned twins, removed (#5281 item 2): every variable in the `brand` collection under the plan's twin root
+ * (`<root>/brand/`) that the plan does not write, unless some variable in the file still aliases it, in any mode. Only
+ * that root is a candidate, so a variable a designer put in the collection by hand is never removed. Run after every row
+ * has been written, so a row that left the layer no longer reads its twin. The paste path's last brand step calls it too.
+ */
+export const removeOrphanTwins = async (vars: VariablesApi, collection: string, planned: readonly string[], tick?: Tick): Promise<{ removed: string[]; kept: string[] }> => {
+  const removed: string[] = [], kept: string[] = [];
+  if (!planned.length) return { removed, kept };
+  const twinRoot = `${planned[0]!.split('/')[0]}/brand/`;
+  const keep = new Set(planned);
+  const col = (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === collection);
+  if (!col) return { removed, kept };
+  const all = await vars.getLocalVariablesAsync();
+  const orphans = all.filter((v) => v.variableCollectionId === col.id && v.name.startsWith(twinRoot) && !keep.has(v.name));
+  if (!orphans.length) return { removed, kept };
+  const read = await aliasedIds(vars);
+  for (const v of orphans) {
+    if (read.has(v.id) || !v.remove) { kept.push(v.name); continue; }
+    v.remove();
+    removed.push(v.name);
+    await tick?.();
+  }
+  return { removed: removed.sort(), kept: kept.sort() };
+};
+
+/** Step 3: every twin's aliases, then the orphans removed. `first` is step 1's result, for the count it created. */
+export const bindBrandTwins = async (
+  plans: readonly VarCollectionPlan[],
+  first: VarCollectionApplyResult | null,
+  vars: VariablesApi,
+  mig?: Migration,
+  tick?: Tick,
+  bindIn?: readonly string[],
+): Promise<BrandLayerResult | null> => {
+  if (!plans.length || !first) return null;
+  const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn);
+  const plan = plans[0]!;
+  const { removed, kept } = await removeOrphanTwins(vars, plan.name, plan.rows.map((row) => row.name), tick);
+  return {
+    brands: [...plan.modes],
+    total: plan.rows.length,
+    created: first.collections.reduce((n, c) => n + c.created, 0),
+    removed,
+    kept,
+    bound: r.bound,
+    misses: [...first.misses, ...r.misses],
+    refused: [...first.refused, ...r.refused],
+  };
+};
+
+/**
+ * The run-log item for the layer, or '' for a file with one brand. DRAFT for the owner, to `docs/voice-standard.md`:
+ * every string here is new designer-facing copy.
+ */
+export const brandLayerItem = (b: BrandLayerResult | null): string =>
+  b ? `Brands: ${b.brands.length} (${b.brands.join(', ')}), ${b.total} brand variables (+${b.created})` : '';
+/** The removals and the keeps, said whenever there are any, since a removal is a deletion. DRAFT, as above. */
+export const brandLayerChangeNotes = (b: BrandLayerResult | null): string[] => !b ? [] : [
+  b.removed.length ? `Removed ${b.removed.length} brand variable${b.removed.length === 1 ? '' : 's'} no brand needs now (${b.removed.slice(0, 3).join(', ')}${b.removed.length > 3 ? '…' : ''})` : '',
+  b.kept.length ? `⚠ Kept ${b.kept.length} brand variable${b.kept.length === 1 ? '' : 's'} no brand needs now, because a variable still uses ${b.kept.length === 1 ? 'it' : 'them'} (${b.kept.slice(0, 3).join(', ')}${b.kept.length > 3 ? '…' : ''})` : '',
+].filter(Boolean);

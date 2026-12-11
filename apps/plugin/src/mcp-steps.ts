@@ -28,6 +28,7 @@
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, ownedModeIds } from './write-figma';
 import type { VarCollection, Migration, Variable } from './write-figma';
 import { applyStylesPlan } from './write-styles';
+import { literalOnly, removeOrphanTwins } from './write-brand';
 import { applyGridStylePlan } from './write-grid-styles';
 import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
@@ -337,7 +338,8 @@ export const runColor = (raw: unknown) => writeStep(raw, 'color', async (host, d
 /** FLOAT axes (#146): a slice of the float collection plans (create rows, or alias rows). */
 export const runFloat = (raw: unknown) => writeStep(raw, 'float', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
-  const res = await applyFloatPlan(d.plans as FloatCollectionPlan[], host.variables, mig);
+  // `bindIn` rides the alias slices (#4472): a `radius/*` row's `brand` twin is outside the float plans.
+  const res = await applyFloatPlan(d.plans as FloatCollectionPlan[], host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses });
 });
 
@@ -373,6 +375,19 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
   const mig = await beginMigration(host.variables);
   const res = await applyVarCollectionPlan(d.plans as VarCollectionPlan[], host.variables, mig);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused, replaced: res.replaced });
+});
+
+/**
+ * THE BRAND LAYER (#4472, `write-brand.ts`): a slice of the `brand` collection's twins, through the mixed-type executor.
+ * The twins slices run first, with no aliases (`literal`); the alias slices run after motion; the last slice carries
+ * every twin's name (`planned`) and removes each twin no plan writes and nothing aliases, as Apply Theme does.
+ */
+export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
+  const mig = await beginMigration(host.variables);
+  const plans = d.plans as VarCollectionPlan[];
+  const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
+  Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
+  if (Array.isArray(d.planned) && plans[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, d.planned as string[]));
 });
 
 /** TEXT styles (#237). */

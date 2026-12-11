@@ -66,7 +66,7 @@ const valueOf = (v: unknown): [ValueKind, string] => {
 /** A style's print: everything it writes but its description. */
 const stylePrint = (row: object): string => { const { description: _d, ...rest } = row as { description?: unknown }; return fnv(JSON.stringify(rest)); };
 
-type RecordPlans = Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan' | 'animationPlan'>;
+type RecordPlans = Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan' | 'animationPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>;
 /** The record of what Apply Theme writes from these plans, every collection named as `preflightPlanOf` names it. */
 export const recordOf = (p: RecordPlans): ThemeRecord => {
   const cols = new Map<string, CollectionRecord>();
@@ -82,7 +82,8 @@ export const recordOf = (p: RecordPlans): ThemeRecord => {
   if (COLOR_NAMES.core !== null) for (const r of p.colorPlan.palette) add(COLOR_NAMES.core, coreModes.slice(0, 1), r.name, [r.value]);
   if (COLOR_NAMES.color !== null) for (const r of p.colorPlan.color.create) add(COLOR_NAMES.color, p.colorPlan.color.modes, r.name, r.valuesByMode);
   for (const c of p.floatPlan) for (const r of c.create) add(c.name, c.modes, r.name, r.valuesByMode);
-  for (const c of [...p.fontPlan, ...p.motionPlan]) for (const r of c.rows) add(c.name, c.modes, r.name, r.valuesByMode);
+  // The `brand` collection (#4472) last, as Apply Theme binds it last: absent for one brand, so that record is unchanged.
+  for (const c of [...p.fontPlan, ...p.motionPlan, ...(p.brandPlan ?? [])]) for (const r of c.rows) add(c.name, c.modes, r.name, r.valuesByMode);
   const by = (rows: readonly { name: string }[]): Record<string, string> => Object.fromEntries(rows.map((r) => [r.name, stylePrint(r)]));
   return {
     v: 1,

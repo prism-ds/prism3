@@ -991,8 +991,8 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   // non-primary icon at the non-text bar (3:1, 4.5:1 in HC).
   const MODE_OF: Record<string, { family: 'light' | 'dark'; hc: boolean }> = {
     light: { family: 'light', hc: false }, dark: { family: 'dark', hc: false }, 'hc-light': { family: 'light', hc: true }, 'hc-dark': { family: 'dark', hc: true },
-    // prism3's Brand B (#1729), a custom mode built on light: light's bars.
-    'brand-b': { family: 'light', hc: false },
+    // prism3's Brand B (#1729), a brand since #4472 (Q-BL5 A): its light mode takes light's bars, its dark mode dark's.
+    'brand-b-light': { family: 'light', hc: false }, 'brand-b-dark': { family: 'dark', hc: false },
   };
   const barOf = (fam: 'text' | 'icon', ink: string, hc: boolean, icon31: boolean): number =>
     (fam === 'icon' && icon31) || ink === 'tertiary' ? (hc ? 4.5 : 3) : (hc ? 7 : 4.5);
@@ -6762,7 +6762,7 @@ arm: {
 }
 
 // BRAND B AND THE PER-MODE PALETTE SWAP (#1729, owner decision Q-BB1 A). Prism3, the default theme, carries a second
-// brand as the custom mode `brand-b` (built on light): `modePalettes` swaps primary and accent for Aurora's pair, and
+// brand, Brand B: since #4472 (Q-BL5 A) a brand in the layer, resolved as `brand-b-light` and `brand-b-dark`: `modePalettes` swaps primary and accent for Aurora's pair, and
 // `modeLevers.families` puts display and title on Aurora's display face. Expected values are WRITTEN here, never read
 // off the theme under test, so a lever that stops swapping fails by name rather than agreeing with itself (docs/34).
 {
@@ -6770,11 +6770,15 @@ arm: {
   const prism3 = exampleBrands()['prism3'] as BrandInput;
   const theme = brandTheme(prism3);
   const modes = resolveAllModes(theme);
-  const bb = modes.find((r) => r.mode === 'brand-b');
+  const bb = modes.find((r) => r.mode === 'brand-b-light');
+  const bbDark = modes.find((r) => r.mode === 'brand-b-dark');
+  const dark = modes.find((r) => r.mode === 'dark')!;
   const light = modes.find((r) => r.mode === 'light')!;
-  ok(JSON.stringify(theme.modes) === '["light","dark","hc-light","hc-dark","brand-b"]',
-    `#1729 prism3 declares brand-b after the four built-in modes (${JSON.stringify(theme.modes)})`);
-  ok(!!bb, '#1729 resolveAllModes resolves prism3\'s brand-b mode');
+  ok(JSON.stringify(theme.modes) === '["light","dark","hc-light","hc-dark","brand-b-light","brand-b-dark"]',
+    `#1729 prism3 declares brand-b's light and dark after the four built-in modes (${JSON.stringify(theme.modes)})`);
+  ok(!!bb && !!bbDark, '#1729 resolveAllModes resolves prism3\'s brand-b-light and brand-b-dark modes');
+  ok(JSON.stringify(theme.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"}]',
+    `#4472 prism3's Brand B is a brand: each mode carries the record brand-b, one per appearance (${JSON.stringify(theme.customModes)})`);
 
   // (a) EVERY contrast contract passes in brand-b — each gated role, each second tier, each second pair — and no
   // override warning is raised. The same three counts `buildTree` exits on, filtered to the one mode.
@@ -6787,18 +6791,23 @@ arm: {
     }).map(([k]) => `${k} second pair`),
   ];
   const gated = Object.values(bb!.roles).filter((r) => r.min > 0).length;
-  ok(gated > 100 && failsIn(bb!).length === 0 && !(bb!.warnings ?? []).length,
-    `#1729 every contrast contract passes in brand-b (${gated} gated roles; failing: ${JSON.stringify(failsIn(bb!))}; warnings: ${JSON.stringify(bb!.warnings ?? [])})`);
+  for (const [m, mr] of [['brand-b-light', bb!], ['brand-b-dark', bbDark!]] as const) {
+    const gated = Object.values(mr.roles).filter((r) => r.min > 0).length;
+    ok(gated > 100 && failsIn(mr).length === 0 && !(mr.warnings ?? []).length,
+      `#1729 every contrast contract passes in ${m} (${gated} gated roles; failing: ${JSON.stringify(failsIn(mr))}; warnings: ${JSON.stringify(mr.warnings ?? [])})`);
+  }
 
   // (b) The swap moves every role off Prism3's primary and accent: no brand-b role draws from either, and every
   // role that draws from one in light draws from its replacement in brand-b.
   const onPal = (path: string, pal: string): boolean => path.startsWith(`pds3.core.palette.${pal}.`);
-  const leftover = Object.entries(bb!.roles).filter(([, r]) => onPal(r.path, 'primary') || onPal(r.path, 'accent')).map(([k]) => k);
-  ok(leftover.length === 0, `#1729 no brand-b role draws from Prism3's primary or accent (left: ${JSON.stringify(leftover.slice(0, 5))})`);
-  const movedFromPrimary = Object.entries(light.roles).filter(([, r]) => onPal(r.path, 'primary')).map(([k]) => k);
-  const notMoved = movedFromPrimary.filter((k) => !onPal(bb!.roles[k]?.path ?? '', 'brand-b-primary'));
-  ok(movedFromPrimary.length > 30 && notMoved.length === 0,
-    `#1729 every one of light's ${movedFromPrimary.length} primary roles draws from brand-b-primary in brand-b (not: ${JSON.stringify(notMoved.slice(0, 5))})`);
+  for (const [m, mr, own] of [['brand-b-light', bb!, light], ['brand-b-dark', bbDark!, dark]] as const) {
+    const leftover = Object.entries(mr.roles).filter(([, r]) => onPal(r.path, 'primary') || onPal(r.path, 'accent')).map(([k]) => k);
+    ok(leftover.length === 0, `#1729 no ${m} role draws from Prism3's primary or accent (left: ${JSON.stringify(leftover.slice(0, 5))})`);
+    const movedFromPrimary = Object.entries(own.roles).filter(([, r]) => onPal(r.path, 'primary')).map(([k]) => k);
+    const notMoved = movedFromPrimary.filter((k) => !onPal(mr.roles[k]?.path ?? '', 'brand-b-primary'));
+    ok(movedFromPrimary.length > 30 && notMoved.length === 0,
+      `#1729 every one of ${own.mode}'s ${movedFromPrimary.length} primary roles draws from brand-b-primary in ${m} (not: ${JSON.stringify(notMoved.slice(0, 5))})`);
+  }
   ok(bb!.roles['interactive.primary.fill.rest']?.path === 'pds3.core.palette.brand-b-primary.550',
     `#1729 brand-b's primary fill anchors on Brand B's own shade, brand-b-primary.550 (${bb!.roles['interactive.primary.fill.rest']?.path})`);
 
@@ -6812,29 +6821,30 @@ arm: {
   // (d) The gradients follow the swap in brand-b, and only there: light's stops stay on Prism3's palettes.
   const tree = buildTree(theme).tree.pds3;
   const stopsIn = (g: string, m?: string): string => JSON.stringify((m ? tree.gradient[g].$extensions.prism3.modes?.[m]?.$value : tree.gradient[g].$value)?.map((st: { color: string }) => st.color));
-  ok(stopsIn('brand', 'brand-b') === '["{pds3.core.palette.brand-b-primary.600}","{pds3.core.palette.brand-b-accent.500}"]',
-    `#1729 the brand gradient in brand-b runs Brand B's primary to its accent (${stopsIn('brand', 'brand-b')})`);
-  ok(stopsIn('glow', 'brand-b') === '["{pds3.core.palette.brand-b-accent.400}","{pds3.core.palette.brand-b-primary.700}"]',
-    `#1729 the glow gradient in brand-b runs Brand B's accent to its primary (${stopsIn('glow', 'brand-b')})`);
+  ok(stopsIn('brand', 'brand-b-light') === '["{pds3.core.palette.brand-b-primary.600}","{pds3.core.palette.brand-b-accent.500}"]',
+    `#1729 the brand gradient in brand-b-light runs Brand B's primary to its accent (${stopsIn('brand', 'brand-b-light')})`);
+  ok(stopsIn('glow', 'brand-b-light') === '["{pds3.core.palette.brand-b-accent.400}","{pds3.core.palette.brand-b-primary.700}"]',
+    `#1729 the glow gradient in brand-b-light runs Brand B's accent to its primary (${stopsIn('glow', 'brand-b-light')})`);
   ok(stopsIn('brand') === '["{pds3.core.palette.primary.600}","{pds3.core.palette.accent.500}"]',
     `#1729 light's brand gradient keeps Prism3's stops (${stopsIn('brand')})`);
-  ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b"]',
-    `#1729 only brand-b carries a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
+  ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark"]',
+    `#1729 only Brand B's two modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
 
   // (e) The display face: display and title on Clash Display in brand-b, with the mode's own description; body
   // and the other categories stay Prism3's.
   const fam = tree.core.font.family;
-  ok(fam.display.$extensions.prism3.modes?.['brand-b']?.$value === '{pds3.core.font.typeface.clash-display}'
-    && fam.title.$extensions.prism3.modes?.['brand-b']?.$value === '{pds3.core.font.typeface.clash-display}',
-    '#1729 display and title set in Clash Display in brand-b');
-  ok(fam.display.$extensions.prism3.modes?.['brand-b']?.description === 'font family — display → Clash Display',
-    `#1729 the brand-b family entry names its own face (${fam.display.$extensions.prism3.modes?.['brand-b']?.description})`);
-  ok(!fam.body.$extensions.prism3.modes?.['brand-b'] && !fam.eyebrow.$extensions.prism3.modes?.['brand-b'],
-    '#1729 body and eyebrow keep Prism3\'s faces in brand-b');
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}'
+    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}',
+    '#1729 display and title set in Clash Display in brand-b-light');
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Clash Display',
+    `#1729 the brand-b-light family entry names its own face (${fam.display.$extensions.prism3.modes?.['brand-b-light']?.description})`);
+  ok(!fam.body.$extensions.prism3.modes?.['brand-b-light'] && !fam.eyebrow.$extensions.prism3.modes?.['brand-b-light'],
+    '#1729 body and eyebrow keep Prism3\'s faces in brand-b-light');
 
   // (f) Radius, density and motion stay Prism3's: brand-b carries no per-mode value for any of them.
-  ok(!theme.dims.radiusByMode?.['brand-b'] && !theme.dims.sizesByMode?.['brand-b'] && !theme.motion.motionByMode?.['brand-b'] && !theme.motion.easingRolesByMode?.['brand-b'],
-    '#1729 radius, density and motion stay Prism3\'s in brand-b');
+  for (const m of ['brand-b-light', 'brand-b-dark'])
+    ok(!theme.dims.radiusByMode?.[m] && !theme.dims.sizesByMode?.[m] && !theme.motion.motionByMode?.[m] && !theme.motion.easingRolesByMode?.[m],
+      `#1729 radius, density and motion stay Prism3's in ${m}`);
 
   // (g) Validation, each refusal by name.
   const swapBase = { id: 'mp', root: 'mp', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 },
@@ -6876,8 +6886,8 @@ arm: {
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
-  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b","base":"light"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
-    `#4472 the new modes follow the file's own custom mode, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
+  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+    `#4472 the new modes follow the file's own custom modes, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
   // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
   ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
     `#4472 each brand's mode in the brand layer is named after the brand, the default brand's too (${brandLayerModeName({ slug: 'prism3', isDefault: true })})`);
@@ -7011,9 +7021,9 @@ arm: {
   //     none), and aurora's `iconContrast`, `layout` and typography fields.
   const DROPPED_BY_PAIR: Record<string, string[]> = {
     'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
-    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'status', 'surfaces.brand-b', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
+    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'status', 'surfaces.brand-b-light', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
     'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
-    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b', 'root', 'surfaces.brand-b', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'surfaces.brand-b-light', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
     'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
     'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
   };
@@ -7207,7 +7217,7 @@ arm: {
       ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
     ok(err === '' && JSON.stringify(again?.updated) === '["harbor-light","harbor-dark"]',
       `#4472 a re-import of the same brand updates its modes in place, not refused (${err || JSON.stringify(again?.updated)})`);
-    ok(JSON.stringify(again?.input.customModes?.map((c) => c.name)) === '["brand-b","harbor-light","harbor-dark","aurora-light","aurora-dark"]',
+    ok(JSON.stringify(again?.input.customModes?.map((c) => c.name)) === '["brand-b-light","brand-b-dark","harbor-light","harbor-dark","aurora-light","aurora-dark"]',
       `#4472 a re-import keeps each of the brand's modes in its place (${JSON.stringify(again?.input.customModes?.map((c) => c.name))})`);
     const hp = again?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
     ok(hp.length === 1 && JSON.stringify(hp[0].oklch) === JSON.stringify(harbor2.primary)
@@ -7323,17 +7333,17 @@ arm: {
   }
 
   // (k) The converse (the fix-delta review): another mode borrowing one of the brand's palettes doesn't make it the file's.
-  // brand-b's accent points at harbor-primary; a re-import still updates harbor in place (owner E B), recolors that one
-  // palette under its name, and brand-b keeps borrowing it.
+  // Brand B's accent points at harbor-primary in both its modes; a re-import still updates harbor in place (owner E B),
+  // recolors that one palette under its name, and Brand B keeps borrowing it.
   {
     const once = addBrandAsModes(prism3, harbor).input;
-    const borrowed = { ...once, modePalettes: { ...once.modePalettes, 'brand-b': { ...once.modePalettes?.['brand-b'], accent: 'harbor-primary' } } } as BrandInput;
+    const borrowed = { ...once, modePalettes: { ...once.modePalettes, 'brand-b-light': { ...once.modePalettes?.['brand-b-light'], accent: 'harbor-primary' }, 'brand-b-dark': { ...once.modePalettes?.['brand-b-dark'], accent: 'harbor-primary' } } } as BrandInput;
     const harbor2 = { ...harbor, primary: { l: 0.42, c: 0.11, h: 160 } } as BrandInput;
     const held: { r?: ReturnType<typeof addBrandAsModes> } = {};
     const err = threw(() => { held.r = addBrandAsModes(borrowed, harbor2); });
     const hp = held.r?.input.brandColors?.filter((c) => c.name === 'harbor-primary') ?? [];
     ok(err === '' && JSON.stringify(held.r?.updated) === '["harbor-light","harbor-dark"]' && hp.length === 1 && JSON.stringify(hp[0]!.oklch) === JSON.stringify(harbor2.primary)
-      && held.r?.input.modePalettes?.['brand-b']?.accent === 'harbor-primary' && JSON.stringify(held.r?.stalePalettes) === '[]'
+      && held.r?.input.modePalettes?.['brand-b-light']?.accent === 'harbor-primary' && held.r?.input.modePalettes?.['brand-b-dark']?.accent === 'harbor-primary' && JSON.stringify(held.r?.stalePalettes) === '[]'
       && threw(() => brandTheme(held.r!.input)) === '',
       `#4472 a re-import updates a brand whose palette another mode borrows, recoloring it in place (${err || JSON.stringify(hp)})`);
   }
@@ -7362,8 +7372,8 @@ arm: {
 
   // (a) One mode per brand, named after it, the file's own first (owner 2026-12-09: `prism3`, not `default`).
   const three = filesOf(addBrandAsModes(phIn, aurora).input);
-  ok(JSON.stringify(brandFiles(ph).map((f) => f.$mode)) === '["prism3","harbor"]' && ph.has('brand.prism3.json') && ph.has('brand.harbor.json')
-    && JSON.stringify(brandFiles(three).map((f) => f.$mode)) === '["prism3","harbor","aurora"]',
+  ok(JSON.stringify(brandFiles(ph).map((f) => f.$mode)) === '["prism3","brand-b","harbor"]' && ph.has('brand.prism3.json') && ph.has('brand.harbor.json')
+    && JSON.stringify(brandFiles(three).map((f) => f.$mode)) === '["prism3","brand-b","harbor","aurora"]',
     `#4472 the brand collection has one mode per brand, named after it, the file's own first (${JSON.stringify(brandFiles(three).map((f) => f.$mode))})`);
 
   // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
@@ -7380,18 +7390,20 @@ arm: {
   const pre = buildFigmaColor(brandTheme(phIn)).color;
   const chainOff: string[] = [];
   for (const app of ['light', 'dark'] as const) {
-    const own = byName(committed('prism3', `color.${app}.json`)), added = byName(pre.find((f) => f.$mode === `harbor-${app}`));
+    // prism3 is a two-brand file since Q-BL5 A, so its own colors are its committed `prism3` twins (`brand.prism3.json`).
+    const own = byName(committed('prism3', `color.${app}.json`)), ownTwin = byName(committed('prism3', 'brand.prism3.json'));
+    const added = byName(pre.find((f) => f.$mode === `harbor-${app}`));
     const pBrand = byName(ph.get('brand.prism3.json')), hBrand = byName(ph.get('brand.harbor.json'));
     for (const v of ph.get(`color.${app}.json`)!.variables) {
       if (v.aliasOpacity) { if (v.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`${app} wash ${v.name}`); continue; }
       const twin = `pds3/brand/${app}/${v.name.slice('pds3/'.length)}`;
       if (v.alias?.name !== twin) chainOff.push(`${app} ${v.name} → ${v.alias?.name}`);
-      else if (pBrand.get(twin)?.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`prism3 ${app} ${twin}`);
+      else if (!ownTwin.get(twin)?.alias?.name || pBrand.get(twin)?.alias?.name !== ownTwin.get(twin)?.alias?.name) chainOff.push(`prism3 ${app} ${twin}`);
       else if (hBrand.get(twin)?.alias?.name !== added.get(v.name)?.alias?.name) chainOff.push(`harbor ${app} ${twin}`);
     }
   }
   const hcSame = ['hc-light', 'hc-dark'].every((m) => JSON.stringify(ph.get(`color.${m}.json`)) === JSON.stringify(committed('prism3', `color.${m}.json`)));
-  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark","brand-b"]' && !chainOff.length && hcSame,
+  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark"]' && !chainOff.length && hcSame,
     `#4472 color keeps its appearances; light and dark alias brand/{light,dark}, each brand's chain landing on its own colors; high contrast untouched (${JSON.stringify({ colorModes, chainOff: chainOff.slice(0, 3), hcSame })})`);
 
   // (d) Each brand's family lives in `brand` (Q-BL2 A): every core family aliases its twin, which holds the family each brand
@@ -7400,8 +7412,8 @@ arm: {
   // A category harbor doesn't ship (`code`) keeps the file's family in harbor's mode: a mode never drops a category, and
   // the file keeps its value (§2.6).
   const famOf = (f: F): Map<string, unknown> => new Map(f.variables.filter((v) => /\/core\/font\/family\//.test(v.name)).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
-  const pFam = famOf(committed('prism3', 'core.font.Default.json')), hFam = famOf(committed('harbor', 'core.font.json'));
-  const phFont = ph.get('core.font.Default.json')!, pB = byName(ph.get('brand.prism3.json')), hB = byName(ph.get('brand.harbor.json'));
+  const pFam = famOf(committed('prism3', 'core.font.json')), hFam = famOf(committed('harbor', 'core.font.json'));
+  const phFont = ph.get('core.font.json')!, pB = byName(ph.get('brand.prism3.json')), hB = byName(ph.get('brand.harbor.json'));
   const famOff: string[] = [];
   for (const [path] of pFam) {
     const twin = `pds3/brand/${path}`;
@@ -7411,7 +7423,7 @@ arm: {
   const bound = [...new Set((JSON.parse(figmaArtifacts(brandTheme(phIn)).artifacts.find((a) => a.path === 'text-styles.json')!.content).styles as Array<{ properties: { fontFamily?: { variable?: string } } }>)
     .map((s) => s.properties.fontFamily?.variable).filter((n): n is string => !!n))];
   const unfollowed = bound.filter((n) => !byName(phFont).get(n)?.alias?.name?.startsWith('pds3/brand/'));
-  const coreSame = JSON.stringify(phFont.variables.map((v) => v.name)) === JSON.stringify(committed('prism3', 'core.font.Default.json').variables.map((v) => v.name));
+  const coreSame = JSON.stringify(phFont.variables.map((v) => v.name)) === JSON.stringify(committed('prism3', 'core.font.json').variables.map((v) => v.name));
   ok(pFam.size >= 3 && !famOff.length && bound.length >= 2 && !unfollowed.length && coreSame,
     `#4472 each brand's font family lives in brand, every core family and every family a text style binds aliasing it, with no new core variable (${JSON.stringify({ famOff, unfollowed, coreSame })})`);
 
@@ -7422,8 +7434,9 @@ arm: {
   ok(phNames.length > 100 && !loud.length && complete,
     `#4472 every brand variable is hidden from publishing with no scopes or code syntax, and each brand's mode lists the same ones (${JSON.stringify({ loud: loud.slice(0, 3), complete })})`);
 
-  // (f) One brand: exactly the committed emission, file for file and byte for byte, with no brand layer.
-  const oneBrand: Array<[string, Theme]> = [['prism3', brandTheme(prism3)], ['harbor', brandTheme(harbor)], ['aurora', brandTheme(aurora)], ['ref-legacy', refLegacyTheme()]];
+  // (f) One brand: exactly the committed emission, file for file and byte for byte, with no brand layer. prism3 is two
+  // brands since Q-BL5 A, so it is held to its committed emission WITH a layer, of exactly its two brands.
+  const oneBrand: Array<[string, Theme]> = [['harbor', brandTheme(harbor)], ['aurora', brandTheme(aurora)], ['ref-legacy', refLegacyTheme()]];
   const drift: string[] = [];
   for (const [id, theme] of oneBrand) {
     const made = new Map(figmaArtifacts(theme).artifacts.map((a) => [a.path, a.content]));
@@ -7433,6 +7446,14 @@ arm: {
     if ([...made.keys()].some((p) => p.startsWith('brand.'))) drift.push(`${id}: a brand layer`);
   }
   ok(!drift.length, `#4472 a file with one brand emits exactly what is committed, with no brand layer (${JSON.stringify(drift.slice(0, 4))})`);
+  {
+    const made = new Map(figmaArtifacts(brandTheme(prism3)).artifacts.map((a) => [a.path, a.content]));
+    const disk = readdirSync(resolve(HERE, './out/figma/prism3')).filter((p) => p.endsWith('.json'));
+    const off = [...disk.filter((p) => made.get(p) !== readFileSync(resolve(HERE, `./out/figma/prism3/${p}`), 'utf8')), ...[...made.keys()].filter((p) => !disk.includes(p))];
+    const layer = [...made.keys()].filter((p) => p.startsWith('brand.')).sort();
+    ok(!off.length && JSON.stringify(layer) === '["brand.brand-b.json","brand.prism3.json"]' && !made.has('color.brand-b.json'),
+      `#4472 the prism3 example is a two-brand file (Q-BL5 A): its committed emission, with a brand layer of prism3 and brand-b and no brand-b color mode (${JSON.stringify({ off: off.slice(0, 4), layer })})`);
+  }
 
   // (g) Durations arrive snapped (Q-BL3 A): motion keeps one mode and exactly the one-brand file's variables, and every motion
   // twin in every brand lands on a duration step the file already has.
@@ -7458,7 +7479,7 @@ arm: {
     .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
   const oneShape = shape(filesOf(prism3));
   const leaked = [...ph.values(), ...pa.values()].filter((f) => Array.isArray(f.variables))
-    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora)-(light|dark)/.test(s));
+    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora|brand-b)-(light|dark)/.test(s));
   ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
     `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
 }
@@ -8228,9 +8249,9 @@ arm: {
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
   ]);
-  // 5 brands x 4 modes, plus prism3's Brand B (#1729), a literal: a brand or a mode silently dropping out of the
-  // measurement fails the count.
-  const CELLS = 21;
+  // 5 brands x 4 modes, plus prism3's Brand B's light and dark (#1729, #4472), a literal: a brand or a mode silently
+  // dropping out of the measurement fails the count.
+  const CELLS = 22;
   const measure = (a: string, b: string, floor: number): { measured: number; low: string[] } => {
     const low: string[] = [];
     let measured = 0;
@@ -8317,7 +8338,7 @@ arm: {
   // the page's INVERSE: near-black on the light and hc-light pages, near-white on dark and hc-dark (owner decision
   // Q2983.6 A, 2026-10-24, keeps it). Held per mode from literal luminance bands, so a fill that stopped inverting, or a near-black
   // that drifted grey, fails by cell; the ink on it is held at 4.5:1 by the contrast loop above.
-  const NEAR: Record<string, 'black' | 'white'> = { light: 'black', 'hc-light': 'black', dark: 'white', 'hc-dark': 'white', 'brand-b': 'black' };   // brand-b: prism3's light-based Brand B (#1729)
+  const NEAR: Record<string, 'black' | 'white'> = { light: 'black', 'hc-light': 'black', dark: 'white', 'hc-dark': 'white', 'brand-b-light': 'black', 'brand-b-dark': 'white' };   // prism3's Brand B (#1729), a brand since #4472
   const offNeutral: string[] = [];
   let neutralCells = 0;
   for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
@@ -8624,7 +8645,7 @@ arm: {
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
     ]);
-    const CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
+    const CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
     const measure = (a: string, b: string, floor: number): { measured: number; low: string[]; min: number } => {
       const low: string[] = [];
       let measured = 0, min = Infinity;
@@ -8692,7 +8713,7 @@ arm: {
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
   ]);
   // The non-text bar per mode, as a literal: 3:1, and 4.5:1 in the two high-contrast modes.
-  const NON_TEXT: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, 'brand-b': 3 };   // brand-b: prism3's light-based Brand B (#1729)
+  const NON_TEXT: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, 'brand-b-light': 3, 'brand-b-dark': 3 };   // prism3's Brand B (#1729), a brand since #4472
   const wrong: string[] = [];
   let cells = 0;
   for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
@@ -8703,8 +8724,8 @@ arm: {
     if (fill?.against !== 'background.primary' || fill?.min !== bar) wrong.push(`${brand}/${m.mode} inverse.foreground.tertiary ${fill?.against}@${fill?.min}`);
     if (JSON.stringify(fill?.alsoAgainst) !== JSON.stringify({ against: 'inverse.text.primary', min: 4.5 })) wrong.push(`${brand}/${m.mode} inverse.foreground.tertiary second pair ${JSON.stringify(fill?.alsoAgainst)}`);
   }
-  ok(cells === 21 && wrong.length === 0,
-    `#1745 the three neutral pairs are contracted in all ${cells} of 21 brand × mode cells: border.tertiary and inverse.foreground.tertiary against background.primary at 3:1 (4.5:1 in HC), and inverse.text.primary on inverse.foreground.tertiary at 4.5:1${wrong.length ? ` — ${wrong.slice(0, 6).join('; ')}` : ''}`);
+  ok(cells === 22 && wrong.length === 0,
+    `#1745 the three neutral pairs are contracted in all ${cells} of 22 brand × mode cells: border.tertiary and inverse.foreground.tertiary against background.primary at 3:1 (4.5:1 in HC), and inverse.text.primary on inverse.foreground.tertiary at 4.5:1${wrong.length ? ` — ${wrong.slice(0, 6).join('; ')}` : ''}`);
 
   const ratioOf = (m: any, a: string, b: string): number => contrast(hexToRgb(m.roles[a].hex), hexToRgb(m.roles[b].hex));
   const lightOf = (bi: BrandInput) => resolveAllModes(brandTheme(bi)).find((m) => m.mode === 'light')!;
@@ -9309,7 +9330,7 @@ arm: {
       ['prism3', on('prism3', exampleBrands()['prism3'])], ['ref-standard', on('ref-standard', refStandardInput)],
     ]);
   };
-  const TAG_CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
+  const TAG_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
   const ref = (key: string) => tagDef.tokens[key]?.replace(/^color\./, '') ?? `(unbound ${key})`;
   const colorOf = (roles: any, name: string, under: RGB): RGB | undefined => {
     const r = roles[name];
@@ -14319,8 +14340,8 @@ arm: {
   // (#3219, owner Q3212.4 A), so its light text and icon secondary are pinned at the page fit, #767576 (4.6:1 on
   // white; main's floor fit was #696869). Its inverse ink stays on the band's floor and does not move.
   const BEFORE: Record<string, Record<string, string>> = {
-    // brand-b (#1729): prism3's light-based Brand B swaps only brand colors, so its neutral inks are light's.
-    prism3: { light: '#67696b #67696b #808284', dark: '#808284 #808284 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#a6a7a9 #a6a7a9 #4e5052', 'brand-b': '#67696b #67696b #808284' },
+    // Brand B (#1729, a brand since #4472) swaps only brand colors, so its neutral inks are light's and dark's.
+    prism3: { light: '#67696b #67696b #808284', dark: '#808284 #808284 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#a6a7a9 #a6a7a9 #4e5052', 'brand-b-light': '#67696b #67696b #808284', 'brand-b-dark': '#808284 #808284 #67696b' },
     aurora: { light: '#68686d #818286 #818286', dark: '#818286 #68686d #68686d', 'hc-light': '#434347 #68686d #9a9a9e', 'hc-dark': '#a7a7aa #818286 #4f4f54' },
     harbor: { light: '#5e5b58 #5e5b58 #83817e', dark: '#83817e #83817e #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#a8a6a5 #a8a6a5 #514f4c' },
     'ref-standard': { light: '#67696a #67696a #808283', dark: '#808283 #808283 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#a6a7a8 #a6a7a8 #4e5051' },
@@ -14628,7 +14649,7 @@ arm: {
   //     550 for all four. A tint overridden DARKER than the derived one re-picks the text deeper. Mutation: `semanticInkOn`
   //     reads `g.tint(r).rgb` instead of `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 450).
   const p3 = Object.fromEntries(resolveAllModes(brandTheme(parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input)).map((m) => [m.mode, m.roles]));
-  for (const m of ['light', 'brand-b'])
+  for (const m of ['light', 'brand-b-light'])
     for (const sem of ['success', 'warning', 'danger', 'info']) {
       const got = p3[m]?.[`text.${sem}`]?.path.split('.').slice(-2).join('.'), tint = p3[m]?.[`foreground.${sem}-subtle`]?.path.split('.').slice(-2).join('.');
       ok(tint === `${sem}.025` && got === `${sem}.550`,
@@ -14674,7 +14695,7 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '025'], ['prism3', 'brand-b', '025']];
+    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
     ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its family\'s page (got ${got.join(', ')})`);
@@ -14981,7 +15002,7 @@ arm: {
 //   4. `border.tertiary` is the FIRST step that clears: one notch toward the page misses the bar somewhere.
 //   (Distinct rungs are (10g-ii)'s, just above.)
 {
-  const NON_TEXT_2569: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, wireframe: 3, 'brand-b': 3 };   // brand-b: prism3's light-based Brand B (#1729)
+  const NON_TEXT_2569: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, wireframe: 3, 'brand-b-light': 3, 'brand-b-dark': 3 };   // prism3's Brand B (#1729), a brand since #4472
   const GROUNDS_2569 = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
   const rows2569: { id: string; theme: any }[] = [
     ...corpus(),
@@ -16406,7 +16427,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // holds pure black under a white glass and pure white under a black glass), and the WCAG 2 math is written out here
   // rather than imported from `./color`. A 32px blur cannot lower the floor: a uniform worst-case ground blurs to itself.
   {
-    const GLASS_STEP: Record<string, string> = { light: 'white-alpha.70', dark: 'black-alpha.70', 'hc-light': 'white-alpha.90', 'hc-dark': 'black-alpha.90', 'brand-b': 'white-alpha.70' };
+    const GLASS_STEP: Record<string, string> = { light: 'white-alpha.70', dark: 'black-alpha.70', 'hc-light': 'white-alpha.90', 'hc-dark': 'black-alpha.90', 'brand-b-light': 'white-alpha.70', 'brand-b-dark': 'black-alpha.70' };
     const lin = (c: number) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
     const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
     const wcag = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -16425,11 +16446,11 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       const leafOf = (ref: string): any => { let v: any = ref; for (let i = 0; i < 8 && /^\{.+\}$/.test(String(v)); i++) v = String(v).slice(1, -1).split('.').reduce((n: any, k) => n?.[k], tr)?.$value; return v; };
       const surf = tr[root].color?.glass?.surface, text = tr[root].color?.text?.primary, page = tr[root].color?.background?.primary;
       const seen = ['light', ...Object.keys(surf?.$extensions?.prism3?.modes ?? {})];
-      // prism3 adds its light-based Brand B (#1729); every other brand ships the four built-in modes.
-      const wantModes = brand === 'prism3' ? 'light, dark, hc-light, hc-dark, brand-b' : 'light, dark, hc-light, hc-dark';
+      // prism3 adds Brand B's light and dark (#1729, a brand since #4472); every other brand ships the four built-in modes.
+      const wantModes = brand === 'prism3' ? 'light, dark, hc-light, hc-dark, brand-b-light, brand-b-dark' : 'light, dark, hc-light, hc-dark';
       ok(seen.join(', ') === wantModes && seen.every((m) => m in GLASS_STEP), `glass ${brand}: the modes read are exactly ${wantModes} (got ${seen.join(', ')})`);
       const steps: string[] = [], polarity: string[] = [], floor: string[] = [];
-      for (const m of Object.keys(GLASS_STEP)) {
+      for (const m of seen) {
         const ref = inMode(surf, m);
         if (ref !== `{${root}.core.palette.${GLASS_STEP[m]}}`) steps.push(`${m}: ${ref}, want ${GLASS_STEP[m]}`);
         const g = rgba(String(leafOf(ref))), t = rgba(String(leafOf(inMode(text, m)))), p = rgba(String(leafOf(inMode(page, m))));
@@ -21810,7 +21831,7 @@ arm: {
         ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
         ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
       ]);
-      const SLIDER_CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
+      const SLIDER_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
       const role = (v: unknown): string => String(v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
       // The ring the thumb nests at focus-visible, at the coordinate it nests (surface=default), as that member strokes it.
       const ringNest = findIn(tOf('medium', 'focus-visible')!.root, 'focusRing');
@@ -21857,7 +21878,7 @@ arm: {
       {
         // [hover composite, pressed composite, ΔE00 hover↔page, ΔE00 pressed↔page, ΔE00 pressed↔hover]
         const HALO_LIT: Record<string, [string, string, number, number, number]> = {
-          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52],
+          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b-light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/brand-b-dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48],
           'ref-legacy/light': ['#e7e7e7',  '#cecfcf',  5.01,  10.52,  5.53], 'ref-legacy/dark': ['#232426',  '#3b3c3d',  6.67,  14.1,  7.48], 'ref-legacy/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-legacy/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'aurora/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'aurora/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'aurora/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'aurora/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'harbor/light': ['#d3d3d2',  '#bdbdbc',  4.95,  10.39,  5.46], 'harbor/dark': ['#252423',  '#3d3c3b',  6.69,  14.12,  7.48], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
@@ -23281,7 +23302,7 @@ arm: {
         if (r < 4.5) low.push(`${b}/${m.mode} ${ink} on ${ground} ${r.toFixed(2)}`);
       }
     }
-    const AV_CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
+    const AV_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
     ok(pairs.length === 1 && cells === AV_CELLS && low.length === 0, `#4110 avatar: the initials' ink clears 4.5:1 on the backdrop the def binds (${pairs.join(', ').replace(/\|/g, ' on ')}) in all ${cells} of ${AV_CELLS} brand × mode cells${low.length ? ` — ${low.join('; ')}` : ''}`);
     // Owner decision (2026-11-20): presence maps online = success, away = warning, busy = danger, offline = neutral.
     // EXPECTED is the decision, typed here; ACTUAL is read from the shipped spec, `out/components/avatar.md`: the
@@ -40041,7 +40062,7 @@ arm: {
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [3.91, 3.61, 3.22], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [8.44, 8.44, 8.44],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
     'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.5], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
-    'prism3 brand-b': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
+    'prism3 brand-b-light': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
   const tierWrong: string[] = [];
@@ -45442,7 +45463,7 @@ arm: {
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
     ]);
-    const CELLS = 21;   // 5 brands × 4 modes, plus prism3's Brand B (#1729)
+    const CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
     const role = (v: string | undefined) => (v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
     const at = (sel: string, st: string, type = 'page', style = 'border') => items.find((m) => (m.coord as Record<string, string>).type === type && (m.coord as Record<string, string>).selection === sel && (m.coord as Record<string, string>).style === style && m.size === 'medium' && (m.coord as Record<string, string>).state === st)!;
     const sel = at('selected', 'rest'), under = at('selected', 'rest', 'page', 'underline');
@@ -50846,7 +50867,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       ['buttonMinWidthMultiplier 1.75', input.buttonMinWidthMultiplier === 1.75],
       ['buttonBorderWeight hairline', input.buttonBorderWeight === 'hairline'],
       // Light's, and Brand B's snapshot of it (#1946): a white base and no secondary or tertiary pin.
-      ['default surfaces (base white only)', Object.keys(input.surfaces ?? {}).join() === 'light,brand-b'
+      ['default surfaces (base white only)', Object.keys(input.surfaces ?? {}).join() === 'light,brand-b-light'
         && Object.values(input.surfaces ?? {}).every((v) => JSON.stringify(v) === JSON.stringify({ base: 'white' }))],
     ];
     for (const [what, held] of facts) ok(held, `#5185 slice E: prism3's input states ${what}`);
@@ -50854,7 +50875,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     // and each status ink still clears its floor on its tint.
     const TINTS: Record<string, [string, string][]> = {
       light: [['brand', 'primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
-      'brand-b': [['brand', 'brand-b-primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
+      'brand-b-light': [['brand', 'brand-b-primary'], ['success', 'success'], ['warning', 'warning'], ['danger', 'danger'], ['info', 'info']],
     };
     for (const [mode, rows] of Object.entries(TINTS)) {
       const m = modes.find((x) => x.mode === mode);
@@ -50874,11 +50895,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const overlays = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.overlay\./.test(k)).map((k) => `${m.mode} ${k}`));
     const light = modes.find((m) => m.mode === 'light');
     const alphaOf = (k: string) => light?.roles[k]?.alpha;
-    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 5
+    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 6
       && alphaOf('interactive.primary.subtle-fill.hover') === 0.1 && alphaOf('interactive.primary.subtle-fill.pressed') === 0.2,
       `#5185 slice E: prism3's outline wash is solid-tint at 10% hover / 20% pressed, with no overlay in any of its ${modes.length} modes (outlineInteraction ${th.outlineInteraction}, hover ${alphaOf('interactive.primary.subtle-fill.hover')}, pressed ${alphaOf('interactive.primary.subtle-fill.pressed')}${overlays.length ? `, overlay: ${overlays.slice(0, 3).join(', ')}` : ''})`);
     // (4) The one override held for the owner: border.primary on neutral 050 in light and Brand B (derived: 100).
-    for (const mode of ['light', 'brand-b']) {
+    for (const mode of ['light', 'brand-b-light']) {
       const got = modes.find((m) => m.mode === mode)?.roles['border.primary']?.path;
       ok(got === 'pds3.core.palette.neutral.050', `#5185 slice E: prism3 ${mode} border.primary is held on neutral 050 for the owner (got ${got})`);
     }

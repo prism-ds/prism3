@@ -118,7 +118,7 @@ const liftPlugin: Plugin = {
 
 /** Every runtime export a script can call — one bundle each, so each script carries only its own step. */
 export const STEP_EXPORTS = [
-  'runPreflight', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runText', 'runRecord', 'runPersist',
+  'runPreflight', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runBrand', 'runText', 'runRecord', 'runPersist',
   'runReadbackVars', 'runReadbackStyles', 'runCleanupTheme',
   'runComponentPlace', 'runComponentChunk', 'runComponentReactions', 'runComponentEmit', 'runReadbackComponents', 'runCleanupPage',
 ] as const;
@@ -202,7 +202,7 @@ type ThemeOpts = { ledger?: Ledger; sliceCeiling?: number };
 
 /** The pre-flight plan exactly as `apply-theme.ts` builds it. */
 export const preflightOf = (p: ThemePlans): PreflightPlan =>
-  preflightPlanOf({ color: p.colorPlan, float: p.floatPlan, font: p.fontPlan, motion: p.motionPlan, styles: p.stylesPlan, grid: p.gridPlan, text: p.textPlan });
+  preflightPlanOf({ color: p.colorPlan, float: p.floatPlan, font: p.fontPlan, motion: p.motionPlan, brand: p.brandPlan, styles: p.stylesPlan, grid: p.gridPlan, text: p.textPlan });
 
 /** Every theme script, in order: pre-flight, the writes, then the read-backs. Numbered by the caller. */
 export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] => {
@@ -260,12 +260,26 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     expect: '{ ok: true, conflicts: [] } — any conflict in any pre-flight script means: stop, write nothing, report the conflicts.',
   }, 'runPreflight', { ...common(`pre-flight ${i + 1}/${pfSlices.length}`), plan: pfPlan(s) }));
 
+  // THE BRAND LAYER'S TWINS (#4472) — first, as in Apply Theme: literal values only, sliced by row, so every row the
+  // steps below alias to a twin finds it. A one-brand file has no brand plan and no step.
+  type BItem = { row: VarCollectionPlan['rows'][number] };
+  const bPlan = p.brandPlan[0] as VarCollectionPlan | undefined;
+  const bItems: BItem[] = bPlan ? bPlan.rows.map((row) => ({ row })) : [];
+  const brandData = (label: string, rows: BItem[], extra: Record<string, unknown>) => ({ ...writeCommon(label, bPlan ? [bPlan.name] : []), fonts, plans: bPlan ? [{ ...bPlan, rows: rows.map((i) => i.row) }] : [], bindIn, ...extra });
+  if (bItems.length) {
+    const bts = slice(bItems, (s) => assemble('runBrand', brandData('brand twins', s, { literal: true })), 'brand twins');
+    bts.forEach((s, i) => {
+      const label = `brand twins ${i + 1}/${bts.length}`;
+      add({ phase: 'theme', kind: 'brand', label, purpose: 'Creates a slice of the `brand` collection\'s hidden variables, one mode per brand, with their values (no aliases yet).', expect: '{ ok: true, misses: [], refused: [] }' }, 'runBrand', brandData(label, s, { literal: true }));
+    });
+  }
+
   // FLOAT — create slices, then alias slices carrying every collection.
   type FItem = { col: number; row?: FloatCollectionPlan['create'][number] };
   const fItems: FItem[] = p.floatPlan.flatMap((c, col) => [{ col }, ...c.create.map((row) => ({ col, row }))]);
   const fCreate = (slice: FItem[]): FloatCollectionPlan[] =>
     p.floatPlan.flatMap((c, col) => (slice.some((i) => i.col === col) ? [{ ...c, create: slice.flatMap((i) => (i.col === col && i.row ? [i.row] : [])), aliases: [] }] : []));
-  const floatData = (label: string, plans: FloatCollectionPlan[]) => ({ ...writeCommon(label, plans.map((c) => c.name)), fonts, plans });
+  const floatData = (label: string, plans: FloatCollectionPlan[]) => ({ ...writeCommon(label, plans.map((c) => c.name)), fonts, plans, ...(plans.some((c) => c.aliases.length) ? { bindIn } : {}) });
   const fcs = slice(fItems, (s) => assemble('runFloat', floatData('float create', fCreate(s))), 'float create');
   fcs.forEach((s, i) => {
     const label = `float create ${i + 1}/${fcs.length}`;
@@ -341,6 +355,17 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     out.push({ phase: 'theme', kind: 'motion', label, purpose, expect: '{ ok: true, misses: [], refused: [] }', js });
   }
 
+  // THE BRAND LAYER'S ALIASES (#4472) — after motion, as in Apply Theme, now that every primitive a twin aliases exists.
+  // The last slice also removes each twin no brand needs now (`removeOrphanTwins`), so it carries every twin's name.
+  if (bItems.length && bPlan) {
+    const planned = bPlan.rows.map((r) => r.name);
+    const bas = slice(bItems, (s) => assemble('runBrand', brandData('brand aliases', s, { planned })), 'brand aliases');
+    bas.forEach((s, i) => {
+      const label = `brand aliases ${i + 1}/${bas.length}`;
+      add({ phase: 'theme', kind: 'brand', label, purpose: 'Binds a slice of the `brand` variables to the primitives they alias, per brand; the last slice removes each brand variable no brand needs now.', expect: '{ ok: true, misses: [], refused: [] }' }, 'runBrand', brandData(label, s, i === bas.length - 1 ? { planned } : {}));
+    });
+  }
+
   // TEXT styles.
   const tSlices = slice(p.textPlan, (s) => assemble('runText', { ...writeCommon('text'), fonts, plan: s, bindIn }), 'text styles');
   tSlices.forEach((s, i) => {
@@ -360,7 +385,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
 
   // READ-BACK — enough variable pages for the plan plus headroom for orphans; `total` in each result says
   // whether the pages covered the file (report.ts checks it).
-  const planned = p.colorPlan.palette.length + p.colorPlan.color.create.length + p.floatPlan.reduce((n, c) => n + c.create.length, 0) + [...p.fontPlan, ...p.motionPlan].reduce((n, c) => n + c.rows.length, 0);
+  const planned = p.colorPlan.palette.length + p.colorPlan.color.create.length + p.floatPlan.reduce((n, c) => n + c.create.length, 0) + [...p.fontPlan, ...p.motionPlan, ...p.brandPlan].reduce((n, c) => n + c.rows.length, 0);
   const pages = Math.ceil((planned * 1.25 + 50) / READBACK_PAGE);
   for (let i = 0; i < pages; i++) {
     const label = `read back variables ${i + 1}/${pages}`;

@@ -53,10 +53,11 @@
  *
  * NOT covered, stated: a variable the rename pass would MIGRATE is checked under its current name only,
  * not the planned one it moves to (the rename map moves the engine's own names inside a collection this
- * check has already cleared, and a rename does not change a type); and a host limit on mode COUNT (a plan
- * tier's mode cap) is not knowable from the API before `addMode` hits it.
+ * check has already cleared, and a rename does not change a type). The CAPACITY checks run after it, in
+ * `guardApply`: Figma's 5,000-variable cap per collection (`variableLimitOf`, #4472) and the plan's mode cap
+ * (`modeLimitOf`, #4157), which counts the brand layer's modes too.
  */
-import { type WritePlan, type FloatCollectionPlan, type VarCollectionPlan, type StylesPlan, type GridStylePlan, type TextStylePlan, renameMap, validateRenameMap, planCollectionRenames, isRefusal, type RenameMap, CORE_COLLECTION } from '@prism3/engine/figma';
+import { type WritePlan, type FloatCollectionPlan, type VarCollectionPlan, type StylesPlan, type GridStylePlan, type TextStylePlan, renameMap, validateRenameMap, planCollectionRenames, isRefusal, type RenameMap, CORE_COLLECTION, BRAND_COLLECTION } from '@prism3/engine/figma';
 import { claimModes, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
 import { isEngineDescription, type StyleKind } from './prune-figma';
 import { isMarkedOwned, type Markable } from './provenance';
@@ -123,19 +124,22 @@ export const preflightPlanOf = (p: {
   font: VarCollectionPlan[];
   /** `motion` (#2412) — TIMING + EASING rows, so a file still holding 0.235.0's FLOAT motion reads as a type conflict. */
   motion: VarCollectionPlan[];
+  /** The `brand` collection (#4472, docs/47 §2.16): absent or empty for a file with one brand. Checked like every other
+   *  collection, and its modes counted, one per brand, so the capacity check covers the layer (§3 step 6). */
+  brand?: VarCollectionPlan[];
   styles: StylesPlan;
   grid: GridStylePlan;
   text: TextStylePlan;
 }, names: ColorNames = COLOR_NAMES): PreflightPlan => ({
   modes: [
     ...(names.color === null ? [] : [{ collection: names.color, names: p.color.color.modes }]),
-    ...[...p.float, ...p.font, ...p.motion].map((c) => ({ collection: c.name, names: c.modes })),
+    ...[...p.float, ...p.font, ...p.motion, ...(p.brand ?? [])].map((c) => ({ collection: c.name, names: c.modes })),
   ],
   variables: [
     ...(names.core === null ? [] : [{ collection: names.core, rows: p.color.palette.map((r) => ({ name: r.name, type: 'COLOR' as const })) }]),
     ...(names.color === null ? [] : [{ collection: names.color, rows: p.color.color.create.map((r) => ({ name: r.name, type: 'COLOR' as const })) }]),
     ...p.float.map((c) => ({ collection: c.name, rows: c.create.map((r) => ({ name: r.name, type: 'FLOAT' as const })) })),
-    ...[...p.font, ...p.motion].map((c) => ({ collection: c.name, rows: c.rows.map((r) => ({ name: r.name, type: r.resolvedType })) })),
+    ...[...p.font, ...p.motion, ...(p.brand ?? [])].map((c) => ({ collection: c.name, rows: c.rows.map((r) => ({ name: r.name, type: r.resolvedType })) })),
   ],
   styles: {
     effect: p.styles.effects.map((r) => r.name),
@@ -229,8 +233,9 @@ export const preflightApply = async (
   return conflicts;
 };
 
-/** #4157: the file's plan allows `allowed` modes per collection, and the apply needs `needed` in one of them. */
-export type ModeLimit = { allowed: number; needed: number };
+/** #4157: the file's plan allows `allowed` modes per collection, and the apply needs `needed` in one of them. `collection`
+ *  (#4472) names it when it is the `brand` layer, whose modes are the file's brands, so the refusal can say so. */
+export type ModeLimit = { allowed: number; needed: number; collection?: string };
 
 /**
  * THE MODES EACH COLLECTION WILL HOLD once the apply has run (#4157), for every collection the apply would add a mode
@@ -238,7 +243,10 @@ export type ModeLimit = { allowed: number; needed: number };
  * (`reconcileModes`' step 2). A collection several executors write (`core`) is planned as the union of their modes. A
  * collection that gains no mode needs no capacity. Pure and read-only.
  */
-export const modesNeeded = (plan: PreflightPlan, collections: readonly VarCollection[], map: RenameMap = renameMap()): number[] => {
+export const modesNeeded = (plan: PreflightPlan, collections: readonly VarCollection[], map: RenameMap = renameMap()): number[] =>
+  modesNeededBy(plan, collections, map).map((n) => n.needed);
+/** `modesNeeded`, with the collection each count is for (#4472: the refusal names the brand layer). */
+export const modesNeededBy = (plan: PreflightPlan, collections: readonly VarCollection[], map: RenameMap = renameMap()): { collection: string; needed: number }[] => {
   const moves = collectionMoves(collections.map((c) => c.name), map);
   const planned = new Map<string, Set<string>>();
   for (const m of plan.modes ?? []) {
@@ -246,15 +254,15 @@ export const modesNeeded = (plan: PreflightPlan, collections: readonly VarCollec
     for (const n of m.names) set.add(n);
     planned.set(m.collection, set);
   }
-  const out: number[] = [];
+  const out: { collection: string; needed: number }[] = [];
   for (const [name, set] of planned) {
     const names = [...set];
     const col = collections.find((c) => c.name === (moves.get(name) ?? name));
-    if (!col) { if (names.length > 1) out.push(names.length); continue; }
+    if (!col) { if (names.length > 1) out.push({ collection: name, needed: names.length }); continue; }
     const claimed = claimModes(col.modes, names);
     let missing = names.filter((n) => !claimed.has(n)).length;
     if (missing && col.modes.length === 1 && !names.includes(col.modes[0].name)) missing--;
-    if (missing) out.push(col.modes.length + missing);
+    if (missing) out.push({ collection: name, needed: col.modes.length + missing });
   }
   return out;
 };
@@ -262,16 +270,61 @@ export const modesNeeded = (plan: PreflightPlan, collections: readonly VarCollec
 /** #4157: the plan's mode capacity against the file's, or null when it fits or the host can't say. */
 export const modeLimitOf = async (plan: PreflightPlan, api: PreflightApi): Promise<ModeLimit | null> => {
   if (!api.modeCap) return null;
-  const needs = modesNeeded(plan, await api.getLocalVariableCollectionsAsync());
+  const needs = modesNeededBy(plan, await api.getLocalVariableCollectionsAsync());
   if (!needs.length) return null;
-  const needed = Math.max(...needs);
+  const needed = Math.max(...needs.map((n) => n.needed));
   const allowed = await api.modeCap(needed);
-  return allowed !== null && allowed < needed ? { allowed, needed } : null;
+  if (allowed === null || allowed >= needed) return null;
+  // The brand layer named when it is over the cap (#4472): its modes are the file's brands, the one count a designer adds to.
+  const brand = needs.find((n) => n.collection === BRAND_COLLECTION && n.needed > allowed);
+  return brand ? { allowed, needed: brand.needed, collection: BRAND_COLLECTION } : { allowed, needed };
 };
 
-/** #4157 (owner decision A): the refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. */
+/** #4157 (owner decision A): the refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. The brand
+ *  layer's line (#4472) is DRAFT too. */
 export const modeLimitLine = (l: ModeLimit): string =>
-  `This file's Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection; Prism3 needs ${l.needed}. Move the file to a team on a plan with more modes.`;
+  l.collection === BRAND_COLLECTION
+    ? `This file's Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection, and its brands need ${l.needed} in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.`
+    : `This file's Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection; Prism3 needs ${l.needed}. Move the file to a team on a plan with more modes.`;
+
+/**
+ * FIGMA'S VARIABLE CAP (#4472, docs/47 §3 step 6): "Each collection can have up to 5,000 variables" (Figma Help Center,
+ * "Create and manage variables and collections", read 2026-12-11). The same on every plan, so it is a constant, not a
+ * probe. The brand layer is the collection that grows with the file: every color role twice (light and dark) and every
+ * row a brand changes.
+ */
+export const VARIABLE_CAP = 5000;
+/** One collection the apply would take past `VARIABLE_CAP`: the variables it would hold afterwards. */
+export type VariableLimit = { collection: string; allowed: number; needed: number };
+
+/**
+ * THE VARIABLES EACH COLLECTION WILL HOLD once the apply has run (#4472): the variables it has, plus each planned name it
+ * lacks. A collection several plans write (`core`) is counted once, over their union. The first over the cap, the
+ * largest first, or null. Pure and read-only: it adds no variable to find out.
+ */
+export const variableLimitOf = async (plan: PreflightPlan, api: Pick<PreflightApi, 'getLocalVariableCollectionsAsync' | 'getLocalVariablesAsync'>, map: RenameMap = renameMap(), cap = VARIABLE_CAP): Promise<VariableLimit | null> => {
+  const collections = await api.getLocalVariableCollectionsAsync();
+  const moves = collectionMoves(collections.map((c) => c.name), map);
+  const vars = await api.getLocalVariablesAsync();
+  const planned = new Map<string, Set<string>>();
+  for (const g of plan.variables) {
+    const set = planned.get(g.collection) ?? new Set<string>();
+    for (const r of g.rows) set.add(r.name);
+    planned.set(g.collection, set);
+  }
+  const over: VariableLimit[] = [];
+  for (const [name, set] of planned) {
+    const col = collections.find((c) => c.name === (moves.get(name) ?? name));
+    const have = new Set(col ? vars.filter((v) => v.variableCollectionId === col.id).map((v) => v.name) : []);
+    const needed = have.size + [...set].filter((n) => !have.has(n)).length;
+    if (needed > cap) over.push({ collection: name, allowed: cap, needed });
+  }
+  return over.sort((a, b) => b.needed - a.needed)[0] ?? null;
+};
+
+/** #4472: the variable-cap refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. */
+export const variableLimitLine = (l: VariableLimit): string =>
+  `Figma allows ${l.allowed} variables in a collection, and "${l.collection}" would need ${l.needed}. Nothing was written. Remove variables from that collection, or remove a brand, then apply again.`;
 
 /**
  * THE ORDERING, in one place: pre-flight first, and the write only on a clean result. `write` is the whole
@@ -283,9 +336,12 @@ export const guardApply = async <T>(
   plan: PreflightPlan,
   api: PreflightApi,
   write: () => Promise<T>,
-): Promise<{ ok: true; result: T } | { ok: false; conflicts: Conflict[]; limit?: ModeLimit }> => {
+): Promise<{ ok: true; result: T } | { ok: false; conflicts: Conflict[]; limit?: ModeLimit; variableLimit?: VariableLimit }> => {
   const conflicts = await preflightApply(plan, api);
   if (conflicts.length) return { ok: false, conflicts };
+  // #4472: the variable cap, read-only, before the mode probe, which is the one check that writes (a scratch collection).
+  const variableLimit = await variableLimitOf(plan, api);
+  if (variableLimit) return { ok: false, conflicts: [], variableLimit };
   const limit = await modeLimitOf(plan, api);
   if (limit) return { ok: false, conflicts: [], limit };
   return { ok: true, result: await write() };
