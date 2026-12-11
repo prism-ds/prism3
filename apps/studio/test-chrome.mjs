@@ -21381,7 +21381,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         hand: (() => { const sl = document.querySelector('[data-p3="update-due-row"][data-id="button"] [data-p3="update-hand-choice"]');
           return sl ? { tag: sl.tagName.toLowerCase(), value: sl.value, options: [...sl.options].map((o) => [o.value, o.textContent]), name: sl.getAttribute('aria-label'),
             inBody: !!sl.closest('[data-p3="update-body"]'), choices: document.querySelectorAll('[data-p3="update-hand-choice"]').length,
-            foot: document.querySelectorAll('.p3-bardlg-foot select, [data-p3="update-hand-edits"], [data-p3="update-hand-row"], [data-p3="update-hand-hint"]').length } : null; })(),
+            foot: (document.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length + (/Keep: each edit stays/.test(document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '') ? 1 : 0)) } : null; })(),
         unrec: document.querySelector('[data-p3="update-unrecorded"]')?.textContent ?? null, saves: !!document.querySelector('[data-p3="update-saves"]'),
       }));
       // #5198 slice 1: why each set is listed is its status word: Select a Prism3 update. #5252 (the owner, 2026-12-10):
@@ -21869,7 +21869,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           `${at}: #3082, #3129: with ${QUEUE_ALL.length} sets to add the checklist is taller than the dialog, Style guides starts below the fold, ticked (#4762: a table stale), and the body scrolls down to it (${JSON.stringify(fold)})`);
         // #5252 (the owner, 2026-12-10): the foot holds no hand-edits select at any width (it was #3083's, Q3083.3 A): Button's
         // hand edits are chosen in its own row. MUTATION: the foot's select back (`handN`'s block restored) → this arm.
-        const foot = await page.evaluate(() => ({ foot: document.querySelectorAll('.p3-bardlg-foot select, [data-p3="update-hand-row"]').length,
+        const foot = await page.evaluate(() => ({ foot: document.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length,
           row: document.querySelectorAll('[data-p3="update-due-row"][data-id="button"] [data-p3="update-hand-choice"]').length }));
         ok(foot.foot === 0 && foot.row === 1, `${at}: #5252: the foot holds no hand-edits select; Button's choice is in its row (${JSON.stringify(foot)})`);
         const scrollNow = () => page.evaluate(() => { const a = document.activeElement;
@@ -28053,7 +28053,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
         badgeClass: r.querySelector('[data-p3="update-hand-badge"]')?.className ?? null, keptBadgeClass: d.querySelector('[data-p3="update-kept-row"] [data-p3="update-hand-badge"]')?.className ?? null,
         selName: sel?.getAttribute('aria-label') ?? null, keptName: kept?.getAttribute('aria-label') ?? null, value: sel?.value ?? null,
         options: sel ? [...sel.options].map((o) => [o.value, o.textContent]) : null, checked: r.querySelector(':scope > [role="checkbox"]')?.getAttribute('aria-checked') ?? null,
-        foot: d.querySelectorAll('.p3-bardlg-foot select, [data-p3="update-hand-edits"], [data-p3="update-hand-row"], [data-p3="update-hand-hint"]').length,
+        foot: (d.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length + (/Keep: each edit stays/.test(d.textContent) ? 1 : 0)),
         sideways: (() => { const b = d.querySelector('[data-p3="update-body"]'); return [b.scrollWidth, b.clientWidth]; })() };
     });
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-hand-${theme}-${w}.png`) });

@@ -27,6 +27,8 @@ The owner reviewed the Updates drawer's Queue tab on #5252 and decided two items
   empty foot. #3028's row read takes the badge as the row's tag. #3133's arm asserted that a due row's status word
   sits off the name's line. It held only because rows centered on the whole text block, and the owner's alignment puts
   the word on the name's line, so the arm now asserts that (mutation: `align-items: center` back).
+  The arms that assert the foot select is gone read structure and text, not its removed hooks: the suite's hook ledger
+  (`test-hooks.mjs`) fails any hook a suite names that never renders.
 - **The guide follows the app.** `docs/public/guides/update-a-file-safely.md` described the foot's "Hand edits" choice;
   it now says each set with hand edits shows "Hand-edited" after its name and its own choice at the row's end, citing
   the code that holds them (`lint-guide-claims.ts` failed CI on the removed strings).
