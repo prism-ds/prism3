@@ -494,7 +494,7 @@ for (const brand of GATED) {
       const bVars = bCol ? file.vars.filter((v: any) => v.variableCollectionId === bCol.id) : [];
       const loud = bVars.filter((v: any) => v.hiddenFromPublishing !== true || JSON.stringify(v.scopes) !== '[]' || Object.keys(v.codeSyntax ?? {}).length).map((v: any) => v.name);
       ok(brandTwins > 100 && inBrand(actual) === brandTwins && inBrand(expected) === brandTwins
-        && JSON.stringify(bCol?.modes.map((m: any) => m.name)) === JSON.stringify(brandFiles.map((f) => f.slice('brand.'.length, -'.json'.length)).sort((a, b) => (a === brand ? -1 : b === brand ? 1 : a.localeCompare(b))))
+        && JSON.stringify(bCol?.modes.map((m: any) => m.name)) === JSON.stringify(brandFiles.map((f) => f.slice('brand.'.length, -'.json'.length)).sort((a, b) => (a === brand ? -1 : b === brand ? 1 : a < b ? -1 : a > b ? 1 : 0)))
         && bVars.length * brandFiles.length === brandTwins && !loud.length,
         `${brand} brand layer (#4472): Apply Theme wrote the brand collection the emission holds, the file's own brand first, every twin hidden with no scopes or code syntax, and both exports carry its ${brandTwins} leaves (shim ${inBrand(actual)}, emission ${inBrand(expected)}, modes ${JSON.stringify(bCol?.modes.map((m: any) => m.name))}, loud ${JSON.stringify(loud.slice(0, 3))})`);
     }
