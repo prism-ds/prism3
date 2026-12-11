@@ -2303,6 +2303,10 @@ const gotoInteractive = async (page) => {
  * picker is its own design issue). Waits for the choice to be the checked one, either way.
  */
 async function pickModeAny(page, mode) {
+  // The control fits itself a frame after its header resizes: wait until no fit is owed, or the radios are read as
+  // shown a moment before they give way to the select.
+  await page.waitForFunction(() => { const w = document.querySelector('[data-fit]'); return !w || w.dataset.fitPending === undefined; }, null, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const select = page.locator('[data-p3="mode-select"]');
   if (await select.isVisible()) await hooks.selectOption(select, mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));

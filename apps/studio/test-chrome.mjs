@@ -5442,6 +5442,16 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 418 pairs leave the contrast check (1254 becomes 836).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
+/** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
+ *  decided on the four-mode theme sees the radios it was decided on. Six modes give way to the select (owner, 2026-12-11). */
+const removeBrandB = async (page) => {
+  await goPlace(page, 'brand');
+  for (const m of ['brand-b-light', 'brand-b-dark']) {
+    await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
+    if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
+    await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+  }
+};
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
 
 /** The engine's own vocabulary, bundled for Node from its source (as section 14 bundles `color.ts`): each chip's
@@ -10138,7 +10148,10 @@ const emittedRole = (brand) => {
   try { tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return null; }
   const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
   const at = (path) => path.split('.').reduce((n, s) => n?.[s], tree[rootKey]);
-  const modes = at('color.interactive.primary.on-fill')?.$extensions?.prism3?.figma?.modes ?? [];
+  // The Figma destination's modes, then every other mode the leaf carries (#4472: an added brand's internal modes, which
+  // Studio previews and Figma keeps in the `brand` layer, not on `color`).
+  const probe = at('color.interactive.primary.on-fill')?.$extensions?.prism3;
+  const modes = [...(probe?.figma?.modes ?? []), ...Object.keys(probe?.modes ?? {}).filter((m) => !(probe?.figma?.modes ?? []).includes(m))];
   const inMode = (leaf, mode) => (mode !== modes[0] && leaf.$extensions?.prism3?.modes?.[mode]) || { $value: leaf.$value };
   return (key, mode) => {
     const leaf = at(`color.${key}`);
@@ -11251,20 +11264,20 @@ for (const host of ['web', 'figma']) {
     await goPlace(page, 'brand');
     await page.locator('[data-p3="custom-mode-source"]').selectOption('dark');
     await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    // The added mode is the last row, beside the default theme's Brand B (#1729), so it is custom-2. Brand B's row already
+    // The added mode is the last row, beside the default theme's Brand B's two modes (#1729, #4472), so it is custom-3. Brand B's rows already
     // carries a base, so the wait is on the new mode itself.
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-2'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-3'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const b6 = await persisted(page);
-    ok(b6?.modeLevers?.['custom-2']?.tempo === 'relaxed', `#1946 O1 B: custom-2, created from Dark, holds a copy of Dark's tempo (custom-2 ${JSON.stringify(b6?.modeLevers?.['custom-2'] ?? null)})`);
+    ok(b6?.modeLevers?.['custom-3']?.tempo === 'relaxed', `#1946 O1 B: custom-3, created from Dark, holds a copy of Dark's tempo (custom-3 ${JSON.stringify(b6?.modeLevers?.['custom-3'] ?? null)})`);
     await openMotion(page);
-    await chooseModeAny(page, 'custom-2');
+    await chooseModeAny(page, 'custom-3');
     const t0 = await autoOf('tempo');
-    ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-2, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
+    ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-3, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
     await hooks.click(page.locator('[data-p3="tempo-reset"]'));
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['custom-2']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['custom-3']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t = await autoOf('tempo');
     const lightTempo = { snappy: 'Snappy', standard: 'Standard', relaxed: 'Relaxed' }[b5?.motionPersonality?.tempo ?? 'standard'];
-    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-2 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
+    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-3 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
     // Q59: a derived mode draws the preview and disables every control, on each of the two pages (#4571).
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
@@ -14298,7 +14311,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1045 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1254 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -14513,15 +14526,16 @@ const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-play"
   '[data-p3="token-tier-semantic"]', '[data-p3="token-path-full"]'];
 /** Controls the sweep must reach and measure, by hook: Continue, a chip, a text field, a tab, and one of each other
  *  kind the issue names. The plugin adds its own bar control and the Components set box (#2700). */
+// The mode control is its select at 1280 since the default theme has six modes (#4472; owner, 2026-12-11).
 const FOCUS_SWEEP_NEEDS = {
   web: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     // Q2909.9 A: the web's own controls are its rail's tiles (its bar's Export tile went to the rail).
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
+    '[data-p3="mode-select"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
   // #2909: the plugin's own controls are the rail's tiles and the bar's Update file (the Components set box went, Q2909.5 A).
   figma: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
+    '[data-p3="mode-select"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
     '[data-p3="agent-toggle"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
@@ -18462,6 +18476,9 @@ for (const host of ['web', 'figma']) {
       const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `2321-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${name}.png`) }); };
       let cases = 0, step = 'open', heldSeen = 0;
       try {
+        // #4803 reads the radios' held segment at 1280: decided on the four-mode theme, so Brand B goes first (#4472).
+        step = 'remove Brand B';
+        await removeBrandB(page);
         for (const pre of PM_FROM) {
           step = `choose ${pre} on color-fills`;
           await goPlace(page, 'color-fills');
