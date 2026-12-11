@@ -78,12 +78,13 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, cleanConsequenceOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, type CleanKind, type RowRunState, type RunNow, type CleanRow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanRowsOf, cleanConsequenceOf, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanKind, type RowRunState, type RunNow, type CleanRow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups } from '../../../plugin/src/messages';
+import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, trapTab } from './dom';
 
 export type UpdateFileLend = {
@@ -273,6 +274,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const COMPONENTS_MENU = 'group:components';
   let unchangedOpen = false;
   let offOpen = false;
+  /** #5198 slice 2 (the q4-theme-slide board): the Theme row's slide-over, the level shown in the Queue's place, or null
+   *  for the Queue: Variables and styles, then a collection, or a style kind. `queueScroll`: where the Queue was scrolled
+   *  as it slid over, so stepping back finds the Theme row where it was. */
+  let slide: { readonly at: 'top' } | { readonly at: 'collection'; readonly name: string } | { readonly at: 'styles'; readonly kind: ThemeStyleKind } | null = null;
+  let queueScroll = 0;
   /** #4878: Clean up's rows opened in this opening. */
   const cleanOpen = new Set<CleanKind>();
   /** #4878 (#4882 Q9): the removals Clean up's one Remove still has to run, in order, and whether the first is out. Each
@@ -341,6 +347,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     seen.clear();
     heldAdd.clear();
     menuFor = null;
+    slide = null;
     if (lend.read().run) return;
     const r = lend.read();
     asked = r.fileSets;
@@ -996,8 +1003,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       body.push(grp);
     }
     // Theme (#3422 Q44 A): checked only when the file's variables differ from the brand. Else unchecked: "Up to date" when
-    // the recount measured the file and found it matching (Q44.2 A), and still checkable to write it again. Its chevron
-    // is a placeholder for the slide-over (#5198 slice 2). Its state words stay today's.
+    // the recount measured the file and found it matching (Q44.2 A), and still checkable to write it again. Its state
+    // words stay today's. #5198 slice 2: its chevron slides over to what Theme would change, drawn only while there is a
+    // record to say it (Q5198.5 A) and something to change (Q5198.7 A), held or not.
     {
       const themeChanges = fresh || themeDueOf(liveAtOpen);
       const { grp, list } = group('update-item-theme', UPDATE_COPY.groupTheme);
@@ -1005,9 +1013,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (themeChanges || on) counted.push(on);
       const state = themeState === UPDATE_COPY.themeCurrent ? hook(h('span', 'p3-upd-word', themeState), 'update-theme-current')
         : themeChanges ? word('update-row-word', UPDATE_COPY.word.settings) : null;
-      const chev = h('span', 'p3-upd-chev');
-      chev.setAttribute('aria-hidden', 'true');
-      chev.append(glyph('chevr'));
+      const det = themeDetailShown(liveAtOpen);
+      const chev = det ? btn('p3-btn p3-btn-ghost p3-btn-icon p3-upd-chev p3-upd-slidebtn', 'update-theme-open', 'theme-open', '', () => openSlide({ at: 'top' })) : null;
+      if (chev) {
+        chev.setAttribute('aria-label', UPDATE_COPY.themeRow);
+        chev.append(glyph('chevr'));
+      }
       list.append(pickRow({ role: 'update-row-theme', id: 'theme', tile: 'swatches', name: UPDATE_COPY.themeRow,
         line: themeState === UPDATE_COPY.themeChanged ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev,
@@ -1375,7 +1386,116 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       messages.push(call);
     }
     // The check's progress, or the count of changes, heads the foot, above every other message, Cancel and Update file.
-    return { body, foot: footOf([...after, ...messages], [cancel, go]) };
+    // #5198 slice 2: the Theme slide-over takes the Queue's place, under the same tabs and over the same foot (the board).
+    const det = slide ? themeDetailShown(liveAtOpen) : null;
+    if (slide && !det) slide = null;
+    return { body: slide && det ? slideBody(det, slide) : body, foot: footOf([...after, ...messages], [cancel, go]) };
+  };
+  /** #5198 slice 2: open a level of the slide-over; focus goes to its back control, the level's first control. The Queue's
+   *  scroll is kept for the way back. */
+  const openSlide = (to: NonNullable<typeof slide>): void => {
+    if (!slide) queueScroll = layer.querySelector<HTMLElement>('[data-p3="update-body"]')?.scrollTop ?? 0;
+    slide = to;
+    refocus = 'theme-back';
+    paint();
+  };
+  /** #5198 slice 2 (Q5198.6 A): back one level, by the back control or Escape: from a collection to Variables and styles,
+   *  then to the Queue. Focus returns to the control that opened the level. */
+  const slideBack = (): void => {
+    if (!slide) return;
+    if (slide.at === 'top') { slide = null; refocus = 'theme-open'; }
+    else { refocus = slide.at === 'collection' ? `theme-col=${slide.name}` : `theme-styles=${slide.kind}`; slide = { at: 'top' }; }
+    paint();
+  };
+  /** #5198 slice 2: a slide-over level's head: back, its title, and its counts on the right (the board's). */
+  const slideHead = (title: string, summary: string, backTo: string): HTMLElement => {
+    const head = hook(h('div', 'p3-upd-slidehead'), 'update-slide-head');
+    const back = btn('p3-btn p3-btn-ghost p3-btn-icon p3-upd-slideback', 'update-slide-back', 'theme-back', '', slideBack);
+    back.setAttribute('aria-label', UPDATE_COPY.backTo(backTo));
+    back.append(glyph('chevl'));
+    head.append(back, hook(h('h3', 'p3-upd-slidetitle', title), 'update-slide-title'), hook(h('span', 'p3-upd-slidesum', summary), 'update-slide-summary'));
+    return head;
+  };
+  const slideTile = (g: 'palette' | 'hash' | 'letter' | 'layers'): HTMLElement => {
+    const tile = h('span', 'p3-upd-tile');
+    tile.setAttribute('aria-hidden', 'true');
+    tile.append(glyph(g));
+    return tile;
+  };
+  /** A style kind's tile: text styles a T (the board's); the kinds the board does not draw stand in until slice 3. */
+  const STYLE_TILE: Record<ThemeStyleKind, 'palette' | 'letter' | 'layers'> = { text: 'letter', paint: 'palette', effect: 'layers', grid: 'layers', animation: 'layers' };
+  /** A color swatch, its value as its fill. */
+  const swatch = (hex: string): HTMLElement => {
+    const sw = h('span', 'p3-swatch p3-upd-swatch');
+    const fill = h('span');
+    fill.style.background = hex;
+    sw.append(fill);
+    return sw;
+  };
+  /** #5198 slice 2 (the q4-theme-slide board; owner decisions 2026-12-10): the slide-over. Variables and styles lists each
+   *  collection and style kind with a change, its count and a chevron, then the board's note. A collection lists its
+   *  changed values: the first mode that changed as old → new (swatches for a color, "16 → 18" for a number or a string,
+   *  Q5198.1, .2), the other changed modes named under it, then "Changed"; an added value shows its new value alone and
+   *  "Added" (Q5198.3). A style kind lists its styles with "Changed" or "Added" alone. No checkboxes: Theme is in or out
+   *  as a whole. */
+  const slideBody = (d: ThemeDetail, at: NonNullable<typeof slide>): HTMLElement[] => {
+    const wrap = hook(h('div', 'p3-upd-slide'), 'update-slide');
+    wrap.dataset.level = at.at;
+    const list = h('div', 'p3-upd-slidelist');
+    if (at.at === 'top') {
+      wrap.append(slideHead(UPDATE_COPY.themeRow, themeSummaryOf(d), UPDATE_COPY.tabQueue));
+      const row = (key: string, role: string, tile: 'palette' | 'hash' | 'letter' | 'layers', name: string, count: string, go: () => void): HTMLElement => {
+        const b = btn('p3-btn p3-btn-ghost p3-upd-slidelink', role, key, '', go);
+        const chev = h('span', 'p3-upd-chev');
+        chev.setAttribute('aria-hidden', 'true');
+        chev.append(glyph('chevr'));
+        b.append(slideTile(tile), h('span', 'p3-upd-setname', name), hook(h('span', 'p3-upd-word', count), 'update-slide-count'), chev);
+        return b;
+      };
+      for (const c of d.collections) list.append(row(`theme-col=${c.name}`, 'update-slide-collection', c.rows.some((r) => r.kind === 'c') ? 'palette' : 'hash', c.name, UPDATE_COPY.values(c.rows.length), () => openSlide({ at: 'collection', name: c.name })));
+      for (const k of d.styles) list.append(row(`theme-styles=${k.kind}`, 'update-slide-collection', STYLE_TILE[k.kind], UPDATE_COPY.themeStyleKind[k.kind], UPDATE_COPY.styles(k.rows.length), () => openSlide({ at: 'styles', kind: k.kind })));
+      wrap.append(list, hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.themeNote), 'update-theme-note'));
+      return [wrap];
+    }
+    if (at.at === 'collection') {
+      const c = d.collections.find((x) => x.name === at.name);
+      if (!c) { slide = { at: 'top' }; return slideBody(d, slide); }
+      wrap.append(slideHead(c.name, UPDATE_COPY.changedValues(c.rows.length, c.total), UPDATE_COPY.themeRow));
+      for (const r of c.rows) {
+        const row = hook(h('div', 'p3-upd-qrow p3-upd-sliderow'), 'update-slide-value');
+        row.dataset.name = r.name;
+        const text = h('div', 'p3-upd-qtext');
+        text.append(h('span', 'p3-upd-setname', r.name));
+        if (r.others.length) text.append(hook(h('p', 'p3-sub p3-upd-setline', r.others.join(' · ')), 'update-slide-modes'));
+        // The pair as drawn is hidden from a screen reader, which hears it in words, with the mode it shows.
+        const pair = hook(h('span', 'p3-upd-pair'), 'update-slide-pair');
+        pair.dataset.kind = r.kind === 'c' ? 'color' : 'text';
+        const seen = h('span', 'p3-upd-pairdrawn');
+        seen.setAttribute('aria-hidden', 'true');
+        if (r.kind === 'c') {
+          if (r.from !== null) seen.append(swatch(r.from), h('span', 'p3-upd-arrow', '→'));
+          seen.append(swatch(r.to));
+        } else seen.textContent = r.from === null ? r.to : UPDATE_COPY.valuePair(r.from, r.to);
+        pair.append(seen, h('span', 'p3-sr', UPDATE_COPY.pairName(r.mode, r.from, r.to)));
+        row.append(slideTile(r.kind === 'c' ? 'palette' : 'hash'), text, pair, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
+        list.append(row);
+      }
+      wrap.append(list);
+      return [wrap];
+    }
+    const k = d.styles.find((x) => x.kind === at.kind);
+    if (!k) { slide = { at: 'top' }; return slideBody(d, slide); }
+    wrap.append(slideHead(UPDATE_COPY.themeStyleKind[k.kind], UPDATE_COPY.changedStyles(k.rows.length, k.total), UPDATE_COPY.themeRow));
+    for (const r of k.rows) {
+      const row = hook(h('div', 'p3-upd-qrow p3-upd-sliderow'), 'update-slide-value');
+      row.dataset.name = r.name;
+      const text = h('div', 'p3-upd-qtext');
+      text.append(h('span', 'p3-upd-setname', r.name));
+      row.append(slideTile(STYLE_TILE[k.kind]), text, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
+      list.append(row);
+    }
+    wrap.append(list);
+    return [wrap];
   };
   /** #4878: Clean up's rows as the host last answered. */
   const cleanRowsNow = (): CleanRow[] => {
@@ -1596,7 +1716,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (tab !== 'clean') awaitKey = null;
     // #3082: a repaint (a removal, a host answer) keeps where the body was scrolled, on the same tab; a new tab starts at the top.
     const was = layer.querySelector<HTMLElement>('[data-p3="update-body"]');
-    const scrolled = was && was.dataset.tab === tab ? was.scrollTop : 0;
+    // #5198 slice 2: each slide-over level is its own place to scroll; the Queue, stepped back to, is where it was left.
+    const place = tab === 'queue' && slide ? `queue:${slide.at === 'top' ? 'top' : slide.at === 'collection' ? `col=${slide.name}` : `styles=${slide.kind}`}` : tab;
+    const scrolled = was && was.dataset.place === place ? was.scrollTop : place === 'queue' && was?.dataset.place?.startsWith('queue:') ? queueScroll : 0;
     // #5198 slice 1 (owner, 2026-12-09): an overlay about 540 wide over a dimmed page, which it no longer pushes. The page
     // under the scrim takes no pointer and no focus, so the drawer is a modal dialog: Tab stays in it, and a press on the
     // scrim closes it, as Escape does.
@@ -1607,7 +1729,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     drawer.setAttribute('aria-labelledby', 'p3-upd-title');
     drawer.tabIndex = -1;
     drawer.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; }
+      // #5198 slice 2 (Q5198.6 A): inside the Theme slide-over, Escape steps back one level; at the Queue it closes.
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else close(); return; }
       if (e.key === 'Tab') trapTab(drawer, e);
     });
     // A press outside an open ⋯ menu closes it.
@@ -1669,6 +1792,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     bodyEl.setAttribute('role', 'tabpanel');
     bodyEl.setAttribute('aria-labelledby', `p3-upd-tab-${tab}`);
     bodyEl.dataset.tab = tab;
+    bodyEl.dataset.place = place;
     bodyEl.append(...body);
     drawer.append(head, tabs, bodyEl);
     if (foot.length) {

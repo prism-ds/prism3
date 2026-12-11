@@ -2211,6 +2211,31 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-more) > .p3-selwrap.p3-upd-keptsel {
   width: calc(100% - 2 * var(--p3-ctl-h-xs) - var(--p3-space-300) - 3 * var(--p3-space-100)); }
 .p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
+/* #5198 slice 2 (the q4-theme-slide board): the Theme row's chevron, a ghost icon button in the row's end column; and the
+   slide-over that takes the Queue's place. Its head is back, the level's title and its counts on the right, ruled off
+   from the list; its rows are the Queue's 40px rows (tile, name, then the right-hand column), with no checkbox. A value's
+   pair is old → new: two swatches for a color, or the values as text ("16 → 18"). Logical properties, so it mirrors. */
+.p3-btn.p3-btn-icon.p3-upd-slidebtn { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
+.p3-upd-slidehead { display: flex; align-items: center; gap: var(--p3-space-100); padding-block-end: var(--p3-space-100);
+  border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
+.p3-btn.p3-btn-icon.p3-upd-slideback { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
+.p3-upd-slidetitle { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); color: var(--p3-text); overflow-wrap: anywhere; }
+.p3-upd-slidesum { flex: 0 1 auto; min-width: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); text-align: end; }
+.p3-upd-slidelist { display: grid; padding-block-start: var(--p3-space-050); }
+.p3-btn.p3-upd-slidelink { display: flex; align-items: center; justify-content: flex-start; gap: var(--p3-space-100); width: 100%;
+  min-height: var(--p3-space-500); padding-block: var(--p3-space-050); padding-inline: var(--p3-space-050); font-weight: normal; text-align: start; }
+.p3-upd-slidelink > .p3-upd-setname { flex: 1 1 auto; min-width: 0; font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
+.p3-upd-sliderow { align-items: center; min-height: var(--p3-space-500); padding-block: var(--p3-space-050); padding-inline: var(--p3-space-050); }
+.p3-upd-qrow.p3-upd-sliderow + .p3-upd-qrow.p3-upd-sliderow { border-top: 0; }
+.p3-upd-sliderow > .p3-upd-qtext { gap: var(--p3-space-050); padding-top: 0; }
+.p3-upd-sliderow .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
+.p3-upd-sliderow .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); }
+.p3-upd-pair { flex: none; display: inline-flex; align-items: center; }
+.p3-upd-pairdrawn { display: inline-flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
+.p3-upd-pair[data-kind="text"] .p3-upd-pairdrawn { white-space: normal; overflow-wrap: anywhere; max-width: calc(var(--p3-l-col) * 2); text-align: end; }
+.p3-upd-arrow { color: var(--p3-icon-2); }
+.p3-upd-slidenote { margin: var(--p3-space-100) 0 0; padding-block-start: var(--p3-space-150); border-block-start: var(--p3-bw-hairline) solid var(--p3-line-2);
+  color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 /* The master's own row (the owner, 2026-12-09): above every group, a hairline rule under it, as the rows' own rule. */
 .p3-upd-masterrow { display: flex; padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; gap: var(--p3-space-100); font-size: var(--p3-fs-14); }

@@ -21,6 +21,7 @@
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
+import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
 
@@ -275,6 +276,8 @@ export interface HostSession {
   /** #3081 Q810 A: the badge's live recount, the newest answer by `seq`: what is due against the panel's brand, and
    *  whether Apply Theme would change the file (`theme`). `null` until the first answer. */
   readonly liveDue: { readonly seq: number; readonly present: readonly string[]; readonly theme: boolean; readonly error: string | null;
+    /** #5198 slice 2: what Theme would change, from the file's value record; null with no record or nothing due. */
+    readonly themeDetail?: ThemeDetail | null;
     readonly due: Readonly<Record<string, SetDueView>>;
     /** #3137: as `fileSets`' `unpaneled` and `panelLeads`, from the last full read's census. */
     readonly unpaneled?: readonly string[]; readonly panelLeads?: number; readonly addablePanels?: number } | null;
@@ -538,7 +541,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };

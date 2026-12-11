@@ -43,6 +43,7 @@ import { dirname, resolve } from 'node:path';
 import { themePlans } from './src/apply-theme';
 import type { ThemePlans } from './src/apply-theme';
 import { emissionOf } from './src/theme-emission';
+import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
@@ -117,7 +118,7 @@ const liftPlugin: Plugin = {
 
 /** Every runtime export a script can call — one bundle each, so each script carries only its own step. */
 export const STEP_EXPORTS = [
-  'runPreflight', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runText', 'runPersist',
+  'runPreflight', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runText', 'runRecord', 'runPersist',
   'runReadbackVars', 'runReadbackStyles', 'runCleanupTheme',
   'runComponentPlace', 'runComponentChunk', 'runComponentReactions', 'runComponentEmit', 'runReadbackComponents', 'runCleanupPage',
 ] as const;
@@ -347,8 +348,15 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     add({ phase: 'theme', kind: 'text', label, purpose: 'Creates or updates the text styles and binds them to the font variables.', expect: '{ ok: true, misses: [] } — `skipped` lists styles whose font this Figma lacks; that is a warning, not a failure.' }, 'runText', { ...writeCommon(label), fonts, plan: s, bindIn });
   });
 
+  // RECORD (#5198 slice 2): each value written, in parts, for the Updates drawer's Theme slide-over (`theme-record.ts`).
+  const parts = recordParts(recordOf(p));
+  parts.forEach((text, i) => {
+    const label = `record values ${i + 1}/${parts.length}`;
+    add({ phase: 'theme', kind: 'record', label, purpose: 'Stores one part of the record of each value this apply wrote (shared plugin data, #5198), which persist brand makes whole.', expect: '{ ok: true }' }, 'runRecord', { ...writeCommon(label), part: i, text });
+  });
+
   // PERSIST.
-  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), and the print of what was written (#3422), as the plugin does after a clean apply.', expect: '{ ok: true }' }, 'runPersist', { ...writeCommon('persist brand'), input, emission: emissionOf(p) });
+  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), the print of what was written (#3422) and the index of the value record (#5198), as the plugin does after a clean apply.', expect: '{ ok: true }' }, 'runPersist', { ...writeCommon('persist brand'), input, emission: emissionOf(p), recordParts: parts.length });
 
   // READ-BACK — enough variable pages for the plan plus headroom for orphans; `total` in each result says
   // whether the pages covered the file (report.ts checks it).

@@ -31,6 +31,7 @@ import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeigh
 import { retireUnusedWeights } from './retire-weights';
 import { persistInput, restoreInput } from './persist-figma';
 import { emissionOf, stampEmission } from './theme-emission';
+import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, buildAnimationStylesPlan, withSharedTree } from '@prism3/engine/figma';
@@ -142,6 +143,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // brand; with the old print beside it, the recount (`themeDue`) read the file as matching that brand. With no print,
       // the file reads as due until a whole run stamps it (`theme-emission.ts`: a file with no print reads as differing).
       stampEmission(host.root, '');
+      // #5198 slice 2: the record of each value written goes with the print, and is stamped again with it after the last write.
+      clearRecord(host.root);
       // ONE rename pass across all four variable executors (#1013). Built here rather than inside each
       // one because the static validation must happen once, before any write, and because a designer
       // reads a single list of what moved — not four. Since #1035 constructing it also RENAMES THE
@@ -210,7 +213,11 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // the UI to THIS brand, not the default. Only after a real materialisation (inside the try).
       persistInput(host.root, input);
       // #3422 Q44.1 A: and the print of what was written, so the recount can tell an engine update apart (`theme-emission.ts`).
-      stampEmission(host.root, emissionOf(plans));
+      const print = emissionOf(plans);
+      stampEmission(host.root, print);
+      // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
+      // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
+      stampRecord(host.root, recordOf(plans), print);
       return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, styleRenames: [...sr, ...tr] };
     },
   );

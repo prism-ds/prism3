@@ -152,6 +152,11 @@ const GLYPHS = {
   // #5095 S2 (the word "More" and this glyph approved by the owner, 2026-12-08): the rail's More tile, which holds
   // the foot's Help, Report a problem and Appearance when the rail is folded.
   more: 'dots',
+  // #5198 slice 2 (the q4-theme-slide board, approved as drawn 2026-12-09): the Theme slide-over's row tiles, a color
+  // collection or value, a number collection or value, and text styles.
+  palette: 'palette',
+  hash: 'hash',
+  letter: 'letter-t',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 

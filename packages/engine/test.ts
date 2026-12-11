@@ -48517,6 +48517,57 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(refused.startsWith('file facts report format "prism3-file-facts/9.9" is not one this engine reads'), `#2853 seed: an unknown facts format is refused by name (got ${JSON.stringify(refused)})`);
 }
 
+// #2853 Q-SC3 A — the seed comparison scores the private corpus by letter. `compare.ts --external <dir>` used to fill a
+// private answer-key row only when its name was one of the committed key's old pending slots, and skipped any other
+// row in silence, so a row named `A` or `D-handoff` scored as nothing while the table still printed. The tool runs here
+// as a Mac lane runs it, over synthetic rows (no private key is read). EXPECTED is the corpus names typed below, from
+// docs/superpowers/theme-inference-spike.md §5.1, never read from the tool or its key.
+{
+  const CORPUS = ['A', 'B', 'C', 'D-whole', 'D-handoff', 'E'];
+  const toolDir = resolve(HERE, '../../tools/file-seed-comparison');
+  const committed = JSON.parse(readFileSync(join(toolDir, 'answer-key.json'), 'utf8')).rows as Record<string, Record<string, unknown>>;
+  const pendingRows = Object.keys(committed).filter((r) => committed[r].pending);
+  ok(JSON.stringify(pendingRows) === JSON.stringify(CORPUS), `#2853 scorer rows: the committed key's pending rows are the corpus letters ${CORPUS.join(', ')} (got ${pendingRows.join(', ')})`);
+  const valued = pendingRows.filter((r) => Object.keys(committed[r]).some((f) => f !== 'kind' && f !== 'pending'));
+  ok(valued.length === 0, `#2853 scorer rows: a committed pending row carries a kind and nothing else, no value (valued: ${valued.join(', ') || 'none'})`);
+
+  const facts = JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())));
+  // A private kind the table must never print: the committed kind wins the merge.
+  const keyRow = (h: number) => ({ kind: 'PRIVATE-KIND', primary: { l: 0.55, c: 0.18, h }, accent: { value: null }, families: { display: 'Synthetic Display', body: 'Synthetic Body' },
+    density: { value: 'comfortable' }, radiusScale: { bucket: 'standard' }, actionPalette: { value: 'primary' } });
+  const runExternal = (rows: Record<string, unknown>, reports: string[]) => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-sc3-'));
+    writeFileSync(join(dir, 'answer-key.json'), JSON.stringify({ rows }));
+    for (const r of reports) writeFileSync(join(dir, `${r}.report.json`), facts);
+    const run = spawnSync('npx', ['tsx', join(toolDir, 'compare.ts'), '--json', '--external', dir], { encoding: 'utf8' });
+    rmSync(dir, { recursive: true, force: true });
+    return run;
+  };
+
+  // Every corpus letter, keyed and reported, comes back scored: not skipped, not pending, not missing its key.
+  const all = runExternal(Object.fromEntries(CORPUS.map((r, i) => [r, keyRow(30 + 50 * i)])), CORPUS);
+  let rows: { row: string; kind?: string; engine?: { score: { primary: { verdict: string } } } }[] = [];
+  try { rows = JSON.parse(all.stdout); } catch { /* reported below */ }
+  for (const letter of CORPUS) {
+    const got = rows.find((r) => r.row === letter);
+    ok(all.status === 0 && !!got?.engine?.score?.primary?.verdict && got.kind === committed[letter].kind,
+      `#2853 scorer rows: a private row named ${letter} is scored, not ignored, and keeps the committed kind (exit ${all.status}, got ${JSON.stringify(got)?.slice(0, 160)}${all.stderr ? `, stderr ${all.stderr.trim().slice(0, 200)}` : ''})`);
+  }
+
+  // A private row that names no pending slot stops the run, by name: an unknown letter, an old slot name, a repo row,
+  // and a report whose name matches no slot.
+  for (const [label, rows, reports, name] of [
+    ['an unknown letter', { F: keyRow(10) }, [], '"F"'],
+    ['an old slot name', { 'external-variables-1': keyRow(10) }, [], '"external-variables-1"'],
+    ['a repo row', { prism2: keyRow(10) }, [], '"prism2"'],
+    ['a report named by no slot', {}, ['D'], 'D.report.json'],
+  ] as const) {
+    const run = runExternal(rows, [...reports]);
+    ok(run.status === 1 && run.stderr.includes(name),
+      `#2853 scorer rows: ${label} (${name}) fails the run by name instead of being skipped (exit ${run.status}, stderr ${JSON.stringify(run.stderr.trim().slice(0, 240))})`);
+  }
+}
+
 // #3873 — an AUTHORED interactive anchor is applied exactly (#331), and `pickBrand` swapped an off-ramp step for 500
 // without a word: `actionAnchorStep: 99999` shipped primary.500 uncorrected and failed 11 high-contrast contracts on a
 // step nobody chose. Each authored anchor must name a step on its column's ramp, refused with the nearest step as the

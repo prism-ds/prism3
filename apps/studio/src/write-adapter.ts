@@ -18,6 +18,7 @@
  */
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
+import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
@@ -125,7 +126,8 @@ export type HostMessage =
   // not added, how many such sets the file holds (Docs' add names it).
   | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
+  // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
   | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
@@ -435,6 +437,43 @@ const tableReading = (m: { done?: unknown; total?: unknown }): { done: number; t
 };
 const isId = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
 const str = (x: unknown): x is string => typeof x === 'string';
+/** #5198 slice 2: a `file-due`'s Theme detail, or null when it is absent or anything in it is malformed (the drawer then
+ *  draws no chevron, as for a file with no record). A row or style of an unknown status or kind drops the whole detail:
+ *  a list that silently lost a row would undercount. */
+const STYLE_KIND_SET: ReadonlySet<string> = new Set<StyleKind>(['text', 'paint', 'effect', 'grid', 'animation']);
+const themeDetailOf = (x: unknown): ThemeDetail | null => {
+  if (!x || typeof x !== 'object') return null;
+  const d = x as { collections?: unknown; styles?: unknown };
+  if (!Array.isArray(d.collections) || !Array.isArray(d.styles)) return null;
+  const count = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+  const row = (r: unknown): DetailRow | null => {
+    const o = r as Partial<DetailRow> | null;
+    if (!o || !str(o.name) || (o.status !== 'changed' && o.status !== 'added') || (o.kind !== 'c' && o.kind !== 'n' && o.kind !== 's') || !str(o.mode) || !str(o.to)) return null;
+    if (!Array.isArray(o.others) || !o.others.every(str) || !(o.from === null || str(o.from)) || (o.status === 'changed') !== (o.from !== null)) return null;
+    return { name: o.name, status: o.status, kind: o.kind, mode: o.mode, others: [...o.others], from: o.from, to: o.to };
+  };
+  const style = (r: unknown): DetailStyle | null => {
+    const o = r as Partial<DetailStyle> | null;
+    return o && str(o.name) && (o.status === 'changed' || o.status === 'added') ? { name: o.name, status: o.status } : null;
+  };
+  const collections: ThemeDetail['collections'][number][] = [];
+  for (const c of d.collections as unknown[]) {
+    const o = c as { name?: unknown; total?: unknown; rows?: unknown } | null;
+    if (!o || !str(o.name) || !count(o.total) || !Array.isArray(o.rows) || !o.rows.length) return null;
+    const rows = o.rows.map(row);
+    if (rows.some((r) => !r)) return null;
+    collections.push({ name: o.name, total: o.total, rows: rows as DetailRow[] });
+  }
+  const styles: ThemeDetail['styles'][number][] = [];
+  for (const c of d.styles as unknown[]) {
+    const o = c as { kind?: unknown; total?: unknown; rows?: unknown } | null;
+    if (!o || !str(o.kind) || !STYLE_KIND_SET.has(o.kind) || !count(o.total) || !Array.isArray(o.rows) || !o.rows.length) return null;
+    const rows = o.rows.map(style);
+    if (rows.some((r) => !r)) return null;
+    styles.push({ kind: o.kind as StyleKind, total: o.total, rows: rows as DetailStyle[] });
+  }
+  return { collections, styles };
+};
 /** #2909 Q2909.8 A: the ledger's reading of each set; an entry of the wrong shape is left out, so the set reads as not
  *  known rather than as a state nobody sent. */
 /** #3129: a list of def ids; anything else reads as none. */
@@ -706,7 +745,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
-    theme: m.theme === true, error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
+    theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
