@@ -977,24 +977,27 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
  *  was at the rail's foot and Minimize (link on or off, the owner's direction of 2026-10-24) on the bar. The Figma menu, Apply Theme, the bar's
  *  Activity, Export and Docs tiles and the bar's product mark are gone from the plugin. Authored from the wireframe. */
 // #5095 S2 (the owner's rail order, 2026-12-07): Tokens after Components, on both hosts; Docs before Export in the plugin.
-const FIGMA_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
+// #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first in the rail, always shown, on both hosts.
+const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
 /** #5095 S2 (the owner's O1 A, 2026-12-08): at 420 tall and below the plugin's rail is short of the 470px its unfolded
  *  foot needs, so Help, Report a problem and Appearance fold into More. The tables below are keyed by width; `check`
  *  swaps the foot by the window's height (`folded`), and section 1 picks its own lists. */
-const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="agent-minimize"]', '[data-p3="rail-more"]'];
-const FOLDS = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
+// #2075 S2 (the owner, 2026-12-11): with Start in the rail, Minimize folds into More too.
+const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="rail-more"]'];
+const FOLDS = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 /** The expected hooks at a plugin window `vh` tall: at 420 and below, the folded foot's tiles give way to More. */
+// #2075 S2: with Start's tile the web's rail needs more than 420px too, so it folds there as the plugin's does.
 const folded = (list, host, vh) => {
-  if (host !== 'figma' || vh === null || vh > 420) return list;
+  if (vh === null || vh > 420) return list;
   const out = list.filter((x) => !FOLDS.includes(x));
   return out.length < list.length && !out.includes('[data-p3="rail-more"]') ? [...out, '[data-p3="rail-more"]'] : out;
 };
 /** #2909 IA v2 phase 2 (Q2909.9 A): the web studio gets the same rail, with Theme, Components and Export only, and Help
  *  and Appearance at its foot (no Agent: the web has no link). Its bar holds the brand switcher alone (no Update file,
  *  no Minimize: no file to write, no window to shrink), and the levers header its search. Authored from the decision. */
-const WEB_RAIL_AREAS = ['[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]'];
+const WEB_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]'];
 // #3524 (DRAFT, the owner's call): Report a problem beside Help, since the web has no Activity drawer to hold it.
 const WEB_RAIL_FOOT = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 const WEB_RAIL = [...WEB_RAIL_AREAS, ...WEB_RAIL_FOOT];
@@ -2224,17 +2227,18 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #5095 S2 (the owner's O1 A, 2026-12-08): the plugin's rail needs 470px with its foot unfolded (measured in this
         // lane), so at 380×420 its Help, Report a problem and Appearance fold into one More tile; the web's never folds at
         // these sizes (it needs 381, so it folds only below that). `folded` names those windows; section 5095 holds the fold itself.
-        const folded = !web && h <= 420;
-        const ORDER = web ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle']
-          : folded ? ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'rail-more']
-          : ['rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        // #2075 S2 (Q-SR1 A, 2026-12-11): Start first on both hosts; with its tile the web's rail folds at 420 too.
+        const folded = h <= 420;
+        const ORDER = web ? (folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'rail-more'] : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle'])
+          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'rail-more']
+          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? ['Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem'] : folded ? ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'More'] : ['Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
-        ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Export, then Help, Report a problem (#3524) and Appearance, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : folded ? `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize and More, the foot folded (O1 A) (${rl.order.join(', ')})`
-          : `#5095 S2 rail ${where}: Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+        ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Start (#2075 S2), Theme, Components, Tokens, Export, then ${folded ? 'More, the foot folded' : 'Help, Report a problem (#3524) and Appearance'}, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
+          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2248,7 +2252,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #5095 S2: Tokens (the word approved by the owner, 2026-12-08) draws the stack Inspect's button drew (`layers`,
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
-        const Q2909_19_A = web ? ['swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system'] : folded ? ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'more'] : ['swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        // #2075 S2: Start draws Tabler's plus (`plus`), a DRAFT for the owner (Q-SR12 A).
+        const Q2909_19_A = web ? (folded ? ['plus', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['plus', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['plus', 'swatches', 'diamonds', 'layers', 'page', 'send', 'more'] : ['plus', 'swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2290,7 +2295,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
         // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
-        const BARE = web ? ['docs-open', 'report-open', 'theme-toggle'] : folded ? ['agent-minimize', 'rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        const BARE = web ? (folded ? ['rail-more'] : ['docs-open', 'report-open', 'theme-toggle']) : folded ? ['rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -17549,8 +17554,10 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
     // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (470px unfolded), the foot's Help,
     // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
+    // #2075 S2 (Q-SR1 A): Start joined the areas, one tile more, and Minimize folds into More (the owner, 2026-12-11), so
+    // 7 at both heights again: the six areas and More.
     ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
     ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
@@ -29008,7 +29015,8 @@ for (const w of [1280, 380]) {
 // refocus on Escape dropped (`close(false)`) → `… Escape closes it, focus back on More`.
 if (runs('5095-fold')) {
 console.log(`\n#5095 S2 — the rail's fold: Help, Report a problem and Appearance into More, below the height the rail needs\n${'='.repeat(78)}`);
-const FOLD_ITEMS = [['more-help', 'menuitem', 'Help'], ['more-report', 'menuitem', 'Report a problem'],
+// #2075 S2 (the owner, 2026-12-11): Minimize folds too, first, in the foot's order.
+const FOLD_ITEMS = [['more-minimize', 'menuitem', 'Minimize'], ['more-help', 'menuitem', 'Help'], ['more-report', 'menuitem', 'Report a problem'],
   ['more-theme-option-figma', 'menuitemradio', 'Match Figma'], ['more-theme-option-light', 'menuitemradio', 'Light'], ['more-theme-option-dark', 'menuitemradio', 'Dark']];
 const readFold = (page) => page.evaluate(() => {
   const shown = (k) => { const n = document.querySelector(`[data-p3="rail"] [data-p3="${k}"]`); return !!n && n.getClientRects().length > 0; };
@@ -29016,7 +29024,7 @@ const readFold = (page) => page.evaluate(() => {
     areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.querySelector('.p3-tile-label')?.getClientRects().length ? t.querySelector('.p3-tile-label').textContent : null) };
 });
 const listenFromBoot = (pg) => pg.addInitScript(() => { window.__foldPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type !== 'ui-ready') window.__foldPosts.push(m); }); });
-const AREA_LABELS = ['Theme', 'Components', 'Tokens', 'Docs', 'Export'];
+const AREA_LABELS = ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export'];   // #2075 S2: Start first
 for (const vh of [900, 420]) {
   const where = `5095 fold figma light 1280×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: vh, prep: listenFromBoot });
@@ -29031,8 +29039,8 @@ for (const vh of [900, 420]) {
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       continue;
     }
-    ok(f.more && !f.help && !f.report && !f.appearance && f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
-      `#5095 S2 ${where}: the rail folds at 420: More drawn in place of Help, Report a problem and Appearance; Minimize stays; every area keeps its labeled tile (${JSON.stringify(f)})`);
+    ok(f.more && !f.help && !f.report && !f.appearance && !f.minimize && JSON.stringify(f.areas) === JSON.stringify(AREA_LABELS),
+      `#5095 S2 ${where}: the rail folds at 420: More drawn in place of Minimize (#2075 S2), Help, Report a problem and Appearance; every area keeps its labeled tile (${JSON.stringify(f)})`);
     step = 'the menu button';
     const btn = await page.evaluate(() => { const b = document.querySelector('[data-p3="rail-more"]'); return { tag: b?.tagName, name: b?.getAttribute('aria-label'), pop: b?.getAttribute('aria-haspopup'), exp: b?.getAttribute('aria-expanded') }; });
     ok(JSON.stringify(btn) === JSON.stringify({ tag: 'BUTTON', name: 'More', pop: 'menu', exp: 'false' }), `#5095 S2 ${where}: More is a button named "More", aria-haspopup menu, aria-expanded false (${JSON.stringify(btn)})`);
@@ -29047,22 +29055,31 @@ for (const vh of [900, 420]) {
         foot: [...(menu?.children ?? [])].slice(-2).map((n) => n.getAttribute('data-p3')), focus: document.activeElement?.getAttribute('data-p3') ?? null,
         inWindow: (() => { const r = menu?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5; })() };
     });
-    ok(m.role === 'menu' && m.controls && m.exp === 'true' && m.focus === 'more-help' && m.inWindow,
+    ok(m.role === 'menu' && m.controls && m.exp === 'true' && m.focus === 'more-minimize' && m.inWindow,
       `#5095 S2 ${where}: Enter opens More's menu, aria-expanded true, focus on its first item, the menu inside the window (${JSON.stringify({ role: m.role, controls: m.controls, exp: m.exp, focus: m.focus, inWindow: m.inWindow })})`);
     ok(JSON.stringify(m.items) === JSON.stringify(FOLD_ITEMS) && JSON.stringify(m.foot) === JSON.stringify(['privacy-note', 'build-stamp']),
-      `#5095 S2 ${where}: the menu holds Help, Report a problem, then Appearance's choices, and ends with the privacy note and the build stamp (O5) (${JSON.stringify(m)})`);
+      `#5095 S2 ${where}: the menu holds Minimize (#2075 S2), Help, Report a problem, then Appearance's choices, and ends with the privacy note and the build stamp (O5) (${JSON.stringify(m)})`);
     step = 'the keys';
     const seq = [];
     for (const k of ['ArrowDown', 'ArrowDown', 'End', 'ArrowDown', 'ArrowUp', 'Home']) {
       await page.keyboard.press(k);
       seq.push(await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null));
     }
-    ok(JSON.stringify(seq) === JSON.stringify(['more-report', 'more-theme-option-figma', 'more-theme-option-dark', 'more-help', 'more-theme-option-dark', 'more-help']),
+    ok(JSON.stringify(seq) === JSON.stringify(['more-help', 'more-report', 'more-theme-option-dark', 'more-minimize', 'more-theme-option-dark', 'more-minimize']),
       `#5095 S2 ${where}: Arrow Down and Up move through the items and wrap, Home and End go to the first and the last (${JSON.stringify(seq)})`);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded') === 'false', null, { timeout: 4000 }).catch(() => {});
     const esc = await page.evaluate(() => ({ exp: document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
     ok(esc.exp === 'false' && esc.focus === 'rail-more', `#5095 S2 ${where}: Escape closes it, focus back on More (${JSON.stringify(esc)})`);
+    // #2075 S2 (the owner, 2026-12-11): More's Minimize does what the folded tile did: the panel goes to its strip.
+    // MUTATION: the item's action dropped (`o.minimize!()` removed in `frame.ts` `moreMenu`) → this arm, by name.
+    step = 'Minimize';
+    await hooks.click(page.locator('[data-p3="rail-more"]'));
+    await hooks.click(page.locator('[data-p3="more-minimize"]'));
+    const stripped = await page.waitForFunction(() => !!document.querySelector('[data-p3="agent-strip-restore"]')?.getClientRects().length, null, { timeout: 5000 }).then(() => true, () => false);
+    ok(stripped, `#2075 ${where}: More's Minimize minimizes the panel to its strip`);
+    if (stripped) await hooks.click(page.locator('[data-p3="agent-strip-restore"]'));
+    await hooks.need(page, '[data-p3="rail-more"]');
     step = 'Help';
     await page.waitForFunction(() => window.__foldPosts.some((x) => x.type === 'due-request'), null, { timeout: 10000 }).catch(() => {});
     const k0 = await page.evaluate(() => window.__foldPosts.length);
@@ -30019,6 +30036,130 @@ try {
   ok(false, `${where}: the case stopped — ${stopped(e)}`);
 } finally { await ctx.close(); }
 } // 5185
+if (runs('2075')) {
+console.log(`\n#2075 S2 — Start: the sources and the review screen, on both hosts\n${'='.repeat(78)}`);
+// The owner's decisions Q-SR1 to Q-SR12 A (2026-12-11, on #2075). What is typed here, not read from the code: Start
+// first in the rail on both hosts; "From this Figma file" only on a file with no Prism3 theme, and a themed file linked
+// to Theme (Q-SR1 A); the web's source an imported prism3-file-facts JSON (Q-SR2 A); the three sections in their order,
+// "Not in the file, using the default" collapsed when it is drawn (Q-SR3 A); a weak pick open, "Use these" off until each
+// is confirmed, "Accept all" confirming them only on its press (Q-SR6 A); "Use these" opening Theme with the confirmed
+// draft as the working brand (Q-SR11 A); and the plugin reading the selection or the page, posting nothing that writes.
+// The fixture is the engine's multi-page facts snapshot, scanned by the engine (`start-fixture.ts`): its counts, 30
+// layers over 4 pages, and its fonts, Inter and Noto Sans JP, are the fixture's own (`file-facts-pages.ts`).
+// MUTATIONS (each committed `wip:` first): Start dropped from `RAIL_AREAS` → section 1's rail arms and `#2075 … Start
+// is the rail's first area`; "Use these" enabled while a pick is open (`use.disabled = false`) → `#2075 … "Use these"
+// is off while a pick is open`; the themed check dropped from `sources` (`if (themed)` → `if (false)`) → `#2075 … a
+// themed file is not offered the scan`.
+const FIXTURE_2075 = (() => {
+  const r = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+  return r.status === 0 ? r.stdout : null;
+})();
+ok(!!FIXTURE_2075 && JSON.parse(FIXTURE_2075).format?.startsWith('prism3-file-facts/'), '#2075 premise: the fixture report is a prism3-file-facts report');
+// The write messages the panel must never post from Start (the build plan's Not in scope: no theme applied, no rebind,
+// no component placed).
+const WRITES_2075 = ['apply-theme', 'build-components', 'update-sets', 'file-setup', 'prune', 'style-guide', 'update-file'];
+const readStart = (page) => page.evaluate(() => {
+  const q = (k) => document.querySelector(`[data-p3="${k}"]`);
+  const txt = (n) => n?.textContent?.trim() ?? null;
+  return {
+    place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null,
+    brand: txt(document.querySelector('[data-p3="brand-switcher"]')),
+    first: document.querySelector('[data-p3="rail-areas"] .p3-tile')?.getAttribute('data-p3') ?? null,
+    title: txt(q('review-title')), fromFile: !!q('review-from-file'), themed: txt(q('review-themed')), openScan: !!q('review-open-scan'),
+    scope: txt(q('review-scope')), coverage: txt(q('review-coverage')), error: txt(q('review-error')),
+    sections: [...document.querySelectorAll('[data-p3^="review-section-"]')].map((n) => [n.getAttribute('data-p3'), n.tagName === 'DETAILS' ? (n.open ? 'open' : 'closed') : 'shown']),
+    picks: [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => [n.dataset.pick, n.dataset.state, n.closest('[data-p3^="review-section-"]')?.getAttribute('data-p3')]),
+    use: q('review-use') ? q('review-use').disabled : null, left: txt(q('review-left')), preview: !!q('review-preview-button'),
+    save: !!q('review-save-scan'),
+  };
+});
+for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
+  const where = `2075 ${host} light ${w}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
+  let step = 'the rail';
+  try {
+    await page.evaluate(() => { window.__2075 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type) window.__2075.push(m.type); }); });
+    const s0 = await readStart(page);
+    ok(s0.first === 'rail-start', `#2075 ${where}: Start is the rail's first area (Q-SR1 A) (${s0.first})`);
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    const s1 = await readStart(page);
+    ok(s1.place === 'rail-start' && s1.title === 'Start', `#2075 ${where}: the Start area opens, titled Start (${JSON.stringify([s1.place, s1.title])})`);
+    if (host === 'web') {
+      ok(s1.openScan && !s1.fromFile, `#2075 ${where}: the web offers "Open a scan" and no file scan (Q-SR2 A) (${JSON.stringify(s1)})`);
+      step = 'the import';
+      await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
+    } else {
+      ok(s1.fromFile && !s1.themed && !s1.openScan, `#2075 ${where}: an unthemed file is offered "From this Figma file" (Q-SR1 A) (${JSON.stringify(s1)})`);
+      step = 'the scan';
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await page.waitForFunction(() => window.__2075.includes('scan-file'), null, WAIT).catch(() => {});
+      await postMsg(page, { type: 'scan-progress', from: 'selection', frames: 2, layers: 5 });
+      await page.waitForFunction(() => /Reading the selection/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+      const s2 = await readStart(page);
+      ok(s2.scope === 'Reading the selection: 2 frames, 5 layers', `#2075 ${where}: the scan posts scan-file once and its reading names the selection (${JSON.stringify([s2.scope, await page.evaluate(() => window.__2075.filter((t) => t === 'scan-file').length)])})`);
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}') });
+    }
+    await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
+    await hooks.need(page, '[data-p3="review-section-check"]');
+    step = 'the review';
+    const s3 = await readStart(page);
+    ok(s3.coverage === 'The whole file · 30 layers read · 14% bound to styles or variables', `#2075 ${where}: the coverage line reads the report's scope and coverage (${s3.coverage})`);
+    const order = s3.sections.map(([k]) => k);
+    ok(JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found']) || JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found', 'review-section-default']),
+      `#2075 ${where}: one list, "Check these" then "Found in the file" (Q-SR3 A) (${JSON.stringify(s3.sections)})`);
+    ok(s3.sections.every(([k, st]) => k !== 'review-section-default' || st === 'closed'), `#2075 ${where}: "Not in the file, using the default" is collapsed when drawn (${JSON.stringify(s3.sections)})`);
+    const open0 = s3.picks.filter(([, st]) => st === 'open');
+    ok(open0.length > 0 && open0.every(([, , sec]) => sec === 'review-section-check'), `#2075 ${where}: the weak picks start open, under "Check these" (Q-SR6 A) (${JSON.stringify(s3.picks)})`);
+    ok(s3.use === true && s3.left === `${open0.length} picks to confirm` && s3.preview, `#2075 ${where}: "Use these" is off while a pick is open, the count beside it (${JSON.stringify([s3.use, s3.left])})`);
+    ok(s3.save === (host === 'figma'), `#2075 ${where}: "Save the scan" is offered only for the plugin's own scan (Q-SR2 A) (${s3.save})`);
+    step = 'confirm one';
+    await hooks.click(page.locator(`[data-p3="review-pick"][data-pick="${open0[0][0]}"] [data-p3="review-confirm"]`));
+    const s4 = await readStart(page);
+    ok(s4.picks.find(([k]) => k === open0[0][0])?.[1] === 'confirmed' && s4.picks.filter(([, st]) => st === 'open').length === open0.length - 1 && s4.use === true,
+      `#2075 ${where}: Confirm confirms that pick alone, and "Use these" stays off (${JSON.stringify(s4.picks)})`);
+    step = 'change density';
+    await hooks.click(page.locator('[data-p3="review-pick"][data-pick="density"] [data-p3="review-density"]').filter({ hasText: 'Spacious' }));
+    const s5 = await readStart(page);
+    ok(s5.picks.find(([k]) => k === 'density')?.[1] === 'changed', `#2075 ${where}: a change confirms the pick, marked changed (${JSON.stringify(s5.picks)})`);
+    step = 'accept all';
+    await hooks.click(page.locator('[data-p3="review-accept-all"]'));
+    const s6 = await readStart(page);
+    ok(s6.picks.every(([, st]) => st !== 'open') && s6.use === false, `#2075 ${where}: "Accept all" confirms every open pick, and "Use these" turns on (${JSON.stringify([s6.picks, s6.use])})`);
+    step = 'use these';
+    await hooks.click(page.locator('[data-p3="review-use"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="review-page"]'), null, WAIT).catch(() => {});
+    const s7 = await readStart(page);
+    // The web keeps the working brand in storage, so the change is read there too; the plugin's lives in the file.
+    const stored = host === 'web' ? (await persisted(page))?.density ?? null : 'spacious';
+    ok(s7.place === 'rail-theme' && /untitled/.test(s7.brand ?? '') && stored === 'spacious',
+      `#2075 ${where}: "Use these" opens Theme with the confirmed draft as the brand, its change kept (Q-SR11 A) (${JSON.stringify([s7.place, s7.brand, stored])})`);
+    const posted = await page.evaluate(() => window.__2075);
+    ok(!posted.some((t) => WRITES_2075.includes(t)), `#2075 ${where}: Start posted nothing that writes to the file (${JSON.stringify(posted.filter((t) => WRITES_2075.includes(t)))})`);
+    if (host === 'figma') {
+      step = 'a themed file';
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await hooks.click(page.locator('[data-p3="review-over"]'));
+      const s8 = await readStart(page);
+      ok(!!s8.themed && !s8.fromFile, `#2075 ${where}: a themed file is not offered the scan, and is linked to Theme (Q-SR1 A) (${JSON.stringify([s8.themed, s8.fromFile])})`);
+      await hooks.click(page.locator('[data-p3="review-open-theme"]'));
+      await page.waitForFunction(() => !document.querySelector('[data-p3="review-page"]'), null, WAIT).catch(() => {});
+      ok((await readStart(page)).place === 'rail-theme', `#2075 ${where}: "Open it in Theme" opens Theme`);
+      step = 'a failed scan';
+      await postMsg(page, { type: 'restore-input-empty' });
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await postMsg(page, { type: 'scan-error', message: 'the page could not be loaded' });
+      await hooks.need(page, '[data-p3="review-error"]', WAIT);
+      ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 2075
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

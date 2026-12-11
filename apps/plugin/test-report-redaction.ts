@@ -446,6 +446,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'file-due'", 'data', "Update file's read error, not Activity"],
   ['main.ts', "type: 'update-check'", 'data', "Update file's check error, not Activity"],
   ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
+  ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],
   ['main.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the engine's refusal sentence; a host throw posts failureDetail"],
   ['main.ts', "type: 'panels-clean-result'", 'data', "Clean up's panel tab, not Activity"],
   ['main.ts', 'planOverride(stored, changes)', 'data', 'sink.data; the refusal line is fixed text'],

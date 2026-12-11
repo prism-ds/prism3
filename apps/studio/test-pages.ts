@@ -285,9 +285,10 @@ for (const [ctl, page, section] of LINES) {
 // #5095 S2 (the owner's rail order, 2026-12-07): "Theme · Components · Tokens · Export, with Docs added in the plugin",
 // typed here. Docs keeps its place before Export (an owner call on the S2 PR). Inspect is gone: no `INSPECT` export.
 // MUTATION: Tokens dropped from `RAIL_AREAS` → both rail arms, by name.
-ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'export']), `#5095 S2: the web's rail holds Theme, Components, Tokens and Export (${railAreas('web').map((a) => a.id).join(', ')})`);
-ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['theme', 'components', 'tokens', 'documentation', 'export']), `#5095 S2: the plugin's rail holds Theme, Components, Tokens, Docs and Export (${railAreas('figma').map((a) => a.id).join(', ')})`);
-ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
+// #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first on both hosts, always shown.
+ok(JSON.stringify(railAreas('web').map((a) => a.id)) === JSON.stringify(['start', 'theme', 'components', 'tokens', 'export']), `#5095 S2: the web's rail holds Start, Theme, Components, Tokens and Export (${railAreas('web').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['start', 'theme', 'components', 'tokens', 'documentation', 'export']), `#5095 S2: the plugin's rail holds Start, Theme, Components, Tokens, Docs and Export (${railAreas('figma').map((a) => a.id).join(', ')})`);
+ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Start, Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
 ok((MENU_PAGES as readonly string[]).includes('tokens'), `#5095 S2: Tokens is a full-width page of its own, as Export is (menu pages: ${MENU_PAGES.join(', ')})`);
 ok(!('INSPECT' in PAGES_MODULE), `#5095 S2: the page data names no Inspect views (INSPECT ${'INSPECT' in PAGES_MODULE ? 'still exported' : 'gone'})`);
 

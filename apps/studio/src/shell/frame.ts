@@ -512,11 +512,15 @@ export const mountFrame = (app: HTMLElement, opts: {
   theme.querySelector('.p3-tile')?.classList.add('p3-rail-tile');
   // Q2909.9 A: the web's rail holds Theme, Components and Export, and no Minimize.
   // #5095 S2 (the owner's O1 A, 2026-12-08): below the height the rail needs, Help, Report a problem and Appearance fold
-  // into one More tile (`moreMenu`); Minimize stays where it is.
-  const more = moreMenu(cleanups, { help: () => help.btn.click(), report: report ? (opener) => report.open(opener) : null, chose: appearance.paint });
-  const folds = [help.btn, reportTile, theme].filter((n): n is HTMLElement => !!n);
+  // into one More tile (`moreMenu`). #2075 S2 (the owner, 2026-12-11): with Start in the rail, Minimize folds too, first,
+  // so the folded rail keeps the logo at 420 and every tile inside the window at 380, as it did before Start.
+  const more = moreMenu(cleanups, {
+    minimize: minimize ? () => minimize.querySelector<HTMLElement>('[data-p3="agent-minimize"]')?.click() : null,
+    help: () => help.btn.click(), report: report ? (opener) => report.open(opener) : null, chose: appearance.paint,
+  });
+  const folds = [minimize, help.btn, reportTile, theme].filter((n): n is HTMLElement => !!n);
   const onFold = (folded: boolean): void => { if (folded) appearance.close(false); else more.close(false); };
-  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: [minimize, ...folds].filter((n): n is HTMLElement => !!n), fold: { folds, more: more.node, onFold } });
+  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: folds, fold: { folds, more: more.node, onFold } });
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
@@ -985,12 +989,14 @@ const themeToggle = (cleanups: (() => void)[], label: string): { readonly node: 
 };
 
 /** #5095 S2 (the owner's O1 A, 2026-12-08): the rail's More tile, drawn only while the rail is folded (`rail.ts` `fit`).
- *  Its menu holds what the foot folded, in the foot's order and with the same actions: Help, Report a problem, then
+ *  Its menu holds what the foot folded, in the foot's order and with the same actions: Minimize (the plugin's, #2075 S2),
+ *  Help, Report a problem, then
  *  everything the Appearance menu holds (the theme choices, the privacy note and the build stamp, O5). A menu button
  *  (`aria-haspopup`, `aria-expanded`), arrow keys, Home and End through the items, Escape closes it and focus returns to
  *  the tile (`menuButton`). "More" is approved by the owner, 2026-12-08. The tile draws its icon alone, like the foot's
  *  others (#3083), its name and tooltip "More". */
 const moreMenu = (cleanups: (() => void)[], o: {
+  readonly minimize: (() => void) | null;
   readonly help: () => void; readonly report: ((opener: HTMLElement) => void) | null;
   /** Repaints the Appearance tile, which a choice made here renames: choosing writes the preference, which notifies no one. */
   readonly chose: () => void;
@@ -1007,7 +1013,7 @@ const moreMenu = (cleanups: (() => void)[], o: {
   menu.id = 'p3-more-menu';
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', 'More');
-  const item = (role: string, g: 'help' | 'report', text: string, act: () => void): HTMLButtonElement => {
+  const item = (role: string, g: 'collapse' | 'help' | 'report', text: string, act: () => void): HTMLButtonElement => {
     const it = hook(h('button', 'p3-menu-item'), role);
     it.type = 'button';
     it.setAttribute('role', 'menuitem');
@@ -1016,6 +1022,7 @@ const moreMenu = (cleanups: (() => void)[], o: {
     it.onclick = act;
     return it;
   };
+  const min = o.minimize ? item('more-minimize', 'collapse', 'Minimize', () => { close(false); o.minimize!(); }) : null;
   const help = item('more-help', 'help', 'Help', () => { close(true); o.help(); });
   const rep = o.report ? item('more-report', 'report', REPORT_COPY.open, () => { close(false); o.report!(btn); }) : null;
   // The theme choices, a group named as the tile they came from. The caption, "Appearance", is approved by the owner, 2026-12-08.
@@ -1028,11 +1035,11 @@ const moreMenu = (cleanups: (() => void)[], o: {
   group.append(cap, ...themes);
   const div = h('div', 'p3-menu-div');
   div.setAttribute('role', 'separator');
-  menu.append(help, ...(rep ? [rep] : []), div, group, ...aboutFoot());
-  const list = (): HTMLElement[] => [help, ...(rep ? [rep] : []), ...themes];
+  menu.append(...(min ? [min] : []), help, ...(rep ? [rep] : []), div, group, ...aboutFoot());
+  const list = (): HTMLElement[] => [...(min ? [min] : []), help, ...(rep ? [rep] : []), ...themes];
   cleanups.push(onThemeChange(paint));
   // `before`: a choice made in the Appearance menu while the rail was unfolded is shown checked here.
-  const { close } = menuButton({ wrap, btn, menu, list, first: () => help, before: paint, cleanups });
+  const { close } = menuButton({ wrap, btn, menu, list, first: () => min ?? help, before: paint, cleanups });
   paint();
   wrap.append(btn);
   return { node: wrap, close };

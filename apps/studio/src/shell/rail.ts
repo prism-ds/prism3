@@ -18,8 +18,8 @@
  * Update file is not a rail item: it is the top bar's one global action (Q668 A).
  *
  * FITTING A SHORT WINDOW, measured, not a breakpoint (`fit`): with the logo shown and the foot unfolded, does the column
- * overflow? If it does, the foot folds first: Help, Report a problem and Appearance hide and one "More" tile, whose menu
- * holds the same three, takes their place (O1 A; "More" approved by the owner, 2026-12-08). Only if the folded column still
+ * overflow? If it does, the foot folds first: Minimize (the plugin's, since #2075 S2), Help, Report a problem and
+ * Appearance hide and one "More" tile, whose menu holds the same, takes their place (O1 A; "More" approved by the owner, 2026-12-08). Only if the folded column still
  * overflows does the logo hide too (Q2995.2 A). So the logo shows at 420 with Tokens on the rail, and every area keeps its
  * labeled tile at every height. At heights where the rail fits unfolded, nothing changes.
  *

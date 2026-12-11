@@ -2437,7 +2437,8 @@ details.p3-start-section > summary { cursor: pointer; }
    problem and Appearance are not (`rail.ts` `fit` folds the foot before it hides the logo). */
 .p3-menu-group { display: grid; }
 .p3-rail:not([data-folded="true"]) .p3-rail-more,
-.p3-rail[data-folded="true"] .p3-rail-folds { display: none; }
+/* #2075 S2: Minimize's slot folds too; the frame's rail rule above shows that slot, so the fold names the frame to outrank it. */
+.p3-rail[data-folded="true"] .p3-rail-folds, .p3-frame[data-shell="rail"] .p3-rail[data-folded="true"] .p3-rail-folds { display: none; }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
 .p3-rail[data-tight="true"] > :is(.p3-rail-mark, .p3-rail-mark + .p3-rail-div) { display: none; }
 @media (forced-colors: active) {
