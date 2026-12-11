@@ -259,7 +259,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    over, and Figma's 5,000-variable cap per collection. JOB 137's lessons: each brand's family is crossed with the cut of
    every text style bound to it and loaded first; every family a text style or a component binds aliases its twin (step
    5); text styles were already set with `setTextStyleIdAsync` wherever the plugin sets one. The paste path writes the
-   same layer (`runBrand`), and so does the CLI materialiser (`brand`, `brand-aliases`). The boot read-back reads the
+   same layer (`runBrand`) after the same capacity check (`runCapacity`), and so does the CLI materialiser (`brand`, `brand-aliases`). The boot read-back reads the
    layer, so a two-brand file's aliases resolve and its declared modes leave out the internal ones. Its gate is
    `apps/plugin/test-write-brand.ts`: the conversion, a third brand moving a row in, a re-import moving rows out with the
    orphans removed and a still-bound twin kept, a component family following the brand, both capacity refusals, and the

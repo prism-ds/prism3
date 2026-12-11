@@ -237,7 +237,7 @@ const main = async () => {
     const vl = !g4.ok ? g4.variableLimit : undefined;
     ok(!g4.ok && !!vl && vl.collection === 'brand' && vl.needed === 5001 && vl.allowed === 5000 && f4.vars.length === count,
       `E: a brand collection that would hold 5,001 variables is refused before any write (${J(vl)})`);
-    ok(!!vl && variableLimitLine(vl) === 'Figma allows 5,000 variables in a collection, and "brand" would need 5,001. Nothing was written. Remove variables from that collection, or remove a brand, then apply again.',
+    ok(!!vl && variableLimitLine(vl) === 'Figma allows 5,000 variables in a collection, and "brand" would need 5,001. Nothing was written. Remove variables from that collection, then apply again.',
       `E: the refusal says so in one line ("${vl ? variableLimitLine(vl) : ''}")`);
   }
 

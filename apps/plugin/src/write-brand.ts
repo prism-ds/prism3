@@ -85,6 +85,9 @@ const aliasedIds = async (vars: VariablesApi): Promise<Set<string>> => {
  * that root is a candidate, so a variable a designer put in the collection by hand is never removed. Run after every row
  * has been written, so a row that left the layer no longer reads its twin.
  *
+ * In use means ALIASED: a node or style bound straight to a twin is not counted. Twins are hidden and unscoped (§2.18),
+ * so no picker offers one, and only a plugin or a hand-made binding could reach one.
+ *
  * `planned` null is the paste path's form (its last brand step cannot carry every twin's name under the script ceiling):
  * then a twin is an orphan when nothing aliases it. Every twin a plan writes feeds a row that aliases it, so on a clean
  * run the two forms name the same twins; a run whose row failed to bind reports that miss in the same step.

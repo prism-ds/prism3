@@ -178,6 +178,8 @@ export const preloadFonts = async (
  * `brand` twin, so a text style bound to it resolves to another family when the frame's brand changes, keeping its own
  * cut. Setting or re-resolving such a style throws until that family's cut is loaded. So each family a twin holds, in
  * every brand's mode, is crossed with the cut of every text style bound to the family it feeds. Empty for one brand.
+ * The cut is spelled for the file's own family: a brand's family that spells it otherwise is reported unavailable by the
+ * preload, never re-spelled here.
  */
 export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
   const out: FontName[] = [];
