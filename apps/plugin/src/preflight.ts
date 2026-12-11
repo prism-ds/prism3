@@ -303,23 +303,57 @@ export type VariableLimit = { collection: string; allowed: number; needed: numbe
  * largest first, or null. Pure and read-only: it adds no variable to find out.
  */
 export const variableLimitOf = async (plan: PreflightPlan, api: Pick<PreflightApi, 'getLocalVariableCollectionsAsync' | 'getLocalVariablesAsync'>, map: RenameMap = renameMap(), cap = VARIABLE_CAP): Promise<VariableLimit | null> => {
-  const collections = await api.getLocalVariableCollectionsAsync();
-  const moves = collectionMoves(collections.map((c) => c.name), map);
-  const vars = await api.getLocalVariablesAsync();
   const planned = new Map<string, Set<string>>();
   for (const g of plan.variables) {
     const set = planned.get(g.collection) ?? new Set<string>();
     for (const r of g.rows) set.add(r.name);
     planned.set(g.collection, set);
   }
+  return variableLimitFrom([...planned].map(([collection, set]) => ({ collection, count: set.size, has: (n: string) => set.has(n) })), api, map, cap);
+};
+
+/**
+ * `variableLimitOf` over each collection's planned COUNT and a membership test, rather than the names themselves. The paste
+ * path's capacity step (#4472 review) cannot carry every planned name under its script ceiling, so it carries a hash per
+ * name (`nameHash`) and tests membership by hash: the count after the apply is the variables the collection has that the
+ * plan does not write, plus the plan's count.
+ */
+export const variableLimitFrom = async (
+  planned: readonly { collection: string; count: number; has: (name: string) => boolean }[],
+  api: Pick<PreflightApi, 'getLocalVariableCollectionsAsync' | 'getLocalVariablesAsync'>,
+  map: RenameMap = renameMap(),
+  cap = VARIABLE_CAP,
+): Promise<VariableLimit | null> => {
+  const collections = await api.getLocalVariableCollectionsAsync();
+  const moves = collectionMoves(collections.map((c) => c.name), map);
+  const vars = await api.getLocalVariablesAsync();
   const over: VariableLimit[] = [];
-  for (const [name, set] of planned) {
-    const col = collections.find((c) => c.name === (moves.get(name) ?? name));
-    const have = new Set(col ? vars.filter((v) => v.variableCollectionId === col.id).map((v) => v.name) : []);
-    const needed = have.size + [...set].filter((n) => !have.has(n)).length;
-    if (needed > cap) over.push({ collection: name, allowed: cap, needed });
+  for (const p of planned) {
+    const col = collections.find((c) => c.name === (moves.get(p.collection) ?? p.collection));
+    const others = col ? new Set(vars.filter((v) => v.variableCollectionId === col.id && !p.has(v.name)).map((v) => v.name)).size : 0;
+    const needed = others + p.count;
+    if (needed > cap) over.push({ collection: p.collection, allowed: cap, needed });
   }
   return over.sort((a, b) => b.needed - a.needed)[0] ?? null;
+};
+
+/** A variable name's short hash for the paste path's capacity step: FNV-1a, 32 bits, as 8 hex digits. */
+export const nameHash = (name: string): string => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+};
+
+/** The capacity half of `guardApply`, in its order: the read-only variable cap first, then the mode probe. */
+export const capacityOf = async (
+  plan: Pick<PreflightPlan, 'modes'>,
+  planned: Parameters<typeof variableLimitFrom>[0],
+  api: PreflightApi,
+): Promise<{ variableLimit?: VariableLimit; limit?: ModeLimit } | null> => {
+  const variableLimit = await variableLimitFrom(planned, api);
+  if (variableLimit) return { variableLimit };
+  const limit = await modeLimitOf({ variables: [], styles: { effect: [], paint: [], grid: [], text: [] }, ...plan }, api);
+  return limit ? { limit } : null;
 };
 
 /** #4472: the variable-cap refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. */

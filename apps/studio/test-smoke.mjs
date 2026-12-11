@@ -1268,8 +1268,7 @@ for (const brand of BRANDS) {
 
   for (const mode of modes) {
     await goPlace(page, places[0]);
-    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+    await pickModeAny(page, mode);
     for (const place of places) {
       await goPlace(page, place);
       const where = `${brand} / ${place} / ${mode}`;
@@ -1556,8 +1555,7 @@ for (const brand of BRANDS) {
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   ok(modes.length >= 2, `${brand} / Brand: the mode control offers ${modes.length} modes (${modes.join(', ')})`);
   for (const mode of modes) {
-    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+    await pickModeAny(page, mode);
     await page.evaluate(() => document.fonts.ready);
     const where = `${brand} / Brand / ${mode}`;
     brandStates++;
@@ -1775,8 +1773,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   for (const mode of modes) {
     await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
     await hooks.need(page, '[data-p3="fills-levers"]');
-    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+    await pickModeAny(page, mode);
     await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
     await hooks.need(page, '[data-p3="palettes-levers"]');
     const where = `${brand} / Palettes / entered from ${mode}`;
@@ -2072,8 +2069,7 @@ for (const brand of BRANDS) {
   await hooks.need(page, SG_FILLS);
   const modes = (await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode)));
   for (const mode of modes) {
-    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+    await pickModeAny(page, mode);
     const where = `${brand} / Surfaces & fills / ${mode}`;
     fillsStates++;
     const errs = drain();
@@ -2236,8 +2232,7 @@ for (const brand of BRANDS) {
   await hooks.need(page, '[data-p3="preview-body"] [data-p3="brand-style-guide"] .psec');
   // Per mode, as on Surfaces & fills: its swatches (the Text color columns by position) and the shared marker.
   for (const mode of modes) {
-    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-    await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+    await pickModeAny(page, mode);
     const where = `${brand} / Style guide / ${mode}`;
     sgStates++;
     const sg = await readSections(page, '[data-p3="preview-body"] [data-p3="brand-style-guide"]');
@@ -2297,6 +2292,19 @@ const gotoInteractive = async (page) => {
   await hooks.need(page, '[data-p3="interactive-levers"]');
   await page.evaluate(() => document.fonts.ready);
 };
+/**
+ * Choose a preview mode whichever way the mode control is drawn (#4472): the radios, or the select of the same modes
+ * that takes their place when they don't fit. The default theme's six modes (Brand B's light and dark since #4472) no
+ * longer fit as radios at the smoke viewport, so it shows the select (owner, 2026-12-11: expect the select; the six-mode
+ * picker is its own design issue). Waits for the choice to be the checked one, either way.
+ */
+async function pickModeAny(page, mode) {
+  const select = page.locator('[data-p3="mode-select"]');
+  if (await select.isVisible()) await hooks.selectOption(select, mode);
+  else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
+    || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
+}
 /** Choose a mode in the preview header's mode control, and wait for it to be the checked one. */
 const chooseMode = async (page, mode) => {
   // #3129 R4: Components shows no mode control, and it always previews Light (Q3129.14 B): from Components, the mode
@@ -2314,8 +2322,7 @@ const chooseMode = async (page, mode) => {
     await goPlace(page, 'components');
     return;
   }
-  await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
-  await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', mode);
+  await pickModeAny(page, mode);
 };
 // =============================================================================================
 // 1d. Color › Interactive — moved to the two panes (UI redesign S5.2), on its own hooks

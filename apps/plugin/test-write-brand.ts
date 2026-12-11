@@ -23,6 +23,8 @@
  *      `prism3`.
  *   E  CAPACITY — a plan allowing one mode refuses the layer before any write, naming the brand collection; a `brand`
  *      collection that would pass Figma's 5,000-variable cap refuses too, before any write.
+ *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
+ *      and the paste path's capacity step refuses the same file.
  *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
  *      preloaded: with Clash Display installed its cuts load, without it the run names it.
  */
@@ -237,6 +239,36 @@ const main = async () => {
       `E: a brand collection that would hold 5,001 variables is refused before any write (${J(vl)})`);
     ok(!!vl && variableLimitLine(vl) === 'Figma allows 5,000 variables in a collection, and "brand" would need 5,001. Nothing was written. Remove variables from that collection, or remove a brand, then apply again.',
       `E: the refusal says so in one line ("${vl ? variableLimitLine(vl) : ''}")`);
+  }
+
+  // ── G  THE ORDER OF THE TWO CAPACITY CHECKS, AND THE PASTE PATH'S ────────────────────────────────────────────────
+  console.log('G — the read-only variable cap runs before the mode probe, which writes; the paste path checks both');
+  {
+    // A file whose color collection lost two of its modes (so the apply would add modes, and the probe would be asked)
+    // and whose brand collection is one variable from Figma's cap. The variable cap must refuse first: the probe makes
+    // and removes a scratch collection, a write a refused apply must never make.
+    const f5 = fileFor([prism3]);
+    await apply(prism3, f5);
+    const twins = brandVars(f5).length;
+    for (let i = 0; i < 5000 - twins + 1; i++) f5.createVariable(`designer/extra-${i}`, col(f5, 'brand'), 'FLOAT');
+    col(f5, 'color').modes = col(f5, 'color').modes.slice(0, 2);
+    const made: string[] = [];
+    const make = f5.createVariableCollection.bind(f5);
+    (f5 as any).createVariableCollection = (name: string) => { made.push(name); return make(name); };
+    const g = await tryApply(prism3, f5);
+    ok(!g.ok && g.variableLimit?.collection === 'brand' && !made.length,
+      `G: the variable cap refuses before the mode probe runs, so no scratch collection is ever made (${J({ variableLimit: !g.ok ? g.variableLimit : null, made })})`);
+
+    // The paste path's capacity step, run as `use_figma` runs it, on the same file.
+    const { themeScripts, number } = await import('./mcp-paste');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const cap = number(themeScripts(prism3)).find((x) => x.label === 'capacity');
+    const r = cap ? await new AsyncFunction('figma', cap.js)(f5) : null;
+    ok(!!cap && cap.phase === 'preflight' && r?.ok === false && (r.variableLimit as any)?.collection === 'brand' && (r.variableLimit as any)?.needed === 5001 && !made.length,
+      `G: the paste path's capacity step refuses the same file, naming the brand collection's 5,001, before any write (${J(r && { ok: r.ok, variableLimit: r.variableLimit, limit: r.limit, threw: r.threw })})`);
+    const fresh = fileFor([prism3]);
+    const r2 = cap ? await new AsyncFunction('figma', cap.js)(fresh) : null;
+    ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
   }
 
   // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────

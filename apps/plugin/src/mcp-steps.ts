@@ -32,7 +32,7 @@ import { literalOnly, removeOrphanTwins } from './write-brand';
 import { applyGridStylePlan } from './write-grid-styles';
 import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
-import { preflightApply } from './preflight';
+import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
 import { availableStylesByFamily, preloadFonts, resolveCutPlan } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
@@ -321,6 +321,30 @@ export const runPreflight = async (raw: unknown): Promise<StepReport> => {
     const conflicts = await preflightApply(d.plan, preflightApiOf(host));
     r.conflicts = conflicts;
     r.ok = conflicts.length === 0;
+  } catch (e) {
+    r.threw = (e as Error)?.message ?? String(e);
+    r.ok = false;
+  }
+  return r;
+};
+
+/**
+ * CAPACITY (#4157, #4472 review): the check `guardApply` runs after a clean pre-flight, for the paste path. Read before
+ * any write: Figma's 5,000-variable cap per collection (the planned names arrive as hashes, `nameHash`, to fit the
+ * script), then the plan's mode cap, whose probe makes and removes one scratch collection. `ok: false` with a limit
+ * means: stop, write nothing, report it.
+ */
+export const runCapacity = async (raw: unknown): Promise<StepReport> => {
+  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[] };
+  const { host, shared, ledger } = hostOf(d.ledger);
+  const r = base(d, 'capacity', shared, ledger);
+  delete r.ledger;
+  try {
+    const planned = d.planned.map((p) => { const set = new Set(p.hashes); return { collection: p.collection, count: set.size, has: (n: string) => set.has(nameHash(n)) }; });
+    const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(host));
+    if (found?.variableLimit) r.variableLimit = found.variableLimit;
+    if (found?.limit) r.limit = found.limit;
+    r.ok = !found;
   } catch (e) {
     r.threw = (e as Error)?.message ?? String(e);
     r.ok = false;

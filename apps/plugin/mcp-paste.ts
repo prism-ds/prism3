@@ -44,7 +44,7 @@ import { themePlans } from './src/apply-theme';
 import type { ThemePlans } from './src/apply-theme';
 import { emissionOf } from './src/theme-emission';
 import { recordOf, recordParts } from './src/theme-record';
-import { preflightPlanOf, bindingCollectionsOf } from './src/preflight';
+import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
 import { cutPairsOf } from './src/preload-fonts';
@@ -118,7 +118,7 @@ const liftPlugin: Plugin = {
 
 /** Every runtime export a script can call — one bundle each, so each script carries only its own step. */
 export const STEP_EXPORTS = [
-  'runPreflight', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runBrand', 'runText', 'runRecord', 'runPersist',
+  'runPreflight', 'runCapacity', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runBrand', 'runText', 'runRecord', 'runPersist',
   'runReadbackVars', 'runReadbackStyles', 'runCleanupTheme',
   'runComponentPlace', 'runComponentChunk', 'runComponentReactions', 'runComponentEmit', 'runReadbackComponents', 'runCleanupPage',
 ] as const;
@@ -259,6 +259,16 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     purpose: 'Read-only: checks every collection, variable and style this apply will touch for a conflict (a same-named item Prism3 did not make, or a variable of another type).',
     expect: '{ ok: true, conflicts: [] } — any conflict in any pre-flight script means: stop, write nothing, report the conflicts.',
   }, 'runPreflight', { ...common(`pre-flight ${i + 1}/${pfSlices.length}`), plan: pfPlan(s) }));
+
+  // CAPACITY (#4157, #4472 review) — after every pre-flight slice, before any write, as `guardApply` orders it: the
+  // variable cap per collection (planned names as hashes, so the whole plan fits one script), then the mode cap.
+  {
+    const byCol = new Map<string, Set<string>>();
+    for (const g of pf.variables) { const set = byCol.get(g.collection) ?? new Set<string>(); for (const r of g.rows) set.add(nameHash(r.name)); byCol.set(g.collection, set); }
+    const capData = { ...common('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })) };
+    add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap).',
+      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it.' }, 'runCapacity', capData);
+  }
 
   // THE BRAND LAYER'S TWINS (#4472) — first, as in Apply Theme: literal values only, sliced by row, so every row the
   // steps below alias to a twin finds it. A one-brand file has no brand plan and no step.

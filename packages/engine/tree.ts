@@ -22,6 +22,7 @@ import { resolveAllModes, ModeResult, OPACITY_STEPS } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
+import { brandInternalModes } from './emit-figma-brand';
 
 /** A value the caller has established is present (a key just walked, a list known non-empty); a named throw,
  *  not a silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -695,6 +696,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // light is canonical ($value); the rest carry per-mode overrides — only those the brand
   // opted into (docs/11 Pillar 1). A light-only brand emits no mode overrides.
   const OVERRIDE_MODES = theme.modes.filter((m) => m !== 'light');
+  // The `color` collection's Figma modes (#4472): an added brand's internal modes resolve here like any mode, but in
+  // Figma they live in the `brand` layer, never on `color` (docs/47 §2.13, §2.16), so the destination claim leaves them out.
+  const internalBrand = brandInternalModes(theme);
+  const COLOR_FIGMA_MODES = ['light', ...OVERRIDE_MODES.filter((m) => !internalBrand.has(m))];
   /**
    * The two fields that only a TRANSLUCENT WASH carries (#963), emitted only on those roles.
    *
@@ -751,7 +756,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
           role: 'semantic', tint: tintRefs(lr),
           contrast: floorRatio(lr.ratio), against: lr.against, ...washFields(lr), ...(lr.min > 0 ? { min: lr.min } : {}),
           modes: modeOverrides,
-          figma: { collection: 'color', modes: ['light', ...OVERRIDE_MODES] },
+          figma: { collection: 'color', modes: COLOR_FIGMA_MODES },
         } },
       };
       const parts = roleKey.split('.');
@@ -764,7 +769,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     const leaf = aliasLeaf(lr.path, lr.description, {
       contrast: floorRatio(lr.ratio), against: lr.against, ...washFields(lr), ...(lr.min > 0 ? { min: lr.min } : {}),
       modes: modeOverrides,
-      figma: { collection: 'color', modes: ['light', ...OVERRIDE_MODES] },
+      figma: { collection: 'color', modes: COLOR_FIGMA_MODES },
     });
     const parts = roleKey.split('.'); // property-led, may nest (group / variant / state)
     let node = colorRoles;
