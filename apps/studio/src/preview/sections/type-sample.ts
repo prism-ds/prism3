@@ -30,6 +30,9 @@ export const TYPE_SAMPLE_REST: ReadonlyArray<readonly [string, string, string]> 
 ];
 /** The sample's words (owner decision Q67). */
 export const TYPE_SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog';
+/** The line under a sample line drawn smaller than its style, so every word fits the pane (#4186, owner decision
+ *  4186.1 A, 2026-11-20). Approved by the owner (2026-12-11). */
+export const TYPE_SAMPLE_SHOWN = (shown: number, own: number): string => `Shown at ${shown}px to fit. Its size is ${own}px.`;
 /** The section's heading and description. DRAFT: pending the owner's approval. */
 export const TYPE_SAMPLE_TITLE = 'Type sample';
 export const TYPE_SAMPLE_DESC = 'A sample of the brand’s text styles, each labeled with its token name.';
@@ -52,12 +55,47 @@ export const typeSamplePicks = (ty: Typography): TypeComposite[] => {
 const cssStack = (stack: readonly string[]): string =>
   stack.map((f) => (/^[a-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '')}"`)).join(', ');
 
+/** The widest word of a line, as drawn: each run of non-spaces measured on its own. `.tsm-text` never breaks inside a word
+ *  (#4186), so a word too wide for the line runs on in one box and is measured whole. */
+const widestWord = (text: HTMLElement): number => {
+  let widest = 0;
+  for (const t of text.childNodes) {
+    if (t.nodeType !== Node.TEXT_NODE) continue;
+    const data = (t as Text).data;
+    for (const m of data.matchAll(/\S+/g)) {
+      const r = document.createRange();
+      r.setStart(t, m.index ?? 0); r.setEnd(t, (m.index ?? 0) + m[0].length);
+      widest = Math.max(widest, r.getBoundingClientRect().width);
+    }
+  }
+  return widest;
+};
+
+/** #4186 (owner decision 4186.1 A, 2026-11-20): a line is drawn at its style's size unless a word would not fit the pane;
+ *  then at the largest whole pixel size at which every word fits, with the line under it saying both sizes. Measured, not
+ *  capped by a ratio: a face's widest word in ems differs by face, case and tracking, and a cap that guessed would either
+ *  break a word in a wide face or shrink a line that fits. */
+const fitLine = (text: HTMLElement, own: number, size: HTMLElement, room: number): void => {
+  text.style.fontSize = `${own}px`;
+  let shown = own;
+  const widest = widestWord(text);
+  if (room > 0 && widest > room) {
+    shown = Math.max(1, Math.floor((own * room) / widest));
+    text.style.fontSize = `${shown}px`;
+    // Glyph advances round by size, so a computed size can land a pixel over: step down until every word fits.
+    while (shown > 1 && widestWord(text) > room) { shown -= 1; text.style.fontSize = `${shown}px`; }
+  }
+  size.hidden = shown === own;
+  size.textContent = shown === own ? '' : TYPE_SAMPLE_SHOWN(shown, own);
+};
+
 export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground: { ink: string }, fonts: HostFonts): HTMLElement => {
   const sec = palSection(TYPE_SAMPLE_TITLE, TYPE_SAMPLE_DESC);
   sec.dataset.sgSection = 'type-sample';   // the shared-section marker (`kit.ts`'s header)
   const fams = ty.familiesByMode?.[mode] ?? ty.families;
   const wrs = ty.weightRolesByMode?.[mode] ?? ty.weightRoles;
   const list = el('div', 'tsm-list');
+  const fits: Array<(room: number) => void> = [];
   for (const comp of typeSamplePicks(ty)) {
     const row = hook(el('div', 'tsm-row'), 'type-sample-line');
     row.dataset.group = comp.group;
@@ -70,13 +108,22 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     text.style.color = c.paint(c.cur, ground.ink);
     const stack = fams.find((f) => f.group === comp.group)?.stack ?? [];
     text.style.fontFamily = cssStack(stack);
-    text.style.fontSize = `${comp.sizeByMode?.[mode] ?? comp.sizePx}px`;
+    const own = comp.sizeByMode?.[mode] ?? comp.sizePx;
+    text.style.fontSize = `${own}px`;
+    text.dataset.px = String(own);   // the style's own size, which a line drawn smaller to fit still reports (#4186)
     const note = drawFace(text, faceDraw(stack[0], wrs.find((w) => w.role === comp.weightRole)?.value ?? 400, !!comp.italicDefault, fonts));
     if (lh !== undefined) text.style.lineHeight = String(lh);
     if (ls !== undefined) text.style.letterSpacing = `${ls}em`;
     if (comp.italicDefault) text.style.fontStyle = 'italic';
     if (comp.textCase !== 'none') text.style.textTransform = comp.textCase;
     row.append(tokenPillSpan(`type.${comp.path}`), text);
+    // #4186: the line under a sample drawn smaller than its style, inked and sized as the face note below it.
+    const size = c.painted(specimen(hook(el('p', 'tsm-note'), 'type-sample-size')), ground.ink, 'color');
+    size.style.color = c.paint(c.cur, ground.ink);
+    Object.assign(size.style, { margin: '0', fontSize: '12.5px', lineHeight: '1.5', maxWidth: '100%' });
+    size.hidden = true;
+    row.append(size);
+    fits.push((room) => fitLine(text, own, size, room));
     if (note) {
       // Inked as the line above it, with the ground's own ink role, so it reads on either ground.
       const n = c.painted(specimen(hook(el('p', 'tsm-note', note), 'type-sample-note')), ground.ink, 'color');
@@ -88,5 +135,16 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     list.append(row);
   }
   sec.append(list);
+  // #4186: fit each line to the list's width when it is laid out, when it resizes, and when a face finishes loading (a face
+  // that arrives late draws its words wider or narrower than the fallback measured). A list taken out of the page reads 0
+  // wide once, and the observer and listener go with it.
+  const refit = (): void => {
+    if (!list.isConnected) { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', refit); return; }
+    const room = list.clientWidth - 1;
+    for (const f of fits) f(room);
+  };
+  const ro = new ResizeObserver(refit);
+  ro.observe(list);
+  document.fonts?.addEventListener('loadingdone', refit);
   return sec;
 };

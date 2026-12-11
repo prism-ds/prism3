@@ -15,7 +15,7 @@
  *  Stamps its root with the shared-section marker (`data-sg-section="duration-ramp"`, `kit.ts`'s header).
  *  WHAT IT IS HANDED. The resolved motion axis, the mode in view and the blocks' copy. Nothing here reads the session. */
 import { SPIN_ROLE, SWEEP_ROLE, LOOP_ROLES, type Theme } from '@prism3/engine';
-import { el, hook, subHead, tokenPillBadged, tokenPillWrapping } from './kit';
+import { el, hook, scrollBox, subHead, tokenPillBadged, tokenPillWrapping } from './kit';
 
 export type DurationsCopy = {
   readonly title: string; readonly desc: string;
@@ -60,7 +60,11 @@ export const durationRampSection = (mo: Theme['motion'], mode: string, copy: Dur
     tr.append(nameCell, msCell, redCell);
     table.append(tr);
   }
-  wrap.append(table);
+  // #4186: in the named scroll box the Type and Shape tables use, so at 380 it scrolls inside its card, and at 1280 it no
+  // longer runs past it.
+  const box = scrollBox(copy.title);
+  box.append(table);
+  wrap.append(box);
   const foot = hook(el('div', 'mo-ramp-foot'), 'duration-stagger');
   foot.append(el('span', 'mo-ramp-name', 'stagger'), tokenPillBadged('motion.stagger'), el('span', 'mono', `${stagger}ms`), el('span', 'mo-ramp-note', copy.stagger));
   wrap.append(foot);
