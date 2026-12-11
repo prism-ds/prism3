@@ -24,7 +24,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
-import { addBrandAsModes, brandLayerModeName, brandModeName, brandPaletteName, brandSlug, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
@@ -6871,8 +6871,8 @@ arm: {
   ok(brandModeName({ slug: 'aurora', isDefault: false }, 'light') === 'aurora-light' && brandModeName({ slug: 'aurora', isDefault: false }, 'dark') === 'aurora-dark',
     `#4472 an added brand's modes carry its name (${brandModeName({ slug: 'aurora', isDefault: false }, 'dark')})`);
   ok(brandPaletteName({ slug: 'aurora', isDefault: false }, 'primary') === 'aurora-primary', '#4472 an added brand\'s primary is the palette aurora-primary');
-  ok(brandSlug('Harbor Fleet_2') === 'harbor-fleet-2' && threw(() => brandSlug('--')).includes('no letter or digit'),
-    `#4472 a brand id becomes a mode-name segment, and one with no letter or digit is refused (${brandSlug('Harbor Fleet_2')})`);
+  ok(brandModeSlug('Harbor Fleet_2') === 'harbor-fleet-2' && threw(() => brandModeSlug('--')).includes('no letter or digit'),
+    `#4472 a brand id becomes a mode-name segment, and one with no letter or digit is refused (${brandModeSlug('Harbor Fleet_2')})`);
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
@@ -6970,11 +6970,13 @@ arm: {
       ok(Object.keys(hw.roles).length > 100 && roleOff.length === 0 && Object.keys(g.roles).length === Object.keys(hw.roles).length,
         `#4472 ${hostId} + ${incId}: every color role in ${m.name}, surfaces included, is ${incId}'s as the file holds it (off: ${JSON.stringify(roleOff.slice(0, 3))})`);
       const gt = tokensAt(t, m.name), ht = tokensAt(heldTheme, m.appearance);
-      const tokOff = [...ht].filter(([k, v]) => gt.has(k) && gt.get(k) !== v).map(([k, v]) => `${k}: ${v} → ${gt.get(k)}`);
+      // The tempo-scaled durations snap to the file's steps (owner Q-BL3 A), so they are arm (i)'s, not the solo build's.
+      const snapsTo = (k: string): boolean => /^duration motion\.(duration|duration-reduced)\.|^duration motion\.stagger$/.test(k);
+      const tokOff = [...ht].filter(([k, v]) => gt.has(k) && !snapsTo(k) && gt.get(k) !== v).map(([k, v]) => `${k}: ${v} → ${gt.get(k)}`);
       const types = new Set([...ht.keys()].filter((k) => gt.has(k)).map((k) => k.split(' ')[0]));
       const needTypes = ['dimension', 'duration', 'cubicBezier', 'shadow', 'fontWeight', 'fontFamily', 'typography'];
       ok(needTypes.every((x) => types.has(x)) && tokOff.length === 0,
-        `#4472 ${hostId} + ${incId}: every non-color token in ${m.name} (radius, sizes, durations, easing, shadow, weights, heading sizes, families) is ${incId}'s own (off: ${JSON.stringify(tokOff.slice(0, 3))}; missing types: ${JSON.stringify(needTypes.filter((x) => !types.has(x)))})`);
+        `#4472 ${hostId} + ${incId}: every non-color token in ${m.name} (radius, sizes, easing, shadow, weights, heading sizes, families; durations in arm (i)) is ${incId}'s own (off: ${JSON.stringify(tokOff.slice(0, 3))}; missing types: ${JSON.stringify(needTypes.filter((x) => !types.has(x)))})`);
       const fails = Object.entries(g.roles).filter(([, x]) => x.min > 0 && x.ratio < x.min).map(([k]) => k);
       ok(fails.length === 0 && !(g.warnings ?? []).length, `#4472 ${hostId} + ${incId}: every contrast contract passes in ${m.name} (failing: ${JSON.stringify(fails.slice(0, 3))})`);
     }
@@ -7232,11 +7234,10 @@ arm: {
       `#4472 an anchor on a column the file names with an object entry is carried, not named (${JSON.stringify(r.dropped.filter((d) => d.field.startsWith('modeAnchors')))})`);
   }
 
-  // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing or other
-  // non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read from
-  // the Figma emission of the file with the brand added, against the file's own, over all six example pairs.
-  // HELD: motion durations (owner Q-BL3, PR #4696): a brand whose tempo differs adds `motion/duration-ms/*` today, and
-  // whether it snaps to the file's steps or keeps the file's tempo is the owner's. Until then only that path is exempt.
+  // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
+  // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   {
     const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
       const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
@@ -7245,12 +7246,66 @@ arm: {
     for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
       const before = namesOf(ex[hostId] as BrandInput);
       const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
-      const slug = brandSlug(incId);
+      const slug = brandModeSlug(incId);
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !/^motion:[^/]+\/motion\/duration-ms\/[0-9]+$/.test(n));
+        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n));
       ok(added.length > 0 && outside.length === 0,
-        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
+  }
+
+  // (i) THE SNAP (owner Q-BL3 A, docs/47 §4.3): each of an added brand's durations takes the nearest step the file already
+  // emits (on a tie, the shorter), and the import report names each one that moved. EXPECTED, from independent builds:
+  // the steps are the file's own `motion.duration-ms` names in its OWN emission, the brand's values are the brand
+  // compiled ON ITS OWN, and the nearest step is worked out here, not by the engine's `snapToStep`.
+  {
+    for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
+      const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
+      const steps = figmaArtifacts(brandTheme(host)).artifacts.flatMap((a) => {
+        const j = JSON.parse(a.content) as { variables?: { name: string }[] };
+        return (j.variables ?? []).map((v) => v.name.match(/\/motion\/duration-ms\/([0-9]+)$/)?.[1]).filter((x): x is string => x !== undefined).map(Number);
+      });
+      const nearest = (ms: number): number => { let best = steps[0]!; for (const s of steps) if (Math.abs(s - ms) < Math.abs(best - ms) || (Math.abs(s - ms) === Math.abs(best - ms) && s < best)) best = s; return best; };
+      const solo = brandTheme(inc).motion;
+      const r = addBrandAsModes(host, inc);
+      const got = brandTheme(r.input).motion.motionByMode?.[`${incId}-light`];
+      const sameTempo = (host.motionPersonality?.tempo ?? 'standard') === (inc.motionPersonality?.tempo ?? 'standard');
+      const off: string[] = [];
+      const want: { token: string; from: number; to: number }[] = [];
+      const check = (token: string, from: number, at: number | undefined): void => {
+        const to = nearest(from);
+        if (to !== from) want.push({ token, from, to });
+        if (!sameTempo && at !== to) off.push(`${token}: ${from} → ${at}, nearest ${to}`);
+      };
+      for (const [role, ms] of Object.entries(solo.duration)) check(`motion.duration.${role}`, ms, got?.duration[role]);
+      for (const [role, ms] of Object.entries(solo.durationReduced)) check(`motion.duration-reduced.${role}`, ms, got?.durationReduced[role]);
+      check('motion.stagger', solo.stagger, got?.stagger);
+      ok(steps.length > 5 && (sameTempo ? got === undefined : got !== undefined) && off.length === 0,
+        `#4472 ${hostId} + ${incId}: each of ${incId}'s durations snaps to the nearest of the file's ${steps.length} steps (off: ${JSON.stringify(off.slice(0, 3))})`);
+      ok(JSON.stringify(sameTempo ? [] : want) === JSON.stringify(r.snapped),
+        `#4472 ${hostId} + ${incId}: the import report names each snapped duration, from and to (want ${JSON.stringify(sameTempo ? [] : want).slice(0, 160)}; got ${JSON.stringify(r.snapped).slice(0, 160)})`);
+    }
+    // Written by hand for one pair, from the two example files (prism3 standard, harbor relaxed): relaxed's 260ms
+    // `normal` lands on standard's 300ms, and its 1040ms `slower` and 1170ms `long` both on 1100ms.
+    const ph = brandTheme(addBrandAsModes(prism3, harbor).input).motion.motionByMode?.['harbor-light']?.duration;
+    ok(ph?.normal === 300 && ph?.slower === 1100 && ph?.long === 1100,
+      `#4472 prism3 + harbor: harbor's normal is 300ms and its slower and long are 1100ms in the file (${JSON.stringify(ph)})`);
+    // The control: a custom mode no added brand owns keeps its exact ramp (the snap is the brand layer's alone).
+    const plainMode = { ...harbor, customModes: [{ name: 'calm', base: 'light' }], modeLevers: { calm: { tempo: 'standard' } } } as unknown as BrandInput;
+    ok(brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal === brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration.normal
+      && brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal !== undefined,
+      '#4472 a custom mode no added brand owns keeps its exact durations');
+  }
+
+  // (j) A palette the designer pointed a brand's mode at is the file's, not the brand's: a re-import never names it
+  // stale (review of PR #4696, should-fix 3, the reviewer's repro).
+  {
+    const once = addBrandAsModes(prism3, harbor).input;
+    const edited = { ...once, modePalettes: { ...once.modePalettes, 'harbor-light': { ...once.modePalettes?.['harbor-light'], accent: 'brand-b-accent' }, 'harbor-dark': { ...once.modePalettes?.['harbor-dark'], accent: 'brand-b-accent' } } } as BrandInput;
+    const compiles = threw(() => brandTheme(edited)) === '';
+    let again: string[] | undefined; try { again = addBrandAsModes(edited, harbor).stalePalettes; } catch { again = undefined; }
+    ok(compiles && JSON.stringify(again) === '[]',
+      `#4472 a re-import doesn't name one of the file's own palettes as the brand's stale palette (${JSON.stringify(again)})`);
   }
 }
 

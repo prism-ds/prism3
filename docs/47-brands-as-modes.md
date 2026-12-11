@@ -125,16 +125,17 @@ Owner, on §4 question C (PR #4696, comment 7256043709), A: `harbor-light` and `
 `color`'s modes stay the appearances, and a consumer meets them only in a two-brand file's DTCG and CSS until phase 8's
 `data-brand`. The rule lives in `brandModeName`.
 
-### 2.14 Decided (2026-11-29, #4472): an added brand's colors and font families are new shared primitives, and its sizes, radius, spacing and motion come from the shared scales
+### 2.14 Decided (2026-11-29, #4472): an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales
 
 Owner, on §4 question D and the clarification that followed (PR #4696, comments 7256180944 and 7256445983). An added
 brand's palettes go into the file's existing primitives, never a collection of their own, named `<brand>-<palette>`
 (`harbor-primary`) by default, which the person can rename at import. A name another color already holds is refused.
-New color palettes and new font family and font weight tokens are expected. New dimension, radius, spacing and motion
+New color palettes and new font family and font weight tokens are allowed ("expected and fine"), not required: under
+§4.2 a brand's family name lives in `brand`, with no new `core` family variable. New dimension, radius, spacing and motion
 tokens are to be avoided: an added brand picks from the scales the file already has, so the token set doesn't grow
 without limit. Status palettes are ideally shared, but more than one is allowed. The palette rule lives in
-`brandPaletteName`. `test.ts` #4472 holds the shared scales over the example brands. Its one exemption, motion
-durations, waits on §4 Q-BL3.
+`brandPaletteName`. `test.ts` #4472 holds the shared scales over the example brands, motion durations included since
+§4.3's snap.
 
 ### 2.15 Decided (2026-11-29, #4472): a re-import of the same brand updates it in place; a different brand whose names collide is refused
 
@@ -151,8 +152,8 @@ Owner, #4472 comments 7561990911 and 7562207972, settling the collection model l
 Today's collections keep their names and bindings: `color`, `radius`, `motion`, type and the rest. A new `brand`
 collection sits under them, with one mode per brand, and they alias into it, so one mode switch changes a frame's brand.
 No component is rebound and no token name changes. Primitives stay one shared set and are never copied per brand
-(§2.14). Each brand's mode is named after the brand, the default brand's included (`prism3`, not `default`), and its
-variables are hidden from publishing with empty scopes, so they stay out of designers' pickers.
+(§2.14). Each brand's mode is named after the brand, the default brand's included (`prism3`, not `default`). Its
+variables are hidden from publishing with empty scopes (§2.18).
 
 - **It appears automatically.** A single-brand file stays as it is today. Adding a second brand converts the file once
   and adds the layer. There is no user toggle.
@@ -176,6 +177,12 @@ generated unless it is customized. A new brand starts from light, optionally as 
 Dark is generated from light and can be customized. High contrast is always generated and can't be customized.
 Light-first stays the default. A dark-first example brand is a later idea. The Studio IA for brand building (the Brand
 tab, possibly its own left-rail section) is a design item for later (#5231).
+
+### 2.18 Decided (2026-12-11, #4472): the brand layer's variables are hidden from publishing, with empty scopes
+
+Owner, PR #4696 comment 7609774991, confirming as the rule what JOB 137 set up (§2.16, its check 7). Every `brand/*`
+variable is hidden from publishing and has no scopes, so it stays out of designers' pickers and out of a library
+consumer's. Designers reach a brand through the `brand` collection's mode, never by binding a `brand/*` variable.
 
 ## 3. The build plan
 
@@ -215,7 +222,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    appearance modes (§2.17). A component's own family binding gets its own twin. A mode-count report. Heading sizes
    here means `modeLevers.typeSizes`, a size per heading rung, which a mode can hold. It is not
    `typography.typeScale`, which moves which rungs exist and so stays one per file: that is the "type scale" §2.6
-   lists as a field a brand can't hold. Waits on §4 Q-BL1 and Q-BL2.
+   lists as a field a brand can't hold. Unblocked by §4.1 and §4.2; the next PR after this record.
 6. **Plugin.** Add a brand from a design.md, or from a copy of a brand's light (§2.17). The one-time conversion when a
    second brand arrives: save a named version, create `brand` with the file's brand as its first mode, copy each value
    the layer carries, re-point the originals (their ids stay, so every binding holds), then add the new brand, and name
@@ -234,26 +241,42 @@ The proposal's §2 survey of what exists today (custom modes, `modePalettes`, `m
 non-color collections, the shadow style sets, the plugin's capacity preflight) is the starting point for
 phases 3 to 6, and is not restated here: it describes code that moves, and a copy here would go stale.
 
-## 4. Open questions, held for the owner
+## 4. The brand-layer questions
 
 Questions A and B were answered on 2026-11-29 and are now §2.11 and §2.12. C, D and E were answered the same day and
 are §2.13, §2.14 and §2.15. F, one brand switch or several, and the collection model after it were answered on
 2026-12-09: one switch, on the brand layer (§2.16), with appearance on its own picker (§2.17).
 
-The brand-layer rework raised five more, posted on PR #4696 (comment 7605063334) with options and a recommendation
-each. Building stops on each part until it is answered.
+The brand-layer rework raised five more (Q-BL1 to Q-BL5, PR #4696 comment 7605063334). The owner answered all five on
+2026-12-11 (comment 7609774991), each with the recommended option, A. No question is open.
 
-- **Q-BL1.** The variable paths inside `brand`, which designers see in the variables panel. Recommended: JOB 137's,
-  color under its appearance and the rest mirroring the variable it feeds (`brand/light/color/text/primary`,
-  `brand/radius/md`).
-- **Q-BL2.** Where an added brand's font family lives. Recommended: `brand` holds the family name, and the existing
-  `core/font/family/*` aliases it, with no new `core` variable.
-- **Q-BL3.** Motion and the shared scales. A brand whose tempo differs adds `motion/duration-ms/*` variables today.
-  Recommended: snap each duration to the nearest step the file has, and name each one snapped.
-- **Q-BL4.** High contrast for an added brand before phase 3. Recommended: no Add a brand for designers until each
-  brand's high contrast is generated.
-- **Q-BL5.** The template's `brand-b` demo mode. Recommended: the example becomes a real two-brand file when the
-  emission lands, and files that already have `brand-b` keep it (§2.12).
+### 4.1 Decided (2026-12-11, #4472): the variable paths inside `brand` put appearance first, then mirror the variable they feed
+
+Q-BL1 A, JOB 137's form: color under its appearance, `brand/light/color/text/primary`, and every other variable at the
+path of the one it feeds, `brand/radius/md`. The rule lives in one function in the brand-layer emission.
+
+### 4.2 Decided (2026-12-11, #4472): `brand` holds each brand's font family name, and `core/font/family/*` aliases it
+
+Q-BL2 A. No new `core` family variable per brand: the existing `core/font/family/<category>` aliases
+its `brand/*` twin, named by §4.1's path rule, whose value in each brand's mode is that brand's family name.
+
+### 4.3 Decided (2026-12-11, #4472): an added brand's durations snap to the nearest step the file already has, and the import report names each snap
+
+Q-BL3 A. A brand's durations at its own tempo take the nearest `motion.duration-ms` step the file already emits, the
+shorter on a tie, so adding a brand adds no duration variable (§2.14). Two of a brand's durations can land on one
+step: relaxed harbor's 1040ms `slower` and 1170ms `long` both become prism3's 1100ms. `brandTheme` snaps a brand's
+mode (one with a `customModes[].brand` record), and a custom mode no brand owns keeps its exact ramp. The translator's
+`snapped` names each one, by token, from and to.
+
+### 4.4 Decided (2026-12-11, #4472): designers don't get Add a brand until each brand's high contrast is generated
+
+Q-BL4 A. The plugin's Add a brand ships after phase 3 generates high contrast per brand, so no brand ever shows the
+default brand's high-contrast colors.
+
+### 4.5 Decided (2026-12-11, #4472): the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer
+
+Q-BL5 A. When the brand-layer emission lands, the prism3 example's `brand-b` demo moves from a custom mode to a brand
+in the layer. Files that already hold a `brand-b` mode keep it (§2.12).
 
 ---
 

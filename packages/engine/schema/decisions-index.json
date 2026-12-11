@@ -513,7 +513,7 @@
     {
       "date": "2026-11-29",
       "issue": 4472,
-      "title": "an added brand's colors and font families are new shared primitives, and its sizes, radius, spacing and motion come from the shared scales",
+      "title": "an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales",
       "doc": "docs/47-brands-as-modes.md",
       "section": "2.14"
     },
@@ -537,6 +537,48 @@
       "title": "appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated",
       "doc": "docs/47-brands-as-modes.md",
       "section": "2.17"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the brand layer's variables are hidden from publishing, with empty scopes",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.18"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the variable paths inside `brand` put appearance first, then mirror the variable they feed",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.1"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "`brand` holds each brand's font family name, and `core/font/family/*` aliases it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.2"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "an added brand's durations snap to the nearest step the file already has, and the import report names each snap",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.3"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "designers don't get Add a brand until each brand's high contrast is generated",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.4"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.5"
     },
     {
       "date": "2026-12-02",

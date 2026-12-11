@@ -35,7 +35,7 @@ import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } fr
 import { ALL_MODES } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
 import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, WEIGHT_ROLE_DEFAULT, PER_MODE_SIZE_GROUPS } from './theme-type';
-import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, type MotionPersonality } from './theme-motion';
+import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
 
@@ -51,8 +51,10 @@ import { resolveVocabulary } from './vocabulary';
 export type BrandAppearance = 'light' | 'dark';
 export type BrandRef = { slug: string; isDefault: boolean };
 
-/** A brand id as a mode-name segment: lowercase letters, digits and single hyphens. */
-export const brandSlug = (id: string): string => {
+/** A brand id as a mode-name segment: lowercase letters, digits and single hyphens. Named apart from `web-themes.ts`'s
+ *  `brandSlug`, the public facade's, which keeps case and only turns spaces into hyphens (`Harbor-Coffee`): a mode
+ *  name, a palette name and a brand-layer mode need this stricter form (review of PR #4696). */
+export const brandModeSlug = (id: string): string => {
   const slug = id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   if (!slug) throw new Error(`brand id ${JSON.stringify(id)} has no letter or digit to name its modes with.`);
   return slug;
@@ -73,7 +75,7 @@ export const brandLayerModeName = (brand: BrandRef): string => brand.slug;
 // The fate of every input field. `satisfies Record<keyof …>` makes the table complete: a field added to `BrandInput`
 // or `TypographyInput` fails a typecheck of this file until someone says what a brand mode does with it, and at run time
 // a field missing from the table is still named in `dropped`, never lost.
-//   identity — names the added modes and palettes (`brandSlug`), so it is always held.
+//   identity — names the added modes and palettes (`brandModeSlug`), so it is always held.
 //   mode     — translated into the new modes by the code below.
 //   dropped  — not held per brand: named in `dropped` when it differs from the host's.
 // ---------------------------------------------------------------------------------------------------------------
@@ -127,6 +129,8 @@ const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { cur
 // reads (#1946), so the file setting one and the design.md not loses the brand nothing: only the design.md's is compared.
 const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 'modePalettes']);
 
+/** An added brand's duration moved onto the nearest step the file has (owner Q-BL3 A), in ms. */
+export type SnappedDuration = { token: string; from: number; to: number };
 /** A design.md field the file can't hold per brand, and what the file kept instead. */
 export type DroppedField = { field: string; kept: string };
 export type BrandModes = {
@@ -141,6 +145,8 @@ export type BrandModes = {
   stalePalettes: string[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
+  /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
+  snapped: SnappedDuration[];
   /** The host's appearances that carry no second brand yet (the high-contrast modes, docs/47 §3 step 3). */
   notAdded: string[];
   /** What the engine read a word or a hex as, from the design.md (vocabulary and hex anchors). */
@@ -178,8 +184,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const dropped: DroppedField[] = [];
   const drop = (field: string, kept: string): void => { dropped.push({ field, kept }); };
 
-  const brand: BrandRef = { slug: brandSlug(incoming.id), isDefault: false };
-  const fileBrand: BrandRef = { slug: brandSlug(file.id), isDefault: true };
+  const brand: BrandRef = { slug: brandModeSlug(incoming.id), isDefault: false };
+  const fileBrand: BrandRef = { slug: brandModeSlug(file.id), isDefault: true };
   if (brand.slug === fileBrand.slug) throw new Error(`'${incoming.id}' is the file's own brand, so it can't be added to it as a second brand.`);
 
   // A RE-IMPORT (§2.15): this brand's own modes and palettes, by its record. `host` is the file without them, so every
@@ -187,7 +193,13 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const own = (file.customModes ?? []).filter((c) => c.brand === brand.slug);
   const ownNames = new Set(own.map((c) => c.name));
   const fileColorNames = new Set((file.brandColors ?? []).map((c) => c.name));
-  const ownPalettes = new Set(own.flatMap((c) => Object.values(file.modePalettes?.[c.name] ?? {})).filter((p) => fileColorNames.has(p)));
+  // The brand's own palettes are the ones an import CREATED: `brandPaletteName(brand, k)` for each palette `k` its modes
+  // swap, which the file holds and no other mode swaps in. A palette the designer later pointed a brand mode at (one of
+  // the file's own) is not the brand's, so a re-import never counts it stale (review of PR #4696, should-fix 3). When
+  // the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry that name too.
+  const otherSwaps = new Set(Object.entries(file.modePalettes ?? {}).filter(([m]) => !ownNames.has(m)).flatMap(([, swaps]) => Object.values(swaps ?? {})));
+  const ownPalettes = new Set(own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k))
+    .filter((p) => fileColorNames.has(p) && !otherSwaps.has(p)));
   const host: BrandInput = copy(file);
   if (own.length) {
     host.customModes = (host.customModes ?? []).filter((c) => !ownNames.has(c.name));
@@ -247,6 +259,19 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const mI = incoming.motionPersonality ?? {}, mH = host.motionPersonality ?? {};
   const tI = mI.tempo ?? 'standard', tH = mH.tempo ?? 'standard';
   if (tI !== tH) levers.tempo = tI;
+  // Its durations at that tempo snap to the file's own steps (owner Q-BL3 A, docs/47 §4.3): `brandTheme` does the snap
+  // for a brand's mode; the report names each one here, by token, from and to.
+  const snapped: SnappedDuration[] = [];
+  // A file whose own motion doesn't compile has no steps to name; `brandTheme` refuses it on its own.
+  const motionOf = (p: MotionPersonality) => { try { return buildMotion(p); } catch { return undefined; } };
+  const fileMotion = tI !== tH ? motionOf(mH) : undefined, at = tI !== tH ? motionOf({ ...mH, tempo: tI }) : undefined;
+  if (fileMotion && at) {
+    const steps = fileDurationSteps(fileMotion);
+    const name = (token: string, ms: number): void => { const to = snapToStep(ms, steps); if (to !== ms) snapped.push({ token, from: ms, to }); };
+    for (const [role, ms] of Object.entries(at.duration)) name(`motion.duration.${role}`, ms);
+    for (const [role, ms] of Object.entries(at.durationReduced)) name(`motion.duration-reduced.${role}`, ms);
+    name('motion.stagger', at.stagger);
+  }
   const hostCurves = new Set([...Object.keys(BUILTIN_CURVES), ...Object.keys(mH.curves ?? {})]);
   const easings: Record<string, string> = {};
   for (const { role, curve } of EASING_ROLE_DEFAULTS) {
@@ -370,5 +395,5 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     input.surfaces[m.name] = copy(surfacesI[m.appearance] ?? {});
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };
 };
