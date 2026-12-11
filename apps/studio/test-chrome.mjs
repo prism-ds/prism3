@@ -21374,19 +21374,20 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(done.text === null && done.bar === null && done.rows.every(([, , st]) => st === 'checked'),
         `${where}: #3302: once the check answers, the foot's progress is gone and every row carries the answer's line (${JSON.stringify({ text: done.text, rows: done.rows })})`);
       const ck = await page.evaluate(() => ({
-        rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => ({ id: b.dataset.id, on: (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false'), why: b.querySelector('[data-p3="update-set-due"]')?.textContent ?? null })),
+        rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => ({ id: b.dataset.id, on: (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false'), why: b.querySelector('[data-p3="update-set-due"]')?.textContent ?? null, badge: b.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null })),
         lines: [...document.querySelectorAll('[data-p3="update-set-check"]')].map((n) => n.textContent),
         breaks: [...document.querySelectorAll('[data-p3="update-set-breaks"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
-        // #3083 (Q3083.3 A, Q3083.4 A): a select in the foot, before Cancel and Update file, labelled "Hand edits", 32px tall.
-        hand: (() => { const sl = document.querySelector('[data-p3="update-hand-edits"]'), foot = sl?.closest('.p3-bardlg-foot'), cancel = document.querySelector('[data-p3="update-go"]');
-          return sl ? { tag: sl.tagName.toLowerCase(), value: sl.value, options: [...sl.options].map((o) => [o.value, o.textContent]), label: sl.labels?.[0]?.textContent ?? null,
-            inFoot: !!foot && !!cancel && foot.contains(cancel), beforeCancel: !!cancel && !!(sl.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING),
-            inBody: !!sl.closest('[data-p3="update-body"]'), h: Math.round(sl.getBoundingClientRect().height * 10) / 10 } : null; })(),
+        // #5252 (the owner, 2026-12-10): the hand-edits choice is Button's own select, in its row; the foot holds none.
+        hand: (() => { const sl = document.querySelector('[data-p3="update-due-row"][data-id="button"] [data-p3="update-hand-choice"]');
+          return sl ? { tag: sl.tagName.toLowerCase(), value: sl.value, options: [...sl.options].map((o) => [o.value, o.textContent]), name: sl.getAttribute('aria-label'),
+            inBody: !!sl.closest('[data-p3="update-body"]'), choices: document.querySelectorAll('[data-p3="update-hand-choice"]').length,
+            foot: (document.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length + (/Keep: each edit stays/.test(document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '') ? 1 : 0)) } : null; })(),
         unrec: document.querySelector('[data-p3="update-unrecorded"]')?.textContent ?? null, saves: !!document.querySelector('[data-p3="update-saves"]'),
       }));
-      // #5198 slice 1: why each set is listed is its status word: Button has hand edits, Select a Prism3 update.
-      ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: 'Hand-edited' }, { id: 'select', on: 'true', why: 'Prism3 update' }]),
-        `${where}: Q2909.8 A, #5198 slice 1: the due sets are listed, checked, each with its status word on the right (${JSON.stringify(ck.rows)})`);
+      // #5198 slice 1: why each set is listed is its status word: Select a Prism3 update. #5252 (the owner, 2026-12-10):
+      // Button has hand edits, so it reads as a Kept edits row does, the "Hand-edited" badge after its name, no word.
+      ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: null, badge: 'Hand-edited' }, { id: 'select', on: 'true', why: 'Prism3 update', badge: null }]),
+        `${where}: Q2909.8 A, #5198 slice 1, #5252: the due sets are listed, checked; Select with its status word on the right, Button with the "Hand-edited" badge in its place (${JSON.stringify(ck.rows)})`);
       ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
       ok(JSON.stringify(ck.breaks) === JSON.stringify([['button', '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.']]), `${where}: #2831: a published set's consumer-breaking line sits under its row, and only under it (${JSON.stringify(ck.breaks)})`);
       ok(ck.hand?.value === 'keep', `${where}: Q2909.8 A: the update keeps hand edits by default (${JSON.stringify(ck.hand)})`);
@@ -21454,15 +21455,16 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
         await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-library-line"]').length === 1 && document.querySelector('[data-p3="update-library-show"]')?.getAttribute('aria-expanded') === 'false', null, { timeout: 5000 }).catch(() => {});
       }
-      // #3083 (the owner's Q3083.3 A and Q3083.4 A, 2026-10-28): the hand-edits choice is a compact select, "Hand edits",
-      // in the foot just before Cancel and Update file, 32px tall, never in the body; its words are the short forms
-      // (DRAFT). Literals, the owner's. MUTATION: the select pushed to the body (`sets.append`) → this arm.
-      ok(!!ck.hand && ck.hand.tag === 'select' && ck.hand.label === 'Hand edits' && ck.hand.inFoot && ck.hand.beforeCancel && !ck.hand.inBody && ck.hand.h === 32
+      // #3083 (the owner's Q3083.4 A, 2026-10-28): the choice's words are the short forms (DRAFT). #5252 (the owner,
+      // 2026-12-10): it is the due set's own select, in its row, named "Hand edits on Button" as #5200 named a Kept edits
+      // row's, and only the set with hand edits has one; the foot's "Hand edits" select and its hint line are gone, as on
+      // the approved Q4 board. Literals, the owner's. MUTATION: the foot's select back (`handN`'s block restored) → this arm.
+      ok(!!ck.hand && ck.hand.tag === 'select' && ck.hand.name === 'Hand edits on Button' && ck.hand.inBody && ck.hand.choices === 1 && ck.hand.foot === 0
         && JSON.stringify(ck.hand.options) === JSON.stringify([['keep', 'Keep'], ['overwrite', 'Overwrite'], ['accept', 'Accept as baseline']]),
-        `${where}: #3083 Q3083.3 A: the hand-edits choice is a 32px select labelled "Hand edits", in the foot before Cancel and Update file, reading Keep, Overwrite, Accept as baseline (${JSON.stringify(ck.hand)})`);
+        `${where}: #3083 Q3083.4 A, #5252: the hand-edits choice is Button's own select in its row, named "Hand edits on Button", reading Keep, Overwrite, Accept as baseline; the foot holds no select and no hint (${JSON.stringify(ck.hand)})`);
       ok(/^1 set not checked yet/.test(ck.unrec ?? '') && ck.saves, `${where}: Q2909.8 A: the set never recorded is offered a check, and the update says it saves a version first (${JSON.stringify({ unrec: ck.unrec, saves: ck.saves })})`);
       const dm = await measure(page, `${where} / Update checklist`, host, 1280);
-      check(dm, `${where} / Update checklist`, columnOf(host, 1280), PLACE_FLOOR, { only: ['[data-p3="update-go"]', '[data-p3="update-remove-due"]', '[data-p3="update-hand-edits"]'] });
+      check(dm, `${where} / Update checklist`, columnOf(host, 1280), PLACE_FLOOR, { only: ['[data-p3="update-go"]', '[data-p3="update-remove-due"]', '[data-p3="update-hand-choice"]'] });
       // #4762: no table stale or queued from here, so the runs below are the update alone and the badge counts no style guides.
       await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
       // #3023 Q701 B: a Theme toggle checks the file again, against the brand the run would leave in it: with Theme
@@ -21538,15 +21540,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         `${where}: #3713 disabled says why: with every Due set blocked, Update file is disabled and the foot names why beside it (${JSON.stringify({ whyOn, ...nw })})`);
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => !document.querySelector('[data-p3="update-blocked-row"]') && document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])').length === 2, null, { timeout: 5000 }).catch(() => {});
-      // #3083 (Q3083.3 A): the select's pick is the one the update posts, and the repaint the pick causes keeps focus
-      // on the select. MUTATION: `sel.onchange` writes 'keep' whatever is picked → this arm and the update-sets one below.
+      // #5252: the row's pick is the one the update posts, for that set, and the repaint the pick causes keeps focus on
+      // the select. MUTATION: the choice's `next.set` dropped (the pick stored nowhere) → this arm and the update-sets one below.
       step = 'the hand-edits pick';
-      await page.locator('[data-p3="update-hand-edits"]').focus();
-      await page.selectOption('[data-p3="update-hand-edits"]', 'overwrite');
+      await page.locator('[data-key="hand=button"]').focus();
+      await page.selectOption('[data-key="hand=button"]', 'overwrite');
       await settle(page);
-      const pick = await page.evaluate(() => ({ v: document.querySelector('[data-p3="update-hand-edits"]')?.value ?? null, f: document.activeElement?.getAttribute('data-p3') ?? null }));
-      ok(pick.v === 'overwrite' && pick.f === 'update-hand-edits',
-        `${where}: #3083 Q3083.3 A: Overwrite picked, the select keeps it across the repaint and keeps focus (${JSON.stringify(pick)})`);
+      const pick = await page.evaluate(() => ({ v: document.querySelector('[data-key="hand=button"]')?.value ?? null, f: document.activeElement?.dataset.key ?? null }));
+      ok(pick.v === 'overwrite' && pick.f === 'hand=button',
+        `${where}: #5252: Overwrite picked on Button's row, its select keeps it across the repaint and keeps focus (${JSON.stringify(pick)})`);
       step = 'the update';
       // The theme unticked, so the update is the run's first step and posts at once, with no brand: the stored one.
       await page.evaluate(() => { window.__ia2.length = 0; });
@@ -21554,9 +21556,10 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await updatesClosed(page);
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets'));
-      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'overwrite' };
+      // #5252: the pick travels as Button's own choice (`sets`), over `handEdits`, which stays Keep for every other set.
+      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' } };
       ok(sent.length === 1 && canon(sent[0]) === canon(UPD),
-        `${where}: Q2909.8 A, #3023 Q701 B, #3083 Q3083.3 A: with Theme unticked, the update posts the ticked sets with the check's own hash, the picked Overwrite, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
+        `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
       // The run ends on the update's verdict, and the due read after it measures against the brand the run left in the
       // file: with Theme unticked, the stored one, so the badge does not flag the sets the run just wrote (#3023).
       step = 'the due read after the run';
@@ -21700,7 +21703,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       const rowsOf = () => page.evaluate(() => ({ theme: (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null) ?? null,
-        rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false'), b.querySelector('[data-p3="update-set-due"]')?.textContent ?? null]),
+        rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => [b.dataset.id, (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false'), b.querySelector('[data-p3="update-set-due"]')?.textContent ?? b.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null]),
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null }));
       const before = await rowsOf();
       await page.evaluate(() => { window.__ia2.length = 0; });
@@ -21767,6 +21770,29 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         await postMsg(page, { type: 'update-check', previewHash: 'H-TB0', missing: [], refused: [], sets: TB0 });
         await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       }
+      // #5252 (the owner's option D, 2026-12-11): Select, held only by what Theme writes, sits in Components' own "After
+      // Theme" subgroup, its heading counting it and the reason said once under it (the words as the owner's mock had them,
+      // typed here); its row draws no line of its own, and no row says "Updated after Theme". Button, not held, stays in
+      // the main list with its check line.
+      const tg = await page.evaluate(() => {
+        const comps = document.querySelector('[data-p3="update-group-components"]'), sub = comps?.querySelector('[data-p3="update-group-after-theme"]');
+        const ids = (root) => [...(root?.querySelectorAll(':scope > .p3-upd-qlist > [data-id]') ?? [])].map((r) => r.dataset.id);
+        return { main: ids(comps), sub: ids(sub), title: sub?.querySelector('[data-p3="update-subgroup-title"]')?.textContent ?? null,
+          why: sub?.querySelector('[data-p3="update-after-theme-why"]')?.textContent ?? null,
+          subLines: [...(sub?.querySelectorAll('.p3-upd-pick .p3-upd-setline') ?? [])].map((n) => n.textContent),
+          buttonLine: comps?.querySelector(':scope > .p3-upd-qlist > [data-id="button"] [data-p3="update-set-check"]')?.textContent ?? null,
+          repeated: [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-setline')].filter((n) => /Updated after Theme/.test(n.textContent)).length };
+      });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-after-theme-${theme}-${w}.png`) });
+      // MUTATION: a held row appended to the main list (`comps.list` for both) → this arm, by name.
+      ok(JSON.stringify(tg.main) === '["button"]' && JSON.stringify(tg.sub) === '["select"]',
+        `${where}: #5252 option D: Select, held for Theme, sits in Components' "After Theme" subgroup; Button stays in the main list (${JSON.stringify(tg)})`);
+      // MUTATION: the heading counting every due set (`afterThemeTitle(updating.length)`) → this arm, by name.
+      ok(tg.title === 'After Theme (1)' && tg.why === 'Theme writes the variables and styles this set binds first, so it updates after Theme.',
+        `${where}: #5252 option D: the subgroup is headed "After Theme (1)", counting its one set, with the reason once under it (${JSON.stringify([tg.title, tg.why])})`);
+      // MUTATION: the held row keeps its line (`line: check`) → this arm, by name.
+      ok(tg.subLines.length === 0 && tg.repeated === 0 && /members change/.test(tg.buttonLine ?? ''),
+        `${where}: #5252 option D: Select's row draws no line of its own and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await updatesClosed(page);
@@ -21864,13 +21890,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         });
         ok(!!fold && fold.tall && fold.below && fold.top > 0 && fold.on === 'true' && fold.rows === QUEUE_ALL.length,
           `${at}: #3082, #3129: with ${QUEUE_ALL.length} sets to add the checklist is taller than the dialog, Style guides starts below the fold, ticked (#4762: a table stale), and the body scrolls down to it (${JSON.stringify(fold)})`);
-        // #3083 (the owner's Q3083.3 A): the hand-edits select sits in the foot, before Update file. #4992 S1: the drawer is
-        // 320 wide at every window width, so it takes its own row above Update file there always. MUTATION: the drawer's
-        // `flex-basis` rule dropped (`chrome.css`, `.p3-upd-drawer .p3-upd-handsel`) → this arm.
-        const foot = await page.evaluate(() => { const r = (k) => document.querySelector(`[data-p3="${k}"]`)?.getBoundingClientRect();
-          const hr = r('update-hand-row'), g = r('update-go');
-          return hr && g ? { handBottom: Math.round(hr.bottom), goTop: Math.round(g.top) } : null; });
-        ok(!!foot && foot.handBottom <= foot.goTop, `${at}: #3083 Q3083.3 A: the hand-edits select takes its own row above Update file (${JSON.stringify(foot)})`);
+        // #5252 (the owner, 2026-12-10): the foot holds no hand-edits select at any width (it was #3083's, Q3083.3 A): Button's
+        // hand edits are chosen in its own row. MUTATION: the foot's select back (`handN`'s block restored) → this arm.
+        const foot = await page.evaluate(() => ({ foot: document.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length,
+          row: document.querySelectorAll('[data-p3="update-due-row"][data-id="button"] [data-p3="update-hand-choice"]').length }));
+        ok(foot.foot === 0 && foot.row === 1, `${at}: #5252: the foot holds no hand-edits select; Button's choice is in its row (${JSON.stringify(foot)})`);
         const scrollNow = () => page.evaluate(() => { const a = document.activeElement;
           return { top: document.querySelector('[data-p3="update-body"]')?.scrollTop ?? null, focus: a?.closest('[data-p3="update-drawer"]') ? a.dataset.key ?? a.getAttribute('data-p3') : null }; });
         if (fold) {
@@ -22926,9 +22950,12 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
       `${where}: each due set's tag is drawn whole, inside the Update dialog's body and its own row (body content ${JSON.stringify(rows.inner)}, scrolls sideways ${rows.scrolls}${out.length ? `; ${out.map((r) => `${r.id} "${r.tag}" ${r.l}–${r.r}, row to ${r.rowR}${r.tagWhole ? '' : ', clipped'}`).join('; ')}` : ''})`);
     const cut = rows.rows.filter((r) => !r.nameWhole).map((r) => r.id);
     ok(cut.length === 0, `${where}: each due set's name is drawn whole beside or above its tag (${cut.length ? `cut: ${cut.join(', ')}` : 'none cut'})`);
-    // #4992 S1 (board B1): in the drawer the reason is the row's sub-line, under its name, at every window width.
-    const on = rows.rows.filter((r) => r.sameLine).map((r) => r.id);
-    ok(on.length === 0, `${where}: each due set's reason sits on its own line under its name (${on.length ? `on the name's line: ${on.join(', ')}` : 'all under it'})`);
+    // #5198 slice 1: the reason is the row's status word, at its end. #5252 (the owner, 2026-12-10): every part of a row
+    // centers on the name's first line, so the word sits on the name's line at every window width; before #5252 it was
+    // centered on the whole text block, which this arm read as "under the name". MUTATION: the rows' `align-items:
+    // flex-start` back to `center` → this arm, by name.
+    const off = rows.rows.filter((r) => !r.sameLine).map((r) => r.id);
+    ok(off.length === 0, `${where}: #5252: each due set's reason sits at its row's end on the name's line (${off.length ? `off the name's line: ${off.join(', ')}` : 'all on it'})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -27593,6 +27620,22 @@ const U_KEPT = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ri
 const U_KEPT_CHECK = { type: 'update-check', previewHash: 'H-5200k', missing: [], refused: [], sets: [
   { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
   { def: 'icon', hash: 'i', members: 12, update: 2, add: 0, drop: 0, handEdited: 2, noBaseline: 0, blocked: false, upToDate: false }] };
+// #5252: the same file, the check finding Tag (due) edited by hand too.
+const U_HAND_CHECK = { ...U_KEPT_CHECK, previewHash: 'H-5252', sets: U_KEPT_CHECK.sets.map((x) => (x.def === 'tag' ? { ...x, handEdited: 2 } : x)) };
+/** #5252 (the owner, 2026-12-10): each Queue row as drawn: its padding, and the center of each part beside the name, from
+ *  the center of the name's first line (a Range over the name, its first client rect). Read in CSS pixels. */
+const uAlign = (page) => page.evaluate(() => {
+  const d = document.querySelector('[data-p3="update-drawer"]');
+  const mid = (n) => { if (!n || !n.getClientRects().length) return null; const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+  return [...(d?.querySelectorAll('.p3-upd-qlist > .p3-upd-pick') ?? [])].filter((r) => r.getClientRects().length).map((r) => {
+    const nm = r.querySelector('.p3-upd-setname'); const rg = document.createRange(); rg.selectNodeContents(nm); const f = rg.getClientRects()[0];
+    const name = f.top + f.height / 2; const off = (q) => { const m = mid(r.querySelector(q)); return m === null ? null : +(m - name).toFixed(2); };
+    const cs = getComputedStyle(r);
+    return { id: r.dataset.id, role: r.dataset.p3, pad: [cs.paddingTop, cs.paddingBottom],
+      parts: { box: off(':scope > [role="checkbox"]'), tile: off(':scope > .p3-upd-tile'), word: off(':scope > .p3-upd-word'), chev: off(':scope > .p3-upd-chev'),
+        choice: off(':scope > .p3-upd-keptsel'), more: off(':scope > .p3-upd-more') } };
+  });
+});
 // The run's update, once sent: a run that checks again before it writes (`recheckFirst`) asks first, and gets `check`.
 const sentUpdate = async (page, check) => {
   const got = () => page.waitForFunction(() => window.__q.some((m) => m.type === 'update-sets'), null, { timeout: 3000 }).then(() => true, () => false);
@@ -27741,6 +27784,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', 'Brand settings', 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 40), `${where}: open: every row is 40px tall at least (${JSON.stringify(o.rowH)})`);
+    // #5252 (the owner, 2026-12-10): 16px between rows, 8px above and below each (typed from the decision, never read
+    // from chrome.css); and the checkbox, the tile, the status word and ⋯ centered on the name's first line, within 1px.
+    const al = await uAlign(page);
+    // MUTATION: the rows' `padding-block` back to `space-050` → this arm, by name.
+    ok(al.length === 4 && al.every((r) => r.pad[0] === '8px' && r.pad[1] === '8px'),
+      `${where}: open: #5252: rows stand 16px apart, 8px above and below each (${JSON.stringify(al.map((r) => [r.id, r.pad]))})`);
+    // MUTATION: the rows' `align-items: flex-start` back to `center` → this arm, by name (at 380, where the lines wrap).
+    ok(al.length === 4 && al.every((r) => r.parts.box !== null && r.parts.tile !== null && Object.values(r.parts).every((v) => v === null || Math.abs(v) <= 1)),
+      `${where}: open: #5252: in every row the checkbox, the tile, the status word and ⋯ center on the name's first line, within 1px (${JSON.stringify(al.map((r) => [r.id, r.parts]))})`);
     // #5200 review S6 and the name size: sentence-case labels, as on the Q4 board, not tracked capitals; names at 13px.
     // MUTATION: the labels' `text-transform: none` dropped → this arm, by name.
     ok(o.labelCase.length === 2 && o.labelCase.every((x) => x === 'none'),
@@ -28020,6 +28072,74 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(kk1.countLine === 'Updating 2 of 2 changes' && kk1.master?.[0] === 'In this update (2 of 2)' && kk1.tabs[0][0] === 'Queue · 2' && JSON.stringify(ksent) === '[["icon","tag"]]',
       `${where}: Kept edits: with Icon on Overwrite, the count is what runs: "Updating 2 of 2 changes", the master "In this update (2 of 2)", the tab "Queue · 2", and Update file updates Icon and Tag (${JSON.stringify([kk1.countLine, kk1.master, kk1.tabs[0], ksent])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 6 in place', summary: 'done', lines: ['done'] });
+    await settle(page);
+    if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+    // ── #5252 (the owner, 2026-12-10): a due set with hand edits reads as a Kept edits row does ──
+    step = 'a due set with hand edits';
+    await page.keyboard.press('Escape');
+    await postMsg(page, U_KEPT);
+    if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, U_KEPT);
+    await postMsg(page, U_HAND_CHECK);
+    // Waits on the check's line, not on the choice, so a row drawn without its choice fails the arm below by name.
+    await page.waitForFunction(() => /2 edited by hand$/.test(document.querySelector('[data-p3="update-due-row"][data-id="tag"] [data-p3="update-set-check"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const hd = await page.evaluate(() => {
+      const r = document.querySelector('[data-p3="update-due-row"][data-id="tag"]'), d = document.querySelector('[data-p3="update-drawer"]');
+      if (!r) return null;
+      const nm = r.querySelector('.p3-upd-setname'), rg = document.createRange(); rg.selectNodeContents(nm);
+      const bx = (n) => { const x = n?.getBoundingClientRect(); return x ? { l: x.left, r: x.right, t: x.top, b: x.bottom } : null; };
+      const sel = r.querySelector('[data-p3="update-hand-choice"]'), kept = d.querySelector('[data-p3="update-kept-row"] [data-p3="update-kept-choice"]');
+      const kids = [...r.children].map((c) => c.matches('[role="checkbox"]') ? 'box' : c.matches('.p3-upd-tile') ? 'tile' : c.matches('.p3-upd-qtext') ? 'text'
+        : c.matches('.p3-upd-word') ? 'word' : c.contains(sel) ? 'choice' : c.matches('.p3-upd-more') ? 'more' : c.className);
+      return { kids, badge: r.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null, name: bx(rg), badgeBox: bx(r.querySelector('[data-p3="update-hand-badge"]')),
+        badgeClass: r.querySelector('[data-p3="update-hand-badge"]')?.className ?? null, keptBadgeClass: d.querySelector('[data-p3="update-kept-row"] [data-p3="update-hand-badge"]')?.className ?? null,
+        selName: sel?.getAttribute('aria-label') ?? null, keptName: kept?.getAttribute('aria-label') ?? null, value: sel?.value ?? null,
+        options: sel ? [...sel.options].map((o) => [o.value, o.textContent]) : null, checked: r.querySelector(':scope > [role="checkbox"]')?.getAttribute('aria-checked') ?? null,
+        foot: (d.querySelectorAll('.p3-bardlg-foot select, .p3-upd-handsel').length + (/Keep: each edit stays/.test(d.textContent) ? 1 : 0)),
+        sideways: (() => { const b = d.querySelector('[data-p3="update-body"]'); return [b.scrollWidth, b.clientWidth]; })() };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5252-hand-${theme}-${w}.png`) });
+    // MUTATION: the due row's badge and choice dropped (`hand` false: the "Hand-edited" word back) → this arm, by name.
+    ok(!!hd && JSON.stringify(hd.kids) === JSON.stringify(['box', 'tile', 'text', 'choice', 'more']) && hd.checked === 'true' && hd.badge === 'Hand-edited'
+      && hd.badgeClass === hd.keptBadgeClass && !!hd.badgeBox && !!hd.name && hd.badgeBox.l >= hd.name.r && (hd.badgeBox.t + hd.badgeBox.b) / 2 >= hd.name.t && (hd.badgeBox.t + hd.badgeBox.b) / 2 <= hd.name.b
+      && hd.selName === 'Hand edits on Tag' && hd.keptName === 'Hand edits on Icon' && hd.value === 'keep'
+      && JSON.stringify(hd.options) === JSON.stringify([['keep', 'Keep'], ['overwrite', 'Overwrite'], ['accept', 'Accept as baseline']]),
+      `${where}: #5252: Tag, due with hand edits, reads as Icon's Kept edits row: checked, the "Hand-edited" badge after its name, no status word, its own select "Hand edits on Tag" (Keep, Overwrite, Accept as baseline) before its ⋯ (${JSON.stringify(hd)})`);
+    // MUTATION: the foot's select back (`handN`'s block restored) → this arm, by name.
+    ok(!!hd && hd.foot === 0, `${where}: #5252: the foot holds no "Hand edits" select and no hint line, as on the approved Q4 board (${JSON.stringify(hd?.foot)})`);
+    ok(!!hd && hd.sideways[0] <= hd.sideways[1], `${where}: #5252: with Tag's choice and ⋯ in its row, the body has no sideways scroll (${JSON.stringify(hd?.sideways)})`);
+    // #5251's bug, held for both kinds of row (#5263's review): a class the "Hand-edited" badge shares with the top bar's
+    // count lets one's rule restyle the other (the count drawn as a pill). Read as drawn, every badge in the Queue against
+    // the count, by class list, never by a class name typed here. MUTATION: `handBadge()` back on `.p3-upd-badge` → this
+    // arm, by name.
+    const shared = await page.evaluate(() => {
+      const count = document.querySelector('[data-p3="update-file"] [data-p3="update-badge"]');
+      const badges = [...document.querySelectorAll('[data-p3="update-drawer"] [data-p3="update-hand-badge"]')];
+      return { count: count ? [...count.classList] : null, badges: badges.map((b) => [b.closest('.p3-upd-pick')?.dataset.id ?? null, [...b.classList]]),
+        shared: count ? badges.flatMap((b) => [...b.classList].filter((c) => count.classList.contains(c))) : null };
+    });
+    ok(!!shared.count && shared.badges.length === 2 && shared.shared?.length === 0,
+      `${where}: #5252: the "Hand-edited" badge on Tag's due row and on Icon's Kept edits row shares no class with the top bar's count (${JSON.stringify(shared)})`);
+    const ha = await uAlign(page);
+    const tagA = ha.find((r) => r.id === 'tag'), iconA = ha.find((r) => r.id === 'icon');
+    // Above the narrow tier the choice and ⋯ sit on the name's line; at 380 the choice wraps under the text, as a Kept
+    // edits row's does, with ⋯ beside it. MUTATION: the due row's ⋯ column (`grid-column: 5`) dropped → this arm, by name.
+    const onLine = (v) => v !== null && Math.abs(v) <= 1;
+    ok(!!tagA && !!iconA && onLine(tagA.parts.box) && onLine(tagA.parts.tile) && onLine(iconA.parts.tile)
+      && (w === 380 ? tagA.parts.choice > 8 && Math.abs(tagA.parts.more - tagA.parts.choice) <= 1 && iconA.parts.choice > 8
+        : onLine(tagA.parts.choice) && onLine(tagA.parts.more) && onLine(iconA.parts.choice)),
+      `${where}: #5252: Tag's checkbox and tile${w === 380 ? '' : ', its choice and ⋯'} center on its name's first line, as Icon's tile${w === 380 ? '' : ' and choice'} do${w === 380 ? '; the choice wraps under the text with ⋯ beside it' : ''} (${JSON.stringify([tagA, iconA])})`);
+    if (await page.locator('[data-key="hand=tag"]').count()) await page.locator('[data-key="hand=tag"]').selectOption('overwrite');
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => { window.__q.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await sentUpdate(page, U_HAND_CHECK);
+    const hsent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => [[...m.defs].sort(), m.handEdits, m.sets ?? null]));
+    // MUTATION: the choice's `next.set` dropped (the pick stored nowhere) → this arm, by name.
+    ok(JSON.stringify(hsent) === JSON.stringify([[['tag'], 'keep', { tag: 'overwrite' }]]),
+      `${where}: #5252: with Tag on Overwrite, Update file updates Tag with its own choice, Overwrite, every other set on Keep; Icon, on Keep, stays out (${JSON.stringify(hsent)})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 4 in place', summary: 'done', lines: ['done'] });
     await settle(page);
     if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
     step = 'View updates';

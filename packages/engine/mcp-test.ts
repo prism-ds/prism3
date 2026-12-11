@@ -689,6 +689,37 @@ await new Promise((r) => setTimeout(r, 3000));
     `#4129 COST: 2,000 invented refs score within 2 s of an empty call (${ms} ms over ${baseMs} ms, ${big?.invented?.length} invented)`);
 }
 
+// ------------------------------- #5088: score_consumption pairs take the CSS spellings refs take
+// Since #4129 a ref may be a CSS custom property; a pair's `fg` and `bg` were still read as role paths only, so the pair
+// an agent copied out of its own CSS came back unresolved, and `vacuous` when none resolved. EXPECTED: the same pairs
+// written as dotted paths, scored in the same call shape (the path reading predates #4129 and is not what changed here),
+// with each label as written; and counts typed by hand: this brand has four modes, three pairs resolve and one does not.
+// BY-NAME MUTATIONS: the CSS lookup dropped from scoreContractCompliance (every side read as a path) → CSS PAIRS; the
+// tree not passed from mcp.ts → CSS PAIRS.
+{
+  const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const score = async (pairs: unknown[]) => (await server.callJson('score_consumption', { brand: B, refs: [], pairs })).payload?.contracts;
+  const css = await score([
+    { fg: 'var(--pds3-color-text-primary)', bg: 'var(--pds3-color-background-primary)' },
+    { fg: '--prism-color-interactive-primary-on-fill', bg: 'var(--prism-color-interactive-primary-fill-rest, #000)', kind: 'ui' },
+    { fg: '--pds3-core-palette-primary-600', bg: '--pds3-color-background-primary' },
+    { fg: '--pds3-color-text-primray', bg: '--pds3-color-background-primary' },
+  ]);
+  const dotted = await score([
+    { fg: 'color.text.primary', bg: 'color.background.primary' },
+    { fg: 'color.interactive.primary.on-fill', bg: 'color.interactive.primary.fill.rest', kind: 'ui' },
+    { fg: 'core.palette.primary.600', bg: 'color.background.primary' },
+    { fg: 'color.text.primray', bg: 'color.background.primary' },
+  ]);
+  const seen = JSON.stringify(css).slice(0, 700);
+  ok(css?.checked === 12 && css.vacuous === false && css.coverage === 0.75 && css.pass === dotted?.pass && css.rate === dotted.rate
+    && JSON.stringify(css.failures.map((f: { mode: string; ratio: number; min: number }) => [f.mode, f.ratio, f.min]))
+      === JSON.stringify(dotted.failures.map((f: { mode: string; ratio: number; min: number }) => [f.mode, f.ratio, f.min]))
+    && JSON.stringify(css.unresolved) === JSON.stringify(['--pds3-color-text-primray on --pds3-color-background-primary'])
+    && JSON.stringify(css.leaks) === JSON.stringify(['--pds3-core-palette-primary-600 on --pds3-color-background-primary']),
+    `#5088 CSS PAIRS: a --pds3- pair in var(), a --<root>- pair with a var() fallback and a --pds3- palette primitive each resolve in all four modes and score as their dotted paths do, the primitive listed as a leak; a misspelled property stays unresolved, labelled as written (got ${seen}; dotted ${JSON.stringify(dotted).slice(0, 300)})`);
+}
+
 // ------------------------------- #3109: every MCP server in the repo is driven with the handshake probes
 {
   // The bridge kept its own copy of the pre-#1867 fallback because nothing probed it. So find every
