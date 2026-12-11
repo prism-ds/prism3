@@ -133,6 +133,9 @@ export interface DocBlockResult {
   /** On a set already there: how many layers `repairDocBlock` brought up to date. */
   repaired?: number;
 }
+/** The miss a Field names when its label's or description's style has no px line (`AUTO`, or mixed), so no first-line
+ *  offset can be worked out (#5250). One wording for the build and the repair (#5270). */
+export const pxLineMiss = (size: DocBlockSize): string => `a px line height on ${STYLE.label[size]} or ${STYLE.body[size]}`;
 
 /**
  * THE FIRST-LINE OFFSET (#5250, owner decision C, 2026-12-10). A Field's label and its description start at one top
@@ -189,7 +192,7 @@ const fill = (n: DNode): void => { n.layoutSizingHorizontal = 'FILL'; };
  * instances in usage panels point at it, the `stretchSwatches` repair's rule (#2268). Only the block's own layers by name,
  * never inside a nested instance. Idempotent: returns how many layers it changed, 0 on a set already right.
  */
-export const repairDocBlock = (set: DNode, api?: Pick<DocBlockApi, 'createFrame'>): number => {
+export const repairDocBlock = (set: DNode, api?: Pick<DocBlockApi, 'createFrame'>, misses?: string[]): number => {
   let changed = 0;
   const set1 = (n: DNode, key: 'layoutSizingHorizontal' | 'textAutoResize', v: string): void => {
     if (n[key] === v) return;
@@ -211,6 +214,10 @@ export const repairDocBlock = (set: DNode, api?: Pick<DocBlockApi, 'createFrame'
     }
     if (label) set1(label, 'textAutoResize', 'HEIGHT');
     const pad = labelPad(n);
+    // #5270: a style switched to an `AUTO` line height since the build gives no number, so the cell keeps its old padding
+    // and the repair names it, in the build's words. No number is guessed for `AUTO` (#3360 reads PIXELS and PERCENT).
+    const size = variantValues(member.name).Size as DocBlockSize;
+    if (cell && label && pad === undefined && (DOC_BLOCK_SIZES as readonly string[]).includes(size)) misses?.push(pxLineMiss(size));
     if (cell && pad !== undefined && !(Math.abs(Number(cell.paddingTop ?? 0) - pad) <= 0.01)) {
       try { cell.paddingTop = pad; changed++; } catch { /* as above */ }
     }
@@ -274,7 +281,11 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     const n = node as { type?: unknown; name?: unknown };
     return n.type === 'COMPONENT_SET' && isTemplateSet(n.name, DOC_BLOCK_SET);
   }) as DNode | null | undefined;
-  if (has) return { ...out, status: 'present', repaired: repairDocBlock(has, api) };
+  if (has) {
+    const misses: string[] = [];
+    const repaired = repairDocBlock(has, api, misses);
+    return { ...out, status: 'present', repaired, misses: [...new Set(misses)] };
+  }
   const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
   const setOf = (name: string) => sets.find((s) => s.type === 'COMPONENT_SET' && s.name === name);
   const parts = Object.fromEntries(Object.entries(BLOCK_PARTS).map(([k, p]) => [k, setOf(p.set)])) as Record<keyof typeof BLOCK_PARTS, DNode | undefined>;
@@ -357,7 +368,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
       fill(row);
       label.textAutoResize = 'HEIGHT';
       const pad = labelPad(row);
-      if (pad === undefined) out.misses.push(`a px line height on ${STYLE.label[size]} or ${STYLE.body[size]}`);
+      if (pad === undefined) out.misses.push(pxLineMiss(size));
       else cell.paddingTop = pad;
     }
     if (type === 'Do-Dont') {
@@ -467,10 +478,11 @@ export const docBlockListed = async (api: Pick<DocBlockApi, 'root'>, wait: () =>
 export const builtDocBlockItem = (r: DocBlockResult | null): string =>
   r?.status === 'built' ? `Built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}` : '';
 
-/** Set up file's clause for the template: what it built, or what it needs first. Empty when it was already there.
- *  DRAFT wording for the owner. */
+/** Set up file's clause for the template: what it built, what it needs first, or, on a template already there, what its
+ *  repair could not line up (#5270). Empty when it was already there and nothing was missed. The built and needs-first
+ *  wordings are DRAFT; the kept wording is the owner's (2026-12-11 on #5273), one word order with the run's clause. */
 export const docBlockNote = (r: DocBlockResult): string => {
-  if (r.status === 'present') return '';
+  if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;
   const sets = r.missing.filter((m) => m !== 'theme');
   const needs = [...(r.missing.includes('theme') ? ['run Update file with Theme ticked'] : []), ...(sets.length ? [`build ${sets.join(', ')}`] : [])];

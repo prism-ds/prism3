@@ -6,6 +6,11 @@
  *
  *   seedFromFacts(report) → FileSeed           // pure, deterministic, dependency-free and node-free
  *   seedDesignMd(seed)    → string             // the seed as a `design.md`, in the shape `cli.ts` already compiles
+ *   inputFromPicks(values) → BrandInput        // the picks as an input; the review model's confirmed draft uses it too
+ *
+ * The seed also returns the ranked color CANDIDATES it weighed for primary and accent, and every color the report
+ * states (`fileColors`), so a reviewer can correct a color pick from the file (#2075 S1, Q-SR7 A). `file-review.ts`
+ * turns the seed into the review model.
  *
  * IT IS A SUGGESTION, NOT AN INVERSION (#2075, #677). The engine cannot be run backwards, so every pick is a
  * heuristic over names, alias structure and usage counts, and a reviewer confirms or overrides it before anything is
@@ -70,10 +75,17 @@ export const FILE_SEED_FORMAT = 'prism3-file-seed/0.1';
 export const SEED_RULE = 'facts-seed/1';
 
 export type Density = 'compact' | 'comfortable' | 'spacious';
-export type Evidence = { from: 'variable' | 'style' | 'usage'; name: string; value: string; weight: number };
+/** One line of evidence. `layers` is how many layers use the value: a variable's bound layers, a style's layers, or a
+ *  usage row's layers (#2075 S1: the review screen's evidence line names it, Q-SR4 A). */
+export type Evidence = { from: 'variable' | 'style' | 'usage'; name: string; value: string; weight: number; layers: number };
 export type Pick<T> = { value: T; confidence: number; evidence: Evidence[] };
 export type Families = { display: string | null; body: string | null; code: string | null };
 export type ActionPalette = 'primary' | 'accent' | 'neutral';
+/** A color the seed weighed for a pick (#2075 S1, Q-SR7 A): a hue family's anchor, with the family's rank weight and
+ *  the layers its usage rows cover. */
+export type ColorCandidate = { value: OKLCH; hex: string; weight: number; layers: number };
+/** A color the report states anywhere (variables in their default mode, paint styles, usage), with its usage layers. */
+export type FileColor = { hex: string; value: OKLCH; layers: number };
 export type FileSeed = {
   format: typeof FILE_SEED_FORMAT;
   rule: typeof SEED_RULE;
@@ -87,6 +99,12 @@ export type FileSeed = {
     actionPalette: Pick<ActionPalette>;
     neutral: Pick<{ hue: number; chroma: number }>;
   };
+  /** The ranked color candidates behind the primary and accent picks (#2075 S1, Q-SR7 A). Each list leads with the
+   *  pick itself when there is one, then every other hue family by the same rank the pick used. Accent candidates sit
+   *  at least 15° from the primary family. */
+  candidates: { primary: ColorCandidate[]; accent: ColorCandidate[] };
+  /** Every distinct color the report states, most used first (#2075 S1, Q-SR7 A "Pick another color from this file"). */
+  fileColors: FileColor[];
   /** The picks as a `BrandInput` the engine compiles; a null pick is left to the engine default. */
   input: BrandInput;
 };
@@ -158,14 +176,14 @@ const colorObservations = (r: FileFactsReport): Obs[] => {
     if (v.type !== 'COLOR') continue;
     const m = defaultValue(r, v);
     if (!m) continue;
-    push(m.resolved, (m.alias ? 2 : 1) + v.boundLayers, [v.name, ...(m.chain ?? [])], { from: 'variable', name: v.name });
+    push(m.resolved, (m.alias ? 2 : 1) + v.boundLayers, [v.name, ...(m.chain ?? [])], { from: 'variable', name: v.name, layers: v.boundLayers });
   }
   for (const s of r.styles.paint)
     for (const p of s.paints as { type?: string; color?: string | null }[])
-      if (p.type === 'SOLID') push(p.color, 2 + s.layers, [s.name], { from: 'style', name: s.name });
+      if (p.type === 'SOLID') push(p.color, 2 + s.layers, [s.name], { from: 'style', name: s.name, layers: s.layers });
   for (const u of r.usage.paints) {
     const names = u.binding.kind === 'raw' ? [] : [u.binding.name ?? ''];
-    push(u.color, u.layers * (ROLE_FACTOR[u.role] ?? 1), names, { from: 'usage', name: `${u.property} on ${u.role}${names[0] ? ` via ${names[0]}` : ''}` });
+    push(u.color, u.layers * (ROLE_FACTOR[u.role] ?? 1), names, { from: 'usage', name: `${u.property} on ${u.role}${names[0] ? ` via ${names[0]}` : ''}`, layers: u.layers });
   }
   return out;
 };
@@ -217,12 +235,18 @@ const anchorOf = (f: Family, hint: 'primary' | 'accent'): { hex: string; ev: Evi
   return { hex, ev: top(e.ev) };
 };
 
-type Colors = { primary: Pick<OKLCH | null>; accent: Pick<OKLCH | null>; obs: Obs[]; pFam: Family | null; aFam: Family | null };
+type Colors = { primary: Pick<OKLCH | null>; accent: Pick<OKLCH | null>; obs: Obs[]; pFam: Family | null; aFam: Family | null;
+  candidates: FileSeed['candidates'] };
+/** A family as a candidate: its anchor for the hint, the rank weight given, and the layers its usage rows cover. */
+const candidateOf = (f: Family, hint: 'primary' | 'accent', weight: number): ColorCandidate => {
+  const hex = anchorOf(f, hint).hex;
+  return { value: oklchOf(hex), hex, weight: round(weight, 2), layers: f.obs.reduce((n, o) => n + (o.ev.from === 'usage' ? o.ev.layers : 0), 0) };
+};
 const pickColors = (r: FileFactsReport): Colors => {
   const obs = colorObservations(r);
   const fams = hueFamilies(obs, rampsOf(r));
   const none: Pick<OKLCH | null> = { value: null, confidence: 0, evidence: [] };
-  if (!fams.length) return { primary: none, accent: none, obs, pFam: null, aFam: null };
+  if (!fams.length) return { primary: none, accent: none, obs, pFam: null, aFam: null, candidates: { primary: [], accent: [] } };
   const pRank = (f: Family) => f.weight + 3 * f.primaryHinted;
   const aRank = (f: Family) => f.weight + 3 * f.accentHinted;
   const byP = [...fams].sort((a, b) => pRank(b) - pRank(a) || a.hue - b.hue);
@@ -230,13 +254,32 @@ const pickColors = (r: FileFactsReport): Colors => {
   const pa = anchorOf(p, 'primary');
   const pShare = pRank(p) / (pRank(p) + (byP[1] ? pRank(byP[1]) : 0));
   const primary: Pick<OKLCH | null> = { value: oklchOf(pa.hex), confidence: confidence(pShare * (p.primaryHinted > 0 ? 1 : 0.75)), evidence: pa.ev };
-  const rest = fams.filter((f) => f !== p && hueGap(f.hue, p.hue) >= HUE_FAMILY && (f.accentHinted > 0 || f.weight >= p.weight / 4))
-    .sort((a, b) => aRank(b) - aRank(a) || a.hue - b.hue);
-  if (!rest.length) return { primary, accent: none, obs, pFam: p, aFam: null };
+  // The accent candidates are every family far enough from the primary, the pick first; the pick alone also needs a
+  // hint or a quarter of the primary's weight (the header's rule).
+  const away = fams.filter((f) => f !== p && hueGap(f.hue, p.hue) >= HUE_FAMILY).sort((a, b) => aRank(b) - aRank(a) || a.hue - b.hue);
+  const rest = away.filter((f) => f.accentHinted > 0 || f.weight >= p.weight / 4);
+  const candidates = (accentFam: Family | null): FileSeed['candidates'] => ({
+    primary: byP.map((f) => candidateOf(f, 'primary', pRank(f))),
+    accent: [...(accentFam ? [accentFam] : []), ...away.filter((f) => f !== accentFam)].map((f) => candidateOf(f, 'accent', aRank(f))),
+  });
+  if (!rest.length) return { primary, accent: none, obs, pFam: p, aFam: null, candidates: candidates(null) };
   const a = rest[0];
   const aa = anchorOf(a, 'accent');
   const aShare = aRank(a) / (aRank(a) + (rest[1] ? aRank(rest[1]) : 0));
-  return { primary, accent: { value: oklchOf(aa.hex), confidence: confidence(aShare * (a.accentHinted > 0 ? 1 : 0.5)), evidence: aa.ev }, obs, pFam: p, aFam: a };
+  return { primary, accent: { value: oklchOf(aa.hex), confidence: confidence(aShare * (a.accentHinted > 0 ? 1 : 0.5)), evidence: aa.ev }, obs, pFam: p, aFam: a, candidates: candidates(a) };
+};
+
+/** Every distinct color the report states, with the layers its usage rows cover; most used first, then by hex. */
+const fileColorsOf = (r: FileFactsReport): FileColor[] => {
+  const m = new Map<string, number>();
+  const add = (hex: unknown, layers: number): void => {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(hex)) return;
+    m.set(hex.slice(0, 7), (m.get(hex.slice(0, 7)) ?? 0) + layers);
+  };
+  for (const v of r.variables.variables) if (v.type === 'COLOR') add(defaultValue(r, v)?.resolved, 0);
+  for (const s of r.styles.paint) for (const p of s.paints as { type?: string; color?: string | null }[]) if (p.type === 'SOLID') add(p.color, 0);
+  for (const u of r.usage.paints) add(u.color, u.layers);
+  return [...m].sort(([ah, a], [bh, b]) => b - a || localeFreeCompare(ah, bh)).map(([hex, layers]) => ({ hex, value: oklchOf(hex), layers }));
 };
 
 /** The palette the main action runs on, by where its rest roles and button fills resolve (the header's rule). */
@@ -270,11 +313,11 @@ const pickAction = (r: FileFactsReport, c: Colors): Pick<ActionPalette> => {
     if (!has(w, ACTION_WORDS) || has(w, ACTION_RANK_WORDS) || has(w, VARIANT_WORDS) || has(w, STATUS_WORDS)) continue;
     const m = defaultValue(r, v);
     if (!m || has(new Set((m.chain ?? []).flatMap((n) => [...words(n)])), STATUS_WORDS)) continue;
-    vote(m.resolved, (m.alias ? 2 : 1) + v.boundLayers, { from: 'variable', name: v.name });
+    vote(m.resolved, (m.alias ? 2 : 1) + v.boundLayers, { from: 'variable', name: v.name, layers: v.boundLayers });
   }
   for (const u of r.usage.paints)
     if (u.role === 'button-like' && u.property === 'fill')
-      vote(u.color, u.layers, { from: 'usage', name: `fill on button-like${u.binding.kind === 'raw' ? '' : ` via ${u.binding.name ?? ''}`}` });
+      vote(u.color, u.layers, { from: 'usage', name: `fill on button-like${u.binding.kind === 'raw' ? '' : ` via ${u.binding.name ?? ''}`}`, layers: u.layers });
   if (!total) return { value: 'primary', confidence: 0, evidence: [] };
   const order: ActionPalette[] = ['primary', 'accent', 'neutral'];
   const value = [...order].sort((a, b) => votes[b] - votes[a] || order.indexOf(a) - order.indexOf(b))[0];
@@ -291,8 +334,8 @@ const pickNeutral = (r: FileFactsReport): Pick<{ hue: number; chroma: number }> 
     const m = rgbToOklch(hexToRgb(hex));
     if (m.c < 0.05 && m.c >= 0.004 && m.l >= 0.15 && m.l <= 0.95) grays.push({ c: m.c, h: m.h ?? 0, w, ev: { ...ev, value: hex, weight: w } });
   };
-  for (const v of r.variables.variables) if (v.type === 'COLOR') add(defaultValue(r, v)?.resolved, 1 + v.boundLayers, { from: 'variable', name: v.name });
-  for (const u of r.usage.paints) add(u.color, u.layers, { from: 'usage', name: `${u.property} on ${u.role}` });
+  for (const v of r.variables.variables) if (v.type === 'COLOR') add(defaultValue(r, v)?.resolved, 1 + v.boundLayers, { from: 'variable', name: v.name, layers: v.boundLayers });
+  for (const u of r.usage.paints) add(u.color, u.layers, { from: 'usage', name: `${u.property} on ${u.role}`, layers: u.layers });
   if (!grays.length) return { value: { hue: 0, chroma: 0 }, confidence: 0, evidence: [] };
   let x = 0, y = 0;
   for (const g of grays) { x += g.c * g.w * Math.cos((g.h * Math.PI) / 180); y += g.c * g.w * Math.sin((g.h * Math.PI) / 180); }
@@ -309,7 +352,7 @@ const pickNeutral = (r: FileFactsReport): Pick<{ hue: number; chroma: number }> 
 const pickFamilies = (r: FileFactsReport): Pick<Families> => {
   type Tally = { display: number; body: number; code: number; any: number; ev: Evidence[] };
   const t = new Map<string, Tally>();
-  const add = (family: unknown, name: string, weight: number, from: Evidence['from']): void => {
+  const add = (family: unknown, name: string, weight: number, from: Evidence['from'], layers: number): void => {
     if (typeof family !== 'string' || !family.trim() || ICON_FONT.test(family)) return;
     const w = words(name);
     const e = t.get(family) ?? { display: 0, body: 0, code: 0, any: 0, ev: [] };
@@ -317,16 +360,16 @@ const pickFamilies = (r: FileFactsReport): Pick<Families> => {
     else if (has(w, DISPLAY_WORDS)) e.display += weight;
     else if (has(w, BODY_WORDS)) e.body += weight;
     e.any += weight;
-    e.ev.push({ from, name, value: family, weight });
+    e.ev.push({ from, name, value: family, weight, layers });
     t.set(family, e);
   };
   for (const v of r.variables.variables) {
     if (v.type !== 'STRING' || !(v.scopes.includes('FONT_FAMILY') || words(v.name).has('family'))) continue;
     const m = defaultValue(r, v);
-    add(m?.resolved, [v.name, ...(m?.chain ?? [])].join(' '), (m?.alias ? 2 : 1) + v.boundLayers, 'variable');
+    add(m?.resolved, [v.name, ...(m?.chain ?? [])].join(' '), (m?.alias ? 2 : 1) + v.boundLayers, 'variable', v.boundLayers);
   }
-  for (const s of r.styles.text) add(s.fontFamily, s.name, 1 + s.layers, 'style');
-  for (const u of r.usage.typography.fontFamilies) add(u.value, u.binding.kind === 'raw' ? '' : u.binding.name ?? '', u.layers, 'usage');
+  for (const s of r.styles.text) add(s.fontFamily, s.name, 1 + s.layers, 'style', s.layers);
+  for (const u of r.usage.typography.fontFamilies) add(u.value, u.binding.kind === 'raw' ? '' : u.binding.name ?? '', u.layers, 'usage', u.layers);
   const all = [...t].sort(([a], [b]) => localeFreeCompare(a, b));
   if (!all.length) return { value: { display: null, body: null, code: null }, confidence: 0, evidence: [] };
   const best = (k: 'display' | 'body' | 'code', pool = all) => [...pool].filter(([, e]) => e[k] > 0).sort(([, a], [, b]) => b[k] - a[k] || b.any - a.any)[0];
@@ -359,7 +402,7 @@ const pickDensity = (r: FileFactsReport): Pick<Density> => {
   const h = floats(r).filter((x) => x.w.has('height') && isMd(x.w) && !has(x.w, [...CONTROL_WORDS, 'line', 'min']))
     .sort((a, b) => localeFreeCompare(a.v.name, b.v.name))[0];
   const bucket = (px: number): Density => (px <= 38 ? 'compact' : px >= 50 ? 'spacious' : 'comfortable');
-  if (h) return { value: bucket(h.value), confidence: 0.7, evidence: [{ from: 'variable', name: h.v.name, value: `${h.value}px`, weight: 1 }] };
+  if (h) return { value: bucket(h.value), confidence: 0.7, evidence: [{ from: 'variable', name: h.v.name, value: `${h.value}px`, weight: 1, layers: h.v.boundLayers }] };
   const pads = r.usage.spacing.filter((s) => s.property === 'padding' && typeof s.value === 'number' && s.value > 0)
     .map((s) => ({ px: s.value as number, w: s.layers })).sort((a, b) => a.px - b.px);
   const total = pads.reduce((s, p) => s + p.w, 0);
@@ -367,14 +410,14 @@ const pickDensity = (r: FileFactsReport): Pick<Density> => {
   let acc = 0, median = pads[0].px;
   for (const p of pads) { acc += p.w; if (acc >= total / 2) { median = p.px; break; } }
   const value: Density = median < 8 ? 'compact' : median > 20 ? 'spacious' : 'comfortable';
-  return { value, confidence: 0.35, evidence: [{ from: 'usage', name: 'median padding', value: `${median}px`, weight: total }] };
+  return { value, confidence: 0.35, evidence: [{ from: 'usage', name: 'median padding', value: `${median}px`, weight: total, layers: total }] };
 };
 
 const pickRadius = (r: FileFactsReport): Pick<number> => {
   const corners = floats(r).filter((x) => x.v.scopes.includes('CORNER_RADIUS') || has(x.w, ['radius', 'corner', 'rounded']))
     .sort((a, b) => localeFreeCompare(a.v.name, b.v.name));
   const scale = (px: number) => Math.min(2, Math.max(0, Math.round((px / 4) * 4) / 4));
-  const ev = (x: (typeof corners)[number]): Evidence[] => [{ from: 'variable', name: x.v.name, value: `${x.value}px`, weight: 1 }];
+  const ev = (x: (typeof corners)[number]): Evidence[] => [{ from: 'variable', name: x.v.name, value: `${x.value}px`, weight: 1, layers: x.v.boundLayers }];
   const corners2 = corners.filter((x) => !has(x.w, CONTROL_WORDS));
   const control = corners2.find((x) => has(x.w, ['button', 'field', 'input']) && !has(x.w, ['pill', 'round', 'full']));
   if (control) return { value: scale(control.value), confidence: 0.8, evidence: ev(control) };
@@ -387,12 +430,41 @@ const pickRadius = (r: FileFactsReport): Pick<number> => {
   if (used.length) {
     const tot = used.reduce((s, u) => s + u.layers, 0);
     return { value: scale(used[0].value), confidence: confidence(0.5 * (used[0].layers / tot)),
-      evidence: used.slice(0, 3).map((u) => ({ from: 'usage' as const, name: 'corner radius', value: `${u.value}px`, weight: u.layers })) };
+      evidence: used.slice(0, 3).map((u) => ({ from: 'usage' as const, name: 'corner radius', value: `${u.value}px`, weight: u.layers, layers: u.layers })) };
   }
   return { value: 1, confidence: 0, evidence: [] };
 };
 
 /* ── the seed ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** The picks a reviewer can confirm or change, as the values `inputFromPicks` reads (#2075 S1). */
+export type PickValues = {
+  primary: OKLCH | null; accent: OKLCH | null; families: Families; density: Density; radiusScale: number; actionPalette: ActionPalette;
+  neutral: { hue: number; chroma: number };
+};
+
+/** The picks as a `BrandInput`. The seed and the review screen's confirmed draft both build it here, so the two can't
+ *  drift (#2075 S1). A null primary takes the engine's default probe hue; a null accent and the `primary` action
+ *  palette are left out, so the engine default applies. */
+export const inputFromPicks = (p: PickValues, id = 'seed'): BrandInput => {
+  const f = p.families;
+  const fam: Record<string, string> = {};
+  if (f.display) { fam.display = f.display; fam.title = f.display; }
+  if (f.body) { fam.body = f.body; fam.label = f.body; fam.caption = f.body; }
+  if (f.code) fam.code = f.code;
+  return {
+    id,
+    // A file with no chromatic color still needs an anchor; the engine's own default probe hue stands in, at
+    // confidence 0, so the reviewer sees there was nothing to read.
+    primary: p.primary ?? { l: 0.55, c: 0.15, h: 262 },
+    neutral: p.neutral,
+    ...(p.accent ? { brandColors: [{ name: 'accent', oklch: p.accent }] } : {}),
+    ...(p.actionPalette !== 'primary' ? { actionPalette: p.actionPalette } : {}),
+    density: p.density,
+    radiusScale: p.radiusScale,
+    ...(Object.keys(fam).length ? { typography: { families: fam } } : {}),
+  } as BrandInput;
+};
 
 export const seedFromFacts = (report: FileFactsReport, id = 'seed'): FileSeed => {
   requireFactsFormat(report.format);     // a 0.1 or 0.2 report reads; any other id is refused by name (#2853 Q5 A)
@@ -403,26 +475,12 @@ export const seedFromFacts = (report: FileFactsReport, id = 'seed'): FileSeed =>
   const families = pickFamilies(report);
   const density = pickDensity(report);
   const radiusScale = pickRadius(report);
-  const f = families.value;
-  const fam: Record<string, string> = {};
-  if (f.display) { fam.display = f.display; fam.title = f.display; }
-  if (f.body) { fam.body = f.body; fam.label = f.body; fam.caption = f.body; }
-  if (f.code) fam.code = f.code;
-  const input: BrandInput = {
-    id,
-    // A file with no chromatic color still needs an anchor; the engine's own default probe hue stands in, at
-    // confidence 0, so the reviewer sees there was nothing to read.
-    primary: primary.value ?? { l: 0.55, c: 0.15, h: 262 },
-    neutral: neutral.value,
-    ...(accent.value ? { brandColors: [{ name: 'accent', oklch: accent.value }] } : {}),
-    ...(actionPalette.value !== 'primary' ? { actionPalette: actionPalette.value } : {}),
-    density: density.value,
-    radiusScale: radiusScale.value,
-    ...(Object.keys(fam).length ? { typography: { families: fam } } : {}),
-  } as BrandInput;
+  const input = inputFromPicks({ primary: primary.value, accent: accent.value, families: families.value, density: density.value,
+    radiusScale: radiusScale.value, actionPalette: actionPalette.value, neutral: neutral.value }, id);
   return {
     format: FILE_SEED_FORMAT, rule: SEED_RULE, factsFormat: report.format,
-    picks: { primary, accent, families, density, radiusScale, actionPalette, neutral }, input,
+    picks: { primary, accent, families, density, radiusScale, actionPalette, neutral },
+    candidates: colors.candidates, fileColors: fileColorsOf(report), input,
   };
 };
 
