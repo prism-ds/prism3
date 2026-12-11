@@ -16,6 +16,7 @@
  * PURE — no `node:*`, no `figma.*`, no I/O. Depends only on the pure `theme`/`tree` core.
  */
 import { withCodeSyntax } from './code-syntax';
+import { brandInternalModes } from './emit-figma-brand';
 import type { CodeSyntax } from './code-syntax';
 import { Theme, CORE_TIER } from './theme';
 import { buildTree, at } from './tree';
@@ -443,7 +444,10 @@ export const buildFigmaColor = (theme: Theme): { palette: FigmaCollectionFile; c
   // file's description, and every file carrying the same one is what makes that choice harmless.
   // The Figma register's OWN line per role, built from the role's structured fields — never from its
   // `$description`, which stays the full DTCG contract (#1623 sign-off; `figma-description.ts`).
-  const neutralDesc = new Map(colLeaves.map(([dotted, leaf]) => [dotted, colorRoleDescription(tree, root, dotted, leaf, emittedModes)]));
+  // An added brand's internal modes are left out (#4472): the brand layer takes them out of `color`.
+  const internal = brandInternalModes(theme);
+  const describedModes = emittedModes.filter((m) => !internal.has(m));
+  const neutralDesc = new Map(colLeaves.map(([dotted, leaf]) => [dotted, colorRoleDescription(tree, root, dotted, leaf, describedModes)]));
   const color: FigmaCollectionFile[] = emittedModes.map((mode) => ({
     $collection: 'color',
     $mode: mode,

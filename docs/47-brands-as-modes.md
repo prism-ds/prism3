@@ -1,6 +1,7 @@
 # 47 — Brands as modes
 
-**Status:** decided by the owner; phase 2 of §3 is built, the rest is not. On 2026-12-09 the owner set the multi-brand
+**Status:** decided by the owner; phase 2 of §3 is built, and phase 5's engine side (the brand layer in the Figma
+emission); the rest is not. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
 they set, the build plan, and the questions still open. The proposal the decisions answer
@@ -167,7 +168,7 @@ variables are hidden from publishing with empty scopes (§2.18).
 
 The engine records which custom modes belong to an added brand in `customModes[].brand`, its slug. A brand's modes
 each have a different base and hold the same non-color settings, because those are the brand's, not an appearance's.
-The brand layer's mode name lives in `brandLayerModeName`.
+The brand layer's mode name lives in `brandLayerModeName`, and a twin's path in `brandTwinName` (§4.1).
 
 ### 2.17 Decided (2026-12-09, #4472): appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated
 
@@ -222,7 +223,19 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    appearance modes (§2.17). A component's own family binding gets its own twin. A mode-count report. Heading sizes
    here means `modeLevers.typeSizes`, a size per heading rung, which a mode can hold. It is not
    `typography.typeScale`, which moves which rungs exist and so stays one per file: that is the "type scale" §2.6
-   lists as a field a brand can't hold. Unblocked by §4.1 and §4.2; the next PR after this record.
+   lists as a field a brand can't hold. Unblocked by §4.1 and §4.2.
+   **Built, engine side (2026-12-11):** `applyBrandLayer` in `packages/engine/emit-figma-brand.ts`, run by `figmaArtifacts`.
+   With a `customModes[].brand` record, the added brand's internal modes leave every collection, and a `brand` collection
+   holds one mode per brand, the file's own first. In `color`, every light and dark role except a tinted wash aliases its
+   twin; hc-light, hc-dark, wireframe and any custom mode no brand owns are unchanged. In `core` fonts, `radius` and
+   `motion`, a row aliases its twin when a brand's value differs from the file's, and every `core/font/family/*` row
+   always does (§4.2), so every family a text style binds, and through it each component's, follows the brand. Every twin
+   is hidden from publishing with no scopes and no code syntax (§2.18). The summary line counts the layer's modes and
+   variables. With no record nothing changes: `regen --check` and `test.ts` #4472 hold every one-brand emission to its
+   committed bytes. `test.ts` #4472's phase-5 arms hold the rest on prism3 + harbor and prism3 + aurora.
+   **Not yet:** a shadow's color and blur bound through `brand` (a brand's shadow still emits as its own effect-style
+   set), and per-brand heading sizes, density and text spacing, which the Figma emission doesn't carry per mode today
+   for any mode. Both are filed: #5278 and #5279. The plugin writer (step 6) is what puts the layer in a file.
 6. **Plugin.** Add a brand from a design.md, or from a copy of a brand's light (§2.17). The one-time conversion when a
    second brand arrives: save a named version, create `brand` with the file's brand as its first mode, copy each value
    the layer carries, re-point the originals (their ids stay, so every binding holds), then add the new brand, and name
@@ -253,7 +266,9 @@ The brand-layer rework raised five more (Q-BL1 to Q-BL5, PR #4696 comment 760506
 ### 4.1 Decided (2026-12-11, #4472): the variable paths inside `brand` put appearance first, then mirror the variable they feed
 
 Q-BL1 A, JOB 137's form: color under its appearance, `brand/light/color/text/primary`, and every other variable at the
-path of the one it feeds, `brand/radius/md`. The rule lives in one function in the brand-layer emission.
+path of the one it feeds, `brand/radius/md`. The rule lives in one function, `brandTwinName` in
+`packages/engine/emit-figma-brand.ts`. A twin keeps the brand root every variable name starts with
+(`pds3/brand/light/color/text/primary`), the convention `emit-figma.ts`'s header states.
 
 ### 4.2 Decided (2026-12-11, #4472): `brand` holds each brand's font family name, and `core/font/family/*` aliases it
 

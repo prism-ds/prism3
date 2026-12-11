@@ -7238,6 +7238,7 @@ arm: {
   // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
+  // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
   {
     const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
       const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
@@ -7247,8 +7248,15 @@ arm: {
       const before = namesOf(ex[hostId] as BrandInput);
       const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
       const slug = brandModeSlug(incId);
+      // A `brand` twin (phase 5, docs/47 §4.1) is no new value on a scale: it is allowed when it feeds a variable the file
+      // already had, its name with `brand/` (and a color's appearance) taken out.
+      const bare = new Set([...before].map((n) => n.slice(n.indexOf(':') + 1)));
+      const feedsExisting = (n: string): boolean => {
+        const m = /^brand:([^/]+)\/brand\/(?:(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
+        return !!m && bare.has(`${m[1]}/${m[2]}`);
+      };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n));
+        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
         `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
@@ -7329,6 +7337,130 @@ arm: {
       && threw(() => brandTheme(held.r!.input)) === '',
       `#4472 a re-import updates a brand whose palette another mode borrows, recoloring it in place (${err || JSON.stringify(hp)})`);
   }
+}
+
+// BRANDS AS MODES, PHASE 5 (#4472, docs/47 §2.16–§2.18, §4.1–§4.3): the brand layer in the Figma emission. A file with a
+// second brand gains one `brand` collection, and today's collections alias into it. Every expected value here is
+// written in this block or read from a side the brand layer never touches: names typed here, the committed one-brand
+// emissions under `out/figma/<id>/`, and the per-collection builders' own output from before the layer regroups it
+// (docs/34). Eight arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
+// alias their twins, through to each brand's own colors; high contrast untouched. (d) Families: each brand's in `brand`,
+// every family a text style binds aliasing it, no new `core` family. (e) Hidden, unscoped, no code syntax. (f) A file
+// with one brand emits exactly what is committed, with no brand layer. (g) Durations already snapped: no new motion
+// variable, every motion twin on a step the file has. (h) Today's collections keep their names and their variables.
+{
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
+  type V = { name: string; scopes: string[]; value: unknown; alias: { name: string } | null; hiddenFromPublishing?: boolean; codeSyntax?: unknown; aliasOpacity?: unknown };
+  type F = { $collection: string; $mode: string; variables: V[] };
+  const filesOf = (input: BrandInput): Map<string, F> => new Map(figmaArtifacts(brandTheme(input)).artifacts.map((a) => [a.path, JSON.parse(a.content)]));
+  const committed = (id: string, path: string): F => JSON.parse(readFileSync(resolve(HERE, `./out/figma/${id}/${path}`), 'utf8'));
+  const byName = (f: F | undefined): Map<string, V> => new Map((f?.variables ?? []).map((v) => [v.name, v]));
+  const phIn = addBrandAsModes(prism3, harbor).input, paIn = addBrandAsModes(prism3, aurora).input;
+  const ph = filesOf(phIn), pa = filesOf(paIn);
+  const brandFiles = (m: Map<string, F>): F[] => [...m.values()].filter((f) => f.$collection === 'brand');
+
+  // (a) One mode per brand, named after it, the file's own first (owner 2026-12-09: `prism3`, not `default`).
+  const three = filesOf(addBrandAsModes(phIn, aurora).input);
+  ok(JSON.stringify(brandFiles(ph).map((f) => f.$mode)) === '["prism3","harbor"]' && ph.has('brand.prism3.json') && ph.has('brand.harbor.json')
+    && JSON.stringify(brandFiles(three).map((f) => f.$mode)) === '["prism3","harbor","aurora"]',
+    `#4472 the brand collection has one mode per brand, named after it, the file's own first (${JSON.stringify(brandFiles(three).map((f) => f.$mode))})`);
+
+  // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
+  const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
+  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/color\/|(?!light\/|dark\/)(?!color\/))/.test(n));
+  ok(phNames.includes('pds3/brand/light/color/text/primary') && phNames.includes('pds3/brand/dark/color/text/primary') && paNames.includes('pds3/brand/radius/md')
+    && byName(pa.get('radius.json')).get('pds3/radius/md')?.alias?.name === 'pds3/brand/radius/md' && !misplaced.length,
+    `#4472 brand paths put the appearance first, then the path the variable feeds (misplaced: ${JSON.stringify(misplaced.slice(0, 3))})`);
+
+  // (c) `color` keeps its appearances, and the non-brand custom mode. Light and dark alias their twins; the chain lands on
+  // the file's own colors in its mode and on the per-collection builder's added-brand colors in harbor's. High contrast
+  // is byte-for-byte the one-brand file's.
+  const colorModes = [...ph.values()].filter((f) => f.$collection === 'color').map((f) => f.$mode);
+  const pre = buildFigmaColor(brandTheme(phIn)).color;
+  const chainOff: string[] = [];
+  for (const app of ['light', 'dark'] as const) {
+    const own = byName(committed('prism3', `color.${app}.json`)), added = byName(pre.find((f) => f.$mode === `harbor-${app}`));
+    const pBrand = byName(ph.get('brand.prism3.json')), hBrand = byName(ph.get('brand.harbor.json'));
+    for (const v of ph.get(`color.${app}.json`)!.variables) {
+      if (v.aliasOpacity) { if (v.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`${app} wash ${v.name}`); continue; }
+      const twin = `pds3/brand/${app}/${v.name.slice('pds3/'.length)}`;
+      if (v.alias?.name !== twin) chainOff.push(`${app} ${v.name} → ${v.alias?.name}`);
+      else if (pBrand.get(twin)?.alias?.name !== own.get(v.name)?.alias?.name) chainOff.push(`prism3 ${app} ${twin}`);
+      else if (hBrand.get(twin)?.alias?.name !== added.get(v.name)?.alias?.name) chainOff.push(`harbor ${app} ${twin}`);
+    }
+  }
+  const hcSame = ['hc-light', 'hc-dark'].every((m) => JSON.stringify(ph.get(`color.${m}.json`)) === JSON.stringify(committed('prism3', `color.${m}.json`)));
+  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark","brand-b"]' && !chainOff.length && hcSame,
+    `#4472 color keeps its appearances; light and dark alias brand/{light,dark}, each brand's chain landing on its own colors; high contrast untouched (${JSON.stringify({ colorModes, chainOff: chainOff.slice(0, 3), hcSame })})`);
+
+  // (d) Each brand's family lives in `brand` (Q-BL2 A): every core family aliases its twin, which holds the family each brand
+  // has on its own, and every family a text style binds is one of them, so a component's label follows the brand switch
+  // (JOB 137's third lesson). No new `core` family variable.
+  // A category harbor doesn't ship (`code`) keeps the file's family in harbor's mode: a mode never drops a category, and
+  // the file keeps its value (§2.6).
+  const famOf = (f: F): Map<string, unknown> => new Map(f.variables.filter((v) => /\/core\/font\/family\//.test(v.name)).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
+  const pFam = famOf(committed('prism3', 'core.font.Default.json')), hFam = famOf(committed('harbor', 'core.font.json'));
+  const phFont = ph.get('core.font.Default.json')!, pB = byName(ph.get('brand.prism3.json')), hB = byName(ph.get('brand.harbor.json'));
+  const famOff: string[] = [];
+  for (const [path] of pFam) {
+    const twin = `pds3/brand/${path}`;
+    if (byName(phFont).get(`pds3/${path}`)?.alias?.name !== twin) famOff.push(`${path} not aliased`);
+    else if (pB.get(twin)?.value !== pFam.get(path) || hB.get(twin)?.value !== (hFam.get(path) ?? pFam.get(path))) famOff.push(`${path}: ${String(pB.get(twin)?.value)} / ${String(hB.get(twin)?.value)}`);
+  }
+  const bound = [...new Set((JSON.parse(figmaArtifacts(brandTheme(phIn)).artifacts.find((a) => a.path === 'text-styles.json')!.content).styles as Array<{ properties: { fontFamily?: { variable?: string } } }>)
+    .map((s) => s.properties.fontFamily?.variable).filter((n): n is string => !!n))];
+  const unfollowed = bound.filter((n) => !byName(phFont).get(n)?.alias?.name?.startsWith('pds3/brand/'));
+  const coreSame = JSON.stringify(phFont.variables.map((v) => v.name)) === JSON.stringify(committed('prism3', 'core.font.Default.json').variables.map((v) => v.name));
+  ok(pFam.size >= 3 && !famOff.length && bound.length >= 2 && !unfollowed.length && coreSame,
+    `#4472 each brand's font family lives in brand, every core family and every family a text style binds aliasing it, with no new core variable (${JSON.stringify({ famOff, unfollowed, coreSame })})`);
+
+  // (e) Hidden from publishing, no scopes, no code syntax (§2.18), and every brand's mode lists the same variables.
+  const loud = [...brandFiles(ph), ...brandFiles(pa), ...brandFiles(three)].flatMap((f) => f.variables)
+    .filter((v) => v.hiddenFromPublishing !== true || v.scopes.length !== 0 || v.codeSyntax !== undefined).map((v) => v.name);
+  const complete = [ph, pa, three].every((m) => new Set(brandFiles(m).map((f) => JSON.stringify(f.variables.map((v) => v.name)))).size === 1);
+  ok(phNames.length > 100 && !loud.length && complete,
+    `#4472 every brand variable is hidden from publishing with no scopes or code syntax, and each brand's mode lists the same ones (${JSON.stringify({ loud: loud.slice(0, 3), complete })})`);
+
+  // (f) One brand: exactly the committed emission, file for file and byte for byte, with no brand layer.
+  const oneBrand: Array<[string, Theme]> = [['prism3', brandTheme(prism3)], ['harbor', brandTheme(harbor)], ['aurora', brandTheme(aurora)], ['ref-legacy', refLegacyTheme()]];
+  const drift: string[] = [];
+  for (const [id, theme] of oneBrand) {
+    const made = new Map(figmaArtifacts(theme).artifacts.map((a) => [a.path, a.content]));
+    const disk = readdirSync(resolve(HERE, `./out/figma/${id}`)).filter((p) => p.endsWith('.json'));
+    if (JSON.stringify([...made.keys()].sort()) !== JSON.stringify(disk.sort())) drift.push(`${id}: files`);
+    for (const p of disk) if (made.get(p) !== readFileSync(resolve(HERE, `./out/figma/${id}/${p}`), 'utf8')) drift.push(`${id}/${p}`);
+    if ([...made.keys()].some((p) => p.startsWith('brand.'))) drift.push(`${id}: a brand layer`);
+  }
+  ok(!drift.length, `#4472 a file with one brand emits exactly what is committed, with no brand layer (${JSON.stringify(drift.slice(0, 4))})`);
+
+  // (g) Durations arrive snapped (Q-BL3 A): motion keeps one mode and exactly the one-brand file's variables, and every motion
+  // twin in every brand lands on a duration step the file already has.
+  const steps = new Set(committed('prism3', 'motion.json').variables.map((v) => v.name).filter((n) => n.startsWith('pds3/motion/duration-ms/')));
+  const motionOff: string[] = [];
+  for (const [label, m] of [['harbor', ph], ['aurora', pa]] as const) {
+    const motionFiles = [...m.keys()].filter((p) => p.startsWith('motion.'));
+    if (JSON.stringify(motionFiles) !== '["motion.json"]') motionOff.push(`${label}: ${JSON.stringify(motionFiles)}`);
+    if (JSON.stringify(m.get('motion.json')?.variables.map((v) => v.name)) !== JSON.stringify(committed('prism3', 'motion.json').variables.map((v) => v.name))) motionOff.push(`${label}: names`);
+    for (const f of brandFiles(m)) for (const v of f.variables) {
+      if (!/^pds3\/brand\/motion\/(duration|duration-reduced)\/|^pds3\/brand\/motion\/stagger$/.test(v.name)) continue;
+      if (v.alias ? !steps.has(v.alias.name) : !steps.has(`pds3/motion/duration-ms/${Math.round(Number(v.value) * 1000)}`)) motionOff.push(`${label} ${f.$mode} ${v.name}`);
+    }
+  }
+  const motionTwins = brandFiles(ph)[0]!.variables.filter((v) => v.name.startsWith('pds3/brand/motion/')).length;
+  ok(motionTwins > 0 && !motionOff.length,
+    `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
+
+  // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
+  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
+    .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
+  const oneShape = shape(filesOf(prism3));
+  const leaked = [...ph.values(), ...pa.values()].filter((f) => Array.isArray(f.variables))
+    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora)-(light|dark)/.test(s));
+  ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
+    `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,
