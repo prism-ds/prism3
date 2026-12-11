@@ -569,7 +569,7 @@ export const handEditCauseLine = (set: string, member: string, c: HandEditCause)
     c.via === 'added' ? 'a layer the record does not hold (added)' : c.via === 'removed' ? 'a layer the record holds is gone (removed)'
       : c.via === 'reactions' ? 'its prototype reactions'
         : c.fields === null ? 'fields not recorded (a record from before #5266)'
-          : c.fields.length ? c.fields.join(', ') : 'no field differs from the recorded digest (an update that kept this edit records the digest after it)'
+          : c.fields.length ? c.fields.join(', ') : 'no recorded field differs (an update that kept this edit, an artwork change or a hash collision can each read this way)'
   } — compared by ${c.via}`;
 
 /** Every node of a snapshot under its path: `.` for the member root, then child names joined by `/`, and

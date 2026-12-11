@@ -15,7 +15,7 @@ bound paint's opacity, which #3527 leaves out of a node's hash.
 ### What changed
 
 - **A per-field digest beside the hashes.** Each record (`memberAsBuilt`) now holds, per node path, each signature
-  field's code and a 3-hex hash of its value: about 5 characters a field, 0.3–0.5 KB a member. `nodes` and every hash
+  field's code and a 3-hex hash of its value: about 5 characters a field: measured in the shim, about 0.45 KB a member for Button and about 1.0 KB for tag. `nodes` and every hash
   compared are unchanged, so no record reads differently and `BASELINE_V` stays at 3. The digest is versioned on its
   own (`FIELDS_V`), since a field's code is its place in `FIELD_KEYS`.
 - **One run-log line per flagged path.** When the check flags a member, `[prism3 #5266]` names the set, member and
@@ -25,7 +25,8 @@ bound paint's opacity, which #3527 leaves out of a node's hash.
 - **No executor change, by owner decision.** Keeping a kept edit's digest would mean changing `finishUpdated`, which
   raises `EXECUTOR_REVISION`. The reach gate then reads all 74 sets as redrawn, because every record gains the digest,
   and every file's next Update would re-apply every member once. Instead, after an update that kept an edit, the next
-  line on that path says no field differs from the digest recorded after it. New builds and updated members record
+  line on that path says no recorded field differs, and names the causes that can read that way (a kept
+  update, an artwork change, a hash collision) without picking one. New builds and updated members record
   the digest.
 
 `FIELD_KEYS` is typed out, not derived from the lists `signatureOf` walks, so a key the signature gains without an

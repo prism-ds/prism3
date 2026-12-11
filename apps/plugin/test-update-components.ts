@@ -27,10 +27,10 @@
  *                  Mutation: the signature hashes a bound field's value → `theme/no hand edits`.
  *   cause/…        a member read as hand-edited logs, per flagged path, the fields that differ from its record
  *                  (#5266), and a theme-only change logs nothing. Mutations: the digest's field comparison dropped
- *                  (every path "no single field differs") → `cause/binding`, `cause/characters`; a record with no
- *                  digest read as an empty one → `cause/older record`; a FIELD_KEYS entry removed → `cause/every
- *                  field listed`; a bound paint's color hashed (a theme then reads as an edit) → `theme/no cause
- *                  logged`; two FIELD_KEYS entries swapped → `format/fields pinned`.
+ *                  (every path "no recorded field differs") → `cause/binding`, `cause/characters`; a record with no
+ *                  digest read as an empty one → `cause/older record`; the `fv` check dropped → `cause/other fv`; a
+ *                  FIELD_KEYS entry removed → `cause/every field listed`; a bound paint's color hashed (a theme then
+ *                  reads as an edit) → `theme/no cause logged`; two FIELD_KEYS entries swapped → `format/fields pinned`.
  *   edit/…         also: with no plan or executor change, a hand edit is never a conflict — the update would
  *                  write nothing over it. Mutation: the `moved` condition dropped → `edit/path`.
  *   plan/…         a plan change on an unedited member reads `update` with its field change, and with a hand
@@ -490,6 +490,16 @@ section('cause — a member read as hand-edited names, in the run log, the field
   const p2 = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
   const ol = causesSince(from).filter((l) => l.includes(`› ${m.name} ›`));
   ok(ol.length === 1 && ol[0].includes('› content: fields not recorded'), `cause/older record: a record without a digest says its fields were not recorded (${ol.join(' | ')})`);
+  // A record whose digest was written under another FIELDS_V: its codes may name other fields, so it is not read. The
+  // digest kept as it is, only `fv` moved, so a reader that ignored `fv` would compare it and name itemSpacing.
+  (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify({ ...rec, fv: FIELDS_V + 1 }));
+  // Its line is the older record's, word for word, so the session's once-only set is cleared first.
+  causeSink.seen.clear();
+  from = causeLines.length;
+  await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
+  const fl = causesSince(from).filter((l) => l.includes(`› ${m.name} ›`));
+  ok(fl.length === 1 && fl[0].includes('› content: fields not recorded'), `cause/other fv: a digest under another FIELDS_V is not read, and the line says its fields were not recorded (${fl.join(' | ')})`);
+  (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, JSON.stringify(older));
   const on = (q: SetPreview) => JSON.stringify(q.handEdits.filter((h) => h.member === m.name));
   ok(on(p2) === on(p) && p2.counts.handEdited === 2,
     `cause/read only: the digest moves no flag, no path and no count (${JSON.stringify(p2.counts)})`);
