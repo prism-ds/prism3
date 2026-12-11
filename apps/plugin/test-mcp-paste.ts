@@ -172,7 +172,7 @@ const arms = (a: Snap, b: Snap, plans: ReturnType<typeof themePlans>): [string, 
     ['mode stamps (#1581)', a.collections.map((c) => [c.name, c.owned]), b.collections.map((c) => [c.name, c.owned])],
     // By key: the root's shared data is a key-value store, and the two paths write its keys in different orders (#5198
     // slice 2: the paste writes the value record's parts in their own scripts, before persist; Apply Theme after the brand).
-    ['persisted brand (#131)', Object.entries(a.root).sort(([x], [y]) => x.localeCompare(y)), Object.entries(b.root).sort(([x], [y]) => x.localeCompare(y))],
+    ['persisted brand (#131)', Object.entries(a.root).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)), Object.entries(b.root).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))],
   ];
   return pairs.map(([name, x, y]) => {
     const emptyOk = planned[name] === 0;
