@@ -341,7 +341,10 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
   delete r.ledger;
   try {
     const planned = d.planned.map((p) => { const set = new Set(p.hashes); return { collection: p.collection, count: set.size, has: (n: string) => set.has(nameHash(n)) }; });
-    const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(host));
+    // The live file, never the ledger wrapper: this step writes no record, and its mode probe's scratch collection must
+    // really be removed, which a ledger-wrapped collection does not model.
+    void host;
+    const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(figma as unknown as ThemeHost));
     if (found?.variableLimit) r.variableLimit = found.variableLimit;
     if (found?.limit) r.limit = found.limit;
     r.ok = !found;

@@ -751,7 +751,11 @@ const loadEmission = async (brand) => {
   const at = (path) => path.split('.').reduce((n, s) => n?.[s], tree[rootKey]);
   const inMode = (leaf, mode, base) => (mode !== base && leaf.$extensions?.prism3?.modes?.[mode]) || { ...leaf.$extensions?.prism3, $value: leaf.$value };
   const probeLeaf = at('color.interactive.primary.on-fill');
-  const modes = probeLeaf?.$extensions?.prism3?.figma?.modes ?? [];
+  // The modes the tree resolves: the Figma destination's (the appearance modes `color` holds), then any other mode the
+  // leaf carries an entry for. An added brand's internal modes (#4472, `brand-b-light`) are no `color` mode in Figma,
+  // so the destination claim leaves them out, but the tree resolves them and Studio previews them.
+  const figmaModes = probeLeaf?.$extensions?.prism3?.figma?.modes ?? [];
+  const modes = [...figmaModes, ...Object.keys(probeLeaf?.$extensions?.prism3?.modes ?? {}).filter((m) => !figmaModes.includes(m))];
   const base = modes[0];
   const role = (key, mode) => {
     const leaf = at(`color.${key}`);
