@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, readBaseline, recordFormat, snapshotMember, writeBaseline, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, readBaseline, recordFormat, snapshotMember, writeBaseline, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -581,6 +581,23 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * The dry run of one set, pure: the plan for `defId` against the set as `host` holds it.
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
+/**
+ * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
+ * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
+ * Read only: it moves no state, no count and no preview hash. Each line is logged once a session, since the background
+ * pass and the full check read the same members. `causeSink` is the tests' tap; the plugin writes to the console.
+ */
+export const causeSink: { log: (line: string) => void; seen: Set<string> } = { log: (line) => console.log(line), seen: new Set() };
+const logCauses = (set: string, member: string, stored: Baseline, now: Baseline, paths: ReadonlySet<string>): void => {
+  for (const c of handEditCauses(stored, now)) {
+    if (!paths.has(c.path)) continue;
+    const line = handEditCauseLine(set, member, c);
+    if (causeSink.seen.has(line)) continue;
+    causeSink.seen.add(line);
+    try { causeSink.log(line); } catch { /* a log that fails decides nothing */ }
+  }
+};
+
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
   // Copies and malformed stamps read as not built by Prism3 (#2300). The hash below still reads the file as it is.
@@ -747,6 +764,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       : drifted ? 'update'
       : revField === null ? 'revisionUnknown'
       : 'current';
+    if (state === 'handEdited' && m.baseline && edit) logCauses(defId, m.name, m.baseline, now, new Set([...edit.changed, ...edit.added, ...edit.removed]));
     // #3907: behind today's plan whatever the hand edits, so a skip leaves it out of date. Reactions the designer edited
     // by hand are theirs, as `nested` leaves out a node edited by hand (#4381 review S1): only reactions that differ from
     // the plan and are not a hand edit count. A plan that moves its reactions still moves `planMoved`.
@@ -1431,9 +1449,10 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   let edited = 0;
   for (const m of v.view.members) {
     if (!m.stamp || !m.baseline) continue;
-    let d = baselineDiff(m.baseline, baselineOf(m.snap));
+    const now = baselineOf(m.snap);
+    let d = baselineDiff(m.baseline, now);
     if (m.updating) { const kept = new Set(m.updating); d = { changed: d.changed.filter((p) => kept.has(p)), added: [], removed: [] }; }
-    if (d.changed.length + d.added.length + d.removed.length > 0) edited++;
+    if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited };
 };
