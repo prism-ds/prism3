@@ -43,7 +43,7 @@
      (#601, #602) each shipped a gate broken because they stopped their Gates table at an
      older, shorter version of this template. -->
 
-- [ ] `npm run verify` → _N/N PASS · 0 FAIL · 0 SKIP_ (paste the run's own summary line; it prints the
+- [ ] `npm run verify` → _N/N PASS · 0 FAIL · 0 SKIP_ (a build lane runs the gates its change touches plus a mutation that fails by name, `npx tsx verify.ts <id> …`; CI's full `gates` job is the arbiter for the rest, owner decision 2026-12-11. Paste the run's own summary line; it prints the
       total, so no count is authored here to go stale) — the runner (`verify.ts`, #789). Paste its
       summary line and you have satisfied every box below, which is the point: they are the same list,
       and hand-transcribing it is where #601/#602 went wrong. **A SKIP is not a pass** — it means a

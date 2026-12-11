@@ -18,10 +18,14 @@ cd /tmp/p3-<lane> && npm ci
   manager pointed at a worktree whose `node_modules` is links (`--prefix` and `--no-save` included):
   it writes through into the shared checkout.
 - Never check out a branch in a tree someone else is editing.
+- Never force-push. Before pushing to a branch untouched for an hour, compare trees
+  (`git diff origin/main <branch>`); if the work is already in, reset onto `origin/main`. A push
+  that prints `* [new branch]` for a branch you did not just create means you recreated a merged,
+  deleted branch: stop.
 - Never `git checkout <ref> -- <path>`: it is a destructive write spelled like a read, and an
   untracked file it overwrites cannot be recovered. Read with `git show <ref>:<path>` and
   `git diff <ref> -- <path>`.
-- Remove a review worktree when done, even if you bailed early.
+- Clean up with `git worktree remove /tmp/p3-<lane> --force`, even if you bailed early.
 
 Depth: `.claude/commands/review-pr.md` (top sections).
 
