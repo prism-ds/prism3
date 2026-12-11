@@ -29,6 +29,9 @@ The owner reviewed the Updates drawer's Queue tab on #5252 and decided two items
   the word on the name's line, so the arm now asserts that (mutation: `align-items: center` back).
   The arms that assert the foot select is gone read structure and text, not its removed hooks: the suite's hook ledger
   (`test-hooks.mjs`) fails any hook a suite names that never renders.
+  Since #5263 (#5251) gave the badge its own class, `.p3-upd-handbadge`, the shared helper draws it there, and a `4992` arm
+  fails by name if any "Hand-edited" badge shares a class with the top bar's count (mutation: the helper back on
+  `.p3-upd-badge`).
 - **The guide follows the app.** `docs/public/guides/update-a-file-safely.md` described the foot's "Hand edits" choice;
   it now says each set with hand edits shows "Hand-edited" after its name and its own choice at the row's end, citing
   the code that holds them (`lint-guide-claims.ts` failed CI on the removed strings).
