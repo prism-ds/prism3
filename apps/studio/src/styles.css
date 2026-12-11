@@ -607,8 +607,12 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    cell's 30px of padding, and at 190 the -subtle and link rows wrapped to two lines while their
    siblings did not — ragged row heights for no gain. The width comes off the two specimen columns,
    which hold a single word each and have it to spare. */
-.sg-tcg{display:grid;grid-template-columns:1fr 1fr minmax(150px,244px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:2px}
+.sg-tcg{display:grid;grid-template-columns:1fr 1fr minmax(min-content,244px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:2px}
 .sg-tc{padding:10px 15px;display:flex;align-items:center;min-height:44px}
+/* #4186: the Token column's floor is its own content, not 150px: its pills wrap at their dots (`sgPill`'s <wbr>), so with a
+   wider face (CI's Linux fonts measure about 20px wider here) the column gives way instead of pushing the table past its
+   ground. Where it has room, nothing wraps. */
+.sg-tc.sg-t .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:normal}
 .sg-tc.sg-l{background:var(--lbg)}.sg-tc.sg-r{background:var(--dbg)}.sg-tc.sg-t{background:var(--panel);border-left:1px solid var(--line)}
 .sg-tchd{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;min-height:0;padding-top:8px;padding-bottom:8px}
 .sg-samp{font-size:15px;font-weight:600}
@@ -641,6 +645,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 @container sg-ground (max-width:499px){
   .sg-tcg{grid-template-columns:minmax(0,1fr)}
   .sg-tc.sg-t{border-left:0}
+  /* A stacked cell is the ground's width: its sample and its ratio wrap onto two lines where they don't fit on one. */
+  .sg-tc{flex-wrap:wrap;column-gap:8px}
 }
 @container sg-ground (max-width:319px){
   .sg-trow{grid-template-columns:minmax(0,1fr);gap:12px}

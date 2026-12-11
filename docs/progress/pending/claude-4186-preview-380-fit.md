@@ -24,6 +24,11 @@ each part on 2026-11-20 (all A), and 4186.3's follow-up on 2026-12-11 (also A).
   200px. The first two are the widest min-content on the prism3 example at 1280 (492 and 303px), rounded up; the tiles'
   is a sweep of the ground's width (two across hold down to 192px). An Interactive block's header row wraps with its
   rows, its pill on its dots. Named, so the preview's unnamed container queries still answer to their own containers.
+- **The thresholds are not the guarantee.** CI's Linux fonts set these cells about 20px wider than macOS, and the first
+  head ran past by 6–7px there. The text color tables' Token column now takes its own content as its floor
+  (`minmax(min-content, 244px)`), its pills wrap at their dots, and a stacked cell wraps its sample and ratio. So the
+  table gives way at any font width, and the stacking point only decides readability. Checked locally by widening
+  every glyph in the grounds by .03em and .06em: the old CSS fails as CI did, and the new passes.
 - **Durations** is in `scrollBox('Durations')`, as the Type tables are.
 - **The Font family table (4186.3 A, 4186.3b A).** The specimen wraps, and in this table only Family and Availability take
   their content's width rather than the 148px floor. Wrapping the specimen alone left the table 34px over: the

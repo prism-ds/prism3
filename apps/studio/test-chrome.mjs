@@ -30075,11 +30075,12 @@ const read4186 = () => {
   };
   for (const t of pane.querySelectorAll('.tsm-text')) if (t.checkVisibility()) words(t, /\S+/g);
   for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(SCOPE)) words(p, /[^\s.\-]+/g);
-  // 2b. A header row's token pill cut to fit: drawn narrower than its own text (the Interactive Primary header's pill was
-  //     drawn as three characters at 380). Only the header rows: elsewhere a long path elides from the left by design (#289).
+  // 2b. A token pill cut to fit, in a header row or a text color table: drawn narrower than its own text (the Interactive
+  //     Primary header's pill was drawn as three characters at 380; a table's Token column shrinks with CI's wider fonts,
+  //     and its pills wrap at their dots rather than elide). Elsewhere a long path elides from the left by design (#289).
   const cut = [];
   for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) {
-    if (p.checkVisibility() && p.closest('.sg-phd') && p.scrollWidth > p.clientWidth + 1) cut.push(`${say(p)} (${p.clientWidth} of ${p.scrollWidth}px)`);
+    if (p.checkVisibility() && p.closest('.sg-phd, .sg-tcg') && p.scrollWidth > p.clientWidth + 1) cut.push(`${say(p)} (${p.clientWidth} of ${p.scrollWidth}px)`);
   }
   // 3. Each type sample line: its drawn size, its own size, and what the line under it says.
   const lines = [...pane.querySelectorAll('[data-p3="type-sample-line"]')].filter((r) => r.checkVisibility()).map((r) => {
@@ -30124,7 +30125,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.past.length === 0, `${at}: #4186 nothing in a specimen ground runs past it, outside a scroll box (${g.past.length ? g.past.slice(0, 4).join('; ') : 'none'})`);
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
-      ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
+      ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
       if (g.lines.length) {
         // 4186.1. MUTATION: the fit in `type-sample.ts` dropped → the past-its-ground arm above, by name, at 380: a word too
         // wide now runs on whole, as `.tsm-text` no longer breaks inside one.

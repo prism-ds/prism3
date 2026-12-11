@@ -5706,6 +5706,24 @@
     "url": "/index.html"
    }
   },
+  ".sg-tc.sg-t .tpill #1": {
+   "sel": ".sg-tc.sg-t .tpill",
+   "conds": [],
+   "props": [
+    "direction",
+    "overflow-x",
+    "overflow-y",
+    "text-wrap-mode",
+    "white-space-collapse",
+    "word-break"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".sg-tc.sg-l #1": {
    "sel": ".sg-tc.sg-l",
    "conds": [],
@@ -6327,6 +6345,25 @@
     "border-left-color",
     "border-left-style",
     "border-left-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 499px) » .sg-tc #1": {
+   "sel": ".sg-tc",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 499px)"
+    ]
+   ],
+   "props": [
+    "column-gap",
+    "flex-wrap"
    ],
    "seen": {
     "suite": "test:chrome",
