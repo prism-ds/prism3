@@ -7376,6 +7376,25 @@ arm: {
     && JSON.stringify(brandFiles(three).map((f) => f.$mode)) === '["prism3","brand-b","harbor","aurora"]',
     `#4472 the brand collection has one mode per brand, named after it, the file's own first (${JSON.stringify(brandFiles(three).map((f) => f.$mode))})`);
 
+  // (a2) A twin where ANY added brand differs (#5281 item 1): the rule compares every brand, not the first one added. prism3,
+  // Brand B and harbor share prism3's radius, so `radius/md` is plain; aurora's radius differs, so with aurora added it
+  // aliases its twin, in which harbor holds prism3's own value and aurora its own. Expected values are read off the
+  // one-brand emissions (`radius.json` of prism3 and aurora), which the layer never touches. Mutation: the non-color test
+  // in `applyBrandLayer` comparing only the first added brand → this arm, by name.
+  {
+    const rd = 'pds3/radius/md', twin = 'pds3/brand/radius/md';
+    const own = (id: string): unknown => byName(committed(id, 'radius.json')).get(`${id === 'aurora' ? 'ads' : 'pds3'}/radius/md`);
+    const ownAlias = (id: string): string | undefined => (own(id) as V | undefined)?.alias?.name?.replace(/^[^/]+\//, 'pds3/');
+    const ownValue = (id: string): unknown => (own(id) as V | undefined)?.value;
+    const plainBefore = byName(ph.get('radius.json')).get(rd);
+    const after = byName(three.get('radius.json')).get(rd);
+    const tw = (mode: string) => byName(three.get(`brand.${mode}.json`)).get(twin);
+    const same = (v: V | undefined, id: string) => v?.alias ? v.alias.name === ownAlias(id) : v?.value === ownValue(id);
+    ok(!!plainBefore && plainBefore.alias?.name !== twin && !byName(ph.get('brand.prism3.json')).has(twin)
+      && after?.alias?.name === twin && same(tw('prism3'), 'prism3') && same(tw('harbor'), 'prism3') && same(tw('aurora'), 'aurora') && !same(tw('aurora'), 'prism3'),
+      `#5281 a radius row gets a brand twin when ANY added brand differs: plain with prism3, Brand B and harbor; a twin once aurora joins, harbor's holding prism3's value and aurora's its own (${JSON.stringify({ before: plainBefore?.alias?.name ?? plainBefore?.value, after: after?.alias?.name, prism3: tw('prism3')?.alias?.name ?? tw('prism3')?.value, harbor: tw('harbor')?.alias?.name ?? tw('harbor')?.value, aurora: tw('aurora')?.alias?.name ?? tw('aurora')?.value })})`);
+  }
+
   // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
   const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
   const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/color\/|(?!light\/|dark\/)(?!color\/))/.test(n));

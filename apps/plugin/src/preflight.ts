@@ -324,7 +324,7 @@ export const variableLimitOf = async (plan: PreflightPlan, api: Pick<PreflightAp
 
 /** #4472: the variable-cap refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. */
 export const variableLimitLine = (l: VariableLimit): string =>
-  `Figma allows ${l.allowed} variables in a collection, and "${l.collection}" would need ${l.needed}. Nothing was written. Remove variables from that collection, or remove a brand, then apply again.`;
+  `Figma allows ${l.allowed.toLocaleString('en-US')} variables in a collection, and "${l.collection}" would need ${l.needed.toLocaleString('en-US')}. Nothing was written. Remove variables from that collection, or remove a brand, then apply again.`;
 
 /**
  * THE ORDERING, in one place: pre-flight first, and the write only on a clean result. `write` is the whole

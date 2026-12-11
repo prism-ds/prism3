@@ -100,9 +100,11 @@ export const removeOrphanTwins = async (vars: VariablesApi, collection: string, 
   if (!candidates.length) return { removed, kept };
   const read = await aliasedIds(vars);
   for (const v of candidates) {
-    if (read.has(v.id) || !v.remove) { if (planned) kept.push(v.name); continue; }
+    // The name read first: a removed variable is dead, and Figma throws on any read of it but its id.
+    const name = v.name;
+    if (read.has(v.id) || !v.remove) { if (planned) kept.push(name); continue; }
     v.remove();
-    removed.push(v.name);
+    removed.push(name);
     await tick?.();
   }
   return { removed: removed.sort(), kept: kept.sort() };
