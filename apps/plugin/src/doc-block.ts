@@ -42,7 +42,7 @@
  */
 import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, stackVariants } from './file-components';
-import { formatPx } from './style-guide';
+import { formatPx } from './format-px';
 import type { FNode } from './file-components';
 import type { TemplatesApi, TemplatesPage } from './furniture-templates';
 
