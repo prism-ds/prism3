@@ -155,6 +155,7 @@ export const facesToPreload = (
 export const preloadFonts = async (
   plan: TextStylePlan,
   api: FontPreloadApi,
+  brandFaces: readonly FontName[] = [],
 ): Promise<FontPreloadResult> => {
   let existing: readonly { fontName: FontName }[] = [];
   try {
@@ -163,7 +164,33 @@ export const preloadFonts = async (
     /* the file's styles are unreadable — the theme's own faces still load, which is strictly better
      * than loading nothing. Deliberately not fatal: this runs before a write that must still happen. */
   }
-  return loadPreloadCandidates(facesToPreload(plan, existing), api);
+  const faces = facesToPreload(plan, existing);
+  // #4472: each brand's own faces (`brandFamilyFaces`), named by the brand, so one that won't load is reported.
+  // They go in after the theme's own and before the file's, so the named loads still come first.
+  const seen = new Set(faces.map((f) => key(f.face)));
+  const named = brandFaces.filter((f) => f.family && f.style && !seen.has(key(f)) && seen.add(key(f))).map((face) => ({ face, origin: 'theme' as const }));
+  const at = faces.findIndex((f) => f.origin !== 'theme');
+  return loadPreloadCandidates(at === -1 ? [...faces, ...named] : [...faces.slice(0, at), ...named, ...faces.slice(at)], api);
+};
+
+/**
+ * EVERY BRAND'S FACES (#4472, JOB 137's second lesson): in a two-brand file each `core/font/family/<category>` aliases its
+ * `brand` twin, so a text style bound to it resolves to another family when the frame's brand changes, keeping its own
+ * cut. Setting or re-resolving such a style throws until that family's cut is loaded. So each family a twin holds, in
+ * every brand's mode, is crossed with the cut of every text style bound to the family it feeds. Empty for one brand.
+ * The cut is spelled for the file's own family: a brand's family that spells it otherwise is reported unavailable by the
+ * preload, never re-spelled here.
+ */
+export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
+  const out: FontName[] = [];
+  for (const p of brand) for (const row of p.rows) {
+    const m = /^([^/]+)\/brand\/(core\/font\/family\/.+)$/.exec(row.name);
+    if (!m) continue;
+    const fed = `${m[1]}/${m[2]}`;
+    const cuts = [...new Set(text.filter((r) => r.fontFamilyVar === fed).map((r) => r.fontStyle))];
+    for (const family of row.valuesByMode) if (typeof family === 'string') for (const style of cuts) out.push({ family, style });
+  }
+  return out;
 };
 
 /**
@@ -196,6 +223,8 @@ export const cutPairsOf = (text: TextStylePlan): [string, string][] => {
   for (const r of text) if (r.fontStyleVar && r.fontFamilyVar) out.set(r.fontStyleVar, r.fontFamilyVar);
   return [...out];
 };
+/** A `brand` twin's name (#4472): `<root>/brand/…`, the path rule `brandTwinName` states. */
+const isBrandTwin = (name: string): boolean => /^[^/]+\/brand\//.test(name);
 const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t is readonly (readonly [string, string])[] => Array.isArray(t[0]);
 
 /**
@@ -234,7 +263,10 @@ export const resolveCutPlan = (
         if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
-        if (typeof family !== 'string' || fam.row.aliasByMode[j]) return cut;
+        // A family that aliases its `brand` twin (#4472) still holds the file's own family as its literal, the value its
+        // default brand's twin holds, so the cut is spelled for that family. Any other alias leaves the cut as planned.
+        const via = fam.row.aliasByMode[j];
+        if (typeof family !== 'string' || (via && !isBrandTwin(via))) return cut;
         const avail = stylesByFamily.get(family);
         const real = avail && resolveFontStyle(avail, cut);
         if (!real || real === cut) return cut;
@@ -408,7 +440,9 @@ export const fillMissingWeights = (
         if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
-        if (typeof family !== 'string' || fam.row.aliasByMode[j]) return cut;
+        // Through a `brand` twin the family's literal is still the file's own (#4472), as `resolveCutPlan` reads it.
+        const via = fam.row.aliasByMode[j];
+        if (typeof family !== 'string' || (via && !isBrandTwin(via))) return cut;
         const used = stand(family, cut);
         if (!used) return cut;
         moved = true;

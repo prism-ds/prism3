@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 449,
-  "web|dark": 152,
-  "figma|light": 395,
-  "figma|dark": 170
+  "web|light": 453,
+  "web|dark": 154,
+  "figma|light": 400,
+  "figma|dark": 173
  },
  "live": {
   ":root #1": {
@@ -1967,9 +1967,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-panel #1": {
@@ -1992,9 +1992,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-content #1": {
@@ -2009,9 +2009,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
+    "host": "web",
     "scheme": "light",
-    "url": "/plugin?figma=light"
+    "url": "/index.html"
    }
   },
   ".mo-bar #1": {
@@ -2402,7 +2402,7 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2415,7 +2415,7 @@
     "min-width"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2428,7 +2428,7 @@
     "grid-template-columns"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2442,7 +2442,7 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2456,7 +2456,7 @@
     "white-space-collapse"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2482,7 +2482,7 @@
     "container-type"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -2520,7 +2520,7 @@
     "row-gap"
    ],
    "seen": {
-    "suite": "test:smoke",
+    "suite": "test:chrome",
     "host": "web",
     "scheme": "light",
     "url": "/index.html"
@@ -3333,9 +3333,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-row #1": {
@@ -3350,9 +3350,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-lab #1": {
@@ -3367,9 +3367,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-btn #1": {
@@ -3398,9 +3398,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-icon #1": {
@@ -3427,9 +3427,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-label #1": {
@@ -3442,9 +3442,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".btnl-icon.btnl-pinned #1": {
@@ -3487,9 +3487,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-item #1": {
@@ -3506,9 +3506,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-head #1": {
@@ -3525,9 +3525,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-name #1": {
@@ -3538,9 +3538,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-parts #1": {
@@ -3552,9 +3552,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-body #1": {
@@ -3569,9 +3569,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-summary #1": {
@@ -3588,9 +3588,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-meta #1": {
@@ -3607,9 +3607,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-spacing #1": {
@@ -3626,9 +3626,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-note #1": {
@@ -3645,9 +3645,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-summary #2": {
@@ -3658,9 +3658,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ".cset-spacing #2": {
@@ -3671,9 +3671,9 @@
    ],
    "seen": {
     "suite": "test:chrome",
-    "host": "figma",
-    "scheme": "dark",
-    "url": "/plugin?figma=dark"
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
    }
   },
   ":is(.pvseg-b, .pv-tscroll):focus-visible #1": {
@@ -5706,6 +5706,24 @@
     "url": "/index.html"
    }
   },
+  ".sg-tc.sg-t .tpill #1": {
+   "sel": ".sg-tc.sg-t .tpill",
+   "conds": [],
+   "props": [
+    "direction",
+    "overflow-x",
+    "overflow-y",
+    "text-wrap-mode",
+    "white-space-collapse",
+    "word-break"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".sg-tc.sg-l #1": {
    "sel": ".sg-tc.sg-l",
    "conds": [],
@@ -6283,6 +6301,157 @@
     "url": "/index.html"
    }
   },
+  ".sg-ground #2": {
+   "sel": ".sg-ground",
+   "conds": [],
+   "props": [
+    "container-name",
+    "container-type"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 499px) » .sg-tcg #1": {
+   "sel": ".sg-tcg",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 499px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 499px) » .sg-tc.sg-t #1": {
+   "sel": ".sg-tc.sg-t",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 499px)"
+    ]
+   ],
+   "props": [
+    "border-left-color",
+    "border-left-style",
+    "border-left-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 499px) » .sg-tc #1": {
+   "sel": ".sg-tc",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 499px)"
+    ]
+   ],
+   "props": [
+    "column-gap",
+    "flex-wrap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 319px) » .sg-trow #1": {
+   "sel": ".sg-trow",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 319px)"
+    ]
+   ],
+   "props": [
+    "column-gap",
+    "grid-template-columns",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 319px) » .sg-phd #1": {
+   "sel": ".sg-phd",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 319px)"
+    ]
+   ],
+   "props": [
+    "flex-wrap",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 319px) » .sg-phd .tpill #1": {
+   "sel": ".sg-phd .tpill",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 319px)"
+    ]
+   ],
+   "props": [
+    "direction",
+    "overflow-x",
+    "overflow-y",
+    "text-wrap-mode",
+    "white-space-collapse",
+    "word-break"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 199px) » .sg-g3 #1": {
+   "sel": ".sg-g3",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 199px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mtbl #1": {
    "sel": ".mtbl",
    "conds": [],
@@ -6542,6 +6711,50 @@
     "text-overflow",
     "text-wrap-mode",
     "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mtbl-spec-t.mtbl-spec-wrap #1": {
+   "sel": ".mtbl-spec-t.mtbl-spec-wrap",
+   "conds": [],
+   "props": [
+    "overflow-x",
+    "overflow-y",
+    "text-overflow",
+    "text-wrap-mode",
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mtbl-fill.mtbl-spec.mtbl-spec-fit #1": {
+   "sel": ".mtbl-fill.mtbl-spec.mtbl-spec-fit",
+   "conds": [],
+   "props": [
+    "min-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mtbl-mode.mtbl-mode-fit #1": {
+   "sel": ".mtbl-mode.mtbl-mode-fit",
+   "conds": [],
+   "props": [
+    "min-width",
+    "width"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -7829,6 +8042,39 @@
     "url": "/index.html"
    }
   },
+  ".cv-tile[aria-expanded=\"true\"] #1": {
+   "sel": ".cv-tile[aria-expanded=\"true\"]",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-style",
+    "border-top-width",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".cv-sw #1": {
    "sel": ".cv-sw",
    "conds": [],
@@ -8279,6 +8525,19 @@
     "padding-right",
     "padding-top",
     "text-align"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".cv-close #1": {
+   "sel": ".cv-close",
+   "conds": [],
+   "props": [
+    "justify-self"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -8950,8 +9209,6 @@
   ".mtbl-mode .tpill #1",
   ".tpw-mark.unknown #1",
   "@media (max-width: 900px) » .pfield.r #1",
-  "@media (max-width: 640px) » .lab #1",
-  ".cv-tile[aria-expanded=\"true\"] #1",
-  ".cv-close #1"
+  "@media (max-width: 640px) » .lab #1"
  ]
 }

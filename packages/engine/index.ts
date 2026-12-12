@@ -60,6 +60,8 @@ export type {
   Density, DialogTitleSize, FieldStyle, RadioDotShare, SearchFieldStyle, SizeStep, TagStyle,
 } from './scale';
 export { CONTRACT_VERSION, ENGINE_VERSION } from './version';
+export { KNOWN_WEIGHTS, faceLacks, knownCutsOf, knownWeightsOf, nearestCut, nearestWeight } from './face-weights';
+export type { FaceCut } from './face-weights';
 export { leverManifest } from './levers';
 // The motion editor's read model (#4571): the Studio Motion page's pickers, "used by" lists and advisories.
 export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories, presetSlotTargets, slotPathsOf } from './motion-editor';

@@ -325,7 +325,7 @@
  * value-change arm replays the host's repaint (color, and alpha as the paint's opacity) onto the drawn nodes itself,
  * and asserts at least one paint moved; without that, keying bound paints by color survives every test.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
@@ -1079,12 +1079,16 @@ const prism3Variables = (dir = OUT): { cols: ShimCol[]; vars: ShimVar[] } => {
   const vars: ShimVar[] = [];
   const idOf = new Map<string, string>();
   core.variables.forEach((v, i) => { const id = `VariableID:core:${i}`; idOf.set(v.name, id); vars.push({ id, name: v.name, variableCollectionId: cols[0].id, resolvedType: v.resolvedType, description: v.description, valuesByMode: { 'core:0': v.value } }); });
+  // Brand B is a brand since #4472, so light and dark alias their `brand` twins: followed here to prism3's own twin, so the
+  // file stays the four-mode, one-brand file every count below is for.
+  const ownTwins = existsSync(join(dir, 'brand.prism3.json')) ? new Map(readJson('brand.prism3.json', dir).variables.map((t) => [t.name, t] as const)) : new Map<string, never>();
+  const throughTwin = (mv: { alias?: { name: string } | null; value: unknown }) => (mv.alias && ownTwins.has(mv.alias.name) ? ownTwins.get(mv.alias.name)! : mv);
   byMode[0].variables.forEach((v, i) => {
     const id = `VariableID:color:${i}`;
     idOf.set(v.name, id);
     const valuesByMode: Record<string, unknown> = {};
     byMode.forEach((file, m) => {
-      const mv = file.variables.find((x) => x.name === v.name)!;
+      const mv = throughTwin(file.variables.find((x) => x.name === v.name)!);
       valuesByMode[`color:${m}`] = mv.alias ? { type: 'VARIABLE_ALIAS', id: idOf.get(mv.alias.name) } : mv.value;
     });
     vars.push({ id, name: v.name, variableCollectionId: cols[1].id, resolvedType: v.resolvedType, description: v.description, valuesByMode });
@@ -1096,10 +1100,11 @@ const prism3Variables = (dir = OUT): { cols: ShimCol[]; vars: ShimVar[] } => {
 const input0 = parseDesignMd(readFileSync(join(here, '../../packages/engine/examples/prism3.design.md'), 'utf8')).input;
 // The contract for the same four-mode file: prism3 without Brand B (#1729), its custom mode, palette swap and two ramps.
 const { customModes: _bbModes, modePalettes: _bbSwap, modeLevers: _bbLevers, ...input1 } = input0;
-// Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone.
-const { 'brand-b': _bbSurfaces, ...surfaces1 } = (input1.surfaces ?? {}) as Record<string, unknown>;
+// Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone. Its modes are
+// `brand-b-light` and `brand-b-dark` since it became a brand (#4472).
+const { 'brand-b-light': _bbSurfaces, 'brand-b-dark': _bbSurfacesDark, ...surfaces1 } = (input1.surfaces ?? {}) as Record<string, unknown>;
 // And its own subtle-tint overrides (#4604 Q1 A), which name its ramps.
-const { 'brand-b': _bbOverrides, ...overrides1 } = (input1.overrides ?? {}) as Record<string, unknown>;
+const { 'brand-b-light': _bbOverrides, 'brand-b-dark': _bbOverridesDark, ...overrides1 } = (input1.overrides ?? {}) as Record<string, unknown>;
 const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), ...(input1.overrides ? { overrides: overrides1 as typeof input1.overrides } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 const contract = resolveAllModes(brandTheme(input));
 
@@ -1171,8 +1176,8 @@ const phase2Variables = (): { cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyl
   ];
   // Every file's variables, per collection and mode, ids assigned before any alias is read.
   const sources: [string, string[], Em[][]][] = [
-    // `core.font.Default.json`: prism3's per-mode font (Brand B, #1729) splits `core.font.json` by mode; Default is the base.
-    ['core', ['core:0'], [[...em('core.dimension.json'), ...em('core.font.Default.json')]]],
+    // `core.font.json`: one mode since Brand B became a brand (#4472); its families alias their `brand` twins, followed below.
+    ['core', ['core:0'], [[...em('core.dimension.json'), ...em('core.font.json')]]],
     ['space', ['space:0'], [em('space.json')]],
     ['radius', ['radius:0'], [em('radius.json')]],
     ['size', ['size:0'], [em('size.json')]],
@@ -1182,10 +1187,13 @@ const phase2Variables = (): { cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyl
   const idOf = new Map<string, string>();
   for (const [c, , files] of sources) files[0].forEach((v, i) => idOf.set(v.name, `VariableID:${c}:${i}`));
   const vars: ShimVar[] = [];
+  // A family aliases its `brand` twin (#4472): followed to prism3's own, so this stays the one-brand file.
+  const ownTwins = new Map(em('brand.prism3.json').map((t) => [t.name, t] as const));
   for (const [c, modes, files] of sources) files[0].forEach((v, i) => {
     const valuesByMode: Record<string, unknown> = {};
     modes.forEach((m, k) => {
-      const mv = files[k].find((x) => x.name === v.name)!;
+      const found = files[k].find((x) => x.name === v.name)!;
+      const mv = found.alias && ownTwins.has(found.alias.name) ? ownTwins.get(found.alias.name)! : found;
       valuesByMode[m] = mv.alias ? { type: 'VARIABLE_ALIAS', id: idOf.get(mv.alias.name) } : mv.value;
     });
     vars.push({ id: idOf.get(v.name)!, name: v.name, variableCollectionId: `VariableCollectionId:${c}`, resolvedType: v.resolvedType, description: v.description, valuesByMode, scopes: v.scopes });
@@ -3506,7 +3514,7 @@ const main = async (): Promise<void> => {
 
     // (3) FONT WEIGHT SPLIT (owner decision Q133 A): the raw weights on Primitive tokens beside font family and size, the
     // weight roles on Semantic tokens. Which is which is read off the emission: a literal is a raw weight, an alias a role.
-    const fontEm = (JSON.parse(readFileSync(join(OUT, 'core.font.Default.json'), 'utf8')) as { variables: { name: string; resolvedType: string; alias: unknown; scopes?: string[] }[] }).variables
+    const fontEm = (JSON.parse(readFileSync(join(OUT, 'core.font.json'), 'utf8')) as { variables: { name: string; resolvedType: string; alias: unknown; scopes?: string[] }[] }).variables
       .filter((v) => /\/core\/font\/weight(-role)?\//.test(v.name));
     const rawW = fontEm.filter((v) => !v.alias).map((v) => v.name);
     const roleW = fontEm.filter((v) => v.alias).map((v) => v.name);

@@ -17,11 +17,13 @@ import { RGB, contrast, floorRatio, hex, hexToRgb, emittedAlpha } from './color'
 import { Step } from './ramp';
 import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
 import type { MotionPresetHalf } from './theme-motion';
+import type { WeightTarget } from './theme-type';
 import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, ICON_PAIRED } from './scale';
 import { resolveAllModes, ModeResult, OPACITY_STEPS } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
+import { brandInternalModes } from './emit-figma-brand';
 
 /** A value the caller has established is present (a key just walked, a list known non-empty); a named throw,
  *  not a silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -371,12 +373,15 @@ const underlineLeaf = (key: keyof typeof UNDERLINE_FIELD, pct: number): Token =>
     : `Link underline offset, below the baseline: ${pct}% of the font size (${pct / 100}em in CSS). Every underlined text style draws it.`,
   $extensions: { prism3: { generated: true, unitless: true, figma: { kind: 'style-part', field: UNDERLINE_FIELD[key], unit: 'PERCENT', percent: pct } } },
 });
-const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number> }, face: string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
+const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number>; weightTarget?: WeightTarget; weightTargetByMode?: Record<string, WeightTarget> }, face: string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
   const a = (seg: string) => `{${root}.${CORE_TIER}.font.${seg}}`;
+  // #5224 — a derived weight the face lacks points at the weight role carrying the nearest weight it has, or is that
+  // number, when no role carries it (`theme-brand.ts`). Every other composite aliases its own weight role.
+  const weightValue = (t: WeightTarget | { role: string }): string | number => ('role' in t ? a(`weight-role.${t.role}`) : t.weight);
   const value: Record<string, unknown> = {
     fontFamily: a(`family.${c.group}`),      // #415 — a composite's family IS its category
     fontSize: a(`size.${c.sizePx}`),                            // canonical = desktop/max (fallback)
-    fontWeight: a(`weight-role.${c.weightRole}`),
+    fontWeight: weightValue(c.weightTarget ?? { role: c.weightRole }),
     lineHeight: a(`line-height-role.${c.lineHeight}`),
     letterSpacing: a(`letter-spacing-role.${c.tracking}`),
   };
@@ -407,10 +412,12 @@ const typographyLeaf = (root: string, c: { group: string; variant: string; sizeP
   // (`font.line-height-role.normal` carries `$extensions.prism3.modes.<mode>`), and every composite
   // referencing that role inherits it. Previously the same intent was fanned onto all 38 composites,
   // which is what made the Styles table read as a rung re-pointing into its own axis.
-  const rungModes: Record<string, Record<string, string>> = {};
+  const rungModes: Record<string, Record<string, string | number>> = {};
   // #328 — a per-mode SIZE re-points fontSize at a different ladder step, exactly as leading/tracking
   // re-point their rungs. Every step primitive keeps one value across all modes; only the alias moves.
   for (const [m, px] of Object.entries(c.sizeByMode ?? {})) (rungModes[m] ??= {}).fontSize = a(`size.${px}`);
+  // #5224 — a mode whose faces or weights move a derived weight differently from the base re-points it the same way.
+  for (const [m, t] of Object.entries(c.weightTargetByMode ?? {})) (rungModes[m] ??= {}).fontWeight = weightValue(t);
   // #415 — no per-mode FAMILY re-point here. `modeLevers.<m>.families.<category>` re-points the
   // `font.family.<category>` semantic instead, and every composite in the category inherits it — the
   // seam #377 established for leading and tracking. The #390 per-composite variant existed only
@@ -695,6 +702,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // light is canonical ($value); the rest carry per-mode overrides — only those the brand
   // opted into (docs/11 Pillar 1). A light-only brand emits no mode overrides.
   const OVERRIDE_MODES = theme.modes.filter((m) => m !== 'light');
+  // The `color` collection's Figma modes (#4472): an added brand's internal modes resolve here like any mode, but in
+  // Figma they live in the `brand` layer, never on `color` (docs/47 §2.13, §2.16), so the destination claim leaves them out.
+  const internalBrand = brandInternalModes(theme);
+  const COLOR_FIGMA_MODES = ['light', ...OVERRIDE_MODES.filter((m) => !internalBrand.has(m))];
   /**
    * The two fields that only a TRANSLUCENT WASH carries (#963), emitted only on those roles.
    *
@@ -751,7 +762,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
           role: 'semantic', tint: tintRefs(lr),
           contrast: floorRatio(lr.ratio), against: lr.against, ...washFields(lr), ...(lr.min > 0 ? { min: lr.min } : {}),
           modes: modeOverrides,
-          figma: { collection: 'color', modes: ['light', ...OVERRIDE_MODES] },
+          figma: { collection: 'color', modes: COLOR_FIGMA_MODES },
         } },
       };
       const parts = roleKey.split('.');
@@ -764,7 +775,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     const leaf = aliasLeaf(lr.path, lr.description, {
       contrast: floorRatio(lr.ratio), against: lr.against, ...washFields(lr), ...(lr.min > 0 ? { min: lr.min } : {}),
       modes: modeOverrides,
-      figma: { collection: 'color', modes: ['light', ...OVERRIDE_MODES] },
+      figma: { collection: 'color', modes: COLOR_FIGMA_MODES },
     });
     const parts = roleKey.split('.'); // property-led, may nest (group / variant / state)
     let node = colorRoles;
@@ -1581,7 +1592,10 @@ export const pxOf = (tree: TreeNode, node: TreeNode): number => {
   if (v.endsWith('rem')) return parseFloat(v) * 16 || 0;
   return parseInt(v.replace('px', ''), 10) || 0;
 };
-export const subNode = (tree: TreeNode, aliasStr: any): TreeNode => at(tree, String(aliasStr).replace(/^\{|\}$/g, ''));
+/** The node a composite's part names. A part that is a number rather than an alias (since #5224, a derived weight
+ *  whose face has no role at its nearest weight) is its own node, so `numOf` reads it as written. */
+export const subNode = (tree: TreeNode, aliasStr: any): TreeNode =>
+  typeof aliasStr === 'number' ? { $value: aliasStr } : at(tree, String(aliasStr).replace(/^\{|\}$/g, ''));
 export const numOf = (tree: TreeNode, node: TreeNode): number => { const t = deref(tree, node); return typeof t?.$value === 'number' ? t.$value : parseFloat(String(t?.$value)) || 0; };
 export const remPxOf = (tree: TreeNode, node: TreeNode): number => { const t = deref(tree, node); const px = t?.$extensions?.prism3?.px; if (px) return px; const v = String(t?.$value); return v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v) || 0; };
 // Reassemble the full CSS font-family value from the single-family `$value` + the

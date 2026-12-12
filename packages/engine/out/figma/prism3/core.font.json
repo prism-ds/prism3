@@ -1,6 +1,6 @@
 {
   "$collection": "core",
-  "$mode": "brand-b",
+  "$mode": "Default",
   "variables": [
     {
       "name": "pds3/core/font/family/display",
@@ -8,9 +8,12 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Display font — Clash Display; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
-      "value": "Clash Display",
-      "alias": null,
+      "description": "Display font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/display"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-display)"
@@ -22,9 +25,12 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Title font — Clash Display; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
-      "value": "Clash Display",
-      "alias": null,
+      "description": "Title font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
+      "value": "Instrument Serif",
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/title"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-title)"
@@ -38,7 +44,10 @@
       ],
       "description": "Body font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/body"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-body)"
@@ -52,7 +61,10 @@
       ],
       "description": "Label font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/label"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-label)"
@@ -66,7 +78,10 @@
       ],
       "description": "Caption font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/caption"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-caption)"
@@ -80,7 +95,10 @@
       ],
       "description": "Eyebrow font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/eyebrow"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-eyebrow)"
@@ -94,7 +112,10 @@
       ],
       "description": "Code font — JetBrains Mono; falls back to ui-monospace, SFMono-Regular, Menlo, Consolas, …",
       "value": "JetBrains Mono",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/family/code"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--pds3-core-font-family-code)"

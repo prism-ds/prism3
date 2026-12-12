@@ -51,7 +51,7 @@ import { STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
 import { DOC_BLOCK_SET } from './doc-block';
-import { panelItems, type PanelOutcome } from './doc-panel';
+import { panelItems, templateItems, type PanelOutcome } from './doc-panel';
 import type { Cause } from './messages';
 import { cause, mergeCauses, CAUSE_WHAT } from './causes';
 
@@ -898,6 +898,7 @@ export const furnitureItems = (outcomes: readonly FurnitureOutcome[], action: 'b
     if (o.scrimBinding === 'no-variable') parts.push(`The scrim backdrop for ${o.def} is not bound yet: run Update file with Theme ticked, then build again`);
     parts.push(...panelItems(o.panel));
   }
+  parts.push(...templateItems(outcomes.map((o) => o.panel)));   // #5270: the shared template, once for the run
   return parts;
 };
 

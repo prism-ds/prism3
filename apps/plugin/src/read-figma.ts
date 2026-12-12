@@ -22,7 +22,7 @@
  * `VariablesApi` port with the write executor, so it's unit-testable against the same in-memory
  * shim (see `apps/plugin/test-readback.ts`).
  */
-import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis } from '@prism3/engine/figma';
+import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION } from '@prism3/engine/figma';
 import type { VariablesApi, VariableAlias, AliasWithOpacity, ReadVarValue } from './write-figma';
 import { plannedModeNames } from './write-figma';
 
@@ -151,6 +151,23 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
       });
   }
 
+  // THE BRAND LAYER (#4472): the `brand` collection's twins, per brand mode, so a role aliasing one resolves.
+  const brandCol = collections.find((c) => c.name === BRAND_COLLECTION);
+  const brand = brandCol ? (() => {
+    const modeNameB = new Map(brandCol.modes.map((m) => [m.modeId, m.name] as const));
+    return allVars.filter((v) => v.variableCollectionId === brandCol.id).map((v) => {
+      const valuesByMode: Record<string, ReadValue> = {};
+      for (const [modeId, mName] of modeNameB) {
+        const raw = v.valuesByMode[modeId];
+        if (raw === undefined) continue;
+        if (isAlias(raw)) valuesByMode[mName] = { alias: nameById.get(raw.id) ?? null };
+        else if (isRgb(raw)) valuesByMode[mName] = { r: raw.r, g: raw.g, b: raw.b, a: raw.a ?? 1 };
+        else if (typeof raw === 'number') valuesByMode[mName] = raw;
+      }
+      return { name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
+    });
+  })() : undefined;
+
   // STYLE + TEXT-STYLE NAMES — local Effect + Paint + Text style NAMES. Name-level for effects and
   // text styles (they hold resolved values, no alias graph). Gradient stops are the exception since
   // #236: their bindings are read too, because a name tells you the style exists and nothing about
@@ -195,5 +212,6 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
     ...(Object.keys(font).length ? { font } : {}),
     ...(stylesSnap ? { styles: stylesSnap } : {}),
     ...(textStyles ? { textStyles } : {}),
+    ...(brand ? { brand } : {}),
   };
 };

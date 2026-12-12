@@ -78,6 +78,15 @@
  * as it was. Limits: a value set to what is the main's default reads as not set, and where the main's definitions
  * cannot be read (a library main), every entry is kept, as `own` keeps them.
  *
+ * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
+ * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
+ * preview hash. When the check does flag a node, `handEditCauses` reads which of that node's fields differ from the
+ * record, and the check names them in the run log. #5266's false hand edits after a theme-only change could not be
+ * reproduced off the host, and the node hashes alone cannot say which field moved; this lets the next occurrence name
+ * its own cause. Each field is its index in `FIELD_KEYS` (two base-36 characters) and three hex characters of its
+ * value's hash, so a node costs about five characters a field. `fv` versions `FIELD_KEYS`: a record whose `fv` differs
+ * is read as holding no fields. Beside the node hashes for `reactions`' reason: `v` holds.
+ *
  * `v` is the format's version. A change to what is hashed changes every hash, so it raises `v`, and a
  * dry run that reads an older `v` reports the member as having no baseline rather than as hand-edited.
  *
@@ -113,7 +122,7 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; c
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string> };
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number };
 
 /** A stamp Prism3 wrote (#2300): the engine version, a 16-hex plan stamp or `adopted`, and the executor revision
  *  (absent on a stamp from before #1098). Anything else is not Prism3's, however it got there. */
@@ -372,6 +381,8 @@ const AS_IS = [
   'layoutSizingVertical', 'constraints', 'clipsContent', 'textAutoResize', 'textAlignHorizontal', 'textAlignVertical',
   'targetAspectRatio', 'isExposedInstance',
 ] as const;
+/** The three key lists `signatureOf` walks, for the test that holds `FIELD_KEYS` to them (#5266). */
+export const SIGNATURE_LISTS: readonly (readonly string[])[] = [AS_IS, BINDABLE, BOUND_ONLY];
 
 const boundIdOf = (p: unknown): string | null => idOf(((p as Record<string, unknown> | null)?.boundVariables as Record<string, unknown> | undefined)?.color);
 
@@ -481,6 +492,86 @@ export const instSignature = (n: SnapNode): string | null => {
   return JSON.stringify(sig);
 };
 
+/**
+ * THE FIELDS A NODE'S SIGNATURE CAN HOLD (#5266), in a fixed order: a field's position here is its code in
+ * `Baseline.fields`. Typed out, not derived from the lists `signatureOf` reads, so a key the signature gains without
+ * an entry here is caught by `test-update-components.ts`'s `cause/every field listed`, never silently filed under the
+ * wrong name. Append only: moving or removing an entry renames every recorded field, so it raises `FIELDS_V`.
+ */
+export const FIELD_KEYS = [
+  'type', 'kids', 'visible', 'layoutMode', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode',
+  'primaryAxisAlignItems', 'counterAxisAlignItems', 'strokeAlign', 'layoutGrow', 'layoutAlign', 'layoutPositioning',
+  'layoutSizingHorizontal', 'layoutSizingVertical', 'constraints', 'clipsContent', 'textAutoResize', 'textAlignHorizontal',
+  'textAlignVertical', 'targetAspectRatio', 'isExposedInstance', 'itemSpacing', 'counterAxisSpacing', 'paddingTop',
+  'paddingRight', 'paddingBottom', 'paddingLeft', 'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius',
+  'bottomLeftRadius', 'strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight',
+  'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'opacity', 'width', 'height', 'fills', 'strokes', 'textStyle',
+  'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'effectStyle', 'effects', 'refs', 'characters', 'main', 'props',
+] as const;
+export const FIELDS_V = 1;
+/** The code a field outside `FIELD_KEYS` is recorded under, so the diagnostic still says one moved. */
+const UNLISTED = 'zz';
+
+/** A node's field digest: each signature field as its code and a three-hex hash of its value. */
+export const fieldDigest = (n: SnapNode): string =>
+  Object.entries(signatureOf(n)).map(([k, v]) => {
+    const i = (FIELD_KEYS as readonly string[]).indexOf(k);
+    return `${i < 0 ? UNLISTED : i.toString(36).padStart(2, '0')}${fnv(JSON.stringify(v)).slice(0, 3)}`;
+  }).sort().join('');
+
+const decodeDigest = (s: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (let i = 0; i + 5 <= s.length; i += 5) {
+    const code = s.slice(i, i + 2);
+    const name = code === UNLISTED ? 'a field this plugin does not list' : FIELD_KEYS[parseInt(code, 36)] ?? `field #${code}`;
+    out.set(name, `${out.get(name) ?? ''}${s.slice(i + 2, i + 5)}`);
+  }
+  return out;
+};
+
+/** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
+export type CauseVia = 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
+/** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
+ *  the record holds no field digest for it: written before #5266, or under another `fv`). */
+export type HandEditCause = { path: string; via: CauseVia; fields: string[] | null };
+
+/**
+ * WHY A MEMBER READS AS HAND-EDITED (#5266): each path `baselineDiff` reports, with the comparison that flagged it and
+ * the fields whose hash differs from the record. Read only; it decides nothing. A field present on one side only is
+ * listed too (a binding added or dropped reads as its field).
+ */
+export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[] => {
+  const d = baselineDiff(stored, now);
+  const digests = stored.fv === FIELDS_V && now.fv === FIELDS_V;
+  const fieldsAt = (p: string): string[] | null => {
+    const a = digests ? stored.fields?.[p] : undefined, b = digests ? now.fields?.[p] : undefined;
+    if (a === undefined || b === undefined) return null;
+    const x = decodeDigest(a), y = decodeDigest(b);
+    return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
+  };
+  const viaOf = (p: string): CauseVia => {
+    if (p === REACTIONS_PATH) return 'reactions';
+    if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : 'art';
+    if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p] ? 'own' : 'art';
+    if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p] ? 'tint' : 'art';
+    return now.nodes[p] !== stored.nodes[p] ? 'nodes' : 'art';
+  };
+  return [
+    ...d.changed.map((p) => ({ path: p, via: viaOf(p), fields: p === REACTIONS_PATH ? null : fieldsAt(p) })),
+    ...d.added.map((p) => ({ path: p, via: 'added' as const, fields: null })),
+    ...d.removed.map((p) => ({ path: p, via: 'removed' as const, fields: null })),
+  ];
+};
+
+/** The run-log line for one flagged path (#5266): set › member › path, the fields, and the comparison that flagged it. */
+export const handEditCauseLine = (set: string, member: string, c: HandEditCause): string =>
+  `[prism3 #5266] hand edit read on ${set} › ${member} › ${c.path}: ${
+    c.via === 'added' ? 'a layer the record does not hold (added)' : c.via === 'removed' ? 'a layer the record holds is gone (removed)'
+      : c.via === 'reactions' ? 'its prototype reactions'
+        : c.fields === null ? 'fields not recorded (a record from before #5266)'
+          : c.fields.length ? c.fields.join(', ') : 'no recorded field differs (an update that kept this edit, an artwork change or a hash collision can each read this way)'
+  } — compared by ${c.via}`;
+
 /** Every node of a snapshot under its path: `.` for the member root, then child names joined by `/`, and
  *  `#2`, `#3` … on a sibling whose name an earlier sibling already used. By name, so a reordered child
  *  keeps its path and its own hash; the reorder shows in the parent's child list instead. */
@@ -508,8 +599,10 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const own: Record<string, string> = {};
   const tint: Record<string, string> = {};
   const inst: Record<string, string> = {};
+  const fields: Record<string, string> = {};
   for (const [path, n] of nodesByPath(snap)) {
     nodes[path] = fnv(nodeSignature(n));
+    fields[path] = fieldDigest(n);
     const t = tintSignature(n);
     if (t !== null) tint[path] = fnv(t);
     const o = ownSignature(n);
@@ -519,7 +612,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  return { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}) };
+  return { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), fields, fv: FIELDS_V };
 };
 
 /** The ARTWORK a node holds (#2343 PR 2): the geometry of its VECTOR children, in order, or `null` for a node that

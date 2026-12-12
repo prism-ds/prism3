@@ -273,8 +273,8 @@ import { checkedSetOf } from './src/update-plan';
 import { TAXONOMY } from './src/file-taxonomy';
 import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
-import { ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
-import { docBlockLine, drawFurniture, furnishUpdate, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
+import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
+import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
@@ -3075,6 +3075,44 @@ section('template/… — `_Doc-block`');
     for (const x of panels) x.panel = panelsOn(lp).find((q) => tagOf(q).def === x.def.id && tagOf(q).state === 'live')!;
     const tall = measure();
     ok(!tall.off.length && !tall.over.length && tall.seen.wraps > 0, '#5250 first line/tall line: at a 24px description line every disc pads down to it, and every label', [...tall.off, ...tall.over].slice(0, 4).join('; '));
+
+    // #5270: AN AUTO LINE AFTER THE BUILD. label/sm switched to an AUTO line height, typed: the repair at each draw can't
+    // work the label offset out, so it names the miss in the build's words, typed here, and the run says it once for the
+    // shared template, never in a panel's own clause, however many panels it drew. The cell keeps its padding.
+    const keptPad = Number(fieldOf(blocks.children.find((c) => c.name === 'Type=Field, Size=sm')!).label.parent?.paddingTop ?? NaN);
+    TYPE['label/sm/emphasis'] = { fontSize: 12, lineHeight: { unit: 'AUTO' } as never };
+    const autoOuts = [];
+    for (const x of panels) autoOuts.push(await drawDocPanel(lineHost([lp]), x.set, x.def, { names }));
+    const AUTO_MISS = 'a px line height on label/sm/emphasis or body/sm/default';
+    const AUTO_CLAUSE = `_Doc-block kept (⚠ not found: ${AUTO_MISS})`;
+    const furn = autoOuts.map((o) => ({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [], panel: o }));
+    const said = furnitureItems(furn, 'update');
+    ok(autoOuts.length > 1 && autoOuts.every((o) => JSON.stringify(o.template) === JSON.stringify([AUTO_MISS])),
+      `#5270 auto line/repair: each draw's repair names "${AUTO_MISS}" (${JSON.stringify(autoOuts.map((o) => o.template))})`);
+    ok(said.filter((x) => x === AUTO_CLAUSE).length === 1 && !said.some((x) => x !== AUTO_CLAUSE && x.includes(AUTO_MISS)) && autoOuts.every((o) => !panelItems(o).some((x) => x.includes(AUTO_MISS))),
+      `#5270 auto line/once: the run names the template's miss once across ${autoOuts.length} panels, as "${AUTO_CLAUSE}" (${JSON.stringify(said)})`);
+    ok(Math.abs(Number(fieldOf(blocks.children.find((c) => c.name === 'Type=Field, Size=sm')!).label.parent?.paddingTop ?? NaN) - keptPad) <= 0.01,
+      `#5270 auto line/kept: the cell keeps its padding (${fmt(keptPad)}); no number is guessed for AUTO`);
+    // And Set up file on that template, already there: `ensureDocBlock` repairs it in place, and `docBlockNote` says what
+    // the repair missed in the owner's words (2026-12-11), typed here.
+    const kept = await ensureDocBlock(api(libs, true), { findOne: (f: (n: unknown) => boolean) => (f(blocks) ? blocks : null) } as never);
+    const SETUP_CLAUSE = `, _Doc-block kept (⚠ not found: ${AUTO_MISS})`;
+    ok(kept.status === 'present' && docBlockNote(kept) === SETUP_CLAUSE,
+      `#5270 auto line/set up: Set up file on the template already there says "${SETUP_CLAUSE}" (${kept.status}, "${docBlockNote(kept)}")`);
+
+    // #5269: A LABEL LINE TALLER THAN THE DESCRIPTION'S. label/sm at 12px with a 30px line, typed, over body/sm's 24px
+    // (16 at 150%, from the arm above). `firstLinePad` clamps at 0, so the description's first line sits high; the build
+    // and the repair both name it, in one wording typed here, and the run says the repair's once for the template.
+    TYPE['label/sm/emphasis'] = { fontSize: 12, lineHeight: { unit: 'PIXELS', value: 30 } };
+    const TALL_MISS = "a label line no taller than the description's (label/sm/emphasis is 30px, body/sm/default 24px)";
+    const tallBuilt = await ensureDocBlock(api(libs, true), page('↳ File Components tall label') as never);
+    ok(tallBuilt.status === 'built' && tallBuilt.misses.includes(TALL_MISS),
+      `#5269 tall label/build: the template build names "${TALL_MISS}" (${JSON.stringify(tallBuilt.misses)})`);
+    const tallOuts = [];
+    for (const x of panels) tallOuts.push(await drawDocPanel(lineHost([lp]), x.set, x.def, { names }));
+    const tallSaid = furnitureItems(tallOuts.map((o) => ({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [], panel: o })), 'update');
+    ok(tallOuts.length > 1 && tallOuts.every((o) => JSON.stringify(o.template) === JSON.stringify([TALL_MISS])) && tallSaid.filter((x) => x === `_Doc-block kept (⚠ not found: ${TALL_MISS})`).length === 1,
+      `#5269 tall label/repair: each draw's repair names it, and the run says it once (${JSON.stringify(tallOuts.map((o) => o.template))}; ${JSON.stringify(tallSaid)})`);
   }
 }
 

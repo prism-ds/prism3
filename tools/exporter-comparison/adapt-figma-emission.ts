@@ -294,7 +294,11 @@ export const adaptBrand = (brand: string, figmaDir: string): Adapted => {
     // carry one value, which W2 below then reports as 238 unsound variables. `axes.ts`'s
     // `censusFromEmission` already takes the union for the same reason; this is the second place a
     // mode list is built from filenames and it was missed.
-    const modeNames = [...new Set(group.map((f) => f.$mode ?? 'Default'))];
+    const listed = [...new Set(group.map((f) => f.$mode ?? 'Default'))];
+    // THE ONE MODE ORDER THE EMISSION STATES (#4472): the `brand` layer's default is the file's own brand, its first
+    // mode, named after the brand (`prism3`, docs/47 §2.16), which is also this directory's name. Alphabetical would
+    // make an added brand (`brand-b`) the default, and every row aliasing a twin would resolve to that brand's value.
+    const modeNames = collName === 'brand' && listed.includes(brand) ? [brand, ...listed.filter((m) => m !== brand)] : listed;
     notes.modeAxes[collName] = modeNames;
 
     const collectionId = collectionIdFor(collName);

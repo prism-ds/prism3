@@ -19,6 +19,7 @@
  * Compiled under `tsconfig.main.json` (reached through `main.ts`) — no `document`.
  */
 import type { DeclaredModesInput, ReadbackVerdict } from '@prism3/engine/figma';
+import { brandInternalModes } from '@prism3/engine/figma';
 import { brandTheme } from '@prism3/engine';
 import { restoreInput } from './persist-figma';
 import type { SharedDataPort } from './persist-figma';
@@ -33,7 +34,9 @@ export const declaredModesOf = (root: SharedDataPort): DeclaredModesInput => {
   let input;
   try { input = restoreInput(root); } catch { return { skipped: SKIP_UNREADABLE }; }
   if (!input) return { skipped: SKIP_NO_BRAND };
-  try { return { modes: brandTheme(input).modes }; } catch { return { skipped: SKIP_UNRESOLVED }; }
+  // An added brand's internal modes (#4472, `harbor-light`) are never Figma modes: they live in the `brand` layer, so a
+  // file that holds the brand correctly holds none of them, and declaring them would fail every two-brand file.
+  try { const theme = brandTheme(input); const internal = brandInternalModes(theme); return { modes: theme.modes.filter((m) => !internal.has(m)) }; } catch { return { skipped: SKIP_UNRESOLVED }; }
 };
 
 /** The names of every failed check, `declaredModes` included when it failed. */

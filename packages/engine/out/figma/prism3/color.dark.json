@@ -18,7 +18,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/background/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-background-primary)"
@@ -40,7 +40,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/background/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-background-secondary)"
@@ -62,7 +62,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/background/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-background-tertiary)"
@@ -84,7 +84,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/foreground/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-primary)"
@@ -106,7 +106,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/foreground/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-secondary)"
@@ -128,7 +128,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/foreground/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-tertiary)"
@@ -150,7 +150,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/foreground/raised"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-raised)"
@@ -172,7 +172,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/brand/dark/color/foreground/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-brand)"
@@ -194,7 +194,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/500"
+        "name": "pds3/brand/dark/color/foreground/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-success)"
@@ -216,7 +216,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/500"
+        "name": "pds3/brand/dark/color/foreground/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-warning)"
@@ -238,7 +238,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/foreground/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-danger)"
@@ -260,7 +260,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/500"
+        "name": "pds3/brand/dark/color/foreground/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-info)"
@@ -282,7 +282,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/900"
+        "name": "pds3/brand/dark/color/foreground/brand-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-brand-subtle)"
@@ -304,7 +304,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/900"
+        "name": "pds3/brand/dark/color/foreground/success-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-success-subtle)"
@@ -326,7 +326,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/900"
+        "name": "pds3/brand/dark/color/foreground/warning-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-warning-subtle)"
@@ -348,7 +348,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/900"
+        "name": "pds3/brand/dark/color/foreground/danger-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-danger-subtle)"
@@ -370,7 +370,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/900"
+        "name": "pds3/brand/dark/color/foreground/info-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-foreground-info-subtle)"
@@ -391,7 +391,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/text/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-primary)"
@@ -412,7 +412,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/text/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-secondary)"
@@ -433,7 +433,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/text/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-tertiary)"
@@ -454,7 +454,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/text/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-brand)"
@@ -475,7 +475,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/450"
+        "name": "pds3/brand/dark/color/text/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-success)"
@@ -496,7 +496,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/450"
+        "name": "pds3/brand/dark/color/text/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-warning)"
@@ -517,7 +517,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/450"
+        "name": "pds3/brand/dark/color/text/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-danger)"
@@ -538,7 +538,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/450"
+        "name": "pds3/brand/dark/color/text/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-info)"
@@ -559,7 +559,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/text/on-brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-brand)"
@@ -580,7 +580,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/text/on-success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-success)"
@@ -601,7 +601,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/text/on-warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-warning)"
@@ -622,7 +622,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/text/on-danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-danger)"
@@ -643,7 +643,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/text/on-info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-on-info)"
@@ -664,7 +664,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/text/link/default"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-default)"
@@ -685,7 +685,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/text/link/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-hover)"
@@ -706,7 +706,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/brand/dark/color/text/link/visited"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-visited)"
@@ -727,7 +727,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/text/link/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-focused)"
@@ -748,7 +748,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/text/link/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-text-link-pressed)"
@@ -769,7 +769,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/border/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-primary)"
@@ -790,7 +790,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/650"
+        "name": "pds3/brand/dark/color/border/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-secondary)"
@@ -811,7 +811,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/500"
+        "name": "pds3/brand/dark/color/border/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-tertiary)"
@@ -832,7 +832,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/brand/dark/color/border/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-brand)"
@@ -853,7 +853,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/550"
+        "name": "pds3/brand/dark/color/border/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-success)"
@@ -874,7 +874,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/550"
+        "name": "pds3/brand/dark/color/border/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-warning)"
@@ -895,7 +895,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/550"
+        "name": "pds3/brand/dark/color/border/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-danger)"
@@ -916,7 +916,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/550"
+        "name": "pds3/brand/dark/color/border/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-info)"
@@ -937,7 +937,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/border/focus"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-focus)"
@@ -959,7 +959,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/icon/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-primary)"
@@ -981,7 +981,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/icon/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-secondary)"
@@ -1003,7 +1003,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/icon/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-tertiary)"
@@ -1025,7 +1025,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/icon/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-brand)"
@@ -1047,7 +1047,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/450"
+        "name": "pds3/brand/dark/color/icon/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-success)"
@@ -1069,7 +1069,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/450"
+        "name": "pds3/brand/dark/color/icon/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-warning)"
@@ -1091,7 +1091,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/450"
+        "name": "pds3/brand/dark/color/icon/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-danger)"
@@ -1113,7 +1113,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/450"
+        "name": "pds3/brand/dark/color/icon/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-info)"
@@ -1135,7 +1135,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/icon/on-brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-brand)"
@@ -1157,7 +1157,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/icon/on-success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-success)"
@@ -1179,7 +1179,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/icon/on-warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-warning)"
@@ -1201,7 +1201,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/icon/on-danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-danger)"
@@ -1223,7 +1223,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/icon/on-info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-on-info)"
@@ -1245,7 +1245,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/icon/link/default"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-default)"
@@ -1267,7 +1267,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/icon/link/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-hover)"
@@ -1289,7 +1289,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/brand/dark/color/icon/link/visited"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-visited)"
@@ -1311,7 +1311,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/icon/link/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-focused)"
@@ -1333,7 +1333,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/icon/link/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-icon-link-pressed)"
@@ -1355,7 +1355,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/brand/dark/color/interactive/primary/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-rest)"
@@ -1377,7 +1377,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/brand/dark/color/interactive/primary/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-hover)"
@@ -1399,7 +1399,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/brand/dark/color/interactive/primary/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-pressed)"
@@ -1421,7 +1421,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/brand/dark/color/interactive/primary/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-focused)"
@@ -1443,7 +1443,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/brand/dark/color/interactive/primary/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-fill-selected)"
@@ -1466,7 +1466,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/interactive/primary/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-on-fill)"
@@ -1487,7 +1487,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/interactive/primary/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-rest)"
@@ -1508,7 +1508,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/interactive/primary/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-hover)"
@@ -1529,7 +1529,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/interactive/primary/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-text-pressed)"
@@ -1551,7 +1551,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/interactive/primary/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-rest)"
@@ -1573,7 +1573,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/interactive/primary/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-hover)"
@@ -1595,7 +1595,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/interactive/primary/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-icon-pressed)"
@@ -1616,7 +1616,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/interactive/primary/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-rest)"
@@ -1637,7 +1637,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/interactive/primary/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-hover)"
@@ -1658,7 +1658,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/interactive/primary/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-border-pressed)"
@@ -1681,7 +1681,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/400"
+        "name": "pds3/brand/dark/color/interactive/primary/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-rest)"
@@ -1704,7 +1704,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/interactive/primary/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-hover)"
@@ -1727,7 +1727,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/brand/dark/color/interactive/primary/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-primary-indicator-pressed)"
@@ -1827,7 +1827,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/interactive/destructive/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-fill-rest)"
@@ -1849,7 +1849,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/brand/dark/color/interactive/destructive/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-fill-hover)"
@@ -1871,7 +1871,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/brand/dark/color/interactive/destructive/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-fill-pressed)"
@@ -1893,7 +1893,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/interactive/destructive/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-fill-focused)"
@@ -1915,7 +1915,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/interactive/destructive/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-fill-selected)"
@@ -1938,7 +1938,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white"
+        "name": "pds3/brand/dark/color/interactive/destructive/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-on-fill)"
@@ -1959,7 +1959,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/brand/dark/color/interactive/destructive/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-text-rest)"
@@ -1980,7 +1980,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/brand/dark/color/interactive/destructive/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-text-hover)"
@@ -2001,7 +2001,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/200"
+        "name": "pds3/brand/dark/color/interactive/destructive/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-text-pressed)"
@@ -2023,7 +2023,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/brand/dark/color/interactive/destructive/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-icon-rest)"
@@ -2045,7 +2045,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/brand/dark/color/interactive/destructive/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-icon-hover)"
@@ -2067,7 +2067,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/200"
+        "name": "pds3/brand/dark/color/interactive/destructive/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-icon-pressed)"
@@ -2088,7 +2088,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/brand/dark/color/interactive/destructive/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-border-rest)"
@@ -2109,7 +2109,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/brand/dark/color/interactive/destructive/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-border-hover)"
@@ -2130,7 +2130,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/200"
+        "name": "pds3/brand/dark/color/interactive/destructive/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-border-pressed)"
@@ -2153,7 +2153,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/brand/dark/color/interactive/destructive/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-indicator-rest)"
@@ -2176,7 +2176,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/brand/dark/color/interactive/destructive/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-indicator-hover)"
@@ -2199,7 +2199,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/200"
+        "name": "pds3/brand/dark/color/interactive/destructive/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-destructive-indicator-pressed)"
@@ -2299,7 +2299,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/interactive/neutral/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-fill-rest)"
@@ -2321,7 +2321,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/interactive/neutral/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-fill-hover)"
@@ -2343,7 +2343,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/650"
+        "name": "pds3/brand/dark/color/interactive/neutral/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-fill-pressed)"
@@ -2365,7 +2365,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/interactive/neutral/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-fill-focused)"
@@ -2387,7 +2387,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/interactive/neutral/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-fill-selected)"
@@ -2410,7 +2410,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/interactive/neutral/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-on-fill)"
@@ -2431,7 +2431,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/interactive/neutral/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-text-rest)"
@@ -2452,7 +2452,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/interactive/neutral/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-text-hover)"
@@ -2473,7 +2473,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/200"
+        "name": "pds3/brand/dark/color/interactive/neutral/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-text-pressed)"
@@ -2495,7 +2495,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/interactive/neutral/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-icon-rest)"
@@ -2517,7 +2517,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/interactive/neutral/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-icon-hover)"
@@ -2539,7 +2539,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/200"
+        "name": "pds3/brand/dark/color/interactive/neutral/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-icon-pressed)"
@@ -2560,7 +2560,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/interactive/neutral/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-border-rest)"
@@ -2581,7 +2581,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/interactive/neutral/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-border-hover)"
@@ -2602,7 +2602,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/200"
+        "name": "pds3/brand/dark/color/interactive/neutral/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-border-pressed)"
@@ -2625,7 +2625,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/interactive/neutral/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-indicator-rest)"
@@ -2648,7 +2648,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/interactive/neutral/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-indicator-hover)"
@@ -2671,7 +2671,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/200"
+        "name": "pds3/brand/dark/color/interactive/neutral/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-indicator-pressed)"
@@ -2825,7 +2825,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/disabled/fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-disabled-fill)"
@@ -2848,7 +2848,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/disabled/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-disabled-on-fill)"
@@ -2869,7 +2869,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/disabled/text"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-disabled-text)"
@@ -2891,7 +2891,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/disabled/icon"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-disabled-icon)"
@@ -2912,7 +2912,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/disabled/border"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-disabled-border)"
@@ -2934,7 +2934,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/60"
+        "name": "pds3/brand/dark/color/scrim/default"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-scrim-default)"
@@ -2956,7 +2956,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/70"
+        "name": "pds3/brand/dark/color/glass/surface"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-glass-surface)"
@@ -2978,7 +2978,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/50"
+        "name": "pds3/brand/dark/color/veil/dark/subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-dark-subtle)"
@@ -3000,7 +3000,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/60"
+        "name": "pds3/brand/dark/color/veil/dark/medium"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-dark-medium)"
@@ -3022,7 +3022,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black-alpha/70"
+        "name": "pds3/brand/dark/color/veil/dark/strong"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-dark-strong)"
@@ -3044,7 +3044,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/transparent"
+        "name": "pds3/brand/dark/color/veil/dark/clear"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-dark-clear)"
@@ -3066,7 +3066,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/40"
+        "name": "pds3/brand/dark/color/veil/light/subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-light-subtle)"
@@ -3088,7 +3088,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/50"
+        "name": "pds3/brand/dark/color/veil/light/medium"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-light-medium)"
@@ -3110,7 +3110,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/60"
+        "name": "pds3/brand/dark/color/veil/light/strong"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-light-strong)"
@@ -3132,7 +3132,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/white-alpha/0"
+        "name": "pds3/brand/dark/color/veil/light/clear"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-veil-light-clear)"
@@ -3154,7 +3154,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/transparent"
+        "name": "pds3/brand/dark/color/field/fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-field-fill)"
@@ -3175,7 +3175,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/field/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-field-border-rest)"
@@ -3196,7 +3196,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/350"
+        "name": "pds3/brand/dark/color/field/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-field-border-hover)"
@@ -3217,7 +3217,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/field/placeholder"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-field-placeholder)"
@@ -3239,7 +3239,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/inverse/background/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-background-primary)"
@@ -3261,7 +3261,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/050"
+        "name": "pds3/brand/dark/color/inverse/background/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-background-secondary)"
@@ -3283,7 +3283,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/inverse/background/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-background-tertiary)"
@@ -3305,7 +3305,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/050"
+        "name": "pds3/brand/dark/color/inverse/foreground/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-primary)"
@@ -3327,7 +3327,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-secondary)"
@@ -3349,7 +3349,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/150"
+        "name": "pds3/brand/dark/color/inverse/foreground/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-tertiary)"
@@ -3371,7 +3371,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/450"
+        "name": "pds3/brand/dark/color/inverse/foreground/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-brand)"
@@ -3393,7 +3393,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/500"
+        "name": "pds3/brand/dark/color/inverse/foreground/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-success)"
@@ -3415,7 +3415,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/500"
+        "name": "pds3/brand/dark/color/inverse/foreground/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-warning)"
@@ -3437,7 +3437,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/inverse/foreground/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-danger)"
@@ -3459,7 +3459,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/500"
+        "name": "pds3/brand/dark/color/inverse/foreground/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-info)"
@@ -3481,7 +3481,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/brand-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-brand-subtle)"
@@ -3503,7 +3503,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/success-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-success-subtle)"
@@ -3525,7 +3525,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/warning-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-warning-subtle)"
@@ -3547,7 +3547,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/danger-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-danger-subtle)"
@@ -3569,7 +3569,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/100"
+        "name": "pds3/brand/dark/color/inverse/foreground/info-subtle"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-foreground-info-subtle)"
@@ -3590,7 +3590,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/text/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-primary)"
@@ -3611,7 +3611,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/inverse/text/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-secondary)"
@@ -3632,7 +3632,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/text/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-tertiary)"
@@ -3653,7 +3653,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/brand/dark/color/inverse/text/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-brand)"
@@ -3674,7 +3674,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/600"
+        "name": "pds3/brand/dark/color/inverse/text/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-success)"
@@ -3695,7 +3695,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/600"
+        "name": "pds3/brand/dark/color/inverse/text/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-warning)"
@@ -3716,7 +3716,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/text/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-danger)"
@@ -3737,7 +3737,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/600"
+        "name": "pds3/brand/dark/color/inverse/text/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-info)"
@@ -3758,7 +3758,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/text/link/default"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-default)"
@@ -3779,7 +3779,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/text/link/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-hover)"
@@ -3800,7 +3800,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/850"
+        "name": "pds3/brand/dark/color/inverse/text/link/visited"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-visited)"
@@ -3821,7 +3821,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/text/link/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-focused)"
@@ -3842,7 +3842,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/text/link/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-link-pressed)"
@@ -3863,7 +3863,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/200"
+        "name": "pds3/brand/dark/color/inverse/border/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-primary)"
@@ -3884,7 +3884,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/500"
+        "name": "pds3/brand/dark/color/inverse/border/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-secondary)"
@@ -3905,7 +3905,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/700"
+        "name": "pds3/brand/dark/color/inverse/border/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-tertiary)"
@@ -3926,7 +3926,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/brand/dark/color/inverse/border/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-brand)"
@@ -3947,7 +3947,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/500"
+        "name": "pds3/brand/dark/color/inverse/border/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-success)"
@@ -3968,7 +3968,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/500"
+        "name": "pds3/brand/dark/color/inverse/border/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-warning)"
@@ -3989,7 +3989,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/500"
+        "name": "pds3/brand/dark/color/inverse/border/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-danger)"
@@ -4010,7 +4010,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/500"
+        "name": "pds3/brand/dark/color/inverse/border/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-info)"
@@ -4031,7 +4031,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/border/focus"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-border-focus)"
@@ -4053,7 +4053,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/icon/primary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-primary)"
@@ -4075,7 +4075,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/inverse/icon/secondary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-secondary)"
@@ -4097,7 +4097,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/icon/tertiary"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-tertiary)"
@@ -4119,7 +4119,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/600"
+        "name": "pds3/brand/dark/color/inverse/icon/brand"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-brand)"
@@ -4141,7 +4141,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/600"
+        "name": "pds3/brand/dark/color/inverse/icon/success"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-success)"
@@ -4163,7 +4163,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/600"
+        "name": "pds3/brand/dark/color/inverse/icon/warning"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-warning)"
@@ -4185,7 +4185,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/icon/danger"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-danger)"
@@ -4207,7 +4207,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/600"
+        "name": "pds3/brand/dark/color/inverse/icon/info"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-info)"
@@ -4229,7 +4229,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/icon/link/default"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-default)"
@@ -4251,7 +4251,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/icon/link/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-hover)"
@@ -4273,7 +4273,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/850"
+        "name": "pds3/brand/dark/color/inverse/icon/link/visited"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-visited)"
@@ -4295,7 +4295,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/icon/link/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-focused)"
@@ -4317,7 +4317,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/icon/link/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-icon-link-pressed)"
@@ -4339,7 +4339,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-fill-rest)"
@@ -4361,7 +4361,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-fill-hover)"
@@ -4383,7 +4383,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-fill-pressed)"
@@ -4405,7 +4405,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-fill-focused)"
@@ -4427,7 +4427,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-fill-selected)"
@@ -4450,7 +4450,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-on-fill)"
@@ -4471,7 +4471,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-rest)"
@@ -4492,7 +4492,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-hover)"
@@ -4513,7 +4513,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-text-pressed)"
@@ -4535,7 +4535,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-rest)"
@@ -4557,7 +4557,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-hover)"
@@ -4579,7 +4579,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-icon-pressed)"
@@ -4600,7 +4600,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-rest)"
@@ -4621,7 +4621,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-hover)"
@@ -4642,7 +4642,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-border-pressed)"
@@ -4665,7 +4665,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/550"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-rest)"
@@ -4688,7 +4688,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/650"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-hover)"
@@ -4711,7 +4711,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/primary/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-primary-indicator-pressed)"
@@ -4811,7 +4811,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-rest)"
@@ -4833,7 +4833,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-hover)"
@@ -4855,7 +4855,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-pressed)"
@@ -4877,7 +4877,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-focused)"
@@ -4899,7 +4899,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-fill-selected)"
@@ -4922,7 +4922,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/350"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-on-fill)"
@@ -4943,7 +4943,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-text-rest)"
@@ -4964,7 +4964,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/700"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-text-hover)"
@@ -4985,7 +4985,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-text-pressed)"
@@ -5007,7 +5007,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-rest)"
@@ -5029,7 +5029,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/700"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-hover)"
@@ -5051,7 +5051,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-icon-pressed)"
@@ -5072,7 +5072,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-border-rest)"
@@ -5093,7 +5093,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/700"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-border-hover)"
@@ -5114,7 +5114,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-border-pressed)"
@@ -5137,7 +5137,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/600"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-rest)"
@@ -5160,7 +5160,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/700"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-hover)"
@@ -5183,7 +5183,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/destructive/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-destructive-indicator-pressed)"
@@ -5283,7 +5283,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/fill/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-rest)"
@@ -5305,7 +5305,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/fill/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-hover)"
@@ -5327,7 +5327,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/fill/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-pressed)"
@@ -5349,7 +5349,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/900"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/fill/focused"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-focused)"
@@ -5371,7 +5371,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/800"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/fill/selected"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-fill-selected)"
@@ -5394,7 +5394,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-on-fill)"
@@ -5415,7 +5415,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/text/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-text-rest)"
@@ -5436,7 +5436,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/text/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-text-hover)"
@@ -5457,7 +5457,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/text/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-text-pressed)"
@@ -5479,7 +5479,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/icon/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-rest)"
@@ -5501,7 +5501,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/icon/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-hover)"
@@ -5523,7 +5523,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/icon/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-icon-pressed)"
@@ -5544,7 +5544,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-border-rest)"
@@ -5565,7 +5565,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-border-hover)"
@@ -5586,7 +5586,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/border/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-border-pressed)"
@@ -5609,7 +5609,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/indicator/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-rest)"
@@ -5632,7 +5632,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/indicator/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-hover)"
@@ -5655,7 +5655,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/indicator/pressed"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-pressed)"
@@ -5755,7 +5755,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/250"
+        "name": "pds3/brand/dark/color/inverse/disabled/fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-disabled-fill)"
@@ -5778,7 +5778,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/600"
+        "name": "pds3/brand/dark/color/inverse/disabled/on-fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-disabled-on-fill)"
@@ -5799,7 +5799,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/disabled/text"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-disabled-text)"
@@ -5821,7 +5821,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/disabled/icon"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-disabled-icon)"
@@ -5842,7 +5842,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/disabled/border"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-disabled-border)"
@@ -5864,7 +5864,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/transparent"
+        "name": "pds3/brand/dark/color/inverse/field/fill"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-field-fill)"
@@ -5885,7 +5885,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/brand/dark/color/inverse/field/border/rest"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-field-border-rest)"
@@ -5906,7 +5906,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/650"
+        "name": "pds3/brand/dark/color/inverse/field/border/hover"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-field-border-hover)"
@@ -5927,7 +5927,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/550"
+        "name": "pds3/brand/dark/color/inverse/field/placeholder"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-field-placeholder)"
