@@ -510,7 +510,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
+import { BOUND_MS, boundEvaluates, browserSwitches, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { SHARDS } from './chrome-shards.mjs';
@@ -551,6 +551,26 @@ if (SHARD && !Object.hasOwn(SHARDS, SHARD)) {
 const PICKED = MODE === 'run' ? (process.env.CHROME_SECTIONS ?? '').split(',').map((s) => s.trim()).filter(Boolean) : [];
 if (SHARD && PICKED.length) {
   console.error('✗ CHROME_SHARD and CHROME_SECTIONS both set: name a shard or a list of sections, not both.');
+  process.exit(1);
+}
+// #4465 ARM SPLIT, TEMPORARY: delete with `.github/scripts/stall-stress.mjs` (owner, option A, 2026-12-12). The stall
+// stress lanes run in two arms, to test whether a lost commit-completion signal in Chromium's non-blocking commit is
+// what stalls `easedScrollTo`'s per-frame `Element.scrollTo`: `control`, the browser exactly as every other run starts
+// it, and `no-nbc`, the same browser with NonBlockingCommit added to Playwright's own `--disable-features` list.
+// The one channel is `STALL_STRESS_ARM`, which only the stress workflow sets, and only with `CHROME_SECTIONS`: with a
+// shard or the whole suite it stops the run. After launch, `launchArm`'s check reads the browser's real command line
+// and stops the run by name unless NonBlockingCommit is disabled exactly in the `no-nbc` arm, and Playwright's own
+// list was kept (one `--disable-features` switch: Chromium keeps only the last). Mutations this fails by name:
+// `no-nbc`'s feature dropped below → `#4465 stall arm no-nbc: … NonBlockingCommit is not disabled`; the flag passed
+// on the normal path → `#4465 stall arm none (the normal path): … NonBlockingCommit is disabled`.
+const STALL_ARMS = { control: [], 'no-nbc': ['NonBlockingCommit'] };
+const STALL_ARM = MODE === 'run' ? (process.env.STALL_STRESS_ARM ?? '') : '';
+if (STALL_ARM && !Object.hasOwn(STALL_ARMS, STALL_ARM)) {
+  console.error(`✗ #4465 STALL_STRESS_ARM=${STALL_ARM} names no arm (it has ${Object.keys(STALL_ARMS).join(', ')}).`);
+  process.exit(1);
+}
+if (STALL_ARM && !PICKED.length) {
+  console.error('✗ #4465 STALL_STRESS_ARM is set without CHROME_SECTIONS: the arms are for the stall stress run only, never a shard or the whole suite.');
   process.exit(1);
 }
 /** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
@@ -1226,7 +1246,35 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it;
 // §3138 serves its own fixture by `page.route`.
-const browser = MODE === 'run' ? await launchWithoutWebFonts(chromium) : null;
+/** #4465: the browser for this run's arm (none outside the stall stress run), then the check that it is what it says. An
+ *  arm that disables features first reads Playwright's own `--disable-features` list from a probe browser's command
+ *  line, then replaces it with that list plus the arm's, so nothing else about the browser changes. */
+const launchArm = async () => {
+  const extra = STALL_ARMS[STALL_ARM] ?? [];
+  const label = `#4465 stall arm ${STALL_ARM || 'none (the normal path)'}`;
+  let opts;
+  if (extra.length) {
+    const probe = await chromium.launch();
+    const own = browserSwitches('--disable-features=');
+    await probe.close();
+    if (own?.length !== 1) { console.error(`✗ ${label}: Playwright's own --disable-features list could not be read from the probe browser (${own === null ? 'no /proc here' : `${own.length} switches`})`); process.exit(1); }
+    opts = { ignoreDefaultArgs: [own[0]], args: [`${own[0]},${extra.join(',')}`] };
+  }
+  const launched = await launchWithoutWebFonts(chromium, opts);
+  const switches = browserSwitches('--disable-features=');
+  if (switches === null) {
+    if (STALL_ARM) { console.error(`✗ ${label}: the arm cannot be read back off Linux, so it does not run here`); process.exit(1); }
+    return launched;
+  }
+  const off = (switches.at(-1) ?? '').slice('--disable-features='.length).split(',');
+  const nbc = off.includes('NonBlockingCommit');
+  const why = nbc !== (STALL_ARM === 'no-nbc') ? `NonBlockingCommit is ${nbc ? '' : 'not '}disabled`
+    : switches.length !== 1 ? `the browser's command line carries ${switches.length} --disable-features switches, so the last replaced the others` : '';
+  if (why) { console.error(`✗ ${label}: the browser is not the arm's (${why}; read from its command line)`); process.exit(1); }
+  if (STALL_ARM) console.log(`${label}: the browser's command line disables ${off.length} features${nbc ? ', NonBlockingCommit among them' : ', NonBlockingCommit not among them'}`);
+  return launched;
+};
+const browser = MODE === 'run' ? await launchArm() : null;
 /** #4342: every evaluate, `waitForFunction` and frame wait on every page this run opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs), and since #4649 every `keyboard`, `mouse` and `touchscreen` call too (`INPUT_METHODS`), so a busy
  *  or frameless page fails the call by name, with its call site, the section and the last
@@ -9311,6 +9359,21 @@ for (const host of ['web', 'figma']) {
     const planted = scope({ ...FILES, 'apps/studio/test-planted-suite.mjs': `const browser = await chromium.${'lau' + 'nch'}();` }).unheld;
     ok(planted.includes('apps/studio/test-planted-suite.mjs'),
       `#4647 lint-chrome-bounds: a planted file that launches a browser and is not listed fails the scope rule by name (${planted.join(', ') || 'nothing found'})`);
+  }
+  // #4465 arm split, TEMPORARY (goes with `.github/scripts/stall-stress.mjs`): only the stress lanes can start the
+  // `no-nbc` browser. This file's launch reads its own browser back (`launchArm`); every other file's code names no
+  // NonBlockingCommit, and no workflow but stall-stress.yml sets `STALL_STRESS_ARM`. Planted: the flag in test-smoke.mjs.
+  {
+    const naming = (files) => Object.keys(files).filter((f) => f !== 'apps/studio/test-chrome.mjs' && codeOf(files[f]).some((l) => /NonBlockingCommit/.test(l))).sort();
+    const named = naming(FILES);
+    ok(named.length === 0, `#4465 stall arm: no browser code but test-chrome.mjs's arm table names NonBlockingCommit${named.length ? ` — named in: ${named.join(', ')}` : ''}`);
+    const WORKFLOWS = join(REPO, '.github/workflows');
+    const setters = readdirSync(WORKFLOWS).filter((f) => f !== 'stall-stress.yml' && /STALL_STRESS_ARM/.test(readFileSync(join(WORKFLOWS, f), 'utf8')));
+    ok(setters.length === 0, `#4465 stall arm: no workflow but stall-stress.yml sets STALL_STRESS_ARM${setters.length ? ` — set in: ${setters.join(', ')}` : ''}`);
+    const smoke = FILES['apps/studio/test-smoke.mjs'] ?? '';
+    const plantedFlag = naming({ ...FILES, 'apps/studio/test-smoke.mjs': `${smoke}\nconst b = await chromium.launch({ args: ['--disable-features=${'NonBlocking' + 'Commit'}'] });` });
+    ok(plantedFlag.includes('apps/studio/test-smoke.mjs'),
+      `#4465 stall arm: a planted NonBlockingCommit flag in test-smoke.mjs fails it by name (${plantedFlag.join(', ') || 'nothing found'})`);
   }
 }
 // Edits (Q22, Q62 option A): Light writes the brand value; previewing Dark, the same select writes

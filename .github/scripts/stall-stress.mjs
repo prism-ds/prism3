@@ -2,11 +2,23 @@
 /**
  * #4465 — THE TYPE-PAGE STALL, LOOPED. TEMPORARY: a diagnostic, not a gate.
  *
- *   node .github/scripts/stall-stress.mjs run [--minutes 60] [--reps <n>] [--sections 20,35] [--out apps/studio/chrome-record/stall-stress]
+ *   node .github/scripts/stall-stress.mjs run --arm control|no-nbc [--minutes 60] [--reps <n>] [--sections 20,35] [--out apps/studio/chrome-record/stall-stress]
  *   node .github/scripts/stall-stress.mjs summary [--out apps/studio/chrome-record/stall-stress]
+ *   node .github/scripts/stall-stress.mjs tally <dir>
  *
  * Added 2026-12-06 (owner, option B on #4465). DELETE this file and `.github/workflows/stall-stress.yml` once the
  * stall's cause is fixed; the `CHROME_SECTIONS` selector in `apps/studio/test-chrome.mjs` can stay or go with them.
+ * DELETE WITH THEM the arm split (owner, option A, 2026-12-12): `STALL_ARMS`, `launchArm` and the `#4465 stall arm`
+ * checks in `apps/studio/test-chrome.mjs`, and `browserSwitches` in `apps/studio/test-bounded.mjs`.
+ *
+ * THE ARMS. Each lane runs one arm, named in its job name, at the top of its log and in its summary: `control`, the
+ * browser as every other run starts it, or `no-nbc`, the same browser with Chromium's NonBlockingCommit feature
+ * disabled. Three findings on #4465 read the stalled main thread inside a frame callback's `Element.scrollTo`, waiting on
+ * a commit that never completes; without non-blocking commit the main thread never enters that wait from a script. So
+ * hits in `control` and none in `no-nbc`, over enough lane-nights, support a lost commit-completion signal; hits in both
+ * do not. `--arm` (or `STALL_STRESS_ARM`) is required, passed to the suite as `STALL_STRESS_ARM`, and each repetition's
+ * log must confirm it: the suite reads its browser's command line back and prints `#4465 stall arm <arm>:`, or stops.
+ * A repetition whose log does not confirm the arm stops the run, so no hit is ever counted to the wrong arm.
  *
  * WHY. About 1% of chrome shard runs stall: a page draws no frame for a minute or more, and 53 of the 76 hits in three
  * weeks (2026-11-15 to 2026-12-06) were on the Type page. #5017 made every located stall carry `nativeReading`, what
@@ -17,7 +29,7 @@
  * it: a fresh Node process and a fresh browser each time, each case in its own context. It writes each repetition's
  * output, every line stamped with the UTC time, to `<out>/rep-<n>.log`, and copies a failed repetition's log and
  * record to `<out>/hits/rep-<n>/`, the artifact the workflow uploads. It stops at `--reps` or when the next repetition
- * would not finish inside `--minutes`, and always exits 0: a hit is data here.
+ * would not finish inside `--minutes`, and exits 0 (a hit is data here) unless a repetition's log does not confirm its arm.
  *
  * `summary` reads `<out>` and writes one row per failure line in a failed repetition to `$GITHUB_STEP_SUMMARY` (or
  * stdout): the section, the time, each renderer's main thread as the thread reading classes it (idle pump, an untimed
@@ -25,9 +37,12 @@
  * session on the page answered, each renderer's main-thread state and the busiest thread from the kernel reading, or
  * "no kernel reading" when the line carries none. It exits 1 when a repetition failed, so a run with a hit reads
  * red in the run list. The workflow is never required and nothing reads its result.
+ *
+ * `tally` reads every lane's `runs.json` under `<dir>` (the workflow's `tally` job downloads them) and writes one row
+ * per arm: lanes, repetitions, hits and suite minutes. It always exits 0: each lane's own summary goes red on a hit.
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,6 +62,8 @@ const arg = (name, fallback) => {
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
 const OUT = resolve(REPO, arg('out', 'apps/studio/chrome-record/stall-stress'));   // ignored with the records
+/** The arms (#4465 arm split). The flag each one sets lives where the browser is launched, `STALL_ARMS` in test-chrome.mjs. */
+export const ARMS = ['control', 'no-nbc'];
 const stamp = () => new Date().toISOString().slice(11, 19) + 'Z';
 
 const run = async () => {
@@ -56,11 +73,13 @@ const run = async () => {
   const minutes = Math.min(MAX_MINUTES, Number(arg('minutes', process.env.STALL_MINUTES || '60')));
   const reps = Number(arg('reps', process.env.STALL_REPS || 'Infinity'));
   if (!(minutes > 0) || !(reps > 0)) { console.error('✗ --minutes and --reps must be positive numbers'); process.exit(2); }
+  const arm = arg('arm', process.env.STALL_STRESS_ARM || '');
+  if (!ARMS.includes(arm)) { console.error(`✗ --arm "${arm}" is not an arm: name one of ${ARMS.join(', ')}`); process.exit(2); }
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const deadline = Date.now() + minutes * 60000;
   const runs = [];
-  console.log(`stall stress (#4465): sections ${sections}, for ${minutes} min${Number.isFinite(reps) ? ` or ${reps} repetitions` : ''}`);
+  console.log(`stall stress (#4465), arm ${arm}: sections ${sections}, for ${minutes} min${Number.isFinite(reps) ? ` or ${reps} repetitions` : ''}`);
   for (let rep = 1; rep <= reps; rep++) {
     // The next repetition starts only if one as long as the slowest so far would end inside the budget.
     const slowest = Math.max(0, ...runs.map((r) => r.ms));
@@ -70,7 +89,7 @@ const run = async () => {
     rmSync(RECORD, { force: true });
     const started = Date.now();
     const code = await new Promise((done) => {
-      const child = spawn(process.execPath, ['test-chrome.mjs'], { cwd: STUDIO, env: { ...process.env, CHROME_SHARD: '', CHROME_SECTIONS: sections }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(process.execPath, ['test-chrome.mjs'], { cwd: STUDIO, env: { ...process.env, CHROME_SHARD: '', CHROME_SECTIONS: sections, STALL_STRESS_ARM: arm }, stdio: ['ignore', 'pipe', 'pipe'] });
       const killer = setTimeout(() => { appendFileSync(log, `[${stamp()}]   ✗ stall stress: the repetition ran past ${REP_LIMIT_MS / 60000} min, so it was killed\n`); child.kill('SIGKILL'); }, REP_LIMIT_MS);
       const tail = { out: '', err: '' };
       const take = (k) => (buf) => {
@@ -87,15 +106,18 @@ const run = async () => {
       });
     });
     const ms = Date.now() - started;
+    // The suite prints this once it has read its browser's command line back; without it, the browser is not the arm's.
+    const confirmed = readFileSync(log, 'utf8').includes(`#4465 stall arm ${arm}: the browser's command line disables`);
     runs.push({ rep, name, started: new Date(started).toISOString(), ms, code });
-    console.log(`${name}: exit ${code} after ${(ms / 60000).toFixed(1)} min`);
+    console.log(`${name} (arm ${arm}): exit ${code} after ${(ms / 60000).toFixed(1)} min`);
     if (code !== 0) {
       const dir = join(OUT, 'hits', name);
       mkdirSync(dir, { recursive: true });
       copyFileSync(log, join(dir, `${name}.log`));
       if (existsSync(RECORD)) copyFileSync(RECORD, join(dir, 'sections.json'));
     }
-    writeFileSync(join(OUT, 'runs.json'), `${JSON.stringify({ sections, minutes, runs }, null, 1)}\n`);
+    writeFileSync(join(OUT, 'runs.json'), `${JSON.stringify({ arm, sections, minutes, runs }, null, 1)}\n`);
+    if (!confirmed) { console.error(`✗ stall stress: ${name}'s log does not confirm arm ${arm} ("#4465 stall arm ${arm}: …"), so the run stops: its hits could not be told apart by arm`); process.exit(1); }
   }
 };
 
@@ -132,7 +154,7 @@ const summary = () => {
   try { meta = JSON.parse(readFileSync(join(OUT, 'runs.json'), 'utf8')); } catch { /* no repetition finished */ }
   const hits = meta.runs.filter((r) => r.code !== 0);
   const total = meta.runs.reduce((a, r) => a + r.ms, 0);
-  const md = [`## Stall stress (#4465): ${hits.length} hit(s) in ${meta.runs.length} repetition(s)`, '',
+  const md = [`## Stall stress (#4465), arm ${meta.arm ?? '?'}: ${hits.length} hit(s) in ${meta.runs.length} repetition(s)`, '',
     `Sections ${meta.sections}; ${(total / 60000).toFixed(0)} min of suite time. Each hit's full log is in the \`stall-report-*\` artifact.`, ''];
   if (!meta.runs.length) md.push('No repetition finished: read the job log.');
   if (hits.length) md.push('| repetition | section | time (UTC) | renderer main thread [fingerprint] | fresh CDP session | main thread | busiest thread | host | line |', '|---|---|---|---|---|---|---|---|---|');
@@ -164,9 +186,35 @@ const summary = () => {
   if (hits.length) process.exit(1);
 };
 
+/** One row per arm, over every lane's `runs.json` under `dir`. A lane that wrote none is counted as such, by arm when its
+ *  directory name carries one (`runs-<lane>-<arm>`, the workflow's artifact names). */
+const tally = (dir) => {
+  const per = new Map(ARMS.map((a) => [a, { lanes: 0, reps: 0, hits: 0, ms: 0, missing: 0 }]));
+  const lanes = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
+  for (const lane of lanes) {
+    let meta = null;
+    try { meta = JSON.parse(readFileSync(join(dir, lane, 'runs.json'), 'utf8')); } catch { /* the lane finished no repetition */ }
+    const arm = meta?.arm ?? ARMS.find((a) => lane.endsWith(`-${a}`)) ?? '?';
+    if (!per.has(arm)) per.set(arm, { lanes: 0, reps: 0, hits: 0, ms: 0, missing: 0 });
+    const t = per.get(arm);
+    t.lanes++;
+    if (!meta) { t.missing++; continue; }
+    t.reps += meta.runs.length;
+    t.hits += meta.runs.filter((r) => r.code !== 0).length;
+    t.ms += meta.runs.reduce((a, r) => a + r.ms, 0);
+  }
+  const md = ['## Stall stress (#4465): hits per arm', '', '| arm | lanes | repetitions | hits | suite minutes | lanes with no repetition |', '|---|---|---|---|---|---|'];
+  for (const [arm, t] of per) md.push(`| ${arm} | ${t.lanes} | ${t.reps} | ${t.hits} | ${(t.ms / 60000).toFixed(0)} | ${t.missing} |`);
+  md.push('', 'Read across nights against the readout rule on #4465: hits in `control` with none in `no-nbc` support a lost commit-completion signal.');
+  const text = `${md.join('\n')}\n`;
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  process.stdout.write(text);
+};
+
 const mode = process.argv[2];
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (mode === 'run') await run();
   else if (mode === 'summary') summary();
-  else { console.error('usage: stall-stress.mjs run|summary [--minutes n] [--reps n] [--sections a,b] [--out dir]'); process.exit(2); }
+  else if (mode === 'tally' && process.argv[3]) tally(resolve(process.argv[3]));
+  else { console.error('usage: stall-stress.mjs run --arm control|no-nbc [--minutes n] [--reps n] [--sections a,b] [--out dir] | summary [--out dir] | tally <dir>'); process.exit(2); }
 }

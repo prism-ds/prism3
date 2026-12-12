@@ -163,6 +163,17 @@ const treeOf = (root) => {
 /** A browser process, by its `comm` (no lock taken): Chromium's binaries are named chrome, chromium or chrome-headless…. */
 const isBrowser = (pid) => /^chrom/i.test((readProc(`/proc/${pid}/comm`) ?? '').trim());
 const browserPids = () => treeOf(process.pid).filter((p) => p !== process.pid && isBrowser(p));
+/** #4465 arm split, TEMPORARY (goes with `.github/scripts/stall-stress.mjs`): every `<prefix>…` switch on the command
+ *  line of each browser process under this one that is no child (no `--type=`), as the kernel holds it, so a check reads
+ *  what the browser was really started with, not what the launch call asked for. Null off Linux, where there is no
+ *  `/proc` to read. Read while the browser answers: `cmdline` takes the target's mmap lock. */
+export const browserSwitches = (prefix) => {
+  if (process.platform !== 'linux') return null;
+  return browserPids().flatMap((p) => {
+    const cmd = (readProc(`/proc/${p}/cmdline`) ?? '').split('\0');
+    return cmd.some((a) => a.startsWith('--type=')) ? [] : cmd.filter((a) => a.startsWith(prefix));
+  });
+};
 /** Each process's kind, keyed by pid and start time so a reused pid is not misnamed. */
 const KINDS = new Map();
 const keyOf = (pid) => `${pid}:${statOf(readProc(`/proc/${pid}/stat`))?.start ?? '?'}`;
