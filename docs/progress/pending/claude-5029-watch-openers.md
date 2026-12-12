@@ -3,7 +3,7 @@
 **What changed.** `boundEvaluates` (`apps/studio/test-bounded.mjs`) takes an `onUnwatched(site)` callback. It is called once for each page that `watchStalls` never watched and that carries no `UNWATCHED` reason, at the page's first bounded call. test:chrome and test:smoke pass one that fails a check by name. Every opener the gate found now watches its page right after it loads:
 - test:chrome: `openFirstRun` and `openPlugin`, 20d's pages, and the pages of sections 14, 18-s4f, 28, 40, ia2, 3199 and focus-audit.
 - test:smoke: `openBrand` (now before the boot click, as `open` since #5064), the brand-name read, and five fixture and export pages.
-- Pages unwatched on purpose carry their reason in `UNWATCHED`: section 20's and 18-s4f's bound self-checks, and `open({ watch: false })`. So does `open`'s page before it loads, since `prep` runs there; that mark is dropped once `watchStalls` has run.
+- Pages unwatched on purpose carry their reason in `UNWATCHED`: section 20's and 18-s4f's bound self-checks, and `open({ watch: false })`. So does `open`'s page before it loads, since `prep` runs there; that mark is dropped once `watchStalls` has run. So does any page the live-css sweep (`live-css-sweep.mjs`) reads as it closes: the suite's own calls on it came first and met the gate, and the sweep reads every page, popups the suite never used included. CI's `surfaces` job caught that read on the PR's first head.
 
 ### Why a runtime gate and not a list
 
