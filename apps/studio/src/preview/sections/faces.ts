@@ -21,20 +21,20 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
   const sec = palSection(copy.title, copy.desc);
   sec.dataset.sgSection = 'faces';   // the shared-section marker (`kit.ts`'s header)
   const fams = ty.familiesByMode?.[mode] ?? ty.families;
-  const table = (name: string, heads: readonly string[]): { box: HTMLElement; body: HTMLElement } => {
+  const table = (name: string, heads: readonly string[], specFit = false): { box: HTMLElement; body: HTMLElement } => {
     const box = el('div', 'mtbl');
     const scroll = scrollBox(name);
     const t = el('table', 'mtbl-tbl');
     const head = el('thead'), tr = el('tr');
-    heads.forEach((x, i) => tr.append(el('th', i === 0 ? 'mtbl-stick' : i === heads.length - 1 ? 'mtbl-fill mtbl-spec' : 'mtbl-mode', x)));
+    heads.forEach((x, i) => tr.append(el('th', i === 0 ? 'mtbl-stick' : i === heads.length - 1 ? `mtbl-fill mtbl-spec${specFit ? ' mtbl-spec-fit' : ''}` : `mtbl-mode${specFit ? ' mtbl-mode-fit' : ''}`, x)));
     head.append(tr);
     const body = el('tbody');
     t.append(head, body); scroll.append(t); box.append(scroll);
     return { box, body };
   };
-  const statusCell = (face: string): HTMLElement => {
+  const statusCell = (face: string, fit = false): HTMLElement => {
     const st = status(face);
-    const td = el('td', 'mtbl-mode');
+    const td = el('td', fit ? 'mtbl-mode mtbl-mode-fit' : 'mtbl-mode');
     // #2103: the status is painted in the brand's own status text role for the mode on screen, as the specimen beside
     // it is painted in text.primary: `text.success` for a face that is there, `text.warning` for one that is not. The
     // engine gates both against the brand's page, which the studio's fixed --ok/--warn could not promise.
@@ -50,22 +50,25 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
 
   // Each text type, its token, its face in this mode, whether the face is there, and a specimen in it.
   sec.append(subHead(FACES_BY_TYPE));
-  const byType = table(FACES_BY_TYPE, ['Token', 'Family', 'Availability', 'Specimen']);
+  const byType = table(FACES_BY_TYPE, ['Token', 'Family', 'Availability', 'Specimen'], true);
   for (const f of fams) {
     const tr = hook(el('tr'), 'faces-type-row');
     tr.dataset.group = f.group;
     const tc = el('td', 'mtbl-stick');
     tc.append(tokenPillSpan(`font.family.${f.group}`));
     const face = f.stack[0] ?? '';
-    const spec = el('td', 'mtbl-fill mtbl-spec');
-    const samp = c.painted(specimen(el('span', 'mtbl-spec-t', 'The quick brown fox jumps')), 'text.primary', 'color');
+    // #4186 (owner decision 4186.3 A): this table's specimen wraps at its spaces (`.mtbl-spec-wrap`).
+    const spec = el('td', 'mtbl-fill mtbl-spec mtbl-spec-fit');
+    const samp = c.painted(specimen(el('span', 'mtbl-spec-t mtbl-spec-wrap', 'The quick brown fox jumps')), 'text.primary', 'color');
     samp.style.color = c.paint(c.cur, 'text.primary');
     samp.style.fontFamily = f.stack.map((x) => (/^[a-z-]+$/.test(x) ? x : `"${x}"`)).join(', ');
     // #3138: a face that can't load here is marked and says so in the specimen's title (`ui/fonts.ts` `faceDraw`).
     const note = drawFace(samp, faceDraw(face, 400, false, fonts));
     if (note) samp.title = note;
     spec.append(samp);
-    tr.append(tc, el('td', 'mtbl-mode', face), statusCell(face), spec);
+    // #4186 (owner decision 4186.3 A, 2026-12-11): Family and Availability take their content's width here, not the 148px
+    // floor, so the table fits its card at 1280 (`.mtbl-mode-fit`).
+    tr.append(tc, el('td', 'mtbl-mode mtbl-mode-fit', face), statusCell(face, true), spec);
     byType.body.append(tr);
   }
   sec.append(byType.box);
