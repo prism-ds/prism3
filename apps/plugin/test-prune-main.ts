@@ -415,7 +415,9 @@ ok(ended >= 0 && after.some((m) => m.done === true),
 // Then a file that holds no brand, and one whose brand this build can't read: nothing is listed, and the line says why.
 {
   const X: BrandInput = brandFromDesignMd(readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8'));
-  const Y = { ...X, typography: { ...X.typography, weights: { display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
+  // The panel's brand takes Inter for display and title: since #5224 a weight a known face lacks is refused, and the preset's
+  // Instrument Serif has no 500. Inter has them, so Y still plans display and title at emphasis and strong.
+  const Y = { ...X, typography: { ...X.typography, families: { ...X.typography.families, display: 'Inter', title: 'Inter' }, weights: { display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
   for (const b of [X, Y]) for (const r of themePlans(b).textPlan) {
     if (!file.faces.some((f) => f.family === r.fontFamilyPrimary && f.style === r.fontStyle)) file.faces.push({ family: r.fontFamilyPrimary, style: r.fontStyle });
   }
