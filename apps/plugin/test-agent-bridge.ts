@@ -1311,6 +1311,23 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   ok((rce.value as AgentResult).ok === false && (rce.value as AgentResult).error?.code === 'handler-threw' && /missingName/.test((rce.value as AgentResult).error?.message ?? ''),
     `e2e/run-code: a throw comes back over the bridge as handler-threw with its message (${JSON.stringify((rce.value as AgentResult).error)})`);
 
+  // #5167: the bridge carries a `run-code` body whole. The payload holds `\\u00e9`-style escapes as the literal text
+  // backslash, u, 0, 0, e, 9 (a JS string literal that spells them with an escaped backslash), and runs to 58 KB, past the
+  // 40 KB at which a paste was cut off. The plugin's code reads the string back and returns its length and an FNV-1a hash;
+  // the expectation is worked out here from the text typed, not from what arrived. (The rewrite of `\\u` escapes and the
+  // cut-off happened above the bridge, in the caller's tool-call layer; this holds that the bridge adds neither.)
+  {
+    const text = Array.from({ length: 1450 }, (_, i) => `\\u00e9\\u2713 \\ud83d\\ude00 line ${i} \\\\n \\\\\\\\ end`).join('\n');
+    const body = text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/'/g, "\\'");
+    const fnv = (t: string): number => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+    const code = `const s = '${body}'; let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return { n: s.length, h: h >>> 0 };`;
+    const big = await call('figma_run', { cmd: 'run-code', args: { code }, timeoutMs: 20000 });
+    const bigr = big.value as AgentResult;
+    ok(code.length > 58000 && /\\u00e9/.test(text),
+      `transport/premise (#5167): the payload is over 58000 characters (${code.length}) and holds literal backslash-u text`);
+    ok(!big.isError && bigr.ok === true && JSON.stringify(bigr.result?.data.value) === JSON.stringify({ n: text.length, h: fnv(text) }),
+      `transport/byte-identical (#5167): a 58 KB run-code body with literal \\u escapes arrives whole and unchanged: its length and hash match what was sent (${JSON.stringify(bigr.result?.data.value ?? bigr.error)}; want ${JSON.stringify({ n: text.length, h: fnv(text) })})`);
+  }
   // #4690 item 2: figma_status lists what the connected build answers. A dev build's run-code ran through figma_run and was
   // missing from that list. EXPECTED is the hand-typed list per build; ACTUAL twice: figma_status's `commands`, and the
   // names the build accepts. Each name goes out with args that are not an object: a command the build accepts answers
