@@ -95,7 +95,7 @@ const valueText = (p: ReviewPick): string => {
 
 /** Mount the Start area into `host`; its cleanups go in `cl`. */
 export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[]): void => {
-  const page = hook(h('div', 'p3-docs p3-start'), 'review-page');
+  const page = hook(h('div', 'p3-docs p3-review'), 'review-page');
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
@@ -113,17 +113,17 @@ const render = (lend: StartLend): Node[] => {
   const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', START_COPY.title), 'review-title')];
   if (state.phase === 'pick') out.push(...sources(lend));
   else if (state.phase === 'scanning') {
-    const line = hook(h('p', 'p3-start-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
+    const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
     line.setAttribute('role', 'status');
     out.push(line);
   } else if (state.phase === 'error') {
-    const line = hook(h('p', 'p3-start-line', state.message), 'review-error');
+    const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
     line.setAttribute('role', 'alert');
     const again = state.source === 'scan' ? btn('review-scan-again', START_COPY.scanAgain) : null;
     if (again) again.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
     const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
     over.onclick = () => set({ phase: 'pick' });
-    out.push(line, row('p3-start-actions', [again, over]));
+    out.push(line, row('p3-review-actions', [again, over]));
   } else out.push(...reviewScreen(lend, state));
   return out;
 };
@@ -138,11 +138,11 @@ const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
 const sources = (lend: StartLend): Node[] => {
   if (lend.host === 'figma') {
     const themed = lend.themed();
-    if (themed === null) return [hook(h('p', 'p3-start-line', START_COPY.reading), 'review-reading')];
+    if (themed === null) return [hook(h('p', 'p3-review-line', START_COPY.reading), 'review-reading')];
     if (themed) {
-      const p = hook(h('p', 'p3-start-line', `${START_COPY.themed} `), 'review-themed');
+      const p = hook(h('p', 'p3-review-line', `${START_COPY.themed} `), 'review-themed');
       const link = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-ghost');
-      link.classList.add('p3-start-link');
+      link.classList.add('p3-review-link');
       link.onclick = () => lend.openTheme();
       p.append(link, '.');
       return [p];
@@ -150,11 +150,11 @@ const sources = (lend: StartLend): Node[] => {
     const card = h('div', 'p3-docs-card');
     const go = btn('review-from-file', START_COPY.fromFile, 'p3-btn p3-btn-primary');
     go.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
-    card.append(go, h('p', 'p3-start-hint', START_COPY.fromFileHint));
+    card.append(go, h('p', 'p3-review-hint', START_COPY.fromFileHint));
     return [card];
   }
   const card = h('div', 'p3-docs-card');
-  const input = hook(h('input', 'p3-start-file'), 'review-scan-file');
+  const input = hook(h('input', 'p3-review-file'), 'review-scan-file');
   input.type = 'file';
   input.accept = '.json,application/json';
   input.setAttribute('aria-label', START_COPY.openScan);
@@ -169,7 +169,7 @@ const sources = (lend: StartLend): Node[] => {
       review(raw, 'import', nameOfScanFile(f.name));
     });
   };
-  card.append(open, input, h('p', 'p3-start-hint', START_COPY.openScanHint));
+  card.append(open, input, h('p', 'p3-review-hint', START_COPY.openScanHint));
   return [card];
 };
 
@@ -177,7 +177,7 @@ const SECTION_TITLE: Record<Section, string> = { check: START_COPY.check, found:
 
 const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>): Node[] => {
   const rv = s.review;
-  const cov = hook(h('p', 'p3-start-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
+  const cov = hook(h('p', 'p3-review-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
   const out: Node[] = [cov, preview(rv)];
   const fonts = fileFonts(s.report);
   for (const sec of ['check', 'found', 'default'] as const) {
@@ -185,24 +185,24 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
     if (!picks.length) continue;
     const rows = picks.map((p) => pickRow(rv, p, fonts));
     if (sec === 'default') {
-      const d = hook(h('details', 'p3-start-section'), 'review-section-default');
-      const sum = h('summary', 'p3-start-sectitle', SECTION_TITLE[sec]);
+      const d = hook(h('details', 'p3-review-section'), 'review-section-default');
+      const sum = h('summary', 'p3-review-sectitle', SECTION_TITLE[sec]);
       d.append(sum, ...rows);
       out.push(d);
     } else {
-      const g = hook(h('section', 'p3-start-section'), `review-section-${sec}`);
-      g.append(h('h2', 'p3-start-sectitle', SECTION_TITLE[sec]), ...rows);
+      const g = hook(h('section', 'p3-review-section'), `review-section-${sec}`);
+      g.append(h('h2', 'p3-review-sectitle', SECTION_TITLE[sec]), ...rows);
       out.push(g);
     }
   }
   if (s.check) {
-    const fail = hook(h('div', 'p3-start-fail'), 'review-check');
+    const fail = hook(h('div', 'p3-review-fail'), 'review-check');
     fail.setAttribute('role', 'alert');
-    fail.append(h('p', 'p3-start-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-start-hint', l)));
+    fail.append(h('p', 'p3-review-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-review-hint', l)));
     out.push(fail);
   }
   const left = leftToConfirm(rv);
-  const count = hook(h('p', 'p3-start-hint', left ? START_COPY.openLeft(left) : ''), 'review-left');
+  const count = hook(h('p', 'p3-review-hint', left ? START_COPY.openLeft(left) : ''), 'review-left');
   const all = btn('review-accept-all', START_COPY.acceptAll);
   all.disabled = left === 0;
   all.onclick = () => edit(acceptAll(rv));
@@ -222,21 +222,21 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
   const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
   over.onclick = () => set({ phase: 'pick' });
-  out.push(count, row('p3-start-actions', [all, use, exp, save, over]));
+  out.push(count, row('p3-review-actions', [all, use, exp, save, over]));
   return out;
 };
 
 /** The pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme, redrawn with every change. */
 const preview = (rv: Review): HTMLElement => {
-  const box = hook(h('div', 'p3-start-preview'), 'review-preview');
+  const box = hook(h('div', 'p3-review-preview'), 'review-preview');
   const c = previewOf(draftInput(rv));
   if (!c) return box;
   box.style.background = c.surface;
   box.style.color = c.text;
   // The file's body face where this machine has it, else the panel's own face, never the browser's serif.
   box.style.fontFamily = c.font ? `"${c.font}", var(--p3-font-ui)` : 'var(--p3-font-ui)';
-  const text = hook(h('p', 'p3-start-ptext', START_COPY.previewText), 'review-preview-text');
-  const b = hook(h('span', 'p3-start-pbtn', START_COPY.previewButton), 'review-preview-button');
+  const text = hook(h('p', 'p3-review-ptext', START_COPY.previewText), 'review-preview-text');
+  const b = hook(h('span', 'p3-review-pbtn', START_COPY.previewButton), 'review-preview-button');
   b.style.background = c.fill;
   b.style.color = c.onFill;
   b.style.borderRadius = `${c.radius}px`;
@@ -247,9 +247,9 @@ const preview = (rv: Review): HTMLElement => {
 
 const swatch = (role: string, color: string, label: string, pressed: boolean, onPick: () => void): HTMLButtonElement => {
   const b = btn(role, label);
-  b.classList.add('p3-start-swatch');
+  b.classList.add('p3-review-swatch');
   b.setAttribute('aria-pressed', String(pressed));
-  const chip = h('span', 'p3-start-chip');
+  const chip = h('span', 'p3-review-chip');
   chip.style.background = color;
   b.prepend(chip);
   b.onclick = onPick;
@@ -258,49 +258,49 @@ const swatch = (role: string, color: string, label: string, pressed: boolean, on
 
 /** One pick: its name, value, band and state, "Why", and its control. */
 const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLElement => {
-  const r = hook(h('div', 'p3-docs-card p3-start-pick'), 'review-pick');
+  const r = hook(h('div', 'p3-docs-card p3-review-pick'), 'review-pick');
   r.dataset.pick = p.key;
   r.dataset.state = p.state;
   r.dataset.band = p.band;
   const head = h('div', 'p3-docs-cardrow');
-  const name = h('p', 'p3-start-pname', PICK_LABEL[p.key]);
-  const val = hook(h('span', 'p3-start-pvalue', valueText(p)), 'review-pick-value');
+  const name = h('p', 'p3-review-pname', PICK_LABEL[p.key]);
+  const val = hook(h('span', 'p3-review-pvalue', valueText(p)), 'review-pick-value');
   name.append(' ', val);
-  const band = hook(h('span', 'p3-start-band', BAND_LABEL[p.band]), 'review-band');
+  const band = hook(h('span', 'p3-review-band', BAND_LABEL[p.band]), 'review-band');
   band.dataset.band = p.band;
   let stateEl: HTMLElement;
   if (p.state === 'open') {
     const b = btn('review-confirm', START_COPY.confirm);
     b.onclick = () => edit(confirmPick(rv, p.key));
     stateEl = b;
-  } else stateEl = hook(h('span', 'p3-start-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
-  head.append(name, row('p3-start-pmeta', [band, stateEl]));
-  const why = hook(h('details', 'p3-start-why'), 'review-why');
-  why.append(h('summary', 'p3-start-whysum', START_COPY.why));
-  if (p.evidence.length) for (const e of p.evidence) why.append(hook(h('p', 'p3-start-hint', e.text), 'review-evidence'));
-  else why.append(hook(h('p', 'p3-start-hint', NO_EVIDENCE), 'review-evidence'));
+  } else stateEl = hook(h('span', 'p3-review-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
+  head.append(name, row('p3-review-pmeta', [band, stateEl]));
+  const why = hook(h('details', 'p3-review-why'), 'review-why');
+  why.append(h('summary', 'p3-review-whysum', START_COPY.why));
+  if (p.evidence.length) for (const e of p.evidence) why.append(hook(h('p', 'p3-review-hint', e.text), 'review-evidence'));
+  else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
   r.append(head, why, control(rv, p, fonts));
   return r;
 };
 
 /** The pick's own control (Q-SR7, Q-SR8, Q-SR9 A). Each change confirms the pick (`changePick`). */
 const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLElement => {
-  const c = hook(h('div', 'p3-start-control'), 'review-control');
+  const c = hook(h('div', 'p3-review-control'), 'review-control');
   const k = p.key as PickKey;
   if (k === 'primary' || k === 'accent') {
     const cur = hexOf((p as ReviewPick<'primary'>).value);
-    const cands = row('p3-start-swatches', (p.candidates ?? []).map((cd) =>
+    const cands = row('p3-review-swatches', (p.candidates ?? []).map((cd) =>
       swatch('review-candidate', cd.hex, `${cd.hex} · ${layersLabel(cd.layers)}`, cur === cd.hex, () => edit(changePick(rv, k, cd.value)))));
     c.append(cands);
-    const more = hook(h('details', 'p3-start-more'), 'review-file-colors');
-    more.append(h('summary', 'p3-start-whysum', START_COPY.pickFromFile),
-      row('p3-start-swatches', rv.fileColors.map((fc) => swatch('review-file-color', fc.hex, `${fc.hex} · ${layersLabel(fc.layers)}`, cur === fc.hex, () => edit(changePick(rv, k, fc.value))))));
-    const enter = hook(h('input', 'p3-start-field'), 'review-enter-color');
+    const more = hook(h('details', 'p3-review-more'), 'review-file-colors');
+    more.append(h('summary', 'p3-review-whysum', START_COPY.pickFromFile),
+      row('p3-review-swatches', rv.fileColors.map((fc) => swatch('review-file-color', fc.hex, `${fc.hex} · ${layersLabel(fc.layers)}`, cur === fc.hex, () => edit(changePick(rv, k, fc.value))))));
+    const enter = hook(h('input', 'p3-review-field'), 'review-enter-color');
     enter.type = 'text';
     enter.placeholder = '#rrggbb';
     enter.setAttribute('aria-label', `${START_COPY.enterColor}, ${PICK_LABEL[k]}`);
     enter.onchange = () => { const o = oklchOfHex(enter.value); if (o) edit(changePick(rv, k, o)); else enter.setAttribute('aria-invalid', 'true'); };
-    const label = h('label', 'p3-start-hint', START_COPY.enterColor);
+    const label = h('label', 'p3-review-hint', START_COPY.enterColor);
     label.append(' ', enter);
     c.append(more, label);
     if (k === 'accent') {
@@ -311,10 +311,10 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     }
   } else if (k === 'actionPalette') {
     const sw = paletteSwatches(rv);
-    c.append(row('p3-start-swatches', (['primary', 'accent', 'neutral'] as const).map((pal) => {
+    c.append(row('p3-review-swatches', (['primary', 'accent', 'neutral'] as const).map((pal) => {
       const s = sw[pal];
       const b = btn('review-palette', PALETTE_LABEL[pal]);
-      b.classList.add('p3-start-pbtn');
+      b.classList.add('p3-review-pbtn');
       b.dataset.palette = pal;
       b.setAttribute('aria-pressed', String(p.value === pal));
       if (s) { b.style.background = s.fill; b.style.color = s.onFill; } else b.disabled = true;
@@ -323,24 +323,24 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     })));
   } else if (k === 'families') {
     const f = (p as ReviewPick<'families'>).value;
-    const listId = 'p3-start-fonts';
-    const list = h('datalist', 'p3-start-fontlist');
+    const listId = 'p3-review-fonts';
+    const list = h('datalist', 'p3-review-fontlist');
     list.id = listId;
     for (const font of fonts) { const o = document.createElement('option'); o.value = font; list.append(o); }
     c.append(list);
     for (const slot of ['display', 'body', 'code'] as const) {
-      const inp = hook(h('input', 'p3-start-field'), `review-font-${slot}`);
+      const inp = hook(h('input', 'p3-review-field'), `review-font-${slot}`);
       inp.type = 'text';
       inp.value = f[slot] ?? '';
       inp.setAttribute('list', listId);
       inp.placeholder = START_COPY.enterFont;
       inp.onchange = () => edit(changePick(rv, 'families', { ...f, [slot]: inp.value.trim() || null }));
-      const label = h('label', 'p3-start-hint', FAMILY_LABEL[slot]);
+      const label = h('label', 'p3-review-hint', FAMILY_LABEL[slot]);
       label.append(' ', inp);
       c.append(label);
     }
   } else if (k === 'density') {
-    c.append(row('p3-start-swatches', DENSITY_STEPS.map(([v, label]) => {
+    c.append(row('p3-review-swatches', DENSITY_STEPS.map(([v, label]) => {
       const b = btn('review-density', label);
       b.setAttribute('aria-pressed', String(p.value === v));
       b.onclick = () => edit(changePick(rv, 'density', v));
@@ -350,10 +350,10 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     const steps: number[] = [...RADIUS_STEPS];
     if (!steps.includes(p.value as number)) steps.push(p.value as number);
     steps.sort((a, b) => a - b);
-    c.append(row('p3-start-swatches', steps.map((v) => {
+    c.append(row('p3-review-swatches', steps.map((v) => {
       const b = btn('review-radius', String(v));
       b.setAttribute('aria-pressed', String(p.value === v));
-      const corner = h('span', 'p3-start-corner');
+      const corner = h('span', 'p3-review-corner');
       corner.style.borderTopLeftRadius = `${4 * v}px`;
       b.prepend(corner);
       b.onclick = () => edit(changePick(rv, 'radiusScale', v));
