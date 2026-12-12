@@ -1379,6 +1379,23 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   ok((rce.value as AgentResult).ok === false && (rce.value as AgentResult).error?.code === 'handler-threw' && /missingName/.test((rce.value as AgentResult).error?.message ?? ''),
     `e2e/run-code: a throw comes back over the bridge as handler-threw with its message (${JSON.stringify((rce.value as AgentResult).error)})`);
 
+  // #5167: the bridge carries a `run-code` body whole. The payload holds `\\u00e9`-style escapes as the literal text
+  // backslash, u, 0, 0, e, 9 (a JS string literal that spells them with an escaped backslash), and runs to 58 KB, past the
+  // 40 KB at which a paste was cut off. The plugin's code reads the string back and returns its length and an FNV-1a hash;
+  // the expectation is worked out here from the text typed, not from what arrived. (The rewrite of `\\u` escapes and the
+  // cut-off happened above the bridge, in the caller's tool-call layer; this holds that the bridge adds neither.)
+  {
+    const text = Array.from({ length: 1450 }, (_, i) => `\\u00e9\\u2713 \\ud83d\\ude00 line ${i} \\\\n \\\\\\\\ end`).join('\n');
+    const body = text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/'/g, "\\'");
+    const fnv = (t: string): number => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+    const code = `const s = '${body}'; let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return { n: s.length, h: h >>> 0 };`;
+    const big = await call('figma_run', { cmd: 'run-code', args: { code }, timeoutMs: 20000 });
+    const bigr = big.value as AgentResult;
+    ok(code.length > 58000 && /\\u00e9/.test(text),
+      `transport/premise (#5167): the payload is over 58000 characters (${code.length}) and holds literal backslash-u text`);
+    ok(!big.isError && bigr.ok === true && JSON.stringify(bigr.result?.data.value) === JSON.stringify({ n: text.length, h: fnv(text) }),
+      `transport/byte-identical (#5167): a 58 KB run-code body with literal \\u escapes arrives whole and unchanged: its length and hash match what was sent (${JSON.stringify(bigr.result?.data.value ?? bigr.error)}; want ${JSON.stringify({ n: text.length, h: fnv(text) })})`);
+  }
   // #4690 item 2: figma_status lists what the connected build answers. A dev build's run-code ran through figma_run and was
   // missing from that list. EXPECTED is the hand-typed list per build; ACTUAL twice: figma_status's `commands`, and the
   // names the build accepts. Each name goes out with args that are not an object: a command the build accepts answers
@@ -2042,11 +2059,32 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_UR_CHECK = { updateFile: { mode: 'check', previewHash: UF_UR_HASH, updates: ['button', 'wallet-button'], sets: [
     { def: 'button', handEdited: 0, noBaseline: 1, drop: 0 }, { def: 'wallet-button', handEdited: 0, noBaseline: 0, drop: 2 },
   ] } };
-  // #5110 review, should-fix 1: an update-file check (`input.textField`) whose one set's def id, `text-field`, differs from
-  // its Figma set name, `TextField`, which is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
+  // #5110 review, should-fix 1, settled by #5114: an update-file check (`input.textField`) whose one set is named by its def
+  // id, `text-field`, which is also its Figma set name (`set.name = plan.component`, held by `test-update-set-names.ts`), so
+  // a per-set choice keyed by `text-field` is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
   const UF_TF_HASH = 'h-update-file-text-field';
   const UF_TF_CHECK = { updateFile: { mode: 'check', previewHash: UF_TF_HASH, updates: ['text-field'], sets: [
     { def: 'text-field', handEdited: 0, noBaseline: 2, drop: 0 },
+  ] } };
+  // #5111: an update-file check holding text-field (to update) beside wallet-button (blocked) and avatar (updates off,
+  // `groups.off`), each with counts the confirm won't touch.
+  const UF_NAMED_HASH = 'h-update-file-named';
+  const UF_NAMED_CHECK = { updateFile: { mode: 'check', previewHash: UF_NAMED_HASH, updates: ['text-field'], groups: { off: ['avatar'], blocked: ['wallet-button'] }, sets: [
+    { def: 'text-field', handEdited: 1, noBaseline: 2, drop: 0, blocked: false },
+    { def: 'wallet-button', handEdited: 3, noBaseline: 4, drop: 2, blocked: true },
+    { def: 'avatar', handEdited: 5, noBaseline: 6, drop: 1, blocked: false },
+  ] } };
+  // #5111: an update-components check holding Button (to update) beside Gated (a blocker) and Off (updates off), each with counts.
+  const UR_GATED_HASH = 'h-unrecorded-gated';
+  const UR_GATED = { update: { mode: 'preview', previewHash: UR_GATED_HASH, missing: [], refused: [], sets: [
+    { set: 'Button', blockers: [], counts: { handEdited: 1, noBaseline: 2, drop: 1 } },
+    { set: 'Gated', blockers: ['a nested set is missing'], counts: { handEdited: 5, noBaseline: 3, drop: 2 } },
+    { set: 'Off', blockers: [], updatesOff: 'updates off for this set', counts: { handEdited: 6, noBaseline: 4, drop: 3 } },
+  ] } };
+  const UR_ONLY_GATED_HASH = 'h-unrecorded-only-gated';
+  const UR_ONLY_GATED = { update: { mode: 'preview', previewHash: UR_ONLY_GATED_HASH, missing: [], refused: [], sets: [
+    { set: 'Gated', blockers: ['a nested set is missing'], counts: { handEdited: 5, noBaseline: 3, drop: 2 } },
+    { set: 'Off', blockers: [], updatesOff: 'updates off for this set', counts: { handEdited: 6, noBaseline: 4, drop: 3 } },
   ] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
@@ -2056,8 +2094,8 @@ section('elicitation — the person is asked before update-components overwrites
       const data = m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
-          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : UF_CHECK)
-            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : CHECK;
+          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
+            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
@@ -2212,20 +2250,37 @@ section('elicitation — the person is asked before update-components overwrites
   ok(ufUr.question[0]?.params?.message === `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
     && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);
-  // #5110 review, should-fix 1: update-file's check names a set by def id, the apply resolves a per-set choice by set
-  // name, so a per-set choice can't be matched and the question errs toward asking: a per-set `skip` leaves no set out,
-  // and a per-set `update` (under any key) counts for every set.
+  // #5110 review, should-fix 1, settled by #5114: update-file's check names a set by its def id, which is its Figma set name
+  // (`test-update-set-names.ts`), so a per-set choice keyed by that id is matched as the apply matches it.
   const UF_TF_LINE = `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
   await confirm({ input: { textField: true } }, null, false, 'update-file');
-  const ufTfSkip = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
-  ok(ufTfSkip.question[0]?.params?.message === UF_TF_LINE && !ufTfSkip.reached,
-    `unrecorded/update-file-per-set-skip (#5110 review): a per-set "skip" keyed by def id leaves no set out, since the apply keys by set name (TextField) (${ufTfSkip.question.length} asked; ${JSON.stringify(ufTfSkip.question[0]?.params?.message)})`);
-  const ufTfUpdate = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip', sets: { TextField: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  const ufTfBase = { input: { textField: true }, confirm: true, previewHash: UF_TF_HASH };
+  const ufTfSkip = await confirm({ ...ufTfBase, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfSkip.question.length === 0 && ufTfSkip.reached,
+    `choice-key/skip (#5114): a per-set "skip" for text-field is honored, as the apply honors it, so the confirm is sent unasked (${ufTfSkip.question.length} asked)`);
+  const ufTfUpdate = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip', sets: { 'text-field': { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
   ok(ufTfUpdate.question[0]?.params?.message === UF_TF_LINE && !ufTfUpdate.reached,
-    `unrecorded/update-file-per-set-update (#5110 review): with noBaseline "skip", a per-set "update" keyed by set name (TextField) counts for the def-id set text-field (${ufTfUpdate.question.length} asked; ${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
-  const ufTfNone = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
+    `choice-key/update (#5114): with noBaseline "skip", a per-set "update" for text-field counts for text-field (${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
+  const ufTfElsewhere = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip', sets: { avatar: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfElsewhere.question.length === 0 && ufTfElsewhere.reached,
+    `choice-key/other-set (#5114): a per-set "update" for another set does not bring text-field to the plan, so nothing is asked (${ufTfElsewhere.question.length} asked)`);
+  const ufTfNone = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
   ok(ufTfNone.question.length === 0 && ufTfNone.reached,
     `unrecorded/update-file-skip (#5110 review): with noBaseline "skip" and no per-set "update", an update-file confirm that marks nothing deprecated is sent unasked (${ufTfNone.question.length} asked)`);
+  const ufNamedBase = { input: { named: true }, confirm: true, previewHash: UF_NAMED_HASH };
+  await confirm({ input: { named: true } }, null, false, 'update-file');
+  // #5111: a set the check found blocked, or whose updates are off, is named in none of the three lists.
+  const ufNmAll = await confirm({ ...ufNamedBase, choices: { handEdits: 'overwrite' } }, { action: 'decline' }, false, 'update-file');
+  ok(ufNmAll.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 1 set: text-field (1 variant).\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}` && !ufNmAll.reached,
+    `skipped-sets/update-file (#5111): an update-file question names text-field alone: not wallet-button (blocked) nor avatar (updates off), in any of its lists (${JSON.stringify(ufNmAll.question[0]?.params?.message)})`);
+  await confirm({ input: { gated: true } }, null);
+  const urGated = await confirm({ input: { gated: true }, confirm: true, previewHash: UR_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(urGated.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Button (1 variant).\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Button (2 variants).\nupdate-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Button (1 variant).\n${UR_TAIL}` && !urGated.reached,
+    `skipped-sets/update-components (#5111): the question names Button alone in all three lists, not Gated (a blocker) nor Off (updates off) (${JSON.stringify(urGated.question[0]?.params?.message)})`);
+  await confirm({ input: { onlyGated: true }, confirm: false }, null);
+  const urOnlyGated = await confirm({ input: { onlyGated: true }, confirm: true, previewHash: UR_ONLY_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(urOnlyGated.question.length === 0 && urOnlyGated.reached,
+    `skipped-sets/nothing-left (#5111): when the only sets with counts are blocked or off, the confirm is sent unasked (${urOnlyGated.question.length} asked)`);
   // The same per-revision rule as an overwrite. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
     await session(asked, { elicitation: {} });
@@ -2745,6 +2800,37 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       `codefile/no-root (#5167): a bridge started without a save root refuses codeFile by name (${String(cf.result?.structuredContent?.error ?? '').slice(0, 90)})`);
     await plainArm.stop();
   } else ok(false, `save/no-root (#4753): the bridge did not start (${plainArm.stderr().trim()})`);
+  // #3296: a second server on a port the first holds, as `claude mcp list`'s health check starts one beside a live
+  // session. Before the fix it exited 1 at once, before the MCP handshake ("Failed to connect"). Now it stays up, answers
+  // `initialize`, and says in `figma_status` that the port is held; it issues no pairing code and sends nothing to a plugin.
+  {
+    const dup = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', String(PORT), '--config', CONFIG], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let dupErr = '', dupOut = '';
+    dup.stderr.setEncoding('utf8'); dup.stdout.setEncoding('utf8');
+    dup.stderr.on('data', (d) => { dupErr += d; });
+    dup.stdout.on('data', (d) => { dupOut += d; });
+    await until(() => /held by another process — MCP on stdio/.test(dupErr) || dup.exitCode !== null, 60000);
+    const dupAsk = async (id: number, method: string, params: unknown): Promise<any> => {
+      dup.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      await until(() => dupOut.split('\n').some((l) => l.includes(`"id":${id},`) || l.includes(`"id":${id}}`)), 20000);
+      return dupOut.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === id);
+    };
+    ok(dup.exitCode === null, `port-held/alive (#3296): a second server on the port the first holds does not exit (exit ${dup.exitCode}; ${dupErr.trim().split('\n').pop()})`);
+    const init = await dupAsk(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'health-check', version: '0' } });
+    ok(init?.result?.serverInfo?.name !== undefined, `port-held/initialize (#3296): it answers the MCP handshake (${JSON.stringify(init?.result?.serverInfo ?? init)})`);
+    const st = (await dupAsk(2, 'tools/call', { name: 'figma_status', arguments: {} }))?.result?.structuredContent;
+    ok(st?.connected === false && st?.portHeld?.port === PORT && /held by another process, most likely another Prism3 bridge in another Claude Code session/.test(st?.portHeld?.note ?? '') && st?.pairingCode === null,
+      `port-held/status (#3296): figma_status says the port is held, connected false, and issues no pairing code (${JSON.stringify({ connected: st?.connected, portHeld: st?.portHeld?.port, code: st?.pairingCode })})`);
+    const run = (await dupAsk(3, 'tools/call', { name: 'figma_run', arguments: { cmd: 'status' } }))?.result;
+    ok(run?.isError === true && /no plugin can connect to this bridge: port \d+ is held by another process, most likely another Prism3 bridge/.test(JSON.stringify(run?.structuredContent ?? run)),
+      `port-held/run (#3296): figma_run answers that no plugin can connect here, and why (${JSON.stringify(run?.structuredContent ?? run).slice(0, 160)})`);
+    const holder = (await call('figma_status')).value;
+    ok(holder?.portHeld === undefined, `port-held/holder (#3296): the bridge that holds the port reports no portHeld (${JSON.stringify(holder?.portHeld)})`);
+    dup.stdin.end();
+    await until(() => dup.exitCode !== null, 5000);
+    ok(dup.exitCode === 0, `port-held/close (#3296): closing its stdin ends it cleanly (exit ${dup.exitCode})`);
+    if (dup.exitCode === null) dup.kill();
+  }
   const badRoot = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--config', CONFIG, '--save-root', join(TMP, 'no-such-dir')], { stdio: ['pipe', 'pipe', 'pipe'] });
   let badRootErr = '';
   badRoot.stderr.setEncoding('utf8'); badRoot.stderr.on('data', (d) => { badRootErr += d; });

@@ -510,7 +510,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, watchStalls } from './test-bounded.mjs';
+import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { SHARDS } from './chrome-shards.mjs';
@@ -1236,9 +1236,14 @@ const browser = MODE === 'run' ? await launchWithoutWebFonts(chromium) : null;
  *  of 47,405 calls; measured 2026-11-27, printed at the end of every run).
  *  Section 20's self-checks hold it (#4342). */
 const EVAL_MS = 60000;
+// #5082: a page this suite never gave `watchStalls` fails by name at its first bounded call, once per page, so no
+// opener can leave its pages unwatched: a stall there would say only "renders no frame", with no location and no kernel
+// reading. A page unwatched on purpose carries its reason in `UNWATCHED`. Mutation this fails by name: `watchStalls`
+// dropped from `openPlugin` → `#5082: a page this suite opened was never given watchStalls … openPlugin …`.
 const evalBounds = browser ? await boundEvaluates(browser, {
   ms: EVAL_MS,
   where: () => (current ? `section ${current}${lastCheck ? `, after "${lastCheck.slice(0, 80)}"` : ', before its first check'}` : ''),
+  onUnwatched: (at) => ok(false, `#5082: a page this suite opened was never given watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}${current ? `, section ${current}` : ''}`),
 }) : null;
 /** #3150, MOTION SETTLED AT ONCE. The chrome's surfaces move on three mapped durations (`--p3-motion-panel`,
  *  `--p3-motion-fast`, `--p3-motion-reduced`; `chrome.css`, chrome motion). Every page this suite opens sets those three
@@ -1278,6 +1283,9 @@ if (browser) {
 const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, scale = 1, watch = true }) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, deviceScaleFactor: scale });
   const page = await ctx.newPage();
+  // #5082: until it has loaded and been watched, the page is unwatched on purpose (`prep` runs on the blank page before
+  // it loads); the mark is dropped once `watchStalls` has run, so a page whose debugger did not turn on still fails.
+  page[UNWATCHED] = watch ? 'not loaded yet: prep runs before open loads and watches the page' : 'open({ watch: false }): the section watches it itself, later, on purpose';
   // `prep` (#3138): runs on the page before it loads, for a section that must see every request from boot on.
   if (prep) await prep(page);
   await hooks.watch(page);
@@ -1287,11 +1295,11 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
   if (store) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, store);
   if (host === 'web') {
     await page.goto(`${ORIGIN}/index.html${query}`, { waitUntil: 'networkidle' });
-    if (watch) await watchStalls(page);
+    if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   } else {
     await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
-    if (watch) await watchStalls(page);
+    if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   }
@@ -5176,6 +5184,7 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${FX}/?theme=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
     const where = `step picker ${theme}`;
     const F = await page.evaluate(() => window.__fixture);
     ok(F.against && F.against.floor > 0, `${where}: the fixture's role (${F.role}) has a floor to mark against (${JSON.stringify(F.against)})`);
@@ -6934,6 +6943,7 @@ if (runs('18-s4f')) {
     const bctx = await browser.newContext();
     try {
       const bp = await bctx.newPage();
+      bp[UNWATCHED] = '18-s4f bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against the time budget of these checks';
       await bp.setContent('<p>busy</p>');
       bp[BOUND_MS] = 3000;
       await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
@@ -6976,6 +6986,7 @@ if (runs('18-s4f')) {
   const ctx0 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const p0 = await ctx0.newPage();
   await p0.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(p0);
   await hooks.need(p0, '[data-p3="start-example"]');
   const brands = await p0.locator('[data-p3="start-example"]').evaluateAll((els) => els.map((e) => e.dataset.example));   // #4191 T3: the example ids, which the chips carry as data
   await ctx0.close();
@@ -6997,9 +7008,10 @@ if (runs('18-s4f')) {
       await hooks.watch(page);
       const errors = [];
       page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
-      if (host === 'web') await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+      if (host === 'web') { await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(page); }
       else {
         await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+        await watchStalls(page);
         await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
       }
       const cdp = await ctx.newCDPSession(page);
@@ -8934,6 +8946,7 @@ for (const host of ['web', 'figma']) {
   const sctx = await browser.newContext();
   try {
     const sp = await sctx.newPage();
+    sp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against the time budget of these checks';
     await sp.setContent('<p>settle</p>');
     await sp.evaluate(() => { window.__p3Held = []; window.requestAnimationFrame = (cb) => window.__p3Held.push(cb); });
     const t0 = Date.now();
@@ -8955,6 +8968,7 @@ for (const host of ['web', 'figma']) {
   const bctx = await browser.newContext();
   try {
     const bp = await bctx.newPage();
+    bp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against the time budget of these checks';
     await bp.setContent('<p>busy</p>');
     await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
     await new Promise((r) => setTimeout(r, 300));
@@ -8984,6 +8998,7 @@ for (const host of ['web', 'figma']) {
   const bctx = await browser.newContext();
   try {
     const bp = await bctx.newPage();
+    bp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against the time budget of these checks';
     await bp.setContent('<p>busy</p>');
     bp[BOUND_MS] = 3000;
     // #4647: opened while the page still answers, for the CDP arm below.
@@ -9014,6 +9029,7 @@ for (const host of ['web', 'figma']) {
     const tctx = await browser.newContext({ hasTouch: true });
     try {
       const tp = await tctx.newPage();
+      tp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against the time budget of these checks';
       await tp.setContent('<p>busy</p>');
       tp[BOUND_MS] = 3000;
       await tp.evaluate(() => { setTimeout(() => { const end = Date.now() + 90000; while (Date.now() < end) { /* busy */ } }, 0); });
@@ -10245,6 +10261,7 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
   const page = await ctx.newPage();
   await hooks.watch(page);
   await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+  await watchStalls(page);
   await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
   await hooks.need(page, '[data-p3="start-example"]');
   const brands = await page.locator('[data-p3="start-example"]').evaluateAll((els) => els.map((e) => e.dataset.example));   // #4191 T3: the example ids, which the chips carry as data
@@ -10258,6 +10275,7 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
     page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
     try {
       await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+      await watchStalls(page);
       await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
       await hooks.need(page, '[data-p3="frame"]');
@@ -10465,16 +10483,25 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
         ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
           `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
         // #4465 PR 1: the planted synchronous request, as the thread part reads it. Its renderer (the one the page added)
-        // has its main thread in an untimed futex wait, FUTEX_WAIT_BITSET|PRIVATE|CLOCK_REALTIME (0x189), so it is
-        // "blocked on event", and its frame-pointer stack opens with the frames the analysis planted the same request to
-        // get: "sync XHR" in CI's build's table. Another build has no table and says so; nothing is labeled then.
-        // Mutations this fails by name: the futex op misdecoded, or the stack walk dropped.
+        // has its main thread in an untimed futex wait, FUTEX_WAIT_BITSET|PRIVATE|CLOCK_REALTIME (0x189), so it is an
+        // "untimed wait" (#5109: any untimed wait reads 0x189, so the label decides), and its frame-pointer stack opens
+        // with the frames the analysis planted the same request to get: "sync XHR" in CI's build's table. Another build
+        // has no table and says so; nothing is labeled then. Mutations this fails by name: the futex op misdecoded, or the
+        // stack walk dropped.
         const ours = FINGERPRINTS[(/; main threads \(build (\w+)/.exec(k) ?? [])[1]] ? ' \\[sync XHR\\]' : '';
-        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${hpPid} blocked on event \\(untimed 0x189\\)${ours}(?: \\||;)`).test(k) && !!ours,
-          `#4465: a main thread blocked in a synchronous request reads "blocked on event (untimed 0x189)", with the fingerprint "sync XHR" (renderer ${hpPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
+        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${hpPid} untimed wait \\(0x189\\)${ours}(?: \\||;)`).test(k) && !!ours,
+          `#4465: a main thread blocked in a synchronous request reads "untimed wait (0x189)", with the fingerprint "sync XHR" (renderer ${hpPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
         const mainRow = new RegExp(`; threads of renderer ${hpPid}: main ((?:(?! \\| )[^;])*)`).exec(k)?.[1] ?? 'none';
-        ok(/^asleep in \S+, futex\(WAIT_BITSET\|PRIVATE\|CLOCK_REALTIME, untimed\), cs \+\d+\/\+\d+, stack (?:(?:\+0x[0-9a-f]+|lib) ){3,15}(?:\+0x[0-9a-f]+|lib)\s*$/.test(mainRow),
-          `#4465: every thread of the stalled renderer is listed, its main thread with the decoded futex call, its context switches and a stack of 4 to 16 frames (${mainRow.slice(0, 300)})`);
+        ok(/^asleep in \S+, futex\(WAIT_BITSET\|PRIVATE\|CLOCK_REALTIME, untimed\), cs \+\d+\/\+\d+, stack (?:(?:\+0x[0-9a-f]+|lib) ){3,63}(?:\+0x[0-9a-f]+|lib)\s*$/.test(mainRow),
+          `#4465: every thread of the stalled renderer is listed, its main thread with the decoded futex call, its context switches and a stack of 4 to 64 frames (${mainRow.slice(0, 300)})`);
+        // #4465 (batch #5029): a main thread's stack is walked MAIN_FRAMES deep, past the 16 a worker gets, because every
+        // fingerprinted CI stall stopped at 16 frames, one above the script that called into the wait, so none could say
+        // what ran it. The planted request is sent from a timer, so its stack runs from the wait through the script and
+        // the timer back to the message loop: well over 16 frames. Mutation this fails by name: MAIN_FRAMES set back to
+        // 16 → `#4465: the stalled renderer's main thread is walked past 16 frames …`.
+        const mainFrames = (/, stack ((?:(?:\+0x[0-9a-f]+|lib) ?)+)$/.exec(mainRow.trim())?.[1] ?? '').trim().split(/\s+/).filter(Boolean).length;
+        ok(mainFrames > 16,
+          `#4465: the stalled renderer's main thread is walked past 16 frames, to the code that ran the script (${mainFrames} frames: ${mainRow.slice(-300)})`);
         // #4465 (the stress run, #5067 review): a case reports a stall from its `catch` through `stopped`, which caps each
         // line at 200 characters, and the kernel reading comes after a prefix about that long. So `stopped` keeps the
         // reading whole and last, as it keeps #4679's `why`. Mutation this fails by name: `stopped` caps the reading again.
@@ -10524,7 +10551,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       };
       const said = Object.fromEntries(Object.entries(lines).map(([k, l]) => { const d = decodeSyscall(l); return [k, `${d.text} → ${mainWaitOf('S', d)}`]; }));
       ok(said.idle === 'futex(WAIT_BITSET|PRIVATE, timed) → idle pump (timed futex 0x89)'
-        && said.event === 'futex(WAIT_BITSET|PRIVATE|CLOCK_REALTIME, untimed) → blocked on event (untimed 0x189)'
+        && said.event === 'futex(WAIT_BITSET|PRIVATE|CLOCK_REALTIME, untimed) → untimed wait (0x189)'
         && said.mutex === 'futex(WAIT|PRIVATE, untimed) → blocked on mutex (0x80)'
         && mainWaitOf('R', decodeSyscall('running')) === 'running',
         `#4465: the futex op decodes to its command, PRIVATE and CLOCK_REALTIME flags and timeout, and classes the main thread (${JSON.stringify(said)})`);
@@ -10535,6 +10562,19 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       const labels = [fingerprintOf(ci, xhr), fingerprintOf(ci, font), fingerprintOf(ci, xhr.slice(0, 5)), fingerprintOf(other, xhr), fingerprintOf(other, font)];
       ok(labels.join(' | ') === 'sync XHR | font match sync call |  |  | ',
         `#4465: a known stack is labeled only under the build id it was planted on, and a part of one is not labeled (${JSON.stringify(labels)})`);
+      // #4465 (batch #5029): the script-scroll commit wait. `cut` is the renderer main thread's stack exactly as CI's
+      // three fingerprinted stalls read it (12-08 §46, 12-10 #112, 12-11 S6.3; stall-stress runs 48599318317 and
+      // 48846378031), cut at 16 frames. `deep` is the same wait continued by the caller this binary showed under gdb in a
+      // healthy run: the V8 call, then FrameRequestCallback's invoke and ExecuteFrameCallbacks, then BeginMainFrame and
+      // the message loop. Both are typed here. The cut one must read as a script scroll and no more; the deep one must
+      // name the frame callback; the same frames under another build must read nothing. Mutation this fails by name: the
+      // frame-callback entry dropped from FINGERPRINTS (or moved below the shorter one) → `#4465: CI's script-scroll
+      // commit wait …`.
+      const cut = ['lib', '+0x1affbe4', '+0x1aff54a', '+0x2f0e71f', '+0x302f044', '+0x302ef89', '+0x302eea8', '+0x3919a33', '+0x3c099d9', '+0x3c09891', '+0x3c0a3e9', '+0x3281683', '+0x41d5941', '+0x41d3f06', '+0x41d3a0f', '+0x4ad2654'];
+      const deep = [...cut, '+0x4ad1341', 'lib', '+0x4ad0fdc', '+0x4ad0d2b', '+0x2074ce4', '+0x207442f', '+0x2994b44', '+0x2993bf1', '+0x2999da8', '+0x2999cb4', '+0x2e60f55', '+0x391fe0a', '+0x391ec18', '+0x2f394f3', '+0x2ec6cc9', '+0x360a4a9', '+0x1e63035', '+0x1e6b17b', '+0x31cbfe9'];
+      const scroll = [fingerprintOf(ci, cut), fingerprintOf(ci, deep), fingerprintOf(other, deep)];
+      ok(scroll.join(' | ') === 'commit wait: a script scroll | commit wait: a script scroll from a frame callback | ',
+        `#4465: CI's script-scroll commit wait is labeled as one from its 16 frames, and as one from a frame callback when walked deep enough (${JSON.stringify(scroll)})`);
     }
 
     await installGlideLog(page);
@@ -14762,9 +14802,10 @@ const openFirstRun = async ({ host, theme, w, h }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
-  if (host === 'web') await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  if (host === 'web') { await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(page); }
   else {
     await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
   }
   await hooks.need(page, '[data-p3="start-screen"]');
@@ -15137,6 +15178,7 @@ for (const { w, h } of START_SIZES) {
     page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
     try {
       await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+      await watchStalls(page);
       await hooks.click(page.locator('[data-p3="start-example"]').first());
       await hooks.need(page, '[data-p3="frame"]');
       await page.waitForFunction(() => { try { return !!localStorage.getItem('prism3:brandInput'); } catch { return false; } }, null, { timeout: 5000 });
@@ -15266,6 +15308,7 @@ const openPlugin = async ({ theme, w, h }) => {
   // The dev build's desktop-bridge relay tries its local socket while the link is on; nothing listens here.
   page.on('console', (m) => { if (m.type() === 'error' && !/ws:\/\/localhost:17331/.test(m.text())) errors.push(`console.error: ${m.text()}`); });
   await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+  await watchStalls(page);
   await hooks.need(page, '[data-p3="frame"]');
   await page.waitForFunction((tier) => document.querySelector('[data-p3="frame"]')?.dataset.w === tier, w <= 560 ? 'narrow' : 'wide');
   await page.evaluate(() => document.fonts.ready);
@@ -15317,6 +15360,21 @@ for (const { w, h } of START_SIZES) {
       ok(!r.start && r.kind === 'library' && r.focus === 'home-start', `${where}: the X returns to the library home, focus on its button — ${JSON.stringify({ start: r.start, kind: r.kind, focus: r.focus })}`);
       // The X loads nothing: no theme was applied, persisted or built from the home and back.
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      // #5082: `openPlugin` never called `watchStalls`, so a stall on its pages said only "renders no frame". It now watches
+      // each page it opens. Held on the first case's page, once its checks are done: a JavaScript loop is planted, and a 3s
+      // wait on the page must fail saying the main thread is busy, the function it was running, and the renderer's main
+      // thread running in the kernel's reading. The case's `finally` closes the context, which ends the loop. The expected
+      // words are typed here. Mutation this fails by name: `watchStalls` dropped from `openPlugin` → `#5082: #2879 figma light
+      // …: a stall on a page openPlugin opened …` (the message ends at "renders no frame"), and the opener's own check fails too.
+      if (theme === 'light' && w === START_SIZES[0].w) {
+        await page.evaluate(() => { setTimeout(function pluginStallSelfCheck() { for (;;) { /* held until the context closes */ } }, 50); });
+        const said = await within(page, '28b stall self-check', page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(r), 200))), 3000)
+          .then(() => 'returned', (e) => String(e?.message ?? e));
+        const k = said.indexOf('; the kernel, over ');
+        ok(said.startsWith('28b stall self-check did not settle within 3s; the page renders no frame; the main thread runs no script, so it is busy; no frame in 3s more; it was running JavaScript: pluginStallSelfCheck')
+          && /^; the kernel, over 1s: .*\brenderer \d+: main [^;,]*? running \+[1-9]\d*ms/.test(said.slice(k)),
+          `#5082: ${where}: a stall on a page openPlugin opened says where it stopped and what the kernel saw (${said.slice(0, 200)} … ${k < 0 ? 'no kernel reading' : said.slice(k, k + 300)})`);
+      }
     } catch (e) {
       ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
     } finally { await ctx.close(); }
@@ -18973,6 +19031,7 @@ for (const host of ['web', 'figma']) {
     const FLOOR = { medium: 44, small: 24 };
     const STATED = { medium: Number(bound[1]), small: Number(bound[2]) };
     const page = await browser.newPage({ viewport: { width: 900, height: 240 } });
+    await watchStalls(page);
     try {
       for (const size of ['medium', 'small']) {
         const F = FLOOR[size];
@@ -21904,6 +21963,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const p2 = await ctx.newPage();
       await hooks.watch(p2);
       await p2.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+      await watchStalls(p2);
       await p2.evaluate(() => { window.__due = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due.push(m.seq); }); });
       await postMsg(p2, FILE);
       await p2.waitForTimeout(600);
@@ -21929,6 +21989,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const p3 = await ctx.newPage();
       await hooks.watch(p3);
       await p3.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+      await watchStalls(p3);
       await p3.evaluate(() => { window.__due = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due.push(m.seq); }); });
       await postMsg(p3, FILE);
       await postMsg(p3, { type: 'restore-input', input: REFUSED_3081 });
@@ -24338,6 +24399,7 @@ console.log(`\n#3199 — Badge's inline style, laid out by the browser: the dot 
         // The root hugs (`inline-flex`, a badge in a line); the frame around it is the column.
         const root = html(plan.root).replace('display:flex', 'display:inline-flex').replace('flex-shrink:0', 'max-width:100%');
         await page.setContent(`<!doctype html><body style="margin:0;font-family:sans-serif"><div id="one">${root}</div><div id="col" style="width:${WRAP_WIDTH}px">${root}</div></body>`);
+        await watchStalls(page);
         const m = await page.evaluate(() => {
           const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, height: b.height, width: b.width }; };
           const lh = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).lineHeight);
@@ -26547,9 +26609,10 @@ if (runs('focus-audit')) {
     page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
     let step = 'boot';
     try {
-      if (host === 'web') await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+      if (host === 'web') { await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(page); }
       else {
         await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+        await watchStalls(page);
         await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
       }
       step = 'first run: Enter on Start from this color';

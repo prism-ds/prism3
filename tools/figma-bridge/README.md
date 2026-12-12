@@ -25,6 +25,10 @@ Since #4646 the bridge runs on the official MCP SDK, `@modelcontextprotocol/serv
 the root `package.json`. In a checkout without `npm ci` the server stops at start with a "Cannot find
 package" error, before it opens the socket. Run `npm ci` again after a pull that moves the pin.
 
+A second server on a port the first holds (another session, or `claude mcp list` starting its own copy for the health check, #3296)
+does not exit. It answers MCP, `figma_status` carries `portHeld` with a note and no pairing code, and `figma_run`
+says no plugin can connect to it. It never takes the port over: the plugin stays with the first.
+
 It listens on `ws://localhost:17331`, bound to loopback only. That is the origin the plugin manifest
 lists in `networkAccess.allowedDomains` (since #3147 the relay ships in the network build, "Prism3
 Studio"; "Prism3 Studio Offline" has no socket and offers the mailbox only), and Figma refuses any origin

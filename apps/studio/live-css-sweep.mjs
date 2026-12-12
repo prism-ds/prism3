@@ -31,6 +31,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { UNWATCHED } from './test-bounded.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const { chromium } = await import(join(REPO, 'node_modules/playwright/index.mjs'));
@@ -81,7 +82,9 @@ const init = ({ keys, fingerprint, forcedHost }) => {
   setInterval(check, 400);
 };
 
-const finalCheck = async (p) => { if (p.isClosed()) return; for (const f of p.frames()) { try { await f.evaluate(() => window.__liveCssCheck?.()); } catch { /* a detached frame has nothing left to read */ } } };
+// #5082: the suite's own calls on a page all came before it closes, and met `onUnwatched` there; this read is the sweep's
+// as the page closes, on every page, a popup the suite never used included, so it is not held to the suite's watch.
+const finalCheck = async (p) => { if (p.isClosed()) return; p[UNWATCHED] ??= 'the live-css sweep reads it once as it closes'; for (const f of p.frames()) { try { await f.evaluate(() => window.__liveCssCheck?.()); } catch { /* a detached frame has nothing left to read */ } } };
 
 const instrument = async (ctx) => {
   await ctx.exposeBinding('__liveCssHit', (src, hits, host, scheme, bad) => {

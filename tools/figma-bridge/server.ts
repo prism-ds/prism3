@@ -204,25 +204,51 @@ export const overwritesHandEdits = (cmd: unknown, args: unknown): boolean => {
   return a.choices.handEdits === 'overwrite' || Object.values(a.choices.sets ?? {}).some((s) => s?.handEdits === 'overwrite');
 };
 /**
+ * One set of a check, as the update readers need it (#5111). `name` is how the question names the set: the Figma set name
+ * for `update-components`, the def id for `update-file`, as its approved question has always named it. They are one
+ * string for every def: a set is named for its plan's component (`set.name = plan.component` in the executor), which is the
+ * def id, so `update-file`'s per-set choices are matched by `def` as the apply matches them by set name (#5114; the plugin's
+ * `test-update-set-names.ts` holds the two equal for every def). `skip`: the check found the set blocked or its updates
+ * off, so the confirm leaves it as it is and the question does not name it (#5111).
+ */
+type CheckRow = { name: unknown; skip: boolean; handEdited: unknown; noBaseline: unknown; drop: unknown };
+const readRows = (check: AgentResult | null): CheckRow[] | null => {
+  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown; groups?: { off?: unknown; blocked?: unknown } } } } | undefined)?.data;
+  if (Array.isArray(d?.update?.sets)) {
+    return (d!.update!.sets as { set?: unknown; blockers?: unknown; updatesOff?: unknown; counts?: { handEdited?: unknown; noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({
+      name: s.set,
+      skip: (Array.isArray(s.blockers) && s.blockers.length > 0) || !!s.updatesOff,
+      handEdited: s.counts?.handEdited, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop,
+    }));
+  }
+  if (Array.isArray(d?.updateFile?.sets)) {
+    const listed = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
+    const off = listed(d!.updateFile!.groups?.off), blocked = listed(d!.updateFile!.groups?.blocked);
+    return (d!.updateFile!.sets as { def?: unknown; blocked?: unknown; handEdited?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({
+      name: s.def,
+      skip: s.blocked === true || (typeof s.def === 'string' && (off.includes(s.def) || blocked.includes(s.def))),
+      handEdited: s.handEdited, noBaseline: s.noBaseline, drop: s.drop,
+    }));
+  }
+  return null;
+};
+/**
  * The sets whose hand edits the confirm overwrites, with how many members each has hand-edited, read from its check's
  * result envelope (`update-components`: `update.sets[]`, each `set` and `counts.handEdited`; `update-file`:
  * `updateFile.sets[]`, each `def` and `handEdited`, as `checkedSetOf` writes them), each set's choice resolved as the
- * plugin resolves it (its own `sets[name]` choice, else the run's). Null when there is no check to read: it ran before
- * this bridge started, or on another one.
+ * plugin resolves it (its own `sets[name]` choice, else the run's). A set the check found blocked or off is left out
+ * (#5111): the confirm does not touch it. Null when there is no check to read: it ran before this bridge started, or on
+ * another one.
  */
 export const handEditsOverwritten = (check: AgentResult | null, args: unknown): { set: string; handEdited: number }[] | null => {
-  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
-  const read: { set: unknown; handEdited: unknown }[] | null = Array.isArray(d?.update?.sets)
-    ? (d!.update!.sets as { set?: unknown; counts?: { handEdited?: unknown } }[]).map((s) => ({ set: s.set, handEdited: s.counts?.handEdited }))
-    : Array.isArray(d?.updateFile?.sets)
-      ? (d!.updateFile!.sets as { def?: unknown; handEdited?: unknown }[]).map((s) => ({ set: s.def, handEdited: s.handEdited }))
-      : null;
+  const read = readRows(check);
   if (read === null) return null;
-  const c = (args as { choices?: { handEdits?: unknown; sets?: Record<string, { handEdits?: unknown } | undefined> } }).choices ?? {};
+  const c = (args as { choices?: { handEdits?: unknown; sets?: Record<string, Record<string, unknown> | undefined> } }).choices ?? {};
   return read
-    .filter((s): s is { set: string; handEdited: number } => typeof s.set === 'string' && typeof s.handEdited === 'number' && s.handEdited > 0)
-    .filter((s) => (c.sets?.[s.set]?.handEdits ?? c.handEdits) === 'overwrite')
-    .map((s) => ({ set: s.set, handEdited: s.handEdited }));
+    .filter((s) => !s.skip)
+    .filter((s): s is CheckRow & { name: string; handEdited: number } => typeof s.name === 'string' && typeof s.handEdited === 'number' && s.handEdited > 0)
+    .filter((s) => (c.sets?.[s.name]?.handEdits ?? c.handEdits) === 'overwrite')
+    .map((s) => ({ set: s.name, handEdited: s.handEdited }));
 };
 /**
  * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
@@ -304,28 +330,20 @@ type NoRecordChoices = { noBaseline?: unknown; sets?: Record<string, { noBaselin
  * From the check's result envelope (`update.sets[]`, each `set` and `counts.noBaseline` / `counts.drop`; `update-file`:
  * `updateFile.sets[]`, each `def`, `noBaseline` and `drop`, as `checkedSetOf` writes them): the sets whose unrecorded
  * members the confirm brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it (its own
- * `sets[name]`, else the run's, else `update`), and the sets where it marks members deprecated. Null when there is no
- * check to read, as for `handEditsOverwritten`. A count that is not a number reads as none.
- * `update-file`'s check names a set only by its def id, but the plugin resolves `choices.sets` by the Figma set name
- * (#5114), so no per-set choice can be matched to it. It fails safe toward asking (#5110 review): a per-set `skip`
- * leaves no set out, and a per-set `update` may apply to any set, so every set counts unless `mayUpdateUnrecorded` says
- * no set can bring an unrecorded member to the plan.
+ * `sets[name]`, else the run's, else `update`; a set's name is its def id, see `CheckRow`), and the sets where it marks
+ * members deprecated. A set the check found blocked or off is in neither list (#5111). Null when there is no check to
+ * read, as for `handEditsOverwritten`. A count that is not a number reads as none.
  */
 export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { unrecorded: SetCount[]; drops: SetCount[] } | null => {
-  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
-  const byName = Array.isArray(d?.update?.sets);
-  const read: { set: unknown; noBaseline: unknown; drop: unknown }[] | null = byName
-    ? (d!.update!.sets as { set?: unknown; counts?: { noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({ set: s.set, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop }))
-    : Array.isArray(d?.updateFile?.sets)
-      ? (d!.updateFile!.sets as { def?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({ set: s.def, noBaseline: s.noBaseline, drop: s.drop }))
-      : null;
+  const read = readRows(check);
   if (read === null) return null;
   const c = ((args as { choices?: NoRecordChoices }).choices ?? {}) as NoRecordChoices;
   const counted = (k: 'noBaseline' | 'drop') => read
-    .filter((s): s is { set: string; noBaseline: unknown; drop: unknown } => typeof s.set === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
-    .map((s) => ({ set: s.set, n: s[k] as number }));
+    .filter((s) => !s.skip)
+    .filter((s): s is CheckRow & { name: string } => typeof s.name === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
+    .map((s) => ({ set: s.name, n: s[k] as number }));
   return {
-    unrecorded: counted('noBaseline').filter((s) => byName ? (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip' : mayUpdateUnrecorded(args)),
+    unrecorded: counted('noBaseline').filter((s) => (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip'),
     drops: counted('drop'),
   };
 };
@@ -936,6 +954,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const authMs = opts.authMs ?? AUTH_MS;
   let plugin: Conn | null = null;
   let pluginState: AgentLinkState | null = null;
+  /** #3296: the port another process holds, when this bridge could not bind it. It then has no plugin to reach and issues no pairing code. */
+  let heldPort: number | null = null;
   /** `conn` is the connection the command was sent on, or the later one whose hello said it holds it. */
   const pending = new Map<string, { conn: Conn; cmd: string; hungMs: number; hung: NodeJS.Timeout | null; settle(o: RunOutcome): void }>();
   /** Every run, by id, newest last: the ones still working and the last `RUN_KEEP` settled ones. */
@@ -1140,7 +1160,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     runs.set(id, { view, hooks: hookSet, run });
     const go = () => new Promise<void>((release) => {
       markSent();
-      if (!plugin) { settle({ error: 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
+      if (!plugin) { settle({ error: heldPort !== null ? `no plugin can connect to this bridge: ${portHeldNote(heldPort)}` : 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
@@ -1155,6 +1175,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
 
   return {
     open, detach, onMessage, start,
+    /** #3296: this bridge could not bind `port`: another process holds it. `figma_status` says so, and no plugin can reach this one. */
+    holdPort: (port: number): void => { heldPort = port; },
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
@@ -1175,7 +1197,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       return null;
     },
     status: () => ({
-      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState, pairingCode: plugin ? pairing.code() : pairing.request(),
+      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState,
+      // A bridge that holds no port issues no pairing code: no plugin can connect to it to use one.
+      pairingCode: plugin ? pairing.code() : heldPort !== null ? null : pairing.request(),
+      ...(heldPort !== null ? { portHeld: { port: heldPort, note: portHeldNote(heldPort) } } : {}),
       running: [...pending.keys()], awaitingReconnect: orphans(), bridge: SERVER_INFO, protocol: AGENT_PROTOCOL_VERSION, commands: commandsOf(plugin ? pluginState : null),
     }),
     logs: (since = 0, limit = 200) => {
@@ -1185,6 +1210,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
 };
 export type Bridge = ReturnType<typeof createBridge>;
+/** What `figma_status` and a `figma_run` say when another process holds the bridge's port,
+ *  as `claude mcp list`'s health check does while a session is connected. */
+export const portHeldNote = (port: number): string =>
+  `port ${port} is held by another process, most likely another Prism3 bridge in another Claude Code session. This bridge answers MCP but no plugin can connect to it, so nothing run here reaches Figma. Use the other session, or close it and start this one again.`;
 
 /**
  * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
@@ -1314,7 +1343,7 @@ export const argsDescription = (cmds: readonly string[]): string =>
 export const TOOLS = [
   {
     name: 'figma_status',
-    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
+    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge\'s port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -1836,7 +1865,6 @@ if (isMain) {
   if (rec >= 0 && (!recordPath || recordPath.startsWith('--'))) { say('--record needs a file'); process.exit(2); }
   const record = recordPath ? createRecorder((line) => appendFileSync(resolve(recordPath), line)) : undefined;
   const pairing = createPairing(loaded.secret, say);
-  if (argv.includes('--pair')) pairing.request();
   const bridge = createBridge({ graceMs, pairing });
   // The five resources are read now, once: what they serve is this checkout's commit (#3300).
   for (const [uri, r] of loadResources()) if ('error' in r) say(`resource ${uri}: ${r.error}`);
@@ -1853,13 +1881,23 @@ if (isMain) {
   if (sr >= 0 && (!saveRootArg || saveRootArg.startsWith('--'))) { say('--save-root needs a directory'); process.exit(2); }
   if (saveRootArg !== undefined) { const r = openSaveRoot(saveRootArg); if ('error' in r) { say(`${r.error}: give an existing directory to --save-root`); process.exit(2); } }
   const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record, elicitTimeoutMs, saveRoot: saveRootArg });
-  const bound = await listen(bridge, port).catch((e: Error) => {
-    process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
-    process.exit(1);
+  // #3296: a port another bridge holds does not end this one. `claude mcp list` starts its own copy of the server while a
+  // session's is running, and a copy that exits before answering `initialize` reads as "Failed to connect". It answers MCP
+  // and says in `figma_status` that the port is held. Any other failure to listen still ends it.
+  const bound = await listen(bridge, port).catch((e: NodeJS.ErrnoException): null => {
+    if (e.code !== 'EADDRINUSE') {
+      process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
+      process.exit(1);
+    }
+    bridge.holdPort(port);
+    say(`localhost:${port} is held by another process, so no plugin can connect to this bridge: it answers MCP only`);
+    return null;
   });
+  // --pair asks for a code once the port is ours: a held bridge has no plugin to give one to.
+  if (bound && argv.includes('--pair')) pairing.request();
   // Requests are answered as each finishes, so a long figma_run does not block figma_status. stdin closing ends the bridge.
   server.onerror = (e) => say(`mcp: ${e.message}`);
-  server.onclose = () => { void bound.close().then(() => process.exit(0)); };
+  server.onclose = () => { void (bound ? bound.close() : Promise.resolve()).then(() => process.exit(0)); };
   await server.connect(bridgeTransport(new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: MAX_STDIO_MESSAGE }), arm as BridgeArm));
-  process.stderr.write(`[figma-bridge] listening on localhost:${bound.port} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}${saveRootArg !== undefined ? ` — saving under ${resolve(saveRootArg)}` : ''}\n`);
+  process.stderr.write(`[figma-bridge] ${bound ? `listening on localhost:${bound.port}` : `port ${port} held by another process`} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}${saveRootArg !== undefined ? ` — saving under ${resolve(saveRootArg)}` : ''}\n`);
 }
