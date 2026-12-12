@@ -2,7 +2,7 @@
   "suites": [
     { "file": "test-provenance.ts", "floor": 38 },
     { "file": "test-start-input.ts", "floor": 103 },
-    { "file": "test-start-review.ts", "floor": 19 },
+    { "file": "test-start-review.ts", "floor": 26 },
     { "file": "test-palette-input.ts", "floor": 19 },
     { "file": "test-export-settings.ts", "floor": 230 },
     { "file": "test-build-identity.ts", "floor": 152 },
