@@ -30164,7 +30164,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     if (host === 'web') {
       ok(s1.openScan && !s1.fromFile, `#2075 ${where}: the web offers "Open a scan" and no file scan (Q-SR2 A) (${JSON.stringify(s1)})`);
       step = 'the import';
-      await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
+      await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
     } else {
       ok(s1.fromFile && !s1.themed && !s1.openScan, `#2075 ${where}: an unthemed file is offered "From this Figma file" (Q-SR1 A) (${JSON.stringify(s1)})`);
       step = 'the scan';
@@ -30174,7 +30174,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await page.waitForFunction(() => /Reading the selection/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
       const s2 = await readStart(page);
       ok(s2.scope === 'Reading the selection: 2 frames, 5 layers', `#2075 ${where}: the scan posts scan-file once and its reading names the selection (${JSON.stringify([s2.scope, await page.evaluate(() => window.__2075.filter((t) => t === 'scan-file').length)])})`);
-      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}') });
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout Redesign' });
     }
     await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
     await hooks.need(page, '[data-p3="review-section-check"]');
@@ -30208,8 +30208,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const s7 = await readStart(page);
     // The web keeps the working brand in storage, so the change is read there too; the plugin's lives in the file.
     const stored = host === 'web' ? (await persisted(page))?.density ?? null : 'spacious';
-    ok(s7.place === 'rail-theme' && /untitled/.test(s7.brand ?? '') && stored === 'spacious',
-      `#2075 ${where}: "Use these" opens Theme with the confirmed draft as the brand, its change kept (Q-SR11 A) (${JSON.stringify([s7.place, s7.brand, stored])})`);
+    // The draft's id is the scanned file's name (the owner, 2026-12-11): the plugin's `fileName` on its scan result, the
+    // web's opened scan's file name with its `.file-facts.json` dropped. MUTATION: `write-adapter.ts` dropping
+    // `fileName` from `scan-result` → this arm on figma, by name.
+    ok(s7.place === 'rail-theme' && /checkout-redesign/.test(s7.brand ?? '') && stored === 'spacious',
+      `#2075 ${where}: "Use these" opens Theme with the confirmed draft as the brand, named for the scanned file, its change kept (Q-SR11 A) (${JSON.stringify([s7.place, s7.brand, stored])})`);
     const posted = await page.evaluate(() => window.__2075);
     ok(!posted.some((t) => WRITES_2075.includes(t)), `#2075 ${where}: Start posted nothing that writes to the file (${JSON.stringify(posted.filter((t) => WRITES_2075.includes(t)))})`);
     if (host === 'figma') {
