@@ -4,13 +4,14 @@
  * Every module here is plugin-side; none is in the web bundle. The entry map and the rule are in `index.ts`.
  */
 export {
-  buildFloatWritePlan, buildFontVarPlan, buildGridStylePlan, buildMotionVarPlan, buildStylesPlan, buildTextStylePlan,
-  buildWritePlan,
+  buildBrandVarPlan, buildFloatWritePlan, buildFontVarPlan, buildGridStylePlan, buildMotionVarPlan, buildStylesPlan, buildTextStylePlan,
+  buildWritePlan, figmaLayered,
 } from './write-plan';
 export type {
-  FloatCollectionPlan, GradientTransform, GridStylePlan, Rgba, StylesPlan, TextStylePlan, VarCollectionPlan,
+  FigmaLayered, FloatCollectionPlan, GradientTransform, GridStylePlan, Rgba, StylesPlan, TextStylePlan, VarCollectionPlan,
   WritePlan,
 } from './write-plan';
+export { BRAND_COLLECTION, brandInternalModes } from './emit-figma-brand';
 export { CORE_COLLECTION, UNSCOPED_TYPES, buildFigmaColor } from './emit-figma-color';
 export { ANIMATION_STYLE_SEPARATOR, ANIMATION_STYLE_SWITCHES, FORMER_ANIMATION_STYLE_SEPARATOR, STATE_PATTERNS, animationGuideOnlyRows, animationReducedWords, animationStyleName, buildAnimationStylesPlan, formerAnimationStyleName, presetVariable } from './figma-animation-styles';
 export type { AnimationEntryKind, AnimationEntryRow, AnimationStyleRow, AnimationStylesPlan } from './figma-animation-styles';

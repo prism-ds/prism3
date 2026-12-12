@@ -8,7 +8,7 @@ It is in the Queue when the drawer opens only if the file's variables differ fro
 When they already match, it waits under **Not in this update** and reads "Up to date"; choose its **Add** to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> <!-- src: apps/studio/src/state/update-file.ts@"leftOut: 'Not in this update',".."addBack: 'Add'," -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
-Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#68cece4a --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#cdba7f1c --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 The rest of the Queue, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
 
 ## What gets written
@@ -16,10 +16,11 @@ The rest of the Queue, and how a run works, is in [Update a Figma file](update-a
 | In Figma | What Prism3 writes |
 |---|---|
 | Variable collections | `core`, holding the palette ramps, base dimensions and fonts; `color`, holding every color role; `layout`; `type-sets`; and one collection each for space, size, radius, border width, focus, opacity, blur, text spacing, motion, icon and control sizes. <!-- src: packages/engine/emit-figma.ts@"const artifacts: FigmaArtifact".."return { artifacts, summary };\n};" --> |
+| The brand layer | In a file with more than one brand, a `brand` collection with one mode per brand, the file's own first. The `color` roles in light and dark, the font families, and any value a brand changes point into it, so switching the frame's brand switches them all. Its variables are hidden from publishing and from pickers. A file with one brand has no `brand` collection. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION = 'brand';" --> <!-- src: packages/engine/emit-figma-brand.ts@"export const APPEARANCE_COLLECTIONS: readonly string[] = ['color'];" --> <!-- src: packages/engine/emit-figma-brand.ts@"export const applyBrandLayer" --> |
 | Modes | On `color`, one mode per appearance mode the brand ships, such as light, dark and the high-contrast pair. On `layout`, one mode per breakpoint. On `type-sets`, a desktop and a mobile mode. <!-- src: packages/engine/emit-figma.ts@"const artifacts: FigmaArtifact".."return { artifacts, summary };\n};" --> |
 | Text styles | One per text role, bound to the font variables, so changing a variable restyles the text. <!-- src: apps/plugin/src/apply-theme.ts@"await pace?.stage('text".."// MOTION (#2412): TIMING"#a571c20a --> |
-| Effect styles | The shadow ramp. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#21457a58 --> |
-| Paint styles | Gradients, when the brand turns them on. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#21457a58 --> |
+| Effect styles | The shadow ramp. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#be15aae7 --> |
+| Paint styles | Gradients, when the brand turns them on. <!-- src: apps/plugin/src/apply-theme.ts@"const guarded = await".."},\n  );"#be15aae7 --> |
 | Grid styles | One per breakpoint, from the same layout values as the `layout` collection. A grid style can't switch modes, so each breakpoint gets its own. <!-- src: packages/engine/emit-figma-styles.ts@"\nexport const buildFigmaGridStyles = (theme: Theme): FigmaGridStylesFile => {".."}]," --> |
 | Animation styles | One for each motion pattern, in a folder holding its default style and its reduced one. Each is bound to the brand's motion presets, so changing a preset re-times every style that uses it. Hover and press have none, because no animation carries a fill color. The tab underline, the switch thumb and the segmented pill have none either: each moves between two places in the layout, and no token holds that distance. A file that already has those three keeps them. <!-- src: packages/engine/figma-animation-styles.ts@"grain: 'element', travelEntries: false"#8a07cee8 --> <!-- src: apps/plugin/src/write-animation-styles.ts@"export const applyAnimationStylesPlan"#3858521c --> <!-- src: packages/engine/figma-animation-styles.ts@"export const animationStyleName"#2f0ec230 --> |
 | The brand itself | The settings you applied, saved in the file, so the plugin reopens on this brand next time. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/persist-figma.ts@"export const NS = 'prism3".."root.setSharedPluginData"#ba150bb3 --> |
@@ -63,9 +64,10 @@ Or rename or remove the named items yourself, then run Update file again. A file
 
 One exception: a grid style whose name is taken is skipped for that breakpoint, and the rest of the theme is written. <!-- src: apps/plugin/src/write-grid-styles.ts@"* style under a planned".."* pre-flight therefore"#3eb25501 -->
 
-Three more cases stop the theme before it starts:
+Four more cases stop the theme before it starts:
 
-- The file's Figma plan allows fewer modes per collection than the theme writes. The line names both numbers and the next step: "Move the file to a team on a plan with more modes." Nothing is written, and no version is saved. <!-- src: apps/plugin/src/preflight.ts@"`This file's Figma plan" -->
+- The file's Figma plan allows fewer modes per collection than the theme writes. The line names both numbers, and the brand collection when that is the one short of room, and the next step: "Move the file to a team on a plan with more modes." Nothing is written, and no version is saved. <!-- src: apps/plugin/src/preflight.ts@"; Prism3 needs ${l.needed}." --> <!-- src: apps/plugin/src/preflight.ts@"and its brands need ${l.needed} in the brand collection." -->
+- A collection would pass Figma's limit of 5,000 variables. The line names the collection and how many it would need, and nothing is written. <!-- src: apps/plugin/src/preflight.ts@"export const VARIABLE_CAP = 5000;"#3753c177 -->
 - Another write is running, from the panel or an agent: "*Name* is already running. Try again when it finishes." *Name* is that write, as its History row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 - The file's saved brand didn't open. Update file's write stays off, with the reason: "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it." <!-- src: apps/studio/src/main.ts@"const RESTORE_OFF_HINT" -->
 

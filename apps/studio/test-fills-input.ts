@@ -66,9 +66,9 @@ const ROOT = Object.keys(tokens).find((k) => !k.startsWith('$'))!;
 const withoutBrandB = (b: BrandInput): BrandInput => {
   const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone(b);
   // Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone.
-  const { 'brand-b': _s, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
+  const { 'brand-b-light': _s, 'brand-b-dark': _sd, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
   // And its own subtle-tint overrides (#4604 Q1 A), which name its ramps.
-  const { 'brand-b': _o, ...overrides } = (rest.overrides ?? {}) as Record<string, unknown>;
+  const { 'brand-b-light': _o, 'brand-b-dark': _od, ...overrides } = (rest.overrides ?? {}) as Record<string, unknown>;
   return { ...rest, ...(rest.surfaces ? { surfaces: surfaces as BrandInput['surfaces'] } : {}), ...(rest.overrides ? { overrides: overrides as BrandInput['overrides'] } : {}), brandColors: (rest.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 };
 /** And without the owner's #4604 refinements (its light tint overrides, and Hover fill None), for the same reason:
@@ -978,8 +978,9 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // Floor (docs/34 shape 9): the sweep ran over every mode it claims to, three brands with four modes each, plus prism3's
 // Brand B (#1729).
 // Plus the opted-in Prism3 fixture's five (#5185 B), the only modes where the subtle class is non-empty.
-ok(floorModes === 18, `the floor's groups were checked in 18 brand modes — checked ${floorModes}`);
-ok(subtleModes === 5, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 5 modes — held in ${subtleModes}`);
+// 20 since #4472: prism3's Brand B is two modes, light and dark.
+ok(floorModes === 20, `the floor's groups were checked in 20 brand modes — checked ${floorModes}`);
+ok(subtleModes === 6, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 6 modes — held in ${subtleModes}`);
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

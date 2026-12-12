@@ -482,6 +482,22 @@ for (const brand of GATED) {
     const actual = leavesOf((await runTokenPress(fromShim)).files);
     const expected = leavesOf((await runTokenPress(adaptBrand(brand, join(FIGMA_OUT, brand)))).files);
     ok(expected.size > 0 && actual.size > 0, `${brand}: both exports hold tokens (shim ${actual.size}, emission ${expected.size})`);
+    // THE BRAND LAYER (#4472, Q-BL5 A): a brand whose emission has a `brand` collection is compared with it, not exempted.
+    // Its leaves cross the comparison above like any other collection's; this arm proves they are THERE on both sides,
+    // one per twin per brand, so a writer that wrote no layer cannot pass by the layer being absent from both exports.
+    // The count is read off the committed emission's files, which the writer never reads.
+    const brandFiles = readdirSync(join(FIGMA_OUT, brand)).filter((f) => /^brand\.[^.]+\.json$/.test(f));
+    const brandTwins = brandFiles.reduce((n, f) => n + JSON.parse(readFileSync(join(FIGMA_OUT, brand, f), 'utf8')).variables.length, 0);
+    const inBrand = (m: Map<string, unknown>): number => [...m.keys()].filter((k) => /(^|\/)brand\.json#/.test(k.split('#')[0] + '#') || /#[^.]+\.brand\./.test(k)).length;
+    if (brandFiles.length) {
+      const bCol = file.collections.find((c: any) => c.name === 'brand');
+      const bVars = bCol ? file.vars.filter((v: any) => v.variableCollectionId === bCol.id) : [];
+      const loud = bVars.filter((v: any) => v.hiddenFromPublishing !== true || JSON.stringify(v.scopes) !== '[]' || Object.keys(v.codeSyntax ?? {}).length).map((v: any) => v.name);
+      ok(brandTwins > 100 && inBrand(actual) === brandTwins && inBrand(expected) === brandTwins
+        && JSON.stringify(bCol?.modes.map((m: any) => m.name)) === JSON.stringify(brandFiles.map((f) => f.slice('brand.'.length, -'.json'.length)).sort((a, b) => (a === brand ? -1 : b === brand ? 1 : a < b ? -1 : a > b ? 1 : 0)))
+        && bVars.length * brandFiles.length === brandTwins && !loud.length,
+        `${brand} brand layer (#4472): Apply Theme wrote the brand collection the emission holds, the file's own brand first, every twin hidden with no scopes or code syntax, and both exports carry its ${brandTwins} leaves (shim ${inBrand(actual)}, emission ${inBrand(expected)}, modes ${JSON.stringify(bCol?.modes.map((m: any) => m.name))}, loud ${JSON.stringify(loud.slice(0, 3))})`);
+    }
     // The washes: compared above like every leaf, then checked against the emission and as written (#2365).
     const washes = washesOf(brand);
     const byName = new Map(file.vars.map((v: any) => [v.name, v]));

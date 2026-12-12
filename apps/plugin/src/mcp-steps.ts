@@ -28,10 +28,11 @@
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, ownedModeIds } from './write-figma';
 import type { VarCollection, Migration, Variable } from './write-figma';
 import { applyStylesPlan } from './write-styles';
+import { literalOnly, removeOrphanTwins } from './write-brand';
 import { applyGridStylePlan } from './write-grid-styles';
 import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
-import { preflightApply } from './preflight';
+import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
 import { availableStylesByFamily, preloadFonts, resolveCutPlan } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
@@ -327,6 +328,33 @@ export const runPreflight = async (raw: unknown): Promise<StepReport> => {
   return r;
 };
 
+/**
+ * CAPACITY (#4157, #4472 review): the check `guardApply` runs after a clean pre-flight, for the paste path. Read before
+ * any write: Figma's 5,000-variable cap per collection (the planned names arrive as hashes, `nameHash`, to fit the
+ * script), then the plan's mode cap, whose probe makes and removes one scratch collection. `ok: false` with a limit
+ * means: stop, write nothing, report it.
+ */
+export const runCapacity = async (raw: unknown): Promise<StepReport> => {
+  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[] };
+  const { host, shared, ledger } = hostOf(d.ledger);
+  const r = base(d, 'capacity', shared, ledger);
+  delete r.ledger;
+  try {
+    const planned = d.planned.map((p) => { const set = new Set(p.hashes); return { collection: p.collection, count: set.size, has: (n: string) => set.has(nameHash(n)) }; });
+    // The live file, never the ledger wrapper: this step writes no record, and its mode probe's scratch collection must
+    // really be removed, which a ledger-wrapped collection does not model.
+    void host;
+    const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(figma as unknown as ThemeHost));
+    if (found?.variableLimit) r.variableLimit = found.variableLimit;
+    if (found?.limit) r.limit = found.limit;
+    r.ok = !found;
+  } catch (e) {
+    r.threw = (e as Error)?.message ?? String(e);
+    r.ok = false;
+  }
+  return r;
+};
+
 /** COLOR (#108): a slice of the `WritePlan` — palette rows, `color` create rows, or `color` alias rows. */
 export const runColor = (raw: unknown) => writeStep(raw, 'color', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
@@ -337,7 +365,8 @@ export const runColor = (raw: unknown) => writeStep(raw, 'color', async (host, d
 /** FLOAT axes (#146): a slice of the float collection plans (create rows, or alias rows). */
 export const runFloat = (raw: unknown) => writeStep(raw, 'float', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
-  const res = await applyFloatPlan(d.plans as FloatCollectionPlan[], host.variables, mig);
+  // `bindIn` rides the alias slices (#4472): a `radius/*` row's `brand` twin is outside the float plans.
+  const res = await applyFloatPlan(d.plans as FloatCollectionPlan[], host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses });
 });
 
@@ -373,6 +402,19 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
   const mig = await beginMigration(host.variables);
   const res = await applyVarCollectionPlan(d.plans as VarCollectionPlan[], host.variables, mig);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused, replaced: res.replaced });
+});
+
+/**
+ * THE BRAND LAYER (#4472, `write-brand.ts`): a slice of the `brand` collection's twins, through the mixed-type executor.
+ * The twins slices run first, with no aliases (`literal`); the alias slices run after motion; the last one (`cleanup`)
+ * also removes each twin nothing aliases any more (`removeOrphanTwins`, its paste form).
+ */
+export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
+  const mig = await beginMigration(host.variables);
+  const plans = d.plans as VarCollectionPlan[];
+  const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
+  Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
+  if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null));
 });
 
 /** TEXT styles (#237). */

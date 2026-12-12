@@ -30,9 +30,9 @@ const prism3 = (exampleBrands as Record<string, BrandInput>).prism3;
 const withoutBrandB = (b: BrandInput): BrandInput => {
   const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone(b);
   // Brand B's own surfaces (its snapshot of light's, #1946) go with it: no mode reads them once it is gone.
-  const { 'brand-b': _s, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
+  const { 'brand-b-light': _s, 'brand-b-dark': _sd, ...surfaces } = (rest.surfaces ?? {}) as Record<string, unknown>;
   // And its own subtle-tint overrides (#4604 Q1 A), which name its ramps.
-  const { 'brand-b': _o, ...overrides } = (rest.overrides ?? {}) as Record<string, unknown>;
+  const { 'brand-b-light': _o, 'brand-b-dark': _od, ...overrides } = (rest.overrides ?? {}) as Record<string, unknown>;
   return { ...rest, ...(rest.surfaces ? { surfaces: surfaces as BrandInput['surfaces'] } : {}), ...(rest.overrides ? { overrides: overrides as BrandInput['overrides'] } : {}), brandColors: (rest.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 };
 const reset = (): void => store.initSession(withoutBrandB(prism3), { kind: 'example', id: 'prism3' });
@@ -264,25 +264,26 @@ for (const [a, b] of [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energe
 }
 ok(B.PERSONALITY_ORDER_LINE.length > 0 && B.PERSONALITY_ORDER_LINE.length <= 90, `#3976 the order line is one line of at most 90 characters (${B.PERSONALITY_ORDER_LINE.length})`);
 
-console.log('\n6. Brand B, the default theme\'s custom mode (#1729)');
-// The default theme ships one custom mode, brand-b, with a palette swap and a per-mode font. Renaming it carries both
-// per-mode keys to the new name; removing it takes both out, and the engine still builds. Names and keys typed here.
+console.log('\n6. Brand B, the default theme\'s second brand (#1729, a brand since #4472)');
+// The default theme ships Brand B as two custom modes with a brand record, light and dark, each with a palette swap and
+// a per-mode font. Renaming one carries its per-mode keys to the new name; removing one takes its keys out, and the
+// engine still builds. Names and keys typed here.
 resetShipped();
-ok(JSON.stringify(B.customModes()) === '[{"name":"brand-b","base":"light"}]' && takes(), `#1729 the default theme ships brand-b, built on light (${JSON.stringify(B.customModes())})`);
+ok(JSON.stringify(B.customModes()) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"}]' && takes(), `#4472 the default theme ships Brand B's light and dark, each marked brand-b (${JSON.stringify(B.customModes())})`);
 ok(B.renameCustomMode(0, 'second') && takes()
-  && JSON.stringify(Object.keys(store.brandState.modePalettes ?? {})) === '["second"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {})) === '["second"]',
-  `#1729 renaming brand-b carries its palette swap and its font to the new name (${JSON.stringify({ modePalettes: store.brandState.modePalettes, modeLevers: Object.keys(store.brandState.modeLevers ?? {}) })})`);
+  && JSON.stringify(Object.keys(store.brandState.modePalettes ?? {}).sort()) === '["brand-b-dark","second"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {}).sort()) === '["brand-b-dark","second"]',
+  `#1729 renaming brand-b-light carries its palette swap and its font to the new name (${JSON.stringify({ modePalettes: Object.keys(store.brandState.modePalettes ?? {}), modeLevers: Object.keys(store.brandState.modeLevers ?? {}) })})`);
 resetShipped();
 B.removeCustomMode(0);
-ok(store.brandState.customModes === undefined && store.brandState.modePalettes === undefined && store.brandState.modeLevers === undefined && takes(),
-  `#1729 removing brand-b takes its palette swap and its font with it, and the engine still builds (${JSON.stringify({ modePalettes: store.brandState.modePalettes, modeLevers: store.brandState.modeLevers })})`);
+ok(JSON.stringify(Object.keys(store.brandState.modePalettes ?? {})) === '["brand-b-dark"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {})) === '["brand-b-dark"]' && takes(),
+  `#1729 removing brand-b-light takes its palette swap and its font with it, and the engine still builds (${JSON.stringify({ modePalettes: store.brandState.modePalettes, modeLevers: store.brandState.modeLevers })})`);
 
-// The removal confirm names the mode as the mode control shows it, "Brand B", never the slug `brand-b` (owner decision
-// 2026-11-19 on #4269). The line is typed here, not read from `name-refs.ts` or the label rule.
+// The removal confirm names each mode as the mode control shows it, "Brand B Light" and "Brand B Dark", never the slug
+// (owner decision 2026-11-19 on #4269). The lines are typed here, not read from `name-refs.ts` or the label rule.
 resetShipped();
 const swapLines = paletteRemovalEffects(structuredClone(store.brandState), 'brand-b-accent').filter((l) => l.includes('swapped'));
-ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B, accent is no longer swapped for brand-b-accent.']),
-  `#1729 removing brand-b-accent confirms "In Brand B, accent is no longer swapped for brand-b-accent." (${JSON.stringify(swapLines)})`);
+ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.']),
+  `#1729 removing brand-b-accent confirms it for each of Brand B's modes (${JSON.stringify(swapLines)})`);
 
 console.log(`\n${executed - failed}/${executed} brand-input assertions passed.`);
 if (failed) process.exit(1);

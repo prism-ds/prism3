@@ -116,7 +116,7 @@ export { buildFigmaDims, buildFigmaLayout, buildFigmaMotion, LAYOUT_MODES } from
 // they bundle into the plugin. Imported for the CLI below + re-exported so every `from './emit-figma'`
 // importer (and `test.ts`) stay unchanged.
 import { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './emit-figma-styles';
-import { applyBrandLayer } from './emit-figma-brand';
+import { figmaLayered } from './write-plan';
 export { applyBrandLayer, brandLayerOf, brandTwinName, brandInternalModes, BRAND_COLLECTION } from './emit-figma-brand';
 export type {
   FigmaEffect, FigmaEffectStyle, FigmaEffectStylesFile,
@@ -176,27 +176,19 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   const artifacts: FigmaArtifact[] = [];
   const add = (path: string, value: unknown): void => { artifacts.push({ path, content: json(value) }); };
 
-  const { palette, color: colorAll } = buildFigmaColor(theme);
-  const dims = buildFigmaDims(theme);
   // THE BRAND LAYER (#4472, docs/47 §2.16): with a second brand, its internal per-appearance modes leave every collection
   // they were added to, the rows they change alias twins in one `brand` collection, and that collection is written next.
-  // With one brand this returns the groups it was given, so every file below is byte-identical (`emit-figma-brand.ts`).
-  const layered = applyBrandLayer(theme, [
-    { key: 'color', files: colorAll },
-    { key: 'core.font', files: buildFigmaFont(theme) },
-    { key: 'radius', files: dims.radius },
-    { key: 'motion', files: buildFigmaMotion(theme) },
-  ]);
-  const group = (key: string): FigmaCollectionFile[] => layered.groups.find((g) => g.key === key)!.files;
-  const color = group('color');
-  dims.radius = group('radius');
+  // With one brand nothing is regrouped, so every file below is byte-identical (`emit-figma-brand.ts`). `figmaLayered`
+  // is the one regrouping: Apply Theme builds its plans from the same call (`write-plan.ts`).
+  const layered = figmaLayered(theme);
+  const { palette, color, dims } = layered;
   for (const c of color) add(`${c.$collection}.${c.$mode}.json`, c);
   for (const b of layered.brand) add(`${b.$collection}.${b.$mode}.json`, b);
 
   // core-font is per-mode (Phase D): a brand with no per-mode typography emits ONE Default-mode file
   // (byte-identical to pre-D); a brand overriding font family/weight per mode emits one per mode,
   // matching the colour/radius per-mode convention.
-  const fontFiles = group('core.font');
+  const fontFiles = layered.font;
 
   const fluid = buildFigmaFontFluid(theme);
   for (const f of fluid) add(`${f.$collection}.${f.$mode}.json`, f);
@@ -256,7 +248,7 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   // MOTION (#2394, #2412) — TIMING seconds and EASING curves, roles and springs. Same single-vs-per-mode rule as
   // `radius`: a brand with no per-mode tempo or easing role emits one `motion.json`; one whose mode levers move
   // either emits one per mode.
-  const motion = group('motion');
+  const motion = layered.motion;
   if (motion.length === 1) add('motion.json', motion[0]);
   else for (const m of motion) add(`motion.${m.$mode}.json`, m);
   const shadows = buildFigmaShadow(theme);

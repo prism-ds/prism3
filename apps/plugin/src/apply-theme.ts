@@ -27,14 +27,15 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { persistInput, restoreInput } from './persist-figma';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
-import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, buildAnimationStylesPlan, withSharedTree } from '@prism3/engine/figma';
+import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
+import { writeBrandTwins, bindBrandTwins } from './write-brand';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 
 export type { ThemeHost };
@@ -49,18 +50,23 @@ export const themePlans = (input: BrandInput) => withSharedTree(() => {
   // needs the set of collections the plans NAME, and an axis label (`core/dimension`) is not that
   // name. `plan.name` / `$collection` are the only spellings that match what Figma holds. Built once
   // and handed to BOTH the pre-flight and the executors, so the names checked are the names written.
-  const colorFiles = buildFigmaColor(theme);
+  // THE BRAND LAYER (#4472, docs/47 §3 step 6): the collections regrouped once, the same call `figmaArtifacts` makes, so a
+  // two-brand file's rows alias their `brand` twins here exactly as the emission says. One brand: nothing regrouped.
+  const layered = figmaLayered(theme);
+  const colorFiles = { palette: layered.palette, color: layered.color };
   const colorPlan = buildWritePlan(colorFiles);
-  const floatPlan = buildFloatWritePlan(theme);
-  const fontPlan = buildFontVarPlan(theme);
+  const floatPlan = buildFloatWritePlan(theme, layered);
+  const fontPlan = buildFontVarPlan(theme, layered);
   // `motion` (#2412): TIMING + EASING, so the mixed-type executor's, not the FLOAT one's.
-  const motionPlan = buildMotionVarPlan(theme);
+  const motionPlan = buildMotionVarPlan(theme, layered);
+  // The `brand` collection (#4472): empty for a file with one brand, which then gets none.
+  const brandPlan = buildBrandVarPlan(theme, layered);
   // Motion phase 3 (#2857): an animation style per motion pattern and its reduced sibling, written after the preset
   // variables they bind, in the same stage.
   const animationPlan = buildAnimationStylesPlan(theme);
   const stylesPlan = buildStylesPlan(theme);
   const gridPlan = buildGridStylePlan(theme);
-  return { theme, textPlan, colorFiles, colorPlan, floatPlan, fontPlan, motionPlan, animationPlan, stylesPlan, gridPlan };
+  return { theme, textPlan, colorFiles, colorPlan, floatPlan, fontPlan, motionPlan, brandPlan, animationPlan, stylesPlan, gridPlan };
 });
 export type ThemePlans = ReturnType<typeof themePlans>;
 
@@ -88,7 +94,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // A choice that makes a new collision (a renamed name someone else holds) is resolved again when the choices answer it
   // too, up to `RESOLVE_PASSES`; when they do not, the guarded pre-flight below refuses, naming it, and `applied` (the
   // choices already used) rides the refusal so the panel posts them back beside the new one (the review of #3518).
-  let exec = { color: plans.colorPlan, float: plans.floatPlan, font: plans.fontPlan, motion: plans.motionPlan, styles: plans.stylesPlan, grid: plans.gridPlan, text: plans.textPlan };
+  let exec = { color: plans.colorPlan, float: plans.floatPlan, font: plans.fontPlan, motion: plans.motionPlan, brand: plans.brandPlan, styles: plans.stylesPlan, grid: plans.gridPlan, text: plans.textPlan };
   let names = COLOR_NAMES;
   let chose = null as ChoiceTally | null;
   const applied: Record<string, 'skip' | 'rename'> = {};
@@ -98,13 +104,13 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       if (!found.length) break;
       const r = resolveCollisions(exec, found, choices, names);
       if (!r.ok) break;
-      exec = r.plans; names = r.names;
+      exec = { ...r.plans, brand: r.plans.brand ?? [] }; names = r.names;
       const was: ChoiceTally = chose ?? { skipped: 0, renamed: 0 };
       chose = { skipped: was.skipped + r.tally.skipped, renamed: was.renamed + r.tally.renamed };
       for (const c of found) applied[conflictKey(c)] = choices[conflictKey(c)];
     }
   }
-  const { color: colorPlan, float: floatPlan, motion: motionPlan, styles: stylesPlan, grid: gridPlan } = exec;
+  const { color: colorPlan, float: floatPlan, motion: motionPlan, brand: brandPlan, styles: stylesPlan, grid: gridPlan } = exec;
   // A WEIGHT THE FAMILY LACKS (#4474, owner decision A): found here, before the font preload and before any write, and
   // filled by the nearest weight the family has, so the warning can come first and no text style is skipped mid-run.
   // `weightFallbacks` is what the report names. Only the text plan and the cut values the write reads change; the
@@ -118,7 +124,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // PRODUCT of the incoming theme and what the file already has (the live failure was aurora's family
   // with harbor's style name, a pair in neither plan), so this reads the file's styles as well as the
   // plan. It never throws: a typeface this Figma genuinely lacks is reported, not fatal.
-  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host));
+  // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
+  // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`).
+  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), brandFamilyFaces(brandPlan, textPlan));
   // THE CUT VARIABLES IN EACH FAMILY'S OWN SPELLING (#1728), resolved before the variable stage writes them, so no
   // stage writes a cut the family lacks under that name (Playfair's `SemiBold Italic`, not the engine's `Semi Bold
   // Italic`). Only the values the variable stage writes change: the pre-flight and the print read the plans as built.
@@ -164,7 +172,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // variable, so the opacity collection must exist before the color pass binds it. Nothing in the FLOAT
       // axes reads a color variable, so nothing depends on the old order.
       await pace?.stage('float', 0);
-      const f = await applyFloatPlan(floatPlan, host.variables, mig, pace?.tick);
+      // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
+      // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
+      const bt = await writeBrandTwins(brandPlan, host.variables, mig, pace?.tick, bindIn);
+      const f = await applyFloatPlan(floatPlan, host.variables, mig, pace?.tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
       // The pointer-tier executor that used to run next went with the tier (#1148) — there is no second
       // collection to alias into, so the cross-call ordering dependency it existed for is gone too.
@@ -199,6 +210,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
+      // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
+      const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn);
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
@@ -218,7 +231,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, styleRenames: [...sr, ...tr] };
+      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames: [...sr, ...tr] };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks };

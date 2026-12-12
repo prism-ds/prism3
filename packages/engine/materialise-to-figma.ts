@@ -81,7 +81,7 @@ import { ownedCoreGroup, rootOf } from './figma-names';
 import { renameMap } from './rename-map';
 import type { RenameMap } from './rename-map';
 import { renameRuntimeSrc } from './rename-runtime';
-import { buildWritePlan, floatPlanFor, fontVarPlanFrom, motionVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
+import { brandVarPlanFrom, buildWritePlan, floatPlanFor, fontVarPlanFrom, motionVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, TextStylePlan } from './write-plan';
 import type { FigmaEffectStylesFile, FigmaPaintStylesFile } from './emit-figma-styles';
 import type { FigmaTextStylesFile } from './emit-figma-font';
@@ -383,8 +383,8 @@ const otherCoreSlices = (brand: string): string[][] => [
 
 /** The variable plans every pass here reads, for the reference brand's tree on disk: exported so the plugin
  *  suite can run the plugin's executors over EXACTLY the plans this path pastes (#1024's parity gate). */
-export const variablePlans = (brand: string): { plan: WritePlan; floats: FloatCollectionPlan[]; fonts: VarCollectionPlan[]; motion: VarCollectionPlan[] } =>
-  ({ plan: planFor(brand), floats: floatPlans(brand), fonts: fontVarPlans(brand), motion: motionVarPlans(brand) });
+export const variablePlans = (brand: string): { plan: WritePlan; floats: FloatCollectionPlan[]; fonts: VarCollectionPlan[]; motion: VarCollectionPlan[]; brand: VarCollectionPlan[] } =>
+  ({ plan: planFor(brand), floats: floatPlans(brand), fonts: fontVarPlans(brand), motion: motionVarPlans(brand), brand: brandVarPlans(brand) });
 
 /** The payload for a slice of axes. Planned names travel as TAILS under one root per axis (the root is
  *  every planned name's first segment, #1097), and contract rows as `[from, to, since]` under their
@@ -826,7 +826,10 @@ for(const [cname,axis,MODES,rows] of F){
   }
   out.push({collection:cname,axis:axis,modes:MODES,total:rows.length,created,codeSyntax});
 }
-// pass B: the weight-role -> font/weight/N links, per mode.
+// pass B: the weight-role -> font/weight/N links, per mode. A target outside these collections (a family's brand
+// twin, #4472) is looked up in the whole file by name; a name the file holds twice binds neither.
+const inFile=new Map();
+for(const v of await figma.variables.getLocalVariablesAsync())if(!byNameGlobal.has(v.name))inFile.set(v.name,inFile.has(v.name)?null:v);
 let bound=0;
 for(const [cname,,MODES,rows] of F){
   const modeIds=modeIdsByCol[cname];
@@ -835,8 +838,8 @@ for(const [cname,,MODES,rows] of F){
     if(!v){misses.push('var:'+name);continue;}
     MODES.forEach((m,i)=>{
       const t=aliases[i];if(!t)return;
-      const tv=byNameGlobal.get(t);
-      if(!tv){misses.push(name+' @'+m+' -> '+t);return;}
+      const tv=byNameGlobal.get(t)||inFile.get(t);
+      if(!tv){misses.push(name+' @'+m+' -> '+t+(inFile.get(t)===null?' (the file holds two)':''));return;}
       v.setValueForMode(modeIds[m],figma.variables.createVariableAlias(tv));bound++;
     });
   }
@@ -916,6 +919,61 @@ for(const [cname,MODES,rows] of M){
 }
 return {collections:out,bound,misses};
 `;
+};
+
+// ---- passes: brand + brand-aliases (#4472 — the `brand` layer, docs/47 §2.16–§2.18) ---------------------------------
+// A two-brand tree has `brand.<brand>.json` files, one per brand. The twins alias primitives (`core/palette/*`, a
+// `motion/duration-ms/*` step), and today's rows alias the twins, so the layer is written in two halves, the order Apply
+// Theme keeps (`apps/plugin/src/write-brand.ts`): `brand` creates every twin with its literal value per brand before
+// `color-aliases` binds a role to one, and `brand-aliases` binds the twins' own aliases after `motion-vars`, when every
+// primitive exists. Each twin is hidden from publishing with no scopes (a TIMING or EASING row takes no scopes write).
+// The mode order is the file's own brand first, the brand named after this tree's directory, then the rest as found.
+// A tree with no layer has no file, so each pass returns no payload. Chunked by bytes like `color-create`.
+const brandVarPlans = (brand: string): VarCollectionPlan[] =>
+  brandVarPlanFrom(modesOnDisk(brand, 'brand', [brand]).map((m) => load(brand, `brand.${m}.json`)));
+/** Exported for the same drift assertion `floatCollections` carries. */
+export const brandCollections = (brand: string): string[] => brandVarPlans(brand).map((p) => p.name);
+type BrandRow = [string, string, string, unknown[], (string | null)[]];
+const brandJsFor = (cname: string, modes: string[], rows: BrandRow[], binds: boolean): string => `${PRELUDE}
+const CNAME=${JSON.stringify(cname)};const MODES=${JSON.stringify(modes)};
+const R=${JSON.stringify(rows)};
+let col=await findCol(CNAME);
+if(!col)col=figma.variables.createVariableCollection(CNAME);
+if(col.modes.length===1&&!MODES.includes(col.modes[0].name))col.renameMode(col.modes[0].modeId,MODES[0]);
+const modeIds={};
+for(const m of MODES){const mm=col.modes.find(x=>x.name===m);modeIds[m]=mm?mm.modeId:col.addMode(m);}
+const all=await figma.variables.getLocalVariablesAsync();
+const have=new Map(all.filter(v=>v.variableCollectionId===col.id).map(v=>[v.name,v]));
+const inFile=new Map();for(const v of all)if(v.variableCollectionId!==col.id)inFile.set(v.name,inFile.has(v.name)?null:v);
+let created=0,bound=0;const misses=[];
+for(const [name,ty,desc,vals,aliases] of R){
+  let v=have.get(name);
+  if(!v){v=figma.variables.createVariable(name,col,ty);have.set(name,v);created++;}
+  if(ty!=='TIMING'&&ty!=='EASING')v.scopes=[];
+  v.description=desc;v.hiddenFromPublishing=true;
+  MODES.forEach((m,i)=>v.setValueForMode(modeIds[m],vals[i]));
+  if(${binds ? 'true' : 'false'})MODES.forEach((m,i)=>{
+    const t=aliases[i];if(!t)return;
+    const tv=inFile.get(t);
+    if(!tv){misses.push(name+' @'+m+' -> '+t+(inFile.get(t)===null?' (the file holds two)':''));return;}
+    v.setValueForMode(modeIds[m],figma.variables.createVariableAlias(tv));bound++;
+  });
+}
+return {collection:CNAME,modes:MODES,total:R.length,created,bound,misses};
+`;
+export const brandChunks = (brand: string, binds: boolean, budgetBytes: number = COLOR_CHUNK_BYTES): string[] => {
+  const plan = brandVarPlans(brand)[0];
+  if (!plan) return [];
+  const rows: BrandRow[] = plan.rows.map((r) => [r.name, r.resolvedType, r.description, r.valuesByMode, binds ? r.aliasByMode : []]);
+  const slices: BrandRow[][] = [];
+  let cur: BrandRow[] = [];
+  for (const row of rows) {
+    const next = [...cur, row];
+    if (cur.length && Buffer.byteLength(brandJsFor(plan.name, plan.modes, next, binds), 'utf8') > budgetBytes) { slices.push(cur); cur = [row]; }
+    else cur = next;
+  }
+  if (cur.length) slices.push(cur);
+  return slices.map((sl) => brandJsFor(plan.name, plan.modes, sl, binds));
 };
 
 // ---- pass: styles (Effect Styles = shadows, Paint Styles = gradients) --------------------
@@ -1159,7 +1217,7 @@ return {
 };
 
 // ---- CLI --------------------------------------------------------------------------------
-// Every pass returns a LIST of payloads. All but `migrate`, `color-create` and `color-aliases` return exactly one, and the list is
+// Every pass returns a LIST of payloads. All but `migrate`, `color-create`, `color-aliases`, `brand` and `brand-aliases` return exactly one (the two brand passes none for a one-brand tree), and the list is
 // the point: a pass that outgrows the transport becomes N payloads without changing what it is
 // called, so `ORDER` stays the paste order a human follows rather than growing a name each time a
 // lane fills up.
@@ -1171,6 +1229,7 @@ const PASSES: Record<string, (b: string) => string[]> = {
   'dims-create': (b) => [dimsCreatePass(b)], 'dims-aliases': (b) => [dimsAliasesPass(b)],
   'font-vars': (b) => [fontVarsPass(b)], 'text-styles': (b) => [textStylesPass(b)],
   'motion-vars': (b) => [motionVarsPass(b)],
+  brand: (b) => brandChunks(b, false), 'brand-aliases': (b) => brandChunks(b, true),
   styles: (b) => [stylesPass(b)], verify: (b) => [verifyJs(planFor(b), colourModes(b), otherCoreSlices(b))],
 };
 // `migrate` first (#1024): a collection rename must land before any pass looks a collection up by name.
@@ -1179,9 +1238,11 @@ const PASSES: Record<string, (b: string) => string[]> = {
 // Style's `setBoundVariable` resolves `font/family/*`, `font/weight-role/*` and `font-fluid/*` by name;
 // and `dims-create` before `color-aliases` (#1672), because a tinted wash's alias is laid at an
 // `opacity/<n>` variable that `dims-create` writes.
+// `brand` before `color-aliases` and `brand-aliases` after `motion-vars` (#4472): a role binds its twin, and a twin binds
+// a primitive `motion-vars` may write. Both return no payload for a tree with one brand.
 const ORDER = [
-  'migrate', 'palette', 'color-create', 'dims-create', 'color-aliases', 'dims-aliases',
-  'font-vars', 'text-styles', 'motion-vars', 'styles', 'verify',
+  'migrate', 'palette', 'color-create', 'dims-create', 'brand', 'color-aliases', 'dims-aliases',
+  'font-vars', 'text-styles', 'motion-vars', 'brand-aliases', 'styles', 'verify',
 ];
 
 /** The pass payloads, exposed so the suite can assert on what would actually be pasted rather than

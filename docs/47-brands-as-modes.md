@@ -1,7 +1,8 @@
 # 47 — Brands as modes
 
-**Status:** decided by the owner; phase 2 of §3 is built, and phase 5's engine side (the brand layer in the Figma
-emission); the rest is not. On 2026-12-09 the owner set the multi-brand
+**Status:** decided by the owner; phase 2 of §3 is built, phase 5's engine side (the brand layer in the Figma
+emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
+not. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
 they set, the build plan, and the questions still open. The proposal the decisions answer
@@ -241,6 +242,30 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    the layer carries, re-point the originals (their ids stay, so every binding holds), then add the new brand, and name
    every re-pointed variable in the report. A capacity preflight that counts brand modes. JOB 137's lessons
    (§2.16).
+   **The conversion is not one-time only (#5281).** Every brand add, and every re-import (§2.15), can change which rows
+   the layer carries, because the emission twins a non-color row only where some brand differs (step 5). A third brand
+   that differs on a row the first two share moves that plain row into `brand`: the writer creates its twin and re-points
+   the row. A re-import that makes a brand match the file again moves rows back out: the writer writes each row's own
+   value over its twin alias, then removes the twin nothing reads any more, and names each removal. A twin some variable
+   still aliases is kept and named, never removed.
+   **Built, the writer (2026-12-11):** Apply Theme writes the layer (`apps/plugin/src/write-brand.ts`). Its plans come
+   from the same regrouping the emission writes (`figmaLayered` in `packages/engine/write-plan.ts`), so the file and the
+   committed emission agree, which `test:readback-parity` holds on the prism3 example with no exemption. The twins are
+   written first, with their values and no aliases, so every row that aliases one finds it; their own aliases bind last,
+   after motion, when every primitive exists; then the orphaned twins go. Because every executor finds by name and
+   updates in place, applying a two-brand file to a one-brand one is the conversion: the rows keep their ids and are
+   re-pointed. Apply Theme saves a named version before it writes, as every apply does. The capacity preflight refuses
+   before any write: the plan's mode cap, which now counts the `brand` collection's modes and names it when it is the one
+   over, and Figma's 5,000-variable cap per collection. JOB 137's lessons: each brand's family is crossed with the cut of
+   every text style bound to it and loaded first; every family a text style or a component binds aliases its twin (step
+   5); text styles were already set with `setTextStyleIdAsync` wherever the plugin sets one. The paste path writes the
+   same layer (`runBrand`) after the same capacity check (`runCapacity`), and so does the CLI materialiser (`brand`, `brand-aliases`). The boot read-back reads the
+   layer, so a two-brand file's aliases resolve and its declared modes leave out the internal ones. Its gate is
+   `apps/plugin/test-write-brand.ts`: the conversion, a third brand moving a row in, a re-import moving rows out with the
+   orphans removed and a still-bound twin kept, a component family following the brand, both capacity refusals, and the
+   fonts.
+   **Not yet:** Add a brand for designers (§4.4 holds it until high contrast is generated per brand), and removing a whole
+   brand from a file.
 7. **Studio.** The brand switcher (§2.8), Add a brand, and contrast per pair.
 8. **Consumers and MCP.** `data-brand` CSS, shadcn and Tailwind per brand, `theme_brand` taking brands, contrast
    failures keyed by brand and appearance.
@@ -292,6 +317,11 @@ default brand's high-contrast colors.
 
 Q-BL5 A. When the brand-layer emission lands, the prism3 example's `brand-b` demo moves from a custom mode to a brand
 in the layer. Files that already hold a `brand-b` mode keep it (§2.12).
+**Applied (2026-12-11), in the plugin-writer PR** (Q-BL5-S A, #4472 comment 7616354483): Brand B's modes carry the record
+`brand: brand-b`, one per appearance, named `brand-b-light` and `brand-b-dark` (§2.13). Its light is byte for byte the old
+`brand-b` mode; its dark is generated from dark (§2.17). In Figma it is the `brand` collection's second mode, and the old
+`brand-b` color mode and `core` font mode are gone from the emission. A file already holding them keeps them: Apply Theme
+leaves a mode it does not plan as it is.
 
 ---
 

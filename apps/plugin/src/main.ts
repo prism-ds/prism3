@@ -38,8 +38,9 @@ import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
 import { computePrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
-import { isRefusal, rootOf, buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, verifyReadback } from '@prism3/engine/figma';
-import { conflictSummary, modeLimitLine } from './preflight';
+import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
+import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
+import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
@@ -445,11 +446,11 @@ const localStyles = async (): Promise<FileStyles> => ({
 
 /** Every variable name the plans write, as built: what Prune's variable arm calls planned, and what Apply Theme's orphan
  *  note reads a Rename's `… (Prism3)` name against (#3869), so the two read one list. */
-const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan'>): string[] => [
+const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'brandPlan'>): string[] => [
   ...p.colorPlan.palette.map((r) => r.name),
   ...p.colorPlan.color.create.map((r) => r.name),
   ...p.floatPlan.flatMap((q) => q.create.map((r) => r.name)),
-  ...[...p.fontPlan, ...p.motionPlan].flatMap((q) => q.rows.map((r) => r.name)),
+  ...[...p.fontPlan, ...p.motionPlan, ...p.brandPlan].flatMap((q) => q.rows.map((r) => r.name)),
 ];
 
 /**
@@ -465,6 +466,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
+    // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
+    if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok && guarded.limit) { sink.data({ modeLimit: guarded.limit }); const line = modeLimitLine(guarded.limit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     if (!guarded.ok) {
       // `chosen` (the review of #3518): the choices this apply already used, when a choice made a new collision, so the
@@ -482,11 +485,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
-    const refused = [...tv.refused, ...mv.refused];
+    const refused = [...tv.refused, ...mv.refused, ...(bl?.refused ?? [])];
     const floatCreated = f.collections.reduce((n, c) => n + c.created, 0);
     const fontVarCreated = tv.collections.reduce((n, c) => n + c.created, 0);
     const fontVarTotal = tv.collections.reduce((n, c) => n + c.total, 0);
@@ -501,7 +504,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // was absent kept the literal fallback pass A wrote and silently stopped tracking the brand — the
     // #866 shape. One tier has no pointer that can go dead, so there is nothing left to report.
     const misses =
-      r.misses.length + f.misses.length + tv.misses.length + mv.misses.length + ts.misses.length + s.misses.length + refused.length;
+      r.misses.length + f.misses.length + tv.misses.length + mv.misses.length + ts.misses.length + s.misses.length + (bl?.misses.length ?? 0) + refused.length;
     // Orphan report (#479): variables in a collection the plan owns that the plan does not contain.
     // The write path is create-or-update-by-name, so it cannot see a rename — the new name is created
     // and the old one is never touched again. Reported, never deleted: this cannot distinguish a stale
@@ -553,12 +556,13 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // labels the orphan report uses, because `core/dimension` is a label and `core` is what Figma has.
     const plannedCollections = [
       // #1909: a collection a Rename wrote under its new name is the plan's too.
-      ...[names.core, names.color, ...exec.float.map((p) => p.name), ...exec.font.map((p) => p.name), ...exec.motion.map((p) => p.name)].filter((n): n is string => n !== null),
+      ...[names.core, names.color, ...exec.float.map((p) => p.name), ...exec.font.map((p) => p.name), ...exec.motion.map((p) => p.name), ...exec.brand.map((p) => p.name)].filter((n): n is string => n !== null),
       colorFiles.palette.$collection,
       ...colorFiles.color.map((c) => c.$collection),
       ...floatPlan.map((p) => p.name),
       ...fontPlan.map((p) => p.name),
       ...motionPlan.map((p) => p.name),
+      ...plans.brandPlan.map((p) => p.name),
     ];
     const stranded = strandedCollections(
       (await figma.variables.getLocalVariableCollectionsAsync()).map((c) => c.name),
@@ -616,6 +620,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       `Styles: ${s.effects.total} effects (+${s.effects.created}, ${s.effects.bound} bound) / ${s.paints.total} gradients (+${s.paints.created}, ${s.paints.bound} stops bound) / ${gs.total} grid styles (+${gs.created})`,
       `Type: ${pf.brandLoaded} fonts, ${fontVarTotal} font variables (+${fontVarCreated}), ${ts.total} text styles (+${ts.created})`,
       `Motion: ${motionTotal} variables (+${motionCreated})`,
+      // #4472: the brand layer, and the twins it removed or kept (DRAFT copy, `write-brand.ts`). '' for one brand.
+      brandLayerItem(bl), ...brandLayerChangeNotes(bl),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -625,7 +631,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #2412 (Q293 A): the one deletion Apply makes, so it is always said (wording: Q302).
       motionReplacedItem(mv.replaced.length),
       retiredWeightsItem(rw.removed),   // #4474: the other deletion Apply makes, so it is always said
-      `${r.bound + f.bound + tv.bound + mv.bound + ts.bound} bindings`, misses ? `${misses} misses` : '',
+      `${r.bound + f.bound + tv.bound + mv.bound + ts.bound + (bl?.bound ?? 0)} bindings`, misses ? `${misses} misses` : '',
       ...renameNotes, orphanNote, orphanStylesNote, strandedNote, resolvedNote, skippedNote, gridSkippedNote(gs.skipped), fontNote, refusedNote,
       // #1909: what the person chose for the collisions this apply met, when it met any (copy DRAFT, `choiceNote`).
       chose ? choiceNote(chose) ?? '' : '',
@@ -646,7 +652,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // above caps at three is here whole, keyed by the axis that produced it.
     sink.data({
       apply: {
-        misses: { color: r.misses, float: f.misses, fontVars: tv.misses, motion: mv.misses, textStyles: ts.misses, styles: s.misses, animationStyles: as.misses, refused },
+        misses: { color: r.misses, float: f.misses, fontVars: tv.misses, motion: mv.misses, textStyles: ts.misses, styles: s.misses, animationStyles: as.misses, ...(bl ? { brand: bl.misses } : {}), refused },
         counts: {
           palette: { total: r.paletteTotal, created: r.paletteCreated }, color: { total: r.colorTotal, created: r.colorCreated },
           floatCollections: f.collections.length, floatCreated,
@@ -656,7 +662,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
           animationStyles: { written: as.written, total: as.total, created: as.created, ...(as.renamed ? { renamed: as.renamed } : {}), entries: as.entries, bound: as.bound, ...(as.skipped ? { skipped: as.skipped } : {}), ...(as.listed !== undefined ? { listed: as.listed } : {}), ...(as.kept?.length ? { kept: as.kept } : {}), ...(as.theirs?.length ? { theirs: as.theirs } : {}), ...(as.noLongerWritten?.length ? { noLongerWritten: as.noLongerWritten } : {}) },
           fontsLoaded: pf.brandLoaded, fontVars: { total: fontVarTotal, created: fontVarCreated },
           motion: { total: motionTotal, created: motionCreated, replaced: mv.replaced },
-          textStyles: { total: ts.total, created: ts.created }, bindings: r.bound + f.bound + tv.bound + mv.bound + ts.bound,
+          textStyles: { total: ts.total, created: ts.created }, bindings: r.bound + f.bound + tv.bound + mv.bound + ts.bound + (bl?.bound ?? 0),
+          ...(bl ? { brand: { brands: bl.brands, total: bl.total, created: bl.created, removed: bl.removed, kept: bl.kept } } : {}),
         },
         orphans: allOrphans, orphanStyles: orphanStyleGroups, stranded,
         renames: { migrated, refused: migRefused, mapRefusals: mig.refusals },
@@ -703,17 +710,13 @@ const prune = async (input: BrandInput, confirm: boolean, previewHash: string | 
   const counts = emptyPruneResult();
   let removing = false;
   try {
-    const theme = brandTheme(input);
-    // The plans, exactly as `applyTheme` builds them — the plan is what defines "stale". No write.
-    const colorFiles = buildFigmaColor(theme);
-    const wp = buildWritePlan(colorFiles);
-    const floatPlan = buildFloatWritePlan(theme);
-    const fontPlan = buildFontVarPlan(theme);
+    // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
+    // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
+    // apart, a brand's internal modes would read as planned and the layer as stranded.
+    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(input);
     // `motion` (#2412) — out of the FLOAT plan, so it must be named here or Prune reads the collection as stranded.
-    const motionPlan = buildMotionVarPlan(theme);
-    const varPlans = [...fontPlan, ...motionPlan];
-    const textPlan = buildTextStylePlan(theme);
-    const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan });
+    const varPlans = [...fontPlan, ...motionPlan, ...brandPlan];
+    const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan });
     // Spelled with `$collection` / `plan.name` (what Figma holds), not the axis labels the orphan report
     // uses — the same set `applyTheme` assembles for its stranded-collection report.
     const plannedCollections = [
@@ -724,8 +727,6 @@ const prune = async (input: BrandInput, confirm: boolean, previewHash: string | 
     ];
     // The three non-text style surfaces (#1570) — the same builders `applyTheme` writes through, so
     // "stale" means the same thing for a grid style as it does for a variable.
-    const stylesPlan = buildStylesPlan(theme);
-    const gridPlan = buildGridStylePlan(theme);
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
       effect: stylesPlan.effects.map((r) => r.name),

@@ -37,8 +37,9 @@ export const fnv = (s: string): string => {
 };
 
 /** The print of what Apply Theme writes from these plans. */
-export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan'>): string =>
-  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan]));
+/** The `brand` collection's plan (#4472) joins the print only when it has one, so a one-brand file's print is unchanged. */
+export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>): string =>
+  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : [])]));
 
 /** Stamp the print beside the input (after a real write, as `persistInput`). */
 export const stampEmission = (root: SharedDataPort, print: string): void => root.setSharedPluginData(NS, EMISSION_KEY, print);

@@ -4,6 +4,8 @@
  * map and the rule are in `index.ts`.
  */
 export { exampleBrands } from './emit-brandinput';
+// #4472: the brand translator, so a plugin test builds a two- or three-brand file the way the engine does.
+export { addBrandAsModes } from './brand-mode';
 export { refLegacyTheme } from './ref-legacy-fixture';
 export { passPayloads, variablePlans, registerFigmaTree } from './materialise-to-figma';
 export { default as REF_LEGACY_MEASURED_JSON } from './schema/ref-legacy-measured.json';

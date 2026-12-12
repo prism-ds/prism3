@@ -106,7 +106,7 @@ import { readExampleBrand } from './emit-dtcg.ts';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md.ts';
 import { buildFigmaColor } from './emit-figma-color.ts';
 import { figmaArtifacts } from './emit-figma.ts';
-import { buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan } from './write-plan.ts';
+import { buildBrandVarPlan, buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan } from './write-plan.ts';
 import { COLLECTION_RENAMES } from './rename-map.ts';
 
 const HERE = import.meta.dirname;
@@ -190,6 +190,7 @@ const planOwned = (theme: Theme): Set<string> => {
     ...buildFloatWritePlan(theme).map((p) => p.name),
     ...buildFontVarPlan(theme).map((p) => p.name),
     ...buildMotionVarPlan(theme).map((p) => p.name), // #2412 — `motion` is TIMING + EASING, not a FLOAT axis
+    ...buildBrandVarPlan(theme).map((p) => p.name), // #4472 — the brand layer, a two-brand file's alone (Apply Theme's `write-brand.ts`)
   ]);
 };
 
@@ -237,7 +238,7 @@ for (const brand of brands) {
       failures.push(
         `${brand}: STRANDED — the ${source} emission declares variable collection '${c}', and no write ` +
         `plan names it. Nothing writes it into a designer's file, and because no executor walks it, ` +
-        `nothing reports that either. Give it a plan (buildFloatWritePlan / buildFontVarPlan / buildMotionVarPlan), or stop ` +
+        `nothing reports that either. Give it a plan (buildFloatWritePlan / buildFontVarPlan / buildMotionVarPlan / buildBrandVarPlan), or stop ` +
         `emitting it.`,
       );
     }
