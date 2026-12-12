@@ -98,8 +98,6 @@ export const ROLE_RULE = 'name-and-type/1';
 
 /* ── the source: the slice of the plugin API the scan reads ─────────────────────────────────────────────────────────── */
 
-/** Figma marks a property that varies across a text layer's runs with a unique symbol (`figma.mixed`). */
-type Maybe<T> = T | symbol | undefined;
 type Alias = { type: 'VARIABLE_ALIAS'; id: string };
 type Rgb = { r: number; g: number; b: number; a?: number };
 

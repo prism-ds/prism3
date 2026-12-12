@@ -57,12 +57,13 @@ export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'fil
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
-/** #2530: the dev-only commands (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES only: `parseCommand` answers them
- *  `unknown-command`, and the dispatcher accepts one only in a `PRISM3_DEV &&` branch, so a release build neither
- *  lists nor runs one, and the Node-side tools that import this file see no dev code. */
+/** #2530: the commands `parseCommand` does not parse (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES
+ *  only: `parseCommand` answers them `unknown-command`, and the dispatcher accepts each in a branch of its own. `run-code`
+ *  is dev-only, in a `PRISM3_DEV &&` branch, so a release build neither lists nor runs it. `scan-facts` ships in every
+ *  build since #2075 S2 (owner decision Q-SA11 A). */
 export type DevCmd = 'run-code' | 'scan-facts';
-/** #2853: the dev-only file facts scan's name (`scan-facts.ts`), here so the engine's reference emitter can name it without
- *  importing main-thread code. It writes nothing, so `context` lists it as a read in a dev build. */
+/** #2853: the file facts scan's name (`scan-facts.ts`), here so the engine's reference emitter can name it without
+ *  importing main-thread code. It writes nothing, so `context` lists it as a read. */
 export const SCAN_FACTS = 'scan-facts' as const;
 export type AgentCmd = (typeof AGENT_COMMANDS)[number] | DevCmd;
 
@@ -147,11 +148,11 @@ export type AgentArgs = {
   'set-override': { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
-  /** #2853, dev builds only: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
+  /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
   'scan-facts': ScanFactsArgs;
 };
 
-/** #2853, dev builds only: `scan-facts`'s args as `parseScanFacts` (`scan-facts.ts`) hands them on. Written here, not
+/** #2853: `scan-facts`'s args as `parseScanFacts` (`scan-facts.ts`) hands them on. Written here, not
  *  imported, because this file is context-neutral and `scan-facts.ts` is main-thread code. */
 export type ScanFactsArgs =
   | { op: 'start'; scope: { from: 'whole-file' } | { from: 'selection' } | { from: 'ids'; ids: string[] }; budgetMs: number; sliceBytes: number }

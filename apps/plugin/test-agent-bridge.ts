@@ -410,12 +410,13 @@ const state = (on = true): AgentLinkState => ({
 });
 
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
- *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones; a dev build adds
- *  `run-code` and `scan-facts` after them. Moving a command means editing this list, which is the point. */
-const RELEASE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
+ *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones and `scan-facts` (#2075
+ *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
+const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
   'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
-const DEV_BUILD_COMMANDS = [...RELEASE_COMMANDS, 'run-code', 'scan-facts'];
+const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
+const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
 /* ── mcp ────────────────────────────────────────────────────────────────────────────────────────────── */
 section('mcp — the stdio loop');
@@ -1327,7 +1328,7 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
         if (e === 'bad-args') accepted.push(c); else if (e !== 'unknown-command') accepted.push(`${c} (${e ?? 'ran'})`);
       }
       ok(JSON.stringify(listed) === JSON.stringify(want),
-        `#4690 status/commands-${build}: with a ${build} build connected, figma_status lists ${want.length} commands${dev ? ', run-code and scan-facts last' : ', no dev command'} (${JSON.stringify(listed)})`);
+        `#4690 status/commands-${build}: with a ${build} build connected, figma_status lists ${want.length} commands${dev ? ', run-code and scan-facts last' : ', scan-facts last and no run-code'} (${JSON.stringify(listed)})`);
       ok(JSON.stringify(accepted) === JSON.stringify(want),
         `#4690 status/accepted-${build}: and those are exactly the commands the ${build} build accepts (${JSON.stringify(accepted)})`);
     }

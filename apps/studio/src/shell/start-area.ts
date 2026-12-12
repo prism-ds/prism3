@@ -1,0 +1,369 @@
+/**
+ * START, THE RAIL'S FIRST AREA (#2075 S2, owner decisions Q-SR1 to Q-SR12 A, 2026-12-11; docs/49 §10.1, Q-SA10 A,
+ * Q-SA13 A): where a brand starts from a source, and the review screen where a designer approves or corrects what that
+ * source proposed before it becomes the working brand. One screen in both hosts; the web gives the same list more width.
+ *
+ *   · The sources (Q-SR1 A, Q-SR2 A). In the plugin, "From this Figma file", offered only on a file with no Prism3 theme
+ *     (#2853 Q7 A); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
+ *     ("Save the scan") or an agent captured. Other sources join as they ship.
+ *   · The review (Q-SR3 A): the coverage line, the draft's preview pinned at the top, then one list, "Check these"
+ *     first, "Found in the file", and "Not in the file: using the default" collapsed. Each row has its value, its band
+ *     (Q-SR5 A), a "Why" disclosure with the top three evidence lines (Q-SR4 A), and its own control (Q-SR7, Q-SR8, Q-SR9
+ *     A). A weak pick starts open and must be confirmed (Q-SR6 A); "Accept all" confirms every one, on a press only.
+ *   · The finish (Q-SR11 A): "Use these" opens the confirmed draft in Theme after the checks, a failure shown first;
+ *     "Export the draft" saves the `design.md` and its sidecar. Applying the theme to the file stays Apply.
+ *
+ * WHAT IT NEVER DOES: write to the file, call the network, rebind a layer or place a component (the build plan's Not in
+ * scope). The plugin's scan only reads (`apps/plugin/src/panel-scan.ts`).
+ *
+ * Its decisions and every word it shows are `state/start-review.ts`'s, and every word is a DRAFT (Q-SR12 A).
+ */
+import {
+  BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, confirmPick, hex, hexToRgb, layersLabel, oklchToRgb, reviewDesignMd, reviewSidecar, rgbToOklch, storedOklch,
+  type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review, type ReviewPick, type Section,
+} from '@prism3/engine';
+import {
+  DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
+  nameOfScanFile, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport,
+} from '../state/start-review';
+import { h, hook } from './dom';
+
+/** What the Start area needs from the app around it. */
+export type StartLend = {
+  readonly host: 'figma' | 'web';
+  /** Whether the open file holds a Prism3 theme: `null` until the host has said (plugin only). */
+  readonly themed: () => boolean | null;
+  /** Ask the plugin to scan the selection or the current page. */
+  readonly scan: () => void;
+  /** Open the Theme area. */
+  readonly openTheme: () => void;
+  /** Make the confirmed draft the working brand (and open Theme). */
+  readonly use: (input: BrandInput) => void;
+  readonly download: (name: string, text: string, mime: string) => void;
+};
+
+type Reading = { from: 'selection' | 'current-page'; frames: number; layers: number };
+type StartState =
+  | { readonly phase: 'pick' }
+  | { readonly phase: 'scanning'; readonly reading: Reading | null }
+  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null }
+  | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
+
+// The review lives for the session, across area changes: leaving Start and coming back keeps it.
+let state: StartState = { phase: 'pick' };
+const listeners = new Set<() => void>();
+const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
+
+/** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
+export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
+
+/** `main.ts` hands Start each scan message the host sends. */
+export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number } | { kind: 'scan-result'; report: unknown; fileName: string | null } | { kind: 'scan-error'; message: string }): void => {
+  if (state.phase !== 'scanning') return;
+  if (m.kind === 'scan-progress') set({ phase: 'scanning', reading: { from: m.from, frames: m.frames, layers: m.layers } });
+  else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', message: START_COPY.scanFailed(m.message) });
+  else review(m.report, 'scan', m.fileName);
+};
+const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null): void => {
+  const r = reviewOfReport(raw, fileName);
+  if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
+  else set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null });
+};
+const edit = (rv: Review): void => { if (state.phase === 'review') set({ ...state, review: rv, check: null }); };
+
+const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(o)) : null);
+const oklchOfHex = (s: string): { l: number; c: number; h: number } | null => {
+  const t = s.trim();
+  if (!/^#[0-9a-f]{6}$/i.test(t)) return null;
+  const o = storedOklch(rgbToOklch(hexToRgb(t)));
+  return { l: o.l, c: o.c, h: o.h ?? 0 };
+};
+
+/** A pick's value as its row reads it. */
+const valueText = (p: ReviewPick): string => {
+  switch (p.key) {
+    case 'primary': case 'accent': return hexOf((p as ReviewPick<'primary'>).value) ?? START_COPY.noAccent;
+    case 'actionPalette': return PALETTE_LABEL[(p as ReviewPick<'actionPalette'>).value];
+    case 'families': {
+      const f = (p as ReviewPick<'families'>).value;
+      return [f.display, f.body, f.code].filter(Boolean).join(' · ') || '—';
+    }
+    case 'density': return DENSITY_STEPS.find(([k]) => k === (p as ReviewPick<'density'>).value)?.[1] ?? String(p.value);
+    case 'radiusScale': return String((p as ReviewPick<'radiusScale'>).value);
+  }
+};
+
+/** Mount the Start area into `host`; its cleanups go in `cl`. */
+export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[]): void => {
+  const page = hook(h('div', 'p3-docs p3-review'), 'review-page');
+  into.append(page);
+  const draw = (): void => page.replaceChildren(...render(lend));
+  listeners.add(draw);
+  cl.push(() => listeners.delete(draw));
+  draw();
+};
+
+const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary' | 'p3-btn p3-btn-ghost' = 'p3-btn'): HTMLButtonElement => {
+  const b = hook(h('button', cls, label), role);
+  b.type = 'button';
+  return b;
+};
+
+const render = (lend: StartLend): Node[] => {
+  const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', START_COPY.title), 'review-title')];
+  if (state.phase === 'pick') out.push(...sources(lend));
+  else if (state.phase === 'scanning') {
+    const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
+    line.setAttribute('role', 'status');
+    out.push(line);
+  } else if (state.phase === 'error') {
+    const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
+    line.setAttribute('role', 'alert');
+    const again = state.source === 'scan' ? btn('review-scan-again', START_COPY.scanAgain) : null;
+    if (again) again.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
+    const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
+    over.onclick = () => set({ phase: 'pick' });
+    out.push(line, row('p3-review-actions', [again, over]));
+  } else out.push(...reviewScreen(lend, state));
+  return out;
+};
+
+const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
+  const r = h('div', cls as `p3-${string}`);
+  r.append(...kids.filter((k): k is Node => !!k));
+  return r;
+};
+
+/** The sources (Q-SR1 A, Q-SR2 A). */
+const sources = (lend: StartLend): Node[] => {
+  if (lend.host === 'figma') {
+    const themed = lend.themed();
+    if (themed === null) return [hook(h('p', 'p3-review-line', START_COPY.reading), 'review-reading')];
+    if (themed) {
+      const p = hook(h('p', 'p3-review-line', `${START_COPY.themed} `), 'review-themed');
+      const link = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-ghost');
+      link.classList.add('p3-review-link');
+      link.onclick = () => lend.openTheme();
+      p.append(link, '.');
+      return [p];
+    }
+    const card = h('div', 'p3-docs-card');
+    const go = btn('review-from-file', START_COPY.fromFile, 'p3-btn p3-btn-primary');
+    go.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
+    card.append(go, h('p', 'p3-review-hint', START_COPY.fromFileHint));
+    return [card];
+  }
+  const card = h('div', 'p3-docs-card');
+  const input = hook(h('input', 'p3-review-file'), 'review-scan-file');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.setAttribute('aria-label', START_COPY.openScan);
+  const open = btn('review-open-scan', START_COPY.openScan, 'p3-btn p3-btn-primary');
+  open.onclick = () => input.click();
+  input.onchange = () => {
+    const f = input.files?.[0];
+    if (!f) return;
+    void f.text().then((text) => {
+      let raw: unknown;
+      try { raw = JSON.parse(text); } catch (e) { set({ phase: 'error', source: 'import', message: START_COPY.notAReport((e as Error).message) }); return; }
+      review(raw, 'import', nameOfScanFile(f.name));
+    });
+  };
+  card.append(open, input, h('p', 'p3-review-hint', START_COPY.openScanHint));
+  return [card];
+};
+
+const SECTION_TITLE: Record<Section, string> = { check: START_COPY.check, found: START_COPY.found, default: START_COPY.defaults };
+
+const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>): Node[] => {
+  const rv = s.review;
+  const cov = hook(h('p', 'p3-review-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
+  const out: Node[] = [cov, preview(rv)];
+  const fonts = fileFonts(s.report);
+  for (const sec of ['check', 'found', 'default'] as const) {
+    const picks = PICK_ORDER.map((k) => rv.picks[k]).filter((p) => p.section === sec);
+    if (!picks.length) continue;
+    const rows = picks.map((p) => pickRow(rv, p, fonts));
+    if (sec === 'default') {
+      const d = hook(h('details', 'p3-review-section'), 'review-section-default');
+      const sum = h('summary', 'p3-review-sectitle', SECTION_TITLE[sec]);
+      d.append(sum, ...rows);
+      out.push(d);
+    } else {
+      const g = hook(h('section', 'p3-review-section'), `review-section-${sec}`);
+      g.append(h('h2', 'p3-review-sectitle', SECTION_TITLE[sec]), ...rows);
+      out.push(g);
+    }
+  }
+  if (s.check) {
+    const fail = hook(h('div', 'p3-review-fail'), 'review-check');
+    fail.setAttribute('role', 'alert');
+    fail.append(h('p', 'p3-review-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-review-hint', l)));
+    out.push(fail);
+  }
+  const left = leftToConfirm(rv);
+  const count = hook(h('p', 'p3-review-hint', left ? START_COPY.openLeft(left) : ''), 'review-left');
+  const all = btn('review-accept-all', START_COPY.acceptAll);
+  all.disabled = left === 0;
+  all.onclick = () => edit(acceptAll(rv));
+  const use = btn('review-use', START_COPY.use, 'p3-btn p3-btn-primary');
+  use.disabled = !canUse(rv);
+  use.onclick = () => {
+    const r = pressUse(rv);
+    if (r.act === 'use') lend.use(r.input);
+    else if (r.act === 'show') set({ ...s, check: r.check });
+  };
+  const exp = btn('review-export', START_COPY.exportDraft);
+  exp.onclick = () => {
+    lend.download(START_FILES.draft, reviewDesignMd(rv), 'text/markdown');
+    lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
+  };
+  const save = s.source === 'scan' && lend.host === 'figma' ? btn('review-save-scan', START_COPY.saveScan) : null;
+  if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
+  const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
+  over.onclick = () => set({ phase: 'pick' });
+  out.push(count, row('p3-review-actions', [all, use, exp, save, over]));
+  return out;
+};
+
+/** The pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme, redrawn with every change. */
+const preview = (rv: Review): HTMLElement => {
+  const box = hook(h('div', 'p3-review-preview'), 'review-preview');
+  const c = previewOf(draftInput(rv));
+  if (!c) return box;
+  box.style.background = c.surface;
+  box.style.color = c.text;
+  // The file's body face where this machine has it, else the panel's own face, never the browser's serif.
+  box.style.fontFamily = c.font ? `"${c.font}", var(--p3-font-ui)` : 'var(--p3-font-ui)';
+  const text = hook(h('p', 'p3-review-ptext', START_COPY.previewText), 'review-preview-text');
+  const b = hook(h('span', 'p3-review-pbtn', START_COPY.previewButton), 'review-preview-button');
+  b.style.background = c.fill;
+  b.style.color = c.onFill;
+  b.style.borderRadius = `${c.radius}px`;
+  box.dataset.fill = c.fill;
+  box.append(text, b);
+  return box;
+};
+
+const swatch = (role: string, color: string, label: string, pressed: boolean, onPick: () => void): HTMLButtonElement => {
+  const b = btn(role, label);
+  b.classList.add('p3-review-swatch');
+  b.setAttribute('aria-pressed', String(pressed));
+  const chip = h('span', 'p3-review-chip');
+  chip.style.background = color;
+  b.prepend(chip);
+  b.onclick = onPick;
+  return b;
+};
+
+/** One pick: its name, value, band and state, "Why", and its control. */
+const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLElement => {
+  const r = hook(h('div', 'p3-docs-card p3-review-pick'), 'review-pick');
+  r.dataset.pick = p.key;
+  r.dataset.state = p.state;
+  r.dataset.band = p.band;
+  const head = h('div', 'p3-docs-cardrow');
+  const name = h('p', 'p3-review-pname', PICK_LABEL[p.key]);
+  const val = hook(h('span', 'p3-review-pvalue', valueText(p)), 'review-pick-value');
+  name.append(' ', val);
+  const band = hook(h('span', 'p3-review-band', BAND_LABEL[p.band]), 'review-band');
+  band.dataset.band = p.band;
+  let stateEl: HTMLElement;
+  if (p.state === 'open') {
+    const b = btn('review-confirm', START_COPY.confirm);
+    b.onclick = () => edit(confirmPick(rv, p.key));
+    stateEl = b;
+  } else stateEl = hook(h('span', 'p3-review-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
+  head.append(name, row('p3-review-pmeta', [band, stateEl]));
+  const why = hook(h('details', 'p3-review-why'), 'review-why');
+  why.append(h('summary', 'p3-review-whysum', START_COPY.why));
+  if (p.evidence.length) for (const e of p.evidence) why.append(hook(h('p', 'p3-review-hint', e.text), 'review-evidence'));
+  else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
+  r.append(head, why, control(rv, p, fonts));
+  return r;
+};
+
+/** The pick's own control (Q-SR7, Q-SR8, Q-SR9 A). Each change confirms the pick (`changePick`). */
+const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLElement => {
+  const c = hook(h('div', 'p3-review-control'), 'review-control');
+  const k = p.key as PickKey;
+  if (k === 'primary' || k === 'accent') {
+    const cur = hexOf((p as ReviewPick<'primary'>).value);
+    const cands = row('p3-review-swatches', (p.candidates ?? []).map((cd) =>
+      swatch('review-candidate', cd.hex, `${cd.hex} · ${layersLabel(cd.layers)}`, cur === cd.hex, () => edit(changePick(rv, k, cd.value)))));
+    c.append(cands);
+    const more = hook(h('details', 'p3-review-more'), 'review-file-colors');
+    more.append(h('summary', 'p3-review-whysum', START_COPY.pickFromFile),
+      row('p3-review-swatches', rv.fileColors.map((fc) => swatch('review-file-color', fc.hex, `${fc.hex} · ${layersLabel(fc.layers)}`, cur === fc.hex, () => edit(changePick(rv, k, fc.value))))));
+    const enter = hook(h('input', 'p3-review-field'), 'review-enter-color');
+    enter.type = 'text';
+    enter.placeholder = '#rrggbb';
+    enter.setAttribute('aria-label', `${START_COPY.enterColor}, ${PICK_LABEL[k]}`);
+    enter.onchange = () => { const o = oklchOfHex(enter.value); if (o) edit(changePick(rv, k, o)); else enter.setAttribute('aria-invalid', 'true'); };
+    const label = h('label', 'p3-review-hint', START_COPY.enterColor);
+    label.append(' ', enter);
+    c.append(more, label);
+    if (k === 'accent') {
+      const none = btn('review-no-accent', START_COPY.noAccent);
+      none.setAttribute('aria-pressed', String(p.value === null));
+      none.onclick = () => edit(changePick(rv, 'accent', null));
+      c.append(none);
+    }
+  } else if (k === 'actionPalette') {
+    const sw = paletteSwatches(rv);
+    c.append(row('p3-review-swatches', (['primary', 'accent', 'neutral'] as const).map((pal) => {
+      const s = sw[pal];
+      const b = btn('review-palette', PALETTE_LABEL[pal]);
+      b.classList.add('p3-review-pbtn');
+      b.dataset.palette = pal;
+      b.setAttribute('aria-pressed', String(p.value === pal));
+      if (s) { b.style.background = s.fill; b.style.color = s.onFill; } else b.disabled = true;
+      b.onclick = () => edit(changePick(rv, 'actionPalette', pal));
+      return b;
+    })));
+  } else if (k === 'families') {
+    const f = (p as ReviewPick<'families'>).value;
+    const listId = 'p3-review-fonts';
+    const list = h('datalist', 'p3-review-fontlist');
+    list.id = listId;
+    for (const font of fonts) { const o = document.createElement('option'); o.value = font; list.append(o); }
+    c.append(list);
+    for (const slot of ['display', 'body', 'code'] as const) {
+      const inp = hook(h('input', 'p3-review-field'), `review-font-${slot}`);
+      inp.type = 'text';
+      inp.value = f[slot] ?? '';
+      inp.setAttribute('list', listId);
+      inp.placeholder = START_COPY.enterFont;
+      inp.onchange = () => edit(changePick(rv, 'families', { ...f, [slot]: inp.value.trim() || null }));
+      const label = h('label', 'p3-review-hint', FAMILY_LABEL[slot]);
+      label.append(' ', inp);
+      c.append(label);
+    }
+  } else if (k === 'density') {
+    c.append(row('p3-review-swatches', DENSITY_STEPS.map(([v, label]) => {
+      const b = btn('review-density', label);
+      b.setAttribute('aria-pressed', String(p.value === v));
+      b.onclick = () => edit(changePick(rv, 'density', v));
+      return b;
+    })));
+  } else {
+    const steps: number[] = [...RADIUS_STEPS];
+    if (!steps.includes(p.value as number)) steps.push(p.value as number);
+    steps.sort((a, b) => a - b);
+    c.append(row('p3-review-swatches', steps.map((v) => {
+      const b = btn('review-radius', String(v));
+      b.setAttribute('aria-pressed', String(p.value === v));
+      const corner = h('span', 'p3-review-corner');
+      corner.style.borderTopLeftRadius = `${4 * v}px`;
+      b.prepend(corner);
+      b.onclick = () => edit(changePick(rv, 'radiusScale', v));
+      return b;
+    })));
+  }
+  return c;
+};
+
+/** Reset Start (a test seam, and a fresh session's start). */
+export const resetStart = (): void => set({ phase: 'pick' });
+/** Load a report straight into the review (the web's import, and a test seam). */
+export const startReview = (raw: unknown, source: 'scan' | 'import', fileName: string | null = null): void => review(raw, source, fileName);

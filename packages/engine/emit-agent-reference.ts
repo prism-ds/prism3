@@ -168,8 +168,9 @@ export const WRITES: Record<string, string> = {
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',
   'run-code': 'Whatever the code writes. Dev builds only; a release build answers unknown-command.',
-  // DRAFT (owner question on #2853's bridge PR): the wording of the dev-only scan's entry.
-  'scan-facts': 'Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin\'s memory until clear or a reload; pages are loaded, never switched to. Dev builds only; a release build answers unknown-command.',
+  // DRAFT (owner question on #2853's bridge PR): the wording of the scan's entry. #2075 S2 dropped its "Dev builds only"
+  // sentence: the scan ships in both released plugins (Q-SA11 A).
+  'scan-facts': 'Nothing. Reads the file a step at a time for its file facts report and keeps the run in the plugin\'s memory until clear or a reload; pages are loaded, never switched to.',
 };
 
 /** The `/** … *\/` comment that ends on the line before `i`, joined to one line. */
@@ -326,7 +327,8 @@ const agentLink = () => {
         source: at(SCAN, /export const parseScanFacts/, 'parseScanFacts'),
         writes: WRITES[SCAN_FACTS],
         refuses: scanFactsRefusals(),
-        devOnly: true,
+        // #2075 S2 (Q-SA11 A): every build answers it.
+        devOnly: false,
       },
     ],
   };

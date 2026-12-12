@@ -64,6 +64,11 @@ export type HostMessage =
   // UI redesign S11.2 — the Build style guides page: what the file holds and which tables a run would draw (`error`
   // set when the host could not read it), a panel run's table list, and each table's move.
   | { kind: 'style-guide-catalog'; catalog: StyleGuideCatalog; error: string | null }
+  // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
+  // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
+  | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null }
+  | { kind: 'scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -229,6 +234,9 @@ export interface HostCommit {
   /** Ask the host for what the Build style guides page shows (S11.2; Figma only, no-op on web). Answered with a
    *  `style-guide-catalog` host message. */
   requestStyleGuideCatalog(): void;
+  /** #2075 S2: Start's "From this Figma file": scan the selection, or the current page (Figma only; no-op on web, which
+   *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
+  scanFile(): void;
   /** Ask the host to stop the running style guide after its current table (S11.2, owner decision P7; Figma only). */
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
@@ -611,6 +619,14 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     kind: 'style-guide-cleanup-result', ok: !!m.ok, summary: String(m.summary ?? ''),
     removed: Array.isArray(m.removed) ? (m.removed as unknown[]).filter((x): x is string => typeof x === 'string') : [],
   }),
+  // #2075 S2: Start's scan. A reading with a count that is not a whole number is dropped; a report that is not an object
+  // is dropped (the screen keeps "Reading …" rather than reviewing nothing), and its format is checked where it is read.
+  'scan-progress': (m) => {
+    const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+    return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
+  },
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
+  'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
     const catalog = catalogOf(m.catalog);
@@ -842,6 +858,9 @@ const figmaCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
   },
+  scanFile() {
+    post({ type: 'scan-file' });
+  },
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
   },
@@ -932,6 +951,7 @@ const webCommit = (): HostCommit => ({
   openIssue(url) { window.open(url, '_blank', 'noopener'); },
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
+  scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
   cancelStyleGuide() {/* no style guide runs on web (S11.2) */},
   cleanUpStyleGuide() {/* no style guide runs on web (Q412 A) */},
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},

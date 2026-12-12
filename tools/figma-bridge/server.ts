@@ -76,7 +76,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
-import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -1111,13 +1111,14 @@ export type Bridge = ReturnType<typeof createBridge>;
 
 /**
  * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
- * publishes in its link state (`AgentLinkState.commands`): a dev build adds `run-code` and `scan-facts`, which a release
- * build refuses. With no plugin connected, or one from before the field, it is `AGENT_COMMANDS`, which every build answers.
+ * publishes in its link state (`AgentLinkState.commands`): every build adds `scan-facts` (#2075 S2), and a dev build
+ * `run-code` too, which a release build refuses. With no plugin connected, or one from before the field, it is `AGENT_COMMANDS` and
+ * `scan-facts`, which every build answers.
  * It was `AGENT_COMMANDS` always, so a dev build's `run-code` ran through figma_run and was missing here.
  */
 export const commandsOf = (state: { commands?: unknown } | null): string[] => {
   const c = state?.commands;
-  return Array.isArray(c) && c.length > 0 && c.every((x) => typeof x === 'string') ? [...c] : [...AGENT_COMMANDS];
+  return Array.isArray(c) && c.length > 0 && c.every((x) => typeof x === 'string') ? [...c] : [...AGENT_COMMANDS, SCAN_FACTS];
 };
 
 /* ── the WebSocket listener ─────────────────────────────────────────────────────────────────────────── */
@@ -1236,7 +1237,7 @@ export const argsDescription = (cmds: readonly string[]): string =>
 export const TOOLS = [
   {
     name: 'figma_status',
-    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: a dev build adds run-code and scan-facts, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
+    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

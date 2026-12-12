@@ -1,0 +1,117 @@
+/**
+ * Start's review, with no DOM (#2075 S2, owner decisions Q-SR1 to Q-SR12 A): what `state/start-review.ts` shows and
+ * decides around the engine's review model.
+ *
+ *   npx tsx apps/studio/test-start-review.ts
+ *
+ * INDEPENDENT OF THE SUBJECT (docs/34). The scope and coverage lines run over reports typed here with hand-chosen counts,
+ * and their expected text is typed here too, never built from the functions' own templates. The review runs over a
+ * real scan of the engine's multi-page fixture (`factsPagesSnapshot`), and what it must do is stated by the owner's
+ * answers: a weak pick starts open and keeps "Use these" off (Q-SR6 A), a refusal is never used (Q-SR11 A).
+ *
+ * Mutations that fail here by name (each after a `wip:` commit):
+ *   · `coverageLine` counting raw usage as bound (`bound += s.variable + s.style + s.raw`) → `#2075 coverage: 3 of 8 bound`;
+ *   · `scopeLine` reading `from` backwards → `#2075 scope: the selection` and `#2075 scope: the page`;
+ *   · `pressUse` dropping its `canUse` guard → `#2075 use: an open pick keeps the draft unused`;
+ *   · `pressUse` using a refused draft on the second press → `#2075 use: a refusal is never used, pressed twice`;
+ *   · `pressUse` using a draft whose contrast failed, on the second press (the handoff's first build) →
+ *     `#2075 use: a draft that fails contrast is blocked, pressed twice`;
+ *   · `checkLines` rounding its ratio (`f.ratio.toFixed(2)`) → `#2075 checks: a failed contract prints its ratio floored`;
+ *   · `reviewOfReport` ignoring the file name (`seedFromFacts(r, 'untitled')`) → `#2075 id: a named file's draft takes its name`;
+ *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
+ */
+import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
+import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
+import { START_COPY, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string, detail?: unknown): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}${detail === undefined ? '' : `\n      got: ${JSON.stringify(detail)?.slice(0, 400)}`}`); }
+};
+
+// ── the scope line while the plugin scans (#2853 Q1 A: the selection, or the current page) ──
+ok(scopeLine({ from: 'selection', frames: 2, layers: 41 }) === 'Reading the selection: 2 frames, 41 layers', '#2075 scope: the selection', scopeLine({ from: 'selection', frames: 2, layers: 41 }));
+ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this page: 1 frame, 1 layer', '#2075 scope: the page, one of each', scopeLine({ from: 'current-page', frames: 1, layers: 1 }));
+
+ok(scopeLine({ from: 'selection', frames: 1, layers: 1 }) === 'Reading the selection: 1 frame, 1 layer', '#2075 scope: the selection, one of each', scopeLine({ from: 'selection', frames: 1, layers: 1 }));
+ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this page: 2 frames, 2 layers', '#2075 scope: the page, two of each', scopeLine({ from: 'current-page', frames: 2, layers: 2 }));
+ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
+const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
+ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
+ok(START_COPY.openScanHint === 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).', '#2075 copy: the import hint, owner 2026-12-12');
+ok(START_COPY.defaults === 'Not in the file: using the default', '#2075 copy: the defaults section, owner 2026-12-12');
+
+// ── the coverage line, from the report's own scope and coverage (S1's PR: the sidecar holds neither) ──
+const typed = (scope: unknown, layers: number, bindingSummary: unknown): FileFactsReport =>
+  ({ scope, coverage: { layers }, bindingSummary } as unknown as FileFactsReport);
+const r8 = typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 120, {
+  paints: { variable: 2, style: 0, raw: 3 }, typography: { variable: 0, style: 1, raw: 2 }, spacing: { variable: 0, style: 0, raw: 0 }, radius: { variable: 0, style: 0, raw: 0 },
+});
+ok(coverageLine(r8) === '120 layers read · 38% bound to styles or variables', '#2075 coverage: 3 of 8 bound', coverageLine(r8));
+const r0 = typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 1, { paints: { variable: 0, style: 0, raw: 0 } });
+ok(coverageLine(r0) === '1 layer read · 0% bound to styles or variables', '#2075 coverage: nothing to bind reads 0%, not NaN', coverageLine(r0));
+ok(scopeOfReport(typed({ kind: 'page', from: 'selection', ids: ['1:2'], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The selection on Checkout', '#2075 scope of a report: the selection names its page');
+ok(scopeOfReport(typed({ kind: 'page', from: 'selection', ids: ['1:2'], pages: [] }, 0, {})) === 'The selection', '#2075 scope of a report: a selection with no page name reads "The selection"');
+ok(scopeOfReport(typed({ kind: 'page', from: 'current-page', ids: [], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The page Checkout', '#2075 scope of a report: the page names itself');
+ok(scopeOfReport(typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 0, {})) === 'The whole file', '#2075 scope of a report: the whole file');
+
+// ── an imported file (Q-SR2 A): refused in the engine's words, or reviewed ──
+const notObj = reviewOfReport(null);
+ok('error' in notObj && notObj.error === 'it holds no JSON object', '#2075 import: no JSON object is refused', notObj);
+const other = reviewOfReport({ format: 'prism3-inference/0.1' });
+ok('error' in other && /prism3-inference\/0\.1/.test(other.error) && /prism3-file-facts\//.test(other.error), '#2075 import: another format is refused by name', other);
+
+const report = JSON.parse(JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())))) as FileFactsReport;
+const got = reviewOfReport(report);
+if ('error' in got) { console.error(`  ✗ #2075 import: the fixture's scan is reviewed (${got.error})`); process.exit(1); }
+ok(true, '#2075 import: the fixture\'s scan is reviewed');
+const rv = got.review;
+// The fixture's text layers set Inter and Noto Sans JP (file-facts-pages.ts); Inter on more layers.
+ok(JSON.stringify(fileFonts(report)) === JSON.stringify(['Inter', 'Noto Sans JP']), '#2075 fonts: the file\'s families, most used first', fileFonts(report));
+
+// ── "Use these" (Q-SR6 A, Q-SR11 A) ──
+ok(leftToConfirm(rv) > 0 && pressUse(rv).act === 'none', '#2075 use: an open pick keeps the draft unused', { left: leftToConfirm(rv), act: pressUse(rv).act });
+const all = acceptAll(rv);
+const used = pressUse(all);
+ok(leftToConfirm(all) === 0 && used.act === 'use', '#2075 use: every pick confirmed, a clean draft is used at once', used.act);
+const bad = changePick(all, 'radiusScale', -5);
+const first = pressUse(bad);
+ok(first.act === 'show' && !!first.check.refused && /radiusScale/.test(first.check.refused), '#2075 use: a refused draft is shown first, naming the value', first);
+const second = first.act === 'show' ? pressUse(bad) : first;
+ok(second.act === 'show', '#2075 use: a refusal is never used, pressed twice', second.act);
+// A draft whose contrast fails (owner answer, 2026-12-11: blocked; the picks must change first). The engine solves contrast
+// for every pick the screen offers, so the failing check is typed here and handed in through `pressUse`'s seam.
+const failing = (): { ok: false; refused: null; brokenAliases: 0; modeChecks: 4; modePass: 3; failures: [] } =>
+  ({ ok: false, refused: null, brokenAliases: 0, modeChecks: 4, modePass: 3, failures: [] });
+const c1 = pressUse(all, failing), c2 = pressUse(all, failing);
+ok(c1.act === 'show' && c2.act === 'show', '#2075 use: a draft that fails contrast is blocked, pressed twice', [c1.act, c2.act]);
+// A failed contract's line prints its ratio floored (#3697 L3): 4.496 reads 4.49, never 4.50 beside a 4.5 minimum.
+const line = checkLines({ ok: false, refused: null, brokenAliases: 0, modeChecks: 4, modePass: 3,
+  failures: [{ mode: 'light', role: 'text.secondary', ratio: 4.496, against: 'background.primary', min: 4.5 }] } as unknown as Parameters<typeof checkLines>[0]);
+ok(JSON.stringify(line) === JSON.stringify(['light · text.secondary · 4.49:1 on background.primary, needs 4.5:1']), '#2075 checks: a failed contract prints its ratio floored', line);
+
+// ── the draft's id: the scanned file's name (owner answer, 2026-12-11), `untitled` when there is none ──
+const named = reviewOfReport(report, 'Checkout — Redesign 2');
+ok(!('error' in named) && named.review.id === 'checkout-redesign-2', '#2075 id: a named file\'s draft takes its name', 'error' in named ? named : named.review.id);
+ok(!('error' in got) && got.review.id === 'untitled', '#2075 id: no name reads untitled', 'error' in got ? got : got.review.id);
+ok(draftId('  —  ') === 'untitled', '#2075 id: a name with no letter or digit reads untitled', draftId('  —  '));
+// "Save the scan" names its file for the scanned file, and an opened scan reads that name back.
+ok(saveScanName('Checkout Redesign') === 'checkout-redesign.file-facts.json' && saveScanName(null) === 'file-facts.json', '#2075 id: the saved scan is named for its file', [saveScanName('Checkout Redesign'), saveScanName(null)]);
+ok(nameOfScanFile('checkout-redesign.file-facts.json') === 'checkout-redesign' && nameOfScanFile('file-facts.json') === null && nameOfScanFile('Marketing site.json') === 'Marketing site',
+  '#2075 id: an opened scan is named by its file name', [nameOfScanFile('checkout-redesign.file-facts.json'), nameOfScanFile('file-facts.json'), nameOfScanFile('Marketing site.json')]);
+
+// ── the preview and the palette choices (Q-SR3 A, Q-SR8 A) ──
+const pv = previewOf(draftInput(rv));
+ok(!!pv && /^#[0-9a-f]{6}$/.test(pv.fill) && pv.fill !== pv.surface && pv.font === 'Inter', '#2075 preview: the draft\'s button, page and body face', pv);
+ok(previewOf(draftInput(bad)) === null, '#2075 preview: a draft the engine refuses draws no preview');
+const sw = paletteSwatches(rv);
+ok(!!sw.primary && !!sw.neutral && sw.primary.fill !== sw.neutral.fill, '#2075 palette: primary and neutral each draw their own button', sw);
+const noAccent = paletteSwatches(changePick(rv, 'accent', null));
+ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
+
+console.log(`\n${executed - failed}/${executed} passed`);
+if (executed !== 33) { console.error(`expected 33 arms, ran ${executed}`); process.exit(1); }
+if (failed) process.exit(1);

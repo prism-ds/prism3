@@ -490,6 +490,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary } };
     case 'style-guide-catalog':
       return { ...s, styleGuideCatalog: { catalog: m.catalog, error: m.error } };
+    // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
+    case 'scan-progress': case 'scan-result': case 'scan-error':
+      return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
       if (s.styleGuideState !== 'pending') return s;
@@ -626,6 +629,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     // #3170: `main.ts` takes it to the status strip, which repaints on its own topic.
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
+    case 'scan-progress': case 'scan-result': case 'scan-error': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];
