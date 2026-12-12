@@ -6943,7 +6943,7 @@ if (runs('18-s4f')) {
     const bctx = await browser.newContext();
     try {
       const bp = await bctx.newPage();
-      bp[UNWATCHED] = '18-s4f bound self-check: it reads the words an unwatched busy page gets';
+      bp[UNWATCHED] = '18-s4f bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against this check's time budget';
       await bp.setContent('<p>busy</p>');
       bp[BOUND_MS] = 3000;
       await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
@@ -8946,7 +8946,7 @@ for (const host of ['web', 'figma']) {
   const sctx = await browser.newContext();
   try {
     const sp = await sctx.newPage();
-    sp[UNWATCHED] = 'a section 20 bound self-check: it reads the words an unwatched page gets';
+    sp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against this check's time budget';
     await sp.setContent('<p>settle</p>');
     await sp.evaluate(() => { window.__p3Held = []; window.requestAnimationFrame = (cb) => window.__p3Held.push(cb); });
     const t0 = Date.now();
@@ -8968,7 +8968,7 @@ for (const host of ['web', 'figma']) {
   const bctx = await browser.newContext();
   try {
     const bp = await bctx.newPage();
-    bp[UNWATCHED] = 'a section 20 bound self-check: it reads the words an unwatched page gets';
+    bp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against this check's time budget';
     await bp.setContent('<p>busy</p>');
     await bp.evaluate(() => { setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* busy */ } }, 0); });
     await new Promise((r) => setTimeout(r, 300));
@@ -8998,7 +8998,7 @@ for (const host of ['web', 'figma']) {
   const bctx = await browser.newContext();
   try {
     const bp = await bctx.newPage();
-    bp[UNWATCHED] = 'a section 20 bound self-check: it reads the words an unwatched page gets';
+    bp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against this check's time budget';
     await bp.setContent('<p>busy</p>');
     bp[BOUND_MS] = 3000;
     // #4647: opened while the page still answers, for the CDP arm below.
@@ -9029,7 +9029,7 @@ for (const host of ['web', 'figma']) {
     const tctx = await browser.newContext({ hasTouch: true });
     try {
       const tp = await tctx.newPage();
-      tp[UNWATCHED] = 'a section 20 bound self-check: it reads the words an unwatched page gets';
+      tp[UNWATCHED] = 'a section 20 bound self-check: watching it would add a stall location and a kernel reading to a planted stall, against this check's time budget';
       await tp.setContent('<p>busy</p>');
       tp[BOUND_MS] = 3000;
       await tp.evaluate(() => { setTimeout(() => { const end = Date.now() + 90000; while (Date.now() < end) { /* busy */ } }, 0); });

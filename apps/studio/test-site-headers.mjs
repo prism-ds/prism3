@@ -46,7 +46,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { boundEvaluates } from './test-bounded.mjs';
+import { boundEvaluates, watchStalls } from './test-bounded.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -126,7 +126,13 @@ const browser = await chromium.launch();
 /** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
  *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
-const evalBounds = await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+// #5082: a page this suite never gave `watchStalls` fails by name at its first bounded call, once per page (as in
+// test-chrome and test-smoke). Mutation this fails by name: `watchStalls` dropped from `openPage` → `#5082: test-site-headers opened a page …`.
+const evalBounds = await boundEvaluates(browser, {
+  ms: 60000,
+  where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
+  onUnwatched: (at) => ok(false, `#5082: test-site-headers opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
+});
 process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** A page that records every CSP violation and console error, with Google Fonts served by a fixture. */
@@ -147,6 +153,7 @@ const openPage = async () => {
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.effectiveDirective} blocked ${e.blockedURI || '(inline)'} at ${e.sourceFile || '?'}:${e.lineNumber}`));
   });
   const page = await ctx.newPage();
+  await watchStalls(page);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
