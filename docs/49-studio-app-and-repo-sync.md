@@ -1,8 +1,9 @@
 # 49 — Studio as the hub: brand startup, Figma, the repo, and ejected code
 
 > **Status: vision, with the owner's answers, 2026-12-10. The owner approved the direction on
-> 2026-12-09 and answered Q-SA1 to Q-SA13 on 2026-12-10 (§10). Twelve are answered; Q-SA7, whether
-> ejection is tracked, is parked for a deeper discussion (§4.3). Nothing is built.** Every product and
+> 2026-12-09 and answered Q-SA1 to Q-SA13 on 2026-12-10 (§10). Twelve were answered then; Q-SA7,
+> whether ejection is tracked, was parked and decided on 2026-12-12: a clean break with a baseline
+> manifest (§4.3). Nothing is built.** Every product and
 > design call in this doc is the owner's: what Studio becomes, which surface ships first, how a brand
 > starts, what a pull request carries, and what ejection means. The doc sets out the idea, grounds it
 > in what the repo already holds, and ends with the questions, their options and the owner's answers.
@@ -167,30 +168,34 @@ no preview step, so a Studio-started theme write may need one.
 Node with Style Dictionary. Whether Style Dictionary bundles for a browser, or the app runs it in a
 Node sidecar, is unmeasured.
 
-### 4.3 Ejection: tracked, so updates arrive as diffs
+### 4.3 Ejection: a clean break with a baseline manifest
 
-**Parked (owner, 2026-12-10, Q-SA7).** Whether ejection is tracked is held for a deeper discussion.
-The owner leans to a clean break. This section describes the tracked option as drafted; §4.3.1 sets
-out the pros and cons.
+**Decided (owner, 2026-12-12, Q-SA7).** Ejection is a clean break: Studio tracks nothing and owes no
+update path. The ejection also writes a baseline manifest, so tracking can be added later. §4.3.1
+keeps the pros and cons.
 
-- **Record what was taken.** When a team ejects generated components into its codebase, Studio
-  records which components, at which engine and component-contract versions, and the files' content
-  hashes. The record lives in the client repo, for example as a small lockfile beside the code.
-- **Later engine updates arrive as reviewable diffs, not overwrites.** For each ejected file, Studio
-  compares three versions: what was ejected, what the team has now, and what the engine generates
-  now. It then offers the same three choices the Updates drawer offers for Figma hand edits
-  (#5198, #5200): **Keep** the team's edit, **Overwrite** it with the engine's output, or **Accept
-  as baseline**, so later updates compare against the team's version.
-- **It lands as a pull request**, like the repo pillar, with the per-file choices in its body.
+- **The manifest records what was taken.** For each file the ejection wrote, its path and content
+  hash, plus the engine and component-contract versions at ejection. It lives in the client repo as
+  one small file beside the code. Its file shape is specified when ejection is built.
+- **Nothing reads it yet.** The manifest is the "what was ejected" side of a three-way comparison.
+  Without it that side is lost when the pull request merges, and tracking could not be added to an
+  ejection that has already happened.
 
-**Dependency.** The component code this tracks is decided but not built: the code POC's arm 1 ships
+**A later possibility, not the plan.** The tracked option, as drafted, is what the manifest keeps
+open. Later engine updates would arrive as reviewable diffs, not overwrites: for each ejected file,
+Studio would compare what was ejected, what the team has now, and what the engine generates now,
+then offer the choices the Updates drawer offers for Figma hand edits (#5198, #5200): **Keep**,
+**Overwrite**, or **Accept as baseline**. It would land as a pull request with the per-file choices
+in its body. Adding it is a new owner decision.
+
+**Dependency.** The component code an ejection carries is decided but not built: the code POC's arm 1 ships
 `@prism3/web-components` and `@prism3/css` (`docs/35` §9.1), generated from the defs export
-(`docs/19` §10.1). What ships today is the token CSS (#3408 S1). So ejection tracking can start with
+(`docs/19` §10.1). What ships today is the token CSS (#3408 S1). So the ejection can start with
 tokens and add components when the POC reports.
 
 #### 4.3.1 Tracked or a clean break: pros and cons
 
-Set out for the discussion Q-SA7 is parked for. The choice is the owner's.
+Set out for the discussion Q-SA7 was parked for, and kept as the record.
 
 **A clean break** (the owner's lean, and `docs/19` §2's "cut the cord").
 - *For:* the team owns its code outright, which is why some teams eject at all (§9). Studio keeps no
@@ -210,6 +215,10 @@ tracking can be added later: the manifest is the "what was ejected" side of the 
 Without a manifest, that side is lost when the pull request merges, and tracking cannot be added to an
 ejection that has already happened. Recording one costs one small file and does not track anything
 by itself.
+
+**Decided 2026-12-12: the middle path.** The owner chose the clean break's ownership, with the
+manifest so that tracking stays addable. Teams that eject to be rid of the cord get none, and the
+choice to add one later is not closed.
 
 ### 4.4 Brand startup: from whatever exists to a confirmed `design.md`
 
@@ -287,7 +296,7 @@ fallback in this plan.
 | Versions and contract | [`docs/30`](30-versioning-and-compatibility.md) | what the PR body reports |
 | Shippable token CSS | #3408, [`docs/35`](35-naming-and-packaging.md) §9.3 | the CSS the PR carries |
 | Eject boundary | [`docs/41`](41-internal-and-ejected.md), [`docs/19`](19-code-library-and-dx.md) §2 | what crosses into a client repo |
-| Consumer change log | #3411 | what a tracked ejection reports to a team |
+| Consumer change log | #3411 | what a tracked ejection would report to a team |
 | Code-to-token mapping | #5227 | the code drift reader |
 | File facts, seed and bridge capture | #3685, #4633, #4700, #4718, #3936 | the Figma source for brand startup (§4.4) |
 | Theme inference and its decisions | #2853, [spike](superpowers/theme-inference-spike.md) | the review screen's shape: draft, sidecar, conflicts |
@@ -312,8 +321,8 @@ a Mac app (Q-SA1 B).
    the existing Vercel project (Q-SA3 A). What the PR carries is the full ejection (§4.2, Q-SA5 D).
 3. **Drift reports.** Figma drift from the TokenPress read-back; code drift once #5227 lands. Each
    shows as a proposed `design.md` change in Studio.
-4. **Ejection tracking**, tokens first, components once the POC's packages exist. Parked with Q-SA7
-   (§4.3).
+4. **The ejection manifest**, tokens first, components once the POC's packages exist. It is written
+   with the ejection (§4.3, Q-SA7); tracking is not part of it.
 5. **The Mac app**: local files and a real git working copy, background drift checks with a nudge,
    tokens in the Keychain, and the desktop bridge, the main path to Figma (§4.1), started by the app
    instead of by hand with `npx tsx tools/figma-bridge/server.ts`.
@@ -414,7 +423,7 @@ wrapper is smallest but Mac-only, and adds a language nobody on this repo writes
 - **A second store of truth.** If the repo's `design.md` and the Figma file's saved brand (`figma.root`
   shared data, #131) can both be edited, Studio has two sources to reconcile. §3 keeps one source by
   routing all drift through a proposed `design.md` change.
-- **Ejection that never disconnects.** Tracking ejected code reverses `docs/19` §2's "cut the cord".
+- **Ejection that never disconnects.** Tracking ejected code would reverse `docs/19` §2's "cut the cord".
   Some teams eject in order to own the code outright.
 - **A backend.** Web sign-in brings hosting, secrets, uptime and a privacy statement to a product that
   has none of those today.
@@ -443,7 +452,7 @@ The owner answered on 2026-12-10. Each question below carries its answer.
 | Q-SA4 GitHub auth | **A**: a GitHub App |
 | Q-SA5 What the pull request carries | **D**, the owner's own: a full ejection, the starter repo, opened as a pull request, from a friendly screen or by an agent; two points open (§4.2) |
 | Q-SA6 Drift handling | **A**: report only, as a proposed `design.md` change |
-| Q-SA7 Ejection tracking | **Parked** for a deeper discussion; the owner leans to a clean break (§4.3.1) |
+| Q-SA7 Ejection tracking | **Decided 2026-12-12**: a clean break that writes a baseline manifest (§4.3) |
 | Q-SA8 App framework | **D**: a spike measuring Electron, Tauri and a native wrapper first |
 | Q-SA9 Brand startup against sync | **A**: brand startup first |
 | Q-SA10 Where the review screen lives first | **A**: Studio's web and plugin builds together, one shared screen |
@@ -451,7 +460,7 @@ The owner answered on 2026-12-10. Each question below carries its answer.
 | Q-SA12 Other sources | **A**: guideline PDF, then web page, then tone-of-voice PDF, then repo, all run on the machine |
 | Q-SA13 A Start area before the app | **A**: yes, a Start area beside Theme, Components, Docs and Export |
 
-**Follow-ups to file:** a Q-SA7 discussion of the pros and cons (§4.3.1), a feasibility note on a full
+**Follow-ups to file:** a feasibility note on a full
 ejection through a pull request (Q-SA5 D, §4.2), and the Q-SA8 spike, later, with the app.
 
 ### 10.2 The questions as asked
@@ -482,8 +491,8 @@ ejection through a pull request (Q-SA5 D, §4.2), and the Q-SA8 spike, later, wi
 - **Q-SA7. Ejection.** A) tracked ejection, with Keep / Overwrite / Accept as baseline per file
   (**recommended**). B) ejection stays a clean cut, as `docs/19` §2 says; sync covers packages only. C)
   both, chosen per team at eject.
-  **Parked 2026-12-10** for a deeper discussion; the owner leans to a clean break. Pros, cons and the
-  baseline-manifest point: §4.3.1.
+  **Parked 2026-12-10; decided 2026-12-12: B, with a baseline manifest** written at ejection, so
+  tracking can be added later. Pros, cons and the middle path: §4.3.1.
 - **Q-SA8. The app's framework, if Q-SA1 is B or C.** A) Electron. B) Tauri. C) a native wrapper. D)
   a spike measuring all three first (**recommended**).
   **Answered 2026-12-10: D.**
