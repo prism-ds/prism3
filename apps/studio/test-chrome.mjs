@@ -10465,16 +10465,25 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
         ok(/\brenderer \d+: main [^;,]*? asleep(?: in \S+)? \+[0-4]?\dms, busiest DedicatedWorker running \+[1-9]\d*ms/.test(k),
           `#4465: while the main thread waits, the kernel names the renderer's busiest thread, its spinning worker, running and using CPU (${k.slice(0, 400)})`);
         // #4465 PR 1: the planted synchronous request, as the thread part reads it. Its renderer (the one the page added)
-        // has its main thread in an untimed futex wait, FUTEX_WAIT_BITSET|PRIVATE|CLOCK_REALTIME (0x189), so it is
-        // "blocked on event", and its frame-pointer stack opens with the frames the analysis planted the same request to
-        // get: "sync XHR" in CI's build's table. Another build has no table and says so; nothing is labeled then.
-        // Mutations this fails by name: the futex op misdecoded, or the stack walk dropped.
+        // has its main thread in an untimed futex wait, FUTEX_WAIT_BITSET|PRIVATE|CLOCK_REALTIME (0x189), so it is an
+        // "untimed wait" (#5109: any untimed wait reads 0x189, so the label decides), and its frame-pointer stack opens
+        // with the frames the analysis planted the same request to get: "sync XHR" in CI's build's table. Another build
+        // has no table and says so; nothing is labeled then. Mutations this fails by name: the futex op misdecoded, or the
+        // stack walk dropped.
         const ours = FINGERPRINTS[(/; main threads \(build (\w+)/.exec(k) ?? [])[1]] ? ' \\[sync XHR\\]' : '';
-        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${hpPid} blocked on event \\(untimed 0x189\\)${ours}(?: \\||;)`).test(k) && !!ours,
-          `#4465: a main thread blocked in a synchronous request reads "blocked on event (untimed 0x189)", with the fingerprint "sync XHR" (renderer ${hpPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
+        ok(new RegExp(`; main threads \\(build \\w+[^)]*\\): (?:[^;]* \\| )?renderer ${hpPid} untimed wait \\(0x189\\)${ours}(?: \\||;)`).test(k) && !!ours,
+          `#4465: a main thread blocked in a synchronous request reads "untimed wait (0x189)", with the fingerprint "sync XHR" (renderer ${hpPid}, CI's build ${ours ? 'read' : 'NOT read: re-seed FINGERPRINTS for this build'}: ${(/; main threads [^;]*/.exec(k) ?? ['none'])[0].slice(0, 400)})`);
         const mainRow = new RegExp(`; threads of renderer ${hpPid}: main ((?:(?! \\| )[^;])*)`).exec(k)?.[1] ?? 'none';
-        ok(/^asleep in \S+, futex\(WAIT_BITSET\|PRIVATE\|CLOCK_REALTIME, untimed\), cs \+\d+\/\+\d+, stack (?:(?:\+0x[0-9a-f]+|lib) ){3,15}(?:\+0x[0-9a-f]+|lib)\s*$/.test(mainRow),
-          `#4465: every thread of the stalled renderer is listed, its main thread with the decoded futex call, its context switches and a stack of 4 to 16 frames (${mainRow.slice(0, 300)})`);
+        ok(/^asleep in \S+, futex\(WAIT_BITSET\|PRIVATE\|CLOCK_REALTIME, untimed\), cs \+\d+\/\+\d+, stack (?:(?:\+0x[0-9a-f]+|lib) ){3,63}(?:\+0x[0-9a-f]+|lib)\s*$/.test(mainRow),
+          `#4465: every thread of the stalled renderer is listed, its main thread with the decoded futex call, its context switches and a stack of 4 to 64 frames (${mainRow.slice(0, 300)})`);
+        // #4465 (batch #5029): a main thread's stack is walked MAIN_FRAMES deep, past the 16 a worker gets, because every
+        // fingerprinted CI stall stopped at 16 frames, one above the script that called into the wait, so none could say
+        // what ran it. The planted request is sent from a timer, so its stack runs from the wait through the script and
+        // the timer back to the message loop: well over 16 frames. Mutation this fails by name: MAIN_FRAMES set back to
+        // 16 → `#4465: the stalled renderer's main thread is walked past 16 frames …`.
+        const mainFrames = (/, stack ((?:(?:\+0x[0-9a-f]+|lib) ?)+)$/.exec(mainRow.trim())?.[1] ?? '').trim().split(/\s+/).filter(Boolean).length;
+        ok(mainFrames > 16,
+          `#4465: the stalled renderer's main thread is walked past 16 frames, to the code that ran the script (${mainFrames} frames: ${mainRow.slice(-300)})`);
         // #4465 (the stress run, #5067 review): a case reports a stall from its `catch` through `stopped`, which caps each
         // line at 200 characters, and the kernel reading comes after a prefix about that long. So `stopped` keeps the
         // reading whole and last, as it keeps #4679's `why`. Mutation this fails by name: `stopped` caps the reading again.
@@ -10524,7 +10533,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       };
       const said = Object.fromEntries(Object.entries(lines).map(([k, l]) => { const d = decodeSyscall(l); return [k, `${d.text} → ${mainWaitOf('S', d)}`]; }));
       ok(said.idle === 'futex(WAIT_BITSET|PRIVATE, timed) → idle pump (timed futex 0x89)'
-        && said.event === 'futex(WAIT_BITSET|PRIVATE|CLOCK_REALTIME, untimed) → blocked on event (untimed 0x189)'
+        && said.event === 'futex(WAIT_BITSET|PRIVATE|CLOCK_REALTIME, untimed) → untimed wait (0x189)'
         && said.mutex === 'futex(WAIT|PRIVATE, untimed) → blocked on mutex (0x80)'
         && mainWaitOf('R', decodeSyscall('running')) === 'running',
         `#4465: the futex op decodes to its command, PRIVATE and CLOCK_REALTIME flags and timeout, and classes the main thread (${JSON.stringify(said)})`);
@@ -10535,6 +10544,19 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       const labels = [fingerprintOf(ci, xhr), fingerprintOf(ci, font), fingerprintOf(ci, xhr.slice(0, 5)), fingerprintOf(other, xhr), fingerprintOf(other, font)];
       ok(labels.join(' | ') === 'sync XHR | font match sync call |  |  | ',
         `#4465: a known stack is labeled only under the build id it was planted on, and a part of one is not labeled (${JSON.stringify(labels)})`);
+      // #4465 (batch #5029): the script-scroll commit wait. `cut` is the renderer main thread's stack exactly as CI's
+      // three fingerprinted stalls read it (12-08 §46, 12-10 #112, 12-11 S6.3; stall-stress runs 48599318317 and
+      // 48846378031), cut at 16 frames. `deep` is the same wait continued by the caller this binary showed under gdb in a
+      // healthy run: the V8 call, then FrameRequestCallback's invoke and ExecuteFrameCallbacks, then BeginMainFrame and
+      // the message loop. Both are typed here. The cut one must read as a script scroll and no more; the deep one must
+      // name the frame callback; the same frames under another build must read nothing. Mutation this fails by name: the
+      // frame-callback entry dropped from FINGERPRINTS (or moved below the shorter one) → `#4465: CI's script-scroll
+      // commit wait …`.
+      const cut = ['lib', '+0x1affbe4', '+0x1aff54a', '+0x2f0e71f', '+0x302f044', '+0x302ef89', '+0x302eea8', '+0x3919a33', '+0x3c099d9', '+0x3c09891', '+0x3c0a3e9', '+0x3281683', '+0x41d5941', '+0x41d3f06', '+0x41d3a0f', '+0x4ad2654'];
+      const deep = [...cut, '+0x4ad1341', 'lib', '+0x4ad0fdc', '+0x4ad0d2b', '+0x2074ce4', '+0x207442f', '+0x2994b44', '+0x2993bf1', '+0x2999da8', '+0x2999cb4', '+0x2e60f55', '+0x391fe0a', '+0x391ec18', '+0x2f394f3', '+0x2ec6cc9', '+0x360a4a9', '+0x1e63035', '+0x1e6b17b', '+0x31cbfe9'];
+      const scroll = [fingerprintOf(ci, cut), fingerprintOf(ci, deep), fingerprintOf(other, deep)];
+      ok(scroll.join(' | ') === 'commit wait: a script scroll | commit wait: a script scroll from a frame callback | ',
+        `#4465: CI's script-scroll commit wait is labeled as one from its 16 frames, and as one from a frame callback when walked deep enough (${JSON.stringify(scroll)})`);
     }
 
     await installGlideLog(page);

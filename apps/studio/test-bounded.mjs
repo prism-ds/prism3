@@ -109,10 +109,12 @@ export const watchStalls = async (page) => {
  *     like the others; the `busiest` threads say who is working while it waits.
  *   · "in disk wait" is I/O. Untested: a thread in disk wait can't be planted without root.
  * Linux only, and only for browsers this process launched; otherwise ''. At most `NATIVE_MAX` processes are listed (any
- * with a thread in disk wait first, then the busiest), the rest counted. At stall time it reads only `stat`, `comm`,
- * `wchan` and `task/`, which take no lock of the target's: a process's kind comes from its `cmdline`, which takes the
- * target's mmap lock and could block behind a page fault in disk wait, so it is read once while the page still answers
- * (`noteKinds`, from `debuggerOf`), and a process first met at stall time reads as "process".
+ * with a thread in disk wait first, then the busiest), the rest counted. This summary reads `stat`, `comm`, `wchan`,
+ * `status` and `task/`, which take no lock of the target's mmap; the per-thread part below (`threadReading`) adds each
+ * thread's `syscall`, then `maps`, `mem` and the binary's build id, whose bounds its own header gives. A process's kind
+ * comes from its `cmdline`, which takes the target's mmap lock and could block behind a page fault in disk wait, so it
+ * is read once while the page still answers (`noteKinds`, from `debuggerOf`), and a process first met at stall time
+ * reads as "process".
  */
 export const NATIVE_MS = 1000;
 export const NATIVE_MAX = 12;
@@ -185,15 +187,24 @@ export const nativeReading = async (page, ms = NATIVE_MS) => (page ? kernelReadi
  * (DEAF). The kernel tells them apart without root or a debugger, so after the summary above `kernelReading` adds:
  *   · `main threads (build <id>):` each process's main thread, classed by its `/proc/<pid>/task/<tid>/syscall` line:
  *       "running"; "idle pump (timed futex 0x89)": FUTEX_WAIT_BITSET|PRIVATE with a timeout, the message pump waiting
- *       for its next task or delayed task; "blocked on event (untimed 0x189)": the same with CLOCK_REALTIME and no
- *       timeout, a WaitableEvent (a synchronous call, a compositor commit); "blocked on mutex (0x80)": FUTEX_WAIT|PRIVATE,
- *       a lock (from the analysis's memory, not planted); else "other (<the decoded call>)". In brackets, the FINGERPRINT
- *       its stack matches, when the build has a table (`FINGERPRINTS`): what was planted to make that stack, not a symbol.
+ *       for its next task or delayed task; "untimed wait (0x189)": the same with CLOCK_REALTIME and no timeout, which
+ *       is ANY untimed wait, not only a blocked one (#5109): glibc sets CLOCK_REALTIME on every untimed
+ *       `pthread_cond_wait`, so a WaitableEvent (a synchronous call, a compositor commit) reads it, and so do Node's
+ *       idle libuv workers and a message pump with no delayed task. The stack's label in brackets is what says which
+ *       (an idle renderer read the timed 0x89 in 300 of 300 samples, so an untimed pump is rare, not impossible);
+ *       "blocked on mutex (0x80)": FUTEX_WAIT|PRIVATE, a lock (from the analysis's memory, not planted); else
+ *       "other (<the decoded call>)". In brackets, the FINGERPRINT its stack matches, when the build has a table
+ *       (`FINGERPRINTS`): what was planted or decoded to make that stack, not a symbol.
  *   · `threads of <kind> <pid>:` every thread: its name, state, wait channel, the decoded syscall (for a futex its op,
  *       PRIVATE and CLOCK_REALTIME flags, and whether a timeout is set), its voluntary/involuntary context switches over
  *       the window, and, for the renderer and gpu main threads and any thread in an untimed futex wait, its stack as
- *       offsets into the browser binary (`lib` for a frame outside it), at most `THREAD_FRAMES` deep. Threads alike in
- *       all of that, with no switches and no stack, are folded into one entry with a count.
+ *       offsets into the browser binary (`lib` for a frame outside it, JavaScript's own frames among them), at most
+ *       `THREAD_FRAMES` deep, or `MAIN_FRAMES` for a process's main thread. Threads alike in all of that, with no
+ *       switches and no stack, are folded into one entry with a count.
+ *       MAIN_FRAMES (#4465): every fingerprinted CI stall so far stopped at THREAD_FRAMES, exactly one frame above the
+ *       JavaScript that called into the wait, so it could not say what ran that script: a frame callback or an event.
+ *       A main thread's stack is walked deep enough to reach Blink's caller, which is what the script-scroll
+ *       fingerprints below read.
  *   · With a page, `a fresh CDP session on the page:` "alive" when a session attached now evaluates `1` within
  *       `CDP_PROBE_MS`, else "no answer" (experiment 2: an answer means the renderer still serves CDP).
  * The stack is walked by frame pointer (the binary keeps them) from `/proc/<pid>/mem`, starting at the stack pointer the
@@ -202,15 +213,18 @@ export const nativeReading = async (page, ms = NATIVE_MS) => (page ? kernelReadi
  * which is why the table is keyed by the binary's GNU build id, read from its ELF notes.
  *
  * Bounds: `syscall`, `status`, `stat`, `comm` and `wchan` are read synchronously and take no lock a stuck thread can hold
- * (`syscall` waits only on an exec in progress). `maps` and `mem` take the target's mmap lock, so they are read off the
- * event loop (`fs/promises`), never in a process with a thread in disk wait, and all of them together are raced against
- * `THREAD_READ_MS`: a read that does not come back leaves its field "unreadable (out of time)" and the run goes on. At
+ * (`syscall` waits only on an exec in progress). They are NOT inside the race below, since a synchronous read can't be
+ * raced; they took about 36 ms on a CI reading (#5109). `maps`, `mem` and the build id take the target's mmap lock or
+ * the disk, so they are read off the event loop (`fs/promises`), never in a process with a thread in disk wait, and all
+ * of them together are raced against `THREAD_READ_MS`: a read that does not come back leaves its field "unreadable
+ * (out of time)" and the run goes on. At
  * most `THREAD_STACKS` stacks are walked, and the per-thread part is cut at `THREAD_CHARS` characters, saying what was
  * left out. A refused read (Yama, or another uid) says "unreadable (EACCES)" in its own field and nothing else changes.
  * `cmdline` and `environ` are never read here (`noteKinds` reads `cmdline` while the pages answer). Nothing here runs
  * on a passing path: only a stall's message, and the watchdog's, call it.
  */
 export const THREAD_FRAMES = 16;
+export const MAIN_FRAMES = 64;
 export const THREAD_STACKS = 12;
 export const THREAD_CHARS = 8000;
 export const THREAD_READ_MS = 1500;
@@ -245,7 +259,7 @@ export const decodeSyscall = (line) => {
   return out;
 };
 /** The words a main thread is classed by (this block's header), typed once: the summary and section 21 read them. */
-export const MAIN_WAITS = { running: 'running', idle: 'idle pump (timed futex 0x89)', event: 'blocked on event (untimed 0x189)', mutex: 'blocked on mutex (0x80)' };
+export const MAIN_WAITS = { running: 'running', idle: 'idle pump (timed futex 0x89)', event: 'untimed wait (0x189)', mutex: 'blocked on mutex (0x80)' };
 export const mainWaitOf = (state, dec) => {
   if (state === 'R' || dec.running) return MAIN_WAITS.running;
   const f = dec.futex;
@@ -261,9 +275,20 @@ export const mainWaitOf = (state, dec) => {
  * 7469288322: Chromium 151.0.7922.34, headless shell revision 1234, Playwright 1.62.1, the build CI runs). Keyed by the
  * binary's build id, so another build reads "no fingerprint table" and is never labeled from this one's offsets. To
  * seed a new build: plant each wait (probes in the analysis) and copy the `threads of renderer` stack a reading prints.
+ * THE SCRIPT-SCROLL COMMIT WAIT (#4465, batch #5029). Three CI stalls in a row (12-08 §46, 12-10 #112, 12-11 S6.3)
+ * read the same 16 frames: a script's `Element.scrollTo` (`+0x41d3f06`, the V8 binding) changing a scroll offset
+ * (`+0x3c099d9`, `ScrollableArea::scrollOffsetChanged`), then `LayerTreeHost::WaitForCommitCompletion` (`+0x2f0e71f`)
+ * on a commit that never completed. Decoded from the strings each function loads; the callers were read from the same
+ * binary under gdb in a healthy run of section 20b under load, where all 93 of these scrolls came from a frame callback
+ * (`+0x2999da8`, FrameRequestCallback's invoke; `+0x2e60f55`, ExecuteFrameCallbacks): the eased reveal's per-frame step
+ * (`preview/follow-edit.ts`), and none had to wait. The longer entry names that caller once a main thread is walked
+ * `MAIN_FRAMES` deep; the shorter is the 16-frame prefix CI has read so far, so a stack cut where theirs was still says
+ * what it is, and one from another caller reads as the shorter.
  */
 export const FINGERPRINTS = {
   f82c39f61b945c01b61f7d38af6f556977779661: [
+    ['commit wait: a script scroll from a frame callback', '+0x1affbe4 +0x1aff54a +0x2f0e71f +0x302f044 … +0x3c099d9 … +0x41d3f06 … +0x2999da8 … +0x2e60f55'],
+    ['commit wait: a script scroll', '+0x1affbe4 +0x1aff54a +0x2f0e71f +0x302f044 … +0x3c099d9 … +0x41d3f06'],
     ['compositor commit wait', '+0x1affbe4 +0x1aff54a +0x2f0e71f +0x46c7ff8 +0x415f954'],
     ['font match sync call', '+0x3f95bc8 +0x3f93fdb … +0x3118c99 +0x402853a +0x1d62be3'],
     ['fallback font', '+0x1affbe4 +0x1aff54a +0x323a8f5 +0x3241dee'],
@@ -349,7 +374,7 @@ const buildIdOf = async (path) => {
 };
 /** The frame-pointer chain of one thread asleep in a syscall, from `/proc/<pid>/mem`, starting at `sp`. Frames are
  *  `+0x<offset>` into the browser binary or `lib`. Throws nothing: a failure is `{ err }`. */
-const stackOf = async (pid, sp, maps) => {
+const stackOf = async (pid, sp, maps, depth = THREAD_FRAMES) => {
   const SP = BigInt(sp);
   const stack = maps.find((m) => SP >= m.lo && SP < m.hi);
   if (!stack) return { err: 'unreadable (the stack pointer is in no mapping)' };
@@ -366,7 +391,7 @@ const stackOf = async (pid, sp, maps) => {
     const word = (a) => { const o = Number(a - SP); return o >= 0 && o + 8 <= bytesRead ? buf.readBigUInt64LE(o) : null; };
     const chain = (fp) => {
       const out = [];
-      for (let i = 0; i < THREAD_FRAMES; i++) {
+      for (let i = 0; i < depth; i++) {
         const ret = word(fp + 8n), next = word(fp);
         if (ret === null || !isText(ret)) break;
         out.push(ret);
@@ -445,7 +470,8 @@ const threadReading = async (procs) => {
       if (bin && build === 'unknown') build = (await raced(buildIdOf(bin.name))) ?? 'unknown';
     }
     const m = maps.get(p.pid);
-    t.stack = !Array.isArray(m) ? { err: `maps ${m.err}` } : (await raced(stackOf(p.pid, t.sys.sp, m))) ?? { err: 'unreadable (out of time)' };
+    const depth = tid === String(p.pid) ? MAIN_FRAMES : THREAD_FRAMES;
+    t.stack = !Array.isArray(m) ? { err: `maps ${m.err}` } : (await raced(stackOf(p.pid, t.sys.sp, m, depth))) ?? { err: 'unreadable (out of time)' };
   }
   const table = FINGERPRINTS[build] ? '' : ', no fingerprint table';
   const label = (t) => { if (!t.stack) return ''; if (t.stack.err) return ' [no stack]'; const f = fingerprintOf(build, t.stack.frames); return f ? ` [${f}]` : (table ? '' : ' [unknown stack]'); };

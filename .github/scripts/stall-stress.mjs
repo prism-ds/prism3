@@ -20,8 +20,8 @@
  * would not finish inside `--minutes`, and always exits 0: a hit is data here.
  *
  * `summary` reads `<out>` and writes one row per failure line in a failed repetition to `$GITHUB_STEP_SUMMARY` (or
- * stdout): the section, the time, each renderer's main thread as the thread reading classes it (idle pump, blocked on
- * an event, blocked on a mutex, running or other) with its stack's fingerprint label in brackets, whether a fresh CDP
+ * stdout): the section, the time, each renderer's main thread as the thread reading classes it (idle pump, an untimed
+ * wait, blocked on a mutex, running or other) with its stack's fingerprint label in brackets, whether a fresh CDP
  * session on the page answered, each renderer's main-thread state and the busiest thread from the kernel reading, or
  * "no kernel reading" when the line carries none. It exits 1 when a repetition failed, so a run with a hit reads
  * red in the run list. The workflow is never required and nothing reads its result.
