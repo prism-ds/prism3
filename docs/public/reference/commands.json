@@ -868,6 +868,10 @@
               "overwrite": {
                 "type": "boolean",
                 "description": "With saveTo: replace a file that already exists. Default false."
+              },
+              "codeFile": {
+                "type": "string",
+                "description": "For run-code: read the code from this file instead of args.code, and send it unchanged. Write the script with your file tool first: a file keeps every character, where code pasted into args.code can have its \\u escapes rewritten or be cut off past 40 KB. A path under the save root (--save-root); a relative path is read from that root. Give args.code or codeFile, not both. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a file that doesn't exist, a file over 1,048,576 bytes, and a file that isn't UTF-8."
               }
             },
             "required": [

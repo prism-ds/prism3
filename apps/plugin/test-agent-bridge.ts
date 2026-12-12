@@ -118,6 +118,18 @@
  * `save/recheck`; a relative saveTo read from the cwd → `save/bytes`; the trailing-slash check dropped →
  * `save/trailing-slash`; the hard-link check dropped → `save/hard-link`; no chmod on overwrite → `save/overwrite-mode`.
  *
+ * #5167 (the owner's A, 2026-12-12): codefile/premise · codefile/byte-identical · codefile/absolute · codefile/both ·
+ * codefile/neither · codefile/other-command · codefile/args-not-object · codefile/not-a-path · codefile/outside ·
+ * codefile/traversal · codefile/traversal-inside · codefile/symlink · codefile/symlink-file · codefile/missing ·
+ * codefile/missing-dir · codefile/not-a-file · codefile/trailing-slash · codefile/oversized · codefile/at-limit ·
+ * codefile/not-utf8 · codefile/no-root · e2e/codefile: figma_run's codeFile reads run-code's body from a file under the
+ * save root and sends it as args.code, unchanged. MUTATIONS, each failing by name: the root check dropped →
+ * `codefile/outside`; the `..` check dropped → `codefile/traversal`, `codefile/traversal-inside`; the directory's real
+ * path not checked → `codefile/symlink`; the file's link check dropped → `codefile/symlink-file`; the size checks dropped →
+ * `codefile/oversized`; the file read as Latin-1 → `codefile/byte-identical`, `e2e/codefile`; a non-fatal UTF-8 decode →
+ * `codefile/not-utf8`; the both check dropped → `codefile/both`; the neither check dropped → `codefile/neither`; the
+ * run-code-only check dropped → `codefile/other-command`.
+ *
  * #3147 Phase 2a: each read-only node command (inspect, component-keys, audit-frames, snapshot) through figma_run, against
  * the same `NodeShim` fixture and literal expectations as `test-agent-link.ts`; its shim write log must stay empty
  * (mutations: `readOne` assigning `n.name = n.name` → `no-write/inspect`; `locked` dropped → `envelope/inspect`).
@@ -1055,6 +1067,56 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   const tampered = spawnSync('npx', ['tsx', SCAN, 'bridge-join', join(SAVE_ROOT, 'join'), '--out', join(TMP, 'joined-2.json')], { encoding: 'utf8' });
   ok(tampered.status === 1 && /do not match their stated length and hash/.test(tampered.stderr), `save/bridge-join-hash (#4753): a saved slice changed by one character is refused by bridge-join's hash check (exit ${tampered.status})`);
 
+  // #5167 (the owner's A): run-code's body read from codeFile, under the same save root. EXPECTED is the text this test
+  // writes to the file: the command the plugin receives must carry it as args.code, equal by length and SHA-256. The body
+  // holds `é`-style escapes as literal text (backslash, u, 0, 0, e, 9), the characters é, ✓ and 😀, and runs past
+  // 86 KB, past the 40 KB at which #5167's paste was cut off.
+  {
+    const BODY = Array.from({ length: 1500 }, (_, i) => `const s${i} = '\\u00e9\\u2713 \\ud83d\\ude00'; // é ✓ 😀 \\n line ${i}`).join('\n');
+    const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+    mkdirSync(join(SAVE_ROOT_REAL, 'code'), { recursive: true });
+    writeFileSync(join(SAVE_ROOT_REAL, 'code', 'big.js'), BODY, 'utf8');
+    ok(Buffer.byteLength(BODY, 'utf8') > 86 * 1024 && BODY.includes('\\u00e9') && BODY.includes('😀'),
+      `codefile/premise (#5167): the file is over 86 KB (${Buffer.byteLength(BODY, 'utf8')} bytes) and holds literal backslash-u text and non-ASCII characters`);
+    const sentCode = async (args: Record<string, unknown>) => {
+      const before = commands().length;
+      const r = await runWith({ cmd: 'run-code', ...args }, { value: null });
+      return { r, command: commands()[before] as { cmd?: string; args?: { code?: unknown; timeoutMs?: unknown } } | undefined };
+    };
+    const big = await sentCode({ codeFile: 'code/big.js', args: { timeoutMs: 5000 } });
+    const got = typeof big.command?.args?.code === 'string' ? big.command.args.code : '';
+    ok(!big.r.r.isError && big.command?.cmd === 'run-code' && got.length === BODY.length && sha(got) === sha(BODY) && big.command?.args?.timeoutMs === 5000,
+      `codefile/byte-identical (#5167): run-code with codeFile sends the file's text as args.code, unchanged, beside the other args (${got.length} characters, sha256 ${sha(got).slice(0, 12)}; want ${BODY.length}, ${sha(BODY).slice(0, 12)}${big.r.r.isError ? `; refused: ${String(big.r.value?.error).slice(0, 120)}` : ''})`);
+    const abs = await sentCode({ codeFile: join(SAVE_ROOT, 'code', 'big.js') });
+    ok(!abs.r.r.isError && abs.command?.args?.code === BODY, `codefile/absolute (#5167): an absolute path inside the save root is read too (${abs.r.r.isError ? String(abs.r.value?.error).slice(0, 120) : 'sent'})`);
+    // The refusals: each named, each before anything is sent to the plugin.
+    const rc = (label: string, args: Record<string, unknown>, re: RegExp) => refused(label, { cmd: 'run-code', ...args }, re, null);
+    await rc('codefile/both (#5167): args.code and codeFile together are refused by name, and nothing runs', { codeFile: 'code/big.js', args: { code: 'return 1' } }, /not both/);
+    await rc('codefile/neither (#5167): run-code with neither args.code nor codeFile is refused by name, and nothing runs', { args: { timeoutMs: 5000 } }, /run-code needs its code/);
+    await refused('codefile/other-command (#5167): codeFile with a command other than run-code is refused by name, and nothing runs', { cmd: 'status', codeFile: 'code/big.js' }, /codeFile goes with run-code only/, null);
+    await rc('codefile/args-not-object (#5167): codeFile with args that are not an object is refused by name', { codeFile: 'code/big.js', args: 'x' }, /args must be an object/);
+    await rc('codefile/not-a-path (#5167): a codeFile that is not a string is refused by name', { codeFile: 7 }, /codeFile must be a file path under the save root/);
+    writeFileSync(join(TMP, 'outside.js'), 'return "outside";');
+    await rc('codefile/outside (#5167): a file outside the save root is refused by name, and nothing runs', { codeFile: join(TMP, 'outside.js') }, /is outside the save root/);
+    await rc('codefile/traversal (#5167): a ".." segment is refused by name, and nothing runs', { codeFile: 'code/../../outside.js' }, /traversal \('\.\.'\)/);
+    await rc('codefile/traversal-inside (#5167): a ".." that would stay inside the root is refused too', { codeFile: 'code/../code/big.js' }, /traversal \('\.\.'\)/);
+    writeFileSync(join(TMP, 'elsewhere', 'out.js'), 'return "elsewhere";');
+    await rc('codefile/symlink (#5167): a directory that leads out of the root through a link is refused by name', { codeFile: 'esc/out.js' }, /through a symbolic link/);
+    symlinkSync(join(TMP, 'outside.js'), join(SAVE_ROOT_REAL, 'code', 'link.js'));
+    await rc('codefile/symlink-file (#5167): a file that is a link is refused by name, even one whose target holds code', { codeFile: 'code/link.js' }, /is a symbolic link/);
+    await rc('codefile/missing (#5167): a file that does not exist is refused by name', { codeFile: 'code/none.js' }, /code\/none\.js does not exist/);
+    await rc('codefile/missing-dir (#5167): a file in a directory that does not exist is refused by name', { codeFile: 'nowhere/none.js' }, /nowhere\/none\.js does not exist/);
+    await rc('codefile/not-a-file (#5167): a directory is refused by name', { codeFile: 'code' }, /is not a file/);
+    await rc('codefile/trailing-slash (#5167): a path ending in a slash is refused by name', { codeFile: 'code/' }, /ends in a slash/);
+    writeFileSync(join(SAVE_ROOT_REAL, 'code', 'huge.js'), 'x'.repeat(1024 * 1024 + 1));
+    await rc('codefile/oversized (#5167): a file over 1,048,576 bytes is refused by name, with its size', { codeFile: 'code/huge.js' }, /is 1048577 bytes, over the 1048576-byte limit/);
+    writeFileSync(join(SAVE_ROOT_REAL, 'code', 'edge.js'), 'x'.repeat(1024 * 1024));
+    const edge = await sentCode({ codeFile: 'code/edge.js' });
+    ok(!edge.r.r.isError && typeof edge.command?.args?.code === 'string' && edge.command.args.code.length === 1024 * 1024, `codefile/at-limit (#5167): a file of exactly 1,048,576 bytes is sent (${edge.r.r.isError ? String(edge.r.value?.error).slice(0, 100) : 'sent'})`);
+    writeFileSync(join(SAVE_ROOT_REAL, 'code', 'latin1.js'), Buffer.from([0x72, 0x65, 0x74, 0x75, 0x72, 0x6e, 0x20, 0x27, 0xe9, 0x27, 0x3b]));
+    await rc('codefile/not-utf8 (#5167): a file that is not UTF-8 is refused by name, not sent with a replacement character', { codeFile: 'code/latin1.js' }, /is not UTF-8 text/);
+  }
+
   pc.sock.destroy();
   ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'save (#4753): the save arms\' plugin is gone');
 
@@ -1376,6 +1438,22 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     ok(Math.max(...texts) < 25000, `e2e/scan-facts: every call's MCP text is under 25,000 characters (largest ${Math.max(...texts)})`);
     const cl = await sf({ op: 'clear', run });
     ok(cl.result?.data.cleared === true, 'e2e/scan-facts: clear drops the run');
+  }
+
+  // #5167 (the owner's A): run-code's body from codeFile, through the real server, relay and main.ts. The script holds
+  // over 86 KB of literal backslash-u text in a `String.raw` template and returns that text's length and FNV-1a hash; the
+  // expectation is worked out here from the text this test wrote, not from what arrived.
+  {
+    const TEXT = Array.from({ length: 1800 }, (_, i) => `\\u00e9\\u2713 é 😀 \\ud83d\\ude00 line ${i} \\n end`).join('\n');
+    const fnv = (t: string): number => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+    const script = `const s = String.raw\`${TEXT}\`;\nlet h = 0x811c9dc5;\nfor (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }\nreturn { n: s.length, h: h >>> 0 };`;
+    mkdirSync(join(SAVE_ROOT_REAL, 'e2e'), { recursive: true });
+    writeFileSync(join(SAVE_ROOT_REAL, 'e2e', 'script.js'), script, 'utf8');
+    const want = { n: TEXT.length, h: fnv(TEXT) };
+    const r = await call('figma_run', { cmd: 'run-code', codeFile: 'e2e/script.js', timeoutMs: 20000 });
+    const env = r.value as AgentResult;
+    ok(Buffer.byteLength(script, 'utf8') > 86 * 1024 && !r.isError && env.ok === true && env.cmd === 'run-code' && JSON.stringify(env.result?.data.value) === JSON.stringify(want),
+      `e2e/codefile (#5167): a ${Buffer.byteLength(script, 'utf8')}-byte run-code script read from codeFile runs in main.ts with its literal \\u text whole: length and hash match what was written (${JSON.stringify(env.result?.data.value ?? env.error ?? (r.value as { error?: string })?.error)}; want ${JSON.stringify(want)})`);
   }
 
   // #2497: a command that outlives its socket. run-code (the dev build's) waits 800 ms in the main thread;
@@ -2656,6 +2734,9 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     const nr = await plainArm.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'status', saveTo: 'slice-000.json' } });
     ok(nr.result?.isError === true && /started without a save root \(--save-root <dir> or PRISM3_BRIDGE_SAVE_ROOT\)/.test(nr.result?.structuredContent?.error ?? ''),
       `save/no-root (#4753): a bridge started without a save root refuses saveTo by name (${String(nr.result?.structuredContent?.error ?? '').slice(0, 90)})`);
+    const cf = await plainArm.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'run-code', codeFile: 'code.js' } });
+    ok(cf.result?.isError === true && /^codeFile: this bridge was started without a save root \(--save-root <dir> or PRISM3_BRIDGE_SAVE_ROOT\), so it reads no files/.test(cf.result?.structuredContent?.error ?? ''),
+      `codefile/no-root (#5167): a bridge started without a save root refuses codeFile by name (${String(cf.result?.structuredContent?.error ?? '').slice(0, 90)})`);
     await plainArm.stop();
   } else ok(false, `save/no-root (#4753): the bridge did not start (${plainArm.stderr().trim()})`);
   const badRoot = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', '0', '--config', CONFIG, '--save-root', join(TMP, 'no-such-dir')], { stdio: ['pipe', 'pipe', 'pipe'] });

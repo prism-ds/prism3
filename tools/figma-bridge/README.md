@@ -143,6 +143,22 @@ land, so read the file again before relying on its state. This server needs no c
 `cmd` through. A release build answers it `unknown-command`, and `figma_status` lists it only while a dev build is
 connected (#4690).
 
+**To send a long or escape-heavy script, write it to a file and pass `codeFile`** (#5167) in place of `args.code`:
+`figma_run { cmd: "run-code", codeFile: "scripts/slider.js", args: { timeoutMs } }`. The bridge reads the file and sends
+its text as `args.code`, unchanged. Use it for any script near 40 KB or past it, or any that holds `\uXXXX` text: the tool-call
+layer above the bridge can rewrite `\u` escapes in code passed inline and cut off scripts from 40 KB up, and an agent's
+file tool does neither. The bridge itself carries an inline body whole (#5300's test holds that).
+- **Where it may read.** Only under the save root (`--save-root`), as `saveTo` writes. A relative path is read from that
+  root.
+- **Exactly one of `args.code` and `codeFile`.** Both, or neither, is refused, and `codeFile` goes with `run-code` only.
+- **Refused by name, before the command runs:** no save root; a `..` segment anywhere in the path; a path outside the
+  root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link; a file that
+  doesn't exist, or isn't a regular file; a path that ends in a slash; a file over 1,048,576 bytes (1 MiB); and a file
+  that isn't UTF-8, which is refused rather than sent with replacement characters.
+- **The read** opens the file with `O_NOFOLLOW` and reads its size from the open file. As with `saveTo`, a parent
+  directory swapped for a link between the check and the open is followed: the window is noted, not closed.
+- **The `--record` log** keeps the code that was sent, as for an inline body.
+
 **Every build also answers `scan-facts {op, …}`** (#2853; dev-only until #2075 S2): the file facts scan (#2075 part 1) a step at a time, with
 the run kept in the plugin's memory between calls: `start` (the scope), `batch` until `next` is `slice`, then each
 `slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,

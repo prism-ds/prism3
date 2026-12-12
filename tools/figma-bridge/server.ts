@@ -71,7 +71,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, chmodSync, closeSync, fchmodSync, constants as fsConstants, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, fchmodSync, fstatSync, constants as fsConstants, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -618,6 +618,62 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
     savedTo: again.target.path, bytes: bytes.length, fnv: fnvHex(body), fields,
     ...(result.ok === false && err ? { error: { code: typeof err.code === 'string' ? err.code.slice(0, 64) : undefined, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
   };
+};
+
+/* ── reading run-code's body from a file (#5167, the owner's A, 2026-12-12) ─────────────────────────── */
+
+/**
+ * `figma_run {cmd: 'run-code', codeFile}` reads the code from a file under the save root and sends it as `args.code`,
+ * unchanged. It exists because the caller's tool-call layer, above the bridge, rewrote `\uXXXX` escapes in pasted code and
+ * cut off scripts from 40 KB up (#5167; the bridge itself carries the body whole, which #5300's test holds). An agent's
+ * file tool touches neither, so the script is written to a file and the bridge reads it.
+ *
+ * WHERE IT MAY READ. The save root only, with `saveTo`'s boundary: a `..` segment anywhere in the path, a path that
+ * resolves outside the root, a directory that leads outside it through a symbolic link, and a file that is a symbolic
+ * link are each refused by name. So are a file that doesn't exist, one that is not a regular file, one over
+ * `CODE_FILE_MAX` bytes, and one that is not UTF-8. Every refusal comes before anything is sent, so a refused call runs
+ * nothing. The file is opened with `O_NOFOLLOW` and its size read from the open file, so a file swapped for a link
+ * after the check is refused by the system; as with `saveTo`, a parent directory swapped for a link between the check
+ * and the open is not. The bytes are decoded as UTF-8 with no replacement (`fatal`) and the byte-order mark kept, so
+ * the code sent is the file's text exactly.
+ *
+ * Exactly one of `args.code` and `codeFile` names the code: both, or neither for `run-code`, is refused; `codeFile` with
+ * any other command is refused. Reads the local file only: no new network reach, no new dependency (`node:fs` only).
+ */
+/** The largest code file read, in bytes: 1 MiB, past the 58 KB and 86 KB scripts of #5167 with room to spare. */
+export const CODE_FILE_MAX = 1024 * 1024;
+
+/** `codeFile` from a figma_run call → the file's text, or a refusal that names its reason. Reads the disk, writes nothing. */
+export const readCodeFile = (root: SaveRoot | undefined, codeFile: unknown): { code: string; path: string; bytes: number } | { refusal: string } => {
+  // DRAFT (#5167): each refusal string below is the owner's to word.
+  if (typeof codeFile !== 'string' || codeFile === '' || codeFile.includes('\0')) return { refusal: 'codeFile must be a file path under the save root' };
+  if (!root) return { refusal: `codeFile: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it reads no files; nothing was run` };
+  if (/[\\/]$/.test(codeFile)) return { refusal: `codeFile: ${codeFile} ends in a slash: name a file, not a directory` };
+  if (codeFile.split(/[\\/]+/).includes('..')) return { refusal: `codeFile: traversal ('..') is refused: name a path inside the save root ${root.given}` };
+  const asked = isAbsolute(codeFile) ? resolve(codeFile) : resolve(root.real, codeFile);
+  if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `codeFile: ${asked} is outside the save root ${root.given}` };
+  let dirReal: string;
+  try { dirReal = realpathSync(dirname(asked)); } catch { return { refusal: `codeFile: ${asked} does not exist` }; }
+  if (!within(root.real, dirReal)) return { refusal: `codeFile: ${asked} leads outside the save root through a symbolic link` };
+  const path = join(dirReal, basename(asked));
+  let st: ReturnType<typeof lstatSync>;
+  try { st = lstatSync(path); } catch { return { refusal: `codeFile: ${asked} does not exist` }; }
+  if (st.isSymbolicLink()) return { refusal: `codeFile: ${asked} is a symbolic link: refused` };
+  if (!st.isFile()) return { refusal: `codeFile: ${asked} is not a file` };
+  if (st.size > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${st.size} bytes, over the ${CODE_FILE_MAX}-byte limit` };
+  let buf: Buffer;
+  try {
+    const fd = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+    try {
+      const size = fstatSync(fd).size;
+      if (size > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${size} bytes, over the ${CODE_FILE_MAX}-byte limit` };
+      buf = readFileSync(fd);
+    } finally { closeSync(fd); }
+  } catch (e) { return { refusal: `codeFile: ${asked} could not be read: ${(e as Error).message}` }; }
+  if (buf.length > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${buf.length} bytes, over the ${CODE_FILE_MAX}-byte limit` };
+  let code: string;
+  try { code = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf); } catch { return { refusal: `codeFile: ${asked} is not UTF-8 text` }; }
+  return { code, path, bytes: buf.length };
 };
 
 /* ── RFC 6455 framing ───────────────────────────────────────────────────────────────────────────────── */
@@ -1253,6 +1309,8 @@ export const TOOLS = [
         timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
+        // DRAFT (#5167): this description is the owner's to word.
+        codeFile: { type: 'string', description: "For run-code: read the code from this file instead of args.code, and send it unchanged. Write the script with your file tool first: a file keeps every character, where code pasted into args.code can have its \\u escapes rewritten or be cut off past 40 KB. A path under the save root (--save-root); a relative path is read from that root. Give args.code or codeFile, not both. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a file that doesn't exist, a file over 1,048,576 bytes, and a file that isn't UTF-8." },
       },
       required: ['cmd'],
       additionalProperties: false,
@@ -1448,19 +1506,40 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   })();
   type Outcome = Extract<RecordLine, { kind: 'outcome' }>['outcome'];
   type Late = Extract<RecordLine, { kind: 'late' }>['outcome'];
+  /** #5167: the args to send. With `codeFile`, run-code's `args` plus `code`, the file's text; without it, `args` as given.
+   *  Exactly one of `args.code` and `codeFile` for run-code; `codeFile` with any other command is refused. */
+  const codeArgs = (a: Record<string, unknown>): { args: unknown } | { refusal: string } => {
+    const args = a.args ?? {};
+    const isObj = typeof args === 'object' && args !== null && !Array.isArray(args);
+    const hasCode = isObj && (args as Record<string, unknown>).code !== undefined;
+    // DRAFT (#5167): the four refusal strings below are the owner's to word.
+    if (a.codeFile === undefined) {
+      if (a.cmd === 'run-code' && isObj && !hasCode) return { refusal: 'run-code needs its code: args.code, or codeFile naming a file under the save root' };
+      return { args };
+    }
+    if (a.cmd !== 'run-code') return { refusal: 'codeFile goes with run-code only' };
+    if (!isObj) return { refusal: 'codeFile: args must be an object' };
+    if (hasCode) return { refusal: 'codeFile: give the code in args.code or in codeFile, not both' };
+    const read = readCodeFile(saveRoot, a.codeFile);
+    if ('refusal' in read) return read;
+    return { args: { ...(args as Record<string, unknown>), code: read.code } };
+  };
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
-  const prepareRun = (a: Record<string, unknown>):
+  const prepareRun =(a: Record<string, unknown>):
     { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
-    const seq = opts.record?.attempt(arm, a.cmd, a.args ?? {});
+    // #5167: run-code's body from codeFile, read first, so the record keeps the code that was sent (V7 is scored from it).
+    const code = codeArgs(a);
+    const seq = opts.record?.attempt(arm, a.cmd, 'args' in code ? code.args : a.args ?? {});
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
     const late = (runId: string) => (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, runId, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
+    if ('refusal' in code) { outcome('refused-by-bridge', code.refusal); return { refusal: text({ error: code.refusal }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
     // #4753: a saveTo that can't be written is refused here, before the command is sent.
     const save = checkSaveTarget(saveRoot, a.saveTo, a.overwrite);
     if (save && 'refusal' in save) { outcome('refused-by-bridge', save.refusal); return { refusal: text({ error: save.refusal }, true) }; }
-    return { cmd: a.cmd, args: a.args ?? {}, timeoutMs, save: save ? { target: save.target, saveTo: a.saveTo as string } : null, outcome, late };
+    return { cmd: a.cmd, args: code.args, timeoutMs, save: save ? { target: save.target, saveTo: a.saveTo as string } : null, outcome, late };
   };
   /** A settled run's answer: the result envelope, or, with saveTo, the short envelope once the file is written (#4753).
    *  A write that fails answers an error naming the run, whose result figma_result still returns. */
