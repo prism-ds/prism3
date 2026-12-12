@@ -859,6 +859,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const authMs = opts.authMs ?? AUTH_MS;
   let plugin: Conn | null = null;
   let pluginState: AgentLinkState | null = null;
+  /** #3296: the port another process holds, when this bridge could not bind it. It then has no plugin to reach and issues no pairing code. */
+  let heldPort: number | null = null;
   /** `conn` is the connection the command was sent on, or the later one whose hello said it holds it. */
   const pending = new Map<string, { conn: Conn; cmd: string; hungMs: number; hung: NodeJS.Timeout | null; settle(o: RunOutcome): void }>();
   /** Every run, by id, newest last: the ones still working and the last `RUN_KEEP` settled ones. */
@@ -1063,7 +1065,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     runs.set(id, { view, hooks: hookSet, run });
     const go = () => new Promise<void>((release) => {
       markSent();
-      if (!plugin) { settle({ error: 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
+      if (!plugin) { settle({ error: heldPort !== null ? `no plugin can connect to this bridge: ${portHeldNote(heldPort)}` : 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
@@ -1078,6 +1080,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
 
   return {
     open, detach, onMessage, start,
+    /** #3296: this bridge could not bind `port`: another process holds it. `figma_status` says so, and no plugin can reach this one. */
+    holdPort: (port: number): void => { heldPort = port; },
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
@@ -1098,7 +1102,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       return null;
     },
     status: () => ({
-      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState, pairingCode: plugin ? pairing.code() : pairing.request(),
+      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState,
+      // A bridge that holds no port issues no pairing code: no plugin can connect to it to use one.
+      pairingCode: plugin ? pairing.code() : heldPort !== null ? null : pairing.request(),
+      ...(heldPort !== null ? { portHeld: { port: heldPort, note: portHeldNote(heldPort) } } : {}),
       running: [...pending.keys()], awaitingReconnect: orphans(), bridge: SERVER_INFO, protocol: AGENT_PROTOCOL_VERSION, commands: commandsOf(plugin ? pluginState : null),
     }),
     logs: (since = 0, limit = 200) => {
@@ -1108,6 +1115,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
 };
 export type Bridge = ReturnType<typeof createBridge>;
+/** DRAFT (#3296, for the owner): what `figma_status` and a `figma_run` say when another process holds the bridge's port,
+ *  as `claude mcp list`'s health check does while a session is connected. */
+export const portHeldNote = (port: number): string =>
+  `port ${port} is held by another Prism3 bridge, most likely another Claude Code session. This bridge answers MCP but no plugin can connect to it, so nothing run here reaches Figma. Use the other session, or close it and start this one again.`;
 
 /**
  * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
@@ -1755,13 +1766,21 @@ if (isMain) {
   if (sr >= 0 && (!saveRootArg || saveRootArg.startsWith('--'))) { say('--save-root needs a directory'); process.exit(2); }
   if (saveRootArg !== undefined) { const r = openSaveRoot(saveRootArg); if ('error' in r) { say(`${r.error}: give an existing directory to --save-root`); process.exit(2); } }
   const server = await createMcpServer(bridge, { arm: arm as BridgeArm, record, elicitTimeoutMs, saveRoot: saveRootArg });
-  const bound = await listen(bridge, port).catch((e: Error) => {
-    process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
-    process.exit(1);
+  // #3296: a port another bridge holds does not end this one. `claude mcp list` starts its own copy of the server while a
+  // session's is running, and a copy that exits before answering `initialize` reads as "Failed to connect". It answers MCP
+  // and says in `figma_status` that the port is held. Any other failure to listen still ends it.
+  const bound = await listen(bridge, port).catch((e: NodeJS.ErrnoException): null => {
+    if (e.code !== 'EADDRINUSE') {
+      process.stderr.write(`[figma-bridge] cannot listen on localhost:${port} — ${e.message}\n`);
+      process.exit(1);
+    }
+    bridge.holdPort(port);
+    say(`localhost:${port} is held by another process, so no plugin can connect to this bridge: it answers MCP only`); // DRAFT
+    return null;
   });
   // Requests are answered as each finishes, so a long figma_run does not block figma_status. stdin closing ends the bridge.
   server.onerror = (e) => say(`mcp: ${e.message}`);
-  server.onclose = () => { void bound.close().then(() => process.exit(0)); };
+  server.onclose = () => { void (bound ? bound.close() : Promise.resolve()).then(() => process.exit(0)); };
   await server.connect(bridgeTransport(new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: MAX_STDIO_MESSAGE }), arm as BridgeArm));
-  process.stderr.write(`[figma-bridge] listening on localhost:${bound.port} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}${saveRootArg !== undefined ? ` — saving under ${resolve(saveRootArg)}` : ''}\n`);
+  process.stderr.write(`[figma-bridge] ${bound ? `listening on localhost:${bound.port}` : `port ${port} held by another process`} — MCP on stdio — tools: ${TOOLS.map((t) => t.name).join(', ')}${arm === DEFAULT_ARM ? '' : ` — arm ${arm}`}${recordPath ? ` — recording to ${recordPath}` : ''}${saveRootArg !== undefined ? ` — saving under ${resolve(saveRootArg)}` : ''}\n`);
 }
