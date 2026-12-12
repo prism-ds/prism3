@@ -19,7 +19,7 @@
  * DRAFT strings (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`).
  */
 import {
-  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, seedFromFacts,
+  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, seedFromFacts,
   type ActionPalette, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review,
 } from '@prism3/engine';
 
@@ -96,13 +96,35 @@ export const scopeOfReport = (r: FileFactsReport): string =>
     : r.scope.from === 'current-page' ? `The page ${r.scope.pages[0]?.name ?? ''}`.trim()
       : r.scope.kind === 'file' ? 'The whole file' : plural(r.scope.pages.length, 'page', 'pages');
 
-/** A report read for review: refused, in the engine's words, when its format is not one this engine reads. */
-export const reviewOfReport = (report: unknown): { report: FileFactsReport; review: Review } | { error: string } => {
+/** The draft's id when the scanned file has no name (owner answer, 2026-12-11). */
+export const UNNAMED_ID = 'untitled';
+/** The draft's id (owner answer, 2026-12-11): the scanned file's name, slugged as a `design.md` name is (`idFromName`),
+ *  or `untitled` when there is no name, or none with a letter or digit in it. */
+export const draftId = (fileName: string | null | undefined): string => {
+  const n = (fileName ?? '').trim();
+  return /[a-z0-9]/i.test(n) ? idFromName(n) : UNNAMED_ID;
+};
+/** The scanned file's name from an opened scan's own file name: `.json` and a saved scan's `file-facts` suffix
+ *  dropped (`saveScanName`), so a scan the plugin saved opens under its file's name. `null` when nothing is left. */
+export const nameOfScanFile = (file: string): string | null => {
+  const n = file.replace(/\.json$/i, '').replace(/[.\s_-]*file-facts$/i, '').trim();
+  return n || null;
+};
+/** The name "Save the scan" gives its file: the scanned file's id before `file-facts.json`, which `nameOfScanFile`
+ *  reads back. DRAFT (Q-SR12 A). */
+export const saveScanName = (fileName: string | null | undefined): string => {
+  const id = draftId(fileName);
+  return id === UNNAMED_ID ? 'file-facts.json' : `${id}.file-facts.json`;
+};
+
+/** A report read for review: refused, in the engine's words, when its format is not one this engine reads. Its id is
+ *  the scanned file's name (`draftId`). */
+export const reviewOfReport = (report: unknown, fileName: string | null = null): { report: FileFactsReport; review: Review } | { error: string } => {
   try {
     const r = report as FileFactsReport;
     if (!r || typeof r !== 'object') throw new Error('it holds no JSON object');
     requireFactsFormat(r.format);
-    return { report: r, review: reviewFromSeed(seedFromFacts(r, 'untitled')) };
+    return { report: r, review: reviewFromSeed(seedFromFacts(r, draftId(fileName))) };
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -166,18 +188,16 @@ export const checkLines = (c: DraftCheck): string[] =>
 /**
  * "Use these" (Q-SR11 A). Nothing while a pick is open (the button is off, Q-SR6 A). Otherwise the confirmed draft goes
  * through the normal compile and contrast checks: a clean draft is `use`d; a failing one is `shown`, failures first,
- * and the same draft pressed again with the failures on screen is used, since the Theme area shows them too. A refusal
- * (the engine cannot compile it) is never used.
+ * and is never used, however often it is pressed: the picks must change first (owner answer, 2026-12-11). A refusal
+ * (the engine cannot compile it) is shown the same way. `check` is the engine's `checkDraft`, a seam for a test, since
+ * the engine solves contrast for every pick the screen offers.
  */
-export const pressUse = (rv: Review, shown: DraftCheck | null): { act: 'none' } | { act: 'use'; input: BrandInput } | { act: 'show'; check: DraftCheck } => {
+export const pressUse = (rv: Review, checkOf: (input: BrandInput) => DraftCheck = checkDraft): { act: 'none' } | { act: 'use'; input: BrandInput } | { act: 'show'; check: DraftCheck } => {
   if (!canUse(rv)) return { act: 'none' };
   const input = confirmedInput(rv);
-  const check = checkDraft(input);
-  if (check.ok) return { act: 'use', input };
-  if (shown && !check.refused && sameCheck(shown, check)) return { act: 'use', input };
-  return { act: 'show', check };
+  const check = checkOf(input);
+  return check.ok ? { act: 'use', input } : { act: 'show', check };
 };
-const sameCheck = (a: DraftCheck, b: DraftCheck): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The picks the screen still waits on, for the count beside "Use these". */
 export const leftToConfirm = (rv: Review): number => openPicks(rv).length;

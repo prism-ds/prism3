@@ -67,7 +67,7 @@ export type HostMessage =
   // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
   // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
   | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  | { kind: 'scan-result'; report: unknown }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null }
   | { kind: 'scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
@@ -625,7 +625,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
     return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
   },
-  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report } : null),
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : 'the scan stopped' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {

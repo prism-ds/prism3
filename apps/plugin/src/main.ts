@@ -2472,7 +2472,9 @@ const panelScan = async (): Promise<void> => {
   panelScanning = true;
   try {
     const report = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }));
-    postToUi({ type: 'scan-result', report });
+    let fileName: string | null = null;
+    try { fileName = figma.root.name; } catch { /* the draft's id falls back to `untitled` */ }
+    postToUi({ type: 'scan-result', report, fileName });
   } catch (e) {
     postToUi({ type: 'scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {

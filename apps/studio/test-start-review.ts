@@ -14,11 +14,14 @@
  *   · `scopeLine` reading `from` backwards → `#2075 scope: the selection` and `#2075 scope: the page`;
  *   · `pressUse` dropping its `canUse` guard → `#2075 use: an open pick keeps the draft unused`;
  *   · `pressUse` using a refused draft on the second press → `#2075 use: a refusal is never used, pressed twice`;
+ *   · `pressUse` using a draft whose contrast failed, on the second press (the handoff's first build) →
+ *     `#2075 use: a draft that fails contrast is blocked, pressed twice`;
+ *   · `reviewOfReport` ignoring the file name (`seedFromFacts(r, 'untitled')`) → `#2075 id: a named file's draft takes its name`;
  *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
  */
 import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
 import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
-import { coverageLine, fileFonts, leftToConfirm, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, scopeLine, scopeOfReport } from './src/state/start-review';
+import { coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
 
 let failed = 0;
 let executed = 0;
@@ -60,15 +63,31 @@ const rv = got.review;
 ok(JSON.stringify(fileFonts(report)) === JSON.stringify(['Inter', 'Noto Sans JP']), '#2075 fonts: the file\'s families, most used first', fileFonts(report));
 
 // ── "Use these" (Q-SR6 A, Q-SR11 A) ──
-ok(leftToConfirm(rv) > 0 && pressUse(rv, null).act === 'none', '#2075 use: an open pick keeps the draft unused', { left: leftToConfirm(rv), act: pressUse(rv, null).act });
+ok(leftToConfirm(rv) > 0 && pressUse(rv).act === 'none', '#2075 use: an open pick keeps the draft unused', { left: leftToConfirm(rv), act: pressUse(rv).act });
 const all = acceptAll(rv);
-const used = pressUse(all, null);
+const used = pressUse(all);
 ok(leftToConfirm(all) === 0 && used.act === 'use', '#2075 use: every pick confirmed, a clean draft is used at once', used.act);
 const bad = changePick(all, 'radiusScale', -5);
-const first = pressUse(bad, null);
+const first = pressUse(bad);
 ok(first.act === 'show' && !!first.check.refused && /radiusScale/.test(first.check.refused), '#2075 use: a refused draft is shown first, naming the value', first);
-const second = first.act === 'show' ? pressUse(bad, first.check) : first;
+const second = first.act === 'show' ? pressUse(bad) : first;
 ok(second.act === 'show', '#2075 use: a refusal is never used, pressed twice', second.act);
+// A draft whose contrast fails (owner answer, 2026-12-11: blocked; the picks must change first). The engine solves contrast
+// for every pick the screen offers, so the failing check is typed here and handed in through `pressUse`'s seam.
+const failing = (): { ok: false; refused: null; brokenAliases: 0; modeChecks: 4; modePass: 3; failures: [] } =>
+  ({ ok: false, refused: null, brokenAliases: 0, modeChecks: 4, modePass: 3, failures: [] });
+const c1 = pressUse(all, failing), c2 = pressUse(all, failing);
+ok(c1.act === 'show' && c2.act === 'show', '#2075 use: a draft that fails contrast is blocked, pressed twice', [c1.act, c2.act]);
+
+// ── the draft's id: the scanned file's name (owner answer, 2026-12-11), `untitled` when there is none ──
+const named = reviewOfReport(report, 'Checkout — Redesign 2');
+ok(!('error' in named) && named.review.id === 'checkout-redesign-2', '#2075 id: a named file\'s draft takes its name', 'error' in named ? named : named.review.id);
+ok(!('error' in got) && got.review.id === 'untitled', '#2075 id: no name reads untitled', 'error' in got ? got : got.review.id);
+ok(draftId('  —  ') === 'untitled', '#2075 id: a name with no letter or digit reads untitled', draftId('  —  '));
+// "Save the scan" names its file for the scanned file, and an opened scan reads that name back.
+ok(saveScanName('Checkout Redesign') === 'checkout-redesign.file-facts.json' && saveScanName(null) === 'file-facts.json', '#2075 id: the saved scan is named for its file', [saveScanName('Checkout Redesign'), saveScanName(null)]);
+ok(nameOfScanFile('checkout-redesign.file-facts.json') === 'checkout-redesign' && nameOfScanFile('file-facts.json') === null && nameOfScanFile('Marketing site.json') === 'Marketing site',
+  '#2075 id: an opened scan is named by its file name', [nameOfScanFile('checkout-redesign.file-facts.json'), nameOfScanFile('file-facts.json'), nameOfScanFile('Marketing site.json')]);
 
 // ── the preview and the palette choices (Q-SR3 A, Q-SR8 A) ──
 const pv = previewOf(draftInput(rv));
@@ -80,5 +99,5 @@ const noAccent = paletteSwatches(changePick(rv, 'accent', null));
 ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 19) { console.error(`expected 19 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 25) { console.error(`expected 25 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

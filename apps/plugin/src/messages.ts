@@ -524,8 +524,9 @@ export type MainToUi =
    *  the current page when nothing was selected. `frames` counts the scope's top-level layers, `layers` the layers read
    *  so far. Non-terminal: never a verdict. */
   | { type: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen. */
-  | { type: 'scan-result'; report: unknown }
+  /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen, and the
+   *  scanned file's name (`figma.root.name`), the source of the draft's id (owner answer, 2026-12-11); null when unread. */
+  | { type: 'scan-result'; report: unknown; fileName: string | null }
   /** #2075 S2: the scan could not finish; `message` says why (the engine's or the host's own words). */
   | { type: 'scan-error'; message: string }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,

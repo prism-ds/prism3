@@ -78,7 +78,7 @@ export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 export { parseDesignMd, toDesignMd } from './design-md';
-export { isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
+export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';
 export {
   PERSIST_VERSION, UnrecognizedPersistedInputError, deserializeBrandInput, serializeBrandInput,

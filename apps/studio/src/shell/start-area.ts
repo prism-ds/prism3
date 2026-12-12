@@ -24,7 +24,7 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  paletteSwatches, pressUse, previewOf, reviewOfReport, scopeLine, scopeOfReport,
+  nameOfScanFile, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport,
 } from '../state/start-review';
 import { h, hook } from './dom';
 
@@ -46,7 +46,7 @@ type Reading = { from: 'selection' | 'current-page'; frames: number; layers: num
 type StartState =
   | { readonly phase: 'pick' }
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
-  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null }
+  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null }
   | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
 
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
@@ -54,20 +54,20 @@ let state: StartState = { phase: 'pick' };
 const listeners = new Set<() => void>();
 const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
 
-/** File names for what Start saves. DRAFT; they name no brand and no file. */
-export const START_FILES = { scan: 'file-facts.json', draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
+/** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
+export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
 
 /** `main.ts` hands Start each scan message the host sends. */
-export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number } | { kind: 'scan-result'; report: unknown } | { kind: 'scan-error'; message: string }): void => {
+export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number } | { kind: 'scan-result'; report: unknown; fileName: string | null } | { kind: 'scan-error'; message: string }): void => {
   if (state.phase !== 'scanning') return;
   if (m.kind === 'scan-progress') set({ phase: 'scanning', reading: { from: m.from, frames: m.frames, layers: m.layers } });
   else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', message: START_COPY.scanFailed(m.message) });
-  else review(m.report, 'scan');
+  else review(m.report, 'scan', m.fileName);
 };
-const review = (raw: unknown, source: 'scan' | 'import'): void => {
-  const r = reviewOfReport(raw);
+const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null): void => {
+  const r = reviewOfReport(raw, fileName);
   if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
-  else set({ phase: 'review', source, report: r.report, review: r.review, check: null });
+  else set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null });
 };
 const edit = (rv: Review): void => { if (state.phase === 'review') set({ ...state, review: rv, check: null }); };
 
@@ -166,7 +166,7 @@ const sources = (lend: StartLend): Node[] => {
     void f.text().then((text) => {
       let raw: unknown;
       try { raw = JSON.parse(text); } catch (e) { set({ phase: 'error', source: 'import', message: START_COPY.notAReport((e as Error).message) }); return; }
-      review(raw, 'import');
+      review(raw, 'import', nameOfScanFile(f.name));
     });
   };
   card.append(open, input, h('p', 'p3-start-hint', START_COPY.openScanHint));
@@ -209,7 +209,7 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   const use = btn('review-use', START_COPY.use, 'p3-btn p3-btn-primary');
   use.disabled = !canUse(rv);
   use.onclick = () => {
-    const r = pressUse(rv, s.check);
+    const r = pressUse(rv);
     if (r.act === 'use') lend.use(r.input);
     else if (r.act === 'show') set({ ...s, check: r.check });
   };
@@ -219,7 +219,7 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
     lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
   };
   const save = s.source === 'scan' && lend.host === 'figma' ? btn('review-save-scan', START_COPY.saveScan) : null;
-  if (save) save.onclick = () => lend.download(START_FILES.scan, `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
+  if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
   const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
   over.onclick = () => set({ phase: 'pick' });
   out.push(count, row('p3-start-actions', [all, use, exp, save, over]));
@@ -366,4 +366,4 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
 /** Reset Start (a test seam, and a fresh session's start). */
 export const resetStart = (): void => set({ phase: 'pick' });
 /** Load a report straight into the review (the web's import, and a test seam). */
-export const startReview = (raw: unknown, source: 'scan' | 'import'): void => review(raw, source);
+export const startReview = (raw: unknown, source: 'scan' | 'import', fileName: string | null = null): void => review(raw, source, fileName);
