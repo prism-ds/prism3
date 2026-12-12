@@ -30179,6 +30179,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
     await hooks.need(page, '[data-p3="review-section-check"]');
     step = 'the review';
+    // `node test-chrome.mjs <dir>` (SHOTS): the review screen as it first draws, for the PR.
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `2075-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const s3 = await readStart(page);
     ok(s3.coverage === 'The whole file · 30 layers read · 14% bound to styles or variables', `#2075 ${where}: the coverage line reads the report's scope and coverage (${s3.coverage})`);
     const order = s3.sections.map(([k]) => k);
