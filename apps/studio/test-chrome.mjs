@@ -30167,7 +30167,7 @@ console.log(`\n#2075 S2 — Start: the sources and the review screen, on both ho
 // The owner's decisions Q-SR1 to Q-SR12 A (2026-12-11, on #2075). What is typed here, not read from the code: Start
 // first in the rail on both hosts; "From this Figma file" only on a file with no Prism3 theme, and a themed file linked
 // to Theme (Q-SR1 A); the web's source an imported prism3-file-facts JSON (Q-SR2 A); the three sections in their order,
-// "Not in the file, using the default" collapsed when it is drawn (Q-SR3 A); a weak pick open, "Use these" off until each
+// "Not in the file: using the default" collapsed when it is drawn (Q-SR3 A); a weak pick open, "Use these" off until each
 // is confirmed, "Accept all" confirming them only on its press (Q-SR6 A); "Use these" opening Theme with the confirmed
 // draft as the working brand (Q-SR11 A); and the plugin reading the selection or the page, posting nothing that writes.
 // The fixture is the engine's multi-page facts snapshot, scanned by the engine (`start-fixture.ts`): its counts, 30
@@ -30236,7 +30236,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const order = s3.sections.map(([k]) => k);
     ok(JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found']) || JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found', 'review-section-default']),
       `#2075 ${where}: one list, "Check these" then "Found in the file" (Q-SR3 A) (${JSON.stringify(s3.sections)})`);
-    ok(s3.sections.every(([k, st]) => k !== 'review-section-default' || st === 'closed'), `#2075 ${where}: "Not in the file, using the default" is collapsed when drawn (${JSON.stringify(s3.sections)})`);
+    ok(s3.sections.every(([k, st]) => k !== 'review-section-default' || st === 'closed'), `#2075 ${where}: "Not in the file: using the default" is collapsed when drawn (${JSON.stringify(s3.sections)})`);
     const open0 = s3.picks.filter(([, st]) => st === 'open');
     ok(open0.length > 0 && open0.every(([, , sec]) => sec === 'review-section-check'), `#2075 ${where}: the weak picks start open, under "Check these" (Q-SR6 A) (${JSON.stringify(s3.picks)})`);
     ok(s3.use === true && s3.left === `${open0.length} picks to confirm` && s3.preview, `#2075 ${where}: "Use these" is off while a pick is open, the count beside it (${JSON.stringify([s3.use, s3.left])})`);

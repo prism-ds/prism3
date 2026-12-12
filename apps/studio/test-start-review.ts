@@ -22,7 +22,7 @@
  */
 import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
 import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
-import { checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
+import { START_COPY, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
 
 let failed = 0;
 let executed = 0;
@@ -36,6 +36,14 @@ const ok = (cond: boolean, label: string, detail?: unknown): void => {
 ok(scopeLine({ from: 'selection', frames: 2, layers: 41 }) === 'Reading the selection: 2 frames, 41 layers', '#2075 scope: the selection', scopeLine({ from: 'selection', frames: 2, layers: 41 }));
 ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this page: 1 frame, 1 layer', '#2075 scope: the page, one of each', scopeLine({ from: 'current-page', frames: 1, layers: 1 }));
 
+ok(scopeLine({ from: 'selection', frames: 1, layers: 1 }) === 'Reading the selection: 1 frame, 1 layer', '#2075 scope: the selection, one of each', scopeLine({ from: 'selection', frames: 1, layers: 1 }));
+ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this page: 2 frames, 2 layers', '#2075 scope: the page, two of each', scopeLine({ from: 'current-page', frames: 2, layers: 2 }));
+ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
+const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
+ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
+ok(START_COPY.openScanHint === 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).', '#2075 copy: the import hint, owner 2026-12-12');
+ok(START_COPY.defaults === 'Not in the file: using the default', '#2075 copy: the defaults section, owner 2026-12-12');
+
 // ── the coverage line, from the report's own scope and coverage (S1's PR: the sidecar holds neither) ──
 const typed = (scope: unknown, layers: number, bindingSummary: unknown): FileFactsReport =>
   ({ scope, coverage: { layers }, bindingSummary } as unknown as FileFactsReport);
@@ -46,6 +54,7 @@ ok(coverageLine(r8) === '120 layers read · 38% bound to styles or variables', '
 const r0 = typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 1, { paints: { variable: 0, style: 0, raw: 0 } });
 ok(coverageLine(r0) === '1 layer read · 0% bound to styles or variables', '#2075 coverage: nothing to bind reads 0%, not NaN', coverageLine(r0));
 ok(scopeOfReport(typed({ kind: 'page', from: 'selection', ids: ['1:2'], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The selection on Checkout', '#2075 scope of a report: the selection names its page');
+ok(scopeOfReport(typed({ kind: 'page', from: 'selection', ids: ['1:2'], pages: [] }, 0, {})) === 'The selection', '#2075 scope of a report: a selection with no page name reads "The selection"');
 ok(scopeOfReport(typed({ kind: 'page', from: 'current-page', ids: [], pages: [{ id: 'p', name: 'Checkout', index: 0 }] }, 0, {})) === 'The page Checkout', '#2075 scope of a report: the page names itself');
 ok(scopeOfReport(typed({ kind: 'file', from: 'whole-file', ids: [], pages: [] }, 0, {})) === 'The whole file', '#2075 scope of a report: the whole file');
 
@@ -104,5 +113,5 @@ const noAccent = paletteSwatches(changePick(rv, 'accent', null));
 ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 26) { console.error(`expected 26 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 33) { console.error(`expected 33 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

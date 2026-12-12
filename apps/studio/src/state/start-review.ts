@@ -30,14 +30,14 @@ export const START_COPY = {
   fromFile: 'From this Figma file',
   fromFileHint: 'Reads the selection, or this page when nothing is selected. Nothing in the file changes.',
   openScan: 'Open a scan',
-  openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a prism3-file-facts JSON file.',
+  openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
   themed: 'This file already has a Prism3 theme.',
   themedLink: 'Open it in Theme',
   reading: 'Reading this file',
   check: 'Check these',
   found: 'Found in the file',
-  defaults: 'Not in the file, using the default',
+  defaults: 'Not in the file: using the default',
   why: 'Why',
   confirm: 'Confirm',
   confirmed: 'Confirmed',
@@ -92,7 +92,7 @@ export const coverageLine = (r: FileFactsReport): string =>
   `${plural(r.coverage.layers, 'layer', 'layers')} read · ${boundShare(r)}% bound to styles or variables`;
 /** What the scan read, from the report's scope: the selection, a page, or the file. */
 export const scopeOfReport = (r: FileFactsReport): string =>
-  r.scope.from === 'selection' ? `The selection on ${r.scope.pages[0]?.name ?? 'one page'}`
+  r.scope.from === 'selection' ? (r.scope.pages[0]?.name ? `The selection on ${r.scope.pages[0].name}` : 'The selection')
     : r.scope.from === 'current-page' ? `The page ${r.scope.pages[0]?.name ?? ''}`.trim()
       : r.scope.kind === 'file' ? 'The whole file' : plural(r.scope.pages.length, 'page', 'pages');
 

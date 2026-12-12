@@ -7,7 +7,7 @@
  *     (#2853 Q7 A); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
  *     ("Save the scan") or an agent captured. Other sources join as they ship.
  *   · The review (Q-SR3 A): the coverage line, the draft's preview pinned at the top, then one list, "Check these"
- *     first, "Found in the file", and "Not in the file, using the default" collapsed. Each row has its value, its band
+ *     first, "Found in the file", and "Not in the file: using the default" collapsed. Each row has its value, its band
  *     (Q-SR5 A), a "Why" disclosure with the top three evidence lines (Q-SR4 A), and its own control (Q-SR7, Q-SR8, Q-SR9
  *     A). A weak pick starts open and must be confirmed (Q-SR6 A); "Accept all" confirms every one, on a press only.
  *   · The finish (Q-SR11 A): "Use these" opens the confirmed draft in Theme after the checks, a failure shown first;
