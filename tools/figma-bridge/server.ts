@@ -204,25 +204,51 @@ export const overwritesHandEdits = (cmd: unknown, args: unknown): boolean => {
   return a.choices.handEdits === 'overwrite' || Object.values(a.choices.sets ?? {}).some((s) => s?.handEdits === 'overwrite');
 };
 /**
+ * One set of a check, as the update readers need it (#5111). `name` is how the question names the set: the Figma set name
+ * for `update-components`, the def id for `update-file`, as its approved question has always named it. They are one
+ * string for every def: a set is named for its plan's component (`set.name = plan.component` in the executor), which is the
+ * def id, so `update-file`'s per-set choices are matched by `def` as the apply matches them by set name (#5114; the plugin's
+ * `test-update-set-names.ts` holds the two equal for every def). `skip`: the check found the set blocked or its updates
+ * off, so the confirm leaves it as it is and the question does not name it (#5111).
+ */
+type CheckRow = { name: unknown; skip: boolean; handEdited: unknown; noBaseline: unknown; drop: unknown };
+const readRows = (check: AgentResult | null): CheckRow[] | null => {
+  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown; groups?: { off?: unknown; blocked?: unknown } } } } | undefined)?.data;
+  if (Array.isArray(d?.update?.sets)) {
+    return (d!.update!.sets as { set?: unknown; blockers?: unknown; updatesOff?: unknown; counts?: { handEdited?: unknown; noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({
+      name: s.set,
+      skip: (Array.isArray(s.blockers) && s.blockers.length > 0) || !!s.updatesOff,
+      handEdited: s.counts?.handEdited, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop,
+    }));
+  }
+  if (Array.isArray(d?.updateFile?.sets)) {
+    const listed = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
+    const off = listed(d!.updateFile!.groups?.off), blocked = listed(d!.updateFile!.groups?.blocked);
+    return (d!.updateFile!.sets as { def?: unknown; blocked?: unknown; handEdited?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({
+      name: s.def,
+      skip: s.blocked === true || (typeof s.def === 'string' && (off.includes(s.def) || blocked.includes(s.def))),
+      handEdited: s.handEdited, noBaseline: s.noBaseline, drop: s.drop,
+    }));
+  }
+  return null;
+};
+/**
  * The sets whose hand edits the confirm overwrites, with how many members each has hand-edited, read from its check's
  * result envelope (`update-components`: `update.sets[]`, each `set` and `counts.handEdited`; `update-file`:
  * `updateFile.sets[]`, each `def` and `handEdited`, as `checkedSetOf` writes them), each set's choice resolved as the
- * plugin resolves it (its own `sets[name]` choice, else the run's). Null when there is no check to read: it ran before
- * this bridge started, or on another one.
+ * plugin resolves it (its own `sets[name]` choice, else the run's). A set the check found blocked or off is left out
+ * (#5111): the confirm does not touch it. Null when there is no check to read: it ran before this bridge started, or on
+ * another one.
  */
 export const handEditsOverwritten = (check: AgentResult | null, args: unknown): { set: string; handEdited: number }[] | null => {
-  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
-  const read: { set: unknown; handEdited: unknown }[] | null = Array.isArray(d?.update?.sets)
-    ? (d!.update!.sets as { set?: unknown; counts?: { handEdited?: unknown } }[]).map((s) => ({ set: s.set, handEdited: s.counts?.handEdited }))
-    : Array.isArray(d?.updateFile?.sets)
-      ? (d!.updateFile!.sets as { def?: unknown; handEdited?: unknown }[]).map((s) => ({ set: s.def, handEdited: s.handEdited }))
-      : null;
+  const read = readRows(check);
   if (read === null) return null;
-  const c = (args as { choices?: { handEdits?: unknown; sets?: Record<string, { handEdits?: unknown } | undefined> } }).choices ?? {};
+  const c = (args as { choices?: { handEdits?: unknown; sets?: Record<string, Record<string, unknown> | undefined> } }).choices ?? {};
   return read
-    .filter((s): s is { set: string; handEdited: number } => typeof s.set === 'string' && typeof s.handEdited === 'number' && s.handEdited > 0)
-    .filter((s) => (c.sets?.[s.set]?.handEdits ?? c.handEdits) === 'overwrite')
-    .map((s) => ({ set: s.set, handEdited: s.handEdited }));
+    .filter((s) => !s.skip)
+    .filter((s): s is CheckRow & { name: string; handEdited: number } => typeof s.name === 'string' && typeof s.handEdited === 'number' && s.handEdited > 0)
+    .filter((s) => (c.sets?.[s.name]?.handEdits ?? c.handEdits) === 'overwrite')
+    .map((s) => ({ set: s.name, handEdited: s.handEdited }));
 };
 /**
  * How the question names the file (#4646, Q2 A on #4677): the name the plugin's link state carries, quoted, else "this
@@ -304,28 +330,20 @@ type NoRecordChoices = { noBaseline?: unknown; sets?: Record<string, { noBaselin
  * From the check's result envelope (`update.sets[]`, each `set` and `counts.noBaseline` / `counts.drop`; `update-file`:
  * `updateFile.sets[]`, each `def`, `noBaseline` and `drop`, as `checkedSetOf` writes them): the sets whose unrecorded
  * members the confirm brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it (its own
- * `sets[name]`, else the run's, else `update`), and the sets where it marks members deprecated. Null when there is no
- * check to read, as for `handEditsOverwritten`. A count that is not a number reads as none.
- * `update-file`'s check names a set only by its def id, but the plugin resolves `choices.sets` by the Figma set name
- * (#5114), so no per-set choice can be matched to it. It fails safe toward asking (#5110 review): a per-set `skip`
- * leaves no set out, and a per-set `update` may apply to any set, so every set counts unless `mayUpdateUnrecorded` says
- * no set can bring an unrecorded member to the plan.
+ * `sets[name]`, else the run's, else `update`; a set's name is its def id, see `CheckRow`), and the sets where it marks
+ * members deprecated. A set the check found blocked or off is in neither list (#5111). Null when there is no check to
+ * read, as for `handEditsOverwritten`. A count that is not a number reads as none.
  */
 export const unrecordedAndDrops = (check: AgentResult | null, args: unknown): { unrecorded: SetCount[]; drops: SetCount[] } | null => {
-  const d = (check?.result as { data?: { update?: { sets?: unknown }; updateFile?: { sets?: unknown } } } | undefined)?.data;
-  const byName = Array.isArray(d?.update?.sets);
-  const read: { set: unknown; noBaseline: unknown; drop: unknown }[] | null = byName
-    ? (d!.update!.sets as { set?: unknown; counts?: { noBaseline?: unknown; drop?: unknown } }[]).map((s) => ({ set: s.set, noBaseline: s.counts?.noBaseline, drop: s.counts?.drop }))
-    : Array.isArray(d?.updateFile?.sets)
-      ? (d!.updateFile!.sets as { def?: unknown; noBaseline?: unknown; drop?: unknown }[]).map((s) => ({ set: s.def, noBaseline: s.noBaseline, drop: s.drop }))
-      : null;
+  const read = readRows(check);
   if (read === null) return null;
   const c = ((args as { choices?: NoRecordChoices }).choices ?? {}) as NoRecordChoices;
   const counted = (k: 'noBaseline' | 'drop') => read
-    .filter((s): s is { set: string; noBaseline: unknown; drop: unknown } => typeof s.set === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
-    .map((s) => ({ set: s.set, n: s[k] as number }));
+    .filter((s) => !s.skip)
+    .filter((s): s is CheckRow & { name: string } => typeof s.name === 'string' && typeof s[k] === 'number' && (s[k] as number) > 0)
+    .map((s) => ({ set: s.name, n: s[k] as number }));
   return {
-    unrecorded: counted('noBaseline').filter((s) => byName ? (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip' : mayUpdateUnrecorded(args)),
+    unrecorded: counted('noBaseline').filter((s) => (c.sets?.[s.set]?.noBaseline ?? c.noBaseline ?? 'update') !== 'skip'),
     drops: counted('drop'),
   };
 };
