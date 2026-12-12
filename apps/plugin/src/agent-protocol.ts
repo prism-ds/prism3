@@ -101,8 +101,7 @@ export type AgentArgs = {
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
    *  the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
-   *  same `choices` to the check and its confirm. A set's key in `choices.sets` is its def id, which is also its Figma set
-   *  name (#5114: `test-update-set-names.ts` holds the two equal). It runs nothing else in the Queue: File, Theme, Components · added and
+   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
    *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
   'update-file': { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */

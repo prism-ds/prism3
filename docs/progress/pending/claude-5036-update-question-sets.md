@@ -8,4 +8,4 @@
 
 **Mutations, each after a `wip:` commit and restored with `git reset --hard`.** Dropping the skip filter fails `skipped-sets/update-file`, `skipped-sets/update-components` and `skipped-sets/nothing-left`. Ignoring the per-set `noBaseline` choice fails `unrecorded/per-set`, `choice-key/skip` and `choice-key/update`. Naming one def's plan component `TextField` fails `names/set-is-def-id`.
 
-**Not changed.** `agent-protocol.ts`'s error text still says `sets?: { <set>: … }`: for every def the set name and the def id are one string, so it is true; only its comment on `update-file` now says so. #4929's two remaining asks are the owner's (the Mac check, and the Theme-first option) and are not touched.
+**Not changed.** `agent-protocol.ts`'s error text still says `sets?: { <set>: … }`: for every def the set name and the def id are one string, so it is true, and no shipped text moves. #4929's two remaining asks are the owner's (the Mac check, and the Theme-first option) and are not touched.
