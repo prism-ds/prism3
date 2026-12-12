@@ -85,6 +85,10 @@ const debuggerOf = async (page) => {
 
 /** Pages whose debugger `watchStalls` turned on. A reporter made with `requireWatched` refuses input on any other. */
 const watched = new WeakSet();
+/** Set on a page left unwatched ON PURPOSE, to the reason (#5082): a self-check that must see the unwatched message, or
+ *  must hold the page's frames before it watches it. `boundEvaluates`' `onUnwatched` passes over such a page. The test
+ *  sets it on a page it made for itself; the app under test never can. */
+export const UNWATCHED = Symbol('p3.unwatchedOnPurpose');
 
 /** Turn the debugger on now, while the page answers (#2585). Call it once the page has loaded, on any page that will
  *  take bounded input; returns whether it is on. A page is marked watched only when it is on, so a failed attach is
@@ -731,6 +735,11 @@ export const INPUT_METHODS = {
  *     `newCDPSession`, which is wrapped for that alone.
  *   · The process-wide reach is the point, and the limit: a page of another browser binary, a CDP `Runtime.evaluate`
  *     or a CDP `Input.dispatch…` is not covered, which `lint-chrome-bounds` keeps out of the suite.
+ *   · `onUnwatched(site)` (#5082), when a suite passes it, is called once for each page, at its first bounded call,
+ *     on a page that `watchStalls` never watched and that carries no `UNWATCHED` reason. On such a page a stall says
+ *     only "renders no frame", with no location and no kernel reading (`stallWhere` returns '' there), so a suite that
+ *     passes it fails such a page by name before it ever stalls. test-chrome and test-smoke pass it; their pages were
+ *     made by `open`, `openBrand` and a dozen other openers, and #5079 had watched `open`'s alone.
  *   · Every browser suite installs it (#4647: test-chrome, test-smoke, test-site-headers, test-export-parity,
  *     lint-live-css, and the plugin's test-start-screen, test-build-verdict, test-style-guides-page and
  *     test-agent-bridge), right after its launch and before any page; `lint-chrome-bounds` holds each to that. One
@@ -743,10 +752,11 @@ export const boundEvaluates = async (browser, opts) => {
   installed ??= install(browser, opts);
   return installed;
 };
-const install = async (browser, { ms, where = () => '' }) => {
+const install = async (browser, { ms, where = () => '', onUnwatched = null }) => {
   const { AsyncLocalStorage } = await import('node:async_hooks');
   const inner = new AsyncLocalStorage();
   const stats = { calls: 0, slowestMs: 0, slowestSite: '', bySite: new Map() };
+  const unwatchedSeen = new WeakSet();
   const ctx = await browser.newContext();
   try {
     const page = await ctx.newPage();
@@ -799,6 +809,9 @@ const install = async (browser, { ms, where = () => '' }) => {
           Error.captureStackTrace(site, bounded);
           Error.stackTraceLimit = lim;
           const page = pageOf(this);
+          if (onUnwatched && page && !watched.has(page) && !page[UNWATCHED]) {
+            if (!unwatchedSeen.has(page)) { unwatchedSeen.add(page); onUnwatched(siteOf(site)); }
+          }
           const call = name === 'send' ? `${kind}.send('${a[0]}')` : `${kind}.${name}`;
           let bound = page?.[BOUND_MS] ?? ms;
           if (name === 'waitForFunction') {

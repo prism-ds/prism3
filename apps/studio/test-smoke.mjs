@@ -896,7 +896,13 @@ const browser = await launchWithoutWebFonts(chromium);
 /** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
  *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
-const evalBounds = await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+// #5082: a page this suite never gave `watchStalls` fails by name at its first bounded call, once per page (as in
+// test-chrome). Mutation this fails by name: `watchStalls` dropped from the BRANDS read → `#5082: test:smoke opened a page …`.
+const evalBounds = await boundEvaluates(browser, {
+  ms: 60000,
+  where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
+  onUnwatched: (at) => ok(false, `#5082: test:smoke opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
+});
 process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** Console errors, uncaught exceptions, and failed requests, collected per page and drained per
@@ -984,12 +990,13 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   await hooks.watch(page);
   const drain = watchErrors(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  // The debugger on now, while the page answers (#2585): a freeze an arm's earlier step starts is then located by the
+  // first bounded input after it, not reported as "where it stopped is unknown". Before the boot click, not after it
+  // (#5082, as test-chrome's `open` since #5064): a stall in the boot or its first render is located too.
+  await watchStalls(page);
   await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   await hooks.need(page, '[data-p3="frame"]');   // the app view (Color › Palettes draws the two panes from S2)
   await page.evaluate(() => document.fonts.ready);
-  // The debugger on now, while the page answers (#2585): a freeze an arm's earlier step starts is then located by the
-  // first bounded input after it, not reported as "where it stopped is unknown".
-  await watchStalls(page);
   return { ctx, page, drain };
 };
 
@@ -1026,6 +1033,7 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(`${FX}/`);
+  await watchStalls(page);
   const first = await downloadSet(page, 'fx', 1);   // the first export: its base back, its overlay left arriving
   const set = await downloadSet(page, 'fx', 2);
   const gensOf = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v?.gen]));
@@ -1048,6 +1056,7 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
     </script>` }));
   const page = await ctx.newPage();
   await page.goto('http://p3-2230.test/');
+  await watchStalls(page);
   const m = await page.evaluate(LEGIBILITY_PROBE, '#fx2230');
   const read = (t) => m.text.find((r) => r.text === t)?.offCtl ?? null;
   const late = read('Late'), still = read('Still');
@@ -1063,6 +1072,7 @@ const BRANDS = await (async () => {
   const page = await ctx.newPage();
   await hooks.watch(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
   await hooks.need(page, '[data-p3="start-example"]');
   const names = await page.locator('[data-p3="start-example"]').allTextContents();
   await ctx.close();
@@ -4588,6 +4598,7 @@ await hooks.arm('smoke arm 18 of 42', async () => {
   await hooks.watch(page);
   const drain = watchErrors(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
   await hooks.click(page.locator('[data-p3="start-blank"]'));
   await hooks.need(page, '[data-p3="frame"]');
   await gotoMotion(page);
@@ -5202,6 +5213,7 @@ await hooks.arm('smoke arm 26 of 42', async () => {
   await hooks.watch(page);
   const drain = watchErrors(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
   // The "Start blank" button by its own hook: the file-upload label beside it shares its class, and only
   // the button carries the `new` origin.
   await hooks.click(page.locator('[data-p3="start-blank"]'));   // "Start blank" → loadBrand(NEW_BRAND(), { kind: 'new' })
@@ -6430,6 +6442,7 @@ for (const c of REFUSED_CASES) {
   await hooks.watch(page);
   const drain = watchErrors(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
   await hooks.click(page.locator('[data-p3="start-example"]').first());
   await hooks.need(page, '[data-p3="frame"]');
   await page.waitForFunction(() => { try { return !!localStorage.getItem('prism3:brandInput'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
