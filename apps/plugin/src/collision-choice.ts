@@ -47,12 +47,15 @@ export type CollisionChoice = 'skip' | 'rename';
 /** One choice per collision, keyed by `conflictKey`. */
 export type CollisionChoices = Readonly<Record<string, CollisionChoice>>;
 
-/** The seven plans an apply writes, the shape `preflightPlanOf` reads. */
+/** The plans an apply writes, the shape `preflightPlanOf` reads. */
 export type ApplyPlans = {
   color: WritePlan;
   float: FloatCollectionPlan[];
   font: VarCollectionPlan[];
   motion: VarCollectionPlan[];
+  /** The `brand` collection (#4472, docs/47 §2.16): empty, or absent, for a file with one brand. A choice treats it as it
+   *  treats the font and motion collections, its fellow mixed-type plans. */
+  brand?: VarCollectionPlan[];
   styles: StylesPlan;
   grid: GridStylePlan;
   text: TextStylePlan;
@@ -97,7 +100,7 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
     for (const r of c.create) if (typeof r.valuesByMode[0] === 'number') firstValue.set(r.name, r.valuesByMode[0]);
     for (const r of c.aliases) if (r.targetsByMode[0]) firstAlias.set(r.name, r.targetsByMode[0]);
   }
-  for (const c of [...plans.font, ...plans.motion]) for (const r of c.rows) {
+  for (const c of [...plans.font, ...plans.motion, ...(plans.brand ?? [])]) for (const r of c.rows) {
     if (typeof r.valuesByMode[0] === 'number') firstValue.set(r.name, r.valuesByMode[0]);
     if (r.aliasByMode[0]) firstAlias.set(r.name, r.aliasByMode[0]);
   }
@@ -120,7 +123,7 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
     ...(collection === from.core ? [p.color.palette] : []),
     ...(collection === from.color ? [p.color.color.create, p.color.color.aliases] : []),
     ...p.float.filter((c) => c.name === collection).flatMap((c) => [c.create, c.aliases]),
-    ...[...p.font, ...p.motion].filter((c) => c.name === collection).map((c) => c.rows),
+    ...[...p.font, ...p.motion, ...(p.brand ?? [])].filter((c) => c.name === collection).map((c) => c.rows),
   ];
   const dropRows = (collection: string, keep: (name: string) => boolean): void => {
     if (collection === from.core) p.color.palette = p.color.palette.filter((r) => keep(r.name));
@@ -129,7 +132,7 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
       p.color.color.aliases = p.color.color.aliases.filter((r) => keep(r.name));
     }
     for (const c of p.float) if (c.name === collection) { c.create = c.create.filter((r) => keep(r.name)); c.aliases = c.aliases.filter((r) => keep(r.name)); }
-    for (const c of [...p.font, ...p.motion]) if (c.name === collection) c.rows = c.rows.filter((r) => keep(r.name));
+    for (const c of [...p.font, ...p.motion, ...(p.brand ?? [])]) if (c.name === collection) c.rows = c.rows.filter((r) => keep(r.name));
   };
 
   // VARIABLES first, by their planned collection, so a collection renamed below still finds its rows.
@@ -168,12 +171,13 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
       p.float = p.float.filter((x) => x.name !== c.name);
       p.font = p.font.filter((x) => x.name !== c.name);
       p.motion = p.motion.filter((x) => x.name !== c.name);
+      if (p.brand) p.brand = p.brand.filter((x) => x.name !== c.name);
       if (c.name === from.core) names.core = null;
       if (c.name === from.color) names.color = null;
       tally.skipped++;
     } else {
       const to = renamedOf(c.name);
-      for (const x of [...p.float, ...p.font, ...p.motion]) if (x.name === c.name) x.name = to;
+      for (const x of [...p.float, ...p.font, ...p.motion, ...(p.brand ?? [])]) if (x.name === c.name) x.name = to;
       if (c.name === from.core) names.core = to;
       if (c.name === from.color) names.color = to;
       tally.renamed++;
@@ -191,7 +195,7 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
     if (r.opacityByMode) r.opacityByMode = r.opacityByMode.map((o) => (o && ref(o.name) !== null ? { ...o, name: ref(o.name)! } : null));
   }
   for (const c of p.float) for (const r of c.aliases) r.targetsByMode = r.targetsByMode.map(ref);
-  for (const c of [...p.font, ...p.motion]) for (const r of c.rows) r.aliasByMode = r.aliasByMode.map(ref);
+  for (const c of [...p.font, ...p.motion, ...(p.brand ?? [])]) for (const r of c.rows) r.aliasByMode = r.aliasByMode.map(ref);
   for (const r of p.styles.paints) for (const st of r.stops) if (st.alias !== null) st.alias = ref(st.alias);
   // The glass blur names its radius variable (`write-styles.ts`): renamed, it follows; skipped, the literal radius stays.
   for (const r of p.styles.effects) r.effects = r.effects.map((e) => {

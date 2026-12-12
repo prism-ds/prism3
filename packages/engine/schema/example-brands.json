@@ -40,18 +40,34 @@
     ],
     "customModes": [
       {
-        "name": "brand-b",
-        "base": "light"
+        "name": "brand-b-light",
+        "base": "light",
+        "brand": "brand-b"
+      },
+      {
+        "name": "brand-b-dark",
+        "base": "dark",
+        "brand": "brand-b"
       }
     ],
     "modePalettes": {
-      "brand-b": {
+      "brand-b-light": {
+        "primary": "brand-b-primary",
+        "accent": "brand-b-accent"
+      },
+      "brand-b-dark": {
         "primary": "brand-b-primary",
         "accent": "brand-b-accent"
       }
     },
     "modeLevers": {
-      "brand-b": {
+      "brand-b-light": {
+        "families": {
+          "display": "Clash Display",
+          "title": "Clash Display"
+        }
+      },
+      "brand-b-dark": {
         "families": {
           "display": "Clash Display",
           "title": "Clash Display"
@@ -62,7 +78,7 @@
       "light": {
         "base": "white"
       },
-      "brand-b": {
+      "brand-b-light": {
         "base": "white"
       }
     },
@@ -84,7 +100,7 @@
           "step": "050"
         }
       },
-      "brand-b": {
+      "brand-b-light": {
         "border.primary": {
           "palette": "neutral",
           "step": "050"

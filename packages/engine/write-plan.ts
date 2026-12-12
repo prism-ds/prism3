@@ -32,6 +32,9 @@ import { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './em
 import type { FigmaEffect, FigmaEffectStylesFile, FigmaPaintStylesFile, FigmaColumnGrid } from './emit-figma-styles';
 import { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles } from './emit-figma-font';
 import type { FigmaTextStyle, FigmaTextStylesFile } from './emit-figma-font';
+import { buildFigmaColor } from './emit-figma-color';
+import { applyBrandLayer, brandLayerOf } from './emit-figma-brand';
+import type { FigmaDimsCollections } from './emit-figma-dims';
 
 /** A colour value as Figma's variable API wants it (RGBA floats 0–1). */
 export type Rgba = { r: number; g: number; b: number; a: number };
@@ -103,6 +106,36 @@ const codeSyntaxOf = (v: FigmaVar): { codeSyntax: CodeSyntax | null } => ({ code
  * + alias rows are built by walking the first mode file's variables and reading each mode's
  * value/alias at the same index — exactly how the materialiser has always done it.
  */
+/**
+ * THE BRAND LAYER, ONCE (#4472, docs/47 §2.16, §3 step 6). The four collection groups the layer regroups (`color`,
+ * `core` fonts, `radius`, `motion`), after `applyBrandLayer` has run over them, plus the `brand` collection's files and
+ * the other builders' output the plans need. `figmaArtifacts` writes these files and Apply Theme's plans are built from
+ * them, so the file the plugin writes and the emission `regen --check` holds are the same regrouping. With one brand
+ * `applyBrandLayer` returns its groups untouched and `brand` is empty, so every plan is what it was before the layer.
+ */
+export type FigmaLayered = {
+  palette: FigmaCollectionFile;
+  color: FigmaCollectionFile[];
+  dims: FigmaDimsCollections;
+  font: FigmaCollectionFile[];
+  motion: FigmaCollectionFile[];
+  brand: FigmaCollectionFile[];
+};
+export const figmaLayered = (theme: Theme): FigmaLayered => {
+  const { palette, color } = buildFigmaColor(theme);
+  const dims = buildFigmaDims(theme);
+  const layered = applyBrandLayer(theme, [
+    { key: 'color', files: color },
+    { key: 'core.font', files: buildFigmaFont(theme) },
+    { key: 'radius', files: dims.radius },
+    { key: 'motion', files: buildFigmaMotion(theme) },
+  ]);
+  const group = (key: string): FigmaCollectionFile[] => layered.groups.find((g) => g.key === key)!.files;
+  return { palette, color: group('color'), dims: { ...dims, radius: group('radius') }, font: group('core.font'), motion: group('motion'), brand: layered.brand };
+};
+/** The layered groups, built only when the theme has a brand layer: a one-brand theme's builders run as they always did. */
+const layeredOf = (theme: Theme, given?: FigmaLayered): FigmaLayered | null => given ?? (brandLayerOf(theme) ? figmaLayered(theme) : null);
+
 export const buildWritePlan = (
   { palette, color }: { palette: FigmaCollectionFile; color: FigmaCollectionFile[] },
 ): WritePlan => {
@@ -224,8 +257,9 @@ export const floatPlanFor = (name: string, files: FigmaCollectionFile[]): FloatC
  * for the plugin executor. PURE: calls the node-free `buildFigmaDims`/`buildFigmaLayout` and reshapes
  * — no I/O, so it bundles into the plugin main thread alongside `buildWritePlan`.
  */
-export const buildFloatWritePlan = (theme: Theme): FloatCollectionPlan[] => {
-  const dims = buildFigmaDims(theme);
+export const buildFloatWritePlan = (theme: Theme, layered?: FigmaLayered): FloatCollectionPlan[] => {
+  // A two-brand theme's `radius` rows alias their `brand` twins (#4472): the layered files, never the raw builder's.
+  const dims = layeredOf(theme, layered)?.dims ?? buildFigmaDims(theme);
   const layout = buildFigmaLayout(theme); // one FigmaCollectionFile per breakpoint mode
   // The collection name comes off the FILE (`$collection`) rather than being spelled again here
   // (#1097). The dimension primitives moved into the one `core` collection, and a literal at this call
@@ -364,12 +398,13 @@ export const buildGridStylePlan = (theme: Theme): GridStylePlan =>
  *  per-mode alias target (weight-role → `font/weight/N`). */
 export type VarRow = {
   name: string;
-  /** TIMING and EASING since #2412 (the `motion` collection). Neither takes a `scopes` write. */
-  resolvedType: 'FLOAT' | 'STRING' | 'TIMING' | 'EASING';
+  /** TIMING and EASING since #2412 (the `motion` collection). Neither takes a `scopes` write. COLOR since #4472: the
+   *  `brand` collection mixes every type a twin feeds, its color twins among them (`buildBrandVarPlan`). */
+  resolvedType: 'FLOAT' | 'STRING' | 'TIMING' | 'EASING' | 'COLOR';
   scopes: string[];
   description: string;
   hidden: boolean;
-  valuesByMode: (number | string | FigmaEasing)[];
+  valuesByMode: (number | string | FigmaEasing | Rgba)[];
   aliasByMode: (string | null)[];
   /** The token's shipped CSS name (#4667, `code-syntax.ts`): the executor writes it with `setVariableCodeSyntax`.
    *  `null` when the token has none. Optional so a plan built before #4667 (a stored or hand-built one) still types. */
@@ -385,7 +420,7 @@ const varPlanFor = (name: string, files: FigmaCollectionFile[]): VarCollectionPl
   const base = files[0]?.variables ?? [];
   const rows: VarRow[] = base.map((v, i) => ({
     name: v.name,
-    resolvedType: v.resolvedType === 'STRING' || v.resolvedType === 'TIMING' || v.resolvedType === 'EASING' ? v.resolvedType : 'FLOAT',
+    resolvedType: v.resolvedType === 'STRING' || v.resolvedType === 'TIMING' || v.resolvedType === 'EASING' || v.resolvedType === 'COLOR' ? v.resolvedType : 'FLOAT',
     scopes: v.scopes,
     description: v.description,
     hidden: !!v.hiddenFromPublishing,
@@ -393,6 +428,8 @@ const varPlanFor = (name: string, files: FigmaCollectionFile[]): VarCollectionPl
       const val = f.variables[i].value;
       // An EASING value is Figma's `MotionEasing` object, passed through whole (#2412).
       if (v.resolvedType === 'EASING') return val as FigmaEasing;
+      // A COLOR value is the RGBA the color plan writes, rounded the same way (#4472: a `brand` color twin).
+      if (v.resolvedType === 'COLOR') return rgba(val as FigmaColor);
       return typeof val === 'number' ? roundFloat(val) : String(val);
     }),
     aliasByMode: files.map((f) => (f.variables[i] as FigmaVar).alias?.name ?? null),
@@ -415,8 +452,9 @@ export const fontVarPlanFrom = (
  * The font-variable plan — `core-font` (per-mode) + `type-sets` (mobile/desktop). PURE: calls the
  * node-free `buildFigmaFont`/`buildFigmaFontFluid` and reshapes; bundles into the plugin.
  */
-export const buildFontVarPlan = (theme: Theme): VarCollectionPlan[] => {
-  const font = buildFigmaFont(theme);        // per-mode `core` font FigmaCollectionFile[]
+export const buildFontVarPlan = (theme: Theme, layered?: FigmaLayered): VarCollectionPlan[] => {
+  // A two-brand theme's family rows alias their `brand` twins (#4472, Q-BL2 A): the layered files.
+  const font = layeredOf(theme, layered)?.font ?? buildFigmaFont(theme);        // per-mode `core` font FigmaCollectionFile[]
   const fluid = buildFigmaFontFluid(theme);  // type-sets mobile/desktop FigmaCollectionFile[]
   // Same reason as `buildFloatWritePlan` — the artifact names its own collection (#1097).
   return [
@@ -429,10 +467,23 @@ export const buildFontVarPlan = (theme: Theme): VarCollectionPlan[] => {
  * The motion-variable plan (#2412) — the one `motion` collection: TIMING durations and EASING curves, roles and
  * springs, 1 mode or 1 per mode a tempo or easing-role lever moves. PURE, like `buildFontVarPlan`.
  */
-export const buildMotionVarPlan = (theme: Theme): VarCollectionPlan[] => {
-  const files = buildFigmaMotion(theme);
+export const buildMotionVarPlan = (theme: Theme, layered?: FigmaLayered): VarCollectionPlan[] => {
+  const files = layeredOf(theme, layered)?.motion ?? buildFigmaMotion(theme);
   return [varPlanFor(files[0].$collection, files)];
 };
+
+/**
+ * THE `brand` COLLECTION'S PLAN (#4472, docs/47 §2.16, §2.18, §3 step 6): one collection, one mode per brand, each twin
+ * hidden from publishing with no scopes and no code syntax, as `applyBrandLayer` emits it. A mixed-type collection, so
+ * it is a `VarCollectionPlan` and the mixed-type executor writes it. Empty for a one-brand theme: a file with one brand
+ * gets no `brand` collection.
+ */
+export const buildBrandVarPlan = (theme: Theme, layered?: FigmaLayered): VarCollectionPlan[] => {
+  const files = layeredOf(theme, layered)?.brand ?? [];
+  return files.length ? [varPlanFor(files[0].$collection, files)] : [];
+};
+/** The file-reading twin of `buildBrandVarPlan`, for the paste path (see `fontVarPlanFrom`): the `brand.<mode>.json` files. */
+export const brandVarPlanFrom = (files: FigmaCollectionFile[]): VarCollectionPlan[] => (files.length ? [varPlanFor(files[0].$collection, files)] : []);
 /** The file-reading twin of `buildMotionVarPlan`, for the paste path (see `fontVarPlanFrom`). */
 export const motionVarPlanFrom = (files: FigmaCollectionFile[]): VarCollectionPlan[] => [varPlanFor(files[0].$collection, files)];
 

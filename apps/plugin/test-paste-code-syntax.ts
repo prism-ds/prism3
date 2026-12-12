@@ -24,6 +24,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { passPayloads, variablePlans, registerFigmaTree } from '@prism3/engine/harness';
+import { writeBrandTwins } from './src/write-brand';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { FileShim } from './file-shim';
 
@@ -34,7 +35,7 @@ const ok = (cond: boolean, label: string): void => {
 
 const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
 /** The variable passes, in `ORDER`'s relative order. Spelled here: a pass dropped from this list is a pass not measured. */
-const VARIABLE_PASSES = ['palette', 'color-create', 'dims-create', 'font-vars', 'motion-vars'];
+const VARIABLE_PASSES = ['palette', 'color-create', 'dims-create', 'brand', 'font-vars', 'motion-vars', 'brand-aliases'];
 /** Every brand with a committed `out/figma` tree — the trees `variablePlans` reads. */
 const BRANDS = ['prism3', 'ref-legacy', 'aurora', 'ref-standard', 'harbor'];
 
@@ -49,12 +50,15 @@ const paste = async (f: FileShim, brand: string): Promise<Report[]> => {
   return out;
 };
 const applyTheme = async (f: FileShim, brand: string): Promise<void> => {
-  const { plan, floats, fonts, motion } = variablePlans(brand);
-  // Apply Theme's variable order (`apply-theme.ts`): colour, floats, font, motion.
-  await applyWritePlan(plan, f.variables);
+  const { plan, floats, fonts, motion, brand: layer } = variablePlans(brand);
+  // Apply Theme's variable order (`apply-theme.ts`): the brand layer's twins (#4472), floats, colour, font, motion, then the
+  // twins' aliases. A one-brand tree has no layer.
+  if (layer.length) await writeBrandTwins(layer, f.variables);
   await applyFloatPlan(floats, f.variables);
+  await applyWritePlan(plan, f.variables);
   await applyVarCollectionPlan(fonts, f.variables);
   await applyVarCollectionPlan(motion, f.variables);
+  if (layer.length) await applyVarCollectionPlan(layer, f.variables);
 };
 const webOf = (f: FileShim): Map<string, string | null> => new Map(f.vars.map((v: any) => [v.name, v.codeSyntax?.WEB ?? null]));
 
@@ -66,11 +70,14 @@ const main = async () => {
     try { reports = await paste(f, 'prism3'); } catch (e) { ok(false, `#4741 the prism3 variable payloads run — one THREW: ${(e as Error).message}`); }
     const web = webOf(f);
     const withWeb = [...web.values()].filter(Boolean).length;
-    ok(web.size === 847 && withWeb === 817 && web.size - withWeb === 30,
-      `#4741 prism3: the paste path leaves 847 variables, 817 with a WEB code syntax and the 30 without a shipped name with none (got ${web.size}, ${withWeb} with, ${web.size - withWeb} without)`);
+    // Since #4472 (Q-BL5 A) the house brand is two brands, so the paste also leaves its 505 `brand` twins, which carry no
+    // code syntax: they are a Figma layer, never a token (docs/47 §2.18).
+    const twins = [...web.keys()].filter((n) => n.startsWith('pds3/brand/'));
+    ok(web.size === 847 + 505 && twins.length === 505 && twins.every((n) => !web.get(n)) && withWeb === 817 && web.size - withWeb - twins.length === 30,
+      `#4741 prism3: the paste path leaves 847 variables and 505 brand twins, 817 with a WEB code syntax, the 30 without a shipped name and every twin with none (got ${web.size}, ${twins.length} twins, ${withWeb} with, ${web.size - withWeb - twins.length} without)`);
     // The 30, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid sizes, the 4 springs
     // (14 and 21 until #5205 decision 3).
-    const none = [...web].filter(([, w]) => !w).map(([n]) => n);
+    const none = [...web].filter(([n, w]) => !w && !n.startsWith('pds3/brand/')).map(([n]) => n);
     const fam = (re: RegExp) => none.filter((n) => re.test(n)).length;
     ok(fam(/^pds3\/grid\//) === 3 && fam(/^pds3\/core\/font\/style\//) === 12 && fam(/^pds3\/font-fluid\//) === 11 && fam(/^pds3\/motion\/spring\//) === 4,
       `#4741 prism3: the 30 without are 3 grid, 12 font style, 11 fluid font and 4 spring variables (got ${fam(/^pds3\/grid\//)}, ${fam(/^pds3\/core\/font\/style\//)}, ${fam(/^pds3\/font-fluid\//)}, ${fam(/^pds3\/motion\/spring\//)})`);
@@ -200,8 +207,8 @@ const main = async () => {
     ok(nearOff.length === 0, `#4784 the renamed rows' neighbors still hold their spelled-back names${nearOff.length ? ` — ${nearOff.join('; ')}` : ''}`);
     const reported = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(web.size === 847 && reported === 817 && misses.length === 0,
-      `#4784 the synthetic brand pastes 847 variables and reports 817 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
+    ok(web.size === 847 + 505 && reported === 817 && misses.length === 0,
+      `#4784 the synthetic brand pastes 847 variables (and prism3's 505 brand twins) and reports 817 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed — ${pass + fail} assertions executed`);

@@ -32,29 +32,39 @@ brandColors:
   - name: accent
     oklch: { l: 0.7721, c: 0.1336, h: 231.97 }
   # Brand B's two colors (#1729), Aurora's primary and accent verbatim (examples/aurora.design.md): a violet
-  # hero and an azure accent. Declared here so their ramps ship in every mode; only `brand-b` reads them.
+  # hero and an azure accent. Declared here so their ramps ship in every mode; only Brand B reads them.
   - name: brand-b-primary
     oklch: { l: 0.5, c: 0.18, h: 285 }
   - name: brand-b-accent
     oklch: { l: 0.55, c: 0.15, h: 235 }
 
-# ── BRAND B: A SECOND BRAND IN THE SAME FILE (#1729, owner decision Q-BB1 A) ──────────────────
-# One file, two brands. `brand-b` is a custom mode built on light, so it shares everything Prism3
-# decides — neutrals, surfaces, status colors, radius, density, motion, shadows and the type scale —
-# and swaps exactly three things, each with the lever made for it:
+# ── BRAND B: A SECOND BRAND IN THE SAME FILE (#1729, owner decision Q-BB1 A; a brand since #4472) ─────
+# One file, two brands. Brand B shares everything Prism3 decides — neutrals, surfaces, status colors,
+# radius, density, motion, shadows and the type scale — and swaps exactly three things, each with the
+# lever made for it:
 #   · colors: `modePalettes` swaps primary and accent for Aurora's pair. Every role on either
-#     palette moves with it, re-anchored and held to the same contrast floors as light.
+#     palette moves with it, re-anchored and held to the same contrast floors as light and dark.
 #   · display font: `modeLevers.families` sets display and title, Prism3's heading face, on
 #     Aurora's display face (per-mode family by category, #415).
 #   · gradient: the gradients' stops name `primary` and `accent`, so the swap carries them.
 # Identity reused from Aurora, not invented: its colors, display face and gradient, not its shape
 # or motion.
+#
+# Since #4472 (Q-BL5 A, 2026-12-11) Brand B is a real brand in the file's brand layer, not a custom mode:
+# each mode carries the record `brand: brand-b`, one per appearance, named `<brand>-<appearance>` (docs/47
+# §2.13, §2.16). In Figma it is the `brand` collection's second mode, and `color` keeps its appearances. Its
+# light starts from light and its dark from dark, generated like any dark (§2.17). High contrast per brand is
+# phase 3 (§4.4). A file that already holds the old `brand-b` color mode keeps it (§2.12).
 customModes:
-  - { name: brand-b, base: light }
+  - { name: brand-b-light, base: light, brand: brand-b }
+  - { name: brand-b-dark, base: dark, brand: brand-b }
 modePalettes:
-  brand-b: { primary: brand-b-primary, accent: brand-b-accent }
+  brand-b-light: { primary: brand-b-primary, accent: brand-b-accent }
+  brand-b-dark: { primary: brand-b-primary, accent: brand-b-accent }
 modeLevers:
-  brand-b:
+  brand-b-light:
+    families: { display: Clash Display, title: Clash Display }
+  brand-b-dark:
     families: { display: Clash Display, title: Clash Display }
 
 # Pure white page: the clean product-tool starting point. The secondary and tertiary surfaces are the
@@ -90,7 +100,7 @@ buttonBorderWeight: hairline
 # foreground.success at 500 and border.info at 400). One still differs from what the engine derives
 # and stays as the owner set it until the owner decides:
 #   · border.primary 050: derived 100. 1.21:1 against 1.38:1 on the page; decorative, no floor.
-# Brand B restates it, because a custom mode reads only its own overrides (#1946), and it shares
+# Brand B's light restates it, because a custom mode reads only its own overrides (#1946), and it shares
 # light's decisions (owner, 2026-11-29, Q1 A).
 #
 # Not held, because each would fail the build. They stay on the derived step, for the owner to decide:
@@ -101,7 +111,7 @@ buttonBorderWeight: hairline
 overrides:
   light:
     border.primary: { palette: neutral, step: "050" }
-  brand-b:
+  brand-b-light:
     border.primary: { palette: neutral, step: "050" }
 
 # Standard tempo: neither snappy (aurora) nor relaxed (harbor).

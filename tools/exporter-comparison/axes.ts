@@ -78,7 +78,7 @@ import { join } from 'node:path';
 
 /** The axes prism3 emits. Not an open vocabulary: adding one is a decision about the token model, and
  *  it should land here alongside how the axis reaches DTCG (a path segment, or an overlay). */
-export type Axis = 'appearance' | 'breakpoint' | 'viewport' | 'none';
+export type Axis = 'appearance' | 'breakpoint' | 'viewport' | 'brand' | 'none';
 
 /** How each axis crosses into the DTCG projection — the fact that decides everything downstream.
  *
@@ -121,6 +121,11 @@ export const AXIS_MODEL: Record<Axis, { crossesAs: 'overlay' | 'path' | 'singula
     baseMember: 'desktop',
     why: 'the fluid type-set axis; the projection bakes the desktop end into `base` and carries the min/max pair in `$extensions.prism3.responsive` rather than as a second overlay',
   },
+  brand: {
+    crossesAs: 'absent',
+    baseMember: null,
+    why: 'the brand layer (#4472, docs/47 §2.16, §2.18): one mode per brand, every variable hidden and unscoped, a Figma layer that is never a token, so the DTCG projection deliberately carries none of it. `absent` is the declared route for exactly this, and `brand.*` is a whole namespace, so the first-segment drop is unambiguous',
+  },
   none: {
     crossesAs: 'singular',
     baseMember: 'Default',
@@ -159,6 +164,8 @@ export const COLLECTION_AXIS: Record<string, Axis> = {
   // nothing: the collapse deleted it and renamed this one to `color`. The `surface` axis went with it,
   // out of `AXIS_MODEL` too, since nothing else ever claimed it.
   color: 'appearance',
+  // #4472: the brand layer, Figma only (a two-brand file's `brand` collection; the prism3 example since Q-BL5 A).
+  brand: 'brand',
   layout: 'breakpoint',
   'type-sets': 'viewport',
 
@@ -220,9 +227,9 @@ export const STYLE_AXIS_AS_NAME: { collection: string; prefix: string; axis: Axi
 
 /**
  * Collections whose axis is declared `absent` — present in Figma, deliberately NOT in the DTCG
- * projection. **As of #1013 this returns an EMPTY set**, because `surface` was the only axis ever so
- * classified and the swap gave its tier a DTCG name of its own (`base-only`, above). The mechanism
- * stays: it is the declared route by which a future Figma-only collection is dropped.
+ * projection. From #1013 to #4472 this returned an EMPTY set, because `surface` was the only axis ever so
+ * classified and the swap gave its tier a DTCG name of its own (`base-only`, above). Since #4472 it holds
+ * `brand`, the brand layer, the Figma-only collection the mechanism was kept for.
  *
  * The comparison drops them, and it does so FROM THIS DECLARATION rather than from a name list of its
  * own. That is the difference between declaring and exempting: a new Figma-only collection that
@@ -242,6 +249,13 @@ export const STYLE_AXIS_AS_NAME: { collection: string; prefix: string; axis: Axi
  */
 export const absentFromProjection = (): Set<string> =>
   new Set(Object.entries(COLLECTION_AXIS).filter(([, ax]) => AXIS_MODEL[ax].crossesAs === 'absent').map(([c]) => c));
+
+/**
+ * Collections only SOME brands emit (#4472): `brand` exists only in a file with a second brand. A brand without one is
+ * not stale for lacking it, so the per-brand stale check skips these; `gate.ts` instead requires each to appear in at
+ * least one brand of the corpus, so the declaration still notices its own obsolescence.
+ */
+export const SOME_BRANDS: ReadonlySet<string> = new Set(['brand']);
 
 /** A collection found in the emission but absent from `COLLECTION_AXIS`. Never a default. */
 export type UnclassifiedCollection = { collection: string; modes: string[] };
@@ -313,7 +327,7 @@ export const classifyCollections = (modesByCollection: Record<string, string[]>)
   }
 
   const stale = Object.keys(COLLECTION_AXIS)
-    .filter((c) => !(c in modesByCollection))
+    .filter((c) => !(c in modesByCollection) && !SOME_BRANDS.has(c))
     .sort();
 
   // The base-equivalent directories, derived. `shared` arrives via the `none` axis's `Default`.

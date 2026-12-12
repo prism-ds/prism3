@@ -88,6 +88,10 @@ export type ReadbackSnapshot = {
    *  same axis-key convention) + local Text Style names. Optional like the others. */
   font?: Record<string, { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[]>;
   textStyles?: string[];
+  /** THE BRAND LAYER (#4472, docs/47 §2.16): the `brand` collection's twins, keyed by brand mode, the shape of `float`.
+   *  A two-brand file's `color` light and dark, families and changed rows alias these, so the alias checks resolve
+   *  against them, and each twin's own alias must resolve too. Absent on a file with one brand. */
+  brand?: { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[];
 };
 
 /** The styles read-back verdict (shadow/gradient lane). Name-level, matching the light FLOAT verdict:
@@ -243,7 +247,8 @@ export const verifyReadback = (snap: ReadbackSnapshot, declared: DeclaredModesIn
   // check exists to catch.
   const colorByTail = new Map(snap.color.map((v) => [tailOf(v.name), v]));
   const has = (n: string): boolean => colorByTail.has(n);
-  const allNames = new Set<string>([...snap.palette.map((p) => p.name), ...snap.color.map((c) => c.name)]);
+  // A two-brand file's roles alias their `brand` twins (#4472), which alias the palette: both hops must resolve.
+  const allNames = new Set<string>([...snap.palette.map((p) => p.name), ...snap.color.map((c) => c.name), ...(snap.brand ?? []).map((b) => b.name)]);
   const colModes = snap.collections.find((c) => c.name === 'color')?.modes ?? [];
 
   // modesDistinct — background/primary must bind a different TARGET per mode (the collapse guard).
@@ -266,7 +271,8 @@ export const verifyReadback = (snap: ReadbackSnapshot, declared: DeclaredModesIn
 
   // aliasesResolve — every alias target name a colour var references must exist somewhere.
   const danglingAliases: string[] = [];
-  for (const v of snap.color)
+  const brandColor = (snap.brand ?? []).filter((b) => /\/brand\/(light|dark)\/color\//.test(b.name));
+  for (const v of [...snap.color, ...brandColor])
     for (const [m, val] of Object.entries(v.valuesByMode))
       if (isAlias(val) && val.alias && !allNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);
   const aliasesResolve = danglingAliases.length === 0;
@@ -349,6 +355,8 @@ export const verifyFloatReadback = (snap: ReadbackSnapshot, expectWireframe: boo
   // Every FLOAT var name across all collections — alias targets span collections, so resolve globally.
   const allFloatNames = new Set<string>();
   for (const vars of Object.values(float)) for (const v of vars) allFloatNames.add(v.name);
+  // A row a brand changes aliases its `brand` twin (#4472), so a twin is a target too.
+  for (const v of snap.brand ?? []) allFloatNames.add(v.name);
   const danglingAliases: string[] = [];
   for (const vars of Object.values(float))
     for (const v of vars)
@@ -432,6 +440,8 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
   // Weight-role aliases (font/weight-role/* → font/weight/N) resolve within the font collections.
   const allFontNames = new Set<string>();
   for (const vars of Object.values(font)) for (const v of vars) allFontNames.add(v.name);
+  // A family aliases its `brand` twin in a two-brand file (#4472, Q-BL2 A).
+  for (const v of snap.brand ?? []) allFontNames.add(v.name);
   const danglingAliases: string[] = [];
   for (const vars of Object.values(font))
     for (const v of vars)

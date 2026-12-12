@@ -3088,7 +3088,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1045 pairs at or above floor';   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1254 pairs at or above floor';   // 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -3228,8 +3228,9 @@ for (const host of ['web', 'figma']) {
 if (runs('9')) console.log(`\nThe preview header — the mode control and Inspect (Color › Surfaces & fills)\n${'='.repeat(78)}`);
 /** The default theme's modes, as the mode control must show them, and which are derived (hatched): the
  *  owner's mode model (Q1, model B) and the engine's mode registry, typed here. Brand B (#1729) is the default
- *  theme's custom mode: its slug `brand-b` reads "Brand B", and a custom mode is editable, so not hatched. */
-const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b', 'Brand B', false]];
+ *  theme's second brand, two custom modes since #4472: `brand-b-light` reads "Brand B Light" and `brand-b-dark` "Brand B Dark",
+ *  and a custom mode is editable, so not hatched. */
+const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false]];
 /** How many of the mode control's radios and select are held (`disabled` or `aria-disabled`): 0 where it is live. */
 const modeHeld = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"]')]
   .filter((n) => n.disabled || n.getAttribute('aria-disabled') === 'true').length);
@@ -4691,8 +4692,8 @@ const EMITTED_AT = (() => {
 /** Each mode's `color.background.primary`. */
 /** The default theme's one per-mode lever as it ships (#1729): Brand B's display face. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
-const BRAND_B_LEVERS = JSON.stringify({ 'brand-b': { families: { display: 'Clash Display', title: 'Clash Display' } } });
-const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // brand-b: the default theme's Brand B (#1729)
+const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Clash Display', title: 'Clash Display' } }, 'brand-b-dark': { families: { display: 'Clash Display', title: 'Clash Display' } } });
+const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');
 if (runs('11')) {
@@ -5045,7 +5046,7 @@ console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
   const p1 = await panel();
   confirmChecks: {
   // #1729: the default theme's Brand B swaps accent for its own, so that swap goes too, and the confirm says so.
-  const WANT_ITEMS = ['The success color goes back to Auto.', 'In Brand B, accent is no longer swapped for brand-b-accent.', 'In the brand gradient, 1 stop switches to primary.', 'In the glow gradient, 1 stop switches to primary.'];
+  const WANT_ITEMS = ['The success color goes back to Auto.', 'In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.', 'In the brand gradient, 1 stop switches to primary.', 'In the glow gradient, 1 stop switches to primary.'];
   ok(p1.n === 1 && p1.title === 'Remove accent?' && p1.named === 'Remove accent?' && p1.focus === 'brand-color-confirm-go',
     `confirm: Remove accent asks first, "Remove accent?" names it and focus is on its action, as S3's confirms do (${JSON.stringify(p1)})`);
   ok(JSON.stringify(p1.items) === JSON.stringify(WANT_ITEMS), `confirm: it names what else the removal changes — ${JSON.stringify(p1.items)}, want ${JSON.stringify(WANT_ITEMS)}`);
@@ -5072,7 +5073,7 @@ console.log(`\nRemove a brand color — the confirm\n${'='.repeat(78)}`);
   delete want.roleColors.success;
   if (!Object.keys(want.roleColors).length) delete want.roleColors;
   for (const g of want.gradients ?? []) for (const st of g.stops) if (st.palette === 'accent') st.palette = 'primary';
-  delete want.modePalettes['brand-b'].accent;   // #1729: Brand B keeps its primary swap and drops the accent one
+  delete want.modePalettes['brand-b-light'].accent; delete want.modePalettes['brand-b-dark'].accent;   // #1729: Brand B keeps its primary swap and drops the accent one, in both its modes
   await hooks.click(rmAccent);
   await hooks.click(page.locator('[data-p3="brand-color-confirm-go"]'));
   await page.waitForFunction(() => ![...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].some((n) => n.dataset.palette === 'accent'), null, { timeout: 5000 }).catch(() => {});
@@ -5437,9 +5438,20 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
 // 1145 since #5185 slice E (the solid-tint wash), 229 per mode.
 // 1045 since #5185 slice B (subtle inks off), 209 per mode: the two modes' 418 leave, and three modes' 627 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 418 pairs leave the contrast check (1045 becomes 627).';
+// 1254 since #4472: Brand B is two modes, and its dark is a snapshot (#1946), so it stays when Dark goes: four modes' 836.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 418 pairs leave the contrast check (1254 becomes 836).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
+/** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
+ *  decided on the four-mode theme sees the radios it was decided on. Six modes give way to the select (owner, 2026-12-11). */
+const removeBrandB = async (page) => {
+  await goPlace(page, 'brand');
+  for (const m of ['brand-b-light', 'brand-b-dark']) {
+    await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
+    if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
+    await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+  }
+};
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
 
 /** The engine's own vocabulary, bundled for Node from its source (as section 14 bundles `color.ts`): each chip's
@@ -5543,7 +5555,7 @@ for (const host of ['web', 'figma']) {
   ok((await persisted(page))?.personality === undefined, `personality: unpressing the last word clears it (${JSON.stringify((await persisted(page))?.personality)})`);
 
   // Q3: dark off takes high contrast dark with it, after a confirm that says what goes and what the verdict becomes.
-  ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","hc-dark","brand-b"]', `Q3: the default theme previews five modes, Brand B the fifth (#1729) (${await modeRadios(page)})`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","hc-dark","brand-b-light","brand-b-dark"]', `Q3: the default theme previews six modes, Brand B's light and dark the fifth and sixth (#1729, #4472) (${await modeRadios(page)})`);
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
   await hooks.need(page, '[data-p3="mode-off-confirm"]');
   const dc = await page.evaluate(() => ({ title: document.querySelector('[data-p3="mode-off-confirm"] .p3-confirm-title')?.textContent, lines: [...document.querySelectorAll('[data-p3="mode-off-confirm"] .p3-confirm-line')].map((n) => n.textContent), focus: document.activeElement?.getAttribute('data-p3'), go: document.querySelector('[data-p3="mode-off-confirm-go"]')?.textContent }));
@@ -5555,32 +5567,32 @@ for (const host of ['web', 'figma']) {
   ok(kept?.checked === 'true' && await page.evaluate(() => document.activeElement?.getAttribute('data-p3')) === 'mode-on-dark', `Q3: Cancel keeps dark on and returns focus to it (${JSON.stringify(kept)})`);
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
   await hooks.click(page.locator('[data-p3="mode-off-confirm-go"]'));
-  await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 4);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]' && verdictNow === 'All 627 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b-light","brand-b-dark"]' && verdictNow === 'All 836 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
   await page.locator('[data-p3="mode-on-hc-dark"]').focus();
   await page.keyboard.press('Space');
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b"]', `Q3: the locked high contrast dark cannot be turned on (${await modeRadios(page)})`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b-light","brand-b-dark"]', `Q3: the locked high contrast dark cannot be turned on (${await modeRadios(page)})`);
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
-  await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 4);
+  await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 5);
   const back = await checkState(page, '[data-p3="mode-on-hc-dark"]');
-  ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","brand-b"]' && back?.checked === 'false' && !back.locked, `Q3: dark on again unlocks high contrast dark and leaves it off (${await modeRadios(page)}, ${JSON.stringify(back)})`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","brand-b-light","brand-b-dark"]' && back?.checked === 'false' && !back.locked, `Q3: dark on again unlocks high contrast dark and leaves it off (${await modeRadios(page)}, ${JSON.stringify(back)})`);
   // A mode with nothing to drop turns off at once: wireframe on, then off.
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"]'));
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   const wf = await page.evaluate(() => ({ confirm: !!document.querySelector('[data-p3="mode-off-confirm"]'), radio: !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"]') }));
   ok(!wf.confirm && !wf.radio, `modes: wireframe turns on, and off again with no confirm (it drops nothing) (${JSON.stringify(wf)})`);
-  // A custom mode: added, named, previewable, removed.
+  // A custom mode: added, named, previewable, removed. Beside Brand B's two modes (#4472) the first is custom-3.
   await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-2"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'));
   const cm = await page.evaluate(() => ({ name: [...document.querySelectorAll('[data-p3="custom-mode-name"]')].pop()?.value, focus: document.activeElement?.getAttribute('data-p3') }));
-  ok(cm.name === 'custom-2' && cm.focus === 'custom-mode-name', `custom modes: Add custom mode adds custom-2, previewable, its name focused (${JSON.stringify(cm)})`);
-  // #1946 O1 B (owner decision 2026-11-19): the source is asked at creation, and afterward only recorded. custom-2 was
+  ok(cm.name === 'custom-3' && cm.focus === 'custom-mode-name', `custom modes: Add custom mode adds custom-3, previewable, its name focused (${JSON.stringify(cm)})`);
+  // #1946 O1 B (owner decision 2026-11-19): the source is asked at creation, and afterward only recorded. custom-3 was
   // created from Light (the default source), so its row records Light as text: there is no control left that sets it.
   const rec1 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-p3="custom-mode-row"] [data-p3="custom-mode-base"]')].pop(); const row = b?.closest('[data-p3="custom-mode-row"]');
     return { tag: b?.tagName ?? null, text: b?.textContent ?? null, controls: row ? [...row.querySelectorAll('select, input:not([data-p3="custom-mode-name"]), [role="combobox"], [role="listbox"]')].length : -1 }; });
@@ -5592,7 +5604,7 @@ for (const host of ['web', 'figma']) {
   // forced one, to say the change would be refused. Dark then comes back on for the rest of the case.
   await page.locator('[data-p3="custom-mode-source"]').selectOption('dark');
   await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-4"]'));
   const lastBase = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null);
   const savedOn = await persisted(page);
   ok(await lastBase() === 'Started from Dark' && savedOn?.customModes?.at(-1)?.base === 'dark',
@@ -5606,20 +5618,20 @@ for (const host of ['web', 'figma']) {
   const afterOff = await page.evaluate(() => ({ refused: document.querySelector('[data-p3="lever-modes"]')?.dataset.refused ?? null, base: [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null,
     source: document.querySelector('[data-p3="custom-mode-source"]')?.value ?? null, darkOffered: !document.querySelector('[data-p3="custom-mode-source"] option[value="dark"]')?.disabled }));
   const savedOff = await persisted(page);
-  ok(offDone && afterOff.refused !== 'true' && JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b","custom-2","custom-3"]',
+  ok(offDone && afterOff.refused !== 'true' && JSON.stringify(await modeRadios(page)) === '["light","hc-light","brand-b-light","brand-b-dark","custom-3","custom-4"]',
     `#1946: Dark off is taken with a custom mode based on dark, and the custom mode stays previewable (${JSON.stringify(afterOff)}, modes ${await modeRadios(page)})`);
-  ok(afterOff.base === 'Started from Dark' && JSON.stringify(savedOff?.customModes) === '[{"name":"brand-b","base":"light"},{"name":"custom-2","base":"light"},{"name":"custom-3","base":"dark"}]',
+  ok(afterOff.base === 'Started from Dark' && JSON.stringify(savedOff?.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"custom-3","base":"light"},{"name":"custom-4","base":"dark"}]',
     `#1946: the custom mode keeps the record of where it started, on screen and saved (${afterOff.base}, ${JSON.stringify(savedOff?.customModes)})`);
   ok(afterOff.source === 'light' && !afterOff.darkOffered, `#1946 O1 B: with Dark off, Dark is not offered as a source (${JSON.stringify(afterOff)})`);
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
   await page.waitForFunction(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked') === 'true');
-  // custom-3 goes first, by its own remove (its confirm, if dark's copy holds anything, is taken), so custom-2's below is
+  // custom-4 goes first, by its own remove (its confirm, if dark's copy holds anything, is taken), so custom-3's below is
   // the last remove button: the default theme's Brand B (#1729) holds the first row.
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-  const custom3Gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(custom3Gone, `custom modes: removing custom-3 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
-  // custom-2 holds a copy of light's per-mode input since #1946 (this theme sets a light surface), so removing it
+  const custom4Gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-4"]'), null, { timeout: 5000 }).then(() => true, () => false);
+  ok(custom4Gone, `custom modes: removing custom-4 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
+  // custom-3 holds a copy of light's per-mode input since #1946 (this theme sets a light surface), so removing it
   // drops that copy, and the confirm lists it first. The surface line is the confirm's own row format, typed here.
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   await hooks.need(page, '[data-p3="custom-mode-confirm"]');
@@ -5629,12 +5641,12 @@ for (const host of ['web', 'figma']) {
   const RM_OVERRIDES = ['Role override: border.primary'];
   const rmSurfaces = rmList.filter((l) => !RM_OVERRIDES.includes(l));
   ok(RM_OVERRIDES.every((l) => rmList.includes(l)) && rmSurfaces.length > 0 && rmSurfaces.every((l) => l.startsWith('Surface: ')),
-    `#1946: removing custom-2 lists the copy of light's surface and its held border.primary override it drops (${JSON.stringify(rmList)})`);
+    `#1946: removing custom-3 lists the copy of light's surface and its held border.primary override it drops (${JSON.stringify(rmList)})`);
   await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
   // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
   // timing out into the catch and skipping the rest of the Brand case.
-  const customGone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-2"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(customGone, `custom modes: removing custom-2 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
+  const customGone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'), null, { timeout: 5000 }).then(() => true, () => false);
+  ok(customGone, `custom modes: removing custom-3 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
 
   // The Style guide is lent, and its own control redraws it in place, inside the preview (never a legacy tier).
   const sg = () => page.evaluate(() => ({ ground: document.querySelector('[data-p3="brand-style-guide"] [data-p3="style-guide-ground"]')?.value ?? null, roots: document.querySelectorAll('[data-p3="preview-body"] [data-p3="brand-style-guide"] [data-p3="specimen"]').length }));
@@ -5691,8 +5703,8 @@ for (const { w, h } of WIDTHS) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h });
   try {
     await goPlace(page, 'brand');
-    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b'];
-    // The default theme's five modes first (four built-in and Brand B, #1729): none clipped at any width (at 640 they did not fit, and the old
+    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'];
+    // The default theme's six modes first (four built-in and Brand B's light and dark, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
     // scroll hid one; the select shows them all).
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     // The control fits itself one frame after its header resizes (`modeControl`'s observer), and revealing the
@@ -5700,10 +5712,10 @@ for (const { w, h } of WIDTHS) {
     // to the select (web light 380 flaked on main at d61c9e23, #3033); a fixed two frames is not enough under a
     // slow frame. `settled` also stands in for #3028's bounded wait, which checked the same condition here.
     const c4 = await settled(page);
-    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 5 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
+    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 6 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
-    // A new custom mode is numbered after the ones the brand has, so beside Brand B (#1729) the first is custom-2.
-    for (const n of [2, 3]) {
+    // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
+    for (const n of [3, 4]) {
       await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
       want.push(`custom-${n}`);
       await page.waitForFunction((k) => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === k, want.length);
@@ -5785,8 +5797,8 @@ const EMITTED_FLOOR = (() => {
     const m = /^\{(.+)\}$/.exec(v);
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
   };
-  // brand-b: the default theme's Brand B (#1729), read through its own overlay like the built-in modes.
-  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b'].map((m) => {
+  // brand-b-*: the default theme's Brand B (#1729, two modes since #4472), read through its own overlays like the built-in modes.
+  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => {
     const t = treeFor(m);
     // #2552: the overlays carry no `$extensions`, so `against` is read from the canonical tree's own record for this
     // mode (its `modes.<mode>` entry, else the leaf's), the same tree the engine writes and the projection reads.
@@ -6924,7 +6936,7 @@ if (runs('18-s4f')) {
 // picker's contains its visible label as one contiguous piece (WCAG 2.5.3), and the floor's on Auto is exactly the
 // owner's option 1 on #2193, its mode word from the literal map below.
 {
-  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b': 'Brand B' };   // brand-b: the default theme's Brand B (#1729)
+  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b-light': 'Brand B Light', 'brand-b-dark': 'Brand B Dark' };   // the default theme's Brand B, light and dark (#1729, #4472)
   /** The computed accessible name of every picker in the rows box `box` (Default background fills', or the floor's), in
    *  row order. */
   const axNames = async (cdp, box) => {
@@ -7677,8 +7689,8 @@ for (const host of ['web', 'plugin']) {
         below: wrap ? wrap.querySelectorAll('[data-p3="link-mode"][data-below="true"]').length : null,
         follow: wrap?.querySelector('[data-p3="link-follow"]')?.textContent ?? null };
     }), ROLES);
-    ok(lines.every((l) => l.modes?.length === 5 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
-      `${host} #2990: each text-link row shows its contrast in all five modes (four built-in and Brand B, #1729), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
+    ok(lines.every((l) => l.modes?.length === 6 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
+      `${host} #2990: each text-link row shows its contrast in all six modes (four built-in and Brand B's light and dark, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
     if (host === 'web') {
       const role = 'inverse.text.link.default';
       await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${role}"]`));
@@ -8016,8 +8028,8 @@ if (runs('19')) {
         const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
         // Without the default theme's Brand B (#1729), whose two ramps would be free colors too: accent is the one left.
         delete o.input.customModes; delete o.input.modePalettes; delete o.input.modeLevers;
-        if (o.input.surfaces) delete o.input.surfaces['brand-b'];   // its snapshot of light's surfaces (#1946) goes with it
-        if (o.input.overrides) delete o.input.overrides['brand-b'];   // and its subtle-tint overrides (#4604 Q1 A), which name its ramps
+        if (o.input.surfaces) { delete o.input.surfaces['brand-b-light']; delete o.input.surfaces['brand-b-dark']; }   // its snapshot of light's surfaces (#1946) goes with it
+        if (o.input.overrides) { delete o.input.overrides['brand-b-light']; delete o.input.overrides['brand-b-dark']; }   // and its subtle-tint overrides (#4604 Q1 A), which name its ramps
         o.input.brandColors = (o.input.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-'));
         (o.input.brandColors ??= []).push(...['acc-n', 'own-n'].map((name, h) => ({ name, oklch: { l: 0.55, c: 0.15, h: 40 + 90 * h } })));
         o.input.interactivePalettes = [{ name: 'own-n', palette: 'acc-n' }];
@@ -10170,7 +10182,10 @@ const emittedRole = (brand) => {
   try { tree = JSON.parse(readFileSync(join(REPO, 'packages/engine/out', `${brand.toLowerCase()}.tokens.json`), 'utf8')); } catch { return null; }
   const rootKey = Object.keys(tree).find((k) => !k.startsWith('$'));
   const at = (path) => path.split('.').reduce((n, s) => n?.[s], tree[rootKey]);
-  const modes = at('color.interactive.primary.on-fill')?.$extensions?.prism3?.figma?.modes ?? [];
+  // The Figma destination's modes, then every other mode the leaf carries (#4472: an added brand's internal modes, which
+  // Studio previews and Figma keeps in the `brand` layer, not on `color`).
+  const probe = at('color.interactive.primary.on-fill')?.$extensions?.prism3;
+  const modes = [...(probe?.figma?.modes ?? []), ...Object.keys(probe?.modes ?? {}).filter((m) => !(probe?.figma?.modes ?? []).includes(m))];
   const inMode = (leaf, mode) => (mode !== modes[0] && leaf.$extensions?.prism3?.modes?.[mode]) || { $value: leaf.$value };
   return (key, mode) => {
     const leaf = at(`color.${key}`);
@@ -11283,20 +11298,20 @@ for (const host of ['web', 'figma']) {
     await goPlace(page, 'brand');
     await page.locator('[data-p3="custom-mode-source"]').selectOption('dark');
     await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    // The added mode is the last row, beside the default theme's Brand B (#1729), so it is custom-2. Brand B's row already
+    // The added mode is the last row, beside the default theme's Brand B's two modes (#1729, #4472), so it is custom-3. Brand B's rows already
     // carries a base, so the wait is on the new mode itself.
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-2'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-3'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const b6 = await persisted(page);
-    ok(b6?.modeLevers?.['custom-2']?.tempo === 'relaxed', `#1946 O1 B: custom-2, created from Dark, holds a copy of Dark's tempo (custom-2 ${JSON.stringify(b6?.modeLevers?.['custom-2'] ?? null)})`);
+    ok(b6?.modeLevers?.['custom-3']?.tempo === 'relaxed', `#1946 O1 B: custom-3, created from Dark, holds a copy of Dark's tempo (custom-3 ${JSON.stringify(b6?.modeLevers?.['custom-3'] ?? null)})`);
     await openMotion(page);
-    await chooseModeAny(page, 'custom-2');
+    await chooseModeAny(page, 'custom-3');
     const t0 = await autoOf('tempo');
-    ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-2, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
+    ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-3, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
     await hooks.click(page.locator('[data-p3="tempo-reset"]'));
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['custom-2']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['custom-3']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t = await autoOf('tempo');
     const lightTempo = { snappy: 'Snappy', standard: 'Standard', relaxed: 'Relaxed' }[b5?.motionPersonality?.tempo ?? 'standard'];
-    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-2 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
+    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-3 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
     // Q59: a derived mode draws the preview and disables every control, on each of the two pages (#4571).
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
@@ -12728,9 +12743,12 @@ for (const host of ['web', 'figma']) {
     await goPlace(page, 'brand');
     // Brand B (#1729) removed first: this case needs five modes, the count at which Type's header fits radios once the
     // fit has run, so the window it holds open is the one #3700 found. Six never fit radios at 1280.
-    await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
-    await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));   // it carries a swap and a face, so it asks first
-    await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="brand-b"], [data-p3="mode-select"] option[value="brand-b"]'), null, { timeout: 5000 });
+    // Brand B is two modes since #4472: each carries a swap and a face, so each asks first.
+    for (const m of ['brand-b-light', 'brand-b-dark']) {
+      await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
+      await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
+      await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+    }
     await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-1"]'));
     await settleModes(page);
@@ -14327,7 +14345,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1045 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1254 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -14542,15 +14560,16 @@ const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-play"
   '[data-p3="token-tier-semantic"]', '[data-p3="token-path-full"]'];
 /** Controls the sweep must reach and measure, by hook: Continue, a chip, a text field, a tab, and one of each other
  *  kind the issue names. The plugin adds its own bar control and the Components set box (#2700). */
+// The mode control is its select at 1280 since the default theme has six modes (#4472; owner, 2026-12-11).
 const FOCUS_SWEEP_NEEDS = {
   web: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     // Q2909.9 A: the web's own controls are its rail's tiles (its bar's Export tile went to the rail).
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
+    '[data-p3="mode-select"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
   // #2909: the plugin's own controls are the rail's tiles and the bar's Update file (the Components set box went, Q2909.5 A).
   figma: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-option"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
+    '[data-p3="mode-select"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
     '[data-p3="agent-toggle"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
@@ -18411,7 +18430,7 @@ if (runs('36')) {
   const want = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
   const under = HELD_EDGE_SWEEP.filter((x) => !(x.r >= HELD_FLOOR.edge));
   const low = HELD_EDGE_SWEEP.reduce((m, x) => (x.r < m.r ? x : m), { r: Infinity });
-  ok(want.every((b) => brands.includes(b)) && brands.every((b) => modesOf(b).length >= 2) && modesOf('prism3').includes('brand-b') && under.length === 0,
+  ok(want.every((b) => brands.includes(b)) && brands.every((b) => modesOf(b).length >= 2) && modesOf('prism3').includes('brand-b-light') && modesOf('prism3').includes('brand-b-dark') && under.length === 0,
     `#5205 the held selected segment's edge clears the track: ${HELD_EDGE_ROLE} on ${HELD_EDGE_TRACKS.join(' and ')} at ${HELD_FLOOR.edge}:1 or more in every example brand and mode (${brands.length} brands, ${HELD_EDGE_SWEEP.length} cells; lowest ${low.brand} ${low.mode} on ${low.track} ${Number(low.r).toFixed(2)}:1)${under.length ? ` — under ${HELD_FLOOR.edge}: ${under.slice(0, 6).map((x) => `${x.brand} ${x.mode} on ${x.track} ${x.edge} / ${x.ground} ${x.r.toFixed(2)}:1`).join('; ')}` : ''}`);
 }
 const PM_FROM = ['dark', 'hc-light', 'hc-dark'];
@@ -18491,6 +18510,9 @@ for (const host of ['web', 'figma']) {
       const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `2321-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${name}.png`) }); };
       let cases = 0, step = 'open', heldSeen = 0;
       try {
+        // #4803 reads the radios' held segment at 1280: decided on the four-mode theme, so Brand B goes first (#4472).
+        step = 'remove Brand B';
+        await removeBrandB(page);
         for (const pre of PM_FROM) {
           step = `choose ${pre} on color-fills`;
           await goPlace(page, 'color-fills');
@@ -25965,9 +25987,12 @@ if (runs('3553-q1')) {
       // is #4422. Until it lands, the rule is held on the four modes it was decided for, Brand B removed first.
       step = 'remove Brand B';
       await goPlace(page, 'brand');
-      await hooks.click(page.locator('[data-p3="custom-mode-remove"]'));
-      await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-      await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="brand-b"], [data-p3="mode-select"] option[value="brand-b"]'), null, { timeout: 5000 });
+      // Brand B is two modes since #4472, each removed (each asks first).
+      for (const m of ['brand-b-light', 'brand-b-dark']) {
+        await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
+        await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
+        await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+      }
       for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout']) {
         step = place;
         await goPlace(page, place);

@@ -35,7 +35,8 @@
  * failure the floor exists for. Writes are recorded through a Proxy `set` trap on every file object plus
  * each mutating method, so a write the list below does not anticipate is still counted.
  */
-import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan, buildStylesPlan, buildGridStylePlan, buildTextStylePlan, rootOf } from '@prism3/engine/figma';
+import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildStylesPlan, buildGridStylePlan, buildTextStylePlan, figmaLayered, rootOf } from '@prism3/engine/figma';
+import { writeBrandTwins, bindBrandTwins } from './src/write-brand';
 import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
@@ -43,9 +44,9 @@ import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration 
 import { applyStylesPlan } from './src/write-styles';
 import { applyGridStylePlan, gridSkippedNote } from './src/write-grid-styles';
 import { applyTextStylePlan } from './src/write-text-styles';
-import { guardApply, preflightPlanOf, conflictSummary, modesNeeded, modeLimitOf, type PreflightPlan } from './src/preflight';
+import { guardApply, preflightPlanOf, bindingCollectionsOf, conflictSummary, modesNeeded, modeLimitOf, type PreflightPlan } from './src/preflight';
 import { preflightApiOf } from './src/theme-ports';
-import { runApplyTheme } from './src/apply-theme';
+import { runApplyTheme, themePlans } from './src/apply-theme';
 import { conflictKey, choiceNote, renamedOf, type CollisionChoices } from './src/collision-choice';
 import { computePrunePlan, type PruneInput } from './src/prune-figma';
 import { ownedModeIds } from './src/write-figma';
@@ -176,11 +177,14 @@ class FileShim {
 // ---- the plans + the apply, in main.ts's order -------------------------------------------------------
 type Plans = ReturnType<typeof plansFor>;
 const plansFor = (theme: ReturnType<typeof brandTheme>) => {
+  // The brand layer's regrouping (#4472), as `themePlans` builds it: one brand leaves every plan as it was.
+  const layered = figmaLayered(theme);
   const p = {
-    color: buildWritePlan(buildFigmaColor(theme)),
-    float: buildFloatWritePlan(theme),
-    font: buildFontVarPlan(theme),
-    motion: buildMotionVarPlan(theme),
+    color: buildWritePlan({ palette: layered.palette, color: layered.color }),
+    float: buildFloatWritePlan(theme, layered),
+    font: buildFontVarPlan(theme, layered),
+    motion: buildMotionVarPlan(theme, layered),
+    brand: buildBrandVarPlan(theme, layered),
     styles: buildStylesPlan(theme),
     grid: buildGridStylePlan(theme),
     text: buildTextStylePlan(theme),
@@ -190,20 +194,24 @@ const plansFor = (theme: ReturnType<typeof brandTheme>) => {
 const write = async (p: Plans, f: FileShim) => {
   const api = f as any;
   const mig = await beginMigration(api);
-  const r = await applyWritePlan(p.color, api, mig);
-  const fl = await applyFloatPlan(p.float, api, mig);
+  const bindIn = bindingCollectionsOf(p.preflight);
+  // The brand layer's twins first and their aliases last (#4472, `write-brand.ts`), as `runApplyTheme` orders them.
+  const bt = await writeBrandTwins(p.brand, api, mig, undefined, bindIn);
+  const fl = await applyFloatPlan(p.float, api, mig, undefined, bindIn);
+  const r = await applyWritePlan(p.color, api, mig, undefined, undefined, bindIn);
   const s = await applyStylesPlan(p.styles, api);
   const gs = await applyGridStylePlan(p.grid, api);
   const tv = await applyVarCollectionPlan(p.font, api, mig);
   const ts = await applyTextStylePlan(p.text, api);
-  const mv = await applyVarCollectionPlan(p.motion, api, mig);
+  const mv = await applyVarCollectionPlan(p.motion, api, mig, undefined, bindIn);
+  const bl = await bindBrandTwins(p.brand, bt, api, mig, undefined, bindIn);
   f.root.setSharedPluginData('prism3', 'brandInput', '{"stand-in":"persistInput"}');
   return {
     // Host refusals the mixed-type executor recorded instead of throwing (#680): a healthy apply has none.
-    refused: [...tv.refused, ...mv.refused],
+    refused: [...tv.refused, ...mv.refused, ...(bl?.refused ?? [])],
     replaced: mv.replaced,
     created: r.paletteCreated + r.colorCreated + fl.collections.reduce((n, c) => n + c.created, 0) +
-      tv.collections.reduce((n, c) => n + c.created, 0) + mv.collections.reduce((n, c) => n + c.created, 0) + s.effects.created + s.paints.created + gs.created + ts.created,
+      tv.collections.reduce((n, c) => n + c.created, 0) + mv.collections.reduce((n, c) => n + c.created, 0) + s.effects.created + s.paints.created + gs.created + ts.created + (bl?.created ?? 0),
   };
 };
 // A throw from inside the guarded write is CAUGHT and returned as a failed result, so a guard that lets the
@@ -350,7 +358,7 @@ for (const [id, theme] of themes) {
 // read off the plan, so a plan or summary that moves fails by name instead of agreeing with itself.
 const PRISM3 = (exampleBrands as Record<string, BrandInput>).prism3;
 const STYLE_COUNT = 97;          // prism3 since decision 3 on #5205 (display and title ship `default` only: 109 before): 22 effect (21 shadow: light, dark and hc-dark's 7 each, #4131, + glass, #2869) + 2 paint + 5 grid + 68 text (80 before; 63 + body/xs's 8, #2266, + the 3 underlined labels, #2324, + the 6 default-weight labels and their underlined twins, Q226 A)
-const COLLECTION_COUNT = 15;     // core, color, space, radius, size, icon, control, border-width, focus, opacity, blur (#2869), text-spacing (#2423), layout, motion (#2394), type-sets
+const COLLECTION_COUNT = 16;     // core, color, space, radius, size, icon, control, border-width, focus, opacity, blur (#2869), text-spacing (#2423), layout, motion (#2394), type-sets, brand (#4472: prism3 is two brands)
 const apply = async (f: FileShim) => {
   try { return (await runApplyTheme(PRISM3, f as any)).guarded; }
   catch (e) { return { ok: false as const, conflicts: [], threw: (e as Error).message }; }
@@ -480,6 +488,8 @@ for (const legacy of [false, true]) {
 // Through `runApplyTheme`, as the panel drives it. The foreign file is the FOREIGN FILE arm's: a hand-made `color`
 // holding a STRING where Prism3 writes COLOR, and a designer's `shadow/xs`. Names below are literals, not read off a plan.
 const VAR = 'pds3/color/background/primary';
+/** Its brand twin in light (#4472): prism3 is two brands, so the role aliases this and this aliases the palette. */
+const TWIN = 'pds3/brand/light/color/background/primary';
 const foreignFile = (): { f: FileShim; col: any; v: any; mine: any; style: any } => {
   const f = new FileShim();
   const col = f.addCollection('color');
@@ -548,13 +558,15 @@ const foreignSnap = (x: ReturnType<typeof foreignFile>): string => JSON.stringif
   ok(g.ok, `Q112 rename: applies${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
   ok(foreignSnap(x) === before, 'Q112 rename: the hand-made collection, both its variables and the designer\'s style are untouched');
   const col2 = x.f.collections.find((c) => c.name === 'color (Prism3)');
-  // Five: the four appearance modes and the default theme's Brand B (#1729).
-  ok(!!col2 && (col2.data.get('prism3/modes:owned') ?? '') !== '' && col2.modes.length === 5,
-    'Q112 rename: `color (Prism3)` is made, stamped, with the four appearance modes and Brand B');
+  // Four: the appearance modes. The default theme's Brand B is a brand since #4472, in the `brand` collection.
+  ok(!!col2 && (col2.data.get('prism3/modes:owned') ?? '') !== '' && col2.modes.length === 4,
+    'Q112 rename: `color (Prism3)` is made, stamped, with the four appearance modes');
   const v2 = x.f.vars.find((v) => v.name === `${VAR} (Prism3)`);
   const white = x.f.vars.find((v) => v.name === 'pds3/core/palette/white');
-  ok(!!v2 && v2.variableCollectionId === col2?.id && v2.resolvedType === 'COLOR' && (Object.values(v2.valuesByMode)[0] as any)?.id === white?.id,
-    `Q112 rename: the renamed variable is COLOR, in \`color (Prism3)\`, and its first mode aliases \`pds3/core/palette/white\``);
+  const twin = x.f.vars.find((v) => v.name === TWIN);
+  ok(!!v2 && v2.variableCollectionId === col2?.id && v2.resolvedType === 'COLOR' && (Object.values(v2.valuesByMode)[0] as any)?.id === twin?.id
+    && (Object.values(twin?.valuesByMode ?? {})[0] as any)?.id === white?.id,
+    `Q112 rename: the renamed variable is COLOR, in \`color (Prism3)\`, and its first mode aliases its brand twin, which aliases \`pds3/core/palette/white\``);
   ok(g.ok && g.result.r.misses.length === 0, `Q112 rename: every color alias still binds (${g.ok ? g.result.r.misses.length : '?'} misses)`);
   const s2 = x.f.styles.effect.find((s) => s.name === 'shadow/xs (Prism3)');
   ok(!!s2 && s2.data.get('prism3/owned') === '1' && s2.effects.length > 0, 'Q112 rename: `shadow/xs (Prism3)` is written and marked');
@@ -624,7 +636,8 @@ for (const c of ['skip', 'rename'] as const) {
   ok(!g0.ok && g0.conflicts.length === 1 && conflictKey(g0.conflicts[0]) === 'variable:core:pds3/core/palette/white',
     `Q112 ${c} own variable: the one collision is the retyped variable (${g0.ok ? 'applied' : g0.conflicts.map(conflictKey).join(' | ')})`);
   const { guarded: g } = await applyWith(f, { 'variable:core:pds3/core/palette/white': c });
-  const primary = f.vars.find((v) => v.name === VAR);
+  // Since #4472 the role aliases its brand twin, and the twin is what aliases the palette.
+  const primary = f.vars.find((v) => v.name === TWIN);
   const first = Object.values(primary.valuesByMode)[0] as any;
   ok(g.ok && white.resolvedType === 'STRING' && JSON.stringify(white.valuesByMode) === '{"m":"hand-typed"}',
     `Q112 ${c} own variable: applies, and the retyped variable is left as the designer made it`);
@@ -692,11 +705,12 @@ for (const c of ['skip', 'rename'] as const) {
   ok(g.ok && !!renamed && ownedModeIds(renamed).length > 0 && ownedModeIds(theirs).length === 0,
     `#3558 premise: the apply renames Prism3's color to "color (Prism3)", stamped, and the person's color is not (${f.collections.map((c) => c.name).join(', ')})`);
   // The prune's input, as `main.ts` assembles it.
-  const theme = brandTheme(PRISM3);
-  const colorFiles = buildFigmaColor(theme);
-  const wp = buildWritePlan(colorFiles);
-  const floatPlan = buildFloatWritePlan(theme);
-  const varPlans = [...buildFontVarPlan(theme), ...buildMotionVarPlan(theme)];
+  // As `main.ts`'s prune builds it since #4472: `themePlans`, so the brand layer is planned too.
+  const tp = themePlans(PRISM3);
+  const colorFiles = tp.colorFiles;
+  const wp = tp.colorPlan;
+  const floatPlan = tp.floatPlan;
+  const varPlans = [...tp.fontPlan, ...tp.motionPlan, ...tp.brandPlan];
   const plannedVariables = [...wp.palette.map((r) => r.name), ...wp.color.create.map((r) => r.name), ...floatPlan.flatMap((p) => p.create.map((r) => r.name)), ...varPlans.flatMap((p) => p.rows.map((r) => r.name))];
   const input: PruneInput = {
     collections: f.collections.map((c) => ({ name: c.name, variableNames: f.vars.filter((v) => v.variableCollectionId === c.id).map((v) => v.name), modes: c.modes, ownedModeIds: ownedModeIds(c) })),
@@ -870,19 +884,21 @@ for (const c of ['skip', 'rename'] as const) {
 // ── THE MODE CAPACITY (#4157) ──
 // `modesNeeded` is what the file's collections will hold once the apply has run, for each collection it adds a mode to;
 // `modeLimitOf` asks the host's probe only when there is one. Expected values are literals typed here: a fresh file's
-// `color` collection gets the five color modes (Brand B is the fifth, #1729), and a Prism3 file the apply already wrote needs no mode added at all.
+// `color` collection gets the four appearance modes and the `brand` collection the two brands (Brand B is a brand since
+// #4472, no longer a fifth color mode), and a Prism3 file the apply already wrote needs no mode added at all.
 {
   const plan = (): PreflightPlan => {
     const t = brandTheme(structuredClone(PRISM3));
-    const fc = buildFigmaColor(t);
-    return preflightPlanOf({ color: buildWritePlan(fc), float: buildFloatWritePlan(t), font: buildFontVarPlan(t), motion: buildMotionVarPlan(t),
-      styles: buildStylesPlan(t), grid: buildGridStylePlan(t), text: buildTextStylePlan(t) });
+    const l = figmaLayered(t);
+    return preflightPlanOf({ color: buildWritePlan({ palette: l.palette, color: l.color }), float: buildFloatWritePlan(t, l), font: buildFontVarPlan(t, l), motion: buildMotionVarPlan(t, l),
+      brand: buildBrandVarPlan(t, l), styles: buildStylesPlan(t), grid: buildGridStylePlan(t), text: buildTextStylePlan(t) });
   };
   const p = plan();
   const colorModes = p.modes?.find((m) => m.collection === 'color')?.names ?? [];
-  ok(JSON.stringify(colorModes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b']), `#4157 premise: the plan reconciles the five color modes into color (${JSON.stringify(colorModes)})`);
+  const brandModes = p.modes?.find((m) => m.collection === 'brand')?.names ?? [];
+  ok(JSON.stringify(colorModes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark']) && JSON.stringify(brandModes) === '["prism3","brand-b"]', `#4157 premise: the plan reconciles the four appearance modes into color and the two brands into brand (${JSON.stringify(colorModes)}, ${JSON.stringify(brandModes)})`);
   const fresh = modesNeeded(p, []);
-  ok(fresh.length > 0 && fresh.includes(5) && fresh.every((n) => n > 1), `#4157 fresh file: every collection of more than one mode needs its count, color 5 (${JSON.stringify(fresh)})`);
+  ok(fresh.length > 0 && fresh.includes(4) && fresh.includes(2) && fresh.every((n) => n > 1), `#4157 fresh file: every collection of more than one mode needs its count, color 4, brand 2 (${JSON.stringify(fresh)})`);
   const f = new FileShim();
   const first = await apply(f);
   const asked: number[] = [];
@@ -893,14 +909,14 @@ for (const c of ['skip', 'rename'] as const) {
   const color = f.collections.find((c) => c.name === 'color');
   color.modes = color.modes.slice(0, 2);
   const short = modesNeeded(p, await f.getLocalVariableCollectionsAsync());
-  ok(JSON.stringify(short) === '[5]', `#4157 a color collection holding 2 of its 5 modes needs 5 (${JSON.stringify(short)})`);
+  ok(JSON.stringify(short) === '[4]', `#4157 a color collection holding 2 of its 4 modes needs 4 (${JSON.stringify(short)})`);
   const lim = await modeLimitOf(p, api);
-  ok(JSON.stringify(lim) === '{"allowed":1,"needed":5}' && JSON.stringify(asked) === '[5]', `#4157 a cap of 1 against that need is a limit, asked once for 5 (${JSON.stringify(lim)}, asked ${JSON.stringify(asked)})`);
+  ok(JSON.stringify(lim) === '{"allowed":1,"needed":4}' && JSON.stringify(asked) === '[4]', `#4157 a cap of 1 against that need is a limit, asked once for 4 (${JSON.stringify(lim)}, asked ${JSON.stringify(asked)})`);
   // reconcileModes' step 2: a lone mode under a name the plan doesn't use is renamed, not added beside, so a color
-  // collection holding one mode called "Foo" grows to 5, not 6 (#4157 review). Off by one here, a file that fits is refused.
+  // collection holding one mode called "Foo" grows to 4, not 5 (#4157 review). Off by one here, a file that fits is refused.
   color.modes = [{ ...color.modes[0], name: 'Foo' }];
   const lone = modesNeeded(p, await f.getLocalVariableCollectionsAsync());
-  ok(JSON.stringify(lone) === '[5]', `#4157 a color collection holding one mode under a name the plan doesn't use is renamed, so it needs 5 (${JSON.stringify(lone)})`);
+  ok(JSON.stringify(lone) === '[4]', `#4157 a color collection holding one mode under a name the plan doesn't use is renamed, so it needs 4 (${JSON.stringify(lone)})`);
 }
 
 // ── #1908 A GRADIENT AT A NEGATIVE OR EXPONENT ANGLE, BEFORE THE MARK: still Prism3's ────────────────────

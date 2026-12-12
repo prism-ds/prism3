@@ -18,6 +18,7 @@ import { buildTree, at } from './tree';
 import { figmaShadowDescription, figmaGlassDescription, figmaGridStyleDescription, figmaGradientDescription } from './figma-description';
 import { figName, parseColor } from './emit-figma-color';
 import type { FigmaColor } from './emit-figma-color';
+import { brandInternalModes } from './emit-figma-brand';
 
 // ---------------------------------------------------------------------------
 // SHADOW — Effect Style specs (docs/10 §7 item 3; docs/08 §5 variable-type
@@ -124,7 +125,24 @@ export const buildFigmaShadow = (theme: Theme): FigmaEffectStylesFile => {
   // is name-suffixed — same convention as shadow-dark). Empty for brands with no per-mode shadow.
   const extraModes = new Set<string>();
   for (const key of keys) for (const mode of Object.keys(shadowNode[key].$extensions?.prism3?.modes ?? {})) if (mode !== 'dark') extraModes.add(mode);
+  // AN ADDED BRAND'S MODE (#4472, docs/47 §2.16) whose shadow is its appearance's own emits no set: the file's
+  // `shadow/*` or `shadow-dark/*` already holds it, and a set named after the internal mode would put a name that
+  // never becomes a Figma mode (`brand-b-dark`) into the styles list. A brand whose shadow differs still emits its
+  // own set until its color and blur bind through `brand` (#5278).
+  const internal = brandInternalModes(theme);
+  const baseOf = new Map((theme.customModes ?? []).map((c) => [c.name, c.base] as const));
+  const sameAsBase = (mode: string): boolean => {
+    const base = baseOf.get(mode);
+    if (!internal.has(mode) || (base !== 'light' && base !== 'dark')) return false;
+    return keys.every((key) => {
+      const leaf = shadowNode[key];
+      const own = modeLayers(leaf, mode);
+      const at = base === 'light' ? (leaf.$value as unknown[]) : modeLayers(leaf, 'dark');
+      return !own || JSON.stringify(own) === JSON.stringify(at);
+    });
+  };
   for (const mode of extraModes) {
+    if (sameAsBase(mode)) continue;
     for (const key of keys) {
       const leaf = shadowNode[key];
       const layerData = modeLayers(leaf, mode);

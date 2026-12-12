@@ -10,13 +10,13 @@
  * Asserts the snapshot round-trips (colour var count + alias targets match the plan) and every
  * contract check passes. Mirrors `test-write.ts`'s shim + dependency-free `ok(...)` style.
  */
-import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan } from '@prism3/engine/figma';
+import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan, buildBrandVarPlan, figmaLayered } from '@prism3/engine/figma';
 import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
 import { persistInput } from './src/persist-figma';
-import { declaredModesOf, seedSummary, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
+import { declaredModesOf, failedChecks, seedSummary, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 /** Code-unit order, which no host locale moves (#3701). Both sides of every comparison here sort the same way. */
@@ -510,39 +510,46 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     ok(u.plannedModes.status === 'none', `planned modes (no record): a file with no record reads none (${u.plannedModes.status})`);
   }
 
-  // (D) The default theme carries Brand B (#1729). Prism3 declares a fifth mode, the custom `brand-b`, and both
-  // read-backs must name it: the saved brand's declared modes, and the color collection's planned modes. The
-  // expected lists are WRITTEN, not read off the theme, so dropping the mode from the theme fails here by name.
+  // (D) The default theme carries Brand B (#1729), a brand in the layer since #4472 (Q-BL5 A). Its modes are internal
+  // (`brand-b-light`, `brand-b-dark`) and never Figma modes, so the saved brand declares the four appearances only and the
+  // color collection plans those four: a file that holds the brand correctly holds no `brand-b` color mode. Brand B lives
+  // in the `brand` collection, whose planned modes are the two brands. The expected lists are WRITTEN, not read off the
+  // theme, so an internal mode leaking into the declared modes fails here by name.
   {
-    const PRISM3_MODES = '["light","dark","hc-light","hc-dark","brand-b"]';
+    const APPEARANCES = '["light","dark","hc-light","hc-dark"]';
     const prism3 = structuredClone(exampleBrands['prism3'] as unknown as BrandInput);
     const vars = makeCapped(10);
     const root = rootOf();
+    const layered = figmaLayered(brandTheme(prism3));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyWritePlan(buildWritePlan(buildFigmaColor(brandTheme(prism3))), vars as any);
+    await applyVarCollectionPlan(buildBrandVarPlan(brandTheme(prism3), layered), vars as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await applyWritePlan(buildWritePlan({ palette: layered.palette, color: layered.color }), vars as any);
     persistInput(root, prism3);
     const declared = declaredModesOf(root);
-    ok('modes' in declared && JSON.stringify(declared.modes) === PRISM3_MODES,
-      `brand B (#1729): the saved default theme declares brand-b (${JSON.stringify(declared)})`);
+    ok('modes' in declared && JSON.stringify(declared.modes) === APPEARANCES,
+      `brand B (#4472): the saved default theme declares the four appearances, and no internal brand mode (${JSON.stringify(declared)})`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const snap = await readFigmaVariables(vars as any);
-    ok(JSON.stringify(snap.modesPlanned?.['color']) === PRISM3_MODES,
-      `brand B (#1729): the color collection's planned modes list brand-b (${JSON.stringify(snap.modesPlanned?.['color'])})`);
+    ok(JSON.stringify(snap.modesPlanned?.['color']) === APPEARANCES && JSON.stringify(snap.modesPlanned?.['brand']) === '["prism3","brand-b"]',
+      `brand B (#4472): color plans the four appearances and the brand collection plans prism3 and brand-b (color ${JSON.stringify(snap.modesPlanned?.['color'])}, brand ${JSON.stringify(snap.modesPlanned?.['brand'])})`);
     const v = verifyReadback(snap, declared);
     ok(v.declaredModes.status === 'pass' && v.plannedModes.status === 'pass' && v.ok,
-      `brand B (#1729): the read-back passes with brand-b declared, planned and landed (declared ${v.declaredModes.status}, planned ${v.plannedModes.status})`);
+      `brand B (#4472): the read-back passes on the two-brand file (declared ${v.declaredModes.status}, planned ${v.plannedModes.status}, failed ${JSON.stringify(failedChecks(v))})`);
   }
 
-  // (E) ONE VALUE, EVERY MODE (#1729). Brand B's per-mode face gives `core` a second mode, and its palette and dimension
-  // rows are one value each. On a re-apply `core` already holds brand-b when they are written, and on a first apply the
-  // font pass adds it after them: either way, every `core` primitive must hold the same value in both modes. Written in
-  // the order a re-apply meets them: the font pass first, then floats and color with a changed primary.
+  // (E) ONE VALUE, EVERY MODE (#1729). A custom mode with its own face gives `core` a second mode, and its palette and
+  // dimension rows are one value each. On a re-apply `core` already holds that mode when they are written, and on a first
+  // apply the font pass adds it after them: either way, every `core` primitive must hold the same value in every mode.
+  // Brand B is a brand since #4472, so its family is in `brand` and `core` keeps one mode; the arm takes its two modes
+  // with the brand record removed, plain custom modes, which is the case `writeExtraModes` exists for.
   {
     const prism3 = structuredClone(exampleBrands['prism3'] as unknown as BrandInput);
-    const moved: BrandInput = { ...prism3, primary: { l: 0.45, c: 0.2, h: 150 } };
+    const plain: BrandInput = { ...prism3, customModes: (prism3.customModes ?? []).map(({ name, base }) => ({ name, base })) };
+    const moved: BrandInput = { ...plain, primary: { l: 0.45, c: 0.2, h: 150 } };
     const vars = makeCapped(10);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyVarCollectionPlan(buildFontVarPlan(brandTheme(prism3)), vars as any);
+    await applyVarCollectionPlan(buildFontVarPlan(brandTheme(plain)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await applyFloatPlan(buildFloatWritePlan(brandTheme(moved)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -550,10 +557,10 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const core = (await vars.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'core')!;
     const prim = (await vars.getLocalVariablesAsync()).filter((v) => v.variableCollectionId === core.id && /\/core\/(palette|dimension)\//.test(v.name));
-    const [m0, m1] = core.modes;
-    const differ = prim.filter((v) => JSON.stringify(v.valuesByMode[m0.modeId]) !== JSON.stringify(v.valuesByMode[m1?.modeId ?? '']));
-    ok(JSON.stringify(core.modes.map((m) => m.name)) === '["Default","brand-b"]' && prim.length > 200 && differ.length === 0,
-      `brand B (#1729): every core palette and dimension primitive holds one value in both core modes (${prim.length} read, ${differ.length} differ${differ.length ? `, e.g. ${differ[0].name}` : ''})`);
+    const [m0, ...rest] = core.modes;
+    const differ = prim.filter((v) => rest.some((m) => JSON.stringify(v.valuesByMode[m0.modeId]) !== JSON.stringify(v.valuesByMode[m.modeId])));
+    ok(JSON.stringify(core.modes.map((m) => m.name)) === '["Default","brand-b-light","brand-b-dark"]' && prim.length > 200 && differ.length === 0,
+      `custom modes (#1729): every core palette and dimension primitive holds one value in every core mode (${prim.length} read, ${differ.length} differ${differ.length ? `, e.g. ${differ[0].name}` : ''})`);
   }
 }
 

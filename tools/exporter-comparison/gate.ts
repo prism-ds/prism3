@@ -206,6 +206,7 @@
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyze } from './compare.ts';
+import { SOME_BRANDS } from './axes.ts';
 
 const FIGMA_OUT = 'packages/engine/out/figma';
 
@@ -366,9 +367,11 @@ const main = async (): Promise<void> => {
 
   console.log(`Exporter agreement gate — ${brands.length} brands: ${brands.join(', ')}\n`);
 
+  const seenSome = new Set<string>();
   for (const brand of brands) {
     const r = await analyze(brand);
     const lines: string[] = [];
+    for (const c of r.axes.classified) if (SOME_BRANDS.has(c.collection)) seenSome.add(c.collection);
 
     // ---- ARM 1: types, a RULE at 0 -------------------------------------------------------------
     if (r.types.length > 0) {
@@ -589,6 +592,8 @@ const main = async (): Promise<void> => {
 
     console.log(`  ${brand.padEnd(8)} ${lines.join(' · ')}`);
   }
+  // #4472: a collection only some brands emit is still stale when NO brand emits it.
+  for (const c of SOME_BRANDS) if (!seenSome.has(c)) failures.push(`[corpus] STALE AXIS DECLARATION: \`${c}\` is declared in axes.ts for the brands that emit it, and no brand does. Update the declaration.`);
 
   console.log('');
   if (failures.length) {

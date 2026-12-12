@@ -92,8 +92,12 @@ console.log(`code syntax (#4667): ${declared.size} properties declared in ${cssF
 // ── the emission side ───────────────────────────────────────────────────────────────────────────
 /** name → every code syntax it carries, one per mode file, as text (`{}` for none). */
 const emitted = new Map();
+/** The `brand` layer's twins (#4472): a Figma layer, never a token, so none ships a property and none carries a code
+ *  syntax (docs/47 §2.18, decided 2026-12-11). Held to that here rather than listed as unshipped one by one. */
+const twins = [];
 for (const f of readdirSync(FIGMA_OUT).filter((x) => x.endsWith('.json')).sort()) {
   const j = JSON.parse(readFileSync(join(FIGMA_OUT, f), 'utf8'));
+  if (j.$collection === 'brand') { twins.push(...(j.variables ?? [])); continue; }
   for (const v of j.variables ?? []) {
     const seen = emitted.get(v.name) ?? [];
     seen.push(JSON.stringify(v.codeSyntax ?? {}));
@@ -101,6 +105,7 @@ for (const f of readdirSync(FIGMA_OUT).filter((x) => x.endsWith('.json')).sort()
   }
 }
 console.log(`  ${emitted.size} variables emitted in out/figma/${BRAND}`);
+ok(twins.every((v) => v.codeSyntax === undefined), `[BRAND LAYER] none of the ${twins.length} brand twin rows carries a code syntax (§2.18)`, twins.filter((v) => v.codeSyntax !== undefined).map((v) => v.name));
 
 /** The property a variable's token is declared as, written out: the path with `-`. See the header. */
 const propertyOf = (name) => `--${name.split('/').join('-')}`;

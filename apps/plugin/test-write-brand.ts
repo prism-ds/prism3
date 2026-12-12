@@ -1,0 +1,298 @@
+/**
+ * THE BRAND LAYER WRITER (#4472, docs/47 §2.16–§2.18, §3 step 6; #5281 item 2) — Apply Theme puts a two-brand file's
+ * `brand` collection into Figma, converts a file that held one brand, and keeps the layer right as brands are added and
+ * re-imported.
+ *
+ *   npx tsx apps/plugin/test-write-brand.ts
+ *
+ * Every arm runs the plugin's real `runApplyTheme` (`src/apply-theme.ts`) into `FileShim` (`file-shim.ts`, the one file
+ * model). The brand files are built the way the engine builds them: the prism3 example (two brands since Q-BL5 A), and
+ * prism3 with harbor and aurora added through `addBrandAsModes`. Expected values are names and modes typed here, or read
+ * from the one-brand file the apply wrote before, never from the writer's own plan (docs/34).
+ *
+ *   A  CONVERSION — a file themed with the old prism3 (Brand B a plain `brand-b` custom mode) takes the two-brand prism3:
+ *      `brand` is created with `prism3` then `brand-b`; every color role and font family keeps its variable id and now
+ *      aliases its twin in light and dark; high contrast is untouched; the old `brand-b` color mode stays with its values
+ *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18).
+ *   B  A THIRD BRAND MOVES ROWS IN — prism3 + harbor leaves `radius/md` plain; adding aurora gives it a twin, the row keeps
+ *      its id and aliases the twin, harbor's twin holds prism3's value and aurora's its own.
+ *   C  A RE-IMPORT MOVES ROWS OUT — aurora re-imported with prism3's radius makes the radius rows plain again and removes
+ *      their twins; a twin some variable still aliases is kept and named, never removed.
+ *   D  THE COMPONENT'S FAMILY FOLLOWS THE BRAND (JOB 137's third lesson) — a text style's `fontFamily` binding resolves
+ *      through `core/font/family/display` to its twin, which holds Clash Display in `brand-b` and the file's face in
+ *      `prism3`.
+ *   E  CAPACITY — a plan allowing one mode refuses the layer before any write, naming the brand collection; a `brand`
+ *      collection that would pass Figma's 5,000-variable cap refuses too, before any write.
+ *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
+ *      and the paste path's capacity step refuses the same file.
+ *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
+ *      preloaded: with Clash Display installed its cuts load, without it the run names it.
+ */
+import { FileShim } from './file-shim';
+import { runApplyTheme, themePlans } from './src/apply-theme';
+import { brandFamilyFaces } from './src/preload-fonts';
+import { modeLimitLine, variableLimitLine } from './src/preflight';
+import { brandLayerItem, brandLayerChangeNotes } from './src/write-brand';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
+import { addBrandAsModes } from '@prism3/engine/harness';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+const J = (x: unknown): string => { const s = JSON.stringify(x); return s && s.length > 220 ? `${s.slice(0, 220)}…` : String(s); };
+
+const ex = exampleBrands as Record<string, BrandInput>;
+const prism3 = structuredClone(ex.prism3), harbor = structuredClone(ex.harbor), aurora = structuredClone(ex.aurora);
+/** The prism3 example as it was before Q-BL5 A: Brand B as one plain custom mode, `brand-b`, on light. */
+const oldPrism3 = (): BrandInput => {
+  const p = structuredClone(prism3) as BrandInput & Record<string, any>;
+  const rename = (o: Record<string, unknown> | undefined) => {
+    if (!o) return o;
+    const { 'brand-b-light': light, 'brand-b-dark': _dark, ...rest } = o;
+    return light === undefined ? rest : { ...rest, 'brand-b': light };
+  };
+  return { ...p, customModes: [{ name: 'brand-b', base: 'light' }], modePalettes: rename(p.modePalettes), modeLevers: rename(p.modeLevers), overrides: rename(p.overrides), surfaces: rename(p.surfaces) } as BrandInput;
+};
+/** prism3 with Brand B taken out: one brand, the house brand alone. */
+const prism3Alone = (): BrandInput => {
+  const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone(prism3) as BrandInput & Record<string, any>;
+  const drop = (o: Record<string, unknown> | undefined) => o && Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('brand-b')));
+  return { ...rest, overrides: drop(rest.overrides), surfaces: drop(rest.surfaces) } as BrandInput;
+};
+
+/** Every face any text style of these brands sets, installed in the file, plus `extra`. */
+const facesFor = (inputs: BrandInput[], extra: { family: string; style: string }[] = []) => {
+  const out = new Map<string, { family: string; style: string }>();
+  for (const i of inputs) {
+    const p = themePlans(i);
+    for (const r of p.textPlan) out.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+    for (const f of brandFamilyFaces(p.brandPlan, p.textPlan)) out.set(`${f.family}|${f.style}`, f);
+  }
+  for (const f of extra) out.set(`${f.family}|${f.style}`, f);
+  return [...out.values()];
+};
+const fileFor = (inputs: BrandInput[]): FileShim => { const f = new FileShim(); f.faces = facesFor(inputs); return f; };
+const apply = async (input: BrandInput, f: FileShim) => runApplyTheme(input, f as any);
+/** An apply whose throw is a named failure, not a crash: a refused `addMode` mid-write throws (#4157's whole point). */
+const tryApply = async (input: BrandInput, f: FileShim): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
+  try { return (await apply(input, f)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
+};
+
+const col = (f: FileShim, name: string): any => f.collections.find((c: any) => c.name === name);
+const v = (f: FileShim, name: string): any => f.vars.find((x: any) => x.name === name);
+const modeId = (c: any, name: string): string | undefined => c?.modes.find((m: any) => m.name === name)?.modeId;
+const nameOf = (f: FileShim, x: unknown): string | null => {
+  const a = x as { type?: string; id?: string } | null;
+  return a && typeof a === 'object' && a.type === 'VARIABLE_ALIAS' ? (f.vars.find((y: any) => y.id === a.id)?.name ?? `?${a.id}`) : null;
+};
+/** What a variable holds in a mode of its collection: an alias by its target's name, else the value. */
+const at = (f: FileShim, name: string, mode: string): unknown => {
+  const x = v(f, name);
+  const c = x && f.collections.find((k: any) => k.id === x.variableCollectionId);
+  const raw = x?.valuesByMode[modeId(c, mode) ?? ''];
+  return nameOf(f, raw) ?? raw;
+};
+const brandVars = (f: FileShim): any[] => { const b = col(f, 'brand'); return b ? f.vars.filter((x: any) => x.variableCollectionId === b.id) : []; };
+
+const ROLE = 'pds3/color/background/primary';
+const FAMILY = 'pds3/core/font/family/display';
+const RADIUS = 'pds3/radius/md';
+
+const main = async () => {
+  // ── A  CONVERSION ─────────────────────────────────────────────────────────────────────────────────────────────────
+  console.log('A — a file with one brand converts to the brand layer');
+  {
+    const f = fileFor([oldPrism3(), prism3]);
+    const first = await apply(oldPrism3(), f);
+    const roleId = v(f, ROLE)?.id, familyId = v(f, FAMILY)?.id;
+    const oldBrandB = at(f, ROLE, 'brand-b');
+    ok(first.guarded.ok && !col(f, 'brand') && JSON.stringify(col(f, 'color')?.modes.map((m: any) => m.name)) === '["light","dark","hc-light","hc-dark","brand-b"]',
+      `A premise: the old prism3 writes Brand B as a fifth color mode and no brand collection (${J(col(f, 'color')?.modes.map((m: any) => m.name))})`);
+    const hcBefore = ['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m));
+    const r = await apply(prism3, f);
+    const g = r.guarded;
+    ok(g.ok, `A: the two-brand prism3 applies over it${g.ok ? '' : ` — ${J(g)}`}`);
+    ok(JSON.stringify(col(f, 'brand')?.modes.map((m: any) => m.name)) === '["prism3","brand-b"]',
+      `A: the brand collection is created with prism3 first, then brand-b (${J(col(f, 'brand')?.modes.map((m: any) => m.name))})`);
+    ok(v(f, ROLE)?.id === roleId && v(f, FAMILY)?.id === familyId,
+      'A: the color role and the font family keep their variable ids, so every binding to them holds');
+    ok(at(f, ROLE, 'light') === 'pds3/brand/light/color/background/primary' && at(f, ROLE, 'dark') === 'pds3/brand/dark/color/background/primary',
+      `A: the role is re-pointed: light and dark alias their twins (${J([at(f, ROLE, 'light'), at(f, ROLE, 'dark')])})`);
+    ok(at(f, 'pds3/brand/light/color/background/primary', 'prism3') === 'pds3/core/palette/white',
+      `A: the light twin's prism3 mode lands on the file's own color (${J(at(f, 'pds3/brand/light/color/background/primary', 'prism3'))})`);
+    ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === JSON.stringify(hcBefore),
+      `A: high contrast is untouched (${J(hcBefore)})`);
+    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Clash Display',
+      `A: the display family aliases its twin, which holds Clash Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
+    ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
+      'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
+    const twins = brandVars(f);
+    const loud = twins.filter((x: any) => x.hiddenFromPublishing !== true || x.scopes.length !== 0 || Object.keys(x.codeSyntax ?? {}).length).map((x: any) => x.name);
+    ok(twins.length > 100 && !loud.length, `A: all ${twins.length} brand variables are hidden from publishing, with no scopes or code syntax (${J(loud.slice(0, 3))})`);
+    const bl = g.ok ? g.result.bl : null;
+    ok(!!bl && bl.created === twins.length && bl.total === twins.length && !bl.misses.length && !bl.refused.length
+      && brandLayerItem(bl) === `Brands: 2 (prism3, brand-b), ${twins.length} brand variables (+${twins.length})`,
+      `A: the run reports the layer, every twin created and bound with no miss ("${brandLayerItem(bl)}", misses ${J(bl?.misses)})`);
+    ok(g.ok && !g.result.r.misses.length && !g.result.tv.misses.length && !g.result.f.misses.length,
+      `A: every row found its twin: no color, float or font miss (${J(g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses].slice(0, 3) : null)})`);
+    const again = await apply(prism3, f);
+    ok(again.guarded.ok && again.guarded.result.bl?.created === 0 && brandVars(f).length === twins.length && !again.guarded.result.bl?.removed.length,
+      'A: applying the same file again creates nothing and removes nothing');
+  }
+
+  // ── B  A THIRD BRAND MOVES ROWS IN; C  A RE-IMPORT MOVES THEM OUT ───────────────────────────────────────────────
+  console.log('B — a third brand that differs gives a plain row a twin');
+  const two = addBrandAsModes(prism3, harbor).input;
+  const three = addBrandAsModes(two, aurora).input;
+  const f = fileFor([two, three, aurora]);
+  {
+    await apply(two, f);
+    const radiusId = v(f, RADIUS)?.id;
+    const plain = at(f, RADIUS, 'Default');
+    ok(plain === 'pds3/core/dimension/4' && !v(f, 'pds3/brand/radius/md'),
+      `B premise: with prism3, Brand B and harbor, radius/md is plain and has no twin (${J(plain)})`);
+    const r = await apply(three, f);
+    ok(r.guarded.ok, 'B: prism3 + harbor + aurora applies over it');
+    ok(JSON.stringify(col(f, 'brand')?.modes.map((m: any) => m.name)) === '["prism3","brand-b","harbor","aurora"]',
+      `B: aurora joins the brand collection as its fourth mode (${J(col(f, 'brand')?.modes.map((m: any) => m.name))})`);
+    const tw = (m: string) => at(f, 'pds3/brand/radius/md', m);
+    ok(v(f, RADIUS)?.id === radiusId && at(f, RADIUS, 'Default') === 'pds3/brand/radius/md',
+      `B: radius/md keeps its id and now aliases its twin (${J(at(f, RADIUS, 'Default'))})`);
+    ok(tw('prism3') === plain && tw('harbor') === plain && tw('brand-b') === plain && tw('aurora') !== plain && typeof tw('aurora') === 'string',
+      `B: the twin holds prism3's value for prism3, Brand B and harbor, and aurora's own (${J(['prism3', 'brand-b', 'harbor', 'aurora'].map(tw))})`);
+  }
+  console.log('C — a re-import that makes a brand match moves the rows back out');
+  {
+    // A variable a designer made that reads one radius twin: that twin must be kept.
+    const other = f.createVariableCollection('designer');
+    const keeper = f.createVariable('mine/corner', other, 'FLOAT');
+    keeper.setValueForMode(other.modes[0].modeId, f.createVariableAlias(v(f, 'pds3/brand/radius/sm')));
+    const radiusTwins = brandVars(f).filter((x: any) => x.name.startsWith('pds3/brand/radius/')).map((x: any) => x.name).sort();
+    const aurora2 = { ...aurora, radiusScale: prism3.radiusScale } as BrandInput;
+    const again = addBrandAsModes(three, aurora2);
+    const r = await apply(again.input, f);
+    const g = r.guarded;
+    const left = brandVars(f).filter((x: any) => x.name.startsWith('pds3/brand/radius/')).map((x: any) => x.name);
+    ok(JSON.stringify(again.updated) === '["aurora-light","aurora-dark"]' && g.ok && radiusTwins.length >= 3,
+      `C premise: aurora is re-imported in place with prism3's radius, over ${radiusTwins.length} radius twins (${J(again.updated)})`);
+    ok(at(f, RADIUS, 'Default') === 'pds3/core/dimension/4',
+      `C: radius/md is plain again, aliasing the file's own step (${J(at(f, RADIUS, 'Default'))})`);
+    ok(JSON.stringify(left) === '["pds3/brand/radius/sm"]',
+      `C: every orphaned radius twin is removed but the one a variable still reads (${J(left)})`);
+    const bl = g.ok ? g.result.bl : null;
+    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
+      `C: the run names what it removed and what it kept (removed ${J(bl?.removed)}, kept ${J(bl?.kept)})`);
+    const notes = brandLayerChangeNotes(bl);
+    ok(notes.length === 2 && notes[0]!.startsWith(`Removed ${bl!.removed.length} brand variables no brand needs now (`) && notes[1]!.startsWith('⚠ Kept 1 brand variable no brand needs now, because a variable still uses it (pds3/brand/radius/sm'),
+      `C: the run log says both (${J(notes)})`);
+    ok(nameOf(f, keeper.valuesByMode[other.modes[0].modeId]) === 'pds3/brand/radius/sm', 'C: the designer\'s variable still reads the twin it was bound to');
+  }
+
+  // ── D  THE COMPONENT'S FAMILY FOLLOWS THE BRAND ──────────────────────────────────────────────────────────────────
+  console.log('D — a text style\'s family follows the brand switch');
+  {
+    const f2 = fileFor([prism3]);
+    await apply(prism3, f2);
+    const styles = f2.styles.text.filter((s: any) => nameOf(f2, s.boundVariables.fontFamily) === FAMILY);
+    const twin = at(f2, FAMILY, 'Default');
+    const faceIn = (m: string) => at(f2, String(twin), m);
+    ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Clash Display' && faceIn('prism3') === 'Instrument Serif',
+      `D: ${styles.length} text styles bind ${FAMILY}, which aliases its twin: ${J(faceIn('prism3'))} in prism3, ${J(faceIn('brand-b'))} in brand-b`);
+  }
+
+  // ── E  CAPACITY ──────────────────────────────────────────────────────────────────────────────────────────────────
+  console.log('E — the capacity preflight refuses a file that cannot hold the layer');
+  {
+    const f3 = fileFor([prism3Alone(), prism3]);
+    await apply(prism3Alone(), f3);
+    ok(!col(f3, 'brand'), 'E premise: prism3 alone writes no brand collection');
+    // The plan now allows one mode per collection (a file moved to a team on a smaller plan): every new mode is refused,
+    // as Figma refuses it (`Limited to N modes only`).
+    const make = f3.createVariableCollection.bind(f3);
+    (f3 as any).createVariableCollection = (name: string) => {
+      const c = make(name);
+      const add = c.addMode.bind(c);
+      c.addMode = (n: string) => { if (c.modes.length >= 1) throw new Error('in addMode: Limited to 1 modes only'); return add(n); };
+      return c;
+    };
+    const before = JSON.stringify([f3.collections.map((c: any) => c.name), f3.vars.length]);
+    const g = await tryApply(prism3, f3);
+    const limit = !g.ok ? g.limit : undefined;
+    ok(!g.ok && !!limit && limit.collection === 'brand' && limit.needed === 2 && limit.allowed === 1,
+      `E: the two-brand prism3 is refused, naming the brand collection's 2 modes against the plan's 1 (${J(limit ?? g)})`);
+    ok(JSON.stringify([f3.collections.map((c: any) => c.name), f3.vars.length]) === before, 'E: nothing was written: no collection and no variable');
+    ok(!!limit && modeLimitLine(limit) === 'This file\'s Figma plan allows 1 mode per collection, and its brands need 2 in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.',
+      `E: the refusal says so in one line ("${limit ? modeLimitLine(limit) : ''}")`);
+
+    const f4 = fileFor([prism3]);
+    await apply(prism3, f4);
+    const b = col(f4, 'brand');
+    const twins = brandVars(f4).length;
+    for (let i = 0; i < 5000 - twins + 1; i++) f4.createVariable(`designer/extra-${i}`, b, 'FLOAT');
+    const count = f4.vars.length;
+    const g4 = await tryApply(prism3, f4);
+    const vl = !g4.ok ? g4.variableLimit : undefined;
+    ok(!g4.ok && !!vl && vl.collection === 'brand' && vl.needed === 5001 && vl.allowed === 5000 && f4.vars.length === count,
+      `E: a brand collection that would hold 5,001 variables is refused before any write (${J(vl)})`);
+    ok(!!vl && variableLimitLine(vl) === 'Figma allows 5,000 variables in a collection, and "brand" would need 5,001. Nothing was written. Remove variables from that collection, then apply again.',
+      `E: the refusal says so in one line ("${vl ? variableLimitLine(vl) : ''}")`);
+  }
+
+  // ── G  THE ORDER OF THE TWO CAPACITY CHECKS, AND THE PASTE PATH'S ────────────────────────────────────────────────
+  console.log('G — the read-only variable cap runs before the mode probe, which writes; the paste path checks both');
+  {
+    // A file whose color collection lost two of its modes (so the apply would add modes, and the probe would be asked)
+    // and whose brand collection is one variable from Figma's cap. The variable cap must refuse first: the probe makes
+    // and removes a scratch collection, a write a refused apply must never make.
+    const f5 = fileFor([prism3]);
+    await apply(prism3, f5);
+    const twins = brandVars(f5).length;
+    for (let i = 0; i < 5000 - twins + 1; i++) f5.createVariable(`designer/extra-${i}`, col(f5, 'brand'), 'FLOAT');
+    col(f5, 'color').modes = col(f5, 'color').modes.slice(0, 2);
+    const made: string[] = [];
+    const make = f5.createVariableCollection.bind(f5);
+    (f5 as any).createVariableCollection = (name: string) => { made.push(name); return make(name); };
+    const g = await tryApply(prism3, f5);
+    ok(!g.ok && g.variableLimit?.collection === 'brand' && !made.length,
+      `G: the variable cap refuses before the mode probe runs, so no scratch collection is ever made (${J({ variableLimit: !g.ok ? g.variableLimit : null, made })})`);
+
+    // The paste path's capacity step, run as `use_figma` runs it, on the same file.
+    const { themeScripts, number } = await import('./mcp-paste');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const cap = number(themeScripts(prism3)).find((x) => x.label === 'capacity');
+    const r = cap ? await new AsyncFunction('figma', cap.js)(f5) : null;
+    ok(!!cap && cap.phase === 'preflight' && r?.ok === false && (r.variableLimit as any)?.collection === 'brand' && (r.variableLimit as any)?.needed === 5001 && !made.length,
+      `G: the paste path's capacity step refuses the same file, naming the brand collection's 5,001, before any write (${J(r && { ok: r.ok, variableLimit: r.variableLimit, limit: r.limit, threw: r.threw })})`);
+    const fresh = fileFor([prism3]);
+    const r2 = cap ? await new AsyncFunction('figma', cap.js)(fresh) : null;
+    ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
+  }
+
+  // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
+  console.log('F — every brand\'s faces are loaded before the write');
+  {
+    const p = themePlans(prism3);
+    const faces = brandFamilyFaces(p.brandPlan, p.textPlan);
+    const display = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAMILY).map((r) => r.fontStyle))];
+    ok(display.length > 0 && display.every((style) => faces.some((x) => x.family === 'Clash Display' && x.style === style)),
+      `F: Clash Display is crossed with each display text style's cut (${J(display)})`);
+    const with_ = fileFor([prism3]);
+    const r1 = await apply(prism3, with_);
+    const loadedClash = [...with_.loaded].filter((k) => k.startsWith('Clash Display|'));
+    ok(r1.guarded.ok && display.every((s) => loadedClash.includes(`Clash Display|${s}`)),
+      `F: with Clash Display installed, each of its cuts is loaded before the write (${J(loadedClash)})`);
+    const without = new FileShim();
+    without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Clash Display');
+    const r2 = await apply(prism3, without);
+    const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
+    ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
+      `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
+  }
+
+  console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);
+  process.exit(failed ? 1 : 0);
+};
+await main();

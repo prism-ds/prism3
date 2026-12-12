@@ -689,6 +689,12 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
   // Alias TARGETS are palette primitives (in `core`), so resolve against BOTH collections' vars, not
   // just the colour collection — mirrors the CLI pass's unscoped global name map.
   const targetByName = new Map<string, Variable>([...pal ? pal.byName : [], ...col ? col.byName : []]);
+  // A BRAND TWIN (#4472, docs/47 §2.16): in a two-brand file a role's light and dark alias `brand/<appearance>/…`, in the
+  // `brand` collection this apply wrote first. Looked up only for a target outside the two collections above, and only in
+  // the collections this apply writes (`bindIn`, `binding-targets.ts`), so a foreign variable of that name cannot take it.
+  const elsewhere = aliases.some((r) => r.targetsByMode.some((t) => t && !targetByName.has(t)))
+    ? await bindingTargets(vars, bindIn)
+    : new Map<string, Variable>();
   // A TINTED WASH's opacity aliases an `opacity/<n>` FLOAT variable in the `opacity` collection, which the
   // FLOAT executor writes — so Apply Theme runs that one first (`apply-theme.ts`), and the target is found
   // by name in the collections this apply writes (#1904, `bindIn`; `binding-targets.ts`), so a same-named variable in
@@ -703,7 +709,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     modes.forEach((m, i) => {
       const target = row.targetsByMode[i];
       if (!target) return; // no alias for this mode (literal-only) — leave the pass-A value
-      const tv = targetByName.get(target);
+      const tv = targetByName.get(target) ?? elsewhere.get(target);
       if (!tv) { misses.push(`${row.name} @${m} -> ${target}`); return; }
       const op = row.opacityByMode?.[i];
       if (op) {
@@ -795,6 +801,8 @@ export const applyFloatPlan = async (
   vars: VariablesApi,
   mig?: Migration,
   tick?: Tick,
+  /** #4472: the collections a target outside these plans may be found in — a `radius/*` row's `brand` twin. */
+  bindIn?: readonly string[],
 ): Promise<FloatApplyResult> => {
   const collections: FloatApplyResult['collections'] = [];
   // Per-collection modeId maps, kept for pass B; and the global name→Variable map across all axes.
@@ -832,6 +840,10 @@ export const applyFloatPlan = async (
   }
 
   // ---- pass B: bind aliases PER MODE against the global name map (targets exist after pass A) ----
+  // A BRAND TWIN (#4472): a target outside these plans (`brand/radius/md`), looked up only in `bindIn`'s collections.
+  const elsewhere = bindIn && plans.some((p) => p.aliases.some((r) => r.targetsByMode.some((t) => t && !byNameGlobal.has(t))))
+    ? await bindingTargets(vars, bindIn)
+    : new Map<string, Variable>();
   let bound = 0;
   for (const p of plans) {
     const modeIds = modeIdsByCollection.get(p.name)!;
@@ -841,7 +853,7 @@ export const applyFloatPlan = async (
       p.modes.forEach((m, i) => {
         const target = row.targetsByMode[i];
         if (!target) return; // literal-only for this mode — leave the pass-A value
-        const tv = byNameGlobal.get(target);
+        const tv = byNameGlobal.get(target) ?? elsewhere.get(target);
         if (!tv) { misses.push(`${row.name} @${m} -> ${target}`); return; }
         v.setValueForMode(modeIds[m], vars.createVariableAlias(tv));
         bound++;
