@@ -349,7 +349,16 @@ export const mountAgentLink = (): void => {
     else delete document.documentElement.dataset.strip;
     if (ticker !== null) { clearInterval(ticker); ticker = null; }
     if (on) { renderStrip(); ticker = setInterval(renderStrip, 1000); restore.focus(); }
-    else if (minBtn.isConnected) minBtn.focus();
+    else focusBack();
+  };
+  /** #2075 S2: restored, focus goes back to Minimize, or to More where the rail has folded Minimize into it (a window
+   *  420 tall or less). The rail re-fits on its own resize observer, so the choice waits two frames for it. */
+  const focusBack = (): void => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (minimized) return;
+      if (minBtn.isConnected && minBtn.getClientRects().length) minBtn.focus();
+      else document.querySelector<HTMLElement>('[data-p3="rail-more"]')?.focus();
+    }));
   };
 
   watchUpdateRun((l) => { updateLine = l; renderStrip(); });

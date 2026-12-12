@@ -3465,6 +3465,15 @@ const historyOpen = async (page) => {
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
+/** #2075 S2: press a rail foot tile, through More where the rail has folded it (#5095 S2 O1 A; Minimize too since #2075
+ *  S2): the tile's own hook when it is drawn, else More, then its item. */
+const MORE_ITEM = { 'agent-minimize': 'more-minimize', 'docs-open': 'more-help', 'report-open': 'more-report' };
+const pressFoot = async (page, tile) => {
+  const drawn = await page.evaluate((t) => !!document.querySelector(`[data-p3="${t}"]`)?.getClientRects().length, tile);
+  if (drawn) return hooks.click(page.locator(`[data-p3="${tile}"]`), WAIT);
+  await hooks.click(page.locator('[data-p3="rail-more"]'), WAIT);
+  await hooks.click(page.locator(`[data-p3="${MORE_ITEM[tile]}"]`), WAIT);
+};
 /** #3422 Q44 A: Update file opens Theme ticked only when the badge's recount says the file differs from the brand. Where
  *  none has said so, a case that needs the Theme step ticks it by hand, as a designer applying the brand again does. The
  *  tick checks the file again (#3023 Q701 B), answered with `answer`, as the first read was. */
@@ -3770,13 +3779,17 @@ for (const host of ['web', 'figma']) {
         // The owner's direction (#2909, 2026-10-24): Minimize does not depend on the link. Before the link is on, it is drawn.
         await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
         const m0 = await minTile();
+        // #2075 S2 (the owner, 2026-12-11): at 420 tall the rail folds Minimize into More with Help, Report a problem and
+        // Appearance, so there the tile is not drawn and More is the foot's first tile (5095-fold holds the menu itself).
+        const minFolded = host === 'figma' && h <= 420;
         // MUTATION: `minimize` back on the bar and `agent` back in the rail's `foot` in `frame.ts` → this arm and the next, by name.
-        ok(m0.shown && m0.name === 'Minimize' && m0.footFirst === 'agent-minimize' && !m0.inBar && m0.glyph === 'collapse',
-          `Q731 ${where}: with the link off, Minimize shows at the rail's foot where Agent was, never on the top bar, drawing the collapse glyph (${JSON.stringify(m0)})`);
+        ok(minFolded ? !m0.shown && m0.footFirst === 'rail-more' && !m0.inBar && m0.glyph === 'collapse'
+          : m0.shown && m0.name === 'Minimize' && m0.footFirst === 'agent-minimize' && !m0.inBar && m0.glyph === 'collapse',
+          `Q731 ${where}: with the link off, Minimize shows at the rail's foot where Agent was${minFolded ? ', folded into More at 420 (#2075 S2)' : ''}, never on the top bar, drawing the collapse glyph (${JSON.stringify(m0)})`);
         await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
         const m1 = await minTile();
-        ok(m1.shown && m1.name === 'Minimize' && JSON.stringify(m1.order) === '["agent-minimize"]' && m1.footFirst === 'agent-minimize' && !m1.inBar && m1.glyph === 'collapse',
-          `#2949 Q731 ${where}: with the link on, Minimize shows at the rail's foot where Agent was, never on the top bar, named "Minimize", drawing the collapse glyph (${JSON.stringify(m1)})`);
+        ok((minFolded ? !m1.shown && m1.footFirst === 'rail-more' : m1.shown && m1.footFirst === 'agent-minimize') && m1.name === 'Minimize' && JSON.stringify(m1.order) === '["agent-minimize"]' && !m1.inBar && m1.glyph === 'collapse',
+          `#2949 Q731 ${where}: with the link on, Minimize shows at the rail's foot where Agent was${minFolded ? ', folded into More at 420 (#2075 S2)' : ''}, never on the top bar, named "Minimize", drawing the collapse glyph (${JSON.stringify(m1)})`);
         // The owner (2026-10-26): Minimize and the strip's Restore draw MIRROR glyphs, arrows inward to minimize and outward
         // to restore, never the same one. Read from the drawn SVG paths and measured here, not from `dom.ts`'s names: each
         // arrowhead is a three-point stroke whose corner is its tip; each shaft a two-point line. Inward: every tip lies
@@ -3838,7 +3851,7 @@ for (const host of ['web', 'figma']) {
         ok(inward && outward,
           `mirror ${where}: Minimize's arrows point inward, to the center, and Restore's outward, to the corners (the owner, 2026-10-26) (Minimize tips ${JSON.stringify(rm?.tips)} vs shafts ${JSON.stringify(rm?.shafts)}; Restore tips ${JSON.stringify(rr?.tips)} vs shafts ${JSON.stringify(rr?.shafts)})`);
         await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="agent-minimize"]'), WAIT);
+        await pressFoot(page, 'agent-minimize');
         const mw = await takeWrites(page);
         ok(isWire(mw, { type: 'minimize-ui', minimized: true }), `#2949 ${where}: Minimize asks the main thread to minimize (posted ${JSON.stringify(mw)})`);
         await page.evaluate(() => { document.querySelector('[data-p3="frame"]').__p3Mark = 'frame'; });
@@ -3888,13 +3901,18 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="agent-strip-off"]'), WAIT);
         const ow = await takeWrites(page);
         ok(isWire(ow, { type: 'agent-link', on: false }), `#2949 ${where}: Turn off asks the main thread to turn the link off (posted ${JSON.stringify(ow)})`);
-        await postMsg(page, { type: 'ui-minimized', minimized: false });
+        // The main thread resizes the window, then says so (`main.ts` `setMinimized`), in that order here too.
         await page.setViewportSize({ width: w, height: h });
+        await postMsg(page, { type: 'ui-minimized', minimized: false });
         await page.waitForFunction(() => !!document.querySelector('[data-p3="agent-strip"]')?.hidden, null, { timeout: 5000 }).catch(() => {});
+        // #2075 S2: focus goes back to Minimize, or to More where the rail folded Minimize into it.
+        // MUTATION: `focusBack`'s More fallback dropped in `agent-link-ui.ts` → this arm at 380, by name.
+        const backTo = minFolded ? 'rail-more' : 'agent-minimize';
+        await page.waitForFunction((t) => document.activeElement?.getAttribute('data-p3') === t, backTo, { timeout: 5000 }).catch(() => {});
         const back = await page.evaluate(() => ({ same: document.querySelector('[data-p3="frame"]')?.__p3Mark === 'frame', app: getComputedStyle(document.getElementById('app')).display !== 'none',
           strip: !document.querySelector('[data-p3="agent-strip"]')?.hidden, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
-        ok(back.same && back.app && !back.strip && back.focus === 'agent-minimize',
-          `#2949 ${where}: restored, the same frame is drawn again, the strip is gone and focus is back on Minimize (${JSON.stringify(back)})`);
+        ok(back.same && back.app && !back.strip && back.focus === backTo,
+          `#2949 ${where}: restored, the same frame is drawn again, the strip is gone and focus is back on ${minFolded ? 'More, which holds Minimize at 420 (#2075 S2)' : 'Minimize'} (${JSON.stringify(back)})`);
         await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
         await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
         const sw2 = await takeWrites(page);
@@ -3904,9 +3922,9 @@ for (const host of ['web', 'figma']) {
         const a2 = await agentState();
         ok(a2.name === 'Agent link' && a2.role === 'switch' && a2.checked === 'false' && !a2.dot, `T7 #3083 ${where}: the published off state turns the switch off, aria-checked false (${JSON.stringify(a2)})`);
         const m2 = await minTile();
-        ok(m2.shown && m2.name === 'Minimize', `#2909 ${where}: with the link off again, Minimize is still drawn (the owner's direction of 2026-10-24) (${JSON.stringify(m2)})`);
+        ok((minFolded || m2.shown) && m2.name === 'Minimize', `#2909 ${where}: with the link off again, Minimize is still drawn${minFolded ? ' (in More at 420)' : ''} (the owner's direction of 2026-10-24) (${JSON.stringify(m2)})`);
         await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="agent-minimize"]'), WAIT);
+        await pressFoot(page, 'agent-minimize');
         const mw2 = await takeWrites(page);
         ok(isWire(mw2, { type: 'minimize-ui', minimized: true }), `#2909 ${where}: with the link off, Minimize asks the main thread to minimize (posted ${JSON.stringify(mw2)})`);
         // Minimized with the link off, the strip shows the product's name and Restore: no link dot, no Turn off.
@@ -25287,7 +25305,8 @@ if (runs('3553-me')) {
     const { ctx, page, errors } = await open({ host: 'web', theme, w, h });
     let step = 'report';
     try {
-      await hooks.click(page.locator('[data-p3="report-open"]'));
+      // #2075 S2: at 380 × 420 the web's rail folds too, so Report a problem is More's item there.
+      await pressFoot(page, 'report-open');
       await hooks.need(page, '[data-p3="report-dialog"] [data-p3="report-intro"]');
       await settle(page);
       const m = await page.evaluate(() => {
