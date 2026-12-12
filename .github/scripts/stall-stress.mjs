@@ -39,7 +39,13 @@
  * red in the run list. The workflow is never required and nothing reads its result.
  *
  * `tally` reads every lane's `runs.json` under `<dir>` (the workflow's `tally` job downloads them) and writes one row
- * per arm: lanes, repetitions, hits and suite minutes. It always exits 0: each lane's own summary goes red on a hit.
+ * per arm: lanes, repetitions, hits, other nonzero exits, repetitions whose arm was never confirmed, and suite minutes.
+ * The expected lanes are the workflow's matrix (`.github/workflows/stall-stress.yml`, read from disk: the one place the
+ * lanes are declared; three per arm). A lane with no artifact, an artifact with no repetition, a lane not in the matrix, or a
+ * matrix that does not give every arm the same number of lanes fails the tally by name (exit 1), so a lane that was
+ * cancelled or timed out is never a silent zero. A HIT is a failed, arm-confirmed repetition whose failure line carries the
+ * fingerprint the readout rule counts (`FINGERPRINT`); any other nonzero exit is its own column, and a repetition whose
+ * arm was not confirmed (`arm-unconfirmed`) is counted in neither arm's hits.
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -64,6 +70,16 @@ const arg = (name, fallback) => {
 const OUT = resolve(REPO, arg('out', 'apps/studio/chrome-record/stall-stress'));   // ignored with the records
 /** The arms (#4465 arm split). The flag each one sets lives where the browser is launched, `STALL_ARMS` in test-chrome.mjs. */
 export const ARMS = ['control', 'no-nbc'];
+/** The failure the readout rule counts: the stalled main thread waiting on a commit, from a script scroll in a frame callback. */
+export const FINGERPRINT = 'commit wait: a script scroll from a frame callback';
+/** One repetition's outcome. `arm-unconfirmed` (the suite never printed its arm's line: the launch, the probe or the
+ *  read-back stopped it) outranks the exit code, so such a repetition is a hit in no arm. A `hit` carries the fingerprint on
+ *  a ✗ line; any other nonzero exit is `other-fail`. */
+export const outcomeOf = ({ confirmed, code, text }) => {
+  if (!confirmed) return 'arm-unconfirmed';
+  if (code === 0) return 'pass';
+  return text.split('\n').some((l) => l.includes('✗') && l.includes(FINGERPRINT)) ? 'hit' : 'other-fail';
+};
 const stamp = () => new Date().toISOString().slice(11, 19) + 'Z';
 
 const run = async () => {
@@ -79,6 +95,9 @@ const run = async () => {
   mkdirSync(OUT, { recursive: true });
   const deadline = Date.now() + minutes * 60000;
   const runs = [];
+  // Written before the first repetition, so a lane that stops before finishing one still uploads a record: the tally
+  // then reads "no repetition" off it, not a missing artifact.
+  writeFileSync(join(OUT, 'runs.json'), `${JSON.stringify({ arm, sections, minutes, runs }, null, 1)}\n`);
   console.log(`stall stress (#4465), arm ${arm}: sections ${sections}, for ${minutes} min${Number.isFinite(reps) ? ` or ${reps} repetitions` : ''}`);
   for (let rep = 1; rep <= reps; rep++) {
     // The next repetition starts only if one as long as the slowest so far would end inside the budget.
@@ -107,9 +126,11 @@ const run = async () => {
     });
     const ms = Date.now() - started;
     // The suite prints this once it has read its browser's command line back; without it, the browser is not the arm's.
-    const confirmed = readFileSync(log, 'utf8').includes(`#4465 stall arm ${arm}: the browser's command line disables`);
-    runs.push({ rep, name, started: new Date(started).toISOString(), ms, code });
-    console.log(`${name} (arm ${arm}): exit ${code} after ${(ms / 60000).toFixed(1)} min`);
+    const text = readFileSync(log, 'utf8');
+    const confirmed = text.includes(`#4465 stall arm ${arm}: the browser's command line disables`);
+    const outcome = outcomeOf({ confirmed, code, text });
+    runs.push({ rep, name, started: new Date(started).toISOString(), ms, code, confirmed, outcome });
+    console.log(`${name} (arm ${arm}): exit ${code}, ${outcome}, after ${(ms / 60000).toFixed(1)} min`);
     if (code !== 0) {
       const dir = join(OUT, 'hits', name);
       mkdirSync(dir, { recursive: true });
@@ -186,29 +207,52 @@ const summary = () => {
   if (hits.length) process.exit(1);
 };
 
-/** One row per arm, over every lane's `runs.json` under `dir`. A lane that wrote none is counted as such, by arm when its
- *  directory name carries one (`runs-<lane>-<arm>`, the workflow's artifact names). */
-const tally = (dir) => {
-  const per = new Map(ARMS.map((a) => [a, { lanes: 0, reps: 0, hits: 0, ms: 0, missing: 0 }]));
-  const lanes = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
-  for (const lane of lanes) {
-    let meta = null;
-    try { meta = JSON.parse(readFileSync(join(dir, lane, 'runs.json'), 'utf8')); } catch { /* the lane finished no repetition */ }
-    const arm = meta?.arm ?? ARMS.find((a) => lane.endsWith(`-${a}`)) ?? '?';
-    if (!per.has(arm)) per.set(arm, { lanes: 0, reps: 0, hits: 0, ms: 0, missing: 0 });
-    const t = per.get(arm);
+/** The lanes the workflow declares: its matrix's `{ lane: n, arm: a }` entries, read from the YAML text. */
+export const expectedLanes = (yml) => [...yml.matchAll(/^\s*- \{ lane: (\d+), arm: ([\w-]+) \}\s*$/gm)].map((m) => ({ lane: Number(m[1]), arm: m[2], name: `runs-${m[1]}-${m[2]}` }));
+const WORKFLOW = join(REPO, '.github/workflows/stall-stress.yml');
+
+/** One row per arm over every lane's `runs.json` under `dir`, against the lanes `expected` (the matrix). Returns the
+ *  markdown and the problems; a problem fails the tally. */
+export const tallyOf = (dir, expected) => {
+  const problems = [];
+  const per = new Map(ARMS.map((a) => [a, { lanes: 0, reps: 0, hits: 0, other: 0, unconfirmed: 0, ms: 0, none: 0 }]));
+  if (!expected.length) problems.push('the workflow matrix names no lane, so there is nothing to tally');
+  for (const e of expected) if (!per.has(e.arm)) problems.push(`matrix lane ${e.lane} names arm "${e.arm}", which is no arm (${ARMS.join(', ')})`);
+  if (new Set(expected.map((e) => e.lane)).size !== expected.length) problems.push('the matrix repeats a lane number');
+  const counts = ARMS.map((a) => expected.filter((e) => e.arm === a).length);
+  if (new Set(counts).size !== 1 || counts[0] === 0) problems.push(`the matrix does not give every arm the same number of lanes (${ARMS.map((a, i) => `${a} ${counts[i]}`).join(', ')})`);
+  const present = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
+  for (const d of present) if (!expected.some((e) => e.name === d)) problems.push(`${d} is no lane of the matrix`);
+  for (const e of expected) {
+    const t = per.get(e.arm) ?? per.set(e.arm, { lanes: 0, reps: 0, hits: 0, other: 0, unconfirmed: 0, ms: 0, none: 0 }).get(e.arm);
     t.lanes++;
-    if (!meta) { t.missing++; continue; }
-    t.reps += meta.runs.length;
-    t.hits += meta.runs.filter((r) => r.code !== 0).length;
-    t.ms += meta.runs.reduce((a, r) => a + r.ms, 0);
+    let meta = null;
+    try { meta = JSON.parse(readFileSync(join(dir, e.name, 'runs.json'), 'utf8')); } catch { /* none uploaded */ }
+    if (!meta) { t.none++; problems.push(`lane ${e.lane} (${e.arm}) uploaded no ${e.name}/runs.json: it was cancelled, timed out or failed before its first repetition`); continue; }
+    if (meta.arm !== e.arm) { problems.push(`lane ${e.lane}'s runs.json says arm ${meta.arm}, the matrix says ${e.arm}`); continue; }
+    if (!meta.runs?.length) { t.none++; problems.push(`lane ${e.lane} (${e.arm}) ran no repetition`); continue; }
+    for (const r of meta.runs) {
+      t.reps++;
+      t.ms += r.ms;
+      if (r.outcome === 'hit') t.hits++;
+      else if (r.outcome === 'other-fail') t.other++;
+      else if (r.outcome === 'arm-unconfirmed') t.unconfirmed++;
+      else if (r.outcome !== 'pass') problems.push(`lane ${e.lane}, ${r.name}: outcome "${r.outcome}" is none of pass, hit, other-fail, arm-unconfirmed`);
+    }
   }
-  const md = ['## Stall stress (#4465): hits per arm', '', '| arm | lanes | repetitions | hits | suite minutes | lanes with no repetition |', '|---|---|---|---|---|---|'];
-  for (const [arm, t] of per) md.push(`| ${arm} | ${t.lanes} | ${t.reps} | ${t.hits} | ${(t.ms / 60000).toFixed(0)} | ${t.missing} |`);
-  md.push('', 'Read across nights against the readout rule on #4465: hits in `control` with none in `no-nbc` support a lost commit-completion signal.');
-  const text = `${md.join('\n')}\n`;
+  const md = ['## Stall stress (#4465): hits per arm', '',
+    '| arm | lanes expected | lanes with no repetition | repetitions | hits | other nonzero exits | arm unconfirmed | suite minutes |', '|---|---|---|---|---|---|---|---|'];
+  for (const [arm, t] of per) md.push(`| ${arm} | ${t.lanes} | ${t.none} | ${t.reps} | ${t.hits} | ${t.other} | ${t.unconfirmed} | ${(t.ms / 60000).toFixed(0)} |`);
+  md.push('', 'A hit is a failed repetition whose failure line carries the fingerprint `' + FINGERPRINT + '`, the one the readout rule on #4465 counts. Other nonzero exits are not counted: read their lane summaries. A repetition whose arm was not confirmed is counted in neither arm.');
+  if (problems.length) md.push('', `**The tally is incomplete (${problems.length}): the counts above undercount.**`, '', ...problems.map((p) => `- ${p}`));
+  return { text: `${md.join("\n")}\n`, problems, per: Object.fromEntries(per) };
+};
+
+const tally = (dir) => {
+  const { text, problems } = tallyOf(dir, expectedLanes(readFileSync(WORKFLOW, 'utf8')));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   process.stdout.write(text);
+  if (problems.length) { console.error(`✗ stall stress tally: ${problems.length} problem(s), the first: ${problems[0]}`); process.exit(1); }
 };
 
 const mode = process.argv[2];

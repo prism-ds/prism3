@@ -64,6 +64,7 @@ jobs:
     timeout-minutes: 110
     strategy:
       fail-fast: false
+      # The lanes are declared here and nowhere else: `tally` reads these lines (one `{ lane, arm }` per line) for the lanes to expect.
       matrix:
         include:
           - { lane: 1, arm: control }
@@ -123,16 +124,17 @@ jobs:
         run: node .github/scripts/stall-stress.mjs run
 
       - name: Upload the stall report
-        if: ${{ !cancelled() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
+        if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: stall-report-${{ matrix.lane }}-${{ matrix.arm }}
           path: apps/studio/chrome-record/stall-stress/hits/
           retention-days: 30
 
-      # For the `tally` job: this lane's repetitions and exit codes, by arm.
+      # For the `tally` job: this lane's repetitions and outcomes, by arm. `always()`, so a lane that failed or was cancelled
+      # after its record was first written still uploads it; the tally names any lane that uploaded nothing.
       - name: Upload the lane's runs
-        if: ${{ !cancelled() && hashFiles('apps/studio/chrome-record/stall-stress/runs.json') != '' }}
+        if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/runs.json') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: runs-${{ matrix.lane }}-${{ matrix.arm }}
@@ -141,20 +143,26 @@ jobs:
 
       # Red when a repetition failed, so a hit shows in the run list. Nothing reads this result.
       - name: Summarize the hits (#4465)
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         run: node .github/scripts/stall-stress.mjs summary
 
   # Hits per arm, over all six lanes, in one table. No browser and no install: the script reads only node's own modules.
+  # It reads the matrix above for the lanes to expect (the one place they are declared) and fails by name when a lane
+  # uploaded nothing or ran no repetition, so it runs however the lanes ended, cancelled or failed ones included.
   tally:
     needs: stress
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/workflows
+      # With no `runs-*` artifact at all the download may fail; the tally still has to name every lane as missing.
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           pattern: runs-*
           path: stall-runs
