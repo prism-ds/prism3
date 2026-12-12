@@ -15,7 +15,8 @@ import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedT
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
@@ -783,6 +784,74 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   if (Object.keys(familiesByMode).length)
     typography.typefaces = deriveTypefaces(input.typography?.typefaceLibrary, typography.families, ...Object.values(familiesByMode));
   if (Object.keys(weightRolesByMode).length) typography.weightRolesByMode = weightRolesByMode;
+  // #5224 (owner decision 2026-12-10, option 1): a weight the category's KNOWN face lacks. `face-weights.ts` holds the
+  // one list the Type page reads too; a face missing from it, or a variable face, is never refused or moved.
+  //   · An EXPLICIT pick (a weight role the brand lists in `typography.weights.<category>`) is refused by name: the
+  //     author chose it, so the author picks again. Checked in the base and in every mode with its own faces or weights.
+  //   · A DERIVED weight (the category's default set when the brand leaves it unset, plus the locks a category can't
+  //     drop: `REQUIRED_WEIGHT_ROLES` and label's `default`) moves to the nearest weight the face has, a tie to the
+  //     heavier (A). The style keeps its name; its `fontWeight` re-points to the weight role carrying that number, or
+  //     is the number itself when no role carries it. Resolved per mode the same way, from the mode's faces and numbers.
+  //   · A composite with a `facePin` (#1368) is left as pinned: the brand named that slot's face verbatim.
+  // One note per moved (category, weight role), per mode. DRAFT wording, listed in the #5224 PR.
+  {
+    const authored = input.typography?.weights ?? {};
+    const locksOf = (g: TypeGroup): Set<WeightRoleName> => new Set<WeightRoleName>([
+      ...(REQUIRED_WEIGHT_ROLES[g] ? [REQUIRED_WEIGHT_ROLES[g]!.role] : []),
+      ...(g === 'label' ? [BUTTON_LABEL_DEFAULT_ROLE] : []),
+    ]);
+    const isDerived = (g: TypeGroup, r: WeightRoleName): boolean => authored[g] === undefined || locksOf(g).has(r);
+    type Ctx = { mode: string | null; families: FontFamilyBinding[]; roles: WeightRole[] };
+    const ctxs: Ctx[] = [
+      { mode: null, families: typography.families, roles: typography.weightRoles },
+      ...[...new Set([...Object.keys(familiesByMode), ...Object.keys(weightRolesByMode)])].map((m) => ({
+        mode: m, families: familiesByMode[m] ?? typography.families, roles: weightRolesByMode[m] ?? typography.weightRoles })),
+    ];
+    // The face's known weights, or null when it is unknown or variable (never refused or moved).
+    const knownFor = (cx: Ctx, g: TypeGroup): { face: string; weights: readonly number[] } | null => {
+      const b = cx.families.find((f) => f.group === g);
+      const face = b?.stack[0];
+      const weights = b && !b.variable ? knownWeightsOf(face) : null;
+      return face && weights ? { face, weights } : null;
+    };
+    const numOfRole = (cx: Ctx, r: WeightRoleName): number => must(cx.roles.find((w) => w.role === r), `weight role ${r}`).value;
+    const listOf = (ws: readonly number[]): string => ws.length === 1 ? String(ws[0]) : `${ws.slice(0, -1).join(', ')} and ${ws[ws.length - 1]}`;
+    for (const [g, roles] of Object.entries(authored) as [TypeGroup, WeightRoleName[] | undefined][]) {
+      if (!Array.isArray(roles)) continue;
+      for (const r of roles) {
+        const gap = locksOf(g).has(r) ? null : faceLacks(typography, g, r);
+        if (gap)
+          throw new Error(`typography.weights.${g}: '${r}' is ${gap.weight}${gap.mode ? ` in ${gap.mode}` : ''}, and ${gap.face} has no ${gap.weight} weight (it has ${listOf(gap.has)}). Pick a weight role ${gap.face} has, or change what '${r}' is worth.`);
+      }
+    }
+    const targetFor = (cx: Ctx, g: TypeGroup, r: WeightRoleName): { target: WeightTarget; from: number; to: number; face: string } | null => {
+      const known = knownFor(cx, g);
+      const n = numOfRole(cx, r);
+      if (!known || known.weights.includes(n)) return null;
+      const to = nearestWeight(known.weights, n);
+      const carrier = WEIGHT_ROLE_ORDER.find((x) => numOfRole(cx, x) === to);
+      return { target: carrier ? { role: carrier } : { weight: to }, from: n, to, face: known.face };
+    };
+    const sameTarget = (a: WeightTarget, b: WeightTarget): boolean =>
+      ('role' in a ? `r:${a.role}` : `w:${a.weight}`) === ('role' in b ? `r:${b.role}` : `w:${b.weight}`);
+    const noted = new Set<string>();
+    for (const c of typography.composites) {
+      if (c.facePin || !isDerived(c.group, c.weightRole)) continue;
+      const own: WeightTarget = { role: c.weightRole };
+      let base: WeightTarget = own;
+      for (const cx of ctxs) {
+        const moved = targetFor(cx, c.group, c.weightRole);
+        const t = moved?.target ?? own;
+        if (cx.mode === null) { base = t; if (moved) c.weightTarget = t; }
+        else if (!sameTarget(t, base)) (c.weightTargetByMode ??= {})[cx.mode] = t;
+        const key = `${cx.mode ?? ''}|${c.group}|${c.weightRole}`;
+        if (moved && !noted.has(key)) {
+          noted.add(key);
+          notes.push(`typography: ${moved.face} has no ${moved.from} weight, so ${c.group} '${c.weightRole}' uses ${moved.to}, the nearest weight it has${cx.mode ? `, in ${cx.mode}` : ''}${'role' in moved.target ? ` ('${moved.target.role}' is ${moved.to})` : `; no weight role is ${moved.to}, so the style sets the number`}.`);
+        }
+      }
+    }
+  }
   // Per-mode LINE HEIGHT / LETTER SPACING (Phase D): a mode may re-anchor any named leading/tracking
   // step. Merge the mode's per-step overrides over the base ramp and emit the FULL ramp for that mode
   // (a step the mode didn't touch keeps the light value). Only overriding modes get an entry ⇒ absent

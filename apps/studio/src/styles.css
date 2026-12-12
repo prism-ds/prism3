@@ -607,8 +607,12 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    cell's 30px of padding, and at 190 the -subtle and link rows wrapped to two lines while their
    siblings did not — ragged row heights for no gain. The width comes off the two specimen columns,
    which hold a single word each and have it to spare. */
-.sg-tcg{display:grid;grid-template-columns:1fr 1fr minmax(150px,244px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:2px}
+.sg-tcg{display:grid;grid-template-columns:1fr 1fr minmax(min-content,244px);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:2px}
 .sg-tc{padding:10px 15px;display:flex;align-items:center;min-height:44px}
+/* #4186: the Token column's floor is its own content, not 150px: its pills wrap at their dots (`sgPill`'s <wbr>), so with a
+   wider face (CI's Linux fonts measure about 20px wider here) the column gives way instead of pushing the table past its
+   ground. Where it has room, nothing wraps. */
+.sg-tc.sg-t .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:normal}
 .sg-tc.sg-l{background:var(--lbg)}.sg-tc.sg-r{background:var(--dbg)}.sg-tc.sg-t{background:var(--panel);border-left:1px solid var(--line)}
 .sg-tchd{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;min-height:0;padding-top:8px;padding-bottom:8px}
 .sg-samp{font-size:15px;font-weight:600}
@@ -631,6 +635,26 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .tpill[data-sgtip]:hover::after{content:attr(data-sgtip);position:absolute;z-index:40;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#111417;color:#f2f4f5;font-family:var(--mono);font-size:11px;font-weight:500;white-space:nowrap;padding:6px 9px;border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
 .tpill[data-sgtip]:hover::before{content:"";position:absolute;z-index:40;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#111417;pointer-events:none}
 @media(max-width:760px){.sg-g3,.sg-g5{grid-template-columns:repeat(2,1fr)}}
+/* #4186 (owner decision 4186.2 A, 2026-11-20): a specimen ground is a container, and each fixed grid in it stacks to one
+   column below the width its own columns need, read from the pane's width rather than the viewport's (the plugin's 380 floor
+   leaves the ground 160px). The text color tables' and the button and link rows' thresholds are their widest min-content,
+   measured on the prism3 example at 1280 (492px and 303px), rounded up; the tiles' is the narrowest ground at which two
+   across still hold their labels and pills (192px, swept on the same example), rounded up. Named, so the
+   unnamed container queries elsewhere in the preview still answer to their own containers. */
+.sg-ground{container:sg-ground/inline-size}
+@container sg-ground (max-width:499px){
+  .sg-tcg{grid-template-columns:minmax(0,1fr)}
+  .sg-tc.sg-t{border-left:0}
+  /* A stacked cell is the ground's width: its sample and its ratio wrap onto two lines where they don't fit on one. */
+  .sg-tc{flex-wrap:wrap;column-gap:8px}
+}
+@container sg-ground (max-width:319px){
+  .sg-trow{grid-template-columns:minmax(0,1fr);gap:12px}
+  /* An Interactive block's header (name, pill, ratio) wraps with its rows, its pill on its dots as the Style guide's do. */
+  .sg-phd{flex-wrap:wrap;row-gap:6px}
+  .sg-phd .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:normal}
+}
+@container sg-ground (max-width:199px){.sg-g3{grid-template-columns:minmax(0,1fr)}}
 /* Heading sizes — the per-size table (#328 follow-through) */
 
 .mtbl{margin-top:18px}
@@ -653,6 +677,12 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mtbl-fill{width:auto;padding:0 !important;border-bottom-color:var(--line)}
 .mtbl-fill.mtbl-spec{padding:6px 12px !important;min-width:150px}
 .mtbl-spec-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:14px}
+/* #4186 (owner decisions 4186.3 A, 2026-11-20, and 4186.3b A, 2026-12-11): in the Font family table, the specimen wraps at
+   its spaces, and Family and Availability take their content's width instead of the 148px floor, so the table fits its
+   card at 1280 and scrolls only at 380. Wrapping the specimen alone left it 34px over (measured, prism3 example). */
+.mtbl-spec-t.mtbl-spec-wrap{white-space:normal;overflow:visible;text-overflow:clip}
+.mtbl-fill.mtbl-spec.mtbl-spec-fit{min-width:0}
+.mtbl-mode.mtbl-mode-fit{min-width:0;width:auto}
 .mtbl-name{font-size:12.5px;font-weight:600;color:var(--ink)}
 /* #415 — the three-card binding grid (.tf-grid/.tf-card/.tf-role/.tf-desc) is gone with the three
    family roles it was sized for; seven categories read as a table on the tab's shared grid. Deleted
@@ -748,7 +778,9 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    composite resolves. The text wraps rather than clips, so a large display line shows whole words. */
 .tsm-list{display:grid;gap:18px}
 .tsm-row{display:grid;gap:6px;min-width:0;justify-items:start}
-.tsm-text{margin:0;max-width:100%;overflow-wrap:anywhere}
+/* #4186 (owner decision 4186.1 A): a sample line never breaks inside a word; `type-sample.ts` draws it smaller instead, where
+   a word would not fit, and says so under it. */
+.tsm-text{margin:0;max-width:100%;overflow-wrap:normal}
 /* #5095 S1: Color › Contrast's contrast views, By ground (P1) and All pairs (P2), drawn by `preview/contrast-views.ts`
    in the page's pinned-light card. Logical properties throughout, so a right-to-left page mirrors; ratios and token
    paths carry `dir="ltr"` in the markup. A state is a mark of its own shape and a word, never a color alone. */

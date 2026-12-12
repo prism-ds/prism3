@@ -9586,18 +9586,52 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
-    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.display leaves
-    // and its display sizes, so ticking one more weight adds one style per size.
-    const dispLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.display); return out; })();
-    const dispSizes = new Set(dispLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
-    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent ?? null);
-    ok((await countOf()) === `${dispLeaves.length} styles`, `#831: display's style count is the emission's ${dispLeaves.length} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length + dispSizes} styles`, { timeout: 5000 }).catch(() => {});
-    ok((await countOf()) === `${dispLeaves.length + dispSizes} styles`, `#831: ticking subtle on display repaints its count at once, ${dispLeaves.length + dispSizes} styles (${await countOf()})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="subtle"]'));
-    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="display"] [data-p3="weights-count"]')?.textContent === w, `${dispLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), '#831: unticking it returns the persisted brand to its bytes');
+    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
+    // name in the body face. On Prism3 (the brand file) display ships `default` alone, in Instrument Serif, which has only
+    // 400; `strong` is body's and caption's, in Inter. So default's 600 step draws Instrument Serif at 400, its nearest,
+    // with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers typed here.
+    const sampleAt = async (role, v) => {
+      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
+      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
+      await close();
+      return r;
+    };
+    const headSample = await sampleAt('default', 600), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?Instrument Serif"?/.test(headSample.family) && headSample.weight === '400' && headSample.synth === 'none',
+      `#5224 heading sample: default's 600 step draws in Instrument Serif at 400, synthesis off (${JSON.stringify(headSample)})`);
+    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
+      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
+    // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
+    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
+    // display's face (Instrument Serif) has only 400, so display's other boxes are disabled; eyebrow is Inter, which
+    // has 300, and ships no link styles, so one weight is one style per size.
+    const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
+    const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
+    const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent ?? null);
+    ok((await countOf()) === `${ebLeaves.length} styles`, `#831: eyebrow's style count is the emission's ${ebLeaves.length} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length + ebSizes} styles`, { timeout: 5000 }).catch(() => {});
+    ok((await countOf()) === `${ebLeaves.length + ebSizes} styles`, `#831: ticking subtle on eyebrow repaints its count at once, ${ebLeaves.length + ebSizes} styles (${await countOf()})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weight-cell"][data-role="subtle"]'));
+    await page.waitForFunction((w) => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent === w, `${ebLeaves.length} styles`, { timeout: 5000 }).catch(() => {});
+    // Prism3's brand file leaves eyebrow's set unset, so unticking writes the set the box was drawn from, eyebrow's
+    // default ['emphasis'], explicitly, and nothing else: the same emission. The arms below read from that brand.
+    const pEb = JSON.parse(JSON.stringify(p0));
+    pEb.typography.weights = { ...pEb.typography.weights, eyebrow: ['emphasis'] };
+    const pAfter = await persisted(page);
+    ok(JSON.stringify(pAfter) === JSON.stringify(pEb), `#831: unticking it writes eyebrow's default set, ['emphasis'], and nothing else (${JSON.stringify(pAfter?.typography?.weights)})`);
+    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
+    // Prism3's display face, Instrument Serif, has only 400; its subtle is 300 and its strong 600 (the brand file), so
+    // both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
+    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Instrument Serif has no 300 weight.',
+      `#5224: display's subtle box is off, "Instrument Serif has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Instrument Serif has no 600 weight.',
+      `#5224: display's strong box is off, "Instrument Serif has no 600 weight." (${JSON.stringify(dStrong)})`);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pAfter), '#5224: clicking a weight the face lacks writes nothing');
     // A line height in Light (brand-wide, #3079's menu), its bytes noted, then back to Default. The menu's values: -1
     // is Default, then each line height name by its ramp index (relaxed is 5).
     const BODY_LH = '[data-p3="type-lh"][data-group="body"]';
@@ -9609,7 +9643,7 @@ for (const host of ['web', 'figma']) {
     await pick(BODY_LH, -1);
     await close();
     const pZero = await persisted(page);
-    ok(JSON.stringify(pZero) === JSON.stringify(p0), `#3079: Default removes the pin, and the brand returns to its bytes (${JSON.stringify(pZero?.typography)})`);
+    ok(JSON.stringify(pZero) === JSON.stringify(pAfter), `#3079: Default removes the pin, and the brand returns to its bytes (${JSON.stringify(pZero?.typography)})`);
     await chooseMode(page, 'dark');
     // Dark: the weight.
     const auto = await page.evaluate(() => document.querySelector('[data-p3="weight-pick"][data-role="strong"] .p3-btn-label')?.textContent);
@@ -23023,10 +23057,34 @@ const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its neares
 const CUT_WITNESS = (() => {
   const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
   const out = src.replace(/^id: prism3$/m, 'id: cut-witness').replace(/^name: Prism3$/m, 'name: Cut witness').replace(/^root: pds3$/m, 'root: cutw')
-    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }');
-  if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
+    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }')
+    // #5224: the engine refuses an explicit weight a KNOWN face lacks, so this witness would no longer load. Declared
+    // variable, the heading face is never guarded or moved by the engine, while the Studio's cut notes still read the
+    // host's own cuts (Figma's style names, a loaded Google face): the path these arms test, which a face the engine
+    // cannot vouch for still reaches.
+    .replace('  families: { display: Instrument Serif, title: Instrument Serif,', '  families: { variable: { display: true, title: true }, display: Instrument Serif, title: Instrument Serif,');
+  if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]') || !out.includes('variable: { display: true, title: true }')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
   return out;
 })();
+/** #5224: Prism3's brief with its heading weights left unset, so display's and title's derived `strong` (600) is moved
+ *  to Instrument Serif's 400: no style asks for a cut the face lacks, and the weight control names no gap. */
+const MOVED_WITNESS = (() => {
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  const out = src.replace(/^id: prism3$/m, 'id: moved-witness').replace(/^name: Prism3$/m, 'name: Moved witness').replace(/^root: pds3$/m, 'root: movw')
+    .replace('  weights: { display: [default], title: [default] }\n', '');
+  if (!out.includes('id: moved-witness') || !out.includes('name: Moved witness') || !out.includes('root: movw') || out.includes('weights: { display:')) throw new Error('#5224: MOVED_WITNESS could not be made from prism3.design.md');
+  return out;
+})();
+/** Load a brief through the brand menu's paste, and wait for its name on the switcher. */
+const loadBrief = async (page, brief, name) => {
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
+  await page.fill('[data-p3="import-text"]', brief);
+  await hooks.click(page.locator('[data-p3="import-load"]'));
+  await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.includes(n), name, { timeout: 15000 });
+};
 /** Load CUT_WITNESS through the brand menu's paste, and wait for its name on the switcher. */
 const loadCutWitness = async (page) => {
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
@@ -23098,6 +23156,17 @@ for (const host of ['web', 'figma']) {
       await hooks.need(page, '[data-p3="weight-cuts-note"]', { timeout: 10000 });
       const weightNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
       ok(weightNotes.includes(WEIGHT_NOTE), `${where}: FIGMA the weight control names Instrument Serif's two styles and the weights with no cut (${JSON.stringify(weightNotes)})`);
+      // #5224: a derived heading weight the engine moved to 400 needs no cut the face lacks, so the note names no gap
+      // (it read the role's 600 before, not the weight the style draws).
+      step = 'load the moved witness';
+      await loadBrief(page, MOVED_WITNESS, 'Moved witness');
+      await goPlace(page, 'type');
+      await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
+      await openTypeAdvanced(page);
+      await hooks.need(page, '[data-p3="weights-row"]', { timeout: 10000 });
+      await page.waitForTimeout(300);
+      const movedNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
+      ok(!movedNotes.some((t) => t.includes('Instrument Serif')), `${where}: #5224 a heading weight moved to 400 needs no cut, so no weight note names Instrument Serif (${JSON.stringify(movedNotes)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -30160,6 +30229,142 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 2075
+
+if (runs('4186')) {
+console.log(`\n#4186 — the Preview at 380 and 1280: no specimen past its ground, no word broken mid-letter, the tables in their boxes\n${'='.repeat(78)}`);
+// The owner's 2026-11-20 decisions on #4186, each option A:
+//   4186.1 the type sample is drawn no larger than its pane lets every word fit, and a line drawn smaller says its size;
+//   4186.2 the fixed grids (the text color tables, the Base and Inverse tiles, the button and link rows) stack to one column
+//          where their columns don't fit;
+//   4186.3 the Font family table's specimen wraps, and (4186.3b A, 2026-12-11) its Family and Availability columns take
+//          their content's width, so the table fits its card at 1280;
+//   the Durations table goes in the named scroll box the Type tables use (`scrollBox`), as Density already is.
+// EXPECTED is geometry and words, read in the page: a specimen's right edge against its ground's content box (the ground's
+// own right edge less its padding), a word's line boxes (one top each), a scroll box's scrollWidth against its clientWidth.
+// None of it is read from the code that lays the preview out, so the arm cannot agree with the layout by construction.
+/** The Durations sub-heading, typed here (`preview/motion.ts` owns it): the scroll box carries it as its name. */
+const DURATIONS_4186 = 'Durations';
+const PLACES_4186 = ['brand', 'color-fills', 'color-interactive', 'shape', 'motion', 'type'];
+const read4186 = () => {
+  const pane = document.querySelector('[data-p3="preview-body"]');
+  const scrolls = (a) => ['auto', 'scroll'].includes(getComputedStyle(a).overflowX);
+  const say = (n) => `${String(n.className).trim().split(/\s+/)[0] || n.tagName.toLowerCase()} "${(n.textContent ?? '').trim().slice(0, 24)}"`;
+  // The elements #4186 names, and only those: the text color tables, the Base and Inverse tiles, the button and link rows,
+  // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and the Brand page's shape row run past
+  // their ground too; they are not this issue's, and are filed as their own (see the PR).
+  const SCOPE = '.sg-tcg, .sg-grid.sg-g3, .sg-trow, .sg-phd, .tsm-row, table.mo-ramp';
+  // 1. What runs past its ground: every drawn element in scope inside a specimen ground, outside a scroll box, whose right
+  //    edge is past the ground's content box. The outermost one is named; what it holds runs past with it.
+  const past = [];
+  for (const g of pane.querySelectorAll('.sg-ground')) {
+    if (!g.checkVisibility()) continue;
+    const gr = g.getBoundingClientRect();
+    const edge = gr.right - parseFloat(getComputedStyle(g).paddingRight) - parseFloat(getComputedStyle(g).borderRightWidth);
+    for (const n of g.querySelectorAll('*')) {
+      if (!n.checkVisibility() || n.closest('svg') || !n.closest(SCOPE)) continue;
+      let inScroll = false;
+      for (let a = n.parentElement; a && a !== g; a = a.parentElement) if (scrolls(a)) { inScroll = true; break; }
+      if (inScroll) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width === 0 || r.right <= edge + 1 || past.some((p) => p.n.contains(n))) continue;
+      past.push({ n, by: Math.round(r.right - edge) });
+    }
+  }
+  // 2. Words broken mid-letter: a word's characters on more than one line. A sample line's words are its spaces' runs; a
+  //    token path's are its segments, between dots and hyphens, where it may wrap.
+  const broken = [];
+  const words = (host, re) => {
+    const walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      for (let m = re.exec(t.data); m; m = re.exec(t.data)) {
+        const rg = document.createRange(); rg.setStart(t, m.index); rg.setEnd(t, m.index + m[0].length);
+        const tops = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+        if (tops.size > 1) broken.push(`"${m[0]}" in ${say(host)}`);
+      }
+      re.lastIndex = 0;
+    }
+  };
+  for (const t of pane.querySelectorAll('.tsm-text')) if (t.checkVisibility()) words(t, /\S+/g);
+  for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(SCOPE)) words(p, /[^\s.\-]+/g);
+  // 2b. A token pill cut to fit, in a header row or a text color table: drawn narrower than its own text (the Interactive
+  //     Primary header's pill was drawn as three characters at 380; a table's Token column shrinks with CI's wider fonts,
+  //     and its pills wrap at their dots rather than elide). Elsewhere a long path elides from the left by design (#289).
+  const cut = [];
+  for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) {
+    if (p.checkVisibility() && p.closest('.sg-phd, .sg-tcg') && p.scrollWidth > p.clientWidth + 1) cut.push(`${say(p)} (${p.clientWidth} of ${p.scrollWidth}px)`);
+  }
+  // 3. Each type sample line: its drawn size, its own size, and what the line under it says.
+  const lines = [...pane.querySelectorAll('[data-p3="type-sample-line"]')].filter((r) => r.checkVisibility()).map((r) => {
+    const t = r.querySelector('.tsm-text');
+    const size = r.querySelector('[data-p3="type-sample-size"]');
+    return { token: r.dataset.token, drawn: parseFloat(getComputedStyle(t).fontSize), own: Number(t.dataset.px ?? NaN), size: size?.checkVisibility() ? size.textContent : null };
+  });
+  // 4. The Durations table and the Font family table: the box each sits in, its name, whether it scrolls, and whether the
+  //    box ends inside its card.
+  const boxOf = (n) => { for (let a = n?.parentElement; a && a !== pane; a = a.parentElement) if (scrolls(a)) return a; return null; };
+  const table = (n) => {
+    if (!n || !n.checkVisibility()) return null;
+    const box = boxOf(n), card = n.closest('.psec');
+    return { named: box?.getAttribute('role') === 'group' ? box.getAttribute('aria-label') : null, scrolls: box ? box.scrollWidth > box.clientWidth + 1 : null,
+      right: Math.round((box ?? n).getBoundingClientRect().right), cardRight: card ? Math.round(card.getBoundingClientRect().right) : null };
+  };
+  const fam = [...pane.querySelectorAll('[data-p3="faces-type-row"]')].find((r) => r.checkVisibility());
+  const specs = fam ? [...pane.querySelectorAll('[data-p3="faces-type-row"] .mtbl-spec-t')].filter((x) => x.checkVisibility()) : [];
+  return {
+    past: past.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
+    durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
+    specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+  };
+};
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [380, 1280]) {
+  const where = `4186 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: w === 380 ? 760 : 900 });
+  try {
+    for (const place of PLACES_4186) {
+      await goPlace(page, place);
+      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      await settle(page); await settle(page);
+      const g = await page.evaluate(read4186);
+      const at = `${where} ${place}`;
+      if (SHOTS && host === 'figma') for (const [name, sel] of [['sample', '[data-sg-section="type-sample"]'], ['tcg', '.sg-tcg'], ['tiles', '.sg-grid.sg-g3'], ['buttons', '[data-p3="style-guide-palette"]'],
+        ['links', '[data-p3="style-guide-link-row"]'], ['durations', '[data-p3="section-duration-ramp"]'], ['families', '[data-p3="faces-type-row"]']]) {
+        const loc = name === 'families' ? page.locator('.mtbl', { has: page.locator('[data-p3="faces-type-row"]') }) : page.locator(`[data-p3="preview-body"] ${sel}`);
+        if (await loc.first().isVisible().catch(() => false)) await loc.first().screenshot({ path: join(SHOTS, `4186-${place}-${name}-${theme}-${w}.png`) }).catch(() => {});
+      }
+      // 4186.2 (and the tiles' and rows' pills, which broke one segment to a line because their column was narrower than a
+      // segment). MUTATION: the container query that stacks `.sg-tcg` (styles.css, #4186) dropped → this arm, by name, at 380.
+      ok(g.past.length === 0, `${at}: #4186 nothing in a specimen ground runs past it, outside a scroll box (${g.past.length ? g.past.slice(0, 4).join('; ') : 'none'})`);
+      ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
+      // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
+      ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
+      if (g.lines.length) {
+        // 4186.1. MUTATION: the fit in `type-sample.ts` dropped → the past-its-ground arm above, by name, at 380: a word too
+        // wide now runs on whole, as `.tsm-text` no longer breaks inside one.
+        const wrong = g.lines.filter((l) => !(l.drawn <= l.own) || (l.drawn < l.own) !== (l.size !== null) || (l.size !== null && !(l.size.includes(`${l.own}px`) && l.size.includes(`${Math.round(l.drawn)}px`))));
+        ok(wrong.length === 0, `${at}: #4186 each type sample line is drawn at its own size or smaller, and a line drawn smaller says both sizes under it (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own, l.size]))})`);
+        if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own), `${at}: #4186 at 1280 every type sample line is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
+      }
+      if (place === 'motion') {
+        // MUTATION: the Durations table taken out of its `scrollBox` (duration-ramp.ts, #4186) → this arm, by name.
+        const d = g.durations;
+        ok(!!d && d.named === DURATIONS_4186 && d.right <= d.cardRight + 1,
+          `${at}: #4186 the Durations table sits in a scroll box named "${DURATIONS_4186}", which ends inside its card (${JSON.stringify(d)})`);
+      }
+      if (place === 'type') {
+        const f = g.families;
+        // 4186.3. MUTATION: the Family and Availability fit (styles.css `.mtbl-mode-fit`, #4186) dropped → this arm, by name, at 1280.
+        if (w === 1280) ok(!!f && f.scrolls === false && g.specCut.length === 0, `${at}: #4186 the Font family table fits its card, and no specimen is cut (${JSON.stringify(f)}; cut ${JSON.stringify(g.specCut)})`);
+        else ok(!!f && f.named === 'Font family for each text type' && f.right <= f.cardRight + 1, `${at}: #4186 the Font family table scrolls inside its named box, which ends inside its card (${JSON.stringify(f)})`);
+      }
+      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4186
+
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the

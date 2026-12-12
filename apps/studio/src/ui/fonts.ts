@@ -13,31 +13,15 @@
  *
  * DOM-LIGHT. Nothing runs at import: the probe's canvas is made on the first question (#896).
  */
+import { knownCutsOf, nearestCut, type FaceCut } from '@prism3/engine';
 import { requestWebFace, webFace } from './web-fonts';
 
-/** A curated, best-effort map of common families to the numeric weights they actually ship. Used only to
- *  WARN; keys are matched case-insensitively against the family's primary name. Mirrors the engine's
- *  per-family emit fallbacks (#112). */
-export const KNOWN_WEIGHTS: Record<string, number[]> = {
-  'Inter': [100, 200, 300, 400, 500, 600, 700, 800, 900],
-  'Roboto': [100, 300, 400, 500, 700, 900], 'Roboto Mono': [100, 200, 300, 400, 500, 600, 700],
-  'Clash Display': [200, 300, 400, 500, 600, 700], 'JetBrains Mono': [100, 200, 300, 400, 500, 600, 700, 800],
-  'Helvetica': [400, 700], 'Helvetica Neue': [400, 700], 'Arial': [400, 700],
-  'Georgia': [400, 700], 'Times New Roman': [400, 700],
-  'Space Grotesk': [300, 400, 500, 600, 700], 'DM Sans': [400, 500, 700], 'DM Mono': [300, 400, 500],
-  'IBM Plex Sans': [100, 200, 300, 400, 500, 600, 700], 'IBM Plex Mono': [100, 200, 300, 400, 500, 600, 700],
-  'Work Sans': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Manrope': [200, 300, 400, 500, 600, 700, 800],
-  'Poppins': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Montserrat': [100, 200, 300, 400, 500, 600, 700, 800, 900],
-  'Lato': [100, 300, 400, 700, 900], 'Open Sans': [300, 400, 500, 600, 700, 800], 'Nunito': [200, 300, 400, 500, 600, 700, 800, 900],
-  'Source Sans 3': [200, 300, 400, 500, 600, 700, 800, 900], 'Source Serif 4': [200, 300, 400, 500, 600, 700, 800, 900],
-  // #1727 part 2: the Prism3 default theme's display face. It ships 400 to 900, each with an italic.
-  'Playfair Display': [400, 500, 600, 700, 800, 900],
-  // #5185 slice E: the Prism3 default theme's display face since the 2026-12-08 review. One weight, 400, with an italic.
-  'Instrument Serif': [400],
-};
-const KNOWN_WEIGHTS_LC: Record<string, number[]> = Object.fromEntries(Object.entries(KNOWN_WEIGHTS).map(([k, v]) => [k.toLowerCase(), v]));
-/** The known weight list for a family primary name, or null when the family is unknown (no warning). */
-export const knownWeightsOf = (fontName: string | undefined): number[] | null => (fontName ? KNOWN_WEIGHTS_LC[fontName.trim().toLowerCase()] ?? null : null);
+// The advisory weight map and its nearest-weight rule live in the engine since #5224 (owner decision 2026-12-10), so the
+// Type page and the emission read one list: the engine refuses an explicit pick a known face lacks and moves a derived
+// one to the nearest weight it has, a tie to the heavier, and this file previews the same nearest weight. Re-exported
+// for this file's existing readers.
+export { KNOWN_WEIGHTS, knownWeightsOf } from '@prism3/engine';
+export type { FaceCut } from '@prism3/engine';
 
 /** The CSS weight names, for a weight's tooltip and read-out. */
 export const WEIGHT_NAME: Record<number, string> = {
@@ -122,8 +106,6 @@ export const faceStatus = (name: string, fonts: HostFonts): FaceStatus => {
 // The cuts come from the best source this host has: Figma's style names (the plugin), the Google Fonts reply (a
 // loaded web face), the advisory `KNOWN_WEIGHTS`, or nothing (an unknown family is never warned about).
 
-/** One cut of a family: a numeric weight, upright or italic. */
-export type FaceCut = { readonly weight: number; readonly italic: boolean };
 
 /** A Figma style name's weight words, longest first so `Semi Bold` is not read as `Bold`. */
 const STYLE_WEIGHTS: ReadonlyArray<readonly [string, number]> = [
@@ -143,19 +125,12 @@ export const cutsOf = (family: string, fonts: HostFonts): FaceCut[] | null => {
   if (names?.length) return names.map(cutOfStyle);
   const web = webFace(family);
   if (web?.status === 'loaded') return [...web.cuts];
-  const known = knownWeightsOf(family);
-  return known ? known.flatMap((weight) => [{ weight, italic: false }, { weight, italic: true }]) : null;
+  return knownCutsOf(family);
 };
 
-/** The real cut CSS should draw for `weight`: the nearest in the asked style (upright or italic) when the family has
- *  one, else the nearest of any. A tie takes the lighter cut. */
-export const nearestCut = (cuts: readonly FaceCut[], weight: number, italic: boolean): FaceCut => {
-  const pool = cuts.some((c) => c.italic === italic) ? cuts.filter((c) => c.italic === italic) : cuts;
-  return pool.reduce((a, c) => {
-    const d = Math.abs(c.weight - weight) - Math.abs(a.weight - weight);
-    return d < 0 || (d === 0 && c.weight < a.weight) ? c : a;
-  });
-};
+/** The real cut CSS should draw for `weight`: the engine's rule (`face-weights.ts`), so the preview and the emitted
+ *  styles agree. A tie takes the HEAVIER cut since #5224 (it took the lighter before). */
+export { nearestCut };
 
 /** The notes a brand-face line can carry. DRAFT under `docs/voice-standard.md` (owner decision Q5 A: as drafted). */
 export const FACE_NOTE = {
