@@ -1958,11 +1958,32 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_UR_CHECK = { updateFile: { mode: 'check', previewHash: UF_UR_HASH, updates: ['button', 'wallet-button'], sets: [
     { def: 'button', handEdited: 0, noBaseline: 1, drop: 0 }, { def: 'wallet-button', handEdited: 0, noBaseline: 0, drop: 2 },
   ] } };
-  // #5110 review, should-fix 1: an update-file check (`input.textField`) whose one set's def id, `text-field`, differs from
-  // its Figma set name, `TextField`, which is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
+  // #5110 review, should-fix 1, settled by #5114: an update-file check (`input.textField`) whose one set is named by its def
+  // id, `text-field`, which is also its Figma set name (`set.name = plan.component`, held by `test-update-set-names.ts`), so
+  // a per-set choice keyed by `text-field` is the key the plugin's apply resolves `choices.sets` by (`noRecordFor`).
   const UF_TF_HASH = 'h-update-file-text-field';
   const UF_TF_CHECK = { updateFile: { mode: 'check', previewHash: UF_TF_HASH, updates: ['text-field'], sets: [
     { def: 'text-field', handEdited: 0, noBaseline: 2, drop: 0 },
+  ] } };
+  // #5111: an update-file check holding text-field (to update) beside wallet-button (blocked) and avatar (updates off,
+  // `groups.off`), each with counts the confirm won't touch.
+  const UF_NAMED_HASH = 'h-update-file-named';
+  const UF_NAMED_CHECK = { updateFile: { mode: 'check', previewHash: UF_NAMED_HASH, updates: ['text-field'], groups: { off: ['avatar'], blocked: ['wallet-button'] }, sets: [
+    { def: 'text-field', handEdited: 1, noBaseline: 2, drop: 0, blocked: false },
+    { def: 'wallet-button', handEdited: 3, noBaseline: 4, drop: 2, blocked: true },
+    { def: 'avatar', handEdited: 5, noBaseline: 6, drop: 1, blocked: false },
+  ] } };
+  // #5111: an update-components check holding Button (to update) beside Gated (a blocker) and Off (updates off), each with counts.
+  const UR_GATED_HASH = 'h-unrecorded-gated';
+  const UR_GATED = { update: { mode: 'preview', previewHash: UR_GATED_HASH, missing: [], refused: [], sets: [
+    { set: 'Button', blockers: [], counts: { handEdited: 1, noBaseline: 2, drop: 1 } },
+    { set: 'Gated', blockers: ['a nested set is missing'], counts: { handEdited: 5, noBaseline: 3, drop: 2 } },
+    { set: 'Off', blockers: [], updatesOff: 'updates off for this set', counts: { handEdited: 6, noBaseline: 4, drop: 3 } },
+  ] } };
+  const UR_ONLY_GATED_HASH = 'h-unrecorded-only-gated';
+  const UR_ONLY_GATED = { update: { mode: 'preview', previewHash: UR_ONLY_GATED_HASH, missing: [], refused: [], sets: [
+    { set: 'Gated', blockers: ['a nested set is missing'], counts: { handEdited: 5, noBaseline: 3, drop: 2 } },
+    { set: 'Off', blockers: [], updatesOff: 'updates off for this set', counts: { handEdited: 6, noBaseline: 4, drop: 3 } },
   ] } };
   const answered = new Set<string>();
   const responder = setInterval(() => {
@@ -1972,8 +1993,8 @@ section('elicitation — the person is asked before update-components overwrites
       const data = m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
-          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : UF_CHECK)
-            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : CHECK;
+          : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
+            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
@@ -2128,20 +2149,37 @@ section('elicitation — the person is asked before update-components overwrites
   ok(ufUr.question[0]?.params?.message === `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
     && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);
-  // #5110 review, should-fix 1: update-file's check names a set by def id, the apply resolves a per-set choice by set
-  // name, so a per-set choice can't be matched and the question errs toward asking: a per-set `skip` leaves no set out,
-  // and a per-set `update` (under any key) counts for every set.
+  // #5110 review, should-fix 1, settled by #5114: update-file's check names a set by its def id, which is its Figma set name
+  // (`test-update-set-names.ts`), so a per-set choice keyed by that id is matched as the apply matches it.
   const UF_TF_LINE = `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
   await confirm({ input: { textField: true } }, null, false, 'update-file');
-  const ufTfSkip = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
-  ok(ufTfSkip.question[0]?.params?.message === UF_TF_LINE && !ufTfSkip.reached,
-    `unrecorded/update-file-per-set-skip (#5110 review): a per-set "skip" keyed by def id leaves no set out, since the apply keys by set name (TextField) (${ufTfSkip.question.length} asked; ${JSON.stringify(ufTfSkip.question[0]?.params?.message)})`);
-  const ufTfUpdate = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip', sets: { TextField: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  const ufTfBase = { input: { textField: true }, confirm: true, previewHash: UF_TF_HASH };
+  const ufTfSkip = await confirm({ ...ufTfBase, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfSkip.question.length === 0 && ufTfSkip.reached,
+    `choice-key/skip (#5114): a per-set "skip" for text-field is honored, as the apply honors it, so the confirm is sent unasked (${ufTfSkip.question.length} asked)`);
+  const ufTfUpdate = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip', sets: { 'text-field': { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
   ok(ufTfUpdate.question[0]?.params?.message === UF_TF_LINE && !ufTfUpdate.reached,
-    `unrecorded/update-file-per-set-update (#5110 review): with noBaseline "skip", a per-set "update" keyed by set name (TextField) counts for the def-id set text-field (${ufTfUpdate.question.length} asked; ${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
-  const ufTfNone = await confirm({ input: { textField: true }, confirm: true, previewHash: UF_TF_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
+    `choice-key/update (#5114): with noBaseline "skip", a per-set "update" for text-field counts for text-field (${JSON.stringify(ufTfUpdate.question[0]?.params?.message)})`);
+  const ufTfElsewhere = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip', sets: { avatar: { noBaseline: 'update' } } } }, { action: 'decline' }, false, 'update-file');
+  ok(ufTfElsewhere.question.length === 0 && ufTfElsewhere.reached,
+    `choice-key/other-set (#5114): a per-set "update" for another set does not bring text-field to the plan, so nothing is asked (${ufTfElsewhere.question.length} asked)`);
+  const ufTfNone = await confirm({ ...ufTfBase, choices: { noBaseline: 'skip' } }, { action: 'decline' }, false, 'update-file');
   ok(ufTfNone.question.length === 0 && ufTfNone.reached,
     `unrecorded/update-file-skip (#5110 review): with noBaseline "skip" and no per-set "update", an update-file confirm that marks nothing deprecated is sent unasked (${ufTfNone.question.length} asked)`);
+  const ufNamedBase = { input: { named: true }, confirm: true, previewHash: UF_NAMED_HASH };
+  await confirm({ input: { named: true } }, null, false, 'update-file');
+  // #5111: a set the check found blocked, or whose updates are off, is named in none of the three lists.
+  const ufNmAll = await confirm({ ...ufNamedBase, choices: { handEdits: 'overwrite' } }, { action: 'decline' }, false, 'update-file');
+  ok(ufNmAll.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 1 set: text-field (1 variant).\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}` && !ufNmAll.reached,
+    `skipped-sets/update-file (#5111): an update-file question names text-field alone: not wallet-button (blocked) nor avatar (updates off), in any of its lists (${JSON.stringify(ufNmAll.question[0]?.params?.message)})`);
+  await confirm({ input: { gated: true } }, null);
+  const urGated = await confirm({ input: { gated: true }, confirm: true, previewHash: UR_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(urGated.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Button (1 variant).\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Button (2 variants).\nupdate-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Button (1 variant).\n${UR_TAIL}` && !urGated.reached,
+    `skipped-sets/update-components (#5111): the question names Button alone in all three lists, not Gated (a blocker) nor Off (updates off) (${JSON.stringify(urGated.question[0]?.params?.message)})`);
+  await confirm({ input: { onlyGated: true }, confirm: false }, null);
+  const urOnlyGated = await confirm({ input: { onlyGated: true }, confirm: true, previewHash: UR_ONLY_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(urOnlyGated.question.length === 0 && urOnlyGated.reached,
+    `skipped-sets/nothing-left (#5111): when the only sets with counts are blocked or off, the confirm is sent unasked (${urOnlyGated.question.length} asked)`);
   // The same per-revision rule as an overwrite. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
     await session(asked, { elicitation: {} });
