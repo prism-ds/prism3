@@ -503,7 +503,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -9391,7 +9391,7 @@ for (const host of ['web', 'figma']) {
     const lanes = expectedLanes(yml);
     ok(lanes.length === 6 && ['control', 'no-nbc'].every((a) => lanes.filter((l) => l.arm === a).length === 3),
       `#4465 tally: stall-stress.yml's matrix declares six lanes, three per arm (${lanes.map((l) => `${l.lane}:${l.arm}`).join(' ')})`);
-    const fx = mkdtempSync(join(tmpdir(), 'p3-tally-'));
+    const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
       for (const l of lanes.filter((x) => names.includes(x.name))) {

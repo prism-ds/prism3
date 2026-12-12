@@ -14,13 +14,13 @@ The owner chose option A on #4465 (2026-12-12): split the six nightly stall-stre
 
 Chromium keeps only the **last** `--disable-features` switch. Playwright already passes its own list of 16 features, so passing `--disable-features=NonBlockingCommit` as an extra arg silently re-enabled all 16, among them PaintHolding. That would not have been a like-for-like arm. Measured here: a renderer under the naive flag read `--disable-features=NonBlockingCommit,PaintHolding` and nothing else. So `no-nbc` reads Playwright's list off a probe browser's command line, then launches with that list plus NonBlockingCommit in its place: 17 features in `no-nbc` and 16 in `control`, read back on each run.
 
-### Readout rule (proposed; the owner may adjust N)
+### Readout rule (owner, 2026-12-12, comment 7662113833)
 
 Count only hits that carry the `commit wait: a script scroll from a frame callback` fingerprint.
-- **Supports** the hypothesis: at least 4 hits in `control` and none in `no-nbc`. With no real effect, each hit is a coin flip between the arms, so 4–0 comes by chance about 6% of the time.
-- **Refutes** it: one such hit in `no-nbc`. Without non-blocking commit that wait should not happen from a script at all.
-- **Inconclusive:** after N = 21 nights the counts reach neither.
+- **Refutes** the hypothesis, at any point: **one** such hit in `no-nbc`. Without non-blocking commit that wait should not happen from a script at all.
+- **Supports** it: at least **4 hits in `control` and none in `no-nbc`**. With no real effect, each hit is a coin flip between the arms, so 4–0 comes by chance about 6% of the time.
+- **First reading at 21 nights.** If the counts have reached neither, carry on to **42 nights** and read again.
 
-N rests on the measured rate. There were 2 hits in 36 lane-nights (2026-12-07 to 12-12), about 0.17 a night over three control lanes, so `control` expects about 3.5 hits in 21 nights. About three weeks is the mean wait for 4 hits, not a likely-enough horizon: **if the hypothesis is true, the chance of reaching 4 control hits by night 21 is only about 46%** (Poisson), so more than half the time a true effect would still read inconclusive at N = 21. N is the owner's to set. If the lanes drop back to 3 after 2026-12-14, N roughly doubles. How three lanes would split is the owner's call.
+Power, honestly: `control` expects about 3.5 hits in 21 nights (2 hits in 36 lane-nights, about 0.17 a night over three control lanes). If the hypothesis is true, the chance of reaching 4 control hits is about **46% by night 21** and about **92% by night 42** (Poisson). So an inconclusive first reading at 21 nights is likely even for a true effect, which is why the rule carries on to 42. If the lanes drop back to 3 after 2026-12-14, as the 12-07 decision says, the nights roughly double; how three lanes would split is the owner's call.
 
 Removal: everything named in `stall-stress.mjs`'s DELETE note goes with the workflow.
