@@ -626,7 +626,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
   },
   'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
-  'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : 'the scan stopped' }),
+  'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
     const catalog = catalogOf(m.catalog);
@@ -857,10 +857,10 @@ const figmaCommit = (): HostCommit => ({
   },
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
-  },  scanFile() {
+  },
+  scanFile() {
     post({ type: 'scan-file' });
   },
-
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
   },

@@ -54,7 +54,7 @@ export const START_COPY = {
   previewText: 'Text on the page',
   checksFailed: 'Check these before you use the draft:',
   refused: (why: string): string => `The engine refused this draft: ${why}`,
-  scanFailed: (why: string): string => `The scan stopped: ${why}`,
+  scanFailed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
   scanAgain: 'Scan again',
   startOver: 'Start over',

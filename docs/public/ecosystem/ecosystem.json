@@ -1213,6 +1213,9 @@
           "sources": [
             "apps/plugin/src/file-facts-figma.ts",
             "packages/engine/file-seed.ts"
+          ],
+          "messages": [
+            "scan-file"
           ]
         },
         "agent": {
