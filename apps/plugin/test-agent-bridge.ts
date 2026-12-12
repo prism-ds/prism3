@@ -2732,10 +2732,10 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     const init = await dupAsk(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'health-check', version: '0' } });
     ok(init?.result?.serverInfo?.name !== undefined, `port-held/initialize (#3296): it answers the MCP handshake (${JSON.stringify(init?.result?.serverInfo ?? init)})`);
     const st = (await dupAsk(2, 'tools/call', { name: 'figma_status', arguments: {} }))?.result?.structuredContent;
-    ok(st?.connected === false && st?.portHeld?.port === PORT && /held by another Prism3 bridge/.test(st?.portHeld?.note ?? '') && st?.pairingCode === null,
+    ok(st?.connected === false && st?.portHeld?.port === PORT && /held by another process, most likely another Prism3 bridge in another Claude Code session/.test(st?.portHeld?.note ?? '') && st?.pairingCode === null,
       `port-held/status (#3296): figma_status says the port is held, connected false, and issues no pairing code (${JSON.stringify({ connected: st?.connected, portHeld: st?.portHeld?.port, code: st?.pairingCode })})`);
     const run = (await dupAsk(3, 'tools/call', { name: 'figma_run', arguments: { cmd: 'status' } }))?.result;
-    ok(run?.isError === true && /no plugin can connect to this bridge: port \d+ is held by another Prism3 bridge/.test(JSON.stringify(run?.structuredContent ?? run)),
+    ok(run?.isError === true && /no plugin can connect to this bridge: port \d+ is held by another process, most likely another Prism3 bridge/.test(JSON.stringify(run?.structuredContent ?? run)),
       `port-held/run (#3296): figma_run answers that no plugin can connect here, and why (${JSON.stringify(run?.structuredContent ?? run).slice(0, 160)})`);
     const holder = (await call('figma_status')).value;
     ok(holder?.portHeld === undefined, `port-held/holder (#3296): the bridge that holds the port reports no portHeld (${JSON.stringify(holder?.portHeld)})`);

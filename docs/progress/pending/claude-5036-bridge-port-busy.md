@@ -6,6 +6,6 @@
 
 **How it is held.** `apps/plugin/test-agent-bridge.ts` starts a real second server on the port the test's first holds: `port-held/alive`, `/initialize`, `/status`, `/run`, `/holder` (the first reports no `portHeld`) and `/close` (stdin closed, exit 0). Mutations after a `wip:` commit, restored with `git reset --hard`: treating every listen failure as fatal fails `port-held/alive`, `port-held/initialize` and `port-held/status`; issuing the pairing code while the port is held fails `port-held/status`.
 
-**DRAFT strings, for the owner.** The note (`portHeldNote`), the stderr line, and the `figma_run` error. All three are agent-facing text and are marked DRAFT in the source. The README gains a short paragraph.
+**Strings approved by the owner, 2026-12-12.** The note (`portHeldNote`, reworded to "held by another process, most likely another Prism3 bridge" after review), the stderr line, and the `figma_run` error. The `figma_status` description now says no pairing code is issued while the port is held, and `--pair` on a held bridge no longer requests a code. The README gains a short paragraph. Port takeover: no, for now.
 
 **Not done.** The second server does not retry the port when the first session ends. It stays a read-only answerer until restarted. That would be a design call (two servers racing for the plugin).

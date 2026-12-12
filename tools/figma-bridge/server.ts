@@ -1133,10 +1133,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
 };
 export type Bridge = ReturnType<typeof createBridge>;
-/** DRAFT (#3296, for the owner): what `figma_status` and a `figma_run` say when another process holds the bridge's port,
+/** What `figma_status` and a `figma_run` say when another process holds the bridge's port,
  *  as `claude mcp list`'s health check does while a session is connected. */
 export const portHeldNote = (port: number): string =>
-  `port ${port} is held by another Prism3 bridge, most likely another Claude Code session. This bridge answers MCP but no plugin can connect to it, so nothing run here reaches Figma. Use the other session, or close it and start this one again.`;
+  `port ${port} is held by another process, most likely another Prism3 bridge in another Claude Code session. This bridge answers MCP but no plugin can connect to it, so nothing run here reaches Figma. Use the other session, or close it and start this one again.`;
 
 /**
  * #4690: the commands `figma_status` lists. Only the plugin knows its build, so the list is the one the connected plugin
@@ -1266,7 +1266,7 @@ export const argsDescription = (cmds: readonly string[]): string =>
 export const TOOLS = [
   {
     name: 'figma_status',
-    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live: the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
+    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge\'s port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -1767,7 +1767,6 @@ if (isMain) {
   if (rec >= 0 && (!recordPath || recordPath.startsWith('--'))) { say('--record needs a file'); process.exit(2); }
   const record = recordPath ? createRecorder((line) => appendFileSync(resolve(recordPath), line)) : undefined;
   const pairing = createPairing(loaded.secret, say);
-  if (argv.includes('--pair')) pairing.request();
   const bridge = createBridge({ graceMs, pairing });
   // The five resources are read now, once: what they serve is this checkout's commit (#3300).
   for (const [uri, r] of loadResources()) if ('error' in r) say(`resource ${uri}: ${r.error}`);
@@ -1793,9 +1792,11 @@ if (isMain) {
       process.exit(1);
     }
     bridge.holdPort(port);
-    say(`localhost:${port} is held by another process, so no plugin can connect to this bridge: it answers MCP only`); // DRAFT
+    say(`localhost:${port} is held by another process, so no plugin can connect to this bridge: it answers MCP only`);
     return null;
   });
+  // --pair asks for a code once the port is ours: a held bridge has no plugin to give one to.
+  if (bound && argv.includes('--pair')) pairing.request();
   // Requests are answered as each finishes, so a long figma_run does not block figma_status. stdin closing ends the bridge.
   server.onerror = (e) => say(`mcp: ${e.message}`);
   server.onclose = () => { void (bound ? bound.close() : Promise.resolve()).then(() => process.exit(0)); };
