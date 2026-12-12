@@ -286,6 +286,9 @@ for (const name of Object.keys(actions)) {
   actions[name] = (...a: unknown[]) => { calls.push(name); duringCall?.(name); return orig(...a); };
 }
 const brand = (exampleBrands as Record<string, unknown>).aurora;
+// #5262: Clean up plans the brand the file holds, so the file holds the one a prune case names, for that case only:
+// held throughout, it would change what the other cases read (the themed state, the foreign arms).
+const holdBrand = (on: boolean): void => { if (on) store.set(k('prism3', 'brandInput'), serializeBrandInput(brand as BrandInput)); else store.delete(k('prism3', 'brandInput')); };
 
 /* ── off ────────────────────────────────────────────────────────────────────────────────────────────── */
 section('off — the link starts off and the plugin does not touch the mailbox');
@@ -412,6 +415,7 @@ ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below)');
 const results: AgentResult[] = [];
 for (const c of CASES) {
+  if (c.cmd === 'prune') holdBrand(true);
   // The UI path first: what the panel was sent.
   calls.length = 0;
   posted.length = 0;
@@ -461,6 +465,7 @@ for (const c of CASES) {
   const at = (type: string): number => posted.findIndex((m) => m.type === type && (type === c.verdictType || (m.id === id && m.cmd === c.cmd)));
   ok(at('agent-started') >= 0 && at('agent-started') < at(c.verdictType) && at(c.verdictType) < at('agent-finished'),
     `brackets/${c.cmd}: the panel gets agent-started, then the verdict, then agent-finished, naming the command`);
+  if (c.cmd === 'prune') holdBrand(false);
 }
 // #2087: an agent's build names its set on agent-started, so the Components page can record the verdict against it. No
 // def builds Button (the protocol's own default), so the start names `button`. EXPECTED typed here as literals.
@@ -981,6 +986,7 @@ section('busy — a second write of an operation, while one is running, is refus
   ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result'), 'busy/one hold: once the apply ends, the file setup runs');
 
   // PREVIEW (#1995): a prune preview writes nothing, so it is never refused, even while a prune delete runs.
+  holdBrand(true);
   // The prune reads the file's collections, so that read holds the delete here.
   const vars = host.variables as Record<string, unknown>;
   const savedCollections = vars.getLocalVariableCollectionsAsync;
@@ -998,6 +1004,7 @@ section('busy — a second write of an operation, while one is running, is refus
   const pv2 = await send('prune', { input: brand, confirm: false });
   await tick();
   ok(!posted.some((m) => m.type === 'refused'), 'busy/preview: a prune preview from the panel, and one from an agent, are not refused while a delete runs');
+  holdBrand(false);
   await release();
   for (let i = 0; i < 400 && timers.size === 0; i++) await settle();
   const pa = (await read(pv2.id)) as AgentResult;
@@ -1135,8 +1142,8 @@ section('failures — answered, never silent');
     const yes = env({ input: brand, confirm: true, previewHash: 'abcdef01' });
     const no = env({ input: brand, confirm: false, previewHash: 'abcdef01' });
     for (const c of [yes, no]) if (c.ok) await ROUTES.prune(c.command, fake, {} as Parameters<(typeof ROUTES)['prune']>[2], {} as Parameters<(typeof ROUTES)['prune']>[3]);
-    ok(got.length === 2 && got[0][1] === true && got[0][2] === 'abcdef01' && got[1][1] === false && got[1][2] === null,
-      `prune/hash dispatch: a delete reaches the handler with its hash, and a preview with none, whatever it carries (${JSON.stringify(got.map((a) => [a[1], a[2]]))})`);
+    ok(got.length === 2 && got[0][0] === true && got[0][1] === 'abcdef01' && got[1][0] === false && got[1][1] === null,
+      `prune/hash dispatch: a delete reaches the handler with its hash, and a preview with none, whatever it carries (${JSON.stringify(got.map((a) => [a[0], a[1]]))})`);
   }
 
   calls.length = 0;

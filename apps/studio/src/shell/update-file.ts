@@ -1541,7 +1541,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     else if (p.preview && !p.preview.groups) body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
     else if (p.verdict) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
-      const res = hook(h('p', 'p3-upd-summary', p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
+      // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
+      // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
+      const res = hook(h('p', 'p3-upd-summary', p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
       res.dataset.key = 'prune-result';
       res.tabIndex = -1;
       body.push(card(res));

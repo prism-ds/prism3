@@ -1123,9 +1123,9 @@
       {
         "name": "prune",
         "args": "{ input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }",
-        "description": "`confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that `previewHash` (#3697 R6); the file must hold `input` as its brand, and a named version is saved first.",
+        "description": "`confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for `input`, which is accepted and not read (#5262).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.prune",
-        "writes": "With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand no longer emits, recomputed from a fresh read; refused when the file does not hold the brand sent, or no longer hashes the same.",
+        "writes": "With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand the file holds no longer emits (not the brand sent: #5262), recomputed from a fresh read; refused when the file holds no brand this build can read, or no longer hashes the same.",
         "refuses": [
           {
             "message": "prune needs args.input: a BrandInput object (the object the MCP tools call brand)",

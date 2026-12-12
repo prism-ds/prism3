@@ -30247,6 +30247,41 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   } finally { await ctx.close(); }
 }
 } // 4186
+if (runs('5262')) {
+console.log(`\n#5262 — Clean up's result line says why a refused check or Remove deleted nothing\n${'='.repeat(78)}`);
+// The #5262 review, F2: a Clean up check the plugin refused (the file holds no brand, or one this build can't read) or a
+// refused Remove (the file moved) posts `ok: false` with its reason, and the tab drew "Nothing stale in this file." over it.
+// EXPECTED is typed here: the plugin's lines as `PRUNE_COPY` words them (owner-approved 2026-12-11), and the tab's own
+// line for a check that ran and found nothing. ACTUAL is the result line's text, read by its hook.
+// MUTATION: `cleanBody` drawing `cleanNone` without reading `ok` (shell/update-file.ts) → the three refusal arms, by name.
+const CASES_5262 = [
+  ['no brand', { ok: false, applied: false, count: 0, summary: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.' },
+    'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.'],
+  ['unreadable brand', { ok: false, applied: false, count: 0, summary: "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again." },
+    "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again."],
+  ['a Remove refused, the file moved', { ok: false, applied: false, count: 0, summary: 'Nothing removed — the file changed after the check. Check again.' },
+    'Nothing removed — the file changed after the check. Check again.'],
+  // The control: a check that ran and found nothing keeps the tab's own line, whatever the plugin's summary says.
+  ['nothing stale (the control)', { ok: true, applied: false, count: 0, summary: 'No stale items.' }, 'Nothing stale in this file.'],
+];
+for (const theme of ['light', 'dark']) {
+  const where = `5262 figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    for (const [name, msg, want] of CASES_5262) {
+      await postMsg(page, { type: 'prune-result', ...msg });
+      const got = await page.waitForFunction((w) => { const t = document.querySelector('[data-p3="clean-prune-result"]')?.textContent; return t === w ? t : false; }, want, { timeout: 5000 })
+        .then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null));
+      ok(got === want, `${where}: #5262 ${name}: the Clean up tab's result line reads "${want}" (read ${JSON.stringify(got)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5262
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest

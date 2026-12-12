@@ -443,8 +443,10 @@ const entry = async (label: string, msg: unknown, answer: string): Promise<void>
 };
 const stored = JSON.parse(sharedData.get('prism3:brandInput') ?? '{}');
 await entry('check', { type: 'update-check-request', defs: setIds.slice(0, DUE), input: stored }, 'update-check');
-// Prune plans from the brand it is sent, so it is sent a whole one; the stand-in stores none.
+// #5262: Prune plans the brand the file holds, and the stand-in stores none, so it holds one for this entry only.
+persistInput(root as never, exampleBrands['aurora'] as never);
 await entry('prune', { type: 'prune', input: exampleBrands['aurora'], confirm: false }, 'prune-result');
+sharedData.delete('prism3:brandInput');
 await entry('style-guide', { type: 'style-guide', options: {} }, 'style-guide-result');
 await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'style-guide-cleanup-result');
 

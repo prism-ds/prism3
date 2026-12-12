@@ -983,14 +983,13 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
     && c81.modes.map((m) => m.name).join(',') === 'light,old-a' && !sh3.liveCollNames().has('stale-b') && [...sh3.liveStyleNames('paint')].join(',') === 'old/x',
     `R6/each kind tried: a throw at one mode, one collection and one style leaves its sibling removed (escaped ${JSON.stringify(escaped)}, modes ${r3.modes}, collections ${r3.collections}, styles ${r3.styles}, failed ${JSON.stringify(r3.failed)})`);
 
-  // The confirm guard: input held, then the hash, both literal.
+  // The confirm guard: the hash, literal. (Its first guard, that the file hold the posted input, went with #5262: the
+  // plan is the file's own brand, which `test-prune-main.ts`'s #5262 arms hold.)
   const plan = { variables: [{ collection: 'color', names: ['refds/color/a'] }], collections: [], modes: [], styles: [] };
   const h = prunePreviewHashOf(plan, []);
-  ok(pruneConfirmRefusal({ holdsInput: true, previewHash: h, currentHash: h }) === null, 'R6/guard: the file holds the input and the hash matches → go ahead');
-  ok(pruneConfirmRefusal({ holdsInput: false, previewHash: h, currentHash: h }) === "Nothing removed — the file doesn't hold this brand yet. Run Update file with Theme ticked, then check again.",
-    'R6/guard: an input the file does not hold is refused, even with the right hash');
-  ok(pruneConfirmRefusal({ holdsInput: true, previewHash: '', currentHash: h }) === 'Nothing removed — the file changed after the check. Check again.', 'R6/guard: a missing hash is refused');
-  ok(pruneConfirmRefusal({ holdsInput: true, previewHash: h, currentHash: prunePreviewHashOf({ ...plan, collections: ['x'] }, []) }) === 'Nothing removed — the file changed after the check. Check again.',
+  ok(pruneConfirmRefusal({ previewHash: h, currentHash: h }) === null, 'R6/guard: the hash matches → go ahead');
+  ok(pruneConfirmRefusal({ previewHash: '', currentHash: h }) === 'Nothing removed — the file changed after the check. Check again.', 'R6/guard: a missing hash is refused');
+  ok(pruneConfirmRefusal({ previewHash: h, currentHash: prunePreviewHashOf({ ...plan, collections: ['x'] }, []) }) === 'Nothing removed — the file changed after the check. Check again.',
     'R6/guard: a plan that moved after the preview is refused');
   ok(prunePreviewHashOf(plan, ['1:2']) !== h, 'R6/hash: a stale canvas label is in the hash');
 }
