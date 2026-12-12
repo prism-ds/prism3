@@ -552,7 +552,6 @@ type RootPath = { asked: string; dir: string; dirReal: string; path: string; st:
 const badPathText = (verb: 'saveTo' | 'codeFile', given: unknown): string | null =>
   typeof given !== 'string' || given === '' || given.includes('\0') ? `${verb} must be a file path under the save root` : null;
 
-// DRAFT (#5167): the owner's to word; modelled on saveTo's hard-link refusal (#4753).
 const codeFileHardLink = (asked: string) => `codeFile: ${asked} has another hard link: refused, since it may be the same file as one outside the save root`;
 
 /**

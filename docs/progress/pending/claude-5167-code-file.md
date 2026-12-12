@@ -6,4 +6,4 @@
 
 **Tests.** `apps/plugin/test-agent-bridge.ts`: `codefile/*` through the real server to a hand-rolled plugin, which checks the command it receives carries the file's 96,779-character body (over 86 KB, literal backslash-u text, é and 😀) by length and SHA-256, plus each refusal; `codefile/no-root` on a bridge with no save root; and `e2e/codefile` through the real relay into `main.ts`, where the script returns its own text's length and FNV-1a hash.
 
-**Strings.** Approved by the owner 2026-12-12, with #12 as `codeFile: <path> is a symbolic link: name the file it points to`. One string is new and still DRAFT (#5167): the hard-link refusal, `codeFile: <path> has another hard link: refused, since it may be the same file as one outside the save root`.
+**Strings.** Approved by the owner 2026-12-12, with #12 as `codeFile: <path> is a symbolic link: name the file it points to`. One string was new: the hard-link refusal, approved by the owner 2026-12-12, `codeFile: <path> has another hard link: refused, since it may be the same file as one outside the save root`.
