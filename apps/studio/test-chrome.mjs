@@ -15206,6 +15206,12 @@ const HOME_ABSENT = ['brand-switcher', 'verdict', 'export-open', 'figma-open', '
 /** The home's floors (literals): the library home draws its heading, two lines, the switch's title and status, the
  *  button and the bar's tiles; the minimal home fewer. */
 const HOME_FLOOR = { library: { text: 7, edges: 2, glyphs: 3, controls: 5, fonts: 6 }, none: { text: 4, edges: 1, glyphs: 3, controls: 4, fonts: 4 } };
+/** #2075 S2 (the owner, 2026-12-11): at 420 tall or less the rail folds Minimize into More with the rest of its foot, so
+ *  the folded home draws More alone where it drew Minimize and More: one control and one glyph fewer. */
+const HOME_FLOOR_FOLDED = {
+  library: { text: 7, edges: 2, glyphs: 2, controls: 4, fonts: 6 }, none: { text: 4, edges: 1, glyphs: 2, controls: 3, fonts: 4 },
+};
+const homeFloor = (kind, h) => (h <= 420 ? HOME_FLOOR_FOLDED : HOME_FLOOR)[kind];
 const readHome = (page) => page.evaluate((absent) => {
   const q = (s) => document.querySelector(s);
   const shown = (n) => !!n && n.getClientRects().length > 0;
@@ -15272,7 +15278,7 @@ for (const { w, h } of START_SIZES) {
       r = await readHome(page);
       ok(r.switchOn === 'true' && r.tileOn === 'true', `${where}: the switch and the bar's Agent switch both read the one published state (Q613 3 A) — switch ${r.switchOn}, bar ${r.tileOn}`);
       const m = await measure(page, `${where} / library home`, 'figma', w);
-      check(m, `${where} / library home`, columnOf('figma', w), HOME_FLOOR.library, { state: 'home', only: ['[data-p3="home-agent-switch"]', '[data-p3="home-start"]'] });
+      check(m, `${where} / library home`, columnOf('figma', w), homeFloor('library', h), { state: 'home', only: ['[data-p3="home-agent-switch"]', '[data-p3="home-start"]'] });
       const rings = await focusRings(page);
       const want = ['home-agent-switch', 'home-start'];
       const got = rings.filter((x) => want.includes(x.hook));
@@ -15308,7 +15314,7 @@ for (const { w, h } of START_SIZES) {
       ok(!r.start && r.title === HOME_LIT.noneTitle && r.button === HOME_LIT.noneStart && r.barName === HOME_LIT.noneBar && r.badge === null && !r.switchShown && r.drawn.length === 0,
         `${where2}: the X opens the minimal home: "${HOME_LIT.noneTitle}", "${HOME_LIT.noneStart}", the bar "${HOME_LIT.noneBar}", no brand control — ${JSON.stringify(r)}`);
       const m = await measure(o.page, where2, 'figma', w);
-      check(m, where2, columnOf('figma', w), HOME_FLOOR.none, { state: 'home', only: ['[data-p3="home-start"]'] });
+      check(m, where2, columnOf('figma', w), homeFloor('none', h), { state: 'home', only: ['[data-p3="home-start"]'] });
       ok(o.errors.length === 0, `${where2}: 0 console errors${o.errors.length ? ` — ${o.errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where2}: the case stopped at a step that threw — ${stopped(e)}`);
