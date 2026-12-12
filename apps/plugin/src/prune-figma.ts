@@ -764,8 +764,11 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  * (D3709.1, as drafted, 2026-11-12): the decision named the behavior, and the owner approved these words on R6's PR.
  */
 export const PRUNE_COPY = {
-  /** The confirm's input is not the brand the file holds (`holdsInput`), so the plan may name what the file still uses. */
-  notApplied: "Nothing removed — the file doesn't hold this brand yet. Run Update file with Theme ticked, then check again.",
+  /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
+   *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
+  noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',
+  /** #5262: the brand the file holds was saved by a build this one can't read. Approved by the owner (2026-12-11). */
+  unreadableBrand: "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
   /** The confirm's `previewHash` is not the plan a fresh read gives now. */
   moved: 'Nothing removed — the file changed after the check. Check again.',
   /** The named version could not be saved, so nothing is removed. */
@@ -798,5 +801,5 @@ export const prunePreviewHashOf = (plan: PrunePlan, furniture: readonly string[]
 
 /** Why a prune confirm is refused before anything is removed, or null to go ahead (#3697 R6). Pure, so the shim
  *  test drives every arm. `previewHash` empty is a missing echo, refused as a moved file. */
-export const pruneConfirmRefusal = (o: { holdsInput: boolean; previewHash: string; currentHash: string }): string | null =>
-  !o.holdsInput ? PRUNE_COPY.notApplied : o.previewHash !== o.currentHash ? PRUNE_COPY.moved : null;
+export const pruneConfirmRefusal = (o: { previewHash: string; currentHash: string }): string | null =>
+  o.previewHash !== o.currentHash ? PRUNE_COPY.moved : null;

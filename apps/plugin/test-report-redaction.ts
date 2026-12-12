@@ -48,7 +48,7 @@
  *     TypeError: the drawer line keeps the host's message, its class in front`.
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, serializeBrandInput, type BrandInput } from '@prism3/engine';
 import { buildReport, DETAIL_HEADS, type ReportEntry } from '../studio/src/state/report';
 import { themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
@@ -174,9 +174,14 @@ console.log('Report a problem over the plugin\'s own lines (#3697 H4)\n');
 /* ── 3. Prune that throws ───────────────────────────────────────────────────────────────────────────────────────── */
 {
   const real = figmaShim.getLocalTextStylesAsync;
+  // #5262: Clean up plans the brand the file holds, so the file holds one here, or it stops before its first read.
+  const root = figmaShim.root as { getSharedPluginData: (ns: string, k: string) => string };
+  const realShared = root.getSharedPluginData;
+  root.getSharedPluginData = (ns, k) => (ns === 'prism3' && k === 'brandInput' ? serializeBrandInput(BRAND as BrandInput) : '');
   figmaShim.getLocalTextStylesAsync = async () => { throw new Error(HOST_SECRET); };
-  const posted = (await run((sink) => (main.ACTIONS.prune as (...a: unknown[]) => Promise<void>)(BRAND, true, undefined, sink))).filter((m) => m.type === 'prune-result');
+  const posted = (await run((sink) => (main.ACTIONS.prune as (...a: unknown[]) => Promise<void>)(true, null, sink))).filter((m) => m.type === 'prune-result');
   figmaShim.getLocalTextStylesAsync = real;
+  root.getSharedPluginData = realShared;
   const raw = rawText(posted);
   ok(posted.length === 1 && /Clean up failed/.test(raw), `#3697 H4 premise: a thrown prune posts its failure (${JSON.stringify(posted[0]?.summary)})`);
   ok(posted[0]?.summary === 'Clean up failed: Error: in get_name: node "Checkout Hero / Q3 launch" on page "Unannounced"',

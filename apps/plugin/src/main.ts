@@ -698,22 +698,35 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
  * `confirm: true` DELETES — recomputes from a fresh read (not from the preview's list, so the delete
  * acts on the file's current orphan set) and runs `applyPrunePlan`.
  *
- * THE CONFIRM'S THREE GUARDS (#3697 R6, H2), in order, before the first removal: the file must hold `input` as its
- * brand (the plan is built from the input, which need not have been applied, so an unapplied input could name what
- * the file's sets still bind); the confirm must echo the `previewHash` its preview returned, and a fresh read must
- * give the same plan; and a named version is saved, or nothing is removed. Each removal is then tried on its own,
- * and `counts` runs in place, so a throw past the first removal reports what was removed, not 0.
+ * WHICH BRAND DEFINES "STALE" (#5262, owner decision (b), 2026-12-11): the brand the FILE holds, as Apply Theme stored
+ * it (`restoreInput`), never the one posted with the request (`input`, the brand open in the panel). The panel's brand
+ * may not be applied yet; judged against it, Clean up listed as "no longer written" what the file's own brand still
+ * writes (the template's `display/*\/default` styles, under a panel whose heading weights differed), and applying the
+ * panel's brand, as the old refusal advised, would have made the deletion real. What the next Theme run would change is
+ * the Queue's job. `input` stays in the message (the agent link's `prune` takes it) and is not read here. A file that
+ * holds no brand, or one this build can't read, has nothing to judge against: nothing is listed and nothing removed.
+ *
+ * THE CONFIRM'S GUARDS (#3697 R6, H2), in order, before the first removal: the confirm must echo the `previewHash` its
+ * preview returned, and a fresh read must give the same plan; and a named version is saved, or nothing is removed.
+ * (R6's first guard, that the file hold `input`, held only while the plan came from `input`; it is gone with #5262,
+ * since the plan is the file's own brand, and a brand changed by a Theme run since the preview changes the hash.)
+ * Each removal is then tried on its own, and `counts` runs in place, so a throw past the first removal reports what
+ * was removed, not 0.
  *
  * Never flips into `applyTheme`'s path and writes nothing but deletes: a prune only removes.
  */
-const prune = async (input: BrandInput, confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void> => {
+const prune = async (confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void> => {
   const counts = emptyPruneResult();
   let removing = false;
+  // #5262: the brand the file holds, read first; none, or one this build can't read, judges nothing.
+  let held: BrandInput | null;
+  try { held = restoreInput(figma.root); } catch { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.unreadableBrand }); return; }
+  if (!held) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noBrand }); return; }
   try {
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
     // apart, a brand's internal modes would read as planned and the layer as stranded.
-    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(input);
+    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
     // `motion` (#2412) — out of the FLOAT plan, so it must be named here or Prune reads the collection as stranded.
     const varPlans = [...fontPlan, ...motionPlan, ...brandPlan];
     const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan });
@@ -815,7 +828,7 @@ const prune = async (input: BrandInput, confirm: boolean, previewHash: string | 
       sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
       return;
     }
-    const refusal = pruneConfirmRefusal({ holdsInput: holdsInput(figma.root, input), previewHash: previewHash ?? '', currentHash: hash });
+    const refusal = pruneConfirmRefusal({ previewHash: previewHash ?? '', currentHash: hash });
     if (refusal) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: refusal }); return; }
     try { await saveVersion(figma, { run: 'prune' }); }
     catch (e) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noVersion(failureDetail(e)) }); return; }
@@ -2849,7 +2862,7 @@ export const ACTIONS: AgentActions = {
   buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
   fileSetup: guarded('file-setup', fileSetup),
   styleGuide: guarded('style-guide', styleGuide),
-  prune: guarded('prune', prune, (_input, confirm) => confirm),
+  prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
   // #4994 PR A: Update file's Update step for an agent, through `updateComponents` under this one hold.
@@ -3157,8 +3170,9 @@ onUiMessage((msg: UiToMain) => {
       void ACTIONS.buildComponents(msg.def, uiSink, msg.docBlock === true ? { docBlock: true } : {});
       return;
     case 'prune':
-      // #1521 — `confirm` decides preview vs delete; both recompute from a fresh read inside `prune`.
-      void ACTIONS.prune(msg.input, msg.confirm, msg.confirm ? msg.previewHash ?? null : null, uiSink);
+      // #1521 — `confirm` decides preview vs delete; both recompute from a fresh read inside `prune`. #5262: against the
+      // brand the file holds; the message's `input`, the panel's brand, is not read.
+      void ACTIONS.prune(msg.confirm, msg.confirm ? msg.previewHash ?? null : null, uiSink);
       return;
     case 'open-docs':
       // #2637 Q384 — the bar's Docs. A read of nothing and a write to nothing in the file: never guarded.
