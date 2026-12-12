@@ -122,12 +122,12 @@
  * codefile/neither · codefile/other-command · codefile/args-not-object · codefile/not-a-path · codefile/outside ·
  * codefile/traversal · codefile/traversal-inside · codefile/symlink · codefile/symlink-file · codefile/missing ·
  * codefile/missing-dir · codefile/not-a-file · codefile/trailing-slash · codefile/oversized · codefile/at-limit ·
- * codefile/not-utf8 · codefile/no-root · e2e/codefile: figma_run's codeFile reads run-code's body from a file under the
+ * codefile/not-utf8 · codefile/hard-link · codefile/bom · codefile/no-root · e2e/codefile: figma_run's codeFile reads run-code's body from a file under the
  * save root and sends it as args.code, unchanged. MUTATIONS, each failing by name: the root check dropped →
  * `codefile/outside`; the `..` check dropped → `codefile/traversal`, `codefile/traversal-inside`; the directory's real
  * path not checked → `codefile/symlink`; the file's link check dropped → `codefile/symlink-file`; the size checks dropped →
  * `codefile/oversized`; the file read as Latin-1 → `codefile/byte-identical`, `e2e/codefile`; a non-fatal UTF-8 decode →
- * `codefile/not-utf8`; the both check dropped → `codefile/both`; the neither check dropped → `codefile/neither`; the
+ * `codefile/not-utf8`; the link-count check dropped → `codefile/hard-link`; `ignoreBOM` flipped → `codefile/bom`; the both check dropped → `codefile/both`; the neither check dropped → `codefile/neither`; the
  * run-code-only check dropped → `codefile/other-command`.
  *
  * #3147 Phase 2a: each read-only node command (inspect, component-keys, audit-frames, snapshot) through figma_run, against
@@ -1104,6 +1104,8 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     await rc('codefile/symlink (#5167): a directory that leads out of the root through a link is refused by name', { codeFile: 'esc/out.js' }, /through a symbolic link/);
     symlinkSync(join(TMP, 'outside.js'), join(SAVE_ROOT_REAL, 'code', 'link.js'));
     await rc('codefile/symlink-file (#5167): a file that is a link is refused by name, even one whose target holds code', { codeFile: 'code/link.js' }, /is a symbolic link/);
+    linkSync(join(TMP, 'outside.js'), join(SAVE_ROOT_REAL, 'code', 'hard.js'));
+    await rc('codefile/hard-link (#5167): a file inside the save root that is a hard link to a file outside it is refused by name, and nothing runs', { codeFile: 'code/hard.js' }, /has another hard link/);
     await rc('codefile/missing (#5167): a file that does not exist is refused by name', { codeFile: 'code/none.js' }, /code\/none\.js does not exist/);
     await rc('codefile/missing-dir (#5167): a file in a directory that does not exist is refused by name', { codeFile: 'nowhere/none.js' }, /nowhere\/none\.js does not exist/);
     await rc('codefile/not-a-file (#5167): a directory is refused by name', { codeFile: 'code' }, /is not a file/);
@@ -1113,6 +1115,10 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     writeFileSync(join(SAVE_ROOT_REAL, 'code', 'edge.js'), 'x'.repeat(1024 * 1024));
     const edge = await sentCode({ codeFile: 'code/edge.js' });
     ok(!edge.r.r.isError && typeof edge.command?.args?.code === 'string' && edge.command.args.code.length === 1024 * 1024, `codefile/at-limit (#5167): a file of exactly 1,048,576 bytes is sent (${edge.r.r.isError ? String(edge.r.value?.error).slice(0, 100) : 'sent'})`);
+    writeFileSync(join(SAVE_ROOT_REAL, 'code', 'bom.js'), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('return 1;', 'utf8')]));
+    const bom = await sentCode({ codeFile: 'code/bom.js' });
+    ok(!bom.r.r.isError && bom.command?.args?.code === '\uFEFFreturn 1;' && (bom.command.args.code as string).length === 10,
+      `codefile/bom (#5167): a file that starts with a byte-order mark arrives with it kept, so the code sent is the file's text exactly (${bom.r.r.isError ? String(bom.r.value?.error).slice(0, 100) : JSON.stringify(bom.command?.args?.code)})`);
     writeFileSync(join(SAVE_ROOT_REAL, 'code', 'latin1.js'), Buffer.from([0x72, 0x65, 0x74, 0x75, 0x72, 0x6e, 0x20, 0x27, 0xe9, 0x27, 0x3b]));
     await rc('codefile/not-utf8 (#5167): a file that is not UTF-8 is refused by name, not sent with a replacement character', { codeFile: 'code/latin1.js' }, /is not UTF-8 text/);
   }

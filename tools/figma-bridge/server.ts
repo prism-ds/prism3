@@ -545,32 +545,61 @@ export const openSaveRoot = (dir: string): SaveRoot | { error: string } => {
 /** `inside(root, p)`: `p` is `root` itself or a path under it. */
 const within = (root: string, p: string) => { const r = relative(root, p); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
 
+/** What `underSaveRoot` found: the path as asked, its directory with every link resolved, the file's path, and its `lstat`. */
+type RootPath = { asked: string; dir: string; dirReal: string; path: string; st: ReturnType<typeof lstatSync> | undefined };
+
+/** A path argument that isn't text, is empty or holds a NUL byte → its refusal; otherwise null. */
+const badPathText = (verb: 'saveTo' | 'codeFile', given: unknown): string | null =>
+  typeof given !== 'string' || given === '' || given.includes('\0') ? `${verb} must be a file path under the save root` : null;
+
+// DRAFT (#5167): the owner's to word; modelled on saveTo's hard-link refusal (#4753).
+const codeFileHardLink = (asked: string) => `codeFile: ${asked} has another hard link: refused, since it may be the same file as one outside the save root`;
+
+/**
+ * The read/write boundary `saveTo` and `codeFile` share (#5167, after #4753): one function, so a fix to one reaches the
+ * other. `write` is `saveTo`; `hardLinks` refuses a file that has another hard link, which may be the same file as one
+ * outside the root (`saveTo` sets it when replacing a file, `codeFile` always). In order: a path that isn't text, no root,
+ * a trailing slash, a `..` segment, a path outside the root, a directory that leads outside it through a link, a file that
+ * is a link, and a file that isn't a regular file, then the hard-link rule. `st` is undefined when the file doesn't exist.
+ * Reads the disk and writes nothing.
+ */
+const underSaveRoot = (root: SaveRoot | undefined, verb: 'saveTo' | 'codeFile', given: unknown, o: { write: boolean; hardLinks: boolean }): { found: RootPath } | { refusal: string } => {
+  const bad = badPathText(verb, given);
+  if (bad !== null) return { refusal: bad };
+  const want = given as string;
+  if (!root) return { refusal: `${verb}: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it ${o.write ? 'saves nothing' : 'reads no files'}; nothing was run` };
+  if (/[\\/]$/.test(want)) return { refusal: `${verb}: ${want} ends in a slash: name a file, not a directory` };
+  if (want.split(/[\\/]+/).includes('..')) return { refusal: `${verb}: traversal ('..') is refused: name a path inside the save root ${root.given}` };
+  const asked = isAbsolute(want) ? resolve(want) : resolve(root.real, want);
+  if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `${verb}: ${asked} is outside the save root ${root.given}` };
+  if (o.write && (asked === root.given || asked === root.real)) return { refusal: `${verb}: name a file inside the save root, not the root itself` };
+  const dir = dirname(asked);
+  let dirReal: string;
+  try { dirReal = realpathSync(dir); } catch { return { refusal: o.write ? `saveTo: the directory ${dir} does not exist: make it first (the bridge makes no directories)` : `${verb}: ${asked} does not exist` }; }
+  if (!within(root.real, dirReal)) return { refusal: `${verb}: ${asked} leads outside the save root through a symbolic link` };
+  if (o.write && !statSync(dirReal).isDirectory()) return { refusal: `saveTo: ${dir} is not a directory` };
+  const path = join(dirReal, basename(asked));
+  let st: ReturnType<typeof lstatSync> | undefined;
+  try { st = lstatSync(path); } catch { st = undefined; }
+  if (st?.isSymbolicLink()) return { refusal: o.write ? `saveTo: ${asked} is a symbolic link: refused, with or without overwrite` : `codeFile: ${asked} is a symbolic link: name the file it points to` };
+  if (st && !st.isFile()) return { refusal: o.write ? `saveTo: ${asked} exists and is not a file` : `codeFile: ${asked} is not a file` };
+  if (st && o.hardLinks && st.nlink > 1) return { refusal: o.write ? `saveTo: ${asked} has another hard link: refused, since replacing it would change the file it shares` : codeFileHardLink(asked) };
+  return { found: { asked, dir, dirReal, path, st } };
+};
+
 /**
  * `saveTo` and `overwrite` from a figma_run call → nothing to save, a target, or a refusal that names its reason. Reads the
  * disk (the directory and the file) but writes nothing.
  */
 export const checkSaveTarget = (root: SaveRoot | undefined, saveTo: unknown, overwrite: unknown): null | { target: SaveTarget } | { refusal: string } => {
   if (saveTo === undefined) return overwrite === undefined ? null : { refusal: 'overwrite goes with saveTo: name the file to save to' };
-  if (typeof saveTo !== 'string' || saveTo === '' || saveTo.includes('\0')) return { refusal: 'saveTo must be a file path under the save root' };
+  const bad = badPathText('saveTo', saveTo);
+  if (bad !== null) return { refusal: bad };
   if (overwrite !== undefined && typeof overwrite !== 'boolean') return { refusal: 'overwrite must be true or false' };
-  if (!root) return { refusal: `saveTo: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it saves nothing; nothing was run` };
-  if (/[\\/]$/.test(saveTo)) return { refusal: `saveTo: ${saveTo} ends in a slash: name a file, not a directory` };
-  if (saveTo.split(/[\\/]+/).includes('..')) return { refusal: `saveTo: traversal ('..') is refused: name a path inside the save root ${root.given}` };
-  const asked = isAbsolute(saveTo) ? resolve(saveTo) : resolve(root.real, saveTo);
-  if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `saveTo: ${asked} is outside the save root ${root.given}` };
-  if (asked === root.given || asked === root.real) return { refusal: 'saveTo: name a file inside the save root, not the root itself' };
-  const dir = dirname(asked);
-  let dirReal: string;
-  try { dirReal = realpathSync(dir); } catch { return { refusal: `saveTo: the directory ${dir} does not exist: make it first (the bridge makes no directories)` }; }
-  if (!within(root.real, dirReal)) return { refusal: `saveTo: ${asked} leads outside the save root through a symbolic link` };
-  if (!statSync(dirReal).isDirectory()) return { refusal: `saveTo: ${dir} is not a directory` };
-  const path = join(dirReal, basename(asked));
-  let st: ReturnType<typeof lstatSync> | undefined;
-  try { st = lstatSync(path); } catch { st = undefined; }
-  if (st?.isSymbolicLink()) return { refusal: `saveTo: ${asked} is a symbolic link: refused, with or without overwrite` };
-  if (st && !st.isFile()) return { refusal: `saveTo: ${asked} exists and is not a file` };
+  const u = underSaveRoot(root, 'saveTo', saveTo, { write: true, hardLinks: overwrite === true });
+  if ('refusal' in u) return u;
+  const { asked, path, st } = u.found;
   if (st && overwrite !== true) return { refusal: `saveTo: ${asked} already exists: pass overwrite: true to replace it` };
-  if (st && st.nlink > 1) return { refusal: `saveTo: ${asked} has another hard link: refused, since replacing it would change the file it shares` };
   return { target: { path, overwrite: overwrite === true } };
 };
 
@@ -645,27 +674,20 @@ export const CODE_FILE_MAX = 1024 * 1024;
 
 /** `codeFile` from a figma_run call → the file's text, or a refusal that names its reason. Reads the disk, writes nothing. */
 export const readCodeFile = (root: SaveRoot | undefined, codeFile: unknown): { code: string; path: string; bytes: number } | { refusal: string } => {
-  // DRAFT (#5167): each refusal string below is the owner's to word.
-  if (typeof codeFile !== 'string' || codeFile === '' || codeFile.includes('\0')) return { refusal: 'codeFile must be a file path under the save root' };
-  if (!root) return { refusal: `codeFile: this bridge was started without a save root (--save-root <dir> or ${SAVE_ROOT_ENV}), so it reads no files; nothing was run` };
-  if (/[\\/]$/.test(codeFile)) return { refusal: `codeFile: ${codeFile} ends in a slash: name a file, not a directory` };
-  if (codeFile.split(/[\\/]+/).includes('..')) return { refusal: `codeFile: traversal ('..') is refused: name a path inside the save root ${root.given}` };
-  const asked = isAbsolute(codeFile) ? resolve(codeFile) : resolve(root.real, codeFile);
-  if (!within(root.given, asked) && !within(root.real, asked)) return { refusal: `codeFile: ${asked} is outside the save root ${root.given}` };
-  let dirReal: string;
-  try { dirReal = realpathSync(dirname(asked)); } catch { return { refusal: `codeFile: ${asked} does not exist` }; }
-  if (!within(root.real, dirReal)) return { refusal: `codeFile: ${asked} leads outside the save root through a symbolic link` };
-  const path = join(dirReal, basename(asked));
-  let st: ReturnType<typeof lstatSync>;
-  try { st = lstatSync(path); } catch { return { refusal: `codeFile: ${asked} does not exist` }; }
-  if (st.isSymbolicLink()) return { refusal: `codeFile: ${asked} is a symbolic link: refused` };
-  if (!st.isFile()) return { refusal: `codeFile: ${asked} is not a file` };
+  const u = underSaveRoot(root, 'codeFile', codeFile, { write: false, hardLinks: true });
+  if ('refusal' in u) return u;
+  const { asked, path, st } = u.found;
+  if (!st) return { refusal: `codeFile: ${asked} does not exist` };
   if (st.size > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${st.size} bytes, over the ${CODE_FILE_MAX}-byte limit` };
   let buf: Buffer;
   try {
-    const fd = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+    // O_NONBLOCK: a file swapped for a FIFO after the lstat would otherwise block this open until a writer appears.
+    const fd = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0));
     try {
-      const size = fstatSync(fd).size;
+      const open = fstatSync(fd);
+      if (!open.isFile()) return { refusal: `codeFile: ${asked} is not a file` };
+      if (open.nlink > 1) return { refusal: codeFileHardLink(asked) };
+      const size = open.size;
       if (size > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${size} bytes, over the ${CODE_FILE_MAX}-byte limit` };
       buf = readFileSync(fd);
     } finally { closeSync(fd); }
@@ -1309,7 +1331,6 @@ export const TOOLS = [
         timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
-        // DRAFT (#5167): this description is the owner's to word.
         codeFile: { type: 'string', description: "For run-code: read the code from this file instead of args.code, and send it unchanged. Write the script with your file tool first: a file keeps every character, where code pasted into args.code can have its \\u escapes rewritten or be cut off past 40 KB. A path under the save root (--save-root); a relative path is read from that root. Give args.code or codeFile, not both. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a file that doesn't exist, a file over 1,048,576 bytes, and a file that isn't UTF-8." },
       },
       required: ['cmd'],
@@ -1512,7 +1533,6 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     const args = a.args ?? {};
     const isObj = typeof args === 'object' && args !== null && !Array.isArray(args);
     const hasCode = isObj && (args as Record<string, unknown>).code !== undefined;
-    // DRAFT (#5167): the four refusal strings below are the owner's to word.
     if (a.codeFile === undefined) {
       if (a.cmd === 'run-code' && isObj && !hasCode) return { refusal: 'run-code needs its code: args.code, or codeFile naming a file under the save root' };
       return { args };
@@ -1525,7 +1545,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     return { args: { ...(args as Record<string, unknown>), code: read.code } };
   };
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
-  const prepareRun =(a: Record<string, unknown>):
+  const prepareRun = (a: Record<string, unknown>):
     { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
     // #5167: run-code's body from codeFile, read first, so the record keeps the code that was sent (V7 is scored from it).
     const code = codeArgs(a);

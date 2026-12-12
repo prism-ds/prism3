@@ -152,10 +152,11 @@ file tool does neither. The bridge itself carries an inline body whole (#5300's 
   root.
 - **Exactly one of `args.code` and `codeFile`.** Both, or neither, is refused, and `codeFile` goes with `run-code` only.
 - **Refused by name, before the command runs:** no save root; a `..` segment anywhere in the path; a path outside the
-  root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link; a file that
+  root; a directory that leads out of the root through a symbolic link; a file that is a symbolic link; a file with
+  another hard link (it may be the same file as one outside the root); a file that
   doesn't exist, or isn't a regular file; a path that ends in a slash; a file over 1,048,576 bytes (1 MiB); and a file
   that isn't UTF-8, which is refused rather than sent with replacement characters.
-- **The read** opens the file with `O_NOFOLLOW` and reads its size from the open file. As with `saveTo`, a parent
+- **The read** opens the file with `O_NOFOLLOW` and `O_NONBLOCK`, and checks the open file is a regular file with one hard link and reads its size from it. As with `saveTo`, a parent
   directory swapped for a link between the check and the open is followed: the window is noted, not closed.
 - **The `--record` log** keeps the code that was sent, as for an inline body.
 
