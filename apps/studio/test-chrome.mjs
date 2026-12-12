@@ -1096,7 +1096,8 @@ const FLOORS = {
 const FOCUS_STOPS = {
   // Q2909.9 A: the web's rail tiles, then the bar's brand switcher; Contrast in the preview header.
   'web wide': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  'web narrow': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  // #2075 S2 (the owner, 2026-12-11): web narrow is 380 × 420, where the web's rail folds too, its foot behind More.
+  'web narrow': [...WEB_RAIL_AREAS, '[data-p3="rail-more"]', '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   // #2909: the rail's tiles, then the bar's brand switcher, Agent (Q731) and Update file; Contrast in the preview header.
   'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
@@ -29140,14 +29141,20 @@ for (const vh of [900, 420]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded') === 'false', null, { timeout: 4000 }).catch(() => {});
     const esc = await page.evaluate(() => ({ exp: document.querySelector('[data-p3="rail-more"]')?.getAttribute('aria-expanded'), focus: document.activeElement?.getAttribute('data-p3') ?? null }));
     ok(esc.exp === 'false' && esc.focus === 'rail-more', `#5095 S2 ${where}: Escape closes it, focus back on More (${JSON.stringify(esc)})`);
-    // #2075 S2 (the owner, 2026-12-11): More's Minimize does what the folded tile did: the panel goes to its strip.
+    // #2075 S2 (the owner, 2026-12-11): More's Minimize does what the folded tile did: it asks the main thread to shrink
+    // the window (`minimize-ui`, #2949), and the main thread's answer (`ui-minimized`, typed here as #2949's arm types it,
+    // since no main thread runs in this page) draws the strip.
     // MUTATION: the item's action dropped (`o.minimize!()` removed in `frame.ts` `moreMenu`) → this arm, by name.
     step = 'Minimize';
+    const k1 = await page.evaluate(() => window.__foldPosts.length);
     await hooks.click(page.locator('[data-p3="rail-more"]'));
     await hooks.click(page.locator('[data-p3="more-minimize"]'));
+    const minPosts = await page.evaluate((k) => new Promise((r) => setTimeout(() => r(window.__foldPosts.slice(k).filter((x) => x.type === 'minimize-ui')), 50)), k1);
+    ok(JSON.stringify(minPosts) === JSON.stringify([{ type: 'minimize-ui', minimized: true }]), `#2075 ${where}: More's Minimize asks the main thread to minimize the panel (${JSON.stringify(minPosts)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
     const stripped = await page.waitForFunction(() => !!document.querySelector('[data-p3="agent-strip-restore"]')?.getClientRects().length, null, { timeout: 5000 }).then(() => true, () => false);
     ok(stripped, `#2075 ${where}: More's Minimize minimizes the panel to its strip`);
-    if (stripped) await hooks.click(page.locator('[data-p3="agent-strip-restore"]'));
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
     await hooks.need(page, '[data-p3="rail-more"]');
     step = 'Help';
     await page.waitForFunction(() => window.__foldPosts.some((x) => x.type === 'due-request'), null, { timeout: 10000 }).catch(() => {});

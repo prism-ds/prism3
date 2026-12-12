@@ -19,7 +19,7 @@
  * DRAFT strings (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`).
  */
 import {
-  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, seedFromFacts,
+  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, formatRatio, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, seedFromFacts,
   type ActionPalette, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review,
 } from '@prism3/engine';
 
@@ -183,7 +183,7 @@ export const paletteSwatches = (rv: Review): Record<ActionPalette, { fill: strin
 export const checkLines = (c: DraftCheck): string[] =>
   c.refused ? [START_COPY.refused(c.refused)]
     : [...(c.brokenAliases ? [`${plural(c.brokenAliases, 'alias does', 'aliases do')} not resolve`] : []),
-      ...c.failures.map((f) => `${f.mode} · ${f.role} · ${f.ratio.toFixed(2)}:1 on ${f.against}, needs ${f.min}:1`)];
+      ...c.failures.map((f) => `${f.mode} · ${f.role} · ${formatRatio(f.ratio)} on ${f.against}, needs ${f.min}:1`)];
 
 /**
  * "Use these" (Q-SR11 A). Nothing while a pick is open (the button is off, Q-SR6 A). Otherwise the confirmed draft goes

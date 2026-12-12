@@ -16,12 +16,13 @@
  *   · `pressUse` using a refused draft on the second press → `#2075 use: a refusal is never used, pressed twice`;
  *   · `pressUse` using a draft whose contrast failed, on the second press (the handoff's first build) →
  *     `#2075 use: a draft that fails contrast is blocked, pressed twice`;
+ *   · `checkLines` rounding its ratio (`f.ratio.toFixed(2)`) → `#2075 checks: a failed contract prints its ratio floored`;
  *   · `reviewOfReport` ignoring the file name (`seedFromFacts(r, 'untitled')`) → `#2075 id: a named file's draft takes its name`;
  *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
  */
 import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
 import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
-import { coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
+import { checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
 
 let failed = 0;
 let executed = 0;
@@ -78,6 +79,10 @@ const failing = (): { ok: false; refused: null; brokenAliases: 0; modeChecks: 4;
   ({ ok: false, refused: null, brokenAliases: 0, modeChecks: 4, modePass: 3, failures: [] });
 const c1 = pressUse(all, failing), c2 = pressUse(all, failing);
 ok(c1.act === 'show' && c2.act === 'show', '#2075 use: a draft that fails contrast is blocked, pressed twice', [c1.act, c2.act]);
+// A failed contract's line prints its ratio floored (#3697 L3): 4.496 reads 4.49, never 4.50 beside a 4.5 minimum.
+const line = checkLines({ ok: false, refused: null, brokenAliases: 0, modeChecks: 4, modePass: 3,
+  failures: [{ mode: 'light', role: 'text.secondary', ratio: 4.496, against: 'background.primary', min: 4.5 }] } as unknown as Parameters<typeof checkLines>[0]);
+ok(JSON.stringify(line) === JSON.stringify(['light · text.secondary · 4.49:1 on background.primary, needs 4.5:1']), '#2075 checks: a failed contract prints its ratio floored', line);
 
 // ── the draft's id: the scanned file's name (owner answer, 2026-12-11), `untitled` when there is none ──
 const named = reviewOfReport(report, 'Checkout — Redesign 2');
@@ -99,5 +104,5 @@ const noAccent = paletteSwatches(changePick(rv, 'accent', null));
 ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 25) { console.error(`expected 25 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 26) { console.error(`expected 26 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
