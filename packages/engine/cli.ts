@@ -39,7 +39,7 @@ import { Theme, brandTheme } from './theme';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput, isStandardDesignMd } from './standard-design-md';
 import { buildFidelityReport } from './fidelity';
-import { buildTree, emitTheme, fileInDir, validateBrandInput } from './emit-dtcg';
+import { buildTree, emitTheme, FAILS_SCHEMA, fileInDir, validateBrandInput } from './emit-dtcg';
 import type { BrandInput } from './theme';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
@@ -114,7 +114,8 @@ const fail = (msg: string): never => {
 const validateOrExit = (input: unknown, designPath: string) => {
   const errs = validateBrandInput(input);
   if (errs.length) {
-    console.error(`\n✖ ${designPath} violates the BrandInput contract (schema/theme-schema.json):`);
+    // #4200 C: the MCP tools' header, and the next step; each line below says what its field takes. DRAFT (#4200)
+    console.error(`\n✖ ${designPath}: ${FAILS_SCHEMA} (schema/theme-schema.json). Fix each field below, then run the CLI again:`);
     errs.forEach((x) => console.error(`   · ${x}`));
     process.exit(1);
   }

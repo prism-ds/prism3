@@ -49,7 +49,7 @@ import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
-import { buildTree, validateBrandInput, readExampleBrand, contractReportRow, emitTheme, windowsInvalidName } from './emit-dtcg';
+import { buildTree, validateBrandInput, validateSchemaNode, readExampleBrand, contractReportRow, emitTheme, windowsInvalidName } from './emit-dtcg';
 import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
@@ -50486,6 +50486,81 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const refusal = JSON.parse(mcpCallTool('theme_brand', { brand: { id: 'r4200', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, layout: { breakpoints: [320, 768] } } }).content[0].text);
   ok(refusal.error === 'the engine refused the brand input', `#4200 an engine refusal reads "the engine refused the brand input" (got ${JSON.stringify(refusal.error)})`);
   ok(JSON.parse(mcpCallTool('nope', {}).content[0].text).error === 'Unknown tool: nope', '#4200 unknown tool has one casing, the protocol error\'s');
+}
+
+// #4200 A, B, C (batch #5034) — every schema refusal names a next step, the CLI and the MCP tools share one header over
+// it, and file-facts-cli never prints a stack, whatever JSON it is given.
+// Independence (docs/34): the patterns are read from `schema/theme-schema.json` here, never from the validator's table,
+// and each example a message offers is checked against the schema's own regex, so a phrase that drifts from its
+// pattern fails by its schema path. The other expectations are literals typed here.
+{
+  const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/theme-schema.json'), 'utf8'));
+  const patterned: { at: string; node: any }[] = [];
+  const walk = (o: any, at: string): void => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${at}[${i}]`)); return; }
+    if (typeof o.pattern === 'string') patterned.push({ at, node: o });
+    for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
+  };
+  walk(schema, '');
+  const gaps: string[] = [];
+  for (const { at, node } of patterned) {
+    const re = new RegExp(node.pattern);
+    const bad = ['Not Valid!', '   ', '', 'a/b'].find((v) => !re.test(v));
+    if (bad === undefined) { gaps.push(`${at}: no sample value misses /${node.pattern}/`); continue; }
+    const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at);
+    const msg = msgs.join(' | ');
+    const examples = [...(msg.split('such as')[1] ?? '').matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+    if (msgs.length !== 1) gaps.push(`${at}: ${JSON.stringify(bad)} gave ${msgs.length} message(s)`);
+    else if (msg.includes(node.pattern) || /matching \//.test(msg)) gaps.push(`${at}: the message quotes the regex (${msg})`);
+    else if (!examples.length) gaps.push(`${at}: no example after "such as" (${msg})`);
+    else for (const x of examples.filter((x) => !re.test(x))) gaps.push(`${at}: the example ${JSON.stringify(x)} misses its own pattern /${node.pattern}/`);
+  }
+  ok(patterned.length >= 30 && gaps.length === 0,
+    `#4200 every schema pattern's refusal says what the field takes, with an example the pattern accepts (${patterned.length} patterns${gaps.length ? `; ${gaps.join('; ')}` : ''})`);
+
+  // End to end, through the brand validator the CLI and every brand-taking tool run.
+  const nested = validateBrandInput({ id: 'p4200', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, outlineHoverFill: { light: { hover: 'Neutral 5' } } });
+  ok(nested.length === 1 && nested[0].startsWith('outlineHoverFill.light.hover is "Neutral 5"; it takes ') && /such as "[a-z]+\.[0-9]+"/.test(nested[0]) && !nested[0].includes('/^'),
+    `#4200 a palette step that misses its pattern is refused with an example step, not a regex (got ${JSON.stringify(nested)})`);
+
+  // The CLI's header is the MCP tools' header, with the next step; each line under it says what its field takes.
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-4200-'));
+  try {
+    const brief = join(dir, 'bad.design.md');
+    writeFileSync(brief, '---\nid: bad4200\nprimary: { l: 2, c: 0.1, h: 20 }\nneutral: { hue: 262, chroma: 0.01 }\nprimry: 1\n---\n');
+    const cli = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), brief, '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const lines = cli.stderr.split('\n').filter((l) => l.trim().startsWith('·'));
+    ok(cli.status === 1 && cli.stderr.includes(`${brief}: the brand input fails the schema (schema/theme-schema.json). Fix each field below, then run the CLI again:`)
+        && lines.length === 2 && lines.every((l) => /; it takes |; did you mean /.test(l)),
+      `#4200 cli.ts heads a schema failure as the MCP tools do, with the next step, and each field line says what it takes (got ${JSON.stringify(cli.stderr.trim())})`);
+    ok(JSON.parse(mcpCallTool('theme_brand', { brand: { id: 'bad4200', primary: { l: 2, c: 0.1, h: 20 }, neutral: { hue: 262, chroma: 0.01 } } }).content[0].text).error === 'the brand input fails the schema',
+      '#4200 theme_brand heads a schema failure "the brand input fails the schema", the CLI\'s phrase');
+
+    // file-facts-cli: JSON of the wrong shape, and a list entry the scan can't read, each stop in one line.
+    const styles = { paint: [], text: [], effect: [], grid: [] };
+    const cases: [string, unknown, RegExp][] = [
+      ['an empty object', {}, /is not a file facts snapshot: it has no collections, variables, pages or styles; a snapshot is a JSON object/],
+      ['null', null, /is not a file facts snapshot: it holds null; a snapshot is a JSON object/],
+      ['a list', [1], /is not a file facts snapshot: it holds a list; a snapshot is a JSON object/],
+      ['styles without grid', { collections: [], variables: [], pages: [], styles: { paint: [], text: [], effect: [] } }, /it has no styles; a snapshot is/],
+      ['a page with no children', { collections: [], variables: [], pages: [{ name: 'p' }], styles }, /^✖ the scan stopped on .*Check its entries against the shape: a snapshot is/],
+    ];
+    for (const [label, body, want] of cases) {
+      const at = join(dir, 'snapshot.json');
+      writeFileSync(at, JSON.stringify(body));
+      const ff = spawnSync('npx', ['tsx', resolve(HERE, 'file-facts-cli.ts'), at], { cwd: HERE, encoding: 'utf8' });
+      const err = ff.stderr.trim();
+      ok(ff.status === 1 && !err.includes('\n') && !/^\s+at /m.test(ff.stderr) && want.test(err),
+        `#4200 file-facts-cli.ts stops on ${label} in one line, naming the shape, with no stack (got status ${ff.status}: ${JSON.stringify(err.slice(0, 300))})`);
+    }
+    writeFileSync(join(dir, 'ok.json'), JSON.stringify({ collections: [], variables: [], pages: [], styles }));
+    const unwritable = spawnSync('npx', ['tsx', resolve(HERE, 'file-facts-cli.ts'), join(dir, 'ok.json'), '--out', join(dir, 'no-such-dir', 'r.json')], { cwd: HERE, encoding: 'utf8' });
+    ok(unwritable.status === 1 && /^✖ cannot write the report to .*Pass --out a path in a directory that exists$/.test(unwritable.stderr.trim()),
+      `#4200 file-facts-cli.ts names a report it can't write and the next step, with no stack (got ${JSON.stringify(unwritable.stderr.trim().slice(0, 300))})`);
+    const fine = spawnSync('npx', ['tsx', resolve(HERE, 'file-facts-cli.ts'), join(dir, 'ok.json')], { cwd: HERE, encoding: 'utf8' });
+    ok(fine.status === 0 && JSON.parse(fine.stdout).format?.startsWith('prism3-file-facts/'), `#4200 file-facts-cli.ts still scans a well-formed empty snapshot (got status ${fine.status})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 // #4207 (owner decision A, 2026-11-19) — `actionPalette` and `roleColors.action` are schema aliases. Two that name

@@ -45,7 +45,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
-import { buildTree, validateBrandInput, windowsInvalidName } from './emit-dtcg';
+import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { buildOverlaySet } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
@@ -582,8 +582,9 @@ export const readThemeArgs = (args: any): { brand: any; include: string[] } =>
     : { brand: args, include: [...DEFAULT_THEME_SECTIONS] };
 
 /** #4200 C (DRAFT): the two failure headers every brand-taking tool uses, one for the shape and one for a value the
- *  engine refuses, so an agent reads one phrase per kind across the surface. */
-export const FAILS_SCHEMA = 'the brand input fails the schema';
+ *  engine refuses, so an agent reads one phrase per kind across the surface. The shape header lives in `emit-dtcg.ts`
+ *  beside the validator, because the CLI prints it too. */
+export { FAILS_SCHEMA };
 export const REFUSED_BY_ENGINE = 'the engine refused the brand input';
 /** #4120: the brand a tool was given. `{ brand }` is the shape every brand-taking tool declares; a bare BrandInput
  *  (validate_brand's old shape, which theme_brand also read) is still accepted for one release where `bare` is set. */

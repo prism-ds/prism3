@@ -119,6 +119,31 @@ const KNOWN_TYPES = new Set(['object', 'array', 'number', 'integer', 'string', '
 // #4133, #4200 A (owner decisions 2026-11-19): every message says what failed and what the field takes, in the
 // voice standard's §3 pattern, "X is …; it takes …, such as …". These feed the CLI, validate_brand, theme_brand,
 // score_consumption and export_theme at once. DRAFT wording, for the owner's voice pass.
+/** #4200 A: what a schema `pattern` that has no `title` takes, in words, with an example the pattern accepts, keyed by
+ *  the pattern's source. A `title` still wins. Held here rather than as 27 `title`s in `theme-schema.json` because
+ *  `tools/list` carries the schema's keywords to every agent on every connect, and these are read only on a refusal.
+ *  Before this the message quoted the regex (`it takes a string matching /^[a-z][a-z0-9-]*\.[0-9]+$/`), which names
+ *  no next step. `test.ts` (#4200) walks the schema file and fails by path on a pattern this table misses, and on an
+ *  example its own pattern refuses. Every phrase is DRAFT (#4200), for the owner's voice pass. */
+export const PATTERN_TAKES: Readonly<Record<string, string>> = {
+  '\\S': 'a name that isn\'t blank, such as "Inter"', // DRAFT (#4200)
+  '^[a-z][a-z0-9-]*$': 'a lowercase slug of letters, digits and hyphens, starting with a letter, such as "accent"', // DRAFT (#4200)
+  '^[a-z0-9][a-z0-9-]*$': 'a lowercase name of letters, digits and hyphens, such as "high-contrast"', // DRAFT (#4200)
+  '^[a-z0-9]+(-[a-z0-9]+)*$': 'lowercase words of letters and digits joined by single hyphens, such as "high-contrast"', // DRAFT (#4200)
+  '^[a-z][a-z0-9-]*\\.[0-9]+$': 'a palette color: a ramp and a step joined by a dot, such as "neutral.050"', // DRAFT (#4200)
+  '^(white|black|[a-z][a-z0-9-]*\\.[0-9]+)$': 'white, black or a palette color, such as "neutral.050"', // DRAFT (#4200)
+  '^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$': 'a semantic role path, such as "foreground.primary"', // DRAFT (#4200)
+  '^(duration|spring-duration)\\.[a-z0-9-]+$': 'a duration or a spring duration, such as "duration.fast" or "spring-duration.snappy"', // DRAFT (#4200)
+  '^(easing-role|easing|spring)\\.[a-z0-9-]+$': 'an easing role, an easing or a spring, such as "easing-role.enter", "easing.standard" or "spring.snappy"', // DRAFT (#4200)
+  '^delay\\.[a-z0-9-]+$': 'a motion delay, such as "delay.show"', // DRAFT (#4200)
+  '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"', // DRAFT (#4200)
+  '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"', // DRAFT (#4200)
+  '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"', // DRAFT (#4200)
+  '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"', // DRAFT (#4200)
+  '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"', // DRAFT (#4200)
+};
+/** What a string branch with a `pattern` takes: its `title`, else `PATTERN_TAKES`, else the regex as a last resort. */
+const patternTakes = (s: any): string => s.title ?? PATTERN_TAKES[s.pattern] ?? `a string matching /${s.pattern}/`;
 /** How a value reads in a message: `missing`, `null`, `an array`, `an object`, or the value itself. */
 const shapeOf = (v: unknown): string =>
   v === undefined ? 'missing' : v === null ? 'null' : Array.isArray(v) ? 'an array' : typeof v === 'object' ? 'an object'
@@ -142,7 +167,7 @@ const takes = (schema: any, defs: any): string => {
     if (s.maximum !== undefined) return `${kind} of at most ${s.maximum}`;
     return kind;
   }
-  if (s.type === 'string') return 'a string';
+  if (s.type === 'string') return s.pattern ? patternTakes(s) : 'a string';
   if (s.type === 'boolean') return 'true or false';
   if (s.type === 'null') return 'null';
   return 'a value this schema describes';
@@ -242,7 +267,7 @@ const validate = (data: any, schema: any, defs: any, path = ''): string[] => {
   } else if (t === 'string') {
     if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
-      e.push(`${at} is ${shapeOf(data)}; it takes ${schema.title ?? `a string matching /${schema.pattern}/`}`);
+      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema)}`);
   } else if (t === 'boolean') {
     if (typeof data !== 'boolean') e.push(`${at} is ${shapeOf(data)}; it takes true or false`);
   } else if (t === 'null') {
@@ -261,6 +286,12 @@ export const contractReportRow = (roleKey: string, r: { path: string; ratio: num
 const brandSchema = JSON.parse(readFileSync(resolve(here, './schema/theme-schema.json'), 'utf8'));
 /** Validate a parsed BrandInput against the canonical theme-schema.json contract. */
 export const validateBrandInput = (input: unknown): string[] => validate(input, brandSchema, brandSchema.$defs ?? {});
+/** One schema node's refusals for `data`, read against the brand schema's `$defs`: how `test.ts` reaches a nested
+ *  `pattern` without building a whole brand around it (#4200). */
+export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value'): string[] => validate(data, schema, brandSchema.$defs ?? {}, path);
+/** #4200 C: the header over a schema failure, shared by the CLI and every brand-taking MCP tool, so one phrase names
+ *  the kind across both surfaces. The lines under it each say what the field takes. DRAFT, for the owner's voice pass. */
+export const FAILS_SCHEMA = 'the brand input fails the schema';
 /** Read + compile a committed example brand's design.md into a BrandInput (I/O shell). */
 export const readExampleBrand = (relPath: string): BrandInput =>
   parseDesignMd(readFileSync(resolve(here, relPath), 'utf8')).input;
