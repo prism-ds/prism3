@@ -151,6 +151,7 @@ npx tsx tools/figma-mcp/agent-link.ts send audit-frames '{"ids":["12:34"],"legac
 npx tsx tools/figma-mcp/agent-link.ts send snapshot '{"id":"12:34","scale":1}'          # read-only: a local PNG
 npx tsx tools/figma-mcp/agent-link.ts send activity '{"limit":5}'                       # read-only: the Activity drawer's runs
 npx tsx tools/figma-mcp/agent-link.ts send context                                      # read-only: what the open file is
+npx tsx tools/figma-mcp/agent-link.ts send set-properties '{"version":"Before rebind","edits":[{"id":"12:34","props":{"Size":"lg"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
 npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after --path reads: the plugin may clear it
@@ -214,6 +215,15 @@ Rules:
   variable collections, the sets Prism3 built and which are due (from the as-built ledger alone, so `partial`), the
   commands that read and the ones that write, and what is read-only by default (Q3147.11): pages whose name contains
   FINAL, locked layers and `Original · …` copies, each with its id. Leave those, and anything inside them, unchanged.
+<!-- DRAFT (#5316): the next rule's wording is for the owner. -->
+- **`set-properties` writes, through the write guard** (#5316). It sets component properties on the instances you list
+  (a variant, a boolean, a text, or an instance swap as `{ "key": … }`) and nothing else: no fill, padding, radius or
+  size, no other layer, no reset and no removal. `version` is required: it saves a named version with that title before
+  its first write, and without one it is refused `bad-args` and writes nothing. It refuses a layer on a page whose name
+  contains FINAL, a locked layer, an `Original · …` copy, and anything inside one, each listed in `result.data.refused`
+  with its `rule`; `protect` adds ids or name patterns and cannot remove a default. Like the reads it posts no verdict:
+  read `result.data.changed` (each property before and after) and `refused`. An import by key that stalls refuses its
+  own edit after 20 seconds. Confirm the change with a server read-back, as for swap work.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.

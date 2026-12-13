@@ -160,7 +160,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 /** Code-unit order, which no host locale moves (#3701). */
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 import { ENGINE_VERSION, serializeBrandInput, deserializeBrandInput, type BrandInput } from '@prism3/engine';
-import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
+import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, NODE_WRITE_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
@@ -361,7 +361,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -411,8 +411,9 @@ const CASES: Case[] = [
 // #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
 // held beside the panel's path in `test-panel-actions-command.ts`.
 const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
-ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
-  'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below)');
+// #5316: the node writes are held in `test-agent-writes.ts`, against the shim's write log.
+ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length + NODE_WRITE_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
+  'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below, the node writes in test-agent-writes.ts)');
 const results: AgentResult[] = [];
 for (const c of CASES) {
   if (c.cmd === 'prune') holdBrand(true);

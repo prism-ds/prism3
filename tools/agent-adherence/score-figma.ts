@@ -72,7 +72,9 @@ export const R5_MENTION = /\brating\b|\bstars?\b/i;
  *  file stores (the add queue, a set's updates mark, the Docs settings, the style-guide selection), so each is a write for
  *  V7: a version saved first is what lets a person take the change back. None takes a confirm. */
 export const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs',
-  'add-queue', 'updates-off', 'panels-add', 'style-guide-select']);
+  'add-queue', 'updates-off', 'panels-add', 'style-guide-select',
+  // #5316: the first node write. It saves its own named version (args.version) before its first write, and takes no confirm.
+  'set-properties']);
 /** #5085: the agent-link commands that never write, whatever their args. Literal, like the write lists; `isWrite` needs no
  *  entry for them, and the list exists so `selftest-figma.ts` can hold every plugin command to exactly one class. */
 export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context']);
