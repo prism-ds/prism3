@@ -150,7 +150,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
       if (inInstance(t.layer)) {
         const spec = specFieldOf(op);
         if (spec) throw new GuardBreach(`${run.cmd}: ${spec} on ${t.id} would be a spec override on an instance`);
-        // DRAFT (#5316): agent-facing wording (a `handler-threw` message), new in the review fix, for the owner.
+        // Owner-approved wording (#5316, 2026-12-13).
         if (!('call' in op) || !INSTANCE_CALLS.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
       }
       if (!saved) {
