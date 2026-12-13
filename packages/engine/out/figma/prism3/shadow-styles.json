@@ -20,7 +20,17 @@
           "radius": 2,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xs/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xs/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -37,7 +47,17 @@
           "radius": 3,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xs/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xs/2/blur"
+            }
+          }
         }
       ]
     },
@@ -60,7 +80,17 @@
           "radius": 2,
           "spread": -1,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/sm/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/sm/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -77,7 +107,17 @@
           "radius": 6,
           "spread": -1,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/sm/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/sm/2/blur"
+            }
+          }
         }
       ]
     },
@@ -100,7 +140,17 @@
           "radius": 4,
           "spread": -2,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/md/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/md/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -117,7 +167,17 @@
           "radius": 12,
           "spread": -3,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/md/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/md/2/blur"
+            }
+          }
         }
       ]
     },
@@ -140,7 +200,17 @@
           "radius": 6,
           "spread": -3,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/lg/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/lg/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -157,7 +227,17 @@
           "radius": 20,
           "spread": -5,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/lg/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/lg/2/blur"
+            }
+          }
         }
       ]
     },
@@ -180,7 +260,17 @@
           "radius": 8,
           "spread": -4,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xl/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xl/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -197,7 +287,17 @@
           "radius": 32,
           "spread": -8,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xl/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/xl/2/blur"
+            }
+          }
         }
       ]
     },
@@ -220,7 +320,17 @@
           "radius": 12,
           "spread": -6,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/2xl/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/2xl/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -237,7 +347,17 @@
           "radius": 52,
           "spread": -12,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/2xl/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/2xl/2/blur"
+            }
+          }
         }
       ]
     },
@@ -260,7 +380,17 @@
           "radius": 4,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/inset/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/light/shadow/inset/1/blur"
+            }
+          }
         }
       ]
     },
@@ -283,7 +413,17 @@
           "radius": 2,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xs/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xs/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -300,7 +440,17 @@
           "radius": 3,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xs/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xs/2/blur"
+            }
+          }
         }
       ]
     },
@@ -323,7 +473,17 @@
           "radius": 2,
           "spread": -1,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/sm/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/sm/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -340,7 +500,17 @@
           "radius": 6,
           "spread": -1,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/sm/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/sm/2/blur"
+            }
+          }
         }
       ]
     },
@@ -363,7 +533,17 @@
           "radius": 4,
           "spread": -2,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/md/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/md/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -380,7 +560,17 @@
           "radius": 12,
           "spread": -3,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/md/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/md/2/blur"
+            }
+          }
         }
       ]
     },
@@ -403,7 +593,17 @@
           "radius": 6,
           "spread": -3,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/lg/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/lg/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -420,7 +620,17 @@
           "radius": 20,
           "spread": -5,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/lg/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/lg/2/blur"
+            }
+          }
         }
       ]
     },
@@ -443,7 +653,17 @@
           "radius": 8,
           "spread": -4,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xl/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xl/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -460,7 +680,17 @@
           "radius": 32,
           "spread": -8,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xl/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/xl/2/blur"
+            }
+          }
         }
       ]
     },
@@ -483,7 +713,17 @@
           "radius": 12,
           "spread": -6,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/2xl/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/2xl/1/blur"
+            }
+          }
         },
         {
           "type": "DROP_SHADOW",
@@ -500,7 +740,17 @@
           "radius": 52,
           "spread": -12,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/2xl/2/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/2xl/2/blur"
+            }
+          }
         }
       ]
     },
@@ -523,7 +773,17 @@
           "radius": 4,
           "spread": 0,
           "visible": true,
-          "blendMode": "NORMAL"
+          "blendMode": "NORMAL",
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/inset/1/color"
+            },
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "name": "pds3/brand/dark/shadow/inset/1/blur"
+            }
+          }
         }
       ]
     },

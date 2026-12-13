@@ -120,6 +120,8 @@ export type FigmaLayered = {
   font: FigmaCollectionFile[];
   motion: FigmaCollectionFile[];
   brand: FigmaCollectionFile[];
+  /** The effect styles, each shadow layer bound to its `brand` twins in a two-brand file (#5278). */
+  shadow: FigmaEffectStylesFile;
 };
 export const figmaLayered = (theme: Theme): FigmaLayered => {
   const { palette, color } = buildFigmaColor(theme);
@@ -129,9 +131,9 @@ export const figmaLayered = (theme: Theme): FigmaLayered => {
     { key: 'core.font', files: buildFigmaFont(theme) },
     { key: 'radius', files: dims.radius },
     { key: 'motion', files: buildFigmaMotion(theme) },
-  ]);
+  ], buildFigmaShadow(theme));
   const group = (key: string): FigmaCollectionFile[] => layered.groups.find((g) => g.key === key)!.files;
-  return { palette, color: group('color'), dims: { ...dims, radius: group('radius') }, font: group('core.font'), motion: group('motion'), brand: layered.brand };
+  return { palette, color: group('color'), dims: { ...dims, radius: group('radius') }, font: group('core.font'), motion: group('motion'), brand: layered.brand, shadow: layered.shadow };
 };
 /** The layered groups, built only when the theme has a brand layer: a one-brand theme's builders run as they always did. */
 const layeredOf = (theme: Theme, given?: FigmaLayered): FigmaLayered | null => given ?? (brandLayerOf(theme) ? figmaLayered(theme) : null);
@@ -359,8 +361,10 @@ export const stylesPlanFromFiles = (
  * dropped here — they are the sRGB pre-sample for hosts that cannot interpolate in OKLCH, and Figma
  * binds the canonical stops instead.
  */
-export const buildStylesPlan = (theme: Theme): StylesPlan =>
-  stylesPlanFrom(buildFigmaShadow(theme), buildFigmaGradient(theme));
+export const buildStylesPlan = (theme: Theme, layered?: FigmaLayered): StylesPlan =>
+  // A two-brand theme's shadows come through the brand layer (#5278): each layer bound to its twins, and no set named
+  // after an added brand's internal mode.
+  stylesPlanFrom(layeredOf(theme, layered)?.shadow ?? buildFigmaShadow(theme), buildFigmaGradient(theme));
 
 // ---------------------------------------------------------------------------
 // GRID STYLES (#1480) — reusable Figma layout-grid styles, one per breakpoint. A THIRD non-variable

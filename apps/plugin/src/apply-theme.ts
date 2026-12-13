@@ -64,7 +64,7 @@ export const themePlans = (input: BrandInput) => withSharedTree(() => {
   // Motion phase 3 (#2857): an animation style per motion pattern and its reduced sibling, written after the preset
   // variables they bind, in the same stage.
   const animationPlan = buildAnimationStylesPlan(theme);
-  const stylesPlan = buildStylesPlan(theme);
+  const stylesPlan = buildStylesPlan(theme, layered);
   const gridPlan = buildGridStylePlan(theme);
   return { theme, textPlan, colorFiles, colorPlan, floatPlan, fontPlan, motionPlan, brandPlan, animationPlan, stylesPlan, gridPlan };
 });

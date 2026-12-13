@@ -8530,6 +8530,604 @@
       "value": "JetBrains Mono",
       "alias": null,
       "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xs/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/xs effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.10196078568696976
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xs/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/xs effect style",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xs/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/xs effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.05882352963089943
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xs/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/xs effect style",
+      "value": 3,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/sm/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/sm effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.10196078568696976
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/sm/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/sm effect style",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/sm/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/sm effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.07058823853731155
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/sm/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/sm effect style",
+      "value": 6,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/md/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/md effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.12156862765550613
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/md/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/md effect style",
+      "value": 4,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/md/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/md effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.0784313753247261
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/md/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/md effect style",
+      "value": 12,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/lg/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/lg effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.12156862765550613
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/lg/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/lg effect style",
+      "value": 6,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/lg/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/lg effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.0784313753247261
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/lg/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/lg effect style",
+      "value": 20,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xl/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.1411764770746231
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xl/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/xl effect style",
+      "value": 8,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xl/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.10196078568696976
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/xl/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/xl effect style",
+      "value": 32,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/2xl/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/2xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.1411764770746231
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/2xl/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/2xl effect style",
+      "value": 12,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/2xl/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow/2xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.12156862765550613
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/2xl/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow/2xl effect style",
+      "value": 52,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/inset/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow/inset effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.0784313753247261
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/shadow/inset/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow/inset effect style",
+      "value": 4,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xs/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/xs effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.0313725508749485
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xs/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/xs effect style",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xs/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/xs effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.019607843831181526
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xs/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/xs effect style",
+      "value": 3,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/sm/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/sm effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.03921568766236305
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/sm/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/sm effect style",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/sm/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/sm effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.0313725508749485
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/sm/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/sm effect style",
+      "value": 6,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/md/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/md effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.05882352963089943
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/md/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/md effect style",
+      "value": 4,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/md/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/md effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.03921568766236305
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/md/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/md effect style",
+      "value": 12,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/lg/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/lg effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.07058823853731155
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/lg/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/lg effect style",
+      "value": 6,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/lg/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/lg effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.05098039284348488
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/lg/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/lg effect style",
+      "value": 20,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xl/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.09019608050584793
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xl/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/xl effect style",
+      "value": 8,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xl/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.07058823853731155
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/xl/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/xl effect style",
+      "value": 32,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/2xl/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/2xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.10980392247438431
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/2xl/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/2xl effect style",
+      "value": 12,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/2xl/2/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 2 of the shadow-dark/2xl effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.09019608050584793
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/2xl/2/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 2 of the shadow-dark/2xl effect style",
+      "value": 52,
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/inset/1/color",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's color for layer 1 of the shadow-dark/inset effect style",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.0784313753247261,
+        "b": 0.125490203499794,
+        "a": 0.3019607961177826
+      },
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/shadow/inset/1/blur",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's blur for layer 1 of the shadow-dark/inset effect style",
+      "value": 4,
+      "alias": null,
+      "hiddenFromPublishing": true
     }
   ]
 }
