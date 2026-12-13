@@ -30657,6 +30657,76 @@ for (const theme of ['light', 'dark']) {
 }
 } // 5262
 
+if (runs('3757')) {
+console.log(`\n#3757 — the Queue's blocked sets: what Theme lets through, what saves a version, why nothing runs\n${'='.repeat(78)}`);
+// #3757, from the reviews of #3724 and #3726 (#3713 parts 2 and 3): three readings of the Queue that nothing pinned.
+// The check's answer is planted as the main thread posts it; EXPECTED is typed here, the words as `UPDATE_COPY` has them;
+// ACTUAL is the drawer, read by its hooks. MUTATIONS (`shell/update-file.ts`), each failing its arm by name:
+//   · `blockedDueOf(listed, answered, t.theme)` → `…, false)` → `#3757 theme lets it through`;
+//   · `if (ticked.length || …)` → `if (t.update.size || …)` → `#3757 no saves line`;
+//   · `blocked: updating.length ? [] : blocked.map(nameOf)` → `blocked: blocked.map(nameOf)` → `#3757 queue empty`.
+// (#3757's second mutation, the hand-edits count, is gone with the foot's select since #5252.)
+const DUE_3757 = { button: { state: 'due', reason: 'definition' }, select: { state: 'due', reason: 'definition' } };
+const FILE_3757 = { type: 'file-sets', present: ['button', 'select'], setUp: true, due: DUE_3757 };
+const SET_3757 = (def, o) => ({ def, hash: `h-${def}`, members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...o });
+const BLOCK_3757 = { blocked: true, reasons: ['color/interactive/primary/indicator/rest is not in this file'] };
+for (const theme of ['light', 'dark']) {
+  const where = `3757 figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await page.evaluate(() => { window.__m3757 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'file-sets-request'].includes(m.type)) window.__m3757.push(m); }); });
+    await postMsg(page, FILE_3757);
+    // One opening of the Queue: the file's sets asked and answered, then the check asked and answered with `sets`.
+    // Theme opens ticked only when the recount says the file differs from the brand (#3422 Q44 A).
+    const opening = async (themeDue, sets, before) => {
+      await updatesClosed(page);
+      await postMsg(page, { type: 'file-due', seq: 0, present: FILE_3757.present, theme: themeDue, due: DUE_3757 });
+      await page.evaluate(() => { window.__m3757.length = 0; });
+      await updatesOpen(page);
+      await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, FILE_3757);
+      await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, { type: 'update-check', previewHash: 'H-3757', missing: [], refused: [], sets });
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-check-progress"]'), null, { timeout: 5000 }).catch(() => {});
+      if (before) await before();
+      await page.waitForTimeout(150);
+      return page.evaluate(() => ({
+        theme: !!document.querySelector('[data-p3="update-row-theme"] [data-key="remove-item=theme"]'),
+        due: [...document.querySelectorAll('[data-p3="update-due-row"]')].map((r) => r.dataset.id),
+        blocked: [...document.querySelectorAll('[data-p3="update-blocked-row"]')].map((r) => r.dataset.id),
+        left: [...document.querySelectorAll('[data-p3="update-left-row"]')].map((r) => r.dataset.id),
+        saves: !!document.querySelector('[data-p3="update-saves"]'),
+        go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
+        why: document.querySelector('[data-p3="update-go-why"]')?.textContent ?? null,
+      }));
+    };
+    // 1. Theme ticked, Select blocked only by what Theme writes (#3421): Select rides the run, a Due row, not blocked.
+    const a = await opening(true, [SET_3757('button'), SET_3757('select', { ...BLOCK_3757, themeBlocked: true })]);
+    ok(a.theme, `${where}: #3757 premise: Theme opens ticked when the recount says the file differs (${JSON.stringify(a)})`);
+    ok(JSON.stringify(a.due) === '["button","select"]' && JSON.stringify(a.blocked) === '[]',
+      `${where}: #3757 theme lets it through: with Theme ticked, Select, blocked only by what Theme writes, is a Due row and not under Can't update (${JSON.stringify(a)})`);
+    // 2. Theme unticked, every Due set blocked, one hand-edited: the run writes nothing, so nothing says a version is saved.
+    const b = await opening(false, [SET_3757('button', { ...BLOCK_3757, handEdited: 2 }), SET_3757('select', BLOCK_3757)]);
+    ok(!b.theme && JSON.stringify(b.blocked) === '["button","select"]' && b.go === true,
+      `${where}: #3757 premise: Theme unticked and both sets blocked, Update file is disabled (${JSON.stringify(b)})`);
+    ok(!b.saves && b.why === 'Nothing to write: Button and Select can’t be updated yet.',
+      `${where}: #3757 no saves line: with every Due set blocked, no line says a version is saved first, and the foot says why nothing runs (${JSON.stringify(b)})`);
+    // 3. Button runnable but taken out of the queue, Select blocked: nothing runs because the queue is empty, not Select's fault.
+    const c = await opening(false, [SET_3757('button'), SET_3757('select', BLOCK_3757)], async () => {
+      await hooks.click(page.locator('[data-key="remove-due=button"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === true, null, { timeout: 5000 }).catch(() => {});
+    });
+    ok(JSON.stringify(c.due) === '[]' && c.left.includes('button') && JSON.stringify(c.blocked) === '["select"]' && c.go === true,
+      `${where}: #3757 premise: Button left out of the queue and Select blocked, Update file is disabled (${JSON.stringify(c)})`);
+    ok(c.why === 'Nothing to write: the queue is empty.',
+      `${where}: #3757 queue empty: a runnable set taken out makes the foot "Nothing to write: the queue is empty.", not the blocked set's fault (${JSON.stringify(c.why)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 3757
+
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
