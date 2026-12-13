@@ -690,12 +690,17 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
 export const CODE_FILE_MAX = 1024 * 1024;
 
 /** `codeFile` from a figma_run call → the file's text, or a refusal that names its reason. Reads the disk, writes nothing. */
-export const readCodeFile = (root: SaveRoot | undefined, codeFile: unknown): { code: string; path: string; bytes: number } | { refusal: string } => {
+export const readCodeFile = (root: SaveRoot | undefined, codeFile: unknown, betweenLstatAndOpen?: (path: string) => void): { code: string; path: string; bytes: number } | { refusal: string } => {
   const u = underSaveRoot(root, 'codeFile', codeFile, { write: false, hardLinks: true });
   if ('refusal' in u) return u;
   const { asked, path, st } = u.found;
   if (!st) return { refusal: `codeFile: ${asked} does not exist` };
   if (st.size > CODE_FILE_MAX) return { refusal: `codeFile: ${asked} is ${st.size} bytes, over the ${CODE_FILE_MAX}-byte limit` };
+  // TEST SEAM (#5307): `betweenLstatAndOpen` runs where a racing process would swap the path, after every lstat check and
+  // before the open, so a test can make the race real and reach the fd checks below. It is a parameter, not module state,
+  // and the one production caller (`figma_run`) passes none, so in production it is `undefined` and this line does nothing.
+  // `test-agent-bridge.ts` (`codefile/seam-inert`) reads this file and fails if a second call site or a third argument appears.
+  betweenLstatAndOpen?.(path);
   let buf: Buffer;
   try {
     // O_NONBLOCK: a file swapped for a FIFO after the lstat would otherwise block this open until a writer appears.

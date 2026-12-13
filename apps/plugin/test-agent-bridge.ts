@@ -130,6 +130,14 @@
  * `codefile/not-utf8`; the link-count check dropped → `codefile/hard-link`; `ignoreBOM` flipped → `codefile/bom`; the both check dropped → `codefile/both`; the neither check dropped → `codefile/neither`; the
  * run-code-only check dropped → `codefile/other-command`.
  *
+ * #5305: `port-held/pair`: a `--pair` start on a port another bridge holds prints no pairing code. MUTATION: the `bound &&`
+ * guard dropped from `if (bound && argv.includes('--pair'))` in server.ts → `port-held/pair`.
+ *
+ * #5307: `codefile/race-control` · `codefile/race-not-a-file` · `codefile/race-hard-link` · `codefile/seam-inert`: the checks
+ * on the opened file, reached by `readCodeFile`'s test seam (a hook between the lstat and the open that swaps the path).
+ * MUTATIONS, each failing by name: `open.isFile()` dropped → `codefile/race-not-a-file`; `open.nlink > 1` dropped →
+ * `codefile/race-hard-link`; a second `readCodeFile` call site, or one that passes a hook → `codefile/seam-inert`.
+ *
  * #3147 Phase 2a: each read-only node command (inspect, component-keys, audit-frames, snapshot) through figma_run, against
  * the same `NodeShim` fixture and literal expectations as `test-agent-link.ts`; its shim write log must stay empty
  * (mutations: `readOne` assigning `n.name = n.name` → `no-write/inspect`; `locked` dropped → `envelope/inspect`).
@@ -205,7 +213,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { connect, createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync, statSync, readFileSync, readdirSync, chmodSync, realpathSync, mkdirSync, existsSync, symlinkSync, linkSync, renameSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, statSync, readFileSync, readdirSync, chmodSync, realpathSync, mkdirSync, existsSync, symlinkSync, linkSync, renameSync, unlinkSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -220,7 +228,7 @@ import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText, agentLinkWord, agentLinkStatusText } from './src/agent-link-ui';
-import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -1121,6 +1129,34 @@ section('save — figma_run saveTo writes the result to a file under the save ro
       `codefile/bom (#5167): a file that starts with a byte-order mark arrives with it kept, so the code sent is the file's text exactly (${bom.r.r.isError ? String(bom.r.value?.error).slice(0, 100) : JSON.stringify(bom.command?.args?.code)})`);
     writeFileSync(join(SAVE_ROOT_REAL, 'code', 'latin1.js'), Buffer.from([0x72, 0x65, 0x74, 0x75, 0x72, 0x6e, 0x20, 0x27, 0xe9, 0x27, 0x3b]));
     await rc('codefile/not-utf8 (#5167): a file that is not UTF-8 is refused by name, not sent with a replacement character', { codeFile: 'code/latin1.js' }, /is not UTF-8 text/);
+    // #5307: the checks on the OPENED file. Every arm above is caught by the lstat checks, which run first, so none reached
+    // `open.isFile()` or `open.nlink > 1`. Those two close the race between the lstat and the open. `readCodeFile`'s third
+    // argument runs between the two, where a racing process would act: here it swaps the path after the lstat passed.
+    {
+      const raceRoot = openSaveRoot(join(SAVE_ROOT_REAL, 'code'));
+      const mk = (name: string) => { writeFileSync(join(SAVE_ROOT_REAL, 'code', name), 'return 1;'); return name; };
+      const race = (name: string, swap: (p: string) => void) => {
+        let calls = 0, lstatSawPlainFile = false;
+        const r = 'error' in raceRoot ? { refusal: raceRoot.error } : readCodeFile(raceRoot, name, (p) => { calls++; lstatSawPlainFile = statSync(p).isFile() && statSync(p).nlink === 1; swap(p); });
+        return { r, calls, lstatSawPlainFile };
+      };
+      const clean = race(mk('race-clean.js'), () => undefined);
+      ok('code' in clean.r && clean.r.code === 'return 1;' && clean.calls === 1 && clean.lstatSawPlainFile,
+        `codefile/race-control (#5307): a hook that swaps nothing leaves the read intact, and runs once, after the path passed the lstat checks as a one-link file (${JSON.stringify(clean.r).slice(0, 100)})`);
+      // The path becomes a directory: `open(O_RDONLY)` of a directory succeeds, so only the opened file's type refuses it.
+      const dir = race(mk('race-dir.js'), (p) => { unlinkSync(p); mkdirSync(p); });
+      ok(dir.calls === 1 && dir.lstatSawPlainFile && 'refusal' in dir.r && /^codeFile: \S*race-dir\.js is not a file$/.test(dir.r.refusal),
+        `codefile/race-not-a-file (#5307): a path swapped for a directory after the lstat is refused by the opened file's type, by name (${JSON.stringify(dir.r).slice(0, 100)})`);
+      // The path becomes a second name for a file outside the root: a regular file, but it has another hard link.
+      const hard = race(mk('race-hard.js'), (p) => { unlinkSync(p); linkSync(join(TMP, 'outside.js'), p); });
+      ok(hard.calls === 1 && hard.lstatSawPlainFile && 'refusal' in hard.r && /^codeFile: \S*race-hard\.js has another hard link/.test(hard.r.refusal),
+        `codefile/race-hard-link (#5307): a path swapped for a hard link to a file outside the root after the lstat is refused by the opened file's link count, by name (${JSON.stringify(hard.r).slice(0, 100)})`);
+      // Inert in production: the hook is a parameter (no module state), and the only call site, figma_run's, passes two arguments.
+      const src = readFileSync(resolve(HERE, '../../tools/figma-bridge/server.ts'), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      const sites = [...src.matchAll(/\breadCodeFile\(([^)]*)\)/g)].map((m) => m[1]);
+      ok(sites.length === 1 && sites[0] === 'saveRoot, a.codeFile',
+        `codefile/seam-inert (#5307): the race seam is a parameter and figma_run's one call to readCodeFile passes none, so it is undefined in production (call sites: ${JSON.stringify(sites)})`);
+    }
   }
 
   pc.sock.destroy();
@@ -2804,7 +2840,7 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
   // session. Before the fix it exited 1 at once, before the MCP handshake ("Failed to connect"). Now it stays up, answers
   // `initialize`, and says in `figma_status` that the port is held; it issues no pairing code and sends nothing to a plugin.
   {
-    const dup = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', String(PORT), '--config', CONFIG], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const dup = spawn('npx', ['tsx', resolve(HERE, '../../tools/figma-bridge/server.ts'), '--port', String(PORT), '--config', CONFIG, '--pair'], { stdio: ['pipe', 'pipe', 'pipe'] });
     let dupErr = '', dupOut = '';
     dup.stderr.setEncoding('utf8'); dup.stdout.setEncoding('utf8');
     dup.stderr.on('data', (d) => { dupErr += d; });
@@ -2815,6 +2851,11 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       await until(() => dupOut.split('\n').some((l) => l.includes(`"id":${id},`) || l.includes(`"id":${id}}`)), 20000);
       return dupOut.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === id);
     };
+    // #5305: `--pair` asks for a code once the port is bound (`bound && ...` in server.ts). This one is started WITH --pair on a
+    // held port: the startup line (printed after that guard) has been read, so a code printed by an unguarded request is in dupErr.
+    // `pair/on-demand` above is the control: the same flag on a bound port prints one at once.
+    ok(!/pairing code: /.test(dupErr) && !/pairing code: /.test(dupOut),
+      `port-held/pair (#5305): a --pair start on a port another bridge holds prints no pairing code, since no plugin can connect to it (${/pairing code: /.test(dupErr) ? 'one printed' : 'none printed'})`);
     ok(dup.exitCode === null, `port-held/alive (#3296): a second server on the port the first holds does not exit (exit ${dup.exitCode}; ${dupErr.trim().split('\n').pop()})`);
     const init = await dupAsk(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'health-check', version: '0' } });
     ok(init?.result?.serverInfo?.name !== undefined, `port-held/initialize (#3296): it answers the MCP handshake (${JSON.stringify(init?.result?.serverInfo ?? init)})`);
