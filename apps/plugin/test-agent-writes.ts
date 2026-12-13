@@ -264,7 +264,7 @@ section('guard — no spec override on an instance, siblings byte-identical, onl
     `#5316 guard/siblings: every sibling's component properties are byte-identical after, and nothing resets, removes or detaches (${moved.join(', ') || 'none moved'}; ${fx.writes.join(', ')})`);
   const listed = new Set(['B1', 'B4-icon']);
   const stray = fx.writes.filter((w) => !w.startsWith('version ') && !listed.has(/^\w+ ([^.]+)\./.exec(w)?.[1] ?? ''));
-  ok(stray.length === 0 && canon(fx.calls.map((c) => ({ id: c.id, keys: Object.keys(c.args[0] as object).sort() })))
+  ok(stray.length === 0 && canon(fx.calls.map((c) => ({ id: c.id, keys: Object.keys((c.args[0] ?? {}) as object).sort() })))
     === canon([{ id: 'B1', keys: ['Icon#3:0', 'Label#1:0', 'Size'] }, { id: 'B4-icon', keys: ['Tone'] }]),
     `#5316 guard/only-listed: each write names a listed id, and each call carries only the properties its edit named (${stray.join(', ') || 'none stray'})`);
 }
