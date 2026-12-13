@@ -4,4 +4,4 @@
 
 **file-facts-cli.** `styles` present with a list absent or not an array said "it has no styles". It now names the list: "it has no styles.grid", or "styles.paint is a string, not a list". The same clause covers `collections`, `variables` and `pages` when present but not lists.
 
-**Verification.** `test.ts` asserts each row by schema path, reading the pattern from the schema file and typing the example as a literal, and runs the all-patterns walk with the schema path. Every new string is DRAFT for the owner.
+**Verification.** `test.ts` asserts each row by schema path, reading the pattern from the schema file and typing the example as a literal, and runs the all-patterns walk with the schema path. Every new string was approved by the owner on 2026-12-13.

@@ -35,17 +35,13 @@ const top = snapshot as unknown as Record<string, unknown>;
 // #5330: a list that is absent and a list that is the wrong kind are different faults, so each is named as what it is,
 // with its full path (`styles.grid`), never "it has no styles" over a `styles` that exists.
 const absent: string[] = [], wrong: string[] = [];
-// DRAFT (#5330): "styles is a list, not an object of lists" (a list, where it read "a object")
 const kindOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'a list' : isObject(v) ? 'an object' : `a ${typeof v}`);
-// DRAFT (#5330): "<list> is a string, not a list"
 const needList = (name: string, v: unknown): void => { if (v === undefined) absent.push(name); else if (!Array.isArray(v)) wrong.push(`${name} is ${kindOf(v)}, not a list`); };
 for (const k of ['collections', 'variables', 'pages']) needList(k, top[k]);
 if (top.styles === undefined) absent.push('styles');
-// DRAFT (#5330): "styles is a string, not an object of lists"
 else if (!isObject(top.styles)) wrong.push(`styles is ${kindOf(top.styles)}, not an object of lists`);
 else for (const k of ['paint', 'text', 'effect', 'grid']) needList(`styles.${k}`, (top.styles as Record<string, unknown>)[k]);
 if (absent.length || wrong.length) {
-  // DRAFT (#5330): "it has no styles.grid" (the list's own path, where it said "it has no styles")
   const faults = [...(absent.length ? [`it has no ${absent.length > 1 ? `${absent.slice(0, -1).join(', ')} or ${absent[absent.length - 1]}` : absent[0]}`] : []), ...wrong];
   failWith(`${input} is not a file facts snapshot: ${faults.join('; ')}; ${SHAPE}`);
 }

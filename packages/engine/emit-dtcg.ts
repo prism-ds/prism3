@@ -146,19 +146,12 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
  *  no row in `PATTERN_TAKES` is held here by every field that has it, so `test.ts` fails by path on a field with neither.
  */
 export const FIELD_TAKES: Readonly<Record<string, string>> = {
-  // DRAFT (#5330)
   'properties.modePalettes.additionalProperties.propertyNames': 'a palette: primary or a brand color\'s name, such as "primary"',
-  // DRAFT (#5330)
   'properties.modePalettes.additionalProperties.additionalProperties': 'a brand color\'s name, a lowercase slug, such as "teal"',
-  // DRAFT (#5330)
   'properties.modeLevers.additionalProperties.properties.easings.additionalProperties': 'a curve name: one of the six or a brand curve, such as "calm"',
-  // DRAFT (#5330)
   'properties.motionPersonality.properties.easingRoles.additionalProperties': 'a curve name: one of the six or a brand curve, such as "standard"',
-  // DRAFT (#5330)
   'properties.motionPersonality.properties.curves.propertyNames': 'a name for a new curve, not one of the six, such as "brisk"',
-  // DRAFT (#5330)
   'properties.customModes.items.properties.brand': 'a brand name: lowercase words joined by single hyphens, such as "summer-line"',
-  // DRAFT (#5330)
   'properties.icons.properties.glyphs.propertyNames': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
 };
 /** What a string branch with a `pattern` takes: its `title`, else its field's `FIELD_TAKES` row (by schema path `sp`),

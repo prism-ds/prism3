@@ -50519,7 +50519,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(patterned.length >= 30 && gaps.length === 0,
     `#4200 every schema pattern's refusal says what the field takes, with an example the pattern accepts (${patterned.length} patterns${gaps.length ? `; ${gaps.join('; ')}` : ''})`);
 
-  // #5330 (DRAFT): a field that shares a pattern with another gets an example of its own. Each row is a schema path, read
+  // #5330: a field that shares a pattern with another gets an example of its own. Each row is a schema path, read
   // from the schema file here, with a value that misses the field's pattern and the example typed here, a literal, that
   // the message must offer. The example must pass the regex the schema file holds at that path.
   const at5330 = (p: string): any => p.split('.').reduce((o: any, k) => o?.[k], schema);
