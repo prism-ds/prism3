@@ -215,7 +215,6 @@ Rules:
   variable collections, the sets Prism3 built and which are due (from the as-built ledger alone, so `partial`), the
   commands that read and the ones that write, and what is read-only by default (Q3147.11): pages whose name contains
   FINAL, locked layers and `Original · …` copies, each with its id. Leave those, and anything inside them, unchanged.
-<!-- DRAFT (#5316): the next rule's wording is for the owner. -->
 - **`set-properties` writes, through the write guard** (#5316). It sets component properties on the instances you list
   (a variant, a boolean, a text, or an instance swap as `{ "key": … }`) and nothing else: no fill, padding, radius or
   size, no other layer, no reset and no removal. `version` is required: it saves a named version with that title before

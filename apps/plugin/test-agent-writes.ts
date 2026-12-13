@@ -10,7 +10,8 @@
  *   guard/final      a layer on a page whose name contains FINAL is refused (rule final) and the log has no write to it.
  *   guard/locked     a locked layer, and a layer inside a locked frame, are refused (rule locked), untouched.
  *   guard/original   an `Original · …` copy, and a layer inside one, are refused (rule original), untouched.
- *   guard/protect    `protect` adds an id and a name pattern; it has no way to remove a default (an extra key is
+ *   guard/protect    `protect` adds an id and a name pattern, each covering what is inside it, a page's included; it
+ *                    has no way to remove a default (an extra key is
  *                    bad-args, and a FINAL layer stays refused when `protect` is sent).
  *   guard/version    no `version` → bad-args and the shim saw no write and no save; with one, the log's first line is the
  *                    named version, before the first write; a run whose every edit is refused saves none; a host that
@@ -20,7 +21,9 @@
  *   guard/siblings   a sibling instance's component properties are byte-identical after the command, and nothing calls
  *                    `resetOverrides` or removes anything.
  *   guard/only-listed  every logged write names a listed id, and each call carries only the properties the edit named.
- *   guard/breach     the guard itself refuses a spec field on an instance, a removal, and a layer it did not clear.
+ *   guard/breach     the guard itself refuses a spec field on an instance and on a layer inside one, a spec field
+ *                    reached by a method (a bound variable on padding, a fill style), any other write on an instance
+ *                    (deny by default), a removal, and a layer it did not clear.
  *   setprops/…       the result's `changed` and `refused`, one arm per refusal reason, by hand.
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
@@ -34,7 +37,11 @@
  *   · the version save dropped from `write`, or moved after the host call → `guard/version`; `version` made optional in
  *     `parseCommand` → `guard/version`;
  *   · `set-properties` resizing the instance back to its old size after the swap → `guard/no-spec-override`;
- *   · `set-properties` calling `resetOverrides` first, or setting the sibling's properties too → `guard/siblings`.
+ *   · `set-properties` calling `resetOverrides` first, or setting the sibling's properties too → `guard/siblings`;
+ *   · (#5328 review) `inInstance` looking at the layer only → `guard/breach: fills on a layer inside an instance`;
+ *     `protect.names` matched on the target only → `guard/protect (inside a name)`; the walk stopping at the page
+ *     before `protect` → `guard/protect (page id)` and `(page name)`; the spec rule keyed on the op name only →
+ *     `guard/breach: a bound variable on padding` and `a fill style`.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
@@ -81,6 +88,8 @@ const PAGES: NodeSpec[] = [
   { id: 'P1', type: 'PAGE', name: 'Screens', children: [
     { id: 'F1', type: 'FRAME', name: 'Checkout', width: 375, height: 812, children: [
       button('B1'), button('B2'), button('B3', 'Promo button'), button('B4'),
+      // #5328 review: a layer that is not an instance, inside one (the spec rule's "or inside one" half).
+      button('B5', 'Button', { children: [{ id: 'B5-label', type: 'TEXT', name: 'Label', width: 80, height: 20, characters: 'Pay' }] }),
       { id: 'T1', type: 'TEXT', name: 'Title', width: 200, height: 32, characters: 'Checkout' },
     ] },
     { id: 'L1', type: 'FRAME', name: 'Note', width: 200, height: 80, locked: true, children: [button('LB')] },
@@ -113,7 +122,7 @@ const SPEC = ['fills', 'strokes', 'effects', 'fillStyleId', 'strokeStyleId', 'ef
   'horizontalPadding', 'verticalPadding', 'itemSpacing', 'counterAxisSpacing', 'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius',
   'width', 'height', 'resize', 'resizeWithoutConstraints', 'rescale', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'layoutSizingHorizontal', 'layoutSizingVertical'];
 /** Every instance in the fixture, and every layer inside one: by hand. */
-const INSTANCE_OR_INSIDE = ['B1', 'B2', 'B3', 'B4', 'LB', 'LK', 'OB', 'O2', 'FB'].flatMap((id) => [id, `${id}-icon`]);
+const INSTANCE_OR_INSIDE = [...['B1', 'B2', 'B3', 'B4', 'LB', 'LK', 'OB', 'O2', 'FB'].flatMap((id) => [id, `${id}-icon`]), 'B5', 'B5-label'];
 
 /** Run one command through the dispatcher over `fx`. */
 const run = async (fx: NodeShim, cmd: string, args: unknown): Promise<AgentResult> => {
@@ -206,6 +215,9 @@ section('guard — FINAL pages, locked layers and originals are refused by defau
   await one('#5316 guard/protect (id)', 'B4', { id: 'B4', reason: 'protected', rule: 'protect', at: 'B4' }, { protect: { ids: ['B4'] } });
   await one('#5316 guard/protect (inside an id)', 'B4', { id: 'B4', reason: 'protected', rule: 'protect', at: 'F1' }, { protect: { ids: ['F1'] } });
   await one('#5316 guard/protect (name)', 'B3', { id: 'B3', reason: 'protected', rule: 'protect', at: 'B3' }, { protect: { names: ['^Promo '] } });
+  await one('#5316 guard/protect (inside a name)', 'B4', { id: 'B4', reason: 'protected', rule: 'protect', at: 'F1' }, { protect: { names: ['^Checkout$'] } });
+  await one('#5316 guard/protect (page id)', 'B1', { id: 'B1', reason: 'protected', rule: 'protect', at: 'P1' }, { protect: { ids: ['P1'] } });
+  await one('#5316 guard/protect (page name)', 'B1', { id: 'B1', reason: 'protected', rule: 'protect', at: 'P1' }, { protect: { names: ['^Screens$'] } });
   // protect has no way to remove a default: any other key is refused before anything runs.
   for (const [label, protect] of [['a defaults key', { defaults: false }], ['an allow list', { ids: ['B1'], allow: ['FB'] }], ['a bad pattern', { names: ['('] }]] as const) {
     const fx = fresh();
@@ -273,12 +285,17 @@ section('guard — no spec override on an instance, siblings byte-identical, onl
 section('guard/breach — the guard refuses what no command may write (#5316)');
 {
   const fx = fresh();
-  const guard = openWriteGuard(hostOf(fx), { cmd: 'test', version: 'v', ids: ['B1', 'F1', 'T1'] });
+  const guard = openWriteGuard(hostOf(fx), { cmd: 'test', version: 'v', ids: ['B1', 'F1', 'T1', 'B5-label'] });
   const b1 = await guard.target('B1');
   const t1 = await guard.target('T1');
+  const label = await guard.target('B5-label');
   const throws = async (f: () => Promise<unknown>): Promise<string> => { try { await f(); return ''; } catch (e) { return (e as Error).constructor.name; } };
-  const asked: Array<[string, Promise<string>]> = b1.ok && t1.ok ? [
+  const asked: Array<[string, Promise<string>]> = b1.ok && t1.ok && label.ok ? [
     ['fills on an instance', throws(() => guard.write(b1.target, { set: 'fills', value: [] }))],
+    ['fills on a layer inside an instance', throws(() => guard.write(label.target, { set: 'fills', value: [] }))],
+    ['a bound variable on padding', throws(() => guard.write(b1.target, { call: 'setBoundVariable', args: ['paddingLeft', { id: 'VariableID:1:1' }] }))],
+    ['a fill style', throws(() => guard.write(b1.target, { call: 'setFillStyleIdAsync', args: ['S:1'] }))],
+    ['a write not on the instance allowlist', throws(() => guard.write(b1.target, { set: 'name', value: 'Renamed' }))],
     ['resize on an instance', throws(() => guard.write(b1.target, { call: 'resize', args: [10, 10] }))],
     ['remove', throws(() => guard.write(t1.target, { call: 'remove', args: [] }))],
     ['resetOverrides', throws(() => guard.write(b1.target, { call: 'resetOverrides', args: [] }))],
@@ -286,7 +303,7 @@ section('guard/breach — the guard refuses what no command may write (#5316)');
     ['an unlisted id', throws(() => guard.target('B2'))],
   ] : [];
   for (const [label, p] of asked) ok(await p === 'GuardBreach', `#5316 guard/breach: ${label} is a GuardBreach`);
-  ok(asked.length === 6 && fx.writes.length === 0, `#5316 guard/breach: none of them wrote anything, not even a version (${fx.writes.join(', ') || 'no writes'})`);
+  ok(asked.length === 10 && fx.writes.length === 0, `#5316 guard/breach: none of them wrote anything, not even a version (${fx.writes.join(', ') || 'no writes'})`);
 }
 
 /* ── budget ─────────────────────────────────────────────────────────────────────────────────────────────── */

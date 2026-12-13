@@ -18,6 +18,12 @@
  *     those methods are refused by name (`NEVER_CALLED`).
  *   · NO SPEC OVERRIDE ON AN INSTANCE. A paint, padding, radius or size field (`SPEC_FIELDS`) is never written on an
  *     instance or on anything inside one. Component properties are not spec fields: `set-properties` writes them only.
+ *     The rule is DENY BY DEFAULT (#5328 review): on an instance or inside one, a write may only be a call named in
+ *     `INSTANCE_CALLS`; any other field or method is a breach. A list of what is refused would have to know every
+ *     route the host has to a spec field (`setBoundVariable('paddingLeft', …)`, `setFillStyleIdAsync`, `setRangeFills`,
+ *     and whatever the host adds next), and the one it missed would pass. The allowlist misses nothing by construction:
+ *     a command that needs a new call on an instance adds it here, in a diff a reviewer reads. `SPEC_FIELDS` and
+ *     `SPEC_METHODS` only choose the message a breach carries.
  *
  * A breach of the last two is a defect in a command, not the agent's mistake: `write` throws `GuardBreach`, which the
  * dispatcher answers as `handler-threw`, and nothing more is written. The rest are the agent's to read: each refused
@@ -41,7 +47,7 @@ export type WriteHost = {
 
 /** Which default (or `protect`) refused a layer. `at` is the layer the rule matched: the target or one it is inside. */
 export type ProtectRule = 'final' | 'locked' | 'original' | 'protect';
-// DRAFT (#5316): the reason and rule words below are agent-facing (each command's `refused` list), for the owner.
+// Owner-approved wording (#5316, 2026-12-13): the reason and rule words below are agent-facing (each command's `refused` list).
 export type Refused = {
   id: string;
   reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value';
@@ -56,6 +62,17 @@ export const SPEC_FIELDS: ReadonlySet<string> = new Set([
   'width', 'height', 'resize', 'resizeWithoutConstraints', 'rescale', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
   'layoutSizingHorizontal', 'layoutSizingVertical',
 ]);
+/** Methods that write a spec field without naming it, and `setBoundVariable`'s spec fields (its first argument). */
+export const SPEC_METHODS: ReadonlySet<string> = new Set(['setFillStyleIdAsync', 'setStrokeStyleIdAsync', 'setEffectStyleIdAsync', 'setRangeFills']);
+/** The only writes an agent command makes on an instance or a layer inside one: calls, by name. Deny by default. */
+export const INSTANCE_CALLS: ReadonlySet<string> = new Set(['setProperties']);
+/** The spec field `op` writes, if it writes one: a field, a sizing method, a style or range-paint method, or a bound variable. */
+const specFieldOf = (op: WriteOp): string | null => {
+  const name = 'set' in op ? op.set : op.call;
+  if (SPEC_FIELDS.has(name) || SPEC_METHODS.has(name)) return name;
+  if ('call' in op && op.call === 'setBoundVariable' && SPEC_FIELDS.has(String(op.args?.[0]))) return `setBoundVariable(${String(op.args[0])})`;
+  return null;
+};
 /** Methods no write command calls on a node, whatever it is. */
 export const NEVER_CALLED: ReadonlySet<string> = new Set(['remove', 'resetOverrides', 'detachInstance', 'appendChild', 'insertChild']);
 
@@ -80,7 +97,9 @@ export const inInstance = (n: ReadNode): boolean => {
 
 /**
  * Why `n` is protected, or `null`. The page first (a FINAL page protects all of it), then the layer and each layer it
- * sits in, nearest first: locked, an original, an id or a name `protect` adds.
+ * sits in, nearest first: locked, an original, an id or a name `protect` adds. Last, the page again: a page id or a
+ * page-name pattern in `protect` protects everything on that page (#5328 review: the walk used to stop at the page
+ * before `protect` was checked, so a page protected nothing, silently).
  */
 export const protectedBy = (n: ReadNode, protect: ProtectArgs | undefined): { rule: ProtectRule; at: string } | null => {
   const chain: ReadNode[] = [];
@@ -89,11 +108,12 @@ export const protectedBy = (n: ReadNode, protect: ProtectArgs | undefined): { ru
   if (page && String(page.name).includes(PROTECTED_DEFAULTS.finalPageContains)) return { rule: 'final', at: page.id };
   const ids = new Set(protect?.ids ?? []);
   const names = (protect?.names ?? []).map((s) => new RegExp(s));
+  const added = (p: ReadNode): boolean => ids.has(p.id) || names.some((r) => r.test(String(p.name)));
   for (const p of chain) {
-    if (p.type === 'PAGE') break;
+    if (p.type === 'PAGE') return added(p) ? { rule: 'protect', at: p.id } : null;
     if (p.locked === true) return { rule: 'locked', at: p.id };
     if (String(p.name).startsWith(PROTECTED_DEFAULTS.originalPrefix)) return { rule: 'original', at: p.id };
-    if (ids.has(p.id) || names.some((r) => r.test(String(p.name)))) return { rule: 'protect', at: p.id };
+    if (added(p)) return { rule: 'protect', at: p.id };
   }
   return null;
 };
@@ -102,7 +122,7 @@ export const protectedBy = (n: ReadNode, protect: ProtectArgs | undefined): { ru
  * The guard for one command run. `ids` are the layers its args list; `version` the title its args carry; `layers` how
  * many it lists, for the version's description.
  */
-// DRAFT (#5316): the `GuardBreach` messages below reach an agent as a `handler-threw` message; their wording is for the owner.
+// Owner-approved wording (#5316, 2026-12-13): the `GuardBreach` messages below reach an agent as a `handler-threw` message.
 export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: string; ids: readonly string[]; protect?: ProtectArgs }) => {
   const listed = new Set(run.ids);
   const cleared = new WeakSet<object>();
@@ -127,10 +147,15 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
       if (!cleared.has(t) || !listed.has(t.id)) throw new GuardBreach(`${run.cmd}: a write reached layer ${t.id}, which the guard did not clear`);
       const name = 'set' in op ? op.set : op.call;
       if (NEVER_CALLED.has(name)) throw new GuardBreach(`${run.cmd}: ${name} is never called by an agent write`);
-      if (SPEC_FIELDS.has(name) && inInstance(t.layer)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} would be a spec override on an instance`);
+      if (inInstance(t.layer)) {
+        const spec = specFieldOf(op);
+        if (spec) throw new GuardBreach(`${run.cmd}: ${spec} on ${t.id} would be a spec override on an instance`);
+        // DRAFT (#5316): agent-facing wording (a `handler-threw` message), new in the review fix, for the owner.
+        if (!('call' in op) || !INSTANCE_CALLS.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
+      }
       if (!saved) {
         let v: Awaited<ReturnType<typeof saveVersion>>;
-        // DRAFT (#5316): agent-facing wording, for the owner.
+        // Owner-approved wording (#5316, 2026-12-13).
         try { v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
         saved = { title: v.title, id: v.id };
       }

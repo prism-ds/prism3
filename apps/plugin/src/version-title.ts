@@ -35,7 +35,7 @@ const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 
 export const versionOf = (r: VersionRun): { title: string; description: string } => {
   const engine = `Engine ${ENGINE_VERSION}.`;
   if (r.run === 'style-guide') return { title: `${MARKER} drew style guides`, description: `${engine} ${plural(r.tables, 'table')}.` };
-  // DRAFT (#5316): the description's words are for the owner. The title is the agent's, verbatim.
+  // Owner-approved wording (#5316, 2026-12-13): the description. The title is the agent's, verbatim.
   if (r.run === 'agent-write') return { title: r.title, description: `${engine} Agent link: ${r.cmd}, ${plural(r.layers, 'layer')} listed.` };
   if (r.run === 'apply-theme') return { title: `${MARKER} applied the theme`, description: `${engine} Variables and styles.` };
   // Owner-approved wording (D3709.1, 2026-11-12): a confirmed prune saves one before its first removal.

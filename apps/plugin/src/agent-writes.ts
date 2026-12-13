@@ -54,7 +54,7 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
   const changed: Array<{ id: string; prop: string; before: unknown; after: unknown }> = [];
   const refused: Refused[] = [];
   const notRun: string[] = [];
-  // DRAFT (#5316): every `detail` below is agent-facing wording, for the owner.
+  // Owner-approved wording (#5316, 2026-12-13): every `detail` below is agent-facing.
   for (const [i, edit] of args.edits.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.edits.slice(i).map((e) => e.id)); break; }
     const got = await guard.target(edit.id);
