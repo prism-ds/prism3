@@ -222,8 +222,10 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'prune' }>).args;
     return a.prune(args.confirm, args.confirm ? args.previewHash : null, sink);
   },
-  'update-components': (c, a, sink) => {
+  'update-components': (c, a, sink, d) => {
     const args = (c as Extract<ValidCommand, { cmd: 'update-components' }>).args;
+    // #5309 (the owner's decision on #4994, 2026-12-13): with no def, an alias of `update-file`, through its own route.
+    if (args.def === undefined) return ROUTES['update-file']({ ...c, cmd: 'update-file', args: { confirm: args.confirm, ...(args.confirm ? { previewHash: args.previewHash } : {}), ...(args.choices ? { choices: args.choices } : {}) } } as ValidCommand, a, sink, d);
     return a.updateComponents(args.def, args.confirm ? args.previewHash : null, args.confirm ? args.choices : undefined, undefined, sink);
   },
   'update-file': (c, a, sink) => {

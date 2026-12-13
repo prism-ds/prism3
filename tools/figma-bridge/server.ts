@@ -1191,7 +1191,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
         if (!env || env.cmd !== cmd) continue;
         const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; updateFile?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown } } | undefined)?.data;
         if (cmd === 'update-components' && d?.update?.mode === 'preview' && d.update.previewHash === previewHash) return env;
-        if (cmd === 'update-file' && d?.updateFile?.mode === 'check' && d.updateFile.previewHash === previewHash) return env;
+        // #5309: `update-components` with no def is `update-file`, and its check carries `updateFile`.
+        if ((cmd === 'update-file' || cmd === 'update-components') && d?.updateFile?.mode === 'check' && d.updateFile.previewHash === previewHash) return env;
         if (cmd === 'prune' && d?.prunePlan && d.pruneApplied === undefined && d.previewHash === previewHash) return env;
       }
       return null;

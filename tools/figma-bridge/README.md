@@ -125,7 +125,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
 Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
-`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components`, `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
+`style-guide {collections?, types?, tables?}`, `prune {input, confirm}`, `readback`, `update-components` (with no `def`, the same command as `update-file`, #5309)<!-- DRAFT (#5309) -->, `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
 `adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, titles?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
@@ -265,8 +265,8 @@ through the client with a form `elicitation/create` that has no fields, just acc
 
 - **What it says.** The command, and each set whose hand edits the overwrite replaces, with how many
   variants are hand-edited. The counts come from the check: the newest check of the same command this
-  bridge ran whose `previewHash` the confirm echoes (`update.sets[]` for `update-components`, `updateFile.sets[]`
-  for `update-file`), each set's choice resolved as the plugin resolves it
+  bridge ran whose `previewHash` the confirm echoes (`update.sets[]` for `update-components` with a `def`, `updateFile.sets[]`
+  for `update-file` and for `update-components` with none<!-- DRAFT (#5309) -->), each set's choice resolved as the plugin resolves it
   (its own `choices.sets[name]`, else the run's). A check that ran on another bridge, or before this one
   started, can't be read, and the question says so. It also says the plugin saves a named version first,
   which it does before every update.

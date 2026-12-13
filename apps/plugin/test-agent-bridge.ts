@@ -449,7 +449,7 @@ section('mcp — the stdio loop');
   // HERE, by hand, from `AgentArgs` (docs/34 shape 1): a check that re-read `AgentArgs` would pass on the server's own parse.
   const argsDesc: string = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.args?.description ?? '';
   const unnamed = AGENT_COMMANDS.filter((c) => !argsDesc.includes(`${c}: `));
-  ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
+  ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
     && argsDesc.includes('style-guide: StyleGuideOptions') && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
   // #4690 item 1 (owner decision: reword, wording 2026-12-03): build-components builds the named def and the sets it
@@ -2042,6 +2042,10 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_CHECK = { updateFile: { mode: 'check', previewHash: UF_HASH, updates: ['button', 'card'], sets: [
     { def: 'button', handEdited: 2 }, { def: 'card', handEdited: 0 }, { def: 'avatar', handEdited: 4 },
   ] } };
+  // #5309: `update-components` with no def is `update-file`, so its check carries `updateFile`. A check whose args carry
+  // `input.aliased` gets this one, under its own hash.
+  const ALIAS_HASH = 'h-update-components-alias';
+  const ALIAS_CHECK = { updateFile: { mode: 'check', previewHash: ALIAS_HASH, updates: ['button'], sets: [{ def: 'button', handEdited: 3 }, { def: 'card', handEdited: 0 }] } };
   // #4688: checks whose sets hold members with no as-built record (`noBaseline`) and members the plan no longer has
   // (`drop`), each under its own hash, written here. An update-components check whose args carry `input.unrecorded` gets
   // UR_CHECK; `input.unrecordedOnly` gets UR_ONLY (unrecorded members and nothing else); an update-file check whose
@@ -2095,7 +2099,7 @@ section('elicitation — the person is asked before update-components overwrites
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
           : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
-            : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
+            : m.command.args?.input?.aliased ? ALIAS_CHECK : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
       p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
     }
   }, 20);
@@ -2190,6 +2194,13 @@ section('elicitation — the person is asked before update-components overwrites
     `elicit/update-file-no-check: an update-file confirm whose check this bridge did not run is still asked about (${JSON.stringify(ufElsewhere.question[0]?.params?.message)})`);
   const ufKeep = await confirm({ confirm: true, previewHash: UF_HASH, choices: { handEdits: 'keep', sets: { avatar: { handEdits: 'accept' } } } }, { action: 'decline' }, false, 'update-file');
   ok(ufKeep.question.length === 0 && ufKeep.reached, `elicit/update-file-keep: an update-file confirm that overwrites nothing is sent unasked (${ufKeep.question.length} asked)`);
+  // #5309: the alias's check is found by its own command's name, and read from `updateFile.sets[]`, so its overwrite
+  // confirm names the sets its check found hand-edited.
+  await confirm({ input: { aliased: true }, confirm: false }, null);
+  const aliasDeclined = await confirm({ confirm: true, previewHash: ALIAS_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
+  ok(aliasDeclined.question.length === 1 && !aliasDeclined.reached
+    && aliasDeclined.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: button (3 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `#5309 elicit/alias: an update-components confirm with no def is asked about from its check's updateFile.sets, as update-file's is (${JSON.stringify(aliasDeclined.question[0]?.params?.message)})`);
 
   // #4688 (the owner's Q-A1 A on #4683): an update confirm that brings members with no as-built record to the plan, or
   // marks members deprecated, is asked about through the same question, whatever its hand-edit choice. The strings are

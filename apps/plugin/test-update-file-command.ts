@@ -40,6 +40,12 @@
  *                     checklist does with that choice, under the panel's hash.
  *   kept/runs         the confirm with that choice runs over the panels group and spinner.
  *   kept/after        a fresh read finds spinner current.
+ *   #5309 (the owner's decision on #4994, 2026-12-13): `update-components` with no def is an alias of `update-file`.
+ *   alias/check       its dry run gives update-file's data and verdict, writes nothing and is not announced.
+ *   alias/def         with a def it is unchanged: its own preview of that set (`update`), no `updateFile`.
+ *   alias/stale       its stale confirm is refused as update-file's is.
+ *   alias/choice      its check takes update-file's `choices`, and gives the same check with spinner's overwrite.
+ *   alias/runs        its confirm, under its own check's hash, runs what update-file's check and confirm run.
  *
  * BY-NAME MUTATIONS (each proven red, then restored; listed in the PR): `updateFile`'s scope as every present set
  * (`[...f.present]`) → `agent/scope`; its updates as the Due sets unfiltered (`due`) → `agent/updates`, `apply/runs`; its
@@ -48,7 +54,8 @@
  * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; the shared `dueSetsOf` (`update-scope.ts`) also reading Updates off
  * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run; `ACTIONS.updateFile` left
  * unguarded (the bare `updateFile`) → `hold/panel`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
- * `kept/choice`, `kept/runs`, `kept/after`.
+ * `kept/choice`, `kept/runs`, `kept/after`; the alias broken (`agent-dispatch.ts`'s `update-components` route sending a
+ * no-def call to `updateComponents` again) → `alias/check`, `alias/choice`, `alias/runs`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -193,8 +200,8 @@ const send = async (msg: unknown, kinds: readonly string[]): Promise<any> => {
 };
 /** One `update-file` over the desktop bridge's path: its result, and whether its start was announced busy. `during`, if
  *  given, runs once the command has been announced as started, while it runs. */
-const agent = async (args: Record<string, unknown>, during?: () => void): Promise<{ result: any; busy: boolean }> => {
-  const c = envelope('update-file', args);
+const agent = async (args: Record<string, unknown>, during?: () => void, cmd = 'update-file'): Promise<{ result: any; busy: boolean }> => {
+  const c = envelope(cmd, args);
   posted.length = 0;
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-command', command: c });
   if (during) { await wait(() => posted.some((m) => m?.type === 'agent-started' && m.id === c.id)); during(); }
@@ -238,12 +245,27 @@ ok(same(u?.updates, UPDATES) && same(updateDefsOf(ticks, pc, pPanels, pKept), UP
 ok(!dry.busy && fileData() === fileBefore,
   `agent/preview: the dry run writes nothing to the file's data and is not announced as a write (busy: ${dry.busy})`);
 
+// #5309 (the owner's decision on #4994, 2026-12-13): `update-components` with no def is an alias of `update-file`. Its
+// dry run gives update-file's data and verdict, writes nothing and is not announced; with a def it is its own check.
+const aliasDry = await agent({}, undefined, 'update-components');
+const ad = aliasDry.result?.result?.data;
+ok(aliasDry.result?.cmd === 'update-components' && !!ad?.updateFile && same(ad, dry.result?.result?.data) && same(aliasDry.result?.result?.verdict, dry.result?.result?.verdict) && !aliasDry.busy && fileData() === fileBefore,
+  `#5309 alias/check: update-components with no def gives update-file's check, data and verdict alike, and writes nothing (${JSON.stringify({ keys: Object.keys(ad ?? {}), hash: [ad?.updateFile?.previewHash, u?.previewHash], groups: ad?.updateFile?.groups, error: aliasDry.result?.error })})`);
+const defDry = await agent({ def: 'skeleton' }, undefined, 'update-components');
+const dd = defDry.result?.result?.data;
+ok(dd?.update?.mode === 'preview' && dd?.updateFile === undefined && same(dd?.update?.sets?.map((x: any) => x.def ?? x.set), ['skeleton']),
+  `#5309 alias/def: update-components with a def is unchanged, its own preview of that set (${JSON.stringify({ keys: Object.keys(dd ?? {}), mode: dd?.update?.mode, sets: dd?.update?.sets?.map((x: any) => x.def ?? x.set), error: defDry.result?.error })})`);
+
 /* ── APPLY ───────────────────────────────────────────────────────────────────────────────────────────────── */
 const stale = await agent({ confirm: true, previewHash: 'not-the-check' });
 const fStale = await send({ type: 'file-sets-request' }, ['file-sets']);
 const sv = stale.result?.result?.verdict;
 ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${REFUSED_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
   `apply/stale: a confirm with a hash the file does not match is refused in update-components' words, nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
+// #5309: the alias's confirm is update-file's: the same refusal, word for word, and the same data.
+const aliasStale = await agent({ confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
+ok(same(aliasStale.result?.result?.verdict, stale.result?.result?.verdict) && same(Object.keys(aliasStale.result?.result?.data ?? {}).sort(), Object.keys(stale.result?.result?.data ?? {}).sort()),
+  `#5309 alias/stale: update-components with no def refuses a stale confirm as update-file does, verdict and data alike (${JSON.stringify({ alias: aliasStale.result?.result?.verdict?.summary, file: sv?.summary, keys: [Object.keys(aliasStale.result?.result?.data ?? {}), Object.keys(stale.result?.result?.data ?? {})] })})`);
 // While the confirm writes, the panel's own Update file run (`update-sets`) is sent: the write's hold (`guarded`) refuses
 // it in the guard's words, as it would a second click. The panel's message carries a hash no check gave, so if it were
 // let through it would answer as a stale update (`component-update-result`), not as a refusal.
@@ -296,6 +318,10 @@ const kScope = checkScopeOf(dueSetsOf(catalog, fkf), kTicks, panelSetsOf(catalog
 const kc = await send({ type: 'update-check-request', defs: kScope }, ['update-check']);
 ok(same(k1?.sets?.map((x: any) => x.def), CHOSEN_SCOPE) && same(k1?.updates, CHOSEN_UPDATES) && same(kScope, CHOSEN_PANEL_SCOPE) && k1?.previewHash === kc?.previewHash,
   `kept/choice: spinner's own overwrite brings it into the check and the update, as the panel's checklist does with that choice, under the panel's hash (${JSON.stringify({ sets: k1?.sets?.map((x: any) => x.def), updates: k1?.updates, panelScope: kScope, hash: [k1?.previewHash, kc?.previewHash] })})`);
+// #5309: the alias takes update-file's choices at its check too.
+const aliasChosen = await agent({ choices: CHOICE }, undefined, 'update-components');
+ok(same(aliasChosen.result?.result?.data, keptChosen.result?.result?.data) && same(aliasChosen.result?.result?.verdict, keptChosen.result?.result?.verdict),
+  `#5309 alias/choice: update-components with no def and spinner's overwrite checks as update-file does with it (${JSON.stringify({ sets: aliasChosen.result?.result?.data?.updateFile?.sets?.map((x: any) => x.def), updates: aliasChosen.result?.result?.data?.updateFile?.updates, error: aliasChosen.result?.error })})`);
 const keptRun = await agent({ confirm: true, previewHash: k1?.previewHash, choices: CHOICE });
 const kOutcomes: any[] = keptRun.result?.result?.data?.update?.outcomes ?? [];
 ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['focus-ring', 'spinner', 'skeleton']),
@@ -303,6 +329,18 @@ ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['focus-ring', 'spinner', '
 const fKept = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(same(stateOf(fKept), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'current' }),
   `kept/after: a fresh read finds spinner current, its kept changes written (${JSON.stringify(stateOf(fKept))})`);
+
+// #5309: then the alias's confirm, under its own check's hash, runs what update-file's own check and confirm run on the
+// same file: the same update list, verdict and outcomes. Spinner is overwritten again, so both runs have work.
+const fileCheck = await agent({ choices: CHOICE });
+const aliasCheck = await agent({ choices: CHOICE }, undefined, 'update-components');
+const ac = aliasCheck.result?.result?.data?.updateFile;
+const aliasRun = await agent({ confirm: true, previewHash: ac?.previewHash, choices: CHOICE }, undefined, 'update-components');
+const fileRun = await agent({ confirm: true, previewHash: fileCheck.result?.result?.data?.updateFile?.previewHash, choices: CHOICE });
+const outs = (r: any) => (r.result?.result?.data?.update?.outcomes ?? []).map((o: any) => o.def);
+ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && aliasRun.result?.ok === true && same(outs(aliasRun), outs(fileRun)) && outs(aliasRun).length > 0
+  && aliasRun.result?.result?.verdict?.headline === fileRun.result?.result?.verdict?.headline,
+  `#5309 alias/runs: the alias's confirm is announced and runs update-file's update, outcomes and headline alike (${JSON.stringify({ alias: outs(aliasRun), file: outs(fileRun), headlines: [aliasRun.result?.result?.verdict?.headline, fileRun.result?.result?.verdict?.headline], error: aliasRun.result?.error ?? fileRun.result?.error })})`);
 
 console.log = log;
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
