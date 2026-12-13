@@ -126,11 +126,9 @@ export type CollectionGroup = { key: string; files: FigmaCollectionFile[] };
  * mode gone and each fed row aliasing its twin, plus the `brand` collection's files, one per brand. With no brand
  * record it returns `groups` unchanged and no brand files.
  */
-export function applyBrandLayer(theme: Theme, groups: CollectionGroup[]): { groups: CollectionGroup[]; brand: FigmaCollectionFile[] };
-export function applyBrandLayer(theme: Theme, groups: CollectionGroup[], shadow: FigmaEffectStylesFile): { groups: CollectionGroup[]; brand: FigmaCollectionFile[]; shadow: FigmaEffectStylesFile };
-export function applyBrandLayer(theme: Theme, groups: CollectionGroup[], shadow?: FigmaEffectStylesFile): { groups: CollectionGroup[]; brand: FigmaCollectionFile[]; shadow?: FigmaEffectStylesFile } {
+export const applyBrandLayer = <S extends FigmaEffectStylesFile | undefined = undefined>(theme: Theme, groups: CollectionGroup[], shadow?: S): { groups: CollectionGroup[]; brand: FigmaCollectionFile[]; shadow: S } => {
   const layer = brandLayerOf(theme);
-  if (!layer) return shadow ? { groups, brand: [], shadow } : { groups, brand: [] };
+  if (!layer) return { groups, brand: [], shadow: shadow as S };
   const { root, brands, internal } = layer;
   const twins: Array<{ name: string; perBrand: FigmaVar[] }> = [];
   const byMode = (files: FigmaCollectionFile[], mode: string): FigmaCollectionFile | undefined => files.find((f) => f.$mode === mode);
@@ -226,8 +224,8 @@ export function applyBrandLayer(theme: Theme, groups: CollectionGroup[], shadow?
     $mode: b.mode,
     variables: twins.map((t) => t.perBrand[k]!),
   }));
-  return layeredShadow ? { groups: out, brand, shadow: layeredShadow } : { groups: out, brand };
-}
+  return { groups: out, brand, shadow: (layeredShadow ?? shadow) as S };
+};
 
 /** A shadow twin in one brand's mode (#5278): that brand's color or blur for one layer of one effect style, hidden and
  *  unscoped with no code syntax (§2.18), and no alias: a shadow's color is a literal, never a palette step. */
