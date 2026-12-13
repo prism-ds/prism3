@@ -282,7 +282,7 @@ section('guard/breach — the guard refuses what no command may write (#5316)');
     ['resize on an instance', throws(() => guard.write(b1.target, { call: 'resize', args: [10, 10] }))],
     ['remove', throws(() => guard.write(t1.target, { call: 'remove', args: [] }))],
     ['resetOverrides', throws(() => guard.write(b1.target, { call: 'resetOverrides', args: [] }))],
-    ['a layer it did not clear', throws(() => guard.write({ id: 'B1', node: fx.byId.get('B1') }, { call: 'setProperties', args: [{}] }))],
+    ['a layer it did not clear', throws(() => guard.write({ id: 'B1', layer: fx.byId.get('B1') }, { call: 'setProperties', args: [{}] }))],
     ['an unlisted id', throws(() => guard.target('B2'))],
   ] : [];
   for (const [label, p] of asked) ok(await p === 'GuardBreach', `#5316 guard/breach: ${label} is a GuardBreach`);

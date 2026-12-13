@@ -59,7 +59,7 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.edits.slice(i).map((e) => e.id)); break; }
     const got = await guard.target(edit.id);
     if (!got.ok) { refused.push(got.refused); continue; }
-    const n = got.target.node;
+    const n = got.target.layer;
     if (n.type !== 'INSTANCE') { refused.push({ id: edit.id, reason: 'not-instance', detail: `a ${n.type} layer has no component properties` }); continue; }
     const props = (n.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
     const payload: Record<string, string | boolean> = {};

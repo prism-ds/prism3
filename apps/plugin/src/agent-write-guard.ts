@@ -68,7 +68,7 @@ export class HostRefused extends Error {}
 export type WriteOp = { set: string; value: unknown } | { call: string; args: unknown[] };
 
 /** A listed layer the guard cleared for writing. Only `target` makes one. */
-export type Target = { readonly id: string; readonly node: ReadNode };
+export type Target = { readonly id: string; readonly layer: ReadNode };
 
 const errText = (e: unknown): string => (e as Error)?.message ?? String(e);
 
@@ -118,7 +118,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
       let why: ReturnType<typeof protectedBy>;
       try { why = protectedBy(n, run.protect); } catch (e) { return { ok: false, refused: { id, reason: 'unreadable', detail: errText(e) } }; }
       if (why) return { ok: false, refused: { id, reason: 'protected', rule: why.rule, at: why.at } };
-      const t: Target = { id, node: n };
+      const t: Target = { id, layer: n };
       cleared.add(t);
       return { ok: true, target: t };
     },
@@ -127,7 +127,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
       if (!cleared.has(t) || !listed.has(t.id)) throw new GuardBreach(`${run.cmd}: a write reached layer ${t.id}, which the guard did not clear`);
       const name = 'set' in op ? op.set : op.call;
       if (NEVER_CALLED.has(name)) throw new GuardBreach(`${run.cmd}: ${name} is never called by an agent write`);
-      if (SPEC_FIELDS.has(name) && inInstance(t.node)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} would be a spec override on an instance`);
+      if (SPEC_FIELDS.has(name) && inInstance(t.layer)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} would be a spec override on an instance`);
       if (!saved) {
         let v: Awaited<ReturnType<typeof saveVersion>>;
         // DRAFT (#5316): agent-facing wording, for the owner.
@@ -135,7 +135,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         saved = { title: v.title, id: v.id };
       }
       wrote++;
-      const node = t.node as unknown as Record<string, unknown>;
+      const node = t.layer as unknown as Record<string, unknown>;
       try {
         if ('set' in op) { node[op.set] = op.value; return undefined; }
         const f = node[op.call];
