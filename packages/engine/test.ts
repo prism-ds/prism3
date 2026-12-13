@@ -50508,7 +50508,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const re = new RegExp(node.pattern);
     const bad = ['Not Valid!', '   ', '', 'a/b'].find((v) => !re.test(v));
     if (bad === undefined) { gaps.push(`${at}: no sample value misses /${node.pattern}/`); continue; }
-    const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at);
+    const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at, at);
     const msg = msgs.join(' | ');
     const examples = [...(msg.split('such as')[1] ?? '').matchAll(/"([^"]*)"/g)].map((m) => m[1]);
     if (msgs.length !== 1) gaps.push(`${at}: ${JSON.stringify(bad)} gave ${msgs.length} message(s)`);
@@ -50518,6 +50518,45 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   ok(patterned.length >= 30 && gaps.length === 0,
     `#4200 every schema pattern's refusal says what the field takes, with an example the pattern accepts (${patterned.length} patterns${gaps.length ? `; ${gaps.join('; ')}` : ''})`);
+
+  // #5330: a field that shares a pattern with another gets an example of its own. Each row is a schema path, read
+  // from the schema file here, with a value that misses the field's pattern and the example typed here, a literal, that
+  // the message must offer. The example must pass the regex the schema file holds at that path.
+  const at5330 = (p: string): any => p.split('.').reduce((o: any, k) => o?.[k], schema);
+  const own: [string, string, string][] = [
+    ['properties.modePalettes.additionalProperties.propertyNames', 'Not Valid!', 'primary'],
+    ['properties.modePalettes.additionalProperties.additionalProperties', 'Not Valid!', 'teal'],
+    ['properties.modeLevers.additionalProperties.properties.easings.additionalProperties', 'Not Valid!', 'calm'],
+    ['properties.motionPersonality.properties.easingRoles.additionalProperties', 'Not Valid!', 'standard'],
+    ['properties.motionPersonality.properties.curves.propertyNames', 'Not Valid!', 'brisk'],
+    ['properties.customModes.items.properties.brand', 'Not Valid!', 'summer-line'],
+    ['properties.icons.properties.glyphs.propertyNames', 'Not Valid!', 'arrow-right'],
+  ];
+  const ownGaps: string[] = [];
+  for (const [path, bad, example] of own) {
+    const node = at5330(path);
+    if (typeof node?.pattern !== 'string') { ownGaps.push(`${path}: no pattern in the schema file at that path`); continue; }
+    if (!new RegExp(node.pattern).test(example)) ownGaps.push(`${path}: "${example}" misses /${node.pattern}/`);
+    const msg = validateSchemaNode(bad, { type: 'string', ...node }, path, path).join(' | ');
+    if (!msg.endsWith(`, such as "${example}"`)) ownGaps.push(`${path}: the message does not end with the example "${example}" (${msg})`);
+  }
+  // Fields that share a pattern do not share an example: no two rows above offer the same one.
+  if (new Set(own.map((r) => r[2])).size !== own.length) ownGaps.push('two fields offer the same example');
+  ok(ownGaps.length === 0, `#5330 a field that shares a pattern is offered an example of its own, which its schema pattern accepts (${ownGaps.join('; ')})`);
+  // Through the brand validator, all seven fields: one bad value each, and each message ends with the row's literal example.
+  // (Rows whose schema path runs through additionalProperties are reached only by the validator's own recursion.)
+  const own5330 = validateBrandInput({ id: 'f5330', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 },
+    customModes: [{ name: 'night', base: 'dark', brand: 'Not Valid!' }], icons: { glyphs: { 'Bad Name': { path: 'M0 0' } } },
+    modePalettes: { dark: { 'Bad Key': 'Bad Val' } }, modeLevers: { dark: { easings: { emphasized: 'Bad Curve' } } },
+    motionPersonality: { easingRoles: { enter: 'Bad Curve' }, curves: { 'Bad Curve': [0.2, 0, 0, 1] } } } as any);
+  const want5330: [string, string][] = [
+    ['modePalettes.dark.Bad Key (key) is ', 'primary'], ['modePalettes.dark.Bad Key is ', 'teal'],
+    ['modeLevers.dark.easings.emphasized is ', 'calm'], ['motionPersonality.easingRoles.enter is ', 'standard'],
+    ['motionPersonality.curves.Bad Curve (key) is ', 'brisk'], ['customModes[0].brand is ', 'summer-line'], ['icons.glyphs.Bad Name (key) is ', 'arrow-right'],
+  ];
+  const miss5330 = want5330.filter(([head, ex]) => !own5330.some((m) => m.startsWith(head) && m.endsWith(`such as "${ex}"`))).map(([h, ex]) => `${h}…"${ex}"`);
+  ok(miss5330.length === 0,
+    `#5330 each of the seven fields that share a pattern gets its own example through the brand validator (missing ${JSON.stringify(miss5330)}; got ${JSON.stringify(own5330)})`);
 
   // End to end, through the brand validator the CLI and every brand-taking tool run.
   const nested = validateBrandInput({ id: 'p4200', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, outlineHoverFill: { light: { hover: 'Neutral 5' } } });
@@ -50543,7 +50582,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       ['an empty object', {}, /is not a file facts snapshot: it has no collections, variables, pages or styles; a snapshot is a JSON object/],
       ['null', null, /is not a file facts snapshot: it holds null; a snapshot is a JSON object/],
       ['a list', [1], /is not a file facts snapshot: it holds a list; a snapshot is a JSON object/],
-      ['styles without grid', { collections: [], variables: [], pages: [], styles: { paint: [], text: [], effect: [] } }, /it has no styles; a snapshot is/],
+      ['styles without grid', { collections: [], variables: [], pages: [], styles: { paint: [], text: [], effect: [] } }, /^✖ \S+ is not a file facts snapshot: it has no styles\.grid; a snapshot is/],
+      ['styles.paint that is not a list', { collections: [], variables: [], pages: [], styles: { paint: 'x', text: [], effect: [], grid: [] } }, /^✖ \S+ is not a file facts snapshot: styles\.paint is a string, not a list; a snapshot is/],
+      ['styles that is a list', { collections: [], variables: [], pages: [], styles: [] }, /^✖ \S+ is not a file facts snapshot: styles is a list, not an object of lists; a snapshot is/],
+      ['styles without text and effect', { collections: [], variables: [], pages: [], styles: { paint: [], grid: [] } }, /it has no styles\.text or styles\.effect; a snapshot is/],
       ['a page with no children', { collections: [], variables: [], pages: [{ name: 'p' }], styles }, /^✖ the scan stopped on .*Check its entries against the shape: a snapshot is/],
     ];
     for (const [label, body, want] of cases) {
