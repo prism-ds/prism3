@@ -11,9 +11,11 @@ and changes only what says what is built.
   `componentDefs`; the PRs from each def file's first commit. `card` is the one row still to author.
 - **No typed count.** §1 is now headed as the August snapshot and points at `componentDefs`; §2 already did.
   The table is dated, so it can go stale without being false, and says to re-measure before relying on a row.
-- **Defs with no brief of their own.** `focus-ring` and `veil` have none, by their own headers. `field-label` was
-  extracted from `text-field.md`, `field-message` from `inline-message.md` and `text-field.md` (§2 had said both
-  came from `button.md` and `text-field.md`). `image` is the old `image-placeholder`, and has `image.md` now.
+- **Defs with no brief of their own.** Listed from every def file's header: the defs with no brief at all
+  (`button-group`, `card-number-field`, `code-input`, `counter`, `focus-ring`, `page-nav`, `provider-logo`,
+  `sign-in-button`, `step-item`, `steps`, `veil`, `wallet-button`), and the ones extracted from another brief
+  (`field-label`, `field-message`, `password-field`, `search-field`, `icon-button`, `flush-icon-button`).
+  `image` is the old `image-placeholder`, and has `image.md` now.
 
 ### Checked, not changed
 

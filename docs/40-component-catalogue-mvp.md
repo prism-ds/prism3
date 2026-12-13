@@ -89,15 +89,22 @@ in `packages/engine/components/index.ts`; the PR is the one that added the def's
 | `dialog` | built | `dialog` | #2652 | `dialog.md` |
 | `menu` | built | `menu`, `menu-item`, `menu-group` | #4260 | `menu.md` |
 
-**Defs with no brief of their own.** Their headers say where the grounding came from.
+**Defs with no brief of their own.** Their headers say where the grounding came from. This is read from
+every def file under `packages/engine/components/` as of 2026-12-13; re-read the headers before relying on it.
 
-- `focus-ring` and `veil` have no brief: the corpus holds no `focus-ring.md`, and no veil or scrim brief.
-- `field-label` was extracted from `text-field.md` (§2 "Label", §6, §7). `field-message` was extracted
-  from `inline-message.md` and the same sections of `text-field.md`.
+- No brief at all: `button-group`, `card-number-field`, `code-input` (and its cell), `counter`, `focus-ring`,
+  `page-nav`, `provider-logo`, `sign-in-button`, `step-item`, `steps`, `veil` and `wallet-button`. The corpus
+  holds no brief for any of them. For `focus-ring` and `veil` it holds no `focus-ring.md` and no veil or scrim
+  brief; the rest were built from an approved proposal on their issue.
+- Extracted from another component's brief: `field-label` from `text-field.md` (§2 "Label", §6, §7);
+  `field-message` from `inline-message.md` and the same sections of `text-field.md`; `password-field` and
+  `search-field` from `text-field.md`, which names each as a thin specialization of it; `icon-button` and
+  `flush-icon-button` from `button.md`, the Button brief's icon-only case.
 - `image` carries `image.md`. It was `image-placeholder` before #4573, when it gained that brief's load states.
 
-Defs the plan never named carry the same record in their headers: `avatar`, `toast` and `progress`
-each name their brief there.
+Every other def names its brief in its header: the status table's rows, and also `avatar`, `toast`, `progress`,
+`popover`, `skeleton`, `slider`, `pagination`, `segmented-control`, `toggle-button` and `nav-item`, which the plan
+never named.
 
 The tranche order is dependency order, not preference. Tranche 1 needs only what exists plus the
 glyph set; tranche 3's `card` wants §5's `text` substrate; tranche 4's `menu` and `dialog` want
