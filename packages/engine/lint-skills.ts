@@ -1595,6 +1595,9 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-ui: never copy a resolved hex', 'prism3-build-ui', '## Rules',
     [/Never copy a resolved hex into\s+your component/, /pins one mode and breaks the others/],
     '#3430 (#3410, #3412), from the skill before its rename'),
+  rulePhrase('build-ui: score CSS custom properties as written, and read suggestions', 'prism3-build-ui', '## If you have the MCP surface',
+    [/a CSS custom property scores as it stands/, /don't translate it back to a dotted path/, /`canonical`/, /`suggestions` gives the nearest real one/],
+    '#5084, after #4129 (#5075) taught score_consumption CSS custom properties and suggestions'),
   // prism3-rebind
   rulePhrase('rebind: never detach a Prism3 component', 'prism3-rebind', '## 1.',
     [/`docs\/46-never-detach\.md`/, /Do not\s+detach it/, /do not build a lookalike\s+frame/],

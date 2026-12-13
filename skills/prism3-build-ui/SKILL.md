@@ -447,7 +447,13 @@ A component `list_components` does not return does not exist yet: leave it out a
 build", above).
 
 When you finish, `score_consumption` runs the self-check above for you: it flags invented
-names and raw primitives, and scores each `{fg, bg, kind}` pair in every mode. The skill and
+names and raw primitives, and scores each `{fg, bg, kind}` pair in every mode. Give it each
+name as your code writes it: a CSS custom property scores as it stands (`--pds3-color-text-primary`,
+the brand's own `--<root>-…` prefix, or either inside `var()`), in `refs` and in a pair's `fg` and
+`bg` alike, so don't translate it back to a dotted path first. `canonical` gives the token path
+each custom property resolved to. For an invented name, `suggestions` gives the nearest real one in
+the spelling you wrote, when one is close; check that it is the role you meant, swap it in, and
+score again. A name with no suggestion has no close match: look the role up instead. The skill and
 the MCP compose: the MCP gives you the *data*, this skill is the *discipline* for using it.
 Without the MCP (a committed catalog), the discipline is identical — you read the tree from the
 file. From a `design.md` brief, compile it first (`theme_from_brief`, or the CLI), and pass its
