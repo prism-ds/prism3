@@ -7250,20 +7250,25 @@ arm: {
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
+  // Since #5278 a shadow twin is allowed when it feeds a layer of an effect style the file already had.
   {
     const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
-      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
-      return (j.variables ?? []).map((v) => `${j.$collection}:${v.name}`);
+      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[]; styles?: { name: string; effects?: unknown[] }[] };
+      // A shadow layer the file has, spelled as the twin feeding it would spell it (`style:shadow-dark/lg/2`).
+      const layers = j.$collection === 'shadow-styles' ? (j.styles ?? []).flatMap((st) => (st.effects ?? []).map((_, i) => `style:${st.name}/${i + 1}`)) : [];
+      return [...(j.variables ?? []).map((v) => `${j.$collection}:${v.name}`), ...layers];
     }));
     for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
       const before = namesOf(ex[hostId] as BrandInput);
-      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
+      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n) && !n.startsWith('style:'));
       const slug = brandModeSlug(incId);
       // A `brand` twin (phase 5, docs/47 §4.1) is no new value on a scale: it is allowed when it feeds a variable the file
       // already had, its name with `brand/` (and a color's appearance) taken out.
       const bare = new Set([...before].map((n) => n.slice(n.indexOf(':') + 1)));
       const feedsExisting = (n: string): boolean => {
         const m = /^brand:([^/]+)\/brand\/(?:(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
+        const sh = /^brand:[^/]+\/brand\/(light|dark)\/shadow\/(.+)\/(color|blur)$/.exec(n);
+        if (sh) return before.has(`style:${sh[1] === 'light' ? 'shadow' : 'shadow-dark'}/${sh[2]}`);
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
