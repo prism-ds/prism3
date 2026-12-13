@@ -355,6 +355,11 @@ const causesOf = (r: Pick<Result, 'causes' | 'steps'>): readonly Cause[] => (r.s
 /** #3326: the labels before a cause's what-stays and what-to-do (owner-approved wording, Q3326 copy). */
 export const CAUSE_COPY = { stays: 'What stays:', todo: 'What to do:', step: (s: string): string => `Step: ${s}` } as const;
 /** #3326 PR 2: the section labels and a step's words the approved renders draw (Q3326.4 A, Q3326.8 A, the copy as drafted). */
+/** #5176: what History keeps. DRAFT (#5176) under `docs/voice-standard.md`, for the owner: History is this session's,
+ *  by design since S4 (the rows are one node for the session, above; the main thread's copy, `activity-log.ts`, persists
+ *  nothing), so the tab says so, rather than a run seeming lost when the plugin reopens. Whether runs should persist is
+ *  the owner's question on #5176. History mounts only in the plugin (`main.ts`), so the line names the plugin. */
+export const HISTORY_SESSION_NOTE = "History holds this session's runs only — it clears when the plugin closes.";
 export const RUN_COPY = { notes: (n: number): string => (n === 1 ? 'Note' : 'Notes'), steps: 'Steps', notRun: 'Not run' } as const;
 /** A step's words in sentence case, as the renders draw them ("Applied", "File set up"): the writer's headline, its mark
  *  dropped, its first letter raised. */
@@ -390,7 +395,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   linkDot.setAttribute('aria-hidden', 'true');
   const linkText = h('span', 'p3-drawer-link-line');
   linkDetail.append(glyph('agent'), linkDot, linkText);
-  body.append(linkDetail, rows, note);
+  // #5176: what History keeps, always shown, under the rows (DRAFT).
+  const sessionNote = hook(h('p', 'p3-note p3-drawer-note', HISTORY_SESSION_NOTE), 'activity-session-note');
+  body.append(linkDetail, rows, note, sessionNote);
   // A write's start and finish, once each, politely (owner decision #4 on #1956; Q194, #2487: `finishLine`). One line for
   // every write, because History is what hears an agent's run start. The words are the row's: its title and its phase.
   const live = hook(h('p', 'p3-sr p3-live'), 'activity-status');

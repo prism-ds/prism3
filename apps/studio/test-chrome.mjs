@@ -29717,6 +29717,8 @@ const s4Read = (page) => page.evaluate(() => {
     histIn: hist ? (d && d.contains(hist) ? 'drawer' : 'parked') : null, histShown: !!hist?.checkVisibility(),
     histRows: [...(hist?.querySelectorAll('[data-p3="activity-op"]') ?? [])].map((r) => [r.dataset.op, r.dataset.kind, r.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null]),
     note: hist?.querySelector('[data-p3="activity-note"]')?.checkVisibility() ? txt(hist.querySelector('[data-p3="activity-note"]')) : null,
+    // #5176: History's line on what it keeps, when it shows.
+    session: hist?.querySelector('[data-p3="activity-session-note"]')?.checkVisibility() ? txt(hist.querySelector('[data-p3="activity-session-note"]')) : null,
     // By the classes they were drawn with (their hooks went with them): the bar row, its handle, the status strip.
     bar: !!document.querySelector('.p3-drawer-bar, .p3-drawer-grip, .p3-status'),
     reading: d?.querySelector('[data-p3="update-reading"]') ? [txt(d.querySelector('[data-p3="update-reading"] .p3-upd-runtext')), d.querySelector('[data-p3="update-reading-bar"]')?.hasAttribute('value') ?? null] : null,
@@ -29794,6 +29796,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `activity!.shown(true)` dropped from the paint (History's rows never shown in their tab) → this arm, by name.
     ok(h0.tab === 'History' && h0.histIn === 'drawer' && h0.histShown && h0.note === 'Each Update file run, and the steps it takes, appear here.' && h0.histRows.length === 0,
       `${where}: the History tab shows Activity's rows in the drawer; with nothing run yet, its note (${JSON.stringify([h0.tab, h0.histIn, h0.histShown, h0.note, h0.histRows])})`);
+    // #5176 (DRAFT): History is this session's by design (S4), so the tab says what it keeps. The words, typed here.
+    // MUTATION: the line not appended to History's body → this arm, and the one after a run, by name.
+    const SESSION_LINE = "History holds this session's runs only — it clears when the plugin closes.";
+    ok(h0.session === SESSION_LINE, `${where}: #5176 History says it holds this session's runs only, with nothing run yet (${JSON.stringify(h0.session)})`);
     step = 'the run, with the drawer closed';
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await sent();
@@ -29848,6 +29854,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `activity.expand('update')` dropped → this arm, by name.
     ok(s0.tab === 'History' && s0.histShown && JSON.stringify(s0.histRows.find((x) => x[0] === 'update')) === '["update","ok","true"]' && s0.focus === 'tab=history',
       `${where}: Show in History opens History on the run's row, expanded, focus on the History tab (${JSON.stringify([s0.tab, s0.histShown, s0.histRows, s0.focus])})`);
+    ok(s0.session === SESSION_LINE, `${where}: #5176 with a run in it, History still says it holds this session's runs only (${JSON.stringify(s0.session)})`);
     step = 'Done';
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await settle(page);
