@@ -41,6 +41,8 @@
  *               and its verdict is not `completed` (#3758).
  *   finished/…  #3763 N1 — on a finished set, an instance with no slot after the update is a named miss.
  *   refused/…   #3763 R2 — a set the update refuses carries nothing and changes no instance.
+ *   #2722 stale/… — an instance edited after the dry run refuses the confirm (`CHANGED_SINCE_CHECK`): the slot
+ *               migration's capture is part of the set's preview hash.
  *   dialog/…    #2661 — the footer's two fixed Buttons move into a nested Button.Group's slot, which holds the same two by
  *               default: a designer's changed labels land on those defaults in order, an unchanged instance is left
  *               out, and a swapped or hidden button is named. Driven on a hand-built model of the placed instances
@@ -76,6 +78,7 @@
  *   · the thrown run's verdict says `completed: true` (#3758) → `failed/not completed`;
  *   · the rows fill's `reachedOnly` passed as `true` on a finished set (#3763 N1) → `finished/missing slot named`;
  *   · the apply's preflight refusal not skipping the set (#3763 R2) → `refused/rows kept`.
+ *   · the capture left out of the preview hash (#2722) → `#2722 stale/refused`, `#2722 stale/not filled`.
  *   NOT a mutation any arm can catch: `!o.refused` on the two fills. `applySet` never returns a refused outcome (a set
  *   is refused before the loop, above), so the guard is unreachable; `refused/…` pins the refusal that does run.
  */
@@ -85,7 +88,7 @@ import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, type Node, type Page } from './component-shim';
 import { previewUpdate, previewVerdict, setUpToDate, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost } from './src/update-apply';
 import { captureSlotMigration, fillSlots, migrationLines, type MigNode } from './src/slot-migration';
 import { slotMigrationFor } from './src/update-plan';
 import { CARRY_MAX_BYTES, keepCarry, readCarry } from './src/slot-carry';
@@ -355,6 +358,32 @@ section('carry — a Checkbox group instance with five visible rows becomes five
   ok(rawRows === '', `converge/no kept capture: a finished run leaves no capture on the set (${rawRows.length} chars)`);
   ok(again.sets[0].properties.remove.length === 0,
     `converge/booleans gone: the next dry run has no property left to remove (${again.sets[0].properties.remove.map((p) => p.name).join(', ')})`);
+}
+
+section('#2722 stale — an instance edited after the check refuses the confirm, and its slot is not filled');
+{
+  // #2660's claim: the slot migration's capture is part of the set's `previewHash` (`update-plan.ts`, `previewUpdate`), so
+  // an instance edited after the dry run refuses the confirm the designer approved. EXPECTED is typed here: the apply's
+  // own refusal (`CHANGED_SINCE_CHECK`) and an instance whose slot holds nothing. ACTUAL is the apply's result and the
+  // instance. MUTATION: the capture left out of the hash (`preview.previewHash = fnv(…[preview.previewHash, mig.migration])`
+  // dropped) → `#2722 stale/refused`, `#2722 stale/not filled`, by name.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const w = await world(LEGACY['checkbox-group'](), target.plans);
+  const medium = memberNamed(w.set(), 'status=default, size=medium');
+  const inst = w.put(place('Edited after the check', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Before' } } }), medium);
+  const pre = await previewUpdate(w.host, [target]);
+  const labelsOf = (r: Awaited<ReturnType<typeof previewUpdate>>) => JSON.stringify(r.sets[0].slotMigration?.instances.find((c) => c.name === 'Edited after the check')?.rows ?? null);
+  const before = labelsOf(pre);
+  // The designer edits a placed row after the dry run.
+  const row = [...(inst as Placed)._rows.entries()].find(([k]) => k.endsWith('row1'))?.[1];
+  row?.setProperties?.({ 'Label#1:0': 'Edited after the check' });
+  const after = labelsOf(await previewUpdate(w.host, [target]));
+  ok(!!row && before.includes('Before') && after.includes('Edited after the check'),
+    `#2722 stale/premise: the dry run captured the row as it was, and reads the edit after it (${before.slice(0, 160)} → ${after.slice(0, 160)})`);
+  const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
+  ok(res.refusedAll === CHANGED_SINCE_CHECK && res.outcomes.every((o) => !o.updated.length && !o.carried),
+    `#2722 stale/refused: the confirm with the earlier check's hash is refused as changed since the check (${res.refusedAll ?? 'applied'}; ${res.outcomes.length} outcomes)`);
+  ok(!(slotOf(inst)?.children ?? []).length, `#2722 stale/not filled: the edited instance's slot is not filled (${(slotOf(inst)?.children ?? []).length} items)`);
 }
 
 // ---- stopped ------------------------------------------------------------------------------------------------------
