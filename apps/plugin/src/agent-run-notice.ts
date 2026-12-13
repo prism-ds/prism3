@@ -25,8 +25,7 @@
  * Pure: no `figma` and no DOM. `main.ts` owns the notices, `agent-link-ui.ts` the busy mark; `test-agent-link.ts` and
  * `test-start-screen.mjs` drive both.
  */
-import { guardFor } from './run-guard';
-import { NODE_WRITE_COMMANDS } from './agent-protocol';
+import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
 /** The command in operation words: the Activity drawer's titles, as `agent-link-ui.ts` `AGENT_CMD_WORDS` has them. A
  *  copy, because the main thread does not bundle the shell; `test-agent-link.ts`'s `#2368 words` keeps them equal. */

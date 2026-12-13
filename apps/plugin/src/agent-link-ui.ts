@@ -59,7 +59,7 @@
  */
 import type { UiToMain } from './messages';
 import type { AgentLinkState } from './agent-protocol';
-import { NODE_WRITE_COMMANDS } from './agent-protocol';
+import { NODE_WRITE_COMMANDS } from './run-guard';
 import { createBridgeRelay } from './agent-bridge-relay';
 import { agentStartLine, nextAgentBusy } from './agent-run-notice';
 import type { AgentBusy } from './agent-run-notice';

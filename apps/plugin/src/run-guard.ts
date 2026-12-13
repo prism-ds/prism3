@@ -23,7 +23,14 @@
  * delete (`confirm: true`) does. The read-back writes nothing and is not guarded.
  */
 
-import { NODE_WRITE_COMMANDS } from './agent-protocol';
+/** #5316 (#3147 Phase 2b): the agent commands that write listed nodes through the shared write guard
+ *  (`agent-write-guard.ts`), re-exported by `agent-protocol.ts`. Defined here, not there, because the studio's web bundle
+ *  reads this file (through `agent-run-notice.ts`) and must not carry the protocol (`apps/studio/vercel-ignore.sh`).
+ *  #5329 (Q5316.1 A): every one runs as ONE operation, "Layer edits": it holds the file (`guardFor`), is announced on the
+ *  canvas (`agent-run-notice.ts`) and has its own Activity row. A new node write joins by being added here, and to the
+ *  studio's `AGENT_OP` (`test-agent-link.ts` `layer-edits/ops` fails until it is). */
+export const NODE_WRITE_COMMANDS = ['set-properties'] as const;
+export type NodeWriteCmd = typeof NODE_WRITE_COMMANDS[number];
 
 /** The operations that write, by the agent command's name (the wire's names for them). */
 export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties';
