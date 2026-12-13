@@ -437,9 +437,9 @@ or a gap stays as it was until someone decides.
 | `8px` | `.order-card` `border-radius` | a surface's corners | `radius.xl` | exact | |
 | `16px` | `.order-card` `padding` | padding | `space.200` | exact | At this brand's density. Another density moves the step. |
 | `#0d0d0e` | `h3` `color` | heading text | `text.primary` | exact | `inverse.background.primary` has the same value, and it is a surface. |
-| `18px` | `h3` `font-size` | a heading | `type.title.xs` | exact | `type.body.lg` and `type.label.lg` are 18px too. A heading is a title. |
+| `18px` | `h3` `font-size` | a heading | `type.title.xs.*` | exact | `type.body.lg.*` and `type.label.lg.*` are 18px too. A heading is a title. |
 | `#67696b` | `.meta` `color` | secondary text | `text.secondary` | exact | `field.placeholder`, `disabled.on-fill` and `inverse.field.border.rest` have the same value. `foreground.primary` is in its `sits_on`. |
-| `12px` | `.meta` `font-size` | a meta line | `type.body.xs` | exact | `type.caption.lg` is 12px too. A meta line among body text is body xs (rule 5). |
+| `12px` | `.meta` `font-size` | a meta line | `type.body.xs.*` | exact | `type.caption.lg.*` is 12px too. A meta line among body text is body xs (rule 5). |
 | `200ms` | `a` `transition` | how long the color change runs | `motion.duration.normal` | exact | Under reduced motion it is `motion.duration-reduced.normal`. |
 | `#2563eb` | `a` `color` | a link | `text.link.default` | semantic | ΔE00 2.30 from `#0060e2`. |
 | `#6b7280` | `.note` `color` | secondary text | `text.secondary`? | ambiguous | ΔE00 6.93 from `#67696b`, outside the tolerance. Nearest by value is `border.tertiary` (6.23), a border: matching by value binds text to it. |
