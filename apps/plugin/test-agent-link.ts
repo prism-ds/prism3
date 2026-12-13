@@ -591,6 +591,16 @@ section('update — the dry run and the baseline capture reach their handlers, r
   void ch;
   ok(seen.length === 1 && JSON.stringify(seen[0][2]) === JSON.stringify({ handEdits: 'accept', noBaseline: 'skip', sets: { tag: { handEdits: 'overwrite', noBaseline: 'update' } } }) && rw.ok === false && rw.error?.code === 'bad-args',
     `update/choices: the choices reach ACTIONS.updateComponents as sent, and an unknown one is refused as bad-args (${JSON.stringify(seen.map((a) => a[2]))}, ${rw.error?.code})`);
+  // #5309: with no def the check is `update-file`'s, so its `choices` are validated in the parser, as `update-file`'s are.
+  // Parsed directly: a check that let a malformed one through would reach the handler, which the protocol is there to stop.
+  {
+    const bad = (choices: unknown) => parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'ac-b', cmd: 'update-components', args: { confirm: false, choices }, issuedAt: '2026-10-08T00:00:00Z' });
+    const pb = bad({ handEdits: 'delete' });
+    const pw = bad({ sets: { tag: { noBaseline: 'maybe' } } });
+    const pg = bad({ handEdits: 'overwrite' });
+    ok(!pb.ok && pb.error.code === 'bad-args' && !pw.ok && pw.error.code === 'bad-args' && pg.ok,
+      `#5309 alias/bad-choices: update-components with no def refuses malformed choices at its check as bad-args, and passes a valid one (${JSON.stringify([!pb.ok && pb.error.code, !pw.ok && pw.error.code, pg.ok])})`);
+  }
   const check = posted.find((m) => m.type === 'agent-started' && m.id === all.id) as { apply?: unknown } | undefined;
   ok(check === undefined || check.apply === undefined, 'update/check: a check is not marked as an apply');
   // Without `confirm: true` nothing is applied, whatever else is sent (#2328 review, M5). Two layers hold this: the

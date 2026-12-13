@@ -1163,7 +1163,7 @@
         "writes": "With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same. With no def, it is update-file and writes what update-file writes.",
         "refuses": [
           {
-            "message": "update-components takes args.def: a component def id, or no def for every set",
+            "message": "update-components takes args.def: a component def id. With no def it is update-file, which checks the sets listed as out of date",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           },
           {

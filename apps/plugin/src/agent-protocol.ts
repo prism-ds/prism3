@@ -439,7 +439,9 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     }
     case 'update-components':
       if (args.def !== undefined && (typeof args.def !== 'string' || !args.def)) {
-        return fail('bad-args', 'update-components takes args.def: a component def id, or no def for every set');
+        // DRAFT (#5309): this message's wording, held for the owner. With no def the command is `update-file`, which checks the
+        // sets the Queue lists as out of date, so "every set" no longer holds.
+        return fail('bad-args', 'update-components takes args.def: a component def id. With no def it is update-file, which checks the sets listed as out of date');
       }
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'update-components takes args.confirm: false (or none) to check, true to apply');
