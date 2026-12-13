@@ -16,7 +16,7 @@
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "OPTIONAL. The brand's display name, as people read it (e.g. 'Aurora'). Unset, a reader that shows the brand by name uses `id` as written. Identity, not a lever: no token emits from it."
+      "description": "The brand's display name, as people read it (e.g. 'Aurora'). Unset, a reader that shows the brand by name uses `id` as written. Identity, not a lever: no token emits from it."
     },
     "root": {
       "type": "string",
@@ -28,7 +28,7 @@
     "modes": {
       "type": "array",
       "items": { "type": "string", "enum": ["light", "dark", "hc-light", "hc-dark", "wireframe"] },
-      "description": "OPTIONAL. Modes to generate. `light` is the required base; `dark` / `hc-light` / `hc-dark` / `wireframe` are opt-in. Omit for the default four (light/dark/HC — back-compat); a light-only brand sets `[\"light\"]`. `wireframe` is a generated grayscale mode (non-neutral roles → equivalent neutral; radius → 0) and is opt-in only, never a default. Must include `light`."
+      "description": "Modes to generate. `light` is the required base; `dark` / `hc-light` / `hc-dark` / `wireframe` are opt-in. Omit for the default four (light/dark/HC — back-compat); a light-only brand sets `[\"light\"]`. `wireframe` is a generated grayscale mode (non-neutral roles → equivalent neutral; radius → 0) and is opt-in only, never a default. Must include `light`."
     },
     "customModes": {
       "type": "array",
@@ -40,7 +40,7 @@
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Custom mode name — a lowercase slug (letters/digits/hyphen, starts with a letter or digit). Must not collide with a built-in mode (light/dark/hc-light/hc-dark/wireframe) or another custom mode; brandTheme() rejects those." },
           "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." },
-          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand (#4472): that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omit it on any other custom mode." }
+          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omit it on any other custom mode." }
         }
       }
     },
@@ -56,7 +56,7 @@
     },
     "modePalettes": {
       "type": "object",
-      "description": "OPTIONAL (#1729). Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. Deep-validated by brandTheme(). Omit for none (byte-identical).",
+      "description": "Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. Deep-validated by brandTheme(). Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
@@ -70,93 +70,93 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "radius": { "type": "number", "minimum": 0, "maximum": 2, "description": "OPTIONAL. Per-mode radius scale (0=sharp corners … 1=system default … 2=very soft). Re-derives this mode's radius ramp via the same radiusScale(value, baseMd) the global lever uses; only rungs whose px differs from light carry a per-mode override." },
+          "radius": { "type": "number", "minimum": 0, "maximum": 2, "description": "Per-mode radius scale (0=sharp corners … 1=system default … 2=very soft). Re-derives this mode's radius ramp via the same radiusScale(value, baseMd) the global lever uses; only rungs whose px differs from light carry a per-mode override." },
           "easings": {
             "type": "object",
             "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
             "propertyNames": { "enum": ["default", "enter", "exit", "emphasized"] },
-            "description": "OPTIONAL. Per-mode EASING RE-POINT — maps a motion ROLE to another CURVE (e.g. { \"emphasized\": \"calm\" }). Same re-point contract as the per-mode lineHeights (names an existing curve, one of the six or a brand curve from motionPersonality.curves, never a bezier; only a role whose curve differs overrides motion.easing-role.<role>, and every preset slot on that role inherits via alias; a self-map is dropped). Deep-validated by brandTheme() (role and curve must both exist, and a brand curve must fit the role)."
+            "description": "Per-mode EASING RE-POINT — maps a motion ROLE to another CURVE (e.g. { \"emphasized\": \"calm\" }). Same re-point contract as the per-mode lineHeights (names an existing curve, one of the six or a brand curve from motionPersonality.curves, never a bezier; only a role whose curve differs overrides motion.easing-role.<role>, and every preset slot on that role inherits via alias; a self-map is dropped). Deep-validated by brandTheme() (role and curve must both exist, and a brand curve must fit the role)."
           },
           "families": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL. Per-mode font FAMILY per text CATEGORY — a different font stack for this mode. Same shape as `typography.families` minus `variable` (the flag stays from light) and the `null` opt-out (a mode re-points the categories the brand ships; it never adds or drops one). Only a category whose stack differs from light overrides the `font.family.<category>` semantic; its composites inherit via alias, so the composite set is untouched.",
+            "description": "Per-mode font FAMILY per text CATEGORY — a different font stack for this mode. Same shape as `typography.families` minus `variable` (the flag stays from light) and the `null` opt-out (a mode re-points the categories the brand ships; it never adds or drops one). Only a category whose stack differs from light overrides the `font.family.<category>` semantic; its composites inherit via alias, so the composite set is untouched.",
             "properties": {
-              "display": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack display draws from in this mode (single face or full fallback array)." },
-              "title": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack title draws from in this mode (single face or full fallback array)." },
-              "body": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack body draws from in this mode (single face or full fallback array)." },
-              "label": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack label draws from in this mode (single face or full fallback array)." },
-              "caption": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack caption draws from in this mode (single face or full fallback array)." },
-              "eyebrow": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack eyebrow draws from in this mode (single face or full fallback array)." },
-              "code": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "OPTIONAL. Font stack code draws from in this mode (single face or full fallback array)." }
+              "display": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack display draws from in this mode (single face or full fallback array)." },
+              "title": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack title draws from in this mode (single face or full fallback array)." },
+              "body": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack body draws from in this mode (single face or full fallback array)." },
+              "label": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack label draws from in this mode (single face or full fallback array)." },
+              "caption": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack caption draws from in this mode (single face or full fallback array)." },
+              "eyebrow": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack eyebrow draws from in this mode (single face or full fallback array)." },
+              "code": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack code draws from in this mode (single face or full fallback array)." }
             }
           },
           "weights": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL. Per-mode font WEIGHT per weight-role — a different NUMERIC value the role resolves to (e.g. dark's `strong` = 600 not 700). Never changes WHICH roles exist; only their number. Only a role whose numeric differs from light carries a per-mode override on the `font.weight-role.<role>` primitive. Role ordering is NOT enforced (the UI owns that).",
+            "description": "Per-mode font WEIGHT per weight-role — a different NUMERIC value the role resolves to (e.g. dark's `strong` = 600 not 700). Never changes WHICH roles exist; only their number. Only a role whose numeric differs from light carries a per-mode override on the `font.weight-role.<role>` primitive. Role ordering is NOT enforced (the UI owns that).",
             "properties": {
-              "subtle": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "OPTIONAL. Per-mode numeric for the `subtle` weight-role." },
-              "default": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "OPTIONAL. Per-mode numeric for the `default` weight-role." },
-              "emphasis": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "OPTIONAL. Per-mode numeric for the `emphasis` weight-role." },
-              "strong": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "OPTIONAL. Per-mode numeric for the `strong` weight-role." },
-              "max": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "OPTIONAL. Per-mode numeric for the `max` weight-role." }
+              "subtle": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Per-mode numeric for the `subtle` weight-role." },
+              "default": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Per-mode numeric for the `default` weight-role." },
+              "emphasis": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Per-mode numeric for the `emphasis` weight-role." },
+              "strong": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Per-mode numeric for the `strong` weight-role." },
+              "max": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Per-mode numeric for the `max` weight-role." }
             }
           },
           "lineHeights": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL. Per-mode LINE-HEIGHT RE-POINT (#296) — maps a rung to ANOTHER RUNG: `{ \"normal\": \"relaxed\" }` reads \"in this mode, styles that would use `normal` use `relaxed` instead\". It names a TARGET RUNG, never a number, because the `font.line-height` rungs are mode-invariant PRIMITIVES — a mode re-points, never re-anchors. To re-anchor a rung's value set `typography.lineHeights` (brand-wide, numeric). The swap re-aliases the semantic `type.*` composite; a self-map is a no-op; a number here is the pre-#296 shape and is REJECTED.",
+            "description": "Per-mode LINE-HEIGHT RE-POINT — maps a rung to ANOTHER RUNG: `{ \"normal\": \"relaxed\" }` reads \"in this mode, styles that would use `normal` use `relaxed` instead\". It names a TARGET RUNG, never a number, because the `font.line-height` rungs are mode-invariant PRIMITIVES — a mode re-points, never re-anchors. To re-anchor a rung's value set `typography.lineHeights` (brand-wide, numeric). The swap re-aliases the semantic `type.*` composite; a self-map is a no-op; a number here is the pre-#296 shape and is REJECTED.",
             "properties": {
-              "tight": { "type": "string", "enum": ["snug", "compact", "cozy", "normal", "relaxed", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `tight`. Names a rung, never a value." },
-              "snug": { "type": "string", "enum": ["tight", "compact", "cozy", "normal", "relaxed", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `snug`. Names a rung, never a value." },
-              "compact": { "type": "string", "enum": ["tight", "snug", "cozy", "normal", "relaxed", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `compact`. Names a rung, never a value." },
-              "cozy": { "type": "string", "enum": ["tight", "snug", "compact", "normal", "relaxed", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `cozy`. Names a rung, never a value." },
-              "normal": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "relaxed", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `normal`. Names a rung, never a value." },
-              "relaxed": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "loose"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `relaxed`. Names a rung, never a value." },
-              "loose": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed"], "description": "OPTIONAL. The rung line-height styles use in this mode INSTEAD of `loose`. Names a rung, never a value." }
+              "tight": { "type": "string", "enum": ["snug", "compact", "cozy", "normal", "relaxed", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `tight`. Names a rung, never a value." },
+              "snug": { "type": "string", "enum": ["tight", "compact", "cozy", "normal", "relaxed", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `snug`. Names a rung, never a value." },
+              "compact": { "type": "string", "enum": ["tight", "snug", "cozy", "normal", "relaxed", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `compact`. Names a rung, never a value." },
+              "cozy": { "type": "string", "enum": ["tight", "snug", "compact", "normal", "relaxed", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `cozy`. Names a rung, never a value." },
+              "normal": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "relaxed", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `normal`. Names a rung, never a value." },
+              "relaxed": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "loose"], "description": "The rung line-height styles use in this mode INSTEAD of `relaxed`. Names a rung, never a value." },
+              "loose": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed"], "description": "The rung line-height styles use in this mode INSTEAD of `loose`. Names a rung, never a value." }
             }
           },
           "letterSpacings": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL. Per-mode LETTER-SPACING RE-POINT (#296) — maps a rung to ANOTHER RUNG (e.g. `{ \"normal\": \"wide\" }`). Same contract as the per-mode lineHeights re-point (names a target rung, never a number; re-aliases the `type.*` composite; self-map is a no-op; a number is the pre-#296 shape and REJECTED). To re-anchor a rung's value set `typography.letterSpacings` (brand-wide, numeric).",
+            "description": "Per-mode LETTER-SPACING RE-POINT — maps a rung to ANOTHER RUNG (e.g. `{ \"normal\": \"wide\" }`). Same contract as the per-mode lineHeights re-point (names a target rung, never a number; re-aliases the `type.*` composite; self-map is a no-op; a number is the pre-#296 shape and REJECTED). To re-anchor a rung's value set `typography.letterSpacings` (brand-wide, numeric).",
             "properties": {
-              "tighter": { "type": "string", "enum": ["tight", "snug", "normal", "wide", "wider"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `tighter`. Names a rung, never a value." },
-              "tight": { "type": "string", "enum": ["tighter", "snug", "normal", "wide", "wider"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `tight`. Names a rung, never a value." },
-              "snug": { "type": "string", "enum": ["tighter", "tight", "normal", "wide", "wider"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `snug`. Names a rung, never a value." },
-              "normal": { "type": "string", "enum": ["tighter", "tight", "snug", "wide", "wider"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `normal`. Names a rung, never a value." },
-              "wide": { "type": "string", "enum": ["tighter", "tight", "snug", "normal", "wider"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `wide`. Names a rung, never a value." },
-              "wider": { "type": "string", "enum": ["tighter", "tight", "snug", "normal", "wide"], "description": "OPTIONAL. The rung letter-spacing styles use in this mode INSTEAD of `wider`. Names a rung, never a value." }
+              "tighter": { "type": "string", "enum": ["tight", "snug", "normal", "wide", "wider"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `tighter`. Names a rung, never a value." },
+              "tight": { "type": "string", "enum": ["tighter", "snug", "normal", "wide", "wider"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `tight`. Names a rung, never a value." },
+              "snug": { "type": "string", "enum": ["tighter", "tight", "normal", "wide", "wider"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `snug`. Names a rung, never a value." },
+              "normal": { "type": "string", "enum": ["tighter", "tight", "snug", "wide", "wider"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `normal`. Names a rung, never a value." },
+              "wide": { "type": "string", "enum": ["tighter", "tight", "snug", "normal", "wider"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `wide`. Names a rung, never a value." },
+              "wider": { "type": "string", "enum": ["tighter", "tight", "snug", "normal", "wide"], "description": "The rung letter-spacing styles use in this mode INSTEAD of `wider`. Names a rung, never a value." }
             }
           },
-          "tempo": { "type": "string", "enum": ["snappy", "standard", "relaxed"], "description": "OPTIONAL. Per-mode motion tempo — re-derives this mode's duration ramp (+ reduce-motion + stagger) at the chosen tempo (snappy ×0.8, standard ×1.0, relaxed ×1.3). It uses the same buildMotion as the global lever. Only a mode whose tempo differs from the baseline carries per-mode duration overrides; easing/spring/transitions are tempo-invariant. Motion is DTCG + web (not a Figma variable), so the per-mode value rides the DTCG duration primitives." },
+          "tempo": { "type": "string", "enum": ["snappy", "standard", "relaxed"], "description": "Per-mode motion tempo — re-derives this mode's duration ramp (+ reduce-motion + stagger) at the chosen tempo (snappy ×0.8, standard ×1.0, relaxed ×1.3). It uses the same buildMotion as the global lever. Only a mode whose tempo differs from the baseline carries per-mode duration overrides; easing/spring/transitions are tempo-invariant. Motion is DTCG + web (not a Figma variable), so the per-mode value rides the DTCG duration primitives." },
           "shadow": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL. Per-mode shadow personality — a different blur `softness` and/or `tint` (hue + amount) for this mode. Same shape as the global `shadow` lever. Re-derives this mode's shadow ramp via the same buildShadow the baseline uses, picking the mode's appearance layer-set (dark/dark-based → reduced layers; light/light-based → full). Rides `$extensions.prism3.modes.<mode>` on the shadow leaf + a `shadow-<mode>/*` Figma effect-style set.",
+            "description": "Per-mode shadow personality — a different blur `softness` and/or `tint` (hue + amount) for this mode. Same shape as the global `shadow` lever. Re-derives this mode's shadow ramp via the same buildShadow the baseline uses, picking the mode's appearance layer-set (dark/dark-based → reduced layers; light/light-based → full). Rides `$extensions.prism3.modes.<mode>` on the shadow leaf + a `shadow-<mode>/*` Figma effect-style set.",
             "properties": {
-              "softness": { "type": "number", "minimum": 0, "maximum": 2, "description": "OPTIONAL. Per-mode blur:offset softness (0 = crisp/product … 1 = default … 2 = soft/marketing)." },
+              "softness": { "type": "number", "minimum": 0, "maximum": 2, "description": "Per-mode blur:offset softness (0 = crisp/product … 1 = default … 2 = soft/marketing)." },
               "tint": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "OPTIONAL. Per-mode shadow tint — hue-shift of the shadow base off pure black.",
+                "description": "Per-mode shadow tint — hue-shift of the shadow base off pure black.",
                 "properties": {
-                  "hue": { "type": "number", "minimum": 0, "maximum": 360, "description": "OPTIONAL. Per-mode shadow tint hue (degrees)." },
-                  "amount": { "type": "number", "minimum": 0, "maximum": 1, "description": "OPTIONAL. Per-mode shadow tint amount (0 = pure black; higher = a richer, brand-hued near-black)." }
+                  "hue": { "type": "number", "minimum": 0, "maximum": 360, "description": "Per-mode shadow tint hue (degrees)." },
+                  "amount": { "type": "number", "minimum": 0, "maximum": 1, "description": "Per-mode shadow tint amount (0 = pure black; higher = a richer, brand-hued near-black)." }
                 }
               }
             }
           },
-          "density": { "type": "string", "enum": ["comfortable", "compact", "spacious"], "description": "OPTIONAL. Per-mode component density — re-derives this mode's component-size tier (`size.*` control heights + paired padding) at the chosen density via the same componentSizes the global lever uses. The `space.*` reference scale is density-free, so it doesn't change; only the component tier does. A size sub-leaf (height / padding-x / padding-y) whose px differs from light carries a per-mode override." },
+          "density": { "type": "string", "enum": ["comfortable", "compact", "spacious"], "description": "Per-mode component density — re-derives this mode's component-size tier (`size.*` control heights + paired padding) at the chosen density via the same componentSizes the global lever uses. The `space.*` reference scale is density-free, so it doesn't change; only the component tier does. A size sub-leaf (height / padding-x / padding-y) whose px differs from light carries a per-mode override." },
           "typeSizes": {
             "type": "object",
             "additionalProperties": false,
-            "description": "OPTIONAL (#328). Per-mode TYPE SIZE overrides per heading group. Heading groups ONLY — body/label/caption/code are mode-invariant and REJECTED. Names an absolute ladder-STEP px (not a rung key), since every step is an emitted primitive. Deep-validated by brandTheme() (rung exists; ladder step; clears the group floor; merged per-mode ramp strictly increasing). A re-sized rung recomputes its own mobile endpoint, so its fluid pair stays coherent. Omit for none.",
+            "description": "Per-mode TYPE SIZE overrides per heading group. Heading groups ONLY — body/label/caption/code are mode-invariant and REJECTED. Names an absolute ladder-STEP px (not a rung key), since every step is an emitted primitive. Deep-validated by brandTheme() (rung exists; ladder step; clears the group floor; merged per-mode ramp strictly increasing). A re-sized rung recomputes its own mobile endpoint, so its fluid pair stays coherent. Omit for none.",
             "properties": {
-              "display": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 32 }, "description": "OPTIONAL. Per-mode display rung sizes, keyed by rung name (e.g. { \"3xl\": 96 }). Floor 32px — the smallest size this system emits for display anywhere." },
-              "title": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 16 }, "description": "OPTIONAL. Per-mode title rung sizes, keyed by rung name (e.g. { \"2xl\": 32 }). Floor 16px — titleFloor's minimum." },
-              "eyebrow": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 11 }, "description": "OPTIONAL. Per-mode eyebrow rung sizes, keyed by rung name (e.g. { \"lg\": 16 }). Floor 11px — what typeScale 'compact' already shifts eyebrow.sm to." }
+              "display": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 32 }, "description": "Per-mode display rung sizes, keyed by rung name (e.g. { \"3xl\": 96 }). Floor 32px — the smallest size this system emits for display anywhere." },
+              "title": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 16 }, "description": "Per-mode title rung sizes, keyed by rung name (e.g. { \"2xl\": 32 }). Floor 16px — titleFloor's minimum." },
+              "eyebrow": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 11 }, "description": "Per-mode eyebrow rung sizes, keyed by rung name (e.g. { \"lg\": 16 }). Floor 11px — what typeScale 'compact' already shifts eyebrow.sm to." }
             }
           }
         }
@@ -173,14 +173,14 @@
       "properties": {
         "hue": { "oneOf": [ { "type": "number", "description": "Neutral ramp hue (deg). A small chroma tints the grays toward the brand for cohesion." }, { "type": "string", "enum": ["warm", "cool"], "description": "Named stop — warm 60 · cool 250." } ] },
         "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
-        "anchor": { "$ref": "#/$defs/colorAnchor", "description": "OPTIONAL. A pre-defined brand gray, in OKLCH or as a hex color. It is pinned verbatim at its lightness step; the whole neutral ramp is built around it (hue/chroma from the anchor) instead of the hue/chroma cast. For a client that ships their own neutral." },
-        "auto": { "type": "boolean", "description": "OPTIONAL. When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." }
+        "anchor": { "$ref": "#/$defs/colorAnchor", "description": "A pre-defined brand gray, in OKLCH or as a hex color. It is pinned verbatim at its lightness step; the whole neutral ramp is built around it (hue/chroma from the anchor) instead of the hue/chroma cast. For a client that ships their own neutral." },
+        "auto": { "type": "boolean", "description": "When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." }
       },
       "description": "The neutral ramp generator: hue + peak chroma (derived), `auto`-follow the brand primary, or an exact `anchor` gray (pinned)."
     },
     "brandColors": {
       "type": "array",
-      "description": "OPTIONAL. Additional brand colors (secondary / tertiary / accents) — any number. Each becomes its own ramp and can be named by `actionPalette`. This is what makes the palette set open-ended.",
+      "description": "Additional brand colors (secondary / tertiary / accents) — any number. Each becomes its own ramp and can be named by `actionPalette`. This is what makes the palette set open-ended.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -193,16 +193,16 @@
     },
     "actionPalette": {
       "type": "string",
-      "description": "OPTIONAL. Which palette drives the interactive/action color. Defaults to 'primary'. Brands whose hero color is unsuitable for actions name another palette here (an accent, or even neutral). The engine FLAGS this in notes so it is an explicit, confirmable choice. This is the ergonomic alias for `roleColors.action`."
+      "description": "Which palette drives the interactive/action color. Defaults to 'primary'. Brands whose hero color is unsuitable for actions name another palette here (an accent, or even neutral). The engine FLAGS this in notes so it is an explicit, confirmable choice. This is the ergonomic alias for `roleColors.action`."
     },
     "linkPalette": {
       "type": "string",
-      "description": "OPTIONAL. Palette driving the LINK color, independent of the action palette (followed by default; unset = byte-identical). Set 'primary'/'neutral'/a `brandColors` entry; ink still rated to its floor. A palette not color-distinct from body text is flagged to underline links (WCAG 1.4.1). Full note in the lever manifest."
+      "description": "Palette driving the LINK color, independent of the action palette (followed by default; unset = byte-identical). Set 'primary'/'neutral'/a `brandColors` entry; ink still rated to its floor. A palette not color-distinct from body text is flagged to underline links (WCAG 1.4.1). Full note in the lever manifest."
     },
     "roleColors": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Re-base a semantic role on a declared palette (docs/21) — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes.",
+      "description": "Re-base a semantic role on a declared palette (docs/21) — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes.",
       "properties": {
         "success": { "type": "string" },
         "warning": { "type": "string" },
@@ -214,7 +214,7 @@
     "surfaces": {
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/surfaceMode" },
-      "description": "OPTIONAL. Non-default surfaces per mode (e.g. a warm off-white page), and the second and third tiers of the page and inverse ladders, keyed by `light`, `dark` or a `customModes` name. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
+      "description": "Non-default surfaces per mode (e.g. a warm off-white page), and the second and third tiers of the page and inverse ladders, keyed by `light`, `dark` or a `customModes` name. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
       "properties": {
         "light": { "$ref": "#/$defs/surfaceMode" },
         "dark": { "$ref": "#/$defs/surfaceMode" }
@@ -223,7 +223,7 @@
     "status": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Measured status hue overrides; omit any to let the engine synthesize from canonical hues (and carve a dedicated danger red when the primary isn't red).",
+      "description": "Measured status hue overrides; omit any to let the engine synthesize from canonical hues (and carve a dedicated danger red when the primary isn't red).",
       "properties": {
         "success": { "$ref": "#/$defs/statusHue" },
         "warning": { "$ref": "#/$defs/statusHue" },
@@ -235,30 +235,30 @@
       "type": "string",
       "enum": ["full", "reduced", "accessible", "conventional"],
       "default": "reduced",
-      "description": "OPTIONAL. Disabled-state contrast. 'reduced' (default): disabled text/icon clears `disabledMin` on the floor — dimmed but legible. 'full': a fixed 4.5:1 (AA text; the disabled affordance then rests on fill/border/cursor, not dimming). Neither goes below 3:1. LEGACY ALIASES: 'accessible' → 'reduced'; 'conventional' → 'reduced' at 3:1. Full note in the lever manifest."
+      "description": "Disabled-state contrast. 'reduced' (default): disabled text/icon clears `disabledMin` on the floor — dimmed but legible. 'full': a fixed 4.5:1 (AA text; the disabled affordance then rests on fill/border/cursor, not dimming). Neither goes below 3:1. LEGACY ALIASES: 'accessible' → 'reduced'; 'conventional' → 'reduced' at 3:1. Full note in the lever manifest."
     },
     "disabledMin": {
       "type": "number",
       "minimum": 3,
       "maximum": 4.5,
       "default": 3,
-      "description": "OPTIONAL. The 'reduced' floor (default 3:1 — the WCAG non-text / large-text threshold, where Primer/USWDS sit; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
+      "description": "The 'reduced' floor (default 3:1 — the WCAG non-text / large-text threshold, where Primer/USWDS sit; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
     },
     "iconContrast": {
       "type": "string",
       "enum": ["text", "3:1"],
       "default": "text",
-      "description": "OPTIONAL. Icon contrast floor. 'text' (default): icons mirror text at 4.5:1. '3:1': icons resolve against the WCAG SC 1.4.11 non-text floor (graphical objects), letting secondary/semantic icons run lighter than text; icon.primary stays strong."
+      "description": "Icon contrast floor. 'text' (default): icons mirror text at 4.5:1. '3:1': icons resolve against the WCAG SC 1.4.11 non-text floor (graphical objects), letting secondary/semantic icons run lighter than text; icon.primary stays strong."
     },
     "outlineInteraction": {
       "type": "string",
       "enum": ["overlay-neutral", "solid-tint", "opaque-fill", "none"],
       "default": "overlay-neutral",
-      "description": "OPTIONAL. How an outline/text interactive control expresses hover/pressed/selected (docs/20 §10). 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill' (#3071): an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays."
+      "description": "How an outline/text interactive control expresses hover/pressed/selected (docs/20 §10). 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill': an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays."
     },
     "outlineHoverFill": {
       "type": "object",
-      "description": "OPTIONAL. The opaque outline hover fill's page step per editable mode (#3071): `{ light: { hover: neutral.050 } }`. Read only under `outlineInteraction: opaque-fill`, and ignored with a note under another method. The editable modes are light, dark and a custom mode. `hover` is a palette step; `pressed` defaults to the next step toward the ink. `sets` (#3335) picks one button set's steps, by its name (`primary`, `neutral`, `destructive` or an interactive palette's), and the mode-wide pick stays every other set's default; with `sets`, the mode-wide `hover` is optional. Unnamed modes, unpicked sets, the generate-only modes and every inverse band take the default rule: the neutral step nearest 1.15:1 against the ground, pressed the next step.",
+      "description": "The opaque outline hover fill's page step per editable mode: `{ light: { hover: neutral.050 } }`. Read only under `outlineInteraction: opaque-fill`, and ignored with a note under another method. The editable modes are light, dark and a custom mode. `hover` is a palette step; `pressed` defaults to the next step toward the ink. `sets` picks one button set's steps, by its name (`primary`, `neutral`, `destructive` or an interactive palette's), and the mode-wide pick stays every other set's default; with `sets`, the mode-wide `hover` is optional. Unnamed modes, unpicked sets, the generate-only modes and every inverse band take the default rule: the neutral step nearest 1.15:1 against the ground, pressed the next step.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -283,7 +283,7 @@
     },
     "outlineWash": {
       "type": "object",
-      "description": "OPTIONAL. The outline wash's opacity (#3335), brand-wide: `{ hover: 10, pressed: 20 }`, each a step of the opacity scale, pressed above hover; selected follows pressed. Read by the neutral wash (`overlay-neutral`, and `opaque-fill`, whose tags, segmented controls and pagination keep the wash), default 10/20, and by the tinted wash (`solid-tint`), default 20/30, where it is the step the engine starts from before it steps a set down for its label's floor or up for visibility. Ignored with a note under `none`.",
+      "description": "The outline wash's opacity, brand-wide: `{ hover: 10, pressed: 20 }`, each a step of the opacity scale, pressed above hover; selected follows pressed. Read by the neutral wash (`overlay-neutral`, and `opaque-fill`, whose tags, segmented controls and pagination keep the wash), default 10/20, and by the tinted wash (`solid-tint`), default 20/30, where it is the step the engine starts from before it steps a set down for its label's floor or up for visibility. Ignored with a note under `none`.",
       "additionalProperties": false,
       "properties": {
         "hover": { "type": "number", "enum": [5, 10, 20, 30, 40] },
@@ -294,35 +294,35 @@
       "type": "string",
       "enum": ["subtle", "strong"],
       "default": "subtle",
-      "description": "OPTIONAL. The neutral interactive fill's boldness (docs/20 §10). 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor."
+      "description": "The neutral interactive fill's boldness (docs/20 §10). 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor."
     },
     "raisedSurface": {
       "type": "string",
       "enum": ["card", "page", "white"],
       "default": "card",
-      "description": "OPTIONAL. The raised surface (#3049): what `color.foreground.raised`, the panel a dialog or sheet draws over the scrim, holds in light and hc-light. 'card' (default): the card surface, `foreground.primary`. 'page': the page, `background.primary`. 'white': pure white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
+      "description": "The raised surface: what `color.foreground.raised`, the panel a dialog or sheet draws over the scrim, holds in light and hc-light. 'card' (default): the card surface, `foreground.primary`. 'page': the page, `background.primary`. 'white': pure white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
     },
     "scrimStrength": {
       "type": "string",
       "enum": ["standard", "strong"],
       "default": "standard",
-      "description": "OPTIONAL. The scrim's strength (#3050): which `black-alpha` step `color.scrim.default`, the backdrop behind a dialog or sheet, aliases in each mode. 'standard' (default): 40% light, 60% dark, 60% hc-light, 70% hc-dark. 'strong': 80% light and dark, 90% hc-light and hc-dark. No token name changes."
+      "description": "The scrim's strength: which `black-alpha` step `color.scrim.default`, the backdrop behind a dialog or sheet, aliases in each mode. 'standard' (default): 40% light, 60% dark, 60% hc-light, 70% hc-dark. 'strong': 80% light and dark, 90% hc-light and hc-dark. No token name changes."
     },
     "secondaryTextGround": {
       "type": "string",
       "enum": ["floor", "page"],
       "default": "floor",
-      "description": "OPTIONAL. The ground the page's secondary ink is fitted against (owner Q-TXT1 A). 'floor' (default): `text.secondary` and `icon.secondary` clear their bar on the contrast floor, `background.secondary` unless `floorStep` moves it. 'page': they clear it on `background.primary` only, the lightest secondary that still passes on the page, and may fall below it on `background.secondary`. 'page' applies in light and dark; high contrast and the inverse band keep their floor. No token name changes."
+      "description": "The ground the page's secondary ink is fitted against. 'floor' (default): `text.secondary` and `icon.secondary` clear their bar on the contrast floor, `background.secondary` unless `floorStep` moves it. 'page': they clear it on `background.primary` only, the lightest secondary that still passes on the page, and may fall below it on `background.secondary`. 'page' applies in light and dark; high contrast and the inverse band keep their floor. No token name changes."
     },
     "interactiveGround": {
       "type": "string",
       "enum": ["floor", "page"],
       "default": "floor",
-      "description": "OPTIONAL. The darkest ground the brand's controls may sit on (#3339). 'floor' (default): every interactive contrast check (the interactive fills, disabled text and icon, field borders, the destructive outline and the field status borders) is measured on the contrast floor, `background.secondary` unless `floorStep` moves it. 'page': they are measured on `background.primary` (on the inverse band, `inverse.background.primary`), so they run as light as the page allows and may fall below their bar on `background.secondary`. The brand commits to no controls there, or on a card on that step. 'page' applies in light and dark; high contrast keeps the floor. No token name changes."
+      "description": "The darkest ground the brand's controls may sit on. 'floor' (default): every interactive contrast check (the interactive fills, disabled text and icon, field borders, the destructive outline and the field status borders) is measured on the contrast floor, `background.secondary` unless `floorStep` moves it. 'page': they are measured on `background.primary` (on the inverse band, `inverse.background.primary`), so they run as light as the page allows and may fall below their bar on `background.secondary`. The brand commits to no controls there, or on a card on that step. 'page' applies in light and dark; high contrast keeps the floor. No token name changes."
     },
     "glassRoles": {
       "type": "object",
-      "description": "OPTIONAL. Brand-added glass roles (#3073): `color.glass.<name>`, each a translucent fill beside the shipped `color.glass.surface` (white or black glass). The key is the role name, lower-case kebab-case, never `surface`. Each names exactly one color source, `role` (a semantic role whose palette color is read per mode, such as `foreground.primary`, the card ground) or `palette` (one palette color, such as `neutral.050`, `white` or `black`), plus `alpha`, a whole percent from 1 to 99. The engine emits it as a palette alpha step, so a Figma fill bound to it stays translucent. Brand-dependent: never part of the guaranteed token names.",
+      "description": "Brand-added glass roles: `color.glass.<name>`, each a translucent fill beside the shipped `color.glass.surface` (white or black glass). The key is the role name, lower-case kebab-case, never `surface`. Each names exactly one color source, `role` (a semantic role whose palette color is read per mode, such as `foreground.primary`, the card ground) or `palette` (one palette color, such as `neutral.050`, `white` or `black`), plus `alpha`, a whole percent from 1 to 99. The engine emits it as a palette alpha step, so a Figma fill bound to it stays translucent. Brand-dependent: never part of the guaranteed token names.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -338,7 +338,7 @@
       "type": "integer",
       "enum": [50, 60, 70, 80],
       "default": 50,
-      "description": "OPTIONAL. The radio dot (#3086): the checked radio's dot as a share of the radio's box edge, in percent, at sm, md and lg alike. 50 (default) is half the edge. Snapped to the 2px sub-grid and never wider than the box minus its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only, which the badge dot also binds; no token is added."
+      "description": "The radio dot: the checked radio's dot as a share of the radio's box edge, in percent, at sm, md and lg alike. 50 (default) is half the edge. Snapped to the 2px sub-grid and never wider than the box minus its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only, which the badge dot also binds; no token is added."
     },
     "strictInteractiveContrast": {
       "type": "boolean",
@@ -352,34 +352,34 @@
     },
     "accentPalette": {
       "type": "string",
-      "description": "OPTIONAL. Opt-in accent interactive color (docs/20 §3) — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set)."
+      "description": "Opt-in accent interactive color (docs/20 §3) — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set)."
     },
     "interactivePalettes": {
       "type": "array",
-      "description": "OPTIONAL. Extensible interactive palettes (docs/20 §3) — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
+      "description": "Extensible interactive palettes (docs/20 §3) — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["palette"],
         "properties": {
-          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "OPTIONAL. The role suffix → `interactive.<name>.*`. Defaults to the palette name. A single lowercase slug; must not collide with the built-ins (primary/neutral/destructive) or another column." },
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The role suffix → `interactive.<name>.*`. Defaults to the palette name. A single lowercase slug; must not collide with the built-ins (primary/neutral/destructive) or another column." },
           "palette": { "type": "string", "description": "A defined palette to promote: 'primary' or a `brandColors` name. Validated to exist." },
-          "anchorStep": { "type": "number", "description": "OPTIONAL. The rest fill's palette step (default 500 / the palette's pinned step). Overrides the auto placement." }
+          "anchorStep": { "type": "number", "description": "The rest fill's palette step (default 500 / the palette's pinned step). Overrides the auto placement." }
         }
       }
     },
     "actionAnchorStep": {
       "type": "number",
-      "description": "OPTIONAL. Fill-step override for the built-in primary interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "Fill-step override for the built-in primary interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
     },
     "destructiveAnchorStep": {
       "type": "number",
-      "description": "OPTIONAL. Fill-step override for the built-in destructive interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "Fill-step override for the built-in destructive interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
     },
     "linkStateRungs": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Per-state link override (#1510): floor-clamped rung count each engaged link state (hover / pressed / visited) steps from the resting link, set independently. Unset keeps the tuned walk (#1486). Full note in the lever manifest.",
+      "description": "Per-state link override: floor-clamped rung count each engaged link state (hover / pressed / visited) steps from the resting link, set independently. Unset keeps the tuned walk. Full note in the lever manifest.",
       "properties": {
         "hover": { "type": "integer", "minimum": 1 },
         "pressed": { "type": "integer", "minimum": 1 },
@@ -401,13 +401,13 @@
           "type": "object",
           "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
           "propertyNames": { "enum": ["default", "enter", "exit", "emphasized"] },
-          "description": "OPTIONAL. Which CURVE each motion role resolves to, brand-wide: one of the six (linear, standard, decelerate, accelerate, expressive, calm) or a brand curve from `curves`. The per-mode re-point in modeLevers.<mode>.easings deviates from THIS, so without it a mode could override a baseline nobody could set. Absent entries keep the engine default (default→standard, enter→decelerate, exit→accelerate, emphasized→expressive). Deep-validated by brandTheme()."
+          "description": "Which CURVE each motion role resolves to, brand-wide: one of the six (linear, standard, decelerate, accelerate, expressive, calm) or a brand curve from `curves`. The per-mode re-point in modeLevers.<mode>.easings deviates from THIS, so without it a mode could override a baseline nobody could set. Absent entries keep the engine default (default→standard, enter→decelerate, exit→accelerate, emphasized→expressive). Deep-validated by brandTheme()."
         },
         "curves": {
           "type": "object",
           "additionalProperties": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
           "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$", "not": { "enum": ["linear", "standard", "decelerate", "accelerate", "expressive", "calm"] } },
-          "description": "OPTIONAL (#2857, Q-MP3 D). The brand's own named curves, added beside the six as a brand adds colors: each [x1, y1, x2, y2], emitted as motion.easing.<name> for a role or a preset to use. Guardrails, deep-validated by brandTheme(): both x and both y between 0 and 1 (a curve that overshoots is a spring's job), a name that is not one of the six, and a shape that fits a role using it (the enter role's curve is at least halfway at half its time, the exit role's at most)."
+          "description": "The brand's own named curves, added beside the six as a brand adds colors: each [x1, y1, x2, y2], emitted as motion.easing.<name> for a role or a preset to use. Guardrails, deep-validated by brandTheme(): both x and both y between 0 and 1 (a curve that overshoots is a spring's job), a name that is not one of the six, and a shape that fits a role using it (the enter role's curve is at least halfway at half its time, the exit role's at most)."
         },
         "presets": {
           "type": "object",
@@ -421,7 +421,7 @@
               "exit": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "OPTIONAL (#2857 phase 2, Q-PT3 A). The closing half of an arriving preset (fade, reveal, surface, settle, pop), motion.preset.<name>.exit: the same three slots, by default one step shorter on the exit role. Refused on an in-place preset.",
+                "description": "The closing half of an arriving preset (fade, reveal, surface, settle, pop), motion.preset.<name>.exit: the same three slots, by default one step shorter on the exit role. Refused on an in-place preset.",
                 "properties": {
                   "duration": { "type": "string", "pattern": "^(duration|spring-duration)\\.[a-z0-9-]+$", "description": "duration.<step>, or spring-duration.<spring> when the easing is that spring." },
                   "easing": { "type": "string", "pattern": "^(easing-role|easing|spring)\\.[a-z0-9-]+$", "description": "easing-role.<role> (the default kind), easing.<curve> (a brand curve included), or spring.<spring>." },
@@ -431,11 +431,11 @@
             }
           },
           "propertyNames": { "enum": ["state", "fade", "crossfade", "move", "reveal", "draw", "surface", "expand", "step", "settle", "pop", "press"] },
-          "description": "OPTIONAL (#2857, Q-MS1 A, Q-MS3 A). Re-points a preset's slots, brand-wide. Each slot names a motion path, never a number, so the preset snaps to the shared scale. A preset eased by a spring plays for that spring's settle time: its duration is spring-duration.<the same spring>, and is filled in when absent. The reduced duration follows the duration and cannot be set. Absent slots keep the default. An unknown preset, slot or target is refused by name. Deep-validated by brandTheme()."
+          "description": "Re-points a preset's slots, brand-wide. Each slot names a motion path, never a number, so the preset snaps to the shared scale. A preset eased by a spring plays for that spring's settle time: its duration is spring-duration.<the same spring>, and is filled in when absent. The reduced duration follows the duration and cannot be set. Absent slots keep the default. An unknown preset, slot or target is refused by name. Deep-validated by brandTheme()."
         },
         "patterns": {
           "type": "object",
-          "description": "OPTIONAL (#2857 phase 2, Q-PT15 A). Changes a track of a motion pattern, keyed by the pattern (dialog/enter) and the track (<element>.<property>, panel.transform). A brand changes a track's preset, distance, start scale or reduced kind, never which tracks exist. Deep-validated by brandTheme(): an unknown pattern, track or preset, a field on the wrong kind of track, and an override that leaves a pattern with every track off under reduced motion are refused by name. The patterns are listed in the agent file's motion_patterns.",
+          "description": "Changes a track of a motion pattern, keyed by the pattern (dialog/enter) and the track (<element>.<property>, panel.transform). A brand changes a track's preset, distance, start scale or reduced kind, never which tracks exist. Deep-validated by brandTheme(): an unknown pattern, track or preset, a field on the wrong kind of track, and an override that leaves a pattern with every track off under reduced motion are refused by name. The patterns are listed in the agent file's motion_patterns.",
           "propertyNames": { "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$" },
           "additionalProperties": {
             "type": "object",
@@ -460,14 +460,14 @@
               { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "gesture" }, "coastTauMs": { "type": "number", "minimum": 0 }, "rubberBand": { "type": "number", "minimum": 0, "maximum": 1 }, "parallax": { "type": "number", "minimum": 0 } } }
             ]
           },
-          "description": "OPTIONAL (#2857). The brand-only motion group: one-offs this brand needs that are not guaranteed names. Each entry is emitted under motion.brand.<name> for this brand only, as a custom-typed leaf: a spring (damping, stiffness), a duration scaled by the distance moved (baseMs plus msPerPx, clamped to minMs and maxMs), or gesture physics (a coast time constant coastTauMs, a rubber-band coefficient, a parallax ratio). The fields are DRAFT."
+          "description": "The brand-only motion group: one-offs this brand needs that are not guaranteed names. Each entry is emitted under motion.brand.<name> for this brand only, as a custom-typed leaf: a spring (damping, stiffness), a duration scaled by the distance moved (baseMs plus msPerPx, clamped to minMs and maxMs), or gesture physics (a coast time constant coastTauMs, a rubber-band coefficient, a parallax ratio). The fields are DRAFT."
         }
       }
     },
     "typography": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Typography axis lever. The rem size ladder is brand-invariant (curated, not ratio-derived); the brand-variable parts are the families, the weight role→numeric map, and the `typeScale` preset (consumed at the semantic tier).",
+      "description": "Typography axis lever. The rem size ladder is brand-invariant (curated, not ratio-derived); the brand-variable parts are the families, the weight role→numeric map, and the `typeScale` preset (consumed at the semantic tier).",
       "properties": {
         "families": {
           "type": "object",
@@ -487,7 +487,7 @@
         "typefaceLibrary": {
           "type": "array",
           "items": { "type": "string", "pattern": "\\S" },
-          "description": "OPTIONAL. Faces the brand HAS, independent of which category binds them — a place to stage a face while deciding. Each emits a `font.typeface.<slug>` primitive like a bound face, so binding one later changes no token shape. A face both listed and bound appears once (keeping the binding's fallback); a library-only face gets the sans fallback. Listing one twice is rejected."
+          "description": "Faces the brand HAS, independent of which category binds them — a place to stage a face while deciding. Each emits a `font.typeface.<slug>` primitive like a bound face, so binding one later changes no token shape. A face both listed and bound appears once (keeping the binding's fallback); a library-only face gets the sans fallback. Listing one twice is rejected."
         },
         "weightRoles": {
           "type": "object",
@@ -534,18 +534,18 @@
         "sizes": {
           "type": "object",
           "additionalProperties": false,
-          "description": "OPTIONAL. Per-size DESKTOP overrides for the heading groups, plus caption at the brand level (#3077). The baseline counterpart of modeLevers.<mode>.typeSizes, and the desktop-endpoint counterpart of typography.sizeOverrides. body/label/code are REJECTED. Absolute px applied after the typeScale shift (a pin does not travel with the scale; a collision is rejected). Deep-validated by brandTheme() (rung exists; ladder step; clears the group floor; merged ramp strictly increasing). Omit for none.",
+          "description": "Per-size DESKTOP overrides for the heading groups, plus caption at the brand level. The baseline counterpart of modeLevers.<mode>.typeSizes, and the desktop-endpoint counterpart of typography.sizeOverrides. body/label/code are REJECTED. Absolute px applied after the typeScale shift (a pin does not travel with the scale; a collision is rejected). Deep-validated by brandTheme() (rung exists; ladder step; clears the group floor; merged ramp strictly increasing). Omit for none.",
           "properties": {
-            "display": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 32 }, "description": "OPTIONAL. Display sizes by rung name (e.g. { \"3xl\": 144 }). Floor 32px." },
-            "title": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 16 }, "description": "OPTIONAL. Title sizes by rung name (e.g. { \"2xl\": 56 }). Floor 16px." },
-            "eyebrow": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 11 }, "description": "OPTIONAL. Eyebrow sizes by rung name (e.g. { \"lg\": 24 }). Floor 11px." },
-            "caption": { "type": "object", "additionalProperties": false, "properties": { "md": { "type": "integer", "minimum": 10 }, "lg": { "type": "integer", "minimum": 10 } }, "description": "OPTIONAL. Caption sizes, md and lg (e.g. { \"md\": 10 }). Brand level only: one static size, the same in every mode and viewport (sizeOverrides and modeLevers typeSizes stay heading-only). On the size ladder, floor 10px, ramp strictly increasing. caption.xs and caption.sm are pinned by sizeFloor and captionFloor." }
+            "display": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 32 }, "description": "Display sizes by rung name (e.g. { \"3xl\": 144 }). Floor 32px." },
+            "title": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 16 }, "description": "Title sizes by rung name (e.g. { \"2xl\": 56 }). Floor 16px." },
+            "eyebrow": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 11 }, "description": "Eyebrow sizes by rung name (e.g. { \"lg\": 24 }). Floor 11px." },
+            "caption": { "type": "object", "additionalProperties": false, "properties": { "md": { "type": "integer", "minimum": 10 }, "lg": { "type": "integer", "minimum": 10 } }, "description": "Caption sizes, md and lg (e.g. { \"md\": 10 }). Brand level only: one static size, the same in every mode and viewport (sizeOverrides and modeLevers typeSizes stay heading-only). On the size ladder, floor 10px, ramp strictly increasing. caption.xs and caption.sm are pinned by sizeFloor and captionFloor." }
           }
         },
         "sizeOverrides": {
           "type": "object",
           "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/viewportSizeOverride" } },
-          "description": "OPTIONAL. Opt-in per-rung DESKTOP/MOBILE size override (#1587): group -> rung -> { desktop?, mobile? }. Heading groups only; mobile needs responsive.fluid. Pins a viewport endpoint for one rung, overriding the clamp for that rung alone; an absent rung stays clamp-derived. Deep-validated by brandTheme() (rung ships; ladder step; clears the group floor; mobile <= desktop; monotonic mobile ramp)."
+          "description": "Opt-in per-rung DESKTOP/MOBILE size override: group -> rung -> { desktop?, mobile? }. Heading groups only; mobile needs responsive.fluid. Pins a viewport endpoint for one rung, overriding the clamp for that rung alone; an absent rung stays clamp-derived. Deep-validated by brandTheme() (rung ships; ladder step; clears the group floor; mobile <= desktop; monotonic mobile ramp)."
         },
         "responsive": {
           "type": "object",
@@ -574,23 +574,23 @@
         "faces": {
           "type": "object",
           "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/facePin" } },
-          "description": "OPTIONAL. Verbatim Figma {family,style} pin per category->weight-role slot (#1368)."
+          "description": "Verbatim Figma {family,style} pin per category->weight-role slot."
         },
         "links": {
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code", "display.sm", "display.md", "display.lg", "display.xl", "display.2xl", "display.3xl", "title.2xs", "title.xs", "title.sm", "title.md", "title.lg", "title.xl", "title.2xl", "body.xs", "body.sm", "body.md", "body.lg", "label.sm", "label.md", "label.lg", "caption.xs", "caption.sm", "caption.md", "caption.lg", "eyebrow.sm", "eyebrow.md", "eyebrow.lg", "code.inline"] },
-          "description": "Roles that get an underlined `.<weight>-link` variant (underline baked; color stays text.link.*). An item is a type name, which covers every size×weight, or `<type>.<size>`, which covers that size's weights only (#112): ['body','caption','title.xs'] adds the 18px title's link styles. Default ['body','caption']. `body` and `caption` must be listed, without a size (#4040): Link and the contract use their link styles at every size. `label` is always included at every size, whatever is listed, and takes no size: a text button underlines its label, in the button's own ink (#2324). A size must be one the brand ships (titleFloor, displayCeiling, sizeFloor and captionFloor decide which); each rule is refused by name."
+          "description": "Roles that get an underlined `.<weight>-link` variant (underline baked; color stays text.link.*). An item is a type name, which covers every size×weight, or `<type>.<size>`, which covers that size's weights only: ['body','caption','title.xs'] adds the 18px title's link styles. Default ['body','caption']. `body` and `caption` must be listed, without a size: Link and the contract use their link styles at every size. `label` is always included at every size, whatever is listed, and takes no size: a text button underlines its label, in the button's own ink. A size must be one the brand ships (titleFloor, displayCeiling, sizeFloor and captionFloor decide which); each rule is refused by name."
         },
         "underline": {
           "type": "object",
           "additionalProperties": false,
           "default": { "thickness": "auto", "offset": "auto" },
           "properties": {
-            "thickness": { "oneOf": [ { "type": "number" }, { "type": "string", "enum": ["auto"] } ], "description": "OPTIONAL. Link underline thickness as a share of the font size (0.05 = 5%), or 'auto' (the font decides; default). Held to a whole percent and clamped to 1-20%: an out-of-range value is corrected to the nearest bound, not refused (#2942). A set value emits core.font.underline.thickness ($type number)." },
-            "offset": { "oneOf": [ { "type": "number" }, { "type": "string", "enum": ["auto"] } ], "description": "OPTIONAL. Link underline offset below the baseline as a share of the font size (0.25 = 25%), or 'auto' (the font decides; default). Held to a whole percent and clamped to 0-50%: an out-of-range value is corrected to the nearest bound, not refused (#2942). A set value emits core.font.underline.offset ($type number)." }
+            "thickness": { "oneOf": [ { "type": "number" }, { "type": "string", "enum": ["auto"] } ], "description": "Link underline thickness as a share of the font size (0.05 = 5%), or 'auto' (the font decides; default). Held to a whole percent and clamped to 1-20%: an out-of-range value is corrected to the nearest bound, not refused. A set value emits core.font.underline.thickness ($type number)." },
+            "offset": { "oneOf": [ { "type": "number" }, { "type": "string", "enum": ["auto"] } ], "description": "Link underline offset below the baseline as a share of the font size (0.25 = 25%), or 'auto' (the font decides; default). Held to a whole percent and clamped to 0-50%: an out-of-range value is corrected to the nearest bound, not refused. A set value emits core.font.underline.offset ($type number)." }
           },
-          "description": "OPTIONAL. The underline every -link text style draws (#2942). Figma: a PERCENT written into each -link style (neither field takes a variable), or AUTO. CSS: em. Auto emits no token."
+          "description": "The underline every -link text style draws. Figma: a PERCENT written into each -link style (neither field takes a variable), or AUTO. CSS: em. Auto emits no token."
         },
         "italics": {
           "type": "array",
@@ -605,13 +605,13 @@
         "lineHeights": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "tight": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "snug": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "compact": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "cozy": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "normal": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "relaxed": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "loose": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "OPTIONAL. Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." } },
+          "properties": { "tight": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "snug": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "compact": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "cozy": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "normal": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "relaxed": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." }, "loose": { "type": "number", "enum": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2.0], "description": "Binds this leading role to a step on the primitive ladder. Locked set: a role picks an existing step, it does not invent a value. Roles must stay in ramp order (tight -> loose)." } },
           "description": "BIND a named LEADING rung to a step of the primitive line-height ladder (unitless multiplier). The rung SET is fixed (tight…loose) — this changes which step a rung binds, not which rung a composite lands on, so every composite aliasing it reflows. The value must be an existing ladder step and the merged ramp must stay ordered; both are enforced at resolve time. Omitted rungs keep the curated default."
         },
         "letterSpacings": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "tighter": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "tight": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "snug": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "normal": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "wide": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "wider": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "OPTIONAL. Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." } },
+          "properties": { "tighter": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "tight": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "snug": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "normal": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "wide": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." }, "wider": { "type": "number", "enum": [-0.05, -0.04, -0.03, -0.02, -0.015, -0.01, -0.005, 0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1], "description": "Binds this tracking role to a step on the primitive em ladder. Locked set; roles must stay in ramp order (tighter -> wider)." } },
           "description": "BIND a named TRACKING rung to a step of the primitive letter-spacing ladder (em). Same contract as `lineHeights`, including the on-ladder and ramp-order checks."
         },
         "leadingShift": {
@@ -630,20 +630,20 @@
           "type": "object",
           "additionalProperties": false,
           "properties": { "display": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "title": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "body": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "label": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "caption": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "eyebrow": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] }, "code": { "type": "string", "enum": ["tightest", "tighter", "tight", "snugger", "snug", "normal", "open", "wide", "wider"] } },
-          "description": "OPTIONAL. Per-text-type letter spacing PIN (#3077): every style in the text type uses this one letter spacing role. It replaces the size-derived role and its trackingShift nudge; any of the nine roles, open included. Other text types keep the derive and nudge. The role still resolves through letterSpacings and each mode's re-points. Omit for none."
+          "description": "Per-text-type letter spacing PIN: every style in the text type uses this one letter spacing role. It replaces the size-derived role and its trackingShift nudge; any of the nine roles, open included. Other text types keep the derive and nudge. The role still resolves through letterSpacings and each mode's re-points. Omit for none."
         },
         "leading": {
           "type": "object",
           "additionalProperties": false,
           "properties": { "display": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "title": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "body": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "label": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "caption": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "eyebrow": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] }, "code": { "type": "string", "enum": ["tight", "snug", "compact", "cozy", "normal", "relaxed", "loose"] } },
-          "description": "OPTIONAL. Per-text-type line height PIN (#3079): every style in the text type uses this one line height role. It replaces the size-derived role and its leadingShift nudge; any of the seven roles. Other text types keep the derive and nudge. The role still resolves through lineHeights and each mode's re-points. Omit for none."
+          "description": "Per-text-type line height PIN: every style in the text type uses this one line height role. It replaces the size-derived role and its leadingShift nudge; any of the seven roles. Other text types keep the derive and nudge. The role still resolves through lineHeights and each mode's re-points. Omit for none."
         }
       }
     },
     "shadow": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Shadow / elevation axis. A 6-step ramp (xs–2xl) + inset, 2-layer (key+ambient), mode-aware (full in light; reduced in dark — the surface ladder carries dark elevation, the lift-primary model).",
+      "description": "Shadow / elevation axis. A 6-step ramp (xs–2xl) + inset, 2-layer (key+ambient), mode-aware (full in light; reduced in dark — the surface ladder carries dark elevation, the lift-primary model).",
       "properties": {
         "softness": { "oneOf": [ { "type": "number", "default": 1, "description": "Blur:offset personality dial. Low → crisp/product; high → soft/marketing. Scales blur across the ramp." }, { "type": "string", "enum": ["crisp", "standard", "soft", "diffuse"], "description": "Named stop — crisp 0.4 · standard 1 · soft 1.4 · diffuse 2." } ] },
         "tint": {
@@ -660,13 +660,13 @@
     "layout": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. Layout axis — breakpoints, a 12-col grid (per-breakpoint overridable), gutter/margin aliasing the spacing scale, fluid containers + a max cap.",
+      "description": "Layout axis — breakpoints, a 12-col grid (per-breakpoint overridable), gutter/margin aliasing the spacing scale, fluid containers + a max cap.",
       "properties": {
         "breakpoints": { "type": "array", "minItems": 2, "items": { "type": "number" }, "description": "Min-width floors (px), ascending. The first must be 0. Names follow the count: up to five start at sm, six run xs to 2xl, and seven run xs to 3xl. Default [0,768,1024,1440,1920]." },
         "columns": { "type": "number", "default": 12, "description": "Base column count (12 default; 16/24 for dense-data brands). Emitted as a 4/8/…/base ladder per breakpoint — a design grid, not the code contract." },
-        "columnOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "OPTIONAL. Per-breakpoint column overrides (bp → count). Wins over the ladder; unset keeps it. Rounded + clamped to 4..24 on emit." },
-        "gutterOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "OPTIONAL. Per-breakpoint gutter overrides (bp → px). Wins over the ladder; unset keeps it. Never snapped: links to the space/* step with that px, else the core dimension/* step, else ships as a plain px flagged off-scale (#3052). Must be a number of 0 or more." },
-        "marginOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "OPTIONAL. Per-breakpoint margin overrides (bp → px). Same resolution as gutterOverrides: space/*, else core dimension/*, else a plain px flagged off-scale." },
+        "columnOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint column overrides (bp → count). Wins over the ladder; unset keeps it. Rounded + clamped to 4..24 on emit." },
+        "gutterOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint gutter overrides (bp → px). Wins over the ladder; unset keeps it. Never snapped: links to the space/* step with that px, else the core dimension/* step, else ships as a plain px flagged off-scale. Must be a number of 0 or more." },
+        "marginOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint margin overrides (bp → px). Same resolution as gutterOverrides: space/*, else core dimension/*, else a plain px flagged off-scale." },
         "containerMax": { "oneOf": [ { "type": "number", "default": 1440, "description": "Content max-width cap (px); layout is fluid below it." }, { "type": "string", "enum": ["narrow", "standard", "wide", "full"], "description": "Named stop — narrow 1120 · standard 1440 · wide 1680 · full 1920." } ] },
         "containerNarrow": { "oneOf": [ { "type": "number", "default": 720, "description": "Narrow / reading-measure container (px, ~65–75ch)." }, { "type": "string", "enum": ["tight", "standard", "generous", "wide"], "description": "Named stop — tight 600 · standard 720 · generous 840 · wide 960." } ] }
       }
@@ -682,23 +682,23 @@
       "type": "string",
       "enum": ["comfortable", "compact", "spacious"],
       "default": "comfortable",
-      "description": "OPTIONAL. Drives component sizes (height/padding). Default 'comfortable'."
+      "description": "Drives component sizes (height/padding). Default 'comfortable'."
     },
     "controlShape": {
       "type": "string",
       "enum": ["rounded", "pill", "boxed", "hairline"],
       "default": "rounded",
-      "description": "OPTIONAL. The corner shape of buttons, fields and checkboxes. Hairline gives buttons, fields and checkboxes a 1px corner (radius.hairline), and Boxed gives them a sharp 0px corner (radius.none). Rounded follows radius softness (radius.md). Pill rounds the ends of buttons fully, whatever the softness (radius.capsule); fields and checkboxes keep their own corner. An underline field has no corners. Default 'rounded'."
+      "description": "The corner shape of buttons, fields and checkboxes. Hairline gives buttons, fields and checkboxes a 1px corner (radius.hairline), and Boxed gives them a sharp 0px corner (radius.none). Rounded follows radius softness (radius.md). Pill rounds the ends of buttons fully, whatever the softness (radius.capsule); fields and checkboxes keep their own corner. An underline field has no corners. Default 'rounded'."
     },
-    "fieldStyle": { "type": "string", "enum": ["outline", "underline"], "default": "outline", "description": "OPTIONAL. The edge every field component draws (text field, password field, select, textarea). 'outline' is a box; 'underline' is one line under the value, with no side padding and square corners. Default 'outline'." },
-    "searchFieldStyle": { "type": "string", "enum": ["follow", "outline", "underline"], "default": "follow", "description": "OPTIONAL. The search field's own edge. 'follow' takes fieldStyle; 'outline' or 'underline' sets the search field apart from the other fields. Default 'follow'." },
-    "tagStyle": { "type": "string", "enum": ["pill", "underline"], "default": "pill", "description": "OPTIONAL. The shape every tag draws. 'pill' is a rounded outline; 'underline' is one line under the tag, 1px at rest and 2px when selected or under the pointer, with square corners and no fill in any state. Default 'pill'." },
-    "dialogTitleSize": { "type": "string", "enum": ["large", "medium", "small"], "default": "large", "description": "OPTIONAL. The title size of every dialog, centered or a sheet: 'large' binds type.label.lg.emphasis, 'medium' type.label.md.emphasis, 'small' type.label.sm.emphasis. Default 'large'." },
-    "bannerStyle": { "type": "string", "enum": ["tinted", "outlined"], "default": "tinted", "description": "OPTIONAL. The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). Default 'tinted'." },
+    "fieldStyle": { "type": "string", "enum": ["outline", "underline"], "default": "outline", "description": "The edge every field component draws (text field, password field, select, textarea). 'outline' is a box; 'underline' is one line under the value, with no side padding and square corners. Default 'outline'." },
+    "searchFieldStyle": { "type": "string", "enum": ["follow", "outline", "underline"], "default": "follow", "description": "The search field's own edge. 'follow' takes fieldStyle; 'outline' or 'underline' sets the search field apart from the other fields. Default 'follow'." },
+    "tagStyle": { "type": "string", "enum": ["pill", "underline"], "default": "pill", "description": "The shape every tag draws. 'pill' is a rounded outline; 'underline' is one line under the tag, 1px at rest and 2px when selected or under the pointer, with square corners and no fill in any state. Default 'pill'." },
+    "dialogTitleSize": { "type": "string", "enum": ["large", "medium", "small"], "default": "large", "description": "The title size of every dialog, centered or a sheet: 'large' binds type.label.lg.emphasis, 'medium' type.label.md.emphasis, 'small' type.label.sm.emphasis. Default 'large'." },
+    "bannerStyle": { "type": "string", "enum": ["tinted", "outlined"], "default": "tinted", "description": "The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). Default 'tinted'." },
     "icons": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL. The brand's own icons in generated components. 'map' names which brand icon stands in for each Prism3 icon, everywhere a component uses it; a mapped Prism3 icon is no longer built into the brand's file. 'glyphs' carries the brand's art, one path each on a 24×24 artboard; a glyph named like a Prism3 icon redraws it. A key in 'map' must be a Prism3 icon, its value a Prism3 icon or a key in 'glyphs', and a value may not itself be mapped. A Prism3 icon's name from before the role rename ('warning-triangle', 'FPO-default-icon') still works until the next major version, with a warning: it stands for the icon that replaced it.",
+      "description": "The brand's own icons in generated components. 'map' names which brand icon stands in for each Prism3 icon, everywhere a component uses it; a mapped Prism3 icon is no longer built into the brand's file. 'glyphs' carries the brand's art, one path each on a 24×24 artboard; a glyph named like a Prism3 icon redraws it. A key in 'map' must be a Prism3 icon, its value a Prism3 icon or a key in 'glyphs', and a value may not itself be mapped. A Prism3 icon's name from before the role rename ('warning-triangle', 'FPO-default-icon') still works until the next major version, with a warning: it stands for the icon that replaced it.",
       "properties": {
         "map": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$" }, "description": "Prism3 icon name → the icon that replaces it, for example { plus: add, check: checkmark }." },
         "glyphs": {
@@ -710,27 +710,27 @@
             "required": ["path"],
             "properties": {
               "path": { "type": "string", "pattern": "^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$", "description": "One SVG path's data on the 0 0 24 24 artboard, filled." },
-              "fillRule": { "type": "string", "enum": ["evenodd"], "description": "OPTIONAL. 'evenodd' for art with counters cut out; leave it out for the default." }
+              "fillRule": { "type": "string", "enum": ["evenodd"], "description": "'evenodd' for art with counters cut out; leave it out for the default." }
             }
           },
           "description": "Icon name → the brand's art for it."
         }
       }
     },
-    "currentIndicator": { "type": "string", "enum": ["full", "partial"], "default": "full", "description": "OPTIONAL. The 2px bar along the bottom of the current horizontal Nav item (so every PageNav item): 'full' runs along the whole item; 'partial' is round(0.5 x the item's width), centered. The thickness is 2px either way. Default 'full'." },
-    "buttonIcons": { "type": "string", "enum": ["attached", "edges"], "default": "attached", "description": "OPTIONAL. Button icons: 'attached' beside the label, or 'edges' with the label centered between them." },
-    "buttonContentSize": { "type": "string", "enum": ["match", "smaller"], "default": "match", "description": "OPTIONAL. 'smaller': a medium button takes the small label and icon." },
-    "buttonLabelWeight": { "type": "string", "enum": ["default", "emphasis"], "default": "emphasis", "description": "OPTIONAL. 'default': buttons bind type.label.*.default." },
-    "buttonTextHover": { "type": "string", "enum": ["text", "fill"], "default": "text", "description": "OPTIONAL. A text button on hover and pressed: 'text' changes the label and icon colors only; 'fill' also takes the overlay wash. Never filled at rest." },
-    "buttonBorderWeight": { "type": "string", "enum": ["hairline", "thick"], "default": "hairline", "description": "OPTIONAL. The border of an outline button, in every button set: 'hairline' binds border-width.hairline (1px), 'thick' border-width.thick (2px). Default 'hairline'." },
-    "buttonMinWidthMultiplier": { "type": "number", "default": 2.25, "minimum": 1, "maximum": 4, "description": "OPTIONAL. Button min width = height × this, rounded up to 8px." },
-    "radiusScale": { "oneOf": [ { "type": "number", "default": 1, "description": "OPTIONAL. Radius softness: 0 = sharp, 1 = default, 2 = soft. Default 1." }, { "type": "string", "enum": ["sharp", "modest", "standard", "soft", "round"], "description": "Named stop — sharp 0 · modest 0.5 · standard 1 · soft 1.5 · round 2." } ] },
-    "baseMd": { "type": "number", "default": 4, "description": "OPTIONAL. The radius.md anchor (px) at scale 1. Default 4." },
-    "radiusHairline": { "type": "boolean", "default": false, "deprecated": true, "description": "RETIRED (#2053): accepted so existing brand files still load, but it changes nothing. `radius.hairline` (a fixed 1px corner) is always emitted. It was the opt-in for that rung: the scaled ramp rides an even 2px sub-grid, so 1px is otherwise unreachable from radiusScale/baseMd." },
+    "currentIndicator": { "type": "string", "enum": ["full", "partial"], "default": "full", "description": "The 2px bar along the bottom of the current horizontal Nav item (so every PageNav item): 'full' runs along the whole item; 'partial' is round(0.5 x the item's width), centered. The thickness is 2px either way. Default 'full'." },
+    "buttonIcons": { "type": "string", "enum": ["attached", "edges"], "default": "attached", "description": "Button icons: 'attached' beside the label, or 'edges' with the label centered between them." },
+    "buttonContentSize": { "type": "string", "enum": ["match", "smaller"], "default": "match", "description": "'smaller': a medium button takes the small label and icon." },
+    "buttonLabelWeight": { "type": "string", "enum": ["default", "emphasis"], "default": "emphasis", "description": "'default': buttons bind type.label.*.default." },
+    "buttonTextHover": { "type": "string", "enum": ["text", "fill"], "default": "text", "description": "A text button on hover and pressed: 'text' changes the label and icon colors only; 'fill' also takes the overlay wash. Never filled at rest." },
+    "buttonBorderWeight": { "type": "string", "enum": ["hairline", "thick"], "default": "hairline", "description": "The border of an outline button, in every button set: 'hairline' binds border-width.hairline (1px), 'thick' border-width.thick (2px). Default 'hairline'." },
+    "buttonMinWidthMultiplier": { "type": "number", "default": 2.25, "minimum": 1, "maximum": 4, "description": "Button min width = height × this, rounded up to 8px." },
+    "radiusScale": { "oneOf": [ { "type": "number", "default": 1, "description": "Radius softness: 0 = sharp, 1 = default, 2 = soft. Default 1." }, { "type": "string", "enum": ["sharp", "modest", "standard", "soft", "round"], "description": "Named stop — sharp 0 · modest 0.5 · standard 1 · soft 1.5 · round 2." } ] },
+    "baseMd": { "type": "number", "default": 4, "description": "The radius.md anchor (px) at scale 1. Default 4." },
+    "radiusHairline": { "type": "boolean", "default": false, "deprecated": true, "description": "RETIRED: accepted so existing brand files still load, but it changes nothing. `radius.hairline` (a fixed 1px corner) is always emitted. It was the opt-in for that rung: the scaled ramp rides an even 2px sub-grid, so 1px is otherwise unreachable from radiusScale/baseMd." },
     "personality": {
       "type": "array",
       "items": { "type": "string", "enum": ["energetic", "calm", "premium", "restrained", "bold", "generous", "dense", "sharp", "soft"] },
-      "description": "OPTIONAL. Cross-cutting brand traits, in priority order — the authoring layer, not a lever. Each trait fills SEVERAL levers at once, but only ones this input leaves absent: anything set explicitly always wins, and the engine records what it declined to change. Between traits the first listed wins. Every inference lands in the decisions log, so a choice made for you is as visible as one you made yourself. engine/vocabulary.ts lists what each trait implies."
+      "description": "Cross-cutting brand traits, in priority order — the authoring layer, not a lever. Each trait fills SEVERAL levers at once, but only ones this input leaves absent: anything set explicitly always wins, and the engine records what it declined to change. Between traits the first listed wins. Every inference lands in the decisions log, so a choice made for you is as visible as one you made yourself. engine/vocabulary.ts lists what each trait implies."
     }
   },
   "$defs": {
@@ -743,7 +743,7 @@
     "viewportSizeOverride": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Per-rung viewport override (#1587). Ladder-step px at/above the group floor; mobile <= desktop; validated by brandTheme().",
+      "description": "Per-rung viewport override. Ladder-step px at/above the group floor; mobile <= desktop; validated by brandTheme().",
       "properties": {
         "desktop": { "type": "integer", "minimum": 11 },
         "mobile": { "type": "integer", "minimum": 11 }
@@ -812,7 +812,7 @@
         { "type": "string", "enum": ["white", "black"] },
         { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
       ],
-      "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band (#898)."
+      "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band."
     },
     "surfaceSpec": {
       "oneOf": [
@@ -823,10 +823,10 @@
           "additionalProperties": false,
           "required": ["palette", "step"],
           "properties": {
-            "palette": { "type": "string", "description": "A declared, NON-status palette — neutral, the brand (primary), or a custom brandColor. Status palettes (success/warning/danger/info) are rejected (#898)." },
+            "palette": { "type": "string", "description": "A declared, NON-status palette — neutral, the brand (primary), or a custom brandColor. Status palettes (success/warning/danger/info) are rejected." },
             "step": { "type": "number", "description": "A ramp step on that palette (e.g. 900)." }
           },
-          "description": "A non-neutral surface band: a palette + step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero (#898)."
+          "description": "A non-neutral surface band: a palette + step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero."
         }
       ]
     },
@@ -836,28 +836,28 @@
       "properties": {
         "base": {
           "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page surface for this mode. NEUTRAL-ONLY: a bare number / white / black. It does NOT accept a palette band — only the inverse band may (#898)."
+          "description": "The page surface for this mode. NEUTRAL-ONLY: a bare number / white / black. It does NOT accept a palette band — only the inverse band may."
         },
         "floorStep": { "type": "number", "description": "The neutral step used as the contrast floor. Defaults to `secondary` when that is set, otherwise to one step past `base`." },
         "secondary": {
           "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "OPTIONAL. The page's second tier (`background.secondary`). NEUTRAL-ONLY, like `base`. Defaults to one step past `base`. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
+          "description": "The page's second tier (`background.secondary`). NEUTRAL-ONLY, like `base`. Defaults to one step past `base`. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
         },
         "tertiary": {
           "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "OPTIONAL. The page's third tier (`background.tertiary`). NEUTRAL-ONLY, like `base`. Defaults to two steps past `base`. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
+          "description": "The page's third tier (`background.tertiary`). NEUTRAL-ONLY, like `base`. Defaults to two steps past `base`. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
         },
         "inverseBase": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
-          "description": "OPTIONAL. The inverse band for this mode — the dark hero / inverse section. Defaults to near-black 950 in light and near-white 25 in dark (near the extreme, not at it: pure black reads muddy, pure white halates). A bare number is a neutral step; `{ palette, step }` names a non-status brand or custom palette so the band can be brand navy or a deep accent (#898). Set it here, not through `overrides`, which cannot re-derive the band's roles. High-contrast modes keep the pure extremes."
+          "description": "The inverse band for this mode — the dark hero / inverse section. Defaults to near-black 950 in light and near-white 25 in dark (near the extreme, not at it: pure black reads muddy, pure white halates). A bare number is a neutral step; `{ palette, step }` names a non-status brand or custom palette so the band can be brand navy or a deep accent. Set it here, not through `overrides`, which cannot re-derive the band's roles. High-contrast modes keep the pure extremes."
         },
         "inverseSecondary": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
-          "description": "OPTIONAL. The inverse band's second tier (`inverse.background.secondary`), and the contrast floor for inverse roles. Takes the same forms as `inverseBase`. Defaults to one step past `inverseBase`. The roles measured against it are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat band."
+          "description": "The inverse band's second tier (`inverse.background.secondary`), and the contrast floor for inverse roles. Takes the same forms as `inverseBase`. Defaults to one step past `inverseBase`. The roles measured against it are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat band."
         },
         "inverseTertiary": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
-          "description": "OPTIONAL. The inverse band's third tier (`inverse.background.tertiary`). Takes the same forms as `inverseBase`. Defaults to two steps past `inverseBase`. The roles measured against it are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat band."
+          "description": "The inverse band's third tier (`inverse.background.tertiary`). Takes the same forms as `inverseBase`. Defaults to two steps past `inverseBase`. The roles measured against it are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat band."
         }
       }
     }

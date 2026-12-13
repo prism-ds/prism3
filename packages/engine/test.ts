@@ -18492,10 +18492,32 @@ arm: {
     // sizeOverrides sits under optional `typography`, so since 2026-11-21 its description is no longer inline;
     // the splitter it exercised still cuts every summary that is, so the case is held on the function itself.
     const sizeOverridesSummary = summarizeDescription((brandSchema as any).properties?.typography?.properties?.sizeOverrides?.description ?? '');
-    ok(sizeOverridesSummary === 'OPTIONAL. Opt-in per-rung DESKTOP/MOBILE size override (#1587): group -> rung -> { desktop?, mobile? }.',
+    ok(sizeOverridesSummary === 'Opt-in per-rung DESKTOP/MOBILE size override: group -> rung -> { desktop?, mobile? }.',
       `MCP: a \`?\` inside an optional-key shape does not end a summary (got: ${sizeOverridesSummary})`);
     ok(/list_levers with `describe`/.test(tools.find((t) => t.name === 'theme_brand')?.description ?? ''),
       'MCP: theme_brand says its field descriptions are summaries and names where the full text is');
+    // #5323: a tracker id (`(#NNNN)`, `(owner Q-… A)`) in a schema description is served to every agent on every connect, and an
+    // agent cannot open it. The oracle is the file as it sits on disk, not the parsed schema the server summarizes.
+    const schemaRaw5323 = readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8');
+    const trackerIds5323 = schemaRaw5323.match(/\(\s*#\d+|\(\s*owner Q-[A-Z0-9]+|\bQ-[A-Z]+\d+\b/g) ?? [];
+    ok(trackerIds5323.length === 0,
+      `#5323 no description in schema/theme-schema.json carries a tracker id (found ${trackerIds5323.length}: ${trackerIds5323.slice(0, 5).join(' | ') || 'none'})`);
+    // #5324: `required` already says a key is optional, so the `OPTIONAL.` prefix only costs every agent the characters.
+    const optionalPrefixed5324: string[] = [];
+    const walk5324 = (node: any, path: string): void => {
+      if (Array.isArray(node)) { node.forEach((v, i) => walk5324(v, `${path}/${i}`)); return; }
+      if (node === null || typeof node !== 'object') return;
+      for (const [k, v] of Object.entries(node)) {
+        if (k === 'description' && typeof v === 'string' && /^OPTIONAL\./.test(v)) optionalPrefixed5324.push(path);
+        else walk5324(v, `${path}/${k}`);
+      }
+    };
+    walk5324(JSON.parse(schemaRaw5323), '');
+    ok(optionalPrefixed5324.length === 0,
+      `#5324 no description in schema/theme-schema.json opens with "OPTIONAL." (found ${optionalPrefixed5324.length}: ${optionalPrefixed5324.slice(0, 5).join(', ') || 'none'})`);
+    const fromBriefDesc5324 = tools.find((t) => t.name === 'theme_from_brief')?.description ?? '';
+    ok(fromBriefDesc5324.length > 0 && !/plus prose/i.test(fromBriefDesc5324),
+      `#5324 theme_from_brief's description does not claim to read prose (the engine reads the frontmatter only; got: ${JSON.stringify(fromBriefDesc5324.slice(0, 90))})`);
 
     // Every field stays DESCRIBABLE in full: `describe` over every key returns the file's properties and
     // every $defs entry they reach, deep-equal. Expected is the file, read above; actual is the tool.
@@ -49514,6 +49536,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     // the run really writes it, so the help line and the directory agree.
     ok(/<id>\.css-only\.json/.test(help) && onDisk.includes('harbor.css-only.json'),
       `#3510 --help names <id>.css-only.json, the CSS-only source the CLI writes (help ${help.includes('css-only') ? 'names it' : 'does not name it'}; on disk ${onDisk.includes('harbor.css-only.json') ? 'written' : 'missing'})`);
+    // #5324: --help describes the brief by what the engine reads (the frontmatter, in either dialect), and marks --committed as the
+    // maintainers' flag. The oracle is the owner-approved wording, written here apart from cli.ts.
+    ok(help.includes('a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block)')
+      && !/brand-skills \/ google-labs/.test(help) && /--committed\s+\(maintainers\)/.test(help),
+      `#5324 --help carries the standard-dialect wording and marks --committed (maintainers) (got ${JSON.stringify(help.split('\n').find((l) => l.includes('<design.md>')))})`);
     // #4170: a failed contrast contract printed only a count. The issue's brief (a dark tinted light page) fails some;
     // each failure must be listed with its mode, pair, ratio and floor, and the listing must account for the whole count.
     const brief4170 = join(dir, 'fernway.design.md');
