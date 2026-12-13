@@ -99,7 +99,7 @@ export type AgentArgs = {
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
    *  blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
-   *  the `updates` sets as Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
+   *  the `updates` sets as the panel's Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
    *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
    *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
