@@ -102,6 +102,7 @@ export const protectedBy = (n: ReadNode, protect: ProtectArgs | undefined): { ru
  * The guard for one command run. `ids` are the layers its args list; `version` the title its args carry; `layers` how
  * many it lists, for the version's description.
  */
+// DRAFT (#5316): the `GuardBreach` messages below reach an agent as a `handler-threw` message; their wording is for the owner.
 export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: string; ids: readonly string[]; protect?: ProtectArgs }) => {
   const listed = new Set(run.ids);
   const cleared = new WeakSet<object>();
