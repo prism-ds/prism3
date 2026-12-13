@@ -222,7 +222,10 @@ Rules:
   contains FINAL, a locked layer, an `Original · …` copy, and anything inside one, each listed in `result.data.refused`
   with its `rule`; `protect` adds ids or name patterns and cannot remove a default. Like the reads it posts no verdict:
   read `result.data.changed` (each property before and after) and `refused`. An import by key that stalls refuses its
-  own edit after 20 seconds. Confirm the change with a server read-back, as for swap work.
+  own edit after 20 seconds. Confirm the change with a server read-back, as for swap work. It holds the file like every
+  other write, as one operation, Layer edits (#5329): sent while another write runs, it is answered `busy` and writes
+  nothing, so send it again once that write ends; while it runs, the panel's writes are refused. The canvas shows it
+  running, and the Activity drawer, and `activity`, list each run under Layer edits.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.
