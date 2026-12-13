@@ -50543,12 +50543,20 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // Fields that share a pattern do not share an example: no two rows above offer the same one.
   if (new Set(own.map((r) => r[2])).size !== own.length) ownGaps.push('two fields offer the same example');
   ok(ownGaps.length === 0, `#5330 a field that shares a pattern is offered an example of its own, which its schema pattern accepts (${ownGaps.join('; ')})`);
-  // Through the brand validator, the two fields the review named: a mode's brand name and an icon glyph name.
+  // Through the brand validator, all seven fields: one bad value each, and each message ends with the row's literal example.
+  // (Rows whose schema path runs through additionalProperties are reached only by the validator's own recursion.)
   const own5330 = validateBrandInput({ id: 'f5330', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 },
-    customModes: [{ name: 'night', base: 'dark', brand: 'Not Valid!' }], icons: { glyphs: { 'Bad Name': { path: 'M0 0' } } } });
-  ok(own5330.length === 2 && own5330.some((m) => m.startsWith('customModes[0].brand is ') && m.endsWith('such as "summer-line"'))
-      && own5330.some((m) => m.startsWith('icons.glyphs.Bad Name (key) is ') && m.endsWith('such as "arrow-right"')),
-    `#5330 a custom mode's brand and an icon glyph name each get their own example through the brand validator (got ${JSON.stringify(own5330)})`);
+    customModes: [{ name: 'night', base: 'dark', brand: 'Not Valid!' }], icons: { glyphs: { 'Bad Name': { path: 'M0 0' } } },
+    modePalettes: { dark: { 'Bad Key': 'Bad Val' } }, modeLevers: { dark: { easings: { emphasized: 'Bad Curve' } } },
+    motionPersonality: { easingRoles: { enter: 'Bad Curve' }, curves: { 'Bad Curve': [0.2, 0, 0, 1] } } } as any);
+  const want5330: [string, string][] = [
+    ['modePalettes.dark.Bad Key (key) is ', 'primary'], ['modePalettes.dark.Bad Key is ', 'teal'],
+    ['modeLevers.dark.easings.emphasized is ', 'calm'], ['motionPersonality.easingRoles.enter is ', 'standard'],
+    ['motionPersonality.curves.Bad Curve (key) is ', 'brisk'], ['customModes[0].brand is ', 'summer-line'], ['icons.glyphs.Bad Name (key) is ', 'arrow-right'],
+  ];
+  const miss5330 = want5330.filter(([head, ex]) => !own5330.some((m) => m.startsWith(head) && m.endsWith(`such as "${ex}"`))).map(([h, ex]) => `${h}…"${ex}"`);
+  ok(miss5330.length === 0,
+    `#5330 each of the seven fields that share a pattern gets its own example through the brand validator (missing ${JSON.stringify(miss5330)}; got ${JSON.stringify(own5330)})`);
 
   // End to end, through the brand validator the CLI and every brand-taking tool run.
   const nested = validateBrandInput({ id: 'p4200', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, outlineHoverFill: { light: { hover: 'Neutral 5' } } });
@@ -50576,6 +50584,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       ['a list', [1], /is not a file facts snapshot: it holds a list; a snapshot is a JSON object/],
       ['styles without grid', { collections: [], variables: [], pages: [], styles: { paint: [], text: [], effect: [] } }, /^✖ \S+ is not a file facts snapshot: it has no styles\.grid; a snapshot is/],
       ['styles.paint that is not a list', { collections: [], variables: [], pages: [], styles: { paint: 'x', text: [], effect: [], grid: [] } }, /^✖ \S+ is not a file facts snapshot: styles\.paint is a string, not a list; a snapshot is/],
+      ['styles that is a list', { collections: [], variables: [], pages: [], styles: [] }, /^✖ \S+ is not a file facts snapshot: styles is a list, not an object of lists; a snapshot is/],
       ['styles without text and effect', { collections: [], variables: [], pages: [], styles: { paint: [], grid: [] } }, /it has no styles\.text or styles\.effect; a snapshot is/],
       ['a page with no children', { collections: [], variables: [], pages: [{ name: 'p' }], styles }, /^✖ the scan stopped on .*Check its entries against the shape: a snapshot is/],
     ];

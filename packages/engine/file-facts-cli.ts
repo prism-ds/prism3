@@ -35,7 +35,8 @@ const top = snapshot as unknown as Record<string, unknown>;
 // #5330: a list that is absent and a list that is the wrong kind are different faults, so each is named as what it is,
 // with its full path (`styles.grid`), never "it has no styles" over a `styles` that exists.
 const absent: string[] = [], wrong: string[] = [];
-const kindOf = (v: unknown): string => (v === null ? 'null' : isObject(v) ? 'an object' : `a ${typeof v}`);
+// DRAFT (#5330): "styles is a list, not an object of lists" (a list, where it read "a object")
+const kindOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'a list' : isObject(v) ? 'an object' : `a ${typeof v}`);
 // DRAFT (#5330): "<list> is a string, not a list"
 const needList = (name: string, v: unknown): void => { if (v === undefined) absent.push(name); else if (!Array.isArray(v)) wrong.push(`${name} is ${kindOf(v)}, not a list`); };
 for (const k of ['collections', 'variables', 'pages']) needList(k, top[k]);
