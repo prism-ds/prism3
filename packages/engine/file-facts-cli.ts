@@ -28,20 +28,20 @@ try { snapshot = JSON.parse(raw) as FactsSnapshot; }
 catch (e) { failWith(`${input} is not JSON: ${(e as Error).message}`); }
 // #4200 B: JSON of the wrong shape (`{}`, `null`, a list) reached `sourceFromSnapshot` and printed a raw TypeError stack.
 // The lists the reader walks are checked first, and a missing one is named with the shape the file takes.
-const SHAPE = 'a snapshot is a JSON object with collections, variables and pages lists, and styles: { paint, text, effect, grid }, each a list'; // DRAFT (#4200)
+const SHAPE = 'a snapshot is a JSON object with collections, variables and pages lists, and styles: { paint, text, effect, grid }, each a list';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-if (!isObject(snapshot)) failWith(`${input} is not a file facts snapshot: it holds ${snapshot === null ? 'null' : Array.isArray(snapshot) ? 'a list' : typeof snapshot}; ${SHAPE}`); // DRAFT (#4200)
+if (!isObject(snapshot)) failWith(`${input} is not a file facts snapshot: it holds ${snapshot === null ? 'null' : Array.isArray(snapshot) ? 'a list' : typeof snapshot}; ${SHAPE}`);
 const top = snapshot as unknown as Record<string, unknown>;
 const missing = ['collections', 'variables', 'pages'].filter((k) => !Array.isArray(top[k]));
 if (!isObject(top.styles) || ['paint', 'text', 'effect', 'grid'].some((k) => !Array.isArray((top.styles as Record<string, unknown>)[k]))) missing.push('styles');
-if (missing.length) failWith(`${input} is not a file facts snapshot: it has no ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} or ${missing[missing.length - 1]}` : missing[0]}; ${SHAPE}`); // DRAFT (#4200)
+if (missing.length) failWith(`${input} is not a file facts snapshot: it has no ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} or ${missing[missing.length - 1]}` : missing[0]}; ${SHAPE}`);
 // A list of the right kind can still hold an entry the scan can't read. That stops the run in one line, never a stack.
 let report: Awaited<ReturnType<typeof scanFileFacts>> | undefined;
 try { report = await scanFileFacts(sourceFromSnapshot(snapshot)); }
-catch (e) { failWith(`the scan stopped on ${input}: ${(e as Error).message}. Check its entries against the shape: ${SHAPE}`); } // DRAFT (#4200)
+catch (e) { failWith(`the scan stopped on ${input}: ${(e as Error).message}. Check its entries against the shape: ${SHAPE}`); }
 const text = `${JSON.stringify(report, null, 2)}\n`;
 if (out) {
   try { writeFileSync(out, text); }
-  catch (e) { failWith(`cannot write the report to ${out}: ${(e as Error).message}. Pass --out a path in a directory that exists`); } // DRAFT (#4200)
+  catch (e) { failWith(`cannot write the report to ${out}: ${(e as Error).message}. Pass --out a path in a directory that exists`); }
 }
 else process.stdout.write(text);

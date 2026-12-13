@@ -114,7 +114,7 @@ const fail = (msg: string): never => {
 const validateOrExit = (input: unknown, designPath: string) => {
   const errs = validateBrandInput(input);
   if (errs.length) {
-    // #4200 C: the MCP tools' header, and the next step; each line below says what its field takes. DRAFT (#4200)
+    // #4200 C: the MCP tools' header, and the next step; each line below says what its field takes.
     console.error(`\n✖ ${designPath}: ${FAILS_SCHEMA} (schema/theme-schema.json). Fix each field below, then run the CLI again:`);
     errs.forEach((x) => console.error(`   · ${x}`));
     process.exit(1);

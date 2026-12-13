@@ -124,23 +124,23 @@ const KNOWN_TYPES = new Set(['object', 'array', 'number', 'integer', 'string', '
  *  `tools/list` carries the schema's keywords to every agent on every connect, and these are read only on a refusal.
  *  Before this the message quoted the regex (`it takes a string matching /^[a-z][a-z0-9-]*\.[0-9]+$/`), which names
  *  no next step. `test.ts` (#4200) walks the schema file and fails by path on a pattern this table misses, and on an
- *  example its own pattern refuses. Every phrase is DRAFT (#4200), for the owner's voice pass. */
+ *  example its own pattern refuses. The owner approved every phrase on 2026-12-13. */
 export const PATTERN_TAKES: Readonly<Record<string, string>> = {
-  '\\S': 'a name that isn\'t blank, such as "Inter"', // DRAFT (#4200)
-  '^[a-z][a-z0-9-]*$': 'a lowercase slug of letters, digits and hyphens, starting with a letter, such as "accent"', // DRAFT (#4200)
-  '^[a-z0-9][a-z0-9-]*$': 'a lowercase name of letters, digits and hyphens, such as "high-contrast"', // DRAFT (#4200)
-  '^[a-z0-9]+(-[a-z0-9]+)*$': 'lowercase words of letters and digits joined by single hyphens, such as "high-contrast"', // DRAFT (#4200)
-  '^[a-z][a-z0-9-]*\\.[0-9]+$': 'a palette color: a ramp and a step joined by a dot, such as "neutral.050"', // DRAFT (#4200)
-  '^(white|black|[a-z][a-z0-9-]*\\.[0-9]+)$': 'white, black or a palette color, such as "neutral.050"', // DRAFT (#4200)
-  '^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$': 'a semantic role path, such as "foreground.primary"', // DRAFT (#4200)
-  '^(duration|spring-duration)\\.[a-z0-9-]+$': 'a duration or a spring duration, such as "duration.fast" or "spring-duration.snappy"', // DRAFT (#4200)
-  '^(easing-role|easing|spring)\\.[a-z0-9-]+$': 'an easing role, an easing or a spring, such as "easing-role.enter", "easing.standard" or "spring.snappy"', // DRAFT (#4200)
-  '^delay\\.[a-z0-9-]+$': 'a motion delay, such as "delay.show"', // DRAFT (#4200)
-  '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"', // DRAFT (#4200)
-  '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"', // DRAFT (#4200)
-  '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"', // DRAFT (#4200)
-  '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"', // DRAFT (#4200)
-  '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"', // DRAFT (#4200)
+  '\\S': 'a name that isn\'t blank, such as "Inter"',
+  '^[a-z][a-z0-9-]*$': 'a lowercase slug of letters, digits and hyphens, starting with a letter, such as "accent"',
+  '^[a-z0-9][a-z0-9-]*$': 'a lowercase name of letters, digits and hyphens, such as "high-contrast"',
+  '^[a-z0-9]+(-[a-z0-9]+)*$': 'lowercase words of letters and digits joined by single hyphens, such as "high-contrast"',
+  '^[a-z][a-z0-9-]*\\.[0-9]+$': 'a palette color: a ramp and a step joined by a dot, such as "neutral.050"',
+  '^(white|black|[a-z][a-z0-9-]*\\.[0-9]+)$': 'white, black or a palette color, such as "neutral.050"',
+  '^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$': 'a semantic role path, such as "foreground.primary"',
+  '^(duration|spring-duration)\\.[a-z0-9-]+$': 'a duration or a spring duration, such as "duration.fast" or "spring-duration.snappy"',
+  '^(easing-role|easing|spring)\\.[a-z0-9-]+$': 'an easing role, an easing or a spring, such as "easing-role.enter", "easing.standard" or "spring.snappy"',
+  '^delay\\.[a-z0-9-]+$': 'a motion delay, such as "delay.show"',
+  '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"',
+  '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"',
+  '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"',
+  '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"',
+  '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"',
 };
 /** What a string branch with a `pattern` takes: its `title`, else `PATTERN_TAKES`, else the regex as a last resort. */
 const patternTakes = (s: any): string => s.title ?? PATTERN_TAKES[s.pattern] ?? `a string matching /${s.pattern}/`;
