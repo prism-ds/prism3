@@ -59,9 +59,9 @@ export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'fil
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
 /** #5316 (#3147 Phase 2b): the commands that write listed nodes through the shared write guard (`agent-write-guard.ts`).
  *  Like the reads they post the agent no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads
- *  they write, so `context` lists them as writes; and since #5329 the panel's Activity row gets a verdict of their run. */
-/** #5329: the list lives in `run-guard.ts`, which the studio's web bundle reads through `agent-run-notice.ts`; held there,
- *  it keeps this file out of that bundle (`apps/studio/vercel-ignore.sh`). */
+ *  they write, so `context` lists them as writes; and since #5329 the panel's Activity row gets a verdict of their run.
+ *  The list lives in `run-guard.ts` (#5329), which the studio's web bundle reads through `agent-run-notice.ts`: held
+ *  there, it keeps this file out of that bundle (`apps/studio/vercel-ignore.sh`). */
 export { NODE_WRITE_COMMANDS, type NodeWriteCmd } from './run-guard';
 /** #2530: the commands `parseCommand` does not parse (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES
  *  only: `parseCommand` answers them `unknown-command`, and the dispatcher accepts each in a branch of its own. `run-code`
