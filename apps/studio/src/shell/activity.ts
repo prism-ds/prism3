@@ -6,7 +6,7 @@
  * #4933 is superseded): this module now draws only the rows, and the Updates drawer (`update-file.ts`) shows them.
  *
  * WHAT IT HOLDS (concept v6's activity model, S11). One row per operation that has run in this session (Apply Theme, Build
- * set, Set up file, Style guides, Clean up, Read-back, Specs, Color override) and one for Update file's run (#3326 PR 2),
+ * set, Set up file, Style guides, Clean up, Read-back, Specs, Color override, Layer edits) and one for Update file's run (#3326 PR 2),
  * each with its verdict, the time it started, a body that says what it is doing or what it found, and its earlier results.
  * An operation an agent ran is tagged Agent, running and after (#1788). The verdicts are the host's own headlines, the
  * bodies its summaries, causes and notes (#3326); a bad result offers its next steps (Q3113.4 A, #3119). Rows rank
@@ -74,6 +74,8 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   specs: 'Specs',
   // #3394 Q3394.7 A: the agent link's color overrides, their own row.
   override: 'Color override',
+  // #5329 Q5316.1 A (approved title): the agent's node writes (`set-properties`, later `swap-instances` and `restyle-text`), one row.
+  layeredits: 'Layer edits',
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };

@@ -453,6 +453,11 @@ export type MainToUi =
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
    *  refusal. */
   | { type: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: string[] }
+  /** #5329 (Q5316.1 A): the run of an agent's node write (`set-properties`, and each node write that joins it), as the one
+   *  operation "Layer edits", its own Activity row. Sent to the panel only, never into the agent's result: like the reads,
+   *  a node write's value to the agent is its `data` (Q3147.14 A). `ok` when every listed edit landed; `lines`, one per
+   *  property changed, layer refused or layer not run (`agent-writes.ts` `layerEditsVerdict`). */
+  | { type: 'layer-edits-result'; ok: boolean; headline: string; summary: string; lines: string[] }
   /** Result of a `build-components` write (#483) — the same `{ok, headline, summary}` shape as
    *  `apply-result`, and a DISTINCT variant for the same reason `seed-info` is: one kind per fact.
    *

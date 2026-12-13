@@ -47,7 +47,7 @@ export type SgRunTable = { readonly key: string; readonly title: string; readonl
 export type DetailKey = 'apply' | 'components' | 'filesetup' | 'styleguide';
 /** The operations the Activity drawer shows (UI redesign S11): the four writes with a verdict slot, the
  *  prune, the boot read-back, and Draw specs (#2830, owner decision Q713 A: a row of its own, like Style guides). */
-export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override';
+export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override' | 'layeredits';
 /** The operation an agent command runs, by the command's name. `status` writes nothing and posts no
  *  verdict, so it has none. Keyed by the plugin's `AgentCmd` names, which arrive as strings. */
 export const AGENT_OP: Readonly<Record<string, OpKey>> = {
@@ -62,11 +62,15 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   'draw-specs': 'specs',
   // #3394 Q3394.7 A: the agent link's color overrides, a row of their own. Only the agent link sends them.
   'set-override': 'override',
+  // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own. Every name in the plugin's
+  // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
+  'set-properties': 'layeredits',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {
   'apply-result': 'apply', 'component-result': 'components', 'component-update-result': 'components', 'file-setup-result': 'filesetup', 'style-guide-result': 'styleguide',
   'prune-result': 'prune', 'seed-info': 'readback', 'override-result': 'override',
+  'layer-edits-result': 'layeredits',
 };
 
 /** Every host-fed slot, one per fact: the host sends one kind per fact, and the UI keeps a slot per
@@ -144,6 +148,9 @@ export interface HostSession {
   /** #3394: the agent link's last `set-override` write this session: its verdict. A preview leaves it. Never `pending`: the
    *  panel sends none, and an agent's running row is `agentRun`'s. */
   readonly overrideState: ActionState;
+  /** #5329: the agent's last Layer edits run this session (a node write, such as `set-properties`): its verdict. Never
+   *  `pending`, for the same reason as `overrideState`. */
+  readonly layerEditsState: ActionState;
   /** The state of the file-setup scaffold (#1558) — same shape, its own slot, for the same reason
    *  `componentState` is separate from `applyState`: three actions, three buttons, three verdicts. A
    *  file-setup verdict cannot report into the theme or component write's pill without claiming something
@@ -323,6 +330,7 @@ export const initialHostSession = (): HostSession => ({
   manifestExport: null,
   specPage: null,
   overrideState: null,
+  layerEditsState: null,
   fileSetupState: null,
   styleGuideState: null,
   componentProgress: null,
@@ -371,6 +379,7 @@ const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
     // A refusal names the build's guard, never Specs; a declined Draw specs gets its result in `refused` itself.
     case 'specs': return {};
     case 'override': return {};
+    case 'layeredits': return {};
   }
 };
 
@@ -474,6 +483,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // A preview writes nothing and is not an Activity run (#3394): it settles the agent's run and fills no slot.
       if (m.preview) return s;
       return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
+    case 'layer-edits-result':
+      return { ...s, layerEditsState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
     case 'file-setup-result':
       return { ...s, fileSetupState: { ok: m.ok, headline: m.headline, summary: m.summary }, openDetail: m.ok ? null : 'filesetup' };
     case 'style-guide-result': {
@@ -623,6 +634,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'component-update-result': return ['host', 'host:components'];
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
+    case 'layer-edits-result': return ['host'];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-progress': return next === prev ? [] : ['host:progress'];

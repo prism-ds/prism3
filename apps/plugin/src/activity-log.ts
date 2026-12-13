@@ -34,7 +34,7 @@
 import type { Cause } from './messages';
 
 /** The operations, by the drawer's own keys (`OpKey` in `host-session.ts`), plus `update`: Update file's run. */
-export type ActivityOp = 'apply' | 'components' | 'filesetup' | 'styleguide' | 'prune' | 'readback' | 'specs' | 'update' | 'override';
+export type ActivityOp = 'apply' | 'components' | 'filesetup' | 'styleguide' | 'prune' | 'readback' | 'specs' | 'update' | 'override' | 'layeredits';
 
 /** One set that was not clean, and why. */
 export type ActivityProblem = { readonly set: string; readonly reasons: readonly string[] };
@@ -85,6 +85,8 @@ export const VERDICT_KINDS: Readonly<Record<string, ActivityOp>> = {
   'style-guide-result': 'styleguide', 'prune-result': 'prune', 'seed-info': 'readback',
   // #3394 Q3394.7 A: the agent link's color overrides, a row of their own.
   'override-result': 'override',
+  // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own.
+  'layer-edits-result': 'layeredits',
 };
 
 /** How many runs the log keeps; the oldest goes first. */
@@ -110,7 +112,7 @@ export const causesIn = (x: unknown): Cause[] => (Array.isArray(x) ? x : []).fla
   return [{ kind: o.kind as Cause['kind'], subject: o.subject as string | null, what: o.what, reasons: strs(o.reasons),
     ...(str(o.step) ? { step: o.step } : {}), ...(str(o.why) ? { why: o.why } : {}), ...(str(o.stays) ? { stays: o.stays } : {}), ...(str(o.todo) ? { todo: o.todo } : {}) }];
 });
-const OPS: readonly string[] = ['apply', 'components', 'filesetup', 'styleguide', 'prune', 'readback', 'specs', 'update', 'override'];
+const OPS: readonly string[] = ['apply', 'components', 'filesetup', 'styleguide', 'prune', 'readback', 'specs', 'update', 'override', 'layeredits'];
 const STEP_STATES: readonly string[] = ['wait', 'running', 'ok', 'warn', 'bad', 'skip'];
 /** Update file's steps in `x`, as the panel posts them (`activity-note`); anything else is dropped. */
 export const stepsIn = (x: unknown): ActivityStep[] => (Array.isArray(x) ? x : []).flatMap((s): ActivityStep[] => {

@@ -127,7 +127,9 @@ const INSTANCE_OR_INSIDE = [...['B1', 'B2', 'B3', 'B4', 'LB', 'LK', 'OB', 'O2', 
 /** Run one command through the dispatcher over `fx`. */
 const run = async (fx: NodeShim, cmd: string, args: unknown): Promise<AgentResult> => {
   const d = createDispatcher({
-    actions: {} as Parameters<typeof createDispatcher>[0]['actions'],
+    // #5329: a node write reaches `layerEdits`, which in `main.ts` holds the file (`test-agent-link.ts` `layer-edits/*`).
+    // Here it only runs the write and hands its result back, so these arms read the guard and the command alone.
+    actions: { layerEdits: async (_cmd: string, go: () => Promise<Record<string, unknown>>, sink: { data(d: Record<string, unknown>): void }) => { sink.data(await go()); } } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
     status: async () => ({}),
     census: async () => null,
     writeHost: () => hostOf(fx),

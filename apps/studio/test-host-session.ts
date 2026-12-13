@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null, layerEditsState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -378,6 +378,23 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // The panel's Apply, declined behind an agent's confirmed write (it holds Theme's guard), is not left pending.
   const dec = step({ ...ag.next, applyState: 'pending' }, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: 'Update file is already running. Try again when it finishes.' });
   ok(dec.next.applyState === null, `override/apply-declined: a panel Apply declined behind an agent's set-override is not left pending (${JSON.stringify(dec.next.applyState)})`);
+}
+
+// ---- the agent's node writes, one operation: Layer edits (#5329 Q5316.1 A) -----------------------------------
+// An agent's `set-properties` is the "Layer edits" operation: its run settles on its `layer-edits-result`, which lands in a
+// slot of its own. (Mutations: `'set-properties': 'layeredits'` dropped from AGENT_OP → `layer-edits/run`; the reducer's
+// case dropped → `layer-edits/verdict`.)
+{
+  const ag = step(init, { kind: 'agent-started', id: 'l1', cmd: 'set-properties', writes: true });
+  ok(ag.next.agentRun?.op === 'layeredits', `layer-edits/run: an agent's set-properties runs the Layer edits operation (op ${ag.next.agentRun?.op})`);
+  const v = step(ag.next, { kind: 'layer-edits-result', ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before" before the first change.', lines: ['1:2 · Size: md → lg'] });
+  ok(v.next.agentRun?.settled === true && same(v.next.layerEditsState, { ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before" before the first change.', lines: ['1:2 · Size: md → lg'] }),
+    `layer-edits/verdict: the verdict settles the run and fills Layer edits' own slot (${JSON.stringify(v.next.layerEditsState)})`);
+  ok(JSON.stringify(v.topics) === JSON.stringify(['host']), `layer-edits/topics: the drawer repaints (${JSON.stringify(v.topics)})`);
+  // The panel's Apply, declined behind an agent's Layer edits (one hold, #3697 R7), is not left pending.
+  const dec = step({ ...ag.next, applyState: 'pending' }, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: 'Layer edits is already running. Try again when it finishes.', held: 'set-properties' });
+  ok(dec.next.applyState === null && dec.next.refused?.held === 'layeredits',
+    `layer-edits/apply-declined: a panel Apply declined behind an agent's Layer edits is not left pending, and names Layer edits as the holder (${JSON.stringify([dec.next.applyState, dec.next.refused])})`);
 }
 
 // ---- a declined second write (#1957) ---------------------------------------------------------------------

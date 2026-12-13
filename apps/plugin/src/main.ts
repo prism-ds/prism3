@@ -102,6 +102,8 @@ import { showAddNotice, type AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { WriteHost } from './agent-write-guard';
+import { layerEditsVerdict, type NodeWriteResult } from './agent-writes';
+import type { NodeWriteCmd } from './agent-protocol';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
@@ -2858,6 +2860,22 @@ const agentAddQueue = async (ids: readonly string[], on: boolean, sink: ActionSi
   sink.post({ type: 'add-queue', ok: false, queued: queuedFor(present), error: `no component set ${unknown.join(', ')} for the add queue — it takes the ids of the sets Prism3 builds` });
 };
 
+/**
+ * #5329 (owner decision Q5316.1 A, 2026-12-13): THE AGENT'S NODE WRITES, ONE OPERATION, "LAYER EDITS". `set-properties`,
+ * and each node write that joins it, reaches the file only through this entry, which `ACTIONS` holds as `set-properties`
+ * (`guarded`): while it runs a panel write is refused, and while a panel write runs it is refused, as every other write.
+ * `run` is the command's own write, through the write guard (`agent-writes.ts`). Its result is the agent's data, as
+ * before; the run's verdict goes to the panel alone (its Activity row, and the activity log as the agent's), never into
+ * the agent's sink, so the agent's result still carries `verdict: null` (Q3147.14 A).
+ */
+const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult & Record<string, unknown>>, sink: ActionSink): Promise<void> => {
+  const r = await run();
+  sink.data(r);
+  const v = layerEditsVerdict(r);
+  try { activityLog.post(v, 'agent', agentCmd); } catch { /* a reader */ }
+  postToUi(v);
+};
+
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
@@ -2880,6 +2898,8 @@ export const ACTIONS: AgentActions = {
   panelsClean: guarded('prune', panelsClean, (confirm) => confirm),
   // Not `guarded`: its write is `applyTheme`'s, which is.
   setOverride,
+  // #5329 Q5316.1 A: every node write holds the file as one operation, Layer edits.
+  layerEdits: guarded('set-properties', layerEdits),
 };
 
 /**
