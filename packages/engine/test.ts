@@ -7354,11 +7354,12 @@ arm: {
 // second brand gains one `brand` collection, and today's collections alias into it. Every expected value here is
 // written in this block or read from a side the brand layer never touches: names typed here, the committed one-brand
 // emissions under `out/figma/<id>/`, and the per-collection builders' own output from before the layer regroups it
-// (docs/34). Eight arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
+// (docs/34). Nine arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
 // alias their twins, through to each brand's own colors; high contrast untouched. (d) Families: each brand's in `brand`,
 // every family a text style binds aliasing it, no new `core` family. (e) Hidden, unscoped, no code syntax. (f) A file
 // with one brand emits exactly what is committed, with no brand layer. (g) Durations already snapped: no new motion
 // variable, every motion twin on a step the file has. (h) Today's collections keep their names and their variables.
+// (i) Shadows (#5278): each layer binds its color and blur to brand twins holding each brand's own.
 {
   const ex = exampleBrands();
   const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
@@ -7398,7 +7399,9 @@ arm: {
 
   // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
   const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
-  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/color\/|(?!light\/|dark\/)(?!color\/))/.test(n));
+  // A shadow twin (#5278) feeds an effect style, which has an appearance per set (`shadow/*`, `shadow-dark/*`), so it
+  // carries its appearance too: `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`.
+  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/(color|shadow)\/|(?!light\/|dark\/)(?!color\/|shadow\/))/.test(n));
   ok(phNames.includes('pds3/brand/light/color/text/primary') && phNames.includes('pds3/brand/dark/color/text/primary') && paNames.includes('pds3/brand/radius/md')
     && byName(pa.get('radius.json')).get('pds3/radius/md')?.alias?.name === 'pds3/brand/radius/md' && !misplaced.length,
     `#4472 brand paths put the appearance first, then the path the variable feeds (misplaced: ${JSON.stringify(misplaced.slice(0, 3))})`);
@@ -7502,6 +7505,58 @@ arm: {
     .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora|brand-b)-(light|dark)/.test(s));
   ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
     `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
+
+  // (i) SHADOWS THROUGH THE BRAND LAYER (#5278, docs/47 §3 step 5). Effect styles have no modes, so each layer of every style
+  // in `shadow/*` (light) and `shadow-dark/*` (dark) binds its color and blur to twins at
+  // `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`, and no style is named after an internal brand mode (the
+  // review nit on #5280: arm (h) reads only variable files). Each brand's twins hold its shadow compiled on its own, read
+  // off the committed one-brand emissions (`out/figma/<id>/shadow-styles.json`), which the layer never touches: prism3's
+  // literals, aurora's own (a different tint, so every color differs from prism3's), and harbor's blur with the file's
+  // color, because the import keeps the file's tint and names it (§2.6). Every shadow twin is hidden with no scopes
+  // (§2.18). The sets of modes no brand owns (`shadow-hc-dark/*`) and the glass style stay the file's. Mutations: a
+  // brand's color left in a per-mode set, a blur not bound, a shadow twin visible or scoped → this arm, by name.
+  {
+    type E = { type: string; color: unknown; radius: number; boundVariables?: { color?: { name: string }; radius?: { name: string } } };
+    type S = { name: string; effects: E[] };
+    const stylesOf = (m: Map<string, F>): S[] => ((m.get('shadow-styles.json') as unknown as { styles: S[] })?.styles ?? []);
+    const own = (id: string): Map<string, S> => new Map((JSON.parse(readFileSync(resolve(HERE, `./out/figma/${id}/shadow-styles.json`), 'utf8')).styles as S[]).map((x) => [x.name, x]));
+    const prism3Own = own('prism3');
+    const keepsTint = (inc: BrandInput): boolean => addBrandAsModes(prism3, inc).dropped.some((d) => d.field === 'shadow.tint');
+    const off: string[] = [];
+    let layers = 0, differs = 0;
+    for (const [label, m, id, inc] of [['harbor', ph, 'harbor', harbor], ['aurora', pa, 'aurora', aurora]] as const) {
+      const styles = stylesOf(m), mine = own(id), fileTint = keepsTint(inc);
+      const tw = (mode: string): Map<string, V> => byName(m.get(`brand.${mode}.json`));
+      const leak = styles.map((x) => x.name).filter((n) => /(harbor|aurora|brand-b)-(light|dark)/.test(n));
+      if (leak.length) off.push(`${label}: ${leak.slice(0, 2).join(', ')}`);
+      if (JSON.stringify(styles.filter((x) => !/^shadow(-dark)?\//.test(x.name))) !== JSON.stringify([...prism3Own.values()].filter((x) => !/^shadow(-dark)?\//.test(x.name)))) off.push(`${label}: a set no brand owns moved`);
+      for (const st of styles) {
+        const mm = st.name.match(/^(shadow|shadow-dark)\/(.+)$/);
+        if (!mm) continue;
+        const app = mm[1] === 'shadow' ? 'light' : 'dark';
+        st.effects.forEach((e, i) => {
+          layers++;
+          const at = `pds3/brand/${app}/shadow/${mm[2]}/${i + 1}`;
+          if (e.boundVariables?.color?.name !== `${at}/color`) off.push(`${label} ${st.name} layer ${i + 1} color → ${e.boundVariables?.color?.name}`);
+          if (e.boundVariables?.radius?.name !== `${at}/blur`) off.push(`${label} ${st.name} layer ${i + 1} blur → ${e.boundVariables?.radius?.name}`);
+          const p3 = prism3Own.get(st.name)?.effects[i], solo = mine.get(st.name)?.effects[i];
+          const want: Array<[string, unknown, unknown]> = [
+            ['prism3', p3?.color, p3?.radius],
+            [label, fileTint ? p3?.color : solo?.color, solo?.radius],
+          ];
+          for (const [mode, color, blur] of want) {
+            const c = tw(mode).get(`${at}/color`), b = tw(mode).get(`${at}/blur`);
+            if (JSON.stringify(c?.value) !== JSON.stringify(color) || c?.alias) off.push(`${label}: ${mode}'s ${at}/color ${JSON.stringify(c?.value)}, its own ${JSON.stringify(color)}`);
+            if (b?.value !== blur || b?.alias) off.push(`${label}: ${mode}'s ${at}/blur ${String(b?.value)}, its own ${String(blur)}`);
+            for (const t of [c, b]) if (t && (t.hiddenFromPublishing !== true || t.scopes.length || t.codeSyntax !== undefined)) off.push(`${label}: ${t.name} is visible or scoped`);
+          }
+          if (JSON.stringify(tw(label).get(`${at}/color`)?.value) !== JSON.stringify(tw('prism3').get(`${at}/color`)?.value)) differs++;
+        });
+      }
+    }
+    ok(layers === 52 && differs === 26 && keepsTint(harbor) && !keepsTint(aurora) && !off.length,
+      `#5278 each shadow layer binds its color and blur to brand twins holding each brand's own shadow, hidden and unscoped, with no style named after an internal mode (${JSON.stringify({ layers, differs, off: off.slice(0, 4) })})`);
+  }
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,

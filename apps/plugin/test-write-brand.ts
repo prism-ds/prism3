@@ -32,7 +32,7 @@ import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { brandFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
-import { brandLayerItem, brandLayerChangeNotes } from './src/write-brand';
+import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { addBrandAsModes } from '@prism3/engine/harness';
 
@@ -290,6 +290,40 @@ const main = async () => {
     const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
     ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
       `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
+  }
+
+  // ── H  SHADOWS FOLLOW THE BRAND (#5278) ──────────────────────────────────────────────────────────────────────────
+  // Each layer of `shadow/*` and `shadow-dark/*` binds its color and blur to `brand` twins, by variable id, and no style is
+  // named after an internal brand mode. aurora's shadow is tinted differently from prism3's, so its twins hold other
+  // colors. The twin names and the internal names are spelled here. A shadow twin is bound by its effect style and
+  // aliased by no variable, so the paste path's orphan rule (nothing aliases it) must count the style's binding, or the
+  // last brand step deletes every shadow twin. Mutation: `effectBoundIds` dropped from `removeOrphanTwins` → the H arm on
+  // the paste form, by name.
+  console.log('H — each shadow layer binds its color and blur through the brand layer');
+  {
+    const pa = addBrandAsModes(prism3Alone(), aurora).input;
+    const f = fileFor([pa]);
+    const r = await apply(pa, f);
+    const g = r.guarded;
+    ok(g.ok && !g.result.s.misses.length, `H: prism3 + aurora applies, and every effect binding found its variable (${J(g.ok ? g.result.s.misses.slice(0, 3) : g)})`);
+    const nameById = (id: unknown): string | undefined => f.vars.find((x: any) => x.id === id)?.name;
+    const lg = f.styles.effect.find((st: any) => st.name === 'shadow/lg'), darkInset = f.styles.effect.find((st: any) => st.name === 'shadow-dark/inset');
+    const binds = (st: any): string[] => (st?.effects ?? []).flatMap((e: any) => [nameById(e.boundVariables?.color?.id), nameById(e.boundVariables?.radius?.id)].map(String));
+    ok(JSON.stringify(binds(lg)) === JSON.stringify(['pds3/brand/light/shadow/lg/1/color', 'pds3/brand/light/shadow/lg/1/blur', 'pds3/brand/light/shadow/lg/2/color', 'pds3/brand/light/shadow/lg/2/blur'])
+      && JSON.stringify(binds(darkInset)) === JSON.stringify(['pds3/brand/dark/shadow/inset/1/color', 'pds3/brand/dark/shadow/inset/1/blur']),
+      `H: shadow/lg and shadow-dark/inset bind each layer's color and blur to their twins by id (${J([binds(lg), binds(darkInset)])})`);
+    const sets = f.styles.effect.map((st: any) => st.name as string);
+    const unbound = f.styles.effect.filter((st: any) => /^shadow(-dark)?\//.test(st.name)).flatMap((st: any) => st.effects).filter((e: any) => !e.boundVariables?.color?.id || !e.boundVariables?.radius?.id);
+    ok(!sets.some((n) => /aurora-(light|dark)/.test(n)) && sets.filter((n) => /^shadow(-dark)?\//.test(n)).length === 14 && !unbound.length,
+      `H: the 14 light and dark shadow styles all bind, and no style is named after aurora-light or aurora-dark (${J(sets.filter((n) => !/^shadow(-dark)?\/|^shadow-hc-dark\/|^glass$/.test(n)))}, unbound ${unbound.length})`);
+    const twin = 'pds3/brand/light/shadow/lg/1/color';
+    const c = (mode: string): any => { const b = col(f, 'brand'); return v(f, twin)?.valuesByMode?.[modeId(b, mode)!]; };
+    ok(!!c('prism3') && !!c('aurora') && JSON.stringify(c('prism3')) !== JSON.stringify(c('aurora')),
+      `H: the twin holds each brand's own shadow color (prism3 ${J(c('prism3'))}, aurora ${J(c('aurora'))})`);
+    const shadowTwins = brandVars(f).filter((x: any) => x.name.includes('/shadow/')).map((x: any) => x.name);
+    const cleaned = await removeOrphanTwins(f.variables, 'brand', 'pds3', null, undefined, f);
+    ok(shadowTwins.length === 52 && !cleaned.removed.length && brandVars(f).filter((x: any) => x.name.includes('/shadow/')).length === 52,
+      `H: the paste form of the orphan rule keeps all ${shadowTwins.length} shadow twins, which effect styles bind and no variable aliases (removed ${J(cleaned.removed.slice(0, 3))})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

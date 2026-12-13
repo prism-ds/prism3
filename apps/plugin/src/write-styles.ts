@@ -8,7 +8,8 @@
  *
  * Faithful to the emit contract:
  *   • BOTH shadow style sets — `shadow/*` (light) + `shadow-dark/*` (dark) — as separate Effect
- *     Styles (Effect Styles can't carry Figma modes; a component swaps the pair by mode).
+ *     Styles (Effect Styles can't carry Figma modes; a component swaps the pair by mode). In a two-brand file each
+ *     layer's color and blur bind the `brand` twins the engine names (#5278), so the style follows the brand switch.
  *   • Gradients as a single `GRADIENT_LINEAR`/`GRADIENT_RADIAL` Paint with the plan's
  *     `gradientTransform` and stops that carry resolved RGBA *and* a binding to the `palette/*`
  *     variable each came from (#236), so changing a palette colour re-themes the gradient live.
@@ -24,6 +25,11 @@
 import type { StylesPlan, GradientTransform, FigmaEffect } from '@prism3/engine/figma';
 import { bindingTargets } from './binding-targets';
 import { markOwned, type Markable } from './provenance';
+
+/** The effect fields the plan binds: a blur's or shadow's `radius`, and a shadow's `color` (#5278). */
+export type EffectBindField = 'radius' | 'color';
+/** The binding order, fixed so a run binds (and reports) the same way every time. */
+const EFFECT_BIND_FIELDS: readonly EffectBindField[] = ['color', 'radius'];
 
 /** A colour as Figma stores it on an effect/stop — RGBA floats 0–1 (matches the engine's `FigmaColor`). */
 export type Rgba = { r: number; g: number; b: number; a: number };
@@ -87,9 +93,10 @@ export interface StylesApi {
     /** The collections, so the binding index reaches only the ones this apply writes (#1904, `binding-targets.ts`). */
     getLocalVariableCollectionsAsync(): Promise<readonly { id: string; name: string }[]>;
     createVariableAlias(target: StyleVariable): VariableAlias;
-    /** Binds one effect field to a variable (#2869, the `glass` blur radius) and returns the bound COPY. Typed
-     *  loosely for the reason the style nodes' arrays are: Figma's `Effect` is a superset of what we write. */
-    setBoundVariableForEffect(effect: never, field: 'radius', variable: never): unknown;
+    /** Binds one effect field to a variable and returns the bound COPY: the `glass` blur radius (#2869), and a shadow
+     *  layer's color and blur in a two-brand file (#5278). Typed loosely for the reason the style nodes' arrays are:
+     *  Figma's `Effect` is a superset of what we write. */
+    setBoundVariableForEffect(effect: never, field: EffectBindField, variable: never): unknown;
   };
 }
 
@@ -164,15 +171,24 @@ export const applyStylesPlan = async (plan: StylesPlan, styles: StylesApi, tick?
     markOwned(s);
     s.description = row.description;
     s.effects = row.effects.map((effect) => {
-      // A shadow is written as the plan has it. The glass blur names its radius variable BY NAME (the emit's
-      // alias convention), which Figma cannot read: strip it, then bind through `setBoundVariableForEffect`,
-      // which returns the bound copy. A missing variable leaves the literal radius and reports a miss.
-      if (!('boundVariables' in effect)) return effect;
+      // An effect that binds nothing is written as the plan has it. One that binds names each variable BY NAME (the
+      // emit's alias convention), which Figma cannot read: the glass blur's radius (#2869), and in a two-brand file each
+      // shadow layer's color and blur, bound to its `brand` twins (#5278). Strip the names, then bind each field through
+      // `setBoundVariableForEffect`, which returns the bound copy. A missing variable leaves that field's literal and
+      // reports a miss.
+      if (!effect.boundVariables) return effect;
       const { boundVariables, ...plain } = effect;
-      const v = varByName.get(boundVariables.radius.name);
-      if (!v) { misses.push(boundVariables.radius.name); return plain; }
-      effectsBound++;
-      return styles.variables.setBoundVariableForEffect(plain as never, 'radius', v as never);
+      const named = boundVariables as Partial<Record<EffectBindField, { name: string }>>;
+      let out: unknown = plain;
+      for (const field of EFFECT_BIND_FIELDS) {
+        const name = named[field]?.name;
+        if (!name) continue;
+        const v = varByName.get(name);
+        if (!v) { misses.push(name); continue; }
+        effectsBound++;
+        out = styles.variables.setBoundVariableForEffect(out as never, field, v as never);
+      }
+      return out;
     });
     await tick?.();
   }
