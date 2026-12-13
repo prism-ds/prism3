@@ -102,9 +102,10 @@ every def file under `packages/engine/components/` as of 2026-12-13; re-read the
   `flush-icon-button` from `button.md`, the Button brief's icon-only case.
 - `image` carries `image.md`. It was `image-placeholder` before #4573, when it gained that brief's load states.
 
-Every other def names its brief in its header: the status table's rows, and also `avatar`, `toast`, `progress`,
-`popover`, `skeleton`, `slider`, `pagination`, `segmented-control`, `toggle-button` and `nav-item`, which the plan
-never named.
+Every def not named above has a brief of its own and names it in its header: the status table's rows; §1's `icon`,
+`button` and `text-field`; `breadcrumbs`, `breadcrumb-item` and `breadcrumb-separator`, which share `breadcrumbs.md`;
+and `avatar`, `toast`, `progress`, `popover`, `skeleton`, `slider`, `pagination`, `segmented-control`,
+`toggle-button` and `nav-item`, which the plan never named.
 
 The tranche order is dependency order, not preference. Tranche 1 needs only what exists plus the
 glyph set; tranche 3's `card` wants §5's `text` substrate; tranche 4's `menu` and `dialog` want
