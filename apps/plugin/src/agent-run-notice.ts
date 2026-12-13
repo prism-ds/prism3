@@ -36,7 +36,8 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
   // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
   'updates-off': 'Updates off',
-  // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation.
+  // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. DRAFT (#5329): the notices it
+  // fills, "Agent running Layer edits — …" and "Agent finished Layer edits — done", are new text for the owner.
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, 'Layer edits'])),
 };
 
