@@ -549,15 +549,16 @@ section('update — the dry run and the baseline capture reach their handlers, r
     ok(rU.op === 'components' && rU.cmd === 'update-components',
       `specs/activity-update: a component update, after a Draw specs, is logged as op 'components' (${JSON.stringify({ op: rU.op, cmd: rU.cmd })})`);
   }
-  // No def: every set the engine projects, none of which this file holds. (That a check writes nothing is
-  // `test-update-components.ts`'s, which has sets to write to.)
+  // A def this file does not hold. (That a check writes nothing is `test-update-components.ts`'s, which has sets to write
+  // to.) #5309: with no def, `update-components` is an alias of `update-file`, held in `test-update-file-command.ts`; every
+  // arm below sends a def, so it holds `update-components`' own form, which the alias leaves unchanged.
   posted.length = 0;
-  const all = await send('update-components', {});
+  const all = await send('update-components', { def: 'button' });
   await tick();
   const ra = (await read(all.id)) as AgentResult;
   const up = (ra.result?.data as { update?: { mode?: string; sets?: unknown[]; missing?: string[] } } | undefined)?.update;
-  ok(ra.ok === true && up?.mode === 'preview' && Array.isArray(up.sets) && up.sets.length === 0 && (up.missing?.length ?? 0) >= 20,
-    `update/all: with no def it checks every projected set, and reports each absent one as missing (${up?.missing?.length})`);
+  ok(ra.ok === true && up?.mode === 'preview' && Array.isArray(up.sets) && up.sets.length === 0 && (up.missing?.length ?? 0) >= 1,
+    `update/all: with a def it checks that set, and reports it missing when the file lacks it (${up?.missing?.length})`);
   const hash = (up as { previewHash?: unknown } | undefined)?.previewHash;
   ok(typeof hash === 'string' && /^[0-9a-f]{8}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
   // #2265 PR 2 — the apply. Without the check's hash it is refused before any handler runs.
@@ -572,7 +573,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
   const orig = actions.updateComponents;
   actions.updateComponents = (...a: unknown[]) => { seen.push(a); return (orig as (...x: unknown[]) => Promise<void>)(...a); };
   posted.length = 0;
-  const go = await send('update-components', { confirm: true, previewHash: 'abcdef01' });
+  const go = await send('update-components', { def: 'button', confirm: true, previewHash: 'abcdef01' });
   await tick();
   actions.updateComponents = orig;
   const started = posted.find((m) => m.type === 'agent-started' && m.id === go.id) as { apply?: unknown } | undefined;
@@ -581,9 +582,9 @@ section('update — the dry run and the baseline capture reach their handlers, r
   // The choices reach the handler as sent; one the protocol does not know is refused before any handler runs.
   seen.length = 0;
   actions.updateComponents = (...a: unknown[]) => { seen.push(a); return (orig as (...x: unknown[]) => Promise<void>)(...a); };
-  const ch = await send('update-components', { confirm: true, previewHash: 'abcdef01', choices: { handEdits: 'accept', noBaseline: 'skip', sets: { tag: { handEdits: 'overwrite', noBaseline: 'update' } } } });
+  const ch = await send('update-components', { def: 'button', confirm: true, previewHash: 'abcdef01', choices: { handEdits: 'accept', noBaseline: 'skip', sets: { tag: { handEdits: 'overwrite', noBaseline: 'update' } } } });
   await tick();
-  const wrong = await send('update-components', { confirm: true, previewHash: 'abcdef01', choices: { handEdits: 'delete' } });
+  const wrong = await send('update-components', { def: 'button', confirm: true, previewHash: 'abcdef01', choices: { handEdits: 'delete' } });
   await tick();
   actions.updateComponents = orig;
   const rw = (await read(wrong.id)) as AgentResult;
@@ -605,8 +606,8 @@ section('update — the dry run and the baseline capture reach their handlers, r
   const fileData = () => [...store.keys()].filter((x) => !x.startsWith(`${MAILBOX.ns}\u0000`)).map((x) => `${x}=${store.get(x)}`).sort().join('\n');
   const hashSent = typeof hash === 'string' ? hash : 'abcdef01';
   for (const [label, args] of [
-    ['no confirm', { previewHash: hashSent, choices: { handEdits: 'overwrite', noBaseline: 'update' } }],
-    ['confirm: false', { confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite', noBaseline: 'update' } }],
+    ['no confirm', { def: 'button', previewHash: hashSent, choices: { handEdits: 'overwrite', noBaseline: 'update' } }],
+    ['confirm: false', { def: 'button', confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite', noBaseline: 'update' } }],
   ] as const) {
     seen.length = 0;
     versions.length = 0;
@@ -623,7 +624,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
       `update/no confirm (${label}): a hash and choices sent without confirm: true reach ACTIONS.updateComponents as a check (hash ${JSON.stringify(seen[0]?.[1])}, choices ${JSON.stringify(seen[0]?.[2])}), come back as one (${mode}), are not announced as an apply (${String(st?.apply)}), and save no version (${versions.length}) or write any plugin data`);
   }
   delete host.saveVersionHistoryAsync;
-  for (const [label, args] of [['no confirm', { previewHash: hashSent, choices: { handEdits: 'overwrite' } }], ['confirm: false', { confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite' } }]] as const) {
+  for (const [label, args] of [['no confirm', { def: 'button', previewHash: hashSent, choices: { handEdits: 'overwrite' } }], ['confirm: false', { def: 'button', confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite' } }]] as const) {
     const pc = parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'nc-p', cmd: 'update-components', args, issuedAt: '2026-10-08T00:00:00Z' });
     const pa = pc.ok ? (pc.command.args as Record<string, unknown>) : null;
     ok(!!pa && pa.confirm === false && !('previewHash' in pa) && !('choices' in pa),
@@ -632,7 +633,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
   {
     const got: unknown[][] = [];
     const fake = { updateComponents: async (...a: unknown[]) => { got.push(a); } } as unknown as Parameters<(typeof ROUTES)['update-components']>[1];
-    const forged = { v: AGENT_PROTOCOL_VERSION, id: 'nc-d', issuedAt: '2026-10-08T00:00:00Z', cmd: 'update-components', args: { confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite' } } } as unknown as Parameters<(typeof ROUTES)['update-components']>[0];
+    const forged = { v: AGENT_PROTOCOL_VERSION, id: 'nc-d', issuedAt: '2026-10-08T00:00:00Z', cmd: 'update-components', args: { def: 'button', confirm: false, previewHash: hashSent, choices: { handEdits: 'overwrite' } } } as unknown as Parameters<(typeof ROUTES)['update-components']>[0];
     await ROUTES['update-components'](forged, fake, {} as Parameters<(typeof ROUTES)['update-components']>[2], {} as Parameters<(typeof ROUTES)['update-components']>[3]);
     ok(got.length === 1 && got[0][1] === null && got[0][2] === undefined,
       `update/no confirm dispatch: a confirm: false command that carries a hash and choices reaches the handler with neither (hash ${JSON.stringify(got[0]?.[1])}, choices ${JSON.stringify(got[0]?.[2])})`);
@@ -1065,7 +1066,7 @@ section('#4656 update progress — an agent\'s update readings stream as progres
     census: async () => null,
     onProgress: (id: string, p: { phase: string; done: number; total: number }) => { streamed.push({ id, phase: p.phase, done: p.done, total: p.total }); },
   });
-  const r = await d(envelope('update-components', {}), 'bridge');
+  const r = await d(envelope('update-components', { def: 'button' }), 'bridge');
   const got = (r.progress ?? []).map((p) => ({ phase: p.phase, done: p.done, total: p.total }));
   ok(r.ok === true && JSON.stringify(got) === JSON.stringify([{ phase: 'update', done: 1, total: 2 }, { phase: 'update', done: 2, total: 2 }, { phase: 'update', done: 0, total: 2 }]),
     `#4656 update/progress: an agent's update-components streams its three readings as progress, phase update (${JSON.stringify(got)})`);
