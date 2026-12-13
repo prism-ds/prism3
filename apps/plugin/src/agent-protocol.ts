@@ -88,8 +88,6 @@ export type AgentArgs = {
   prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string };
   /** The boot read-back (`seed-info`) plus a census of every component page. Read-only. */
   readback: Record<string, never>;
-  // DRAFT (#5309): the description's last sentence, "With no `def` it is an alias of `update-file`: …" (the owner's
-  // decision on #4994, 2026-12-13, is the alias; its wording is held for approval).
   /** #2265: the in-place update. `confirm: false` (or absent) checks and writes nothing, and its result carries a
    *  `previewHash`; `confirm: true` applies the update that check described, and must echo that `previewHash`
    *  (PR 2). The plugin reads the file again and refuses when it no longer hashes the same. With no `def` it is an
@@ -439,8 +437,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     }
     case 'update-components':
       if (args.def !== undefined && (typeof args.def !== 'string' || !args.def)) {
-        // DRAFT (#5309): this message's wording, held for the owner. With no def the command is `update-file`, which checks the
-        // sets the Queue lists as out of date, so "every set" no longer holds.
+        // With no def the command is `update-file`, which checks the sets the Queue lists as out of date.
         return fail('bad-args', 'update-components takes args.def: a component def id. With no def it is update-file, which checks the sets listed as out of date');
       }
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
