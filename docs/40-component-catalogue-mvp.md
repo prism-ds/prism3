@@ -1,7 +1,7 @@
 # 40 — The MVP catalogue: which components, in what order, and what has to exist first
 
 > `39` decided what a component projects into. This decides **which components**, and it is the last
-> document before authoring starts. Twenty-five named components, of which seven exist; eighteen to
+> document before authoring starts. Twenty-five named components, of which seven existed when it was written; eighteen to
 > author, plus **two substrate defs and one glyph set** that several of the eighteen cannot render
 > without. The selection is weighted to a stated priority — *a complete Figma kit is worth more right
 > now than code parity* — and that weighting is what produces the sharpest cut in §4, so it is stated
@@ -13,10 +13,11 @@
 
 ---
 
-## 1. What exists, counted honestly
+## 1. What existed when this was written, counted honestly
 
-Seven defs. **Four components and three substrate parts**, and the distinction matters for every
-count below:
+In August there were seven defs: **four components and three substrate parts**. The distinction
+matters for every count below. This table is that snapshot, kept because the plan's arithmetic reads
+against it; the set today is `componentDefs` (§2), and §3's status table marks the plan against it:
 
 | def | what a consumer calls it |
 |---|---|
@@ -28,7 +29,7 @@ count below:
 | `field-label` | **substrate** — a field part |
 | `field-message` | **substrate** — a field part |
 
-So "25 components" means **eighteen more to author**, not thirteen. The three substrate defs are not
+So "25 components" meant **eighteen more to author**, not thirteen. The three substrate defs are not
 padding: `docs/38` Arc 2's argument is that they are the components whose absence makes the
 interesting ones unmeasurable, and that argument holds for the two more this doc adds in §5.
 
@@ -45,9 +46,9 @@ against*, not *what a component is*.
 When this plan was written, three of the 45 had defs: `icon`, `button`, `text-field`. Many more
 have shipped since, so this file no longer states a count: the current set is `componentDefs` in
 `packages/engine/components/index.ts`, and the MCP's `list_components` prints it. The tranche
-table in §3 is the August plan; the note under it marks it against `componentDefs` as of 2026-12-08. `icon-button` derives from
-`button.md`; `focus-ring`, `field-label` and `field-message` have no brief of their own — they were
-extracted from `button.md` and `text-field.md` while authoring those.
+table in §3 is the August plan; the status table under it marks each entry against `componentDefs` as of
+2026-12-13, with the def ids, the PR that added them and the brief each was authored from. `icon-button`
+derives from `button.md`. The defs with no brief of their own are listed under that table.
 
 ## 3. The eighteen
 
@@ -60,10 +61,43 @@ extracted from `button.md` and `text-field.md` while authoring those.
 
 Eighteen, plus the seven, is **25 named components**.
 
-**Status, 2026-12-08 (#1696):** seventeen of the eighteen have defs. `checkbox`, `radio` and `switch`
-each shipped as a control, a row and, for the first two, a group (`checkbox-control`, `checkbox-row`,
-`checkbox-group`, `radio-control`, `radio-row`, `radio-group`, `switch-control`, `switch-row`); the
-other fourteen kept their names, except `list`, which also has `list-item`. `card` has no def yet.
+### Status against `componentDefs`, 2026-12-13 (#1696)
+
+The plan above is unchanged. This table records what became of it. A def id is a key of `componentDefs`
+in `packages/engine/components/index.ts`; the PR is the one that added the def's file; each brief is
+`knowledge-base/components/<name>.md`. Dated, so it can go stale without being false: re-measure from
+`componentDefs` before relying on a row.
+
+| component | status | def ids | PR | KB brief |
+|---|---|---|---|---|
+| `checkbox` | built | `checkbox-control`, `checkbox-row`, `checkbox-group` | #1307 | `checkbox.md` |
+| `radio` | built | `radio-control`, `radio-row`, `radio-group` | #1404 | `radio.md` |
+| `switch` | built | `switch-control`, `switch-row` | #1403 | `switch.md` |
+| `textarea` | built | `textarea` | #863 | `textarea.md` |
+| `select` | built | `select` | #1321 | `select.md` |
+| `badge` | built | `badge` | #1730 | `badge.md` |
+| `tag` | built | `tag`, `tag-group` | #1738 | `tag.md` |
+| `banner` | built | `banner` | #2786 | `banner.md` |
+| `tooltip` | built | `tooltip` | #4251 | `tooltip.md` |
+| `spinner` | built | `spinner` | #1677 | `spinner.md` |
+| `card` | **to author** | none | none | `card.md` |
+| `divider` | built | `divider` | #2478 | `divider.md` |
+| `accordion` | built | `accordion` | #2534 | `accordion.md` |
+| `list` | built | `list`, `list-item` | #2596 | `list.md` |
+| `link` | built | `link` | #2632 | `link.md` |
+| `tabs` | built | `tabs`, `tab-item` | #2469 | `tabs.md` |
+| `dialog` | built | `dialog` | #2652 | `dialog.md` |
+| `menu` | built | `menu`, `menu-item`, `menu-group` | #4260 | `menu.md` |
+
+**Defs with no brief of their own.** Their headers say where the grounding came from.
+
+- `focus-ring` and `veil` have no brief: the corpus holds no `focus-ring.md`, and no veil or scrim brief.
+- `field-label` was extracted from `text-field.md` (§2 "Label", §6, §7). `field-message` was extracted
+  from `inline-message.md` and the same sections of `text-field.md`.
+- `image` carries `image.md`. It was `image-placeholder` before #4573, when it gained that brief's load states.
+
+Defs the plan never named carry the same record in their headers: `avatar`, `toast` and `progress`
+each name their brief there.
 
 The tranche order is dependency order, not preference. Tranche 1 needs only what exists plus the
 glyph set; tranche 3's `card` wants §5's `text` substrate; tranche 4's `menu` and `dialog` want
