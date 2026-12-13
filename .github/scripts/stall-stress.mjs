@@ -46,6 +46,13 @@
  * cancelled or timed out is never a silent zero. A HIT is a failed, arm-confirmed repetition whose failure line carries the
  * fingerprint the readout rule counts (`FINGERPRINT`); any other nonzero exit is its own column, and a repetition whose
  * arm was not confirmed (`arm-unconfirmed`) is counted in neither arm's hits.
+ *
+ * READING THE RESULT (#5308). A stall whose thread reading carries only the shorter label `commit wait: a script scroll`,
+ * without `from a frame callback`, is not `FINGERPRINT`, so it counts as `other-fail`, not as a hit. That follows the
+ * readout rule as written (fingerprinted hits only). But it is the same wait, seen from a scroll the reading could not
+ * place in a frame callback, so a `no-nbc` arm with no hits is not yet a clean arm. Before calling the hypothesis
+ * supported on the 21-night result, read every `other-fail` repetition in `no-nbc` first: its lane summary and its
+ * `stall-report-<lane>-no-nbc` log. One that reads `commit wait: a script scroll` is a stall in the arm meant to have none.
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

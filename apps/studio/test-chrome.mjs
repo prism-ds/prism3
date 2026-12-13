@@ -9421,6 +9421,27 @@ for (const host of ['web', 'figma']) {
       `#4465 tally: an unconfirmed repetition is in neither arm's hits, and a non-fingerprinted exit has its own column (${JSON.stringify(mixed.per['no-nbc'])})`);
     ok(tallyOf(fx, expectedLanes(yml.replace(/^.*lane: 6, arm: no-nbc.*\n/m, ''))).problems.some((p) => /same number of lanes/.test(p)),
       '#4465 tally: a matrix that gives the arms unequal lanes fails it');
+    // #5308: a lane whose runs.json names the other arm is named, and none of its repetitions counts in either arm.
+    lay(all, () => [pass]);
+    writeFileSync(join(fx, 'runs-3-control', 'runs.json'), JSON.stringify({ arm: 'no-nbc', sections: '20', minutes: 1, runs: [{ ...pass, code: 1, outcome: 'hit' }] }));
+    const swapped = tallyOf(fx, lanes);
+    ok(swapped.problems.length === 1 && /lane 3's runs\.json says arm no-nbc, the matrix says control/.test(swapped.problems[0])
+      && swapped.per.control.reps === 2 && swapped.per.control.hits === 0 && swapped.per['no-nbc'].reps === 3 && swapped.per['no-nbc'].hits === 0,
+      `#5308 tally: a lane whose runs.json names another arm than the matrix is named, and its repetitions count in neither arm (${JSON.stringify({ problems: swapped.problems, control: swapped.per.control, noNbc: swapped.per['no-nbc'] })})`);
+    // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
+    // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
+    const tallyIf = (text) => {
+      const lines = text.split('\n');
+      const at = lines.findIndex((l) => /^  tally:\s*$/.test(l));
+      if (at < 0) return null;
+      const end = lines.findIndex((l, i) => i > at && /^\s{0,2}\S/.test(l));
+      return lines.slice(at + 1, end < 0 ? undefined : end).map((l) => /^    if:\s*(.*)$/.exec(l)?.[1]).find((x) => x !== undefined) ?? null;
+    };
+    const runsAlways = (cond) => cond !== null && /\balways\(\)/.test(cond) && !/\b(success|failure|cancelled)\(\)/.test(cond);
+    const tallyCond = tallyIf(yml);
+    const plantedIf = tallyIf(yml.replace(/^(  tally:[\s\S]*?\n    if: \$\{\{ )always\(\)/m, '$1success()'));
+    ok(runsAlways(tallyCond) && /^    needs: stress\s*$/m.test(yml) && plantedIf !== tallyCond && !runsAlways(plantedIf),
+      `#5308 tally: stall-stress.yml's tally job runs under always(), so a failed or cancelled lane never skips it; a planted success() fails this (if: ${tallyCond}; planted: ${plantedIf})`);
     rmSync(fx, { recursive: true, force: true });
   }
 }
