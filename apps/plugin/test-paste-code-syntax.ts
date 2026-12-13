@@ -11,16 +11,17 @@
  * whose `setVariableCodeSyntax` holds the host's rules. Then the plugin's Apply Theme executors over the SAME plans
  * (`variablePlans`, the committed `out/figma/<brand>/` tree) into a second file.
  *
- * THE EXPECTED SIDE (`docs/34`).
- *   · The first arm is literal: the house brand's counts (847 variables, 817 with a shipped name since #5185 slice B made the 20 subtle
- *     inks opt-in; 867 and 837 since #5185 added `core.dimension.22` and the slider halo's 2 colors;
- *     864 and 834 since #5205 decision 3 left display and
- *     title at one weight: 4 font cuts and 20 fluid sizes gone, 2 cuts and 10 sizes at `default` arrived; 876 and 834
- *     since #5185 slice E's solid-tint wash added 18;
- *     858 and 816 since #4589 added the motion distance, the 42 without that
- *     #4667 measured and the owner left unnamed, Q1 A) and a handful of names, typed here. Neither writer is consulted.
- *   · The agreement arm reads its expected value from the PLUGIN's file, never from the paste path's payloads or plan
- *     rows: the paste path is the subject, so it cannot also be the reference.
+ * THE EXPECTED SIDE (`docs/34`). No count in this file is a number a token-adding PR must raise (#5181): a PR that adds a
+ * token adds a variable, a brand twin and a code syntax, and two such PRs would each have raised one pinned line to the
+ * same wrong total.
+ *   · The first arm is a RULE typed here, not a total. Every variable that is not a brand twin and not in the four families
+ *     #4667 measured and the owner left unnamed (Q1 A: the layout grid, the font cut names, the fluid sizes, the springs)
+ *     holds `var(--<its name with / as ->)`, and each of those four families holds none. Those families are held by their
+ *     counts, which move only when a person changes that family. Neither writer is consulted for the rule.
+ *   · Every total (variables, with a code syntax, reported written) is read from the PLUGIN's Apply Theme file, never from
+ *     the paste path's payloads or plan rows: the paste path is the subject, so it cannot also be the reference. The
+ *     writes reported are compared with the stamps in the file the host holds, which is not the payload's own report.
+ *   · The agreement arm reads its expected value from the PLUGIN's file the same way.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { passPayloads, variablePlans, registerFigmaTree } from '@prism3/engine/harness';
@@ -62,25 +63,46 @@ const applyTheme = async (f: FileShim, brand: string): Promise<void> => {
 };
 const webOf = (f: FileShim): Map<string, string | null> => new Map(f.vars.map((v: any) => [v.name, v.codeSyntax?.WEB ?? null]));
 
+const stampedOf = (w: Map<string, string | null>): number => [...w.values()].filter(Boolean).length;
+/** The unnamed families, by name: the only variables the house brand ships without a WEB code syntax (#4667, Q1 A). */
+const UNNAMED: [string, RegExp, number][] = [
+  ['grid', /^pds3\/grid\//, 3],
+  ['font style', /^pds3\/core\/font\/style\//, 12],
+  ['fluid font', /^pds3\/font-fluid\//, 11],
+  ['spring', /^pds3\/motion\/spring\//, 4],
+];
+const isTwin = (n: string): boolean => n.startsWith('pds3/brand/');
+const isUnnamed = (n: string): boolean => UNNAMED.some(([, re]) => re.test(n));
+
 const main = async () => {
-  console.log('#4741 — the paste path stamps the house brand as #4667 counted it (literal)');
+  // The reference totals: the house brand through Apply Theme, the plugin's own executors (see THE EXPECTED SIDE).
+  const refFile = new FileShim();
+  await applyTheme(refFile, 'prism3');
+  const REF = webOf(refFile);
+  const refStamped = stampedOf(REF);
+  console.log('#4741 — the paste path stamps the house brand by the rule #4667 measured');
   {
     const f = new FileShim();
     let reports: Report[] = [];
     try { reports = await paste(f, 'prism3'); } catch (e) { ok(false, `#4741 the prism3 variable payloads run — one THREW: ${(e as Error).message}`); }
     const web = webOf(f);
     const withWeb = [...web.values()].filter(Boolean).length;
-    // Since #4472 (Q-BL5 A) the house brand is two brands, so the paste also leaves its 505 `brand` twins, which carry no
+    // Since #4472 (Q-BL5 A) the house brand is two brands, so the paste also leaves its `brand` twins, which carry no
     // code syntax: they are a Figma layer, never a token (docs/47 §2.18).
-    const twins = [...web.keys()].filter((n) => n.startsWith('pds3/brand/'));
-    ok(web.size === 847 + 505 && twins.length === 505 && twins.every((n) => !web.get(n)) && withWeb === 817 && web.size - withWeb - twins.length === 30,
-      `#4741 prism3: the paste path leaves 847 variables and 505 brand twins, 817 with a WEB code syntax, the 30 without a shipped name and every twin with none (got ${web.size}, ${twins.length} twins, ${withWeb} with, ${web.size - withWeb - twins.length} without)`);
-    // The 30, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid sizes, the 4 springs
-    // (14 and 21 until #5205 decision 3).
-    const none = [...web].filter(([n, w]) => !w && !n.startsWith('pds3/brand/')).map(([n]) => n);
+    const twins = [...web.keys()].filter(isTwin);
+    const none = [...web].filter(([n, w]) => !w && !isTwin(n)).map(([n]) => n);
+    const strays = none.filter((n) => !isUnnamed(n));
+    ok(web.size === REF.size && twins.length > 0 && twins.every((n) => !web.get(n)) && withWeb === refStamped,
+      `#4741 prism3: the paste path leaves Apply Theme's ${REF.size} variables, ${refStamped} of them with a WEB code syntax, and every one of the ${twins.length} brand twins with none (got ${web.size} variables, ${withWeb} with)`);
+    // Each variable outside the unnamed families holds its own name as the code syntax: the rule, typed here.
+    const wrong = [...web].filter(([n, w]) => !isTwin(n) && !isUnnamed(n) && w !== `var(--${n.split('/').join('-')})`).map(([n, w]) => `${n}: want var(--${n.split('/').join('-')}), got ${w}`);
+    ok(strays.length === 0 && wrong.length === 0 && withWeb > 0,
+      `#4741 prism3: every shipped variable holds its own name as its WEB code syntax, and the only ones without are the unnamed families${strays.length ? ` — ${strays.length} others have none: ${strays.slice(0, 3).join('; ')}` : ''}${wrong.length ? ` — ${wrong.length} differ: ${wrong.slice(0, 3).join('; ')}` : ''}`);
+    // The unnamed families, by family (#4667's progress note): the layout grid's 3, the 12 font cut names, the 11 fluid
+    // sizes, the 4 springs (14 and 21 until #5205 decision 3).
     const fam = (re: RegExp) => none.filter((n) => re.test(n)).length;
-    ok(fam(/^pds3\/grid\//) === 3 && fam(/^pds3\/core\/font\/style\//) === 12 && fam(/^pds3\/font-fluid\//) === 11 && fam(/^pds3\/motion\/spring\//) === 4,
-      `#4741 prism3: the 30 without are 3 grid, 12 font style, 11 fluid font and 4 spring variables (got ${fam(/^pds3\/grid\//)}, ${fam(/^pds3\/core\/font\/style\//)}, ${fam(/^pds3\/font-fluid\//)}, ${fam(/^pds3\/motion\/spring\//)})`);
+    ok(UNNAMED.every(([, re, want]) => fam(re) === want),
+      `#4741 prism3: the unnamed families hold none, by family (${UNNAMED.map(([label, re, want]) => `${label} ${fam(re)} of ${want}`).join(', ')})`);
     const NAMED: [string, string | null][] = [
       ['pds3/color/background/primary', 'var(--pds3-color-background-primary)'],   // color-create
       ['pds3/core/palette/white', 'var(--pds3-core-palette-white)'],               // palette
@@ -99,8 +121,9 @@ const main = async () => {
     const flat = reports.flatMap((r) => (r.collections ? r.collections : [r]));
     const reported = flat.reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(reported === 817 && misses.length === 0,
-      `#4741 prism3: the payloads REPORT 817 code syntaxes written and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
+    // The reference is the file the host holds after the paste, not the payloads' own report of it.
+    ok(reported === withWeb && reported === refStamped && misses.length === 0,
+      `#4741 prism3: the payloads REPORT as many code syntaxes written as the file holds (${withWeb}) and no miss, so a pasting agent can verify the write (reported ${reported}, ${misses.length} misses${misses.length ? `: ${misses.slice(0, 3).join('; ')}` : ''})`);
     // #4667, Q of 2026-11-30: the code name goes in the code syntax field, never into the description.
     const codeNamed = f.vars.filter((v: any) => String(v.description ?? '').includes(`--${String(v.name).split('/').join('-')}`)).map((v: any) => v.name);
     ok(f.vars.length > 0 && codeNamed.length === 0,
@@ -144,7 +167,8 @@ const main = async () => {
     const after = webOf(f);
     const refusedCount = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     // #4784: the count is writes the host took, so the refused one is not in it.
-    ok(refusedCount === 816, `#4784 a refused write is not counted: the payloads report 816 written, not 817 (reported ${refusedCount})`);
+    ok(refusedCount === refStamped - 1 && refusedCount === stampedOf(after),
+      `#4784 a refused write is not counted: the payloads report one fewer than Apply Theme's ${refStamped}, as many as the file holds (reported ${refusedCount}, file holds ${stampedOf(after)})`);
     ok(!threw && misses.length === 1 && misses[0] === `code syntax ${REFUSED}` && after.get('pds3/color/background/secondary') === 'var(--pds3-color-background-secondary)',
       `#4741 a refused write is the one miss 'code syntax ${REFUSED}', and the pass goes on to the next variable (${threw ? `THREW: ${threw}` : `misses ${JSON.stringify(misses)}`})`);
 
@@ -167,7 +191,7 @@ const main = async () => {
       `#4741 a re-paste keeps a designer's own code syntax on an unshipped variable and rewrites none it already holds (grid/columns ${own ? own.codeSyntax.WEB : 'ABSENT'}, ${writes} writes)`);
   }
 
-  console.log('#4784 — a code syntax that is not the spelled-back name travels whole (literal)');
+  console.log('#4784 — a code syntax that is not the spelled-back name travels whole (typed here)');
   {
     // On every committed brand each shipped code syntax is the variable's own name with `-` for `/`, so the payloads
     // carry it as `1` and the whole-string branch never runs. This synthetic brand is the house brand's committed tree
@@ -207,8 +231,8 @@ const main = async () => {
     ok(nearOff.length === 0, `#4784 the renamed rows' neighbors still hold their spelled-back names${nearOff.length ? ` — ${nearOff.join('; ')}` : ''}`);
     const reported = reports.flatMap((r) => (r.collections ? r.collections : [r])).reduce((s, r) => s + (r.codeSyntax ?? 0), 0);
     const misses = reports.flatMap((r) => r.misses ?? []);
-    ok(web.size === 847 + 505 && reported === 817 && misses.length === 0,
-      `#4784 the synthetic brand pastes 847 variables (and prism3's 505 brand twins) and reports 817 code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
+    ok(web.size === REF.size && reported === refStamped && misses.length === 0,
+      `#4784 the synthetic brand pastes Apply Theme's ${REF.size} variables for the house brand and reports ${refStamped} code syntaxes written, no miss (got ${web.size}, reported ${reported}, ${misses.length} misses)`);
   }
 
   console.log(`\n${pass} passed, ${fail} failed — ${pass + fail} assertions executed`);
