@@ -817,7 +817,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select, set-properties. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -850,12 +850,13 @@
                   "add-queue",
                   "updates-off",
                   "panels-add",
-                  "style-guide-select"
+                  "style-guide-select",
+                  "set-properties"
                 ]
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1463,6 +1464,24 @@
           {
             "message": "style-guide-select takes args.add: true to queue the selected tables for Update file",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "set-properties",
+        "args": "{ version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside..",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-properties",
+        "writes": "Component properties on the listed instances only (variant, boolean, text, instance swap by key), after saving a named version titled by args.version. Never a fill, padding, radius or size, never another layer, never a reset or a removal; a layer on a FINAL page, a locked layer, an Original · copy, anything inside one, or anything protect adds is refused and left unchanged. A run that refuses every edit saves no version.",
+        "refuses": [
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
+          },
+          {
+            "computed": "edits",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
           }
         ],
         "devOnly": false

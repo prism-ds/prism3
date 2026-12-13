@@ -27,7 +27,7 @@
  * is a harness step, not a handler the panel reaches), and this dispatcher routes only to those.
  */
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
-import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, parseCommand, failedResult } from './agent-protocol';
+import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
 import type { ActivityArgs, AgentArgs, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
@@ -39,6 +39,8 @@ import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
+import { setProperties } from './agent-writes';
+import type { WriteHost } from './agent-write-guard';
 
 /** Where a handler sends what it would show the designer, and the structured facts behind it. */
 export type ActionSink = {
@@ -160,6 +162,8 @@ type Deps = {
   census(): Promise<unknown>;
   /** #3147 Phase 2a: the host the read-only node commands read (`figma` in `main.ts`). Asked at each command. */
   host?(): ReadHost;
+  /** #5316: the host the node writes write through their guard (`figma` in `main.ts`). Asked at each command. */
+  writeHost?(): WriteHost;
   /** #3309: the Activity drawer's runs (`activity-log.ts`), for the read-only `activity` command. */
   activity?(args: ActivityArgs): unknown;
   /** #3300 B: the main thread's facts for the read-only `context` command (the stored brand, the variables, the ledger). */
@@ -197,6 +201,11 @@ type Deps = {
 const factsHost = (d: Deps): FactsHost => {
   if (!d.factsHost) throw new Error('this plugin build gives the scan-facts command no host');
   return d.factsHost();
+};
+
+const writeHost = (d: Deps): WriteHost => {
+  if (!d.writeHost) throw new Error('this plugin build gives the node writes no host');
+  return d.writeHost();
 };
 
 const readHost = (d: Deps): ReadHost => {
@@ -240,6 +249,8 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
+  // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
+  'set-properties': async (c, _a, sink, d) => { sink.data(await setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args)); },
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');
@@ -411,7 +422,8 @@ export const createDispatcher = (deps: Deps) => {
     // A write command that posted no verdict at all is not a success: the panel would still say pending.
     // A read posts no verdict: `status`, the read-only commands (#3147, #3309), `scan-facts` (#2853), and in a dev build
     // its dev command, whose value is its data (#2530).
-    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || c.cmd === SCAN_FACTS || (PRISM3_DEV && c.cmd === RUN_CODE);
+    // #5316: a node write's value is its data too (`changed`, `refused`), so it posts no verdict either.
+    const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (NODE_WRITE_COMMANDS as readonly string[]).includes(c.cmd) || c.cmd === SCAN_FACTS || (PRISM3_DEV && c.cmd === RUN_CODE);
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
     // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
     let stopped: { by: 'person'; at: string } | null = null;

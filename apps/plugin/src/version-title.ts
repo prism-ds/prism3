@@ -23,7 +23,9 @@ export type VersionRun =
   | { run: 'build'; sets: readonly NamedSet[] }
   | { run: 'style-guide'; tables: number }
   | { run: 'apply-theme' }
-  | { run: 'prune' };
+  | { run: 'prune' }
+  /** #5316 (Q3147.12 A): an agent's node write. The title is the agent's own `version` arg, as sent. */
+  | { run: 'agent-write'; title: string; cmd: string; layers: number };
 
 export const MARKER = 'Saved before Prism3';
 
@@ -33,6 +35,8 @@ const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 
 export const versionOf = (r: VersionRun): { title: string; description: string } => {
   const engine = `Engine ${ENGINE_VERSION}.`;
   if (r.run === 'style-guide') return { title: `${MARKER} drew style guides`, description: `${engine} ${plural(r.tables, 'table')}.` };
+  // DRAFT (#5316): the description's words are for the owner. The title is the agent's, verbatim.
+  if (r.run === 'agent-write') return { title: r.title, description: `${engine} Agent link: ${r.cmd}, ${plural(r.layers, 'layer')} listed.` };
   if (r.run === 'apply-theme') return { title: `${MARKER} applied the theme`, description: `${engine} Variables and styles.` };
   // Owner-approved wording (D3709.1, 2026-11-12): a confirmed prune saves one before its first removal.
   if (r.run === 'prune') return { title: `${MARKER} removed stale items`, description: `${engine} Variables, modes, collections and styles the brand no longer emits.` };
@@ -52,11 +56,13 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
 export type VersionHost = { saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown> };
 
 /** Save the version for `run`, or throw: a host that cannot save one, or refuses, leaves the caller to write nothing. */
-export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{ title: string; description: string }> => {
+export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{ title: string; description: string; id: string | null }> => {
   if (!host.saveVersionHistoryAsync) throw new Error('this host cannot save a version');
   const v = versionOf(run);
-  await host.saveVersionHistoryAsync(v.title, v.description);
-  return v;
+  const saved = await host.saveVersionHistoryAsync(v.title, v.description);
+  // #5316: the host's `VersionHistoryResult` carries the version's id; an agent's node write returns it.
+  const id = saved && typeof saved === 'object' && typeof (saved as { id?: unknown }).id === 'string' ? (saved as { id: string }).id : null;
+  return { ...v, id };
 };
 
 /** Build: the def and every missing set it nests, which the build adds first (#1633), read before anything is written. */

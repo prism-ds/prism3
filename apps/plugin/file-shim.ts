@@ -223,7 +223,17 @@ export class NodeShim {
   pages: any[];
   /** `exportAsync`'s settings, per call, so a test can read the scale it was asked for. */
   exports: Array<{ id: string; settings: unknown }> = [];
-  constructor(pages: NodeSpec[], private extra: { styles?: Record<string, string>; variables?: Record<string, string> } = {}) {
+  /** #5316: each logged method call with its arguments, in order, beside its line in `writes`. */
+  calls: Array<{ id: string; method: string; args: unknown[] }> = [];
+  /** #5316: each named version saved, as `saveVersionHistoryAsync` was asked. Its line in `writes` is `version <title>`. */
+  versions: Array<{ title: string; description?: string }> = [];
+  constructor(pages: NodeSpec[], private extra: {
+    styles?: Record<string, string>; variables?: Record<string, string>;
+    /** #5316: what `importComponentByKeyAsync` answers per key: a component's spec, or `hang` (never settles) or `refuse`. */
+    library?: Record<string, NodeSpec | 'hang' | 'refuse'>;
+    /** #5316: `saveVersionHistoryAsync` throws, as a host that may not save versions does. */
+    refuseVersion?: boolean;
+  } = {}) {
     this.pages = pages.map((p) => this.make({ ...p, type: 'PAGE' }, null));
   }
   private make(spec: NodeSpec, parent: any): any {
@@ -247,12 +257,24 @@ export class NodeShim {
     };
     // Methods a real node has that change the file: present, so a command that calls one is logged, not crashed.
     for (const m of ['remove', 'appendChild', 'insertChild', 'setPluginData', 'setSharedPluginData', 'swapComponent', 'resize', 'setProperties', 'detachInstance', 'resetOverrides', 'setBoundVariable', 'setTextStyleIdAsync']) raw[m] = () => undefined;
+    // #5316: an instance's `setProperties`, as the host does it: each key must be one of its component properties, and a
+    // variant value one of its set's options, or the whole call throws and nothing of it lands.
+    raw.setProperties = (props: Record<string, unknown>) => {
+      const cur = (raw.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
+      const main = spec.main ? shim.byId.get(spec.main) : null;
+      const defs = main?.parent?.type === 'COMPONENT_SET' ? main.parent.componentPropertyDefinitions ?? {} : {};
+      for (const [k, v] of Object.entries(props)) {
+        if (!(k in cur)) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+        if (cur[k].type === 'VARIANT' && defs[k]?.variantOptions && !defs[k].variantOptions.includes(v)) throw new Error(`in setProperties: Unable to find a variant with those property values`);
+      }
+      raw.componentProperties = Object.fromEntries(Object.entries(cur).map(([k, p]) => [k, k in props ? { ...p, value: props[k] } : p]));
+    };
     const proxy: any = new Proxy(raw, {
       get(t, prop, recv) {
         if (spec.unreadable && prop !== 'id' && prop !== '__spec' && typeof prop === 'string') throw new Error(`node ${spec.id} could not be read`);
         const v = Reflect.get(t, prop, recv);
         if (typeof v === 'function' && typeof prop === 'string' && !NODE_READS.has(prop)) {
-          return (...a: unknown[]) => { shim.writes.push(`call ${spec.id}.${prop}`); return (v as (...x: unknown[]) => unknown).apply(t, a); };
+          return (...a: unknown[]) => { shim.writes.push(`call ${spec.id}.${prop}`); shim.calls.push({ id: spec.id, method: prop, args: JSON.parse(JSON.stringify(a)) }); return (v as (...x: unknown[]) => unknown).apply(t, a); };
         }
         return v;
       },
@@ -268,4 +290,18 @@ export class NodeShim {
   async getNodeByIdAsync(id: string): Promise<any> { return this.byId.get(id) ?? null; }
   async getStyleByIdAsync(id: string): Promise<{ name: string } | null> { const n = this.extra.styles?.[id]; return n ? { name: n } : null; }
   async getVariableByIdAsync(id: string): Promise<{ name: string } | null> { const n = this.extra.variables?.[id]; return n ? { name: n } : null; }
+  /** #5316: the host's named version, logged in `writes` in the order it happens, so a test can read it before a write. */
+  async saveVersionHistoryAsync(title: string, description?: string): Promise<{ id: string }> {
+    if (this.extra.refuseVersion) throw new Error('this plugin may not save versions');
+    this.writes.push(`version ${title}`);
+    this.versions.push({ title, description });
+    return { id: `version:${this.versions.length}` };
+  }
+  /** #5316: a library component by key, made (once) outside the page tree. `hang` never settles; `refuse` throws. */
+  async importComponentByKeyAsync(key: string): Promise<any> {
+    const got = this.extra.library?.[key];
+    if (got === 'hang') return new Promise(() => undefined);
+    if (!got || got === 'refuse') throw new Error(`in importComponentByKeyAsync: Could not find a published component with key "${key}"`);
+    return this.byId.get(got.id) ?? this.make(got, null);
+  }
 }

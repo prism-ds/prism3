@@ -101,6 +101,7 @@ import { runNotice } from './run-notice';
 import { showAddNotice, type AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
+import type { WriteHost } from './agent-write-guard';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
@@ -2949,6 +2950,8 @@ const dispatch = createDispatcher({
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,
+  // #5316: what the node writes write, only through their guard (`agent-write-guard.ts`).
+  writeHost: () => figma as unknown as WriteHost,
   // #2853: what `scan-facts` reads. It only reads it (`scan-facts.ts`). Every build since #2075 S2 (Q-SA11 A).
   factsHost: () => figma,
   // #3300 B: the read-only `context` command's facts. Each read is caught on its own, so one that fails leaves the rest.

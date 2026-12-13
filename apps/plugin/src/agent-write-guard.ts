@@ -1,0 +1,150 @@
+/**
+ * THE AGENT LINK'S WRITE GUARD (#5316, #3147 Phase 2b; the proposal's §4, approved as Q3147.11 A and Q3147.12 A).
+ *
+ * Every command that writes a layer of the open file goes through ONE guard, made per command run by `openWriteGuard`.
+ * A command never calls a write on a node itself: it asks the guard for each listed id (`target`), and writes only
+ * through the guard (`write`), which holds these rules for every command at once:
+ *
+ *   · PROTECTED BY DEFAULT (Q3147.11 A). A layer on a page whose name contains `FINAL`, a locked layer and anything
+ *     inside one, and an `Original · …` copy (the rebind skill's backups) and anything inside one, are refused. The
+ *     rules are `PROTECTED_DEFAULTS`, the same constant `context` lists them from. `protect` can only ADD: layer ids
+ *     and name patterns, each covering what is inside it too. Nothing in its shape removes a default
+ *     (`parseCommand` refuses any other key).
+ *   · A VERSION FIRST (Q3147.12 A). `version` is required (`parseCommand` refuses a command without one, before
+ *     anything runs). The named version is saved before the FIRST write, through `version-title.ts`, the plugin's one
+ *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either.
+ *   · ONLY WHAT IS LISTED. `write` takes only a target this guard handed out, so a command can write only the ids its
+ *     args listed and the guard cleared. It never calls `resetOverrides`, never deletes, detaches, inserts or appends:
+ *     those methods are refused by name (`NEVER_CALLED`).
+ *   · NO SPEC OVERRIDE ON AN INSTANCE. A paint, padding, radius or size field (`SPEC_FIELDS`) is never written on an
+ *     instance or on anything inside one. Component properties are not spec fields: `set-properties` writes them only.
+ *
+ * A breach of the last two is a defect in a command, not the agent's mistake: `write` throws `GuardBreach`, which the
+ * dispatcher answers as `handler-threw`, and nothing more is written. The rest are the agent's to read: each refused
+ * id comes back in the command's `refused` list with its reason.
+ *
+ * MAIN THREAD, but no plugin typings: the host is the structural `WriteHost` (`figma` in `main.ts`, `NodeShim` in
+ * `test-agent-writes.ts`), so this file compiles under either tsconfig. NAMES NO BRAND: what a team protects beyond
+ * the defaults reaches a command as `protect` data.
+ */
+import { PROTECTED_DEFAULTS } from './agent-reads';
+import type { ReadNode } from './agent-reads';
+import type { ProtectArgs } from './agent-protocol';
+import { saveVersion } from './version-title';
+
+/** The host slice a node write uses. */
+export type WriteHost = {
+  getNodeByIdAsync(id: string): Promise<ReadNode | null>;
+  saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown>;
+  importComponentByKeyAsync?(key: string): Promise<ReadNode>;
+};
+
+/** Which default (or `protect`) refused a layer. `at` is the layer the rule matched: the target or one it is inside. */
+export type ProtectRule = 'final' | 'locked' | 'original' | 'protect';
+// DRAFT (#5316): the reason and rule words below are agent-facing (each command's `refused` list), for the owner.
+export type Refused = {
+  id: string;
+  reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value';
+  rule?: ProtectRule; at?: string; prop?: string; detail?: string;
+};
+
+/** Paint, padding, radius and size: never written on an instance or inside one (the proposal's §4). */
+export const SPEC_FIELDS: ReadonlySet<string> = new Set([
+  'fills', 'strokes', 'effects', 'fillStyleId', 'strokeStyleId', 'effectStyleId', 'opacity',
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'horizontalPadding', 'verticalPadding', 'itemSpacing', 'counterAxisSpacing',
+  'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius',
+  'width', 'height', 'resize', 'resizeWithoutConstraints', 'rescale', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
+  'layoutSizingHorizontal', 'layoutSizingVertical',
+]);
+/** Methods no write command calls on a node, whatever it is. */
+export const NEVER_CALLED: ReadonlySet<string> = new Set(['remove', 'resetOverrides', 'detachInstance', 'appendChild', 'insertChild']);
+
+/** A guard rule a command broke: a defect in the command, never the agent's to fix. */
+export class GuardBreach extends Error {}
+/** The host refused the write itself (a value it does not take). The guard passed it; nothing of it landed. */
+export class HostRefused extends Error {}
+
+/** One write: a field assigned, or a method called with its arguments. */
+export type WriteOp = { set: string; value: unknown } | { call: string; args: unknown[] };
+
+/** A listed layer the guard cleared for writing. Only `target` makes one. */
+export type Target = { readonly id: string; readonly node: ReadNode };
+
+const errText = (e: unknown): string => (e as Error)?.message ?? String(e);
+
+/** Whether `n` is an instance or sits inside one. */
+export const inInstance = (n: ReadNode): boolean => {
+  for (let p: ReadNode | null | undefined = n, i = 0; p && i < 500; p = p.parent, i++) if (p.type === 'INSTANCE') return true;
+  return false;
+};
+
+/**
+ * Why `n` is protected, or `null`. The page first (a FINAL page protects all of it), then the layer and each layer it
+ * sits in, nearest first: locked, an original, an id or a name `protect` adds.
+ */
+export const protectedBy = (n: ReadNode, protect: ProtectArgs | undefined): { rule: ProtectRule; at: string } | null => {
+  const chain: ReadNode[] = [];
+  for (let p: ReadNode | null | undefined = n, i = 0; p && i < 500; p = p.parent, i++) chain.push(p);
+  const page = chain.find((p) => p.type === 'PAGE');
+  if (page && String(page.name).includes(PROTECTED_DEFAULTS.finalPageContains)) return { rule: 'final', at: page.id };
+  const ids = new Set(protect?.ids ?? []);
+  const names = (protect?.names ?? []).map((s) => new RegExp(s));
+  for (const p of chain) {
+    if (p.type === 'PAGE') break;
+    if (p.locked === true) return { rule: 'locked', at: p.id };
+    if (String(p.name).startsWith(PROTECTED_DEFAULTS.originalPrefix)) return { rule: 'original', at: p.id };
+    if (ids.has(p.id) || names.some((r) => r.test(String(p.name)))) return { rule: 'protect', at: p.id };
+  }
+  return null;
+};
+
+/**
+ * The guard for one command run. `ids` are the layers its args list; `version` the title its args carry; `layers` how
+ * many it lists, for the version's description.
+ */
+export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: string; ids: readonly string[]; protect?: ProtectArgs }) => {
+  const listed = new Set(run.ids);
+  const cleared = new WeakSet<object>();
+  let saved: { title: string; id: string | null } | null = null;
+  let wrote = 0;
+  return {
+    /** A listed layer, cleared for writing, or why it is refused. Reads only. */
+    async target(id: string): Promise<{ ok: true; target: Target } | { ok: false; refused: Refused }> {
+      if (!listed.has(id)) throw new GuardBreach(`${run.cmd}: layer ${id} is not in the command's list`);
+      let n: ReadNode | null;
+      try { n = await host.getNodeByIdAsync(id); } catch (e) { return { ok: false, refused: { id, reason: 'unreadable', detail: errText(e) } }; }
+      if (!n) return { ok: false, refused: { id, reason: 'not-found' } };
+      let why: ReturnType<typeof protectedBy>;
+      try { why = protectedBy(n, run.protect); } catch (e) { return { ok: false, refused: { id, reason: 'unreadable', detail: errText(e) } }; }
+      if (why) return { ok: false, refused: { id, reason: 'protected', rule: why.rule, at: why.at } };
+      const t: Target = { id, node: n };
+      cleared.add(t);
+      return { ok: true, target: t };
+    },
+    /** Write `op` on a cleared target, saving the named version first if nothing has been written yet. */
+    async write(t: Target, op: WriteOp): Promise<unknown> {
+      if (!cleared.has(t) || !listed.has(t.id)) throw new GuardBreach(`${run.cmd}: a write reached layer ${t.id}, which the guard did not clear`);
+      const name = 'set' in op ? op.set : op.call;
+      if (NEVER_CALLED.has(name)) throw new GuardBreach(`${run.cmd}: ${name} is never called by an agent write`);
+      if (SPEC_FIELDS.has(name) && inInstance(t.node)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} would be a spec override on an instance`);
+      if (!saved) {
+        let v: Awaited<ReturnType<typeof saveVersion>>;
+        // DRAFT (#5316): agent-facing wording, for the owner.
+        try { v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
+        saved = { title: v.title, id: v.id };
+      }
+      wrote++;
+      const node = t.node as unknown as Record<string, unknown>;
+      try {
+        if ('set' in op) { node[op.set] = op.value; return undefined; }
+        const f = node[op.call];
+        if (typeof f !== 'function') throw new Error(`layer ${t.id} has no ${op.call}`);
+        return await (f as (...a: unknown[]) => unknown).apply(node, op.args);
+      } catch (e) { throw new HostRefused(errText(e)); }
+    },
+    /** The version saved before the first write, or null when nothing was written. */
+    version: () => saved,
+    writes: () => wrote,
+  };
+};
+export type WriteGuard = ReturnType<typeof openWriteGuard>;

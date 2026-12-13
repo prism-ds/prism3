@@ -167,6 +167,8 @@ export const WRITES: Record<string, string> = {
   context: 'Nothing. Reads the stored brand, the variable collections, the as-built ledger and every page for its protected nodes; pages are loaded, never switched to.',
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',
+  // DRAFT (#5316): the entry's wording is for the owner.
+  'set-properties': 'Component properties on the listed instances only (variant, boolean, text, instance swap by key), after saving a named version titled by args.version. Never a fill, padding, radius or size, never another layer, never a reset or a removal; a layer on a FINAL page, a locked layer, an Original · copy, anything inside one, or anything protect adds is refused and left unchanged. A run that refuses every edit saves no version.',
   'run-code': 'Whatever the code writes. Dev builds only; a release build answers unknown-command.',
   // DRAFT (owner question on #2853's bridge PR): the wording of the scan's entry. #2075 S2 dropped its "Dev builds only"
   // sentence: the scan ships in both released plugins (Q-SA11 A).

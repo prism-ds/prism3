@@ -53,10 +53,14 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
+/** #5316 (#3147 Phase 2b): the commands that write listed nodes through the shared write guard (`agent-write-guard.ts`).
+ *  Like the reads they post no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads they
+ *  write, so `context` lists them as writes. */
+export const NODE_WRITE_COMMANDS = ['set-properties'] as const;
 /** #2530: the commands `parseCommand` does not parse (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES
  *  only: `parseCommand` answers them `unknown-command`, and the dispatcher accepts each in a branch of its own. `run-code`
  *  is dev-only, in a `PRISM3_DEV &&` branch, so a release build neither lists nor runs it. `scan-facts` ships in every
@@ -146,6 +150,9 @@ export type AgentArgs = {
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
    *  result carries a `previewHash`. `confirm: true` must echo it, and runs the Theme write itself. */
   'set-override': { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string };
+  // DRAFT (#5316): the description below ships in commands.json; its wording is for the owner.
+  /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside.. */
+  'set-properties': { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -168,6 +175,15 @@ export type ComponentKeysArgs = AgentArgs['component-keys'];
 export type AuditFramesArgs = AgentArgs['audit-frames'];
 export type SnapshotArgs = AgentArgs['snapshot'];
 export type ActivityArgs = AgentArgs['activity'];
+
+/** #5316: what `protect` may add to the write guard's defaults. Ids, and name patterns (regular expressions); a layer
+ *  inside a protected one is protected too. There is no field that removes a default. */
+export type ProtectArgs = NonNullable<AgentArgs['set-properties']['protect']>;
+/** #5316: one property's new value: a variant option or text (string), a boolean, or a component by key (instance swap). */
+export type PropValue = string | boolean | { key: string };
+export type SetPropertiesArgs = AgentArgs['set-properties'];
+/** #5316: the bounds `parseCommand` holds a node write's args to. */
+export const NODE_WRITE_LIMITS = { edits: 200, versionChars: 200, budgetMs: { min: 100, max: 600_000 } } as const;
 
 /** #2265 PR 2 — what an applied update does with hand edits (design note §5): `keep` (the default), `overwrite` or
  *  `accept`, for every set, or per set by name. Dropped members are never deleted, so there is no choice for them. */
@@ -339,6 +355,45 @@ const ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const nonEmptyStrings = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every((s) => typeof s === 'string' && s.length > 0);
 const validRegExp = (s: string): boolean => { try { new RegExp(s); return true; } catch { return false; } };
+
+// DRAFT (#5316): every refusal message from here to `parseCommand` is new agent-facing text, for the owner.
+/** #5316: the write guard's shared args (`version`, `protect`, `budgetMs`), or the reason they are not well formed. */
+const parseGuardArgs = (cmd: string, args: Record<string, unknown>): { version: string; protect?: ProtectArgs; budgetMs?: number } | string => {
+  const v = args.version;
+  if (typeof v !== 'string' || !v.trim() || v.trim().length > NODE_WRITE_LIMITS.versionChars) {
+    return `${cmd} needs args.version: the title of the named version saved before the first write, 1 to ${NODE_WRITE_LIMITS.versionChars} characters`;
+  }
+  let protect: ProtectArgs | undefined;
+  if (args.protect !== undefined) {
+    const p = args.protect;
+    const names = (x: unknown) => x === undefined || (nonEmptyStrings(x) && x.every(validRegExp));
+    if (!isObject(p) || Object.keys(p).some((k) => k !== 'ids' && k !== 'names') || (p.ids !== undefined && !nonEmptyStrings(p.ids)) || !names(p.names)) {
+      return `${cmd} takes args.protect as { ids?, names? }: layer ids, and name patterns as regular expressions. It only adds to what is protected by default`;
+    }
+    protect = { ...(p.ids === undefined ? {} : { ids: p.ids as string[] }), ...(p.names === undefined ? {} : { names: p.names as string[] }) };
+  }
+  const b = args.budgetMs;
+  if (b !== undefined && (!Number.isInteger(b) || (b as number) < NODE_WRITE_LIMITS.budgetMs.min || (b as number) > NODE_WRITE_LIMITS.budgetMs.max)) {
+    return `${cmd} takes args.budgetMs: a whole number of milliseconds from ${NODE_WRITE_LIMITS.budgetMs.min} to ${NODE_WRITE_LIMITS.budgetMs.max}`;
+  }
+  return { version: v.trim(), ...(protect ? { protect } : {}), ...(b === undefined ? {} : { budgetMs: b as number }) };
+};
+/** #5316: `set-properties`' edits, or the reason they are not well formed. */
+const parseEdits = (raw: unknown): SetPropertiesArgs['edits'] | string => {
+  const bad = `set-properties needs args.edits: 1 to ${NODE_WRITE_LIMITS.edits} edits, each { id, props: { <property>: string | boolean | { key } } }`;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > NODE_WRITE_LIMITS.edits) return bad;
+  const seen = new Set<string>();
+  for (const [i, e] of raw.entries()) {
+    if (!isObject(e) || Object.keys(e).some((k) => k !== 'id' && k !== 'props') || typeof e.id !== 'string' || !e.id || !isObject(e.props) || !Object.keys(e.props).length) return bad;
+    if (seen.has(e.id)) return `set-properties: layer ${e.id} is listed twice; put its properties in one edit`;
+    seen.add(e.id);
+    for (const [k, v] of Object.entries(e.props)) {
+      const key = isObject(v) && Object.keys(v).length === 1 && typeof v.key === 'string' && v.key.length > 0;
+      if (!k || !(typeof v === 'string' || typeof v === 'boolean' || key)) return `set-properties: edit ${i}, property ${JSON.stringify(k)} takes a string, a boolean or { key }`;
+    }
+  }
+  return raw as SetPropertiesArgs['edits'];
+};
 
 /** The id of a raw entry, if it has a usable one — what the mailbox claims by, before validation. */
 export const commandId = (raw: unknown): string | null =>
@@ -531,6 +586,14 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (!args.confirm) return { ok: true, command: { ...base, cmd: 'set-override', args: { changes, confirm: false } } };
       if (typeof args.previewHash !== 'string' || !args.previewHash) return fail('bad-args', 'set-override with confirm: true needs args.previewHash: the previewHash its preview returned');
       return { ok: true, command: { ...base, cmd: 'set-override', args: { changes, confirm: true, previewHash: args.previewHash } } };
+    }
+    // #5316: the first node write, through the shared write guard (`agent-write-guard.ts`).
+    case 'set-properties': {
+      const g = parseGuardArgs('set-properties', args);
+      if (typeof g === 'string') return fail('bad-args', g);
+      const edits = parseEdits(args.edits);
+      if (typeof edits === 'string') return fail('bad-args', edits);
+      return { ok: true, command: { ...base, cmd: 'set-properties', args: { ...g, edits } } };
     }
     case 'status':
     case 'context':
