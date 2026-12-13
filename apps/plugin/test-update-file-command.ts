@@ -55,7 +55,7 @@
  * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run; `ACTIONS.updateFile` left
  * unguarded (the bare `updateFile`) → `hold/panel`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
  * `kept/choice`, `kept/runs`, `kept/after`; the alias broken (`agent-dispatch.ts`'s `update-components` route sending a
- * no-def call to `updateComponents` again) → `alias/check`, `alias/choice`, `alias/runs`.
+ * no-def call to `updateComponents` again) → `alias/check`, `alias/stale`, `alias/choice`, `alias/runs`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';

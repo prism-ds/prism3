@@ -855,7 +855,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1157,10 +1157,10 @@
       },
       {
         "name": "update-components",
-        "args": "{ def?: string; confirm: false } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }",
-        "description": "The in-place update. `confirm: false` (or absent) checks and writes nothing, and its result carries a `previewHash`; `confirm: true` applies the update that check described, and must echo that `previewHash` (PR 2). The plugin reads the file again and refuses when it no longer hashes the same. No `def` means every def that projects a set.",
+        "args": "{ def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }",
+        "description": "The in-place update. `confirm: false` (or absent) checks and writes nothing, and its result carries a `previewHash`; `confirm: true` applies the update that check described, and must echo that `previewHash` (PR 2). The plugin reads the file again and refuses when it no longer hashes the same. With no `def` it is an alias of `update-file`: the same args, check, result data (`updateFile`) and verdict.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.update-components",
-        "writes": "With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same.",
+        "writes": "With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same. With no def, it is update-file and writes what update-file writes.",
         "refuses": [
           {
             "message": "update-components takes args.def: a component def id, or no def for every set",
@@ -1172,6 +1172,10 @@
           },
           {
             "message": "update-components with confirm: true needs args.previewHash: the previewHash its check returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
+          },
+          {
+            "computed": "choices",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           },
           {

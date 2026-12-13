@@ -19,6 +19,7 @@
  * resources/list · resources/resolve · resources/public-only · served/no-file-keys (#3300) · pair/on-demand · no-plugin · origin/refused · pair/secret-file · pair/expiry · pair/cap · pair/challenge · pair/wrong-code · pair/replay · pair/limit · pair/no-request · pair/no-evict ·
  * handshake · fragmented · ping · run · stream · progress · big-frame · timeout · unmasked · disconnect · reconnect ·
  * resend/hand · server-proof/<arm> · forget-code/<arm> · pair/relay · pair/not-in-file · pair/refused · e2e/routes · e2e/parity · resend/e2e · resend/running ·
+ * #5309 elicit/alias (mutation: `checkFor` not matching an `update-components` check that carries `updateFile` → `#5309 elicit/alias`) ·
  * mcp/args (#2639; mutation: the hand-typed args line back → `mcp/args`) · mcp/build-claim (#4690; mutation: the old timeoutMs text back → `mcp/build-claim`) ·
  * status/commands-none · status/commands-dev · status/commands-release · status/accepted-dev · status/accepted-release (#4690; mutation: run-code dropped
  * from the dev build's list → `status/commands-dev`) · status/commands-after-disconnect (#4690 review; mutation: the `plugin ? pluginState : null` guard
