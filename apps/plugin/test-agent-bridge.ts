@@ -2765,6 +2765,11 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       // #4656 item 2: a plain call that times out, whose result the plugin sends after the timeout.
       const pl = await openClient(IFRAME_ORIGIN, s.port);
       await pl.hello();
+      // #5311: `hello()` resolves when the frame is written, not when the bridge has attached the plugin. The call below
+      // travels on stdio, a different channel, so which the bridge heard first was the platform's to decide: on macOS the
+      // call came first, found no plugin and was refused with no run id (CI heard the hello first). Wait for the welcome,
+      // which the bridge sends only after it attached the plugin, as `pair/on-demand` and `held/server` do.
+      ok(await until(() => pl.texts().some((m) => m.type === 'welcome')), 'record/late-welcomed (#5311): the plugin is welcomed, so the bridge holds it, before the slow call is sent');
       const slow = await s.ask('tools/call', { name: 'figma_run', arguments: { cmd: 'readback', timeoutMs: 300 } });
       const slowId: string = slow.result?.structuredContent?.runId ?? '';
       ok(slow.result?.isError === true && /^b/.test(slowId) && pl.texts().some((m) => m.type === 'command' && m.command.id === slowId), `record/late: the slow call times out with its run id (${slowId})`);
