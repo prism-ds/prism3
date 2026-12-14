@@ -36,7 +36,7 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
-import { supersededBrandModes } from './prune-figma';
+import { supersededBrandMode, supersededBrandModes } from './prune-figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 
 export type { ThemeHost };
@@ -216,7 +216,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
       // Clean up, which removes them on the designer's confirm. Only the engine's own modes (the stamp), as Clean up offers. None for a file with one brand.
-      const ob = brandPlan.length ? supersededBrandModes((await host.variables.getLocalVariableCollectionsAsync()).map((c) => ({ name: c.name, modes: c.modes.filter((m) => ownedModeIds(c).includes(m.modeId)) })), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
+      const ob = brandPlan.length ? supersededBrandModes((await host.variables.getLocalVariableCollectionsAsync()).map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, brandPlan[0].modes.slice(1))); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
