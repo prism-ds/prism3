@@ -274,8 +274,8 @@ export const floatCollections = (brand: string): string[] => floatPlans(brand).m
 //
 // Ordering: `font-vars` before `text-styles`, for the reason create-before-alias holds everywhere
 // here — a Text Style's `setBoundVariable` needs `font/family/*`, `font/weight-role/*` and
-// `font-fluid/*` to already exist. `styles` is independent (Effect/Paint styles bind no variables),
-// so its position is a convention.
+// `font-fluid/*` to already exist. `styles` binds no font variables (an effect style binds a shadow's color and blur through the
+// `brand` twins, #5278), so its position is a convention.
 
 /** The font primitives emit one file per mode (Phase D — same convention as `radius`), so BOTH the
  *  single-file `core.font.json` and the per-mode `core.font.<mode>.json` shapes are probed. A brand

@@ -456,7 +456,7 @@ export const figmaBrandTwinDescription = (feeds: string, appearance?: string): s
   `Each brand's value for ${feeds}${appearance ? ` in ${appearance}` : ''}`;
 /**
  * THE DESCRIPTION OF A SHADOW TWIN IN `brand` (#5278): the effect style and layer whose color or blur it holds, since
- * no variable aliases it. DRAFT (#5278): new designer-facing copy, for the owner's read.
+ * no variable aliases it.
  */
 export const figmaBrandShadowTwinDescription = (style: string, layer: number, field: 'color' | 'blur'): string =>
   `Each brand's ${field} for layer ${layer} of the ${style} effect style`;
