@@ -1287,7 +1287,8 @@ export const applyUpdate = async (
     const h = await placeBlockHeaders(host as unknown as BlockHeaderApi);
     const done = h.placed.filter((p) => p.outcome.status === 'placed' || (p.from && p.outcome.status === 'present'));
     if (done.length) res.headers = done.map(({ outcome: _o, ...d }) => d);
-    if (h.emptied.length) res.emptied = [...(res.emptied ?? []), ...h.emptied];
+    // Once each (#5391): a former page left holding only its header is named by the move, and again once that header goes.
+    if (h.emptied.length) res.emptied = [...new Set([...(res.emptied ?? []), ...h.emptied])];
   }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.

@@ -1292,8 +1292,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     shown: ['button-neutral', 'icon-button-neutral', 'flush-icon-button-neutral'].filter((id) => !!document.querySelector(`[data-p3="cp-member"][data-set="${id}"]`)),
   }));
   // #2905 (Q8 A): Button.Neutral's family is the Buttons section, which has no fold, so its match is always shown.
-  ok(JSON.stringify(opened.folds) === JSON.stringify(['components|Icon button:true', 'subcomponents|Flush Icon Button:true']) && opened.shown.length === 3,
-    `#2812 call 7 a search for "neutral" opens the two folded families its matches sit in, and shows each of the three matches — read ${JSON.stringify(opened)}`);
+  // #5391: FlushIconButton.Neutral sits in Icon button's family now, so one fold opens for both of theirs.
+  ok(JSON.stringify(opened.folds) === JSON.stringify(['components|Icon button:true']) && opened.shown.length === 3,
+    `#2812 call 7 a search for "neutral" opens the one folded family its two folded matches sit in, and shows each of the three matches — read ${JSON.stringify(opened)}`);
   ok(fresh.errors.length === 0, `#2812: no console errors (${fresh.errors.slice(0, 2).join(' · ')})`);
   await fresh.page.close();
 }
