@@ -3821,7 +3821,7 @@ for (const host of ['web', 'figma']) {
         if (at) await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const a1 = await agentState();
-        ok(a1.name === 'Agent link' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link", aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
+        ok(a1.name === 'Agent link, agent link on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link, agent link on" (#5149), aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
         const mc = await measure(page, `${where} / Agent on`, host, w);
         check(mc, `${where} / Agent on`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-toggle"]'] });
         await shot('agent');
@@ -14612,8 +14612,8 @@ for (const host of ['web', 'figma']) {
             const f = await page.evaluate(SWITCH_PROBE);
             const at = `29b ${host} ${f.theme} ${w}`;
             const state = on ? 'on' : 'off';
-            ok(f.role === 'switch' && f.name === 'Agent link' && f.checked === String(on) && !f.retired,
-              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named "Agent link" (#4184), aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
+            ok(f.role === 'switch' && f.name === (on ? 'Agent link, agent link on' : 'Agent link') && f.checked === String(on) && !f.retired,
+              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named ${on ? '"Agent link, agent link on" (#5149)' : '"Agent link" (#4184)'}, aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
             ok(JSON.stringify(f.track) === JSON.stringify([36, 20]) && f.knobIn && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
               `${at}: #3083 Q3083.7 B: the Agent switch's track is the bar-only 36 × 20, its knob inside it, and its hit target ${TARGET_MIN}px or more each way (track ${JSON.stringify(f.track)}, knob inside ${f.knobIn}, hit ${JSON.stringify(f.hit)})`);
             ok(f.label === (narrowBar ? 'glyph:agent' : 'Agent link'),
@@ -29680,8 +29680,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
 //     the button still reads "Updates · Done", and the next opening shows the receipt on the Queue tab.
-//   · The owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the Updates button's name, the
-//     button that opens History, says "agent link on"; off, it does not.
+//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch's name says "agent link on"; the Updates
+//     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
@@ -29822,15 +29822,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!u0.open && JSON.stringify(u0.unseen) === '[" · Done","check"]' && u0.idle === 'Updates · Done' && u0.btnName === 'Updates, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates · Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
+    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
     await settle(page);
     const l0 = await s4Read(page);
+    const sw0 = await switchName();
     await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
     await settle(page);
     const l1 = await s4Read(page);
-    // MUTATION: the link's words dropped from the name (`s.linkOn && 'agent link on'` removed from `historyWords`) → this arm, by name.
-    ok(l0.btnName === 'Updates, the update finished, not seen yet, agent link on' && l1.btnName === 'Updates, the update finished, not seen yet',
-      `${where}: the owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the button that opens History is named "Updates, the update finished, not seen yet, agent link on"; off, "Updates, the update finished, not seen yet" (${JSON.stringify([l0.btnName, l1.btnName])})`);
+    const sw1 = await switchName();
+    // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
+    // → this arm, by name; the switch's name kept at "Agent link" while on (`agentSwitchName` dropped) → this arm, by name.
+    ok(l0.btnName === 'Updates, the update finished, not seen yet' && l1.btnName === 'Updates, the update finished, not seen yet'
+      && sw0 === 'Agent link, agent link on' && sw1 === 'Agent link',
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -30128,8 +30133,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b0 = await s5Read(page);
     // MUTATION: the button not busy for an agent's write (`setBusy(button, !!r.run)` as before) → this arm, by name.
     // At 380 the count is not drawn (the Agent switch's busy mark says it there); the name still does.
-    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file, agent link on',
-      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file, agent link on" (S4's "agent link on", kept by the owner 2026-12-07, follows) (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
+    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file',
+      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file" (with the link on: "agent link on" is the Agent switch's, #5149) (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
     step = 'the tagged row';
     await openDrawer();
     // The opening reads the file afresh; its answer, with Badge still queued.
@@ -30145,11 +30150,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
     ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
       `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
-    // Measured in light only: in dark the Agent switch's busy mark, drawn while any agent write runs, reads 4.16:1 (#5145).
-    if (theme === 'light') {
-      const mr = await measure(page, `${where} / agent row`, 'figma', w);
-      check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
-    }
+    // In both themes: the Agent switch's busy mark, drawn while any agent write runs, is measured as drawn on the bar's
+    // ground (#5145: it read 4.16:1 in dark in text-2; the owner moved it to text-1, 2026-12-14). Its word and its line are
+    // held by name: present and measured, so the contrast arm below cannot pass by not meeting them.
+    // MUTATION: the busy mark back in `--p3-text-2` (`chrome.css`, `.p3-agent-busy`) → the dark column's "every chrome text
+    // node clears 4.5:1" arm, by name.
+    const mr = await measure(page, `${where} / agent row`, 'figma', w);
+    const busyNodes = mr.text.filter((t) => /agent-busy/.test(t.el));
+    ok(w === 380 || busyNodes.some((t) => /p3-agent-busy-word "Running"/.test(t.el)),
+      `${where} / agent row: #5145: the Agent switch's busy mark's word "Running" is among the text nodes measured (${JSON.stringify(busyNodes.map((t) => [t.el, t.r]))})`);
+    check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
     await sent();
     await page.locator('[data-p3="update-agent-stop"]').focus();

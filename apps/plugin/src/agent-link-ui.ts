@@ -66,7 +66,7 @@ import type { AgentBusy } from './agent-run-notice';
 import type { BridgePairing, WsLike } from './agent-bridge-relay';
 import { codeShaped } from './bridge-auth';
 import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
-import { OP_TITLE, setAgentLinkOn, setAgentLinkStatus } from '../../studio/src/shell/activity';
+import { OP_TITLE, setAgentLinkStatus } from '../../studio/src/shell/activity';
 import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
 /** The frame's stable slot for the tile, by its hook: on the top bar since Q731 (the rail's foot under #2909). */
@@ -204,6 +204,10 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
   if (!last || Number.isNaN(at)) return { text: `${short.text} · no command yet`, error: false };
   return { text: `${short.text} · last: ${AGENT_CMD_WORDS[last.cmd] ?? last.cmd} ${agoWords(now - at)}`, error: false };  // #4185 D: the same words and the same age as the status line ("2 min ago"), one format for one fact.
 };
+
+/** The top bar's Agent switch's accessible name (#5149, the owner, 2026-12-07): "Agent link", and while the link is on,
+ *  "agent link on" after it, the words the Updates button's name carried until then. Pure. */
+export const agentSwitchName = (on: boolean): string => (on ? 'Agent link, agent link on' : 'Agent link');
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
 export const STRIP_IDLE = 'Prism3';
@@ -372,9 +376,10 @@ export const mountAgentLink = (): void => {
     homeSwitch.set(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
-    // The Updates button's name says "agent link on" while it is (the owner's top-bar decision, 2026-10-05, made for
-    // Activity's button and kept for the Updates button that opens History, 2026-12-07).
-    setAgentLinkOn(on);
+    // #5149 (the owner, 2026-12-07): the Agent switch's name says "agent link on" while it is. The top-bar decision of
+    // 2026-10-05 put the words on Activity's button, and S4 on the Updates button; the owner moved them here. The library
+    // home's switch keeps its one name.
+    chip.setAttribute('aria-label', agentSwitchName(on));
     // The Activity drawer's agent status (#2213): the short status in its bar row, and the full line while the link is
     // on or holds an inbox error.
     const short = agentLinkShortStatus(state);
