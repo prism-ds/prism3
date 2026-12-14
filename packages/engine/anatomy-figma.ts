@@ -1912,9 +1912,15 @@ export const figmaAnatomyPlan = (
   // The pin a node carries (#1667): its own when it is a pinned part (only ever projected when present),
   // or the replaced cell's when it is the overlay that took that cell. In a flush parent (#2350) it sits AT
   // the edge: the inset it was pinned at was that side's padding, and a flush box has none.
+  // #5388: a pin held only at some values of an axis (`PartDef.pin.at`) is no pin elsewhere: the slot stays in flow.
+  const pinHere = (pin: PartDef['pin']): typeof pin => {
+    if (!pin?.at) return pin;
+    const v = axisValue(pin.at.axis);
+    return v === undefined || pin.at.values.includes(v) ? pin : undefined;
+  };
   const pinOf = (name: string): FigmaNodePlan['pin'] => {
     const from = activeOverlay && name === activeOverlay[0] && replacedByOverlay ? replacedByOverlay : name;
-    const pin = a.parts[from]?.pin;
+    const pin = pinHere(a.parts[from]?.pin);
     if (!pin) return undefined;
     const flushed = isFlush(a.parts[parentOf.get(from) ?? '']);
     return { edge: pin.edge === 'start' ? 'MIN' : 'MAX', inset: flushed ? 0 : perSize(from, 'pin inset', pin.inset) };
@@ -2081,7 +2087,7 @@ export const figmaAnatomyPlan = (
         // flow, so the padding holds its room. Keyed off `pin`, and off the CELL being filled (the caller's
         // slot or an overlay that took it), the same question the two lines above ask.
         for (const c of p.children ?? []) {
-          const pin = a.parts[c]?.pin;
+          const pin = pinHere(a.parts[c]?.pin);
           if (!pin || !slotPresent(c)) continue;
           const side = pin.edge === 'start' ? 'paddingLeft' : 'paddingRight';
           delete bound[side];
@@ -3204,7 +3210,9 @@ export const TEXT_FILL_STATES = ['hover', 'pressed'] as const;
  *      on reserves `inset + icon + gap` as literal padding, so the label never runs under it. The label is
  *      untouched — HUG text in a `justify: center` row — so it centers in the space BESIDE the icons at
  *      every width: with only a trailing icon it sits left of the button's center (Ref Legacy's layout).
- *      `attached` leaves the icons in flow, exactly as authored.
+ *      `attached` leaves the icons in flow, exactly as authored. ONLY WHERE THE BUTTON DRAWS AN EDGE (#5388, owner
+ *      decision A): an appearance with no fill and no border at rest (the text appearance) keeps its icons next to the
+ *      label, through the pin's `at` (`PartDef.pin`).
  *   3. "One step smaller" (`content: 'smaller'`). Medium's label type and icon bind small's
  *      (`CONTENT_OFFSET`). Height, padding, gap and the other two sizes are untouched, and no token moves —
  *      this is a button-only rebinding, never a change to the shared type or icon ladders. With "Locked to
@@ -3288,6 +3296,16 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
 
   const parts: Record<string, PartDef> = { ...a.parts, [a.root]: { ...root, minWidth } };
   if (layout.icons === 'edges') {
+    // #5388 (owner decision A, 2026-12-14): only where the button DRAWS AN EDGE, a fill or a border at rest. An appearance
+    // draws one when every member of it does: each selection value (ToggleButton's) keys the container's `fill` or
+    // `border` for it. Read off the def's own keys, so a text appearance (and any other with no container paint) keeps
+    // its icons next to the label, and a toggle's text appearance, bordered only when selected, does not move its icon
+    // as it toggles (owner, 2026-12-14). Every appearance drawing one leaves the pin as it was, with no `at`.
+    const appearances = def.variants?.appearance ?? [];
+    const prefixes = def.variants?.selection?.length ? def.variants.selection.map((v) => `${v}.`) : [''];
+    const drawsEdge = (ap: string): boolean => prefixes.every((p) => tokens[`${p}${ap}.fill`] !== undefined || tokens[`${p}${ap}.border`] !== undefined);
+    const edged = appearances.filter(drawsEdge);
+    const edgeAt = edged.length < appearances.length ? { axis: 'appearance', values: edged } : undefined;
     const kids = root.children ?? [];
     const label = kids.findIndex((c) => a.parts[c]?.kind === 'text');
     if (label < 0) throw new Error(`${def.id}: "Locked to edges" centers the label between the icons, and '${a.root}' has no text child`);
@@ -3299,7 +3317,8 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
       if (!p.size) throw new Error(`${def.id}: "Locked to edges" reserves the icon's width, and slot '${c}' binds no size`);
       const inset = Object.fromEntries(sizes.map((v) => [v, at(inlineVisual, v, 'visual padding')]));
       const reserve = Object.fromEntries(sizes.map((v) => [v, at(inlineVisual, v, 'visual padding') + at(p.size!, v, 'icon') + at(root.gap!, v, 'gap')]));
-      parts[c] = { ...p, pin: { edge: i < label ? 'start' : 'end', inset, reserve } };
+      if (edgeAt && !edgeAt.values.length) return;
+      parts[c] = { ...p, pin: { edge: i < label ? 'start' : 'end', inset, reserve, ...(edgeAt ? { at: edgeAt } : {}) } };
     });
   }
   return { ...def, tokens, anatomy: { ...a, parts } };

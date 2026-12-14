@@ -25985,9 +25985,13 @@ arm: {
       const FLOOR: Record<string, number> = { small: 88, medium: 104, large: 128 };
       const floorBad = at({}).filter((m) => m.root.minWidth !== FLOOR[sizeOf(planComponentName(m))]).map((m) => `${planComponentName(m)}: ${m.root.minWidth}`);
       ok(floorBad.length === 0, `#4353 decision 3 min width toggle-button: on ref-legacy at the default multiplier every member floors at Button's 88/104/128, the 104px medium floor (${floorBad.slice(0, 2).join(' | ') || 'all 120'})`);
+      // #5388 (owner decision A, 2026-12-14): only the outline appearance draws an edge in both selections, so only its 30
+      // leading members pin; the text appearance keeps its icon beside the label, selected or not.
       const lead = at({ icons: 'edges' }).filter((m) => planComponentName(m).includes('leading icon=true'));
-      ok(lead.length === 60 && lead.every((m) => m.root.children.some((c) => c.name === 'leadingVisual' && (c as { pin?: { edge?: string } }).pin?.edge === 'MIN')),
-        `#4353 decision 3 icon placement toggle-button: Locked to edges pins the leading icon to the start edge (MIN) on all 60 leading members (${lead.length})`);
+      const pinnedLead = (m: AnatomyPlan) => m.root.children.some((c) => c.name === 'leadingVisual' && (c as { pin?: { edge?: string } }).pin?.edge === 'MIN');
+      const leadOutline = lead.filter((m) => planComponentName(m).includes('appearance=outline,'));
+      ok(lead.length === 60 && leadOutline.length === 30 && leadOutline.every(pinnedLead) && lead.filter((m) => !leadOutline.includes(m)).every((m) => !pinnedLead(m)),
+        `#4353 decision 3 icon placement toggle-button: Locked to edges pins the leading icon to the start edge (MIN) on the 30 outline leading members and on no text one (${lead.length} leading, ${lead.filter(pinnedLead).length} pinned)`);
       const smaller = at({ content: 'smaller' }).filter((m) => sizeOf(planComponentName(m)) === 'medium').map((m) => labelOf(m)?.textStyle);
       ok(smaller.length === 40 && smaller.every((t) => t === 'label/sm/emphasis'),
         `#4353 decision 3 content size toggle-button: One step smaller sets every medium label in label/sm/emphasis (${[...new Set(smaller)].join(', ')})`);
@@ -43625,26 +43629,45 @@ arm: {
       `#2350 ${def.id}: under "Fill" no flush member is filled at any state (${filledFlush.length} filled, ${hovered} of 48 flush hover/pressed members looked at${filledFlush.length ? `: ${filledFlush.slice(0, 2).join(' | ')}` : ''})`);
     ok(washless.length === 0 && stillInk.length === 0,
       `#2350 ${def.id}: under "Fill" each flush member's default sibling takes color/interactive/${fam}/overlay/{hover,pressed}, and the flush member's label ink is the sibling's (${washless.length + stillInk.length}${washless.length + stillInk.length ? `: ${[...washless, ...stillInk].slice(0, 2).join(' | ')}` : ''})`);
-    // 4. "LOCKED TO EDGES": both pinned icons sit at the edge, and each side reserves the icon and the gap only.
-    //    Comfortable steps (`button-spacing.ts`): small 12 + 16 + 8, medium 12 + 20 + 8, large 16 + 24 + 12, less the
-    //    12/12/16 inset a flush button does not have.
-    const RESERVE: Record<string, number> = { small: 24, medium: 28, large: 36 };
+    // 4. "LOCKED TO EDGES" does not reach a flush button (#5388, owner decision A, 2026-12-14): a flush button is a text
+    //    button, which draws no edge, so its icons stay in flow beside the label and its inline padding stays the flush
+    //    zero step, as under "Attached to label". Before #5388 they were pinned at the edge, reserving the icon and gap.
     const edgeSet = figmaAnatomySet(applyButtonLayout(def, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, px));
     const pinBad: string[] = [];
-    let pinned = 0;
+    let looked = 0;
     for (const p of edgeSet) {
       const name = planComponentName(p);
       if (axis(name, 'inset') === 'default' || axis(name, 'leading icon') !== 'true' || axis(name, 'trailing icon') !== 'true' || axis(name, 'state') !== 'rest') continue;
-      pinned++;
-      const size = axis(name, 'size');
+      looked++;
       const pinOf = (part: string) => p.root.children.find((c) => c.name === part)?.pin;
       for (const [part, pad] of [['leadingVisual', 'paddingLeft'], ['trailingVisual', 'paddingRight']] as const) {
-        if (pinOf(part)?.inset !== 0) pinBad.push(`${name}: ${part} pinned at ${pinOf(part)?.inset}`);
-        if (p.root.paddingPx?.[pad] !== RESERVE[size]) pinBad.push(`${name}: ${pad} reserves ${p.root.paddingPx?.[pad]}`);
+        if (pinOf(part) !== undefined) pinBad.push(`${name}: ${part} pinned`);
+        if (p.root.paddingPx?.[pad] !== undefined || (p.root as unknown as { bound?: Record<string, string> }).bound?.[pad] === undefined) pinBad.push(`${name}: ${pad} is ${p.root.paddingPx?.[pad]}px, not bound`);
       }
     }
-    ok(pinned === 6 && pinBad.length === 0,
-      `#2350 ${def.id}: under "Locked to edges" both icons of a flush button sit at the edge and reserve the icon and gap only (${pinned} of 6 members${pinBad.length ? `; ${pinBad.slice(0, 2).join(' | ')}` : ''})`);
+    ok(looked === 6 && pinBad.length === 0,
+      `#2350 ${def.id}, #5388: under "Locked to edges" a flush button's icons stay beside the label, its padding bound as authored (${looked} of 6 members${pinBad.length ? `; ${pinBad.slice(0, 2).join(' | ')}` : ''})`);
+    // #5388 (owner decision A, 2026-12-14): "Locked to edges" applies only where the button draws an edge, a fill or a
+    // border. Typed here, not read from the def (docs/34): a text button keeps both icons in flow beside the label, and a
+    // filled or outline one pins its leading icon to the start (MIN) and its trailing icon to the end (MAX). Every rest
+    // member with both icons, at the default inset, in both surfaces and all three sizes.
+    // MUTATION: the edge check dropped from `applyButtonLayout` (every appearance pinned) → `#5388 ${def.id}: a text button`.
+    const EXPECT: Record<string, { lead?: string; trail?: string }> = { filled: { lead: 'MIN', trail: 'MAX' }, outline: { lead: 'MIN', trail: 'MAX' }, text: {} };
+    const placed: Record<string, string[]> = { filled: [], outline: [], text: [] };
+    let seen = 0;
+    for (const p of edgeSet) {
+      const name = planComponentName(p);
+      if (axis(name, 'inset') !== 'default' || axis(name, 'leading icon') !== 'true' || axis(name, 'trailing icon') !== 'true' || axis(name, 'state') !== 'rest') continue;
+      seen++;
+      const ap = axis(name, 'appearance');
+      const pinOf = (part: string) => (p.root.children.find((c) => c.name === part) as { pin?: { edge: string } } | undefined)?.pin?.edge;
+      const want = EXPECT[ap];
+      if (!want || pinOf('leadingVisual') !== want.lead || pinOf('trailingVisual') !== want.trail) (placed[ap] ??= []).push(`${name}: ${pinOf('leadingVisual') ?? 'in flow'} / ${pinOf('trailingVisual') ?? 'in flow'}`);
+    }
+    ok(seen === 18 && placed.text.length === 0,
+      `#5388 ${def.id}: a text button with "Locked to edges" keeps both icons beside the label, never pinned to the edges (${seen} of 18 members looked at${placed.text.length ? `; ${placed.text.slice(0, 2).join(' | ')}` : ''})`);
+    ok(seen === 18 && placed.filled.length === 0 && placed.outline.length === 0,
+      `#5388 ${def.id}: a filled or outline button with "Locked to edges" pins its icons to the start and end edges (${[...placed.filled, ...placed.outline].slice(0, 2).join(' | ') || 'all 12'})`);
   }
   // 5. THE SCHEMA REFUSES A FLUSH THAT WOULD FLUSH NOTHING, OR EVERYTHING, each by name.
   const root = button.anatomy!.root;
@@ -43657,6 +43680,20 @@ arm: {
     '#2350 schema: flushing at the axis\'s default value is refused by name');
   ok(withFlush({ axis: 'inset', value: 'flush', key: 'inset.none' }).some((x) => /binding key 'inset\.none' is not a slot in tokens/.test(x)),
     '#2350 schema: an unbound flush key is refused by name');
+  // #5388: a pin held at some values of an axis names a declared axis and values it holds.
+  {
+    const pinned = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, px);
+    const lv = pinned.anatomy!.parts.leadingVisual;
+    const withAt = (at: { axis: string; values: string[] }) => validateComponentDef({ ...pinned, anatomy: { ...pinned.anatomy!, parts: { ...pinned.anatomy!.parts, leadingVisual: { ...lv, pin: { ...lv.pin!, at } } } } } as ComponentDef).errors;
+    ok(JSON.stringify(lv.pin?.at) === '{"axis":"appearance","values":["filled","outline"]}',
+      `#5388 schema: Button's pinned icon is held at appearance filled and outline only (${JSON.stringify(lv.pin?.at)})`);
+    ok(withAt({ axis: 'tone', values: ['filled'] }).some((x) => /pin 'at' names axis 'tone', which the def does not declare/.test(x)),
+      '#5388 schema: a pin held at an axis the def does not declare is refused by name');
+    ok(withAt({ axis: 'appearance', values: [] }).some((x) => /pin 'at' values \[\] are not a non-empty list/.test(x))
+      && withAt({ axis: 'appearance', values: ['ghost'] }).some((x) => /pin 'at' values \[ghost\] are not a non-empty list of 'appearance' values/.test(x)),
+      '#5388 schema: a pin held at no value, or at a value its axis does not hold, is refused by name');
+    ok(validateComponentDef(pinned).errors.length === 0, `#5388 schema: Button under "Locked to edges" validates (${validateComponentDef(pinned).errors.slice(0, 2).join(' | ')})`);
+  }
   ok(withFlush({ axis: 'inset', value: 'flush', key: 'inset.flush' }).length === 0,
     '#2350 schema: the button\'s own flush validates clean');
   // 6. ICON BUTTONS GET NO FLUSH (the correction to Q143 item 3): no icon-button def declares the axis.

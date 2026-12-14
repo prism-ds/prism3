@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Button "Locked to edges" applies only where the button draws an edge (#5388, owner decision A, 2026-12-14). Under `buttonIcons: edges`, an appearance with a fill or a border at rest (filled and outline) still pins its icons to the edges, and the text appearance, whose edge is not drawn, keeps its icons beside the label, a flush text button included. An appearance counts as drawing an edge only when every member of it does, so ToggleButton's text appearance, bordered only when selected, keeps its icon beside the label in both selections. The pinned icon slot carries the appearances it is held at (`PartDef.pin.at`), and a pin with no `at` holds at every member as before. Button's implementation notes, the option's description and the theme skill say so. Brands on "Attached to label", the default, are unchanged.
