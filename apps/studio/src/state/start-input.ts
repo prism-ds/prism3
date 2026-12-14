@@ -8,9 +8,9 @@
  * drift, and the failure is one of them accepting a brief the other refuses.
  *
  * WHERE AN IMPORT ERROR POINTS (owner decision S7). An error reads "Line ‹n›: ‹what is wrong›. ‹How to fix it›.", and
- * an error with no line drops the "Line ‹n›: " prefix. The engine's parser says "at line N" counted from the first
- * line INSIDE the front matter, so the file line is N + 1 (the opening `---` is line 1, and the parser refuses a
- * brief that does not open with it). An engine refusal that names a key (`surfaces.light.base: …`) or quotes one is
+ * an error with no line drops the "Line ‹n›: " prefix. The engine's parser hands its line over as data (#5321,
+ * `DesignMdError.frontmatterLine`), counted from the first line INSIDE the front matter, so the file line is N + 1 (the
+ * opening `---` is line 1, and the parser refuses a brief that does not open with it); its words are never parsed for it. An engine refusal that names a key (`surfaces.light.base: …`) or quotes one is
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
@@ -99,8 +99,6 @@ const isKey = (line: string, key: string): boolean => {
  *  refusal of its own, which names no line. */
 export const errorLine = (text: string, message: string, internal: boolean): number | null => {
   if (/must open with a '---'/.test(message)) return 1;
-  const at = /\bat line (\d+)\b/.exec(message);
-  if (at) return Number(at[1]) + 1;
   if (internal) return null;
   const lines = text.split('\n');
   if (lines[0]?.trim() !== '---') return null;
@@ -147,15 +145,22 @@ export const errorLine = (text: string, message: string, internal: boolean): num
  *  studio rewords already ends on its own fix (the contrast floor's, Q76 A), so this follows the raw message only. */
 export const IMPORT_NEXT_STEP = 'Fix it in the design.md, then import it again.';
 
+/** #5321: the line a parser refusal names, read off the error as data (`DesignMdError`, `design-md.ts`): the file line,
+ *  and the words with the parser's own line left out, so the "Line ‹n›: " in front is the only line the reader sees. */
+const parserLine = (e: unknown): { line: number; unlocated: string } | null => {
+  const x = e as { frontmatterLine?: unknown; unlocated?: unknown } | null;
+  return typeof x?.frontmatterLine === 'number' && typeof x.unlocated === 'string' ? { line: x.frontmatterLine + 1, unlocated: x.unlocated } : null;
+};
+
 const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, next = ''): { error: ImportError } => {
   const message = (e as Error)?.message ?? String(e);
   const internal = e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError;
-  const line = errorLine(text, message, internal);
-  // The line is in front now, so the parser's own "at line N" (counted inside the front matter) would contradict it.
+  const parsed = parserLine(e);
+  const line = parsed ? parsed.line : errorLine(text, message, internal);
   // A contrast floor refusal reads in the studio's words (Q67 B), ending on the file's key (Q76 A); the line is
   // still found from the engine's key.
   const shown = input ? studioMessage(message, input, 'import') : message;
-  const said = line !== null ? shown.replace(/\s+at line \d+\b/, '') : shown;
+  const said = parsed ? parsed.unlocated : shown;
   const step = next && shown === message ? ` ${next}` : '';
   const body = step && !/[.!?]$/.test(said.trim()) ? `${said.trim()}.` : said;
   return { error: { text: `${prefix}${body}${step}`.trim(), line } };

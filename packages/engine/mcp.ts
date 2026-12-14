@@ -42,6 +42,7 @@
  * Run: `npx tsx packages/engine/mcp.ts`  (speaks MCP over stdin/stdout; point a client at it).
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { writeFailure } from './fs-errors';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
@@ -881,7 +882,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
         io.writeFile(p, f.content);
         written.push({ path: p, bytes: f.content.length });
       }
-    } catch (e) { return text({ error: `write failed: ${(e as Error).message}`, written }, true); }
+    } catch (e) { return text({ error: `write failed: ${writeFailure(e, outDir!, { flag: 'outDir', again: 'call export_theme again' })}`, written }, true); }   // #5322: the cause in words, never Node's errno line
 
     // The MANIFEST is the result — never the content. That is the entire point of this tool: the
     // payload it produces is over 1,000,000 characters for a four-mode brand, and returning any of it here
