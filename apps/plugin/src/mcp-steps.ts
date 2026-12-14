@@ -335,7 +335,7 @@ export const runPreflight = async (raw: unknown): Promise<StepReport> => {
  * means: stop, write nothing, report it.
  */
 export const runCapacity = async (raw: unknown): Promise<StepReport> => {
-  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[]; brandFaces?: BrandFace[] };
+  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[]; brandFonts?: string[][] };
   const { host, shared, ledger } = hostOf(d.ledger);
   const r = base(d, 'capacity', shared, ledger);
   delete r.ledger;
@@ -349,8 +349,9 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
     if (found?.limit) r.limit = found.limit;
     r.ok = !found;
     // #5355: each brand's fonts this Figma doesn't have, as Apply Theme names them. A warning: it never sets `ok`.
-    if (d.brandFaces?.length) {
-      const gaps = brandFontGaps(d.brandFaces, await availableStylesByFamily(fontPreloadApiOf(figma as unknown as ThemeHost)));
+    if (d.brandFonts?.length) {
+      const faces: BrandFace[] = d.brandFonts.flatMap(([brand, family, ...cuts]) => cuts.map((style) => ({ brand, family, style })));
+      const gaps = brandFontGaps(faces, await availableStylesByFamily(fontPreloadApiOf(figma as unknown as ThemeHost)));
       if (gaps.length) r.brandFonts = gaps;
     }
   } catch (e) {
