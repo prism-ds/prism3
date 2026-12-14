@@ -5341,7 +5341,8 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 //
 //   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
 //   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in (null when it ran outside a frame, in the edit itself). Only the
+//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
+//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
 //   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
 //   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
 //   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
@@ -5353,20 +5354,42 @@ const FRAME_MS = 16;
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
-  let real = null, n = 0, at = null;
+  let real = null, n = 0, at = null, posted = null;
   // Every callback in one real frame shares its timestamp, so a new timestamp is the next virtual frame.
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (now !== real) { real = now; n++; }
     at = n * frame;
     try { cb(at); } finally { at = null; }
   });
+  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
+  // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
+  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  const MC = window.MessageChannel;
+  window.MessageChannel = class extends MC {
+    constructor() {
+      super();
+      const times = [];
+      const p1 = this.port1, p2 = this.port2;
+      const post = p2.postMessage.bind(p2);
+      p2.postMessage = (...a) => { times.push(at); return post(...a); };
+      let handler = null;
+      Object.defineProperty(p1, 'onmessage', { get: () => handler, set: (fn) => { handler = fn; } });
+      p1.addEventListener('message', (ev) => {
+        const t = times.shift() ?? null, before = posted;
+        posted = t;
+        try { handler?.call(p1, ev); } finally { posted = before; }
+      });
+      p1.start();
+    }
+  };
   window.__glide = [];
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at });
+      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
@@ -29815,6 +29838,167 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
 //     opening with nothing else to show opens on History, and showing it clears the dot.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
+// #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
+// runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
+// `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
+// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
+// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
+// `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
+// control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
+// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
+// link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
+// follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
+//
+// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
+// …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
+// segment …`.
+if (runs('4465')) {
+console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
+{
+  const where = '4465 web light 1280';
+  const prep = (page) => page.addInitScript(() => {
+    let depth = 0;
+    const tally = { all: 0, inFrame: 0, said: [] };
+    window.__p3FrameScrolls = tally;
+    const inFrame = (fn) => function (...a) { depth++; try { return fn.apply(this, a); } finally { depth--; } };
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf(inFrame(cb));
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO { constructor(cb) { super(inFrame(cb)); } };
+    const note = (what) => { tally.all++; if (depth > 0) { tally.inFrame++; if (tally.said.length < 5) tally.said.push(`${what}: ${(new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim()).join(' < ')}`); } };
+    for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) {
+      const f = Element.prototype[m];
+      Element.prototype[m] = function (...a) { note(m); return f.apply(this, a); };
+    }
+    for (const p of ['scrollTop', 'scrollLeft']) {
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
+      Object.defineProperty(Element.prototype, p, { ...d, set(v) { if (this[p] !== v) note(p); d.set.call(this, v); } });
+    }
+    // focus() scrolls an off-screen control into view by the same path, unless it is told not to.
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
+  });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  let step = 'open';
+  try {
+    const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
+    const rest = () => page.evaluate(() => new Promise((res) => {
+      const b = document.querySelector('[data-p3="preview-body"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    step = 'the eased reveal';
+    await goPlace(page, 'color-fills');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    const revealTop = await rest();
+    const reveal = await tally();
+    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
+      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    step = 'a jump link';
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await page.evaluate(() => new Promise((res) => {
+      const p = document.querySelector('[data-p3="levers-pane"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(p.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    const jump = await tally();
+    ok(jump.all >= 3 && jump.inFrame === 0,
+      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    step = "Type's italic chips (smoke arm 39's path)";
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
+    await hooks.need(page, '[data-p3="italic-row"][data-group="caption"]');
+    await rest();
+    await tally();
+    for (const chip of ['[data-p3="italic-choice-both"]', '[data-p3="italic-choice-only"]', '[data-p3="italic-choice-upright"]']) {
+      await hooks.click(page.locator(`[data-p3="italic-row"][data-group="caption"] ${chip}`));
+      await rest();
+    }
+    const chips = await tally();
+    ok(chips.all > 0 && chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    step = "a slider drag (section 46's path)";
+    await goPlace(page, 'shape');
+    const slider = page.locator('[data-p3="radius-scale-slider"]');
+    await hooks.need(page, '[data-p3="radius-scale-slider"]');
+    await hooks.scrollIntoView(slider);
+    // Under reduced motion the preview's reveal is one instant scroll, made in the edit itself (Q4), so the write
+    // perFrame hands on is where it lands: the preview scrolled away first, so the drag's first write must move it.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+    await rest();
+    await tally();
+    const g = await slider.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max) }; });
+    const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w, to = at + (g.x + g.w - at) * 0.75;
+    await page.mouse.move(at, g.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(at + ((to - at) * i) / 12, g.y); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); }
+    await page.mouse.up();
+    await settle(page);
+    const dragged = await tally();
+    const moved = await slider.evaluate((n) => Number(n.value));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
+      `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    step = "the token menu's target row (section 5095's path)";
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
+    const landed = await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'token-row-target', null, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const menu = await tally();
+    ok(landed && menu.all > 0 && menu.inFrame === 0,
+      `#4465: a token link scrolls the token menu to its target row (focused ${landed}, ${menu.all} scrolls) with no scroll inside a frame callback (${menu.inFrame}${menu.said.length ? `: ${menu.said.join(' | ')}` : ''})`);
+    step = "the arrow keys on Export's artifact tabs and option segments";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+    await settle(page);
+    const onTab = () => page.evaluate(() => document.querySelector('[data-p3="export-artifact"][aria-selected="true"]')?.textContent ?? null);
+    const tab0 = await onTab();
+    await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
+    await tally();
+    await page.keyboard.press('ArrowRight');
+    const tabFocused = await page.waitForFunction((was) => { const a = document.activeElement; return a?.getAttribute('data-p3') === 'export-artifact' && a.getAttribute('aria-selected') === 'true' && a.textContent !== was; }, tab0, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const tabs = await tally();
+    ok(tabFocused && tabs.all > 0 && tabs.inFrame === 0,
+      `#4465: an arrow key on Export's artifact tabs moves the selection and its focus (from ${tab0}, focus followed ${tabFocused}, ${tabs.all} scrolls or focuses) with none inside a frame callback (${tabs.inFrame}${tabs.said.length ? `: ${tabs.said.join(' | ')}` : ''})`);
+    // Not every artifact has settings: the first that does, by its tab.
+    for (const t of await page.locator('[data-p3="export-artifact"]').all()) {
+      if (await page.locator('.p3-export-oseg').count()) break;
+      await hooks.click(t);
+      await settle(page);
+    }
+    const seg = await page.evaluate(() => { const b = document.querySelector('.p3-export-oseg [aria-checked="true"]'); return b ? { key: b.closest('.p3-export-oseg').dataset.key, on: b.textContent } : null; });
+    if (seg) {
+      await page.locator(`.p3-export-oseg[data-key="${seg.key}"] [aria-checked="true"]`).focus();
+      await tally();
+      await page.keyboard.press('ArrowRight');
+    }
+    const segFocused = !!seg && await page.waitForFunction(({ key, on }) => { const a = document.activeElement; return !!a?.closest(`.p3-export-oseg[data-key="${key}"]`) && a.getAttribute('aria-checked') === 'true' && a.textContent !== on; }, seg, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const segs = await tally();
+    ok(segFocused && segs.all > 0 && segs.inFrame === 0,
+      `#4465: an arrow key on an Export option segment moves the choice and its focus (${JSON.stringify(seg)}, focus followed ${segFocused}, ${segs.all} scrolls or focuses) with none inside a frame callback (${segs.inFrame}${segs.said.length ? `: ${segs.said.join(' | ')}` : ''})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };
