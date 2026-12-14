@@ -12,6 +12,8 @@ edits by name in `NODE_WRITE_COMMANDS` and the studio's `AGENT_OP`. The guard's 
 argument, which a node (with its `parent` cycle) cannot survive. The shim now moves the instance's main component and
 size on a swap, and logs a node argument as `{ node: <id> }`. So `swap/no-insert` reads a real log: one `swapComponent`
 per listed id, no append, insert, create, clone, detach, reset or removal anywhere, and every layer in its place.
-"Weight" is matched as the font's style name (`Semi Bold`, `Bold Italic`), exactly. A near spelling does not match,
-so it is left and listed rather than guessed. The Layer edits row now also lists a restyle's unmatched layers and
-reads not-ok when there are any (new line words, DRAFT).
+"Weight" is matched as the font's style name with its spaces and case dropped (owner decision on #5354): `semibold`
+matches `Semi Bold`, but `Semi Bold Italic` still does not, since folding the italic away would attach a roman style to
+italic text. Line height and letter spacing are not matched on; each one the style changes is listed in `changed` and
+in the row. The Layer edits row now also lists a restyle's unmatched layers and reads not-ok when there are any, and
+a value that was `null` reads "No style" or "Couldn't read" (new words, DRAFT).

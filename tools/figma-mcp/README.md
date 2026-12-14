@@ -236,7 +236,9 @@ Rules:
   for `set-properties`. Read `result.data.swapped` (each instance's component and size before and after) and `refused`.
   Every result says `serverReadBack: "required"`: confirm each swap with a server read-back before you report it.
 - **`restyle-text` writes, through the same guard** (#5316). It attaches a text style to each text layer you list, only
-  when the style's font family, font style (the weight) and size all equal the layer's. `"mode": "match-style"` takes
+  when the style's font family, font style (the weight; spaces and case aside, so `Semi Bold` matches `SemiBold`) and
+  size all equal the layer's. Line height and letter spacing are not compared: the style brings its own, and each one
+  it changes is listed in `result.data.changed`. `"mode": "match-style"` takes
   the file's one local text style that matches; `"mode": "instance-counterpart"` takes the style of the same layer in
   the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is
   left as it is and listed in `result.data.unmatched` with its `reason`; `already` lists layers that had the style.
