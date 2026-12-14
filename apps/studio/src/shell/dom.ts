@@ -193,8 +193,9 @@ export const gripGlyph = (): SVGSVGElement => {
  *   · `fill`: a solid shape in `currentColor` and no stroke; `faint-fill` the same at 40%;
  *   · `faint`: the outline at 40% (the context the component sits in); `faint-dashed` dashed, at 50%;
  *   · `cut` and `cut-fill`: a mask over the whole glyph, white everywhere but the cut, so what shows through is the
- *     tile behind it, in either theme. A cut outline is the stroke's own width. A cut fill sets only its fill, as the
- *     review page's did, so it takes the glyph's stroke as well: its edge is cut 0.75 units wider, as approved.
+ *     tile behind it, in either theme. A cut outline is the stroke's own width. A cut fill is the shape and its own
+ *     1.5 outline in black (owner, 2026-12-14, cut decision B), so the cut is a clean one 0.75 units wider than the shape
+ *     drawn, and the same in light and dark: the outline never takes the tile's ink, which would leave a half-tone.
  * `name` is the drawing's, so a test can say which tile a row draws (`data-tile`).
  */
 let tileMasks = 0;
@@ -212,7 +213,7 @@ export const tileGlyph = (layers: TileGlyph, name: string): SVGSVGElement => {
     const id = `p3-tile-cut-${(tileMasks += 1)}`;
     const mask = node('mask', { id, maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' });
     mask.append(node('rect', { width: '24', height: '24', fill: '#fff' }));
-    for (const [ink, d] of cuts) mask.append(node('path', ink === 'cut' ? { d, fill: 'none', stroke: '#000', 'stroke-width': '1.5' } : { d, fill: '#000' }));
+    for (const [ink, d] of cuts) mask.append(node('path', ink === 'cut' ? { d, fill: 'none', stroke: '#000', 'stroke-width': '1.5' } : { d, fill: '#000', stroke: '#000', 'stroke-width': '1.5' }));
     const defs = node('defs', {});
     defs.append(mask);
     svg.append(defs);
