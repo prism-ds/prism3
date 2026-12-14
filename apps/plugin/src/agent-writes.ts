@@ -125,7 +125,7 @@ export type NodeWriteResult = {
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
 
-/** DRAFT (#5329): the Layer edits row's words, the owner's to change. The row's title, "Layer edits", is approved (Q5316.1 A). */
+/** The Layer edits row's words, approved 2026-12-13 (#5329; the title, "Layer edits", Q5316.1 A), but `threw`: DRAFT (#5329), a failed run's row. */
 export const LAYER_EDITS_COPY = {
   headlineAll: (n: number): string => `Changed ${n} ${plural(n, 'layer', 'layers')}`,
   headlineSome: (n: number, of: number): string => `Changed ${n} of ${of} ${plural(of, 'layer', 'layers')} — the rest are listed`,
@@ -134,13 +134,16 @@ export const LAYER_EDITS_COPY = {
   changed: (id: string, prop: string, before: string, after: string): string => `${id} · ${prop}: ${before} → ${after}`,
   refused: (r: Refused): string => `${r.id}: refused — ${r.reason}${r.rule ? ` (${r.rule})` : ''}${r.prop ? `, ${r.prop}` : ''}`,
   notRun: (id: string): string => `${id}: not run — over the time budget`,
+  /** DRAFT (#5329): a run whose write threw. */
+  threw: { headline: 'Layer edits did not finish', line: (detail: string): string => `Stopped: ${detail}` },
 } as const;
 
 /** #5329 (Q5316.1 A): a node write's run as the Layer edits row reads it: `ok` when every listed layer was changed;
  *  one line per property changed, layer refused and layer not run. The panel's only: the agent reads `data`. Pure. */
 export const layerEditsVerdict = (r: NodeWriteResult): Extract<MainToUi, { type: 'layer-edits-result' }> => {
   const done = new Set(r.changed.map((c) => c.id)).size;
-  const of = done + r.refused.length + r.notRun.length;
+  // Layers, not edits: a layer listed twice counts once (#5338 review N1).
+  const of = new Set([...r.changed.map((c) => c.id), ...r.refused.map((x) => x.id), ...r.notRun]).size;
   const ok = r.refused.length === 0 && r.notRun.length === 0;
   return {
     type: 'layer-edits-result',

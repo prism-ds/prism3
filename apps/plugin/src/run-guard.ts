@@ -39,8 +39,8 @@ export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'styl
  *  plugin's main thread does not bundle the shell; `test-agent-link.ts`'s `busy/titles` keeps them equal (#1995). */
 export const TITLE: Readonly<Record<WriteCmd, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides', prune: 'Clean up',
-  // #5329 Q5316.1 A (approved title): the agent's node writes, one operation. DRAFT (#5329): the refusal `busyMessage`
-  // fills with it, "Layer edits is already running. Try again when it finishes.", is new text for the owner.
+  // #5329 Q5316.1 A (approved title): the agent's node writes, one operation. The refusal `busyMessage`
+  // fills with it, "Layer edits is already running. Try again when it finishes.", is approved (2026-12-13).
   'set-properties': 'Layer edits',
 };
 

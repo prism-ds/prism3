@@ -179,6 +179,7 @@ import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripTex
 import { AGENT_RUN_WORDS, nextAgentBusy } from './src/agent-run-notice';
 import type { AgentBusy } from './src/agent-run-notice';
 import { createRunGuard, guardFor, TITLE } from './src/run-guard';
+import { GuardBreach } from './src/agent-write-guard';
 import { restorePlacement, stripPlacement } from './src/window-place';
 import { createDispatcher, ROUTES } from './src/agent-dispatch';
 import { NodeShim, FileShim } from './file-shim';
@@ -1068,7 +1069,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
 section('layer-edits — the agent\'s node writes are one operation, "Layer edits": held, announced and given a row like every other write (#5329)');
 {
   // EXPECTED is typed here: the approved title, the refusal and notice templates the owner approved (#3718, #2368) filled
-  // with it, and the DRAFT row words. None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
+  // with it, and the approved row words (the failed run's, `LAYER_EDITS_COPY.threw`, DRAFT). None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
   const LAYER = 'Layer edits';
   // A one-instance file: a text property on a Button, on an ordinary page.
   const page = { id: 'LP1', type: 'PAGE', name: 'Screens', parent: root };
@@ -1133,6 +1134,37 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   posted.length = 0;
   await toUi({ type: 'file-setup' });
   ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result'), 'layer-edits/release: once the run ends, the panel\'s file setup runs');
+
+  // A NODE WRITE THAT THROWS (review of #5338, M1 and S2): through the real `ACTIONS.layerEdits`, a plain Error (a failed
+  // version save) and a `GuardBreach` (which can come after earlier edits landed). Each rethrows, so the agent's result
+  // stays `handler-threw`; each leaves a failed Layer edits row and a log entry; and neither holds the file after it.
+  // MUTATIONS: `run()` in `run-guard.ts` not releasing on a `GuardBreach` → `layer-edits/release-on-throw` fails by name;
+  // the `catch` in `main.ts`'s `layerEdits` removed → `layer-edits/threw-row` fails by name.
+  const throwers: [string, () => Error][] = [['Error', () => new Error('Figma refused the version save')], ['GuardBreach', () => new GuardBreach('wrote outside its layer')]];
+  for (const [kind, make] of throwers) {
+    posted.length = 0;
+    const agentPosts: unknown[] = [];
+    let threw: unknown = null;
+    try { await actions.layerEdits('set-properties', async () => { throw make(); }, { post: (m: unknown) => agentPosts.push(m), data: (d: unknown) => agentPosts.push(d) }); } catch (e) { threw = e; }
+    const failed = posted.filter((m) => m.type === 'layer-edits-result');
+    const detail = `Error: ${make().message}`; // the detail as the panel's failed writes word it (`failureDetail`)
+    ok(threw instanceof Error && `Error: ${threw.message}` === detail && agentPosts.length === 0
+      && JSON.stringify(failed) === JSON.stringify([{ type: 'layer-edits-result', ok: false, headline: 'Layer edits did not finish', summary: detail, lines: [`Stopped: ${detail}`] }]),
+      `layer-edits/threw-row (${kind}): the throw goes on to the agent, and the panel is sent a failed Layer edits row (${JSON.stringify({ threw: String(threw), failed, agentPosts })})`);
+    const { id: tid } = await send('activity', {});
+    await tick();
+    const trun = ((((await read(tid)) as AgentResult).result?.data?.runs ?? []) as any[]).find((x) => x.op === 'layeredits' && x.verdict?.ok === false);
+    ok(trun?.by === 'agent' && trun?.headline === 'Layer edits did not finish',
+      `layer-edits/threw-row (${kind}): the activity log records the failed run as Layer edits (${JSON.stringify(trun)})`);
+    posted.length = 0;
+    await toUi({ type: 'file-setup' });
+    const again = await send('set-properties', { version: `After ${kind}`, edits: [{ id: 'LE1', props: { Label: `After ${kind}` } }] }, `le-run-${kind}`);
+    await tick();
+    const ar = (await read(again.id)) as AgentResult;
+    ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result') && ar.ok === true && inst.componentProperties['Label#1:0'].value === `After ${kind}` && versions.includes(`After ${kind}`),
+      `layer-edits/release-on-throw (${kind}): after the write threw, the panel's file setup runs and a second agent node write runs, neither refused busy (${JSON.stringify({ refused: posted.filter((m) => m.type === 'refused'), ok: ar.ok, err: ar.error })})`);
+  }
+  inst.componentProperties['Label#1:0'].value = 'Paid';
 
   // A PANEL WRITE RUNNING: an agent's set-properties is refused before it starts, and writes nothing. (The apply saves
   // a version of its own, so the agent's is counted by its title.)

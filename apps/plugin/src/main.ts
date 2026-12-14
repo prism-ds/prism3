@@ -102,7 +102,7 @@ import { showAddNotice, type AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { WriteHost } from './agent-write-guard';
-import { layerEditsVerdict, type NodeWriteResult } from './agent-writes';
+import { LAYER_EDITS_COPY, layerEditsVerdict, type NodeWriteResult } from './agent-writes';
 import type { NodeWriteCmd } from './agent-protocol';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
@@ -2869,7 +2869,16 @@ const agentAddQueue = async (ids: readonly string[], on: boolean, sink: ActionSi
  * the agent's sink, so the agent's result still carries `verdict: null` (Q3147.14 A).
  */
 const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult & Record<string, unknown>>, sink: ActionSink): Promise<void> => {
-  const r = await run();
+  let r: NodeWriteResult & Record<string, unknown>;
+  try { r = await run(); } catch (e) {
+    // The write threw (a failed version save, or a guard breach after earlier edits landed): the row and the log say it
+    // did not finish, as `setOverride` does, and the throw goes on, so the agent's result stays `handler-threw`.
+    const detail = failureDetail(e);
+    const failed: MainToUi = { type: 'layer-edits-result', ok: false, headline: LAYER_EDITS_COPY.threw.headline, summary: detail, lines: [LAYER_EDITS_COPY.threw.line(detail)] };
+    try { activityLog.post(failed, 'agent', agentCmd); } catch { /* a reader */ }
+    postToUi(failed);
+    throw e;
+  }
   sink.data(r);
   const v = layerEditsVerdict(r);
   try { activityLog.post(v, 'agent', agentCmd); } catch { /* a reader */ }

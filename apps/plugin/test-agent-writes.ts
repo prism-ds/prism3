@@ -48,7 +48,7 @@ import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
 import type { AgentResult } from './src/agent-protocol';
 import { createDispatcher } from './src/agent-dispatch';
 import { openWriteGuard } from './src/agent-write-guard';
-import { setProperties } from './src/agent-writes';
+import { setProperties, layerEditsVerdict } from './src/agent-writes';
 import { envelope } from './agent-snippets';
 import { NodeShim } from './file-shim';
 import type { NodeSpec } from './file-shim';
@@ -334,6 +334,19 @@ section('setprops/args — malformed edits are bad-args, never run (#5316)');
     const r = await run(fx, 'set-properties', args);
     ok(r.ok === false && r.error?.code === 'bad-args' && fx.writes.length === 0, `#5316 setprops/args: ${label} is bad-args and nothing is written (${JSON.stringify(r.error)})`);
   }
+}
+
+section('layer-edits/count — a layer listed in two edits counts once in the row\'s headline (review N1)');
+{
+  // Typed here: one layer, one edit landed and one refused; one layer not run twice; two distinct layers stay two.
+  const refused = (id: string) => ({ id, reason: 'protected' as const, rule: 'locked' as const });
+  const base = { version: null, changed: [], refused: [], notRun: [] };
+  const a = layerEditsVerdict({ ...base, changed: [{ id: 'A', prop: 'p', before: 1, after: 2 }], refused: [refused('A')] } as never);
+  ok(a.headline === 'Changed 1 of 1 layer — the rest are listed' && a.ok === false, `layer-edits/count: a layer changed and refused counts once (${a.headline})`);
+  const b = layerEditsVerdict({ ...base, refused: [refused('B'), refused('B')], notRun: ['B'] } as never);
+  ok(b.headline === 'Changed 0 of 1 layer — the rest are listed', `layer-edits/count: a layer refused twice and not run counts once (${b.headline})`);
+  const c = layerEditsVerdict({ ...base, changed: [{ id: 'A', prop: 'p', before: 1, after: 2 }], refused: [refused('B')] } as never);
+  ok(c.headline === 'Changed 1 of 2 layers — the rest are listed', `layer-edits/count: two distinct layers stay two (${c.headline})`);
 }
 
 if (failed) { console.error(`\n${failed} of ${executed} agent-write checks failed`); process.exit(1); }
