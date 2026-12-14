@@ -378,7 +378,6 @@ sidecar's `avoid_when` closes them:
 
 Get those two right and you match the engine's own compliance contract.
 
-<!-- DRAFT (#5227) -->
 ## Map raw values in existing code to roles
 
 When you move existing code onto Prism3, each hard-coded color, length, duration and font size gets a role.
@@ -452,7 +451,6 @@ differs between the card and the input.
 
 Once the exact and semantic rows are bound, run the self-check above on the result. With the MCP surface,
 `score_consumption` flags any name the rewrite invented.
-<!-- /DRAFT (#5227) -->
 
 ## Native (iOS, Android, Compose) is not in the stock promise
 
