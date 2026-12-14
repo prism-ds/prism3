@@ -161,6 +161,19 @@ export interface PruneInput {
    *  the variable + stranded-collection arms entirely: with no root, nothing is in-namespace, so the
    *  namespace guard prunes nothing rather than guessing. */
   root: string;
+  /** #5356: the brands the file's `brand` collection adds after its own (`brand-b`), so an old per-collection mode one
+   *  of them replaced is recognized (`supersededBrandMode`). Absent or empty for a file with one brand. */
+  brands?: readonly string[];
+  /** #5356: the modes some layer pins (its explicit mode for that collection), by collection name and `modeId`, with the
+   *  layers' names. An old brand mode in this list is kept and named, never offered: removing it would drop the pin. */
+  modesInUse?: readonly ModeInUse[];
+}
+
+/** A mode a layer pins (#5356): the collection's name, the mode's id, and the names of the layers that pin it. */
+export interface ModeInUse {
+  collection: string;
+  modeId: string;
+  layers: string[];
 }
 
 /** What a prune would remove — the orphaned variables per plan-owned collection, the stranded
@@ -177,7 +190,62 @@ export interface PrunePlan {
    *  A subset, never an addition, so no count is derived from it; it exists so the review text can NAME
    *  those styles, the same bargain the mode arm strikes. */
   styles: { kind: StyleKind; names: string[]; byProvenance: string[] }[];
+  /** #5356: the old brand modes (`supersededBrandMode`) the mode arm found stale but keeps, because a layer still pins
+   *  each one. Named in the review text and never removed. Absent when there is none. */
+  keptModes?: { collection: string; mode: string; layers: string[] }[];
 }
+
+/**
+ * THE OLD PER-COLLECTION BRAND MODES (#5356, owner decision A, 2026-12-14). Before the brand layer (#4472), a second
+ * brand was a mode of its own on `color` and `core` (`brand-b`), and phase 2 named a brand's appearances `<brand>-light`
+ * and `<brand>-dark`. Once the file's `brand` collection holds that brand, such a mode shows the brand in two places.
+ * Apply Theme keeps it (docs/47 §2.12) and says so; Clean up offers it, named, as it offers every stale mode. This names
+ * the brand a mode stands for, or `undefined` when it stands for none of `brands` (the brands the layer adds after the
+ * file's own). Only the mode's name is read: the mode arm has already found it stale and the engine's own.
+ */
+export const supersededBrandMode = (mode: string, brands: readonly string[]): string | undefined =>
+  brands.find((b) => mode === b || mode === `${b}-light` || mode === `${b}-dark`);
+
+/** The old brand modes a file still holds beside its `brand` collection (#5356): every mode of every other collection
+ *  that `supersededBrandMode` reads as one of `brands`. Apply Theme's run log offers Clean up for these. Pure. */
+export const supersededBrandModes = (
+  collections: readonly { name: string; modes: readonly { name: string }[] }[],
+  brands: readonly string[],
+  brandCollection = 'brand',
+): { collection: string; mode: string }[] => {
+  if (!brands.length) return [];
+  const out: { collection: string; mode: string }[] = [];
+  for (const c of collections) {
+    if (c.name === brandCollection) continue;
+    for (const m of c.modes) if (supersededBrandMode(m.name, brands)) out.push({ collection: c.name, mode: m.name });
+  }
+  return out;
+};
+
+/** A layer as the mode scan reads it (#5356): its name and the explicit mode it sets per collection id. */
+export interface ModePinNode {
+  name: string;
+  explicitVariableModes?: Record<string, string>;
+}
+
+/**
+ * The layers that pin each of `wanted`'s modes (#5356), read off each layer's explicit modes. `wanted` names a collection
+ * by name and id, so the result speaks in the names the plan uses. Only the modes asked about are collected, so a file
+ * with no old brand mode costs nothing here. Pure over the nodes given.
+ */
+export const modesInUseOf = (
+  nodes: Iterable<ModePinNode>,
+  wanted: readonly { collection: string; collectionId: string; modeId: string }[],
+): ModeInUse[] => {
+  const byKey = new Map(wanted.map((w) => [`${w.collectionId}|${w.modeId}`, { collection: w.collection, modeId: w.modeId, layers: [] as string[] }] as const));
+  if (!byKey.size) return [];
+  for (const n of nodes) {
+    const pins = n.explicitVariableModes;
+    if (!pins) continue;
+    for (const [cid, mid] of Object.entries(pins)) byKey.get(`${cid}|${mid}`)?.layers.push(n.name);
+  }
+  return [...byKey.values()].filter((u) => u.layers.length);
+};
 
 /** The engine-namespace test for a VARIABLE or a collection MEMBER: it carries the brand root. `root`
  *  empty is `false` for everything — the deliberate "prune nothing" when no root is known. */
@@ -441,6 +509,9 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
     plannedModesBy.set(at, set);
   }
   const modes: PrunePlan['modes'] = [];
+  const keptModes: NonNullable<PrunePlan['keptModes']> = [];
+  // #5356: an old brand mode a layer still pins is kept and named. Removing it would drop that layer's pin.
+  const pinned = new Map((input.modesInUse ?? []).map((u) => [`${u.collection}|${u.modeId}`, u.layers] as const));
   for (const c of input.collections) {
     if (!ownedCollections.has(c.name)) continue;
     const declared = plannedModesBy.get(c.name);
@@ -454,12 +525,16 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
     // written before the stamp existed has, and a file the engine has not re-applied since must not
     // silently stop being cleanable. Read from the SNAPSHOT, not from Figma — this stays pure.
     const owned = c.ownedModeIds;
-    const offer = owned && owned.length ? stale.filter((m) => owned.includes(m.modeId)) : stale;
+    const offer = (owned && owned.length ? stale.filter((m) => owned.includes(m.modeId)) : stale).filter((m) => {
+      const layers = supersededBrandMode(m.name, input.brands ?? []) ? pinned.get(`${c.name}|${m.modeId}`) : undefined;
+      if (layers?.length) keptModes.push({ collection: c.name, mode: m.name, layers });
+      return !layers?.length;
+    });
     if (offer.length) modes.push({ collection: c.name, modes: offer });
   }
 
   // STYLES — `orphanStyles` above, the same set Apply Theme reports (#1737).
-  return { variables, collections, modes, styles: orphanStyles(input.styles, input.plannedStyles) };
+  return { variables, collections, modes, styles: orphanStyles(input.styles, input.plannedStyles), ...(keptModes.length ? { keptModes } : {}) };
 };
 
 /**
@@ -727,18 +802,50 @@ const styleNote = (p: PrunePlan): string => {
     `included because ${one ? 'its' : 'their'} description is one the engine wrote — a renamed style.`;
 };
 
+/** `color and core`, `color, core and text-spacing`. */
+const andList = (xs: readonly string[]): string => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+/** Old brand modes grouped by mode name, in first-seen order: `brand-b on color and core`. */
+const byMode = (xs: readonly { collection: string; mode: string }[]): string => {
+  const at = new Map<string, string[]>();
+  for (const x of xs) at.set(x.mode, [...(at.get(x.mode) ?? []), x.collection]);
+  return [...at].map(([mode, cols]) => `${mode} on ${andList(cols)}`).join('; ');
+};
+
+/**
+ * Apply Theme's run-log offer (#5356, owner decision A): the old brand modes the file still holds beside its `brand`
+ * collection, kept and named, with where to remove them. '' when there is none.
+ */
+export const supersededBrandModesItem = (xs: readonly { collection: string; mode: string }[]): string => {
+  if (!xs.length) return '';
+  const brands = new Set(xs.map((x) => x.mode)).size;
+  return `Old brand mode${xs.length === 1 ? '' : 's'}: ${byMode(xs)}. The brand collection holds ${brands === 1 ? 'that brand' : 'those brands'} now. ` +
+    `Nothing was removed — Update file › Clean up offers to remove ${xs.length === 1 ? 'it' : 'them'}`;
+};
+
+/** Clean up's review sentence for the old brand modes it offers (#5356). '' when it offers none. */
+const oldBrandModeNote = (p: PrunePlan, brands: readonly string[]): string => {
+  const xs = p.modes.flatMap((g) => g.modes.filter((m) => supersededBrandMode(m.name, brands)).map((m) => ({ collection: g.collection, mode: m.name })));
+  if (!xs.length) return '';
+  return ` ${byMode(xs)} ${xs.length === 1 ? 'is an old brand mode' : 'are old brand modes'}; the brand collection holds each brand now.`;
+};
+
+/** The old brand modes Clean up keeps because a layer still pins them (#5356), named with the layers. '' for none.
+ *  Said before and after a removal, so the run log holds it either way. */
+export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
+  (p.keptModes ?? []).map((k) => ` Kept the old ${k.mode} mode on ${k.collection} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`).join('');
+
 /**
  * The review text shown before a prune runs — the count, the scope, and the consequence, per the voice
  * standard's Destructive tone (name the consequence and its scope). Recessive: it states what the delete
  * touches and, as importantly, what it leaves.
  */
-export const prunePreviewSummary = (p: PrunePlan): string => {
+export const prunePreviewSummary = (p: PrunePlan, brands: readonly string[] = []): string => {
   const vars = p.variables.reduce((n, g) => n + g.names.length, 0);
   const modes = p.modes.reduce((n, g) => n + g.modes.length, 0);
   const styles = p.styles.reduce((n, g) => n + g.names.length, 0);
   const count = prunePlanCount(p);
   if (count === 0) {
-    return 'No stale items — every style, mode, variable and collection in this file is one the brand writes.';
+    return 'No stale items — every style, mode, variable and collection in this file is one the brand writes.' + keptBrandModesNote(p);
   }
   const one = count === 1;
   return (
@@ -746,6 +853,8 @@ export const prunePreviewSummary = (p: PrunePlan): string => {
     `Deleting ${one ? 'it' : 'them'} unbinds any layer that uses ${one ? 'it' : 'them'}; nothing outside the namespace is touched.` +
     varNote(p) +
     modeNote(p) +
+    oldBrandModeNote(p, brands) +
+    keptBrandModesNote(p) +
     styleNote(p)
   );
 };

@@ -50,6 +50,7 @@ import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import type { ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
+import { readFailure, writeFailure } from './fs-errors';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
 // regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
@@ -64,10 +65,12 @@ const writeComponentSpecs = (input: BrandInput, resolvedOut: string) => {
   // #4214: through the write guard `emitTheme` uses, all three checked before the first is written.
   let at: { contracts: string; defs: string; specs: string };
   try { at = { contracts: fileInDir(resolvedOut, names.contracts), defs: fileInDir(resolvedOut, names.defs), specs: fileInDir(resolvedOut, names.specs) }; }
-  catch (e) { return fail(`could not write the component specs for '${doc.brand!.id}' to ${resolvedOut}: ${(e as Error).message}`); }
-  writeFileSync(at.contracts, text);
-  writeFileSync(at.defs, text);
-  writeFileSync(at.specs, JSON.stringify(toSpecsComponents(doc), null, 2) + '\n');
+  catch (e) { return fail(`could not write the component specs for '${doc.brand!.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
+  try {
+    writeFileSync(at.contracts, text);
+    writeFileSync(at.defs, text);
+    writeFileSync(at.specs, JSON.stringify(toSpecsComponents(doc), null, 2) + '\n');
+  } catch (e) { return fail(`could not write the component specs for '${doc.brand!.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   console.log(`  [written] ${at.contracts}  (${Object.keys(doc.components).length} components)`);
   console.log(`  [written] ${at.defs}  (the same file under its old name, for one release)`);
   console.log(`  [written] ${at.specs}`);
@@ -81,11 +84,11 @@ const writeWebThemes = (theme: Theme, resolvedOut: string, which: { shadcn: bool
   const files = [...(which.shadcn ? shadcnFiles(h) : []), ...(which.tailwind ? tailwindFiles(h) : [])];
   const planned = files.map((f) => ({ dir: resolve(resolvedOut, dirname(f.path)), name: f.path.slice(f.path.lastIndexOf('/') + 1), text: f.text }));
   try { for (const p of planned) fileInDir(p.dir, p.name); }
-  catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
+  catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   for (const p of planned) {
-    mkdirSync(p.dir, { recursive: true });
     const target = fileInDir(p.dir, p.name);
-    writeFileSync(target, p.text);
+    try { mkdirSync(p.dir, { recursive: true }); writeFileSync(target, p.text); }
+    catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
     console.log(`  [written] ${target}`);
   }
 };
@@ -97,14 +100,18 @@ const writeBrandCss = (theme: Theme, resolvedOut: string) => {
   const dir = resolve(resolvedOut, dirname(rel));
   let target: string;
   try { target = fileInDir(dir, rel.slice(rel.lastIndexOf('/') + 1)); }
-  catch (e) { return fail(`could not write the token CSS for '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
+  catch (e) { return fail(`could not write the token CSS for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   let css: string;
   try { css = buildBrandCss(buildTree(theme).tree); }
   catch (e) { return fail(`could not build the token CSS for '${theme.id}': ${(e as Error).message}`); }
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(target, css);
+  try { mkdirSync(dir, { recursive: true }); writeFileSync(target, css); }
+  catch (e) { return fail(`could not write the token CSS for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   console.log(`  [written] ${target}`);
 };
+
+/** #5322: the retry a filesystem failure names, and a write's cause in words (`fs-errors.ts`), never Node's errno line. */
+const CLI_AGAIN = 'run the CLI again';
+const wrote = (e: unknown, outDir: string): string => writeFailure(e, outDir, { flag: '--out', again: CLI_AGAIN });
 
 const fail = (msg: string): never => {
   console.error(`\n✖ ${msg}\n`);
@@ -146,7 +153,7 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   // #3875: a write that fails (the backstop above, or the file system) is a readable failure, not a stack trace.
   let emitted: ReturnType<typeof emitTheme>;
   try { emitted = emitTheme(theme, resolvedOut, { build }); }
-  catch (e) { return fail(`could not write '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
+  catch (e) { return fail(`could not write '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   const { stats } = emitted;
   console.log(`\n[${theme.id}] ${theme.root}.* / ${theme.colorFormat}  ←  ${designPath} (${source})`);
   for (const n of theme.notes) console.log(`   · ${n}`);
@@ -219,12 +226,8 @@ const main = () => {
   // ---- read ----
   let text: string;
   try { text = readFileSync(resolve(process.cwd(), designPath!), 'utf8'); }
-  // #4200 A (DRAFT): the cause, not just the path. A missing file is the common case and gets the next step.
-  catch (e) {
-    return fail((e as NodeJS.ErrnoException).code === 'ENOENT'
-      ? `cannot read ${designPath}: no such file. Pass the path to a design.md, such as packages/engine/examples/harbor.design.md`
-      : `cannot read ${designPath}: ${(e as Error).message}`);
-  }
+  // #4200 A: the cause, not just the path. #5322: each common cause in words, with the next step (`fs-errors.ts`).
+  catch (e) { return fail(readFailure(e, designPath!, { example: 'packages/engine/examples/harbor.design.md', again: CLI_AGAIN })); }
 
   // ---- detect dialect: a top-level flat `colors:` map is the standard dialect ----
   let std;
@@ -253,8 +256,9 @@ const main = () => {
       const { md, anchorDe } = buildFidelityReport(std, classification, input, theme, stats, xApplied);
       let reportPath: string;
       try { reportPath = fileInDir(resolvedOut, `${theme.id}-fidelity-report.md`); }   // #4214: the write guard
-      catch (e) { return fail(`could not write the fidelity report for '${theme.id}' to ${resolvedOut}: ${(e as Error).message}`); }
-      writeFileSync(reportPath, md);
+      catch (e) { return fail(`could not write the fidelity report for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
+      try { writeFileSync(reportPath, md); }
+      catch (e) { return fail(`could not write the fidelity report for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
       console.log(`  [written] ${reportPath}  (anchor ΔE00 ${anchorDe.toFixed(2)})`);
     }
     if (componentSpecs) writeComponentSpecs(input, resolvedOut);

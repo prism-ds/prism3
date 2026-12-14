@@ -15,7 +15,7 @@
  *
  * Compiled under `tsconfig.main.json` (plugin-typings, no `dom`).
  */
-import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, unownedCore } from './write-figma';
+import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, unownedCore, ownedModeIds } from './write-figma';
 import { applyStylesPlan } from './write-styles';
 import { applyAnimationStylesPlan } from './write-animation-styles';
 import { applyGridStylePlan } from './write-grid-styles';
@@ -27,7 +27,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { persistInput, restoreInput } from './persist-figma';
 import { emissionOf, stampEmission } from './theme-emission';
@@ -36,6 +36,7 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
+import { supersededBrandMode, supersededBrandModes } from './prune-figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 
 export type { ThemeHost };
@@ -127,6 +128,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
   // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`).
   const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), brandFamilyFaces(brandPlan, textPlan));
+  // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
+  // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a
+  // frame switched to that brand shows Figma's missing-font state, and the rest of the theme still applies. None for one brand.
+  const brandFonts = brandFontGaps(brandFacesByBrand(brandPlan, textPlan), stylesByFamily, pf.unavailable);
   // THE CUT VARIABLES IN EACH FAMILY'S OWN SPELLING (#1728), resolved before the variable stage writes them, so no
   // stage writes a cut the family lacks under that name (Playfair's `SemiBold Italic`, not the engine's `Semi Bold
   // Italic`). Only the values the variable stage writes change: the pre-flight and the print read the plans as built.
@@ -212,6 +217,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
       const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn, host);
+      // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
+      // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
+      // Clean up, which removes them on the designer's confirm. Only the engine's own modes (the stamp), as Clean up offers. None for a file with one brand.
+      const ob = brandPlan.length ? supersededBrandModes((await host.variables.getLocalVariableCollectionsAsync()).map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, brandPlan[0].modes.slice(1))); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
@@ -231,8 +240,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames: [...sr, ...tr] };
+      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, styleRenames: [...sr, ...tr] };
     },
   );
-  return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks };
+  return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };
 };

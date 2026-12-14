@@ -167,8 +167,17 @@ export const preloadFonts = async (
   const faces = facesToPreload(plan, existing);
   // #4472: each brand's own faces (`brandFamilyFaces`), named by the brand, so one that won't load is reported.
   // They go in after the theme's own and before the file's, so the named loads still come first.
-  const seen = new Set(faces.map((f) => key(f.face)));
-  const named = brandFaces.filter((f) => f.family && f.style && !seen.has(key(f)) && seen.add(key(f))).map((face) => ({ face, origin: 'theme' as const }));
+  // #5355: a brand's face the cross product already holds as a `crossed` pair (the file's styles use the brand's family)
+  // is NAMED, not left crossed. Left crossed, its failed load was counted in `crossedMisses` and never reported: the
+  // brand's own missing face went unsaid.
+  const index = new Map(faces.map((f, i) => [key(f.face), i] as const));
+  const named: { face: FontName; origin: 'theme' }[] = [];
+  for (const face of brandFaces) {
+    if (!face.family || !face.style) continue;
+    const i = index.get(key(face));
+    if (i === undefined) { index.set(key(face), -1); named.push({ face, origin: 'theme' }); }
+    else if (i >= 0 && faces[i].origin === 'crossed') faces[i] = { face: faces[i].face, origin: 'theme' };
+  }
   const at = faces.findIndex((f) => f.origin !== 'theme');
   return loadPreloadCandidates(at === -1 ? [...faces, ...named] : [...faces.slice(0, at), ...named, ...faces.slice(at)], api);
 };
@@ -181,16 +190,72 @@ export const preloadFonts = async (
  * The cut is spelled for the file's own family: a brand's family that spells it otherwise is reported unavailable by the
  * preload, never re-spelled here.
  */
-export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
-  const out: FontName[] = [];
+export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
+  brandFacesByBrand(brand, text).map(({ family, style }) => ({ family, style }));
+
+/** A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it. */
+export type BrandFace = FontName & { brand: string };
+
+/** `brandFamilyFaces`, keeping which brand each face is for (#5355), so a missing one can be named with its brand. */
+export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: TextStylePlan): BrandFace[] => {
+  const out: BrandFace[] = [];
   for (const p of brand) for (const row of p.rows) {
     const m = /^([^/]+)\/brand\/(core\/font\/family\/.+)$/.exec(row.name);
     if (!m) continue;
     const fed = `${m[1]}/${m[2]}`;
     const cuts = [...new Set(text.filter((r) => r.fontFamilyVar === fed).map((r) => r.fontStyle))];
-    for (const family of row.valuesByMode) if (typeof family === 'string') for (const style of cuts) out.push({ family, style });
+    row.valuesByMode.forEach((family, i) => {
+      if (typeof family === 'string') for (const style of cuts) out.push({ family, style, brand: p.modes[i] ?? '' });
+    });
   }
   return out;
+};
+
+/** One brand's faces this Figma can't load (#5355): the family, and each of its cuts that is missing. */
+export type BrandFontGap = { brand: string; family: string; styles: string[] };
+
+/**
+ * EVERY BRAND'S FAMILIES AND CUTS, CHECKED AGAINST THIS FIGMA (#5355). In a two-brand file a frame switched to a brand
+ * whose family isn't installed shows Figma's missing-font state, and Figma refuses to place text in it ("unloaded font").
+ * Apply Theme still writes (warn, don't refuse): this names each brand's missing faces for the run log. A face is missing
+ * when the host's list (`listAvailableFontsAsync`, read once as `stylesByFamily`) has no such family, or the family lacks
+ * the cut under every spelling (`resolveFontStyle`, as the preload reads it). With no list, a face is missing when the
+ * preload's own load of it failed (`unavailable`), so the check still holds on a host that offers none. Pure. Grouped by
+ * brand, then family, in the order the faces arrive.
+ */
+export const brandFontGaps = (
+  faces: readonly BrandFace[],
+  stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
+  unavailable: readonly { face: string }[] = [],
+): BrandFontGap[] => {
+  const failed = new Set(unavailable.map((u) => u.face));
+  const missing = (f: BrandFace): boolean => {
+    if (!stylesByFamily) return failed.has(key(f));
+    const avail = stylesByFamily.get(f.family);
+    return !avail || !resolveFontStyle(avail, f.style);
+  };
+  const out: BrandFontGap[] = [];
+  for (const f of faces) {
+    if (!f.family || !f.style || !missing(f)) continue;
+    let g = out.find((x) => x.brand === f.brand && x.family === f.family);
+    if (!g) { g = { brand: f.brand, family: f.family, styles: [] }; out.push(g); }
+    if (!g.styles.includes(f.style)) g.styles.push(f.style);
+  }
+  return out;
+};
+
+/**
+ * The run log's lines for `brandFontGaps` (#5355): one per brand, naming each missing family and its cuts. Empty when
+ * every brand's faces are here.
+ */
+export const brandFontGapLines = (gaps: readonly BrandFontGap[]): string[] => {
+  const brands = [...new Set(gaps.map((g) => g.brand))];
+  return brands.map((brand) => {
+    const mine = gaps.filter((g) => g.brand === brand);
+    const n = mine.reduce((t, g) => t + g.styles.length, 0);
+    return `⚠ ${brand} uses ${n === 1 ? 'a font' : 'fonts'} this Figma doesn't have: ${mine.map((g) => `${g.family} (${g.styles.join(', ')})`).join(', ')}. ` +
+      `Text in ${brand} shows Figma's missing-font state until ${n === 1 ? "it's" : "they're"} installed. The theme was still written`;
+  });
 };
 
 /**

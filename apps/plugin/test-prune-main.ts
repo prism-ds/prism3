@@ -31,10 +31,13 @@
  *   · `prune` planning the posted `input` again, not the file's brand (`brandTheme(input)`) → `#5262 main/prune judges the file's brand`
  *     and `#5262 main/prune lists what the file's brand no longer writes`;
  *   · the held-brand read's `noBrand` post dropped, so a file with no brand is judged against nothing → `#5262 main/no brand`.
+ *   · Apply Theme removing the old per-collection brand modes itself → `#5356 main/apply offers, removes nothing`;
+ *   · the pin check dropped from `computePrunePlan`'s mode arm → `#5356 main/prune keeps a pinned brand mode` (#5356).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { BrandInput } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { brandFamilyFaces } from './src/preload-fonts';
 import { FileShim } from './file-shim';
 import { themePlans } from './src/apply-theme';
 import { brandFromDesignMd } from './mcp-paste';
@@ -448,6 +451,65 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     `#5262 main/unreadable brand: a file whose brand this build can't read lists nothing and says so (${JSON.stringify([ub?.count, ub?.summary])})`);
   root.setSharedPluginData(NS, KEY, held);
   leftover.remove();
+}
+
+// #5356 (owner decision A, 2026-12-14) — A FILE CONVERTED TO THE BRAND LAYER IS OFFERED ITS OLD BRAND MODES, AND A MODE A
+// LAYER STILL PINS IS KEPT, NAMED. The file takes the prism3 example as it was before Q-BL5 A (Brand B a plain `brand-b`
+// mode on `color` and `core`), then the two-brand prism3 through main.ts's own Apply Theme. Apply removes nothing and its
+// run log offers Clean up. A frame pins `color`'s old `brand-b`. Clean up's preview offers `core`'s and keeps `color`'s,
+// naming the frame; the confirm removes `core`'s only, and every binding to the color role holds. With the pin gone,
+// `color`'s is offered. The modes, the layer and the lines are typed here (docs/34).
+// Mutations: Apply removing the old modes itself → `#5356 main/apply offers, removes nothing`; the pin check dropped from
+// `computePrunePlan` → `#5356 main/prune keeps a pinned brand mode`.
+{
+  const ex = EXAMPLE_BRANDS_JSON as Record<string, BrandInput>;
+  const P = structuredClone(ex.prism3) as BrandInput & Record<string, any>;
+  const rename = (o: Record<string, unknown> | undefined) => {
+    if (!o) return o;
+    const { 'brand-b-light': light, 'brand-b-dark': _dark, ...rest } = o;
+    return light === undefined ? rest : { ...rest, 'brand-b': light };
+  };
+  const OLD = { ...P, customModes: [{ name: 'brand-b', base: 'light' }], modePalettes: rename(P.modePalettes), modeLevers: rename(P.modeLevers), overrides: rename(P.overrides), surfaces: rename(P.surfaces) } as BrandInput;
+  for (const b of [OLD, P]) {
+    const pl = themePlans(b);
+    for (const fc of [...pl.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(pl.brandPlan, pl.textPlan)]) {
+      if (!file.faces.some((x) => x.family === fc.family && x.style === fc.style)) file.faces.push(fc);
+    }
+  }
+  const a1 = await send({ type: 'apply-theme', input: OLD }, ['apply-result']);
+  const colOf = (name: string): any => file.collections.find((c: any) => c.name === name);
+  const modeOf = (name: string, mode: string): string | undefined => colOf(name)?.modes.find((m: any) => m.name === mode)?.modeId;
+  if (a1?.ok !== true || !modeOf('color', 'brand-b') || !modeOf('core', 'brand-b')) throw new Error(`premise: the old prism3 writes brand-b on color and core (${JSON.stringify(a1?.summary)?.slice(0, 300)})`);
+  const ROLE = 'pds3/color/background/primary';
+  const role = (): any => file.vars.find((v: any) => v.name === ROLE && !v.removed);
+  const roleId = role()?.id;
+  const a2 = await send({ type: 'apply-theme', input: P }, ['apply-result']);
+  const OFFER = 'Old brand modes: brand-b on core and color. The brand collection holds that brand now. Nothing was removed — Update file › Clean up offers to remove them';
+  ok(a2?.ok === true && (a2.lines as string[]).includes(OFFER) && !!modeOf('color', 'brand-b') && !!modeOf('core', 'brand-b'),
+    `#5356 main/apply offers, removes nothing: after converting, both old brand-b modes are still there and the run log offers Clean up (${JSON.stringify(((a2?.lines ?? []) as string[]).filter((l) => l.includes('brand mode')))})`);
+  const colorId = colOf('color').id, oldMode = modeOf('color', 'brand-b')!;
+  const frame = { name: 'Brand B hero', explicitVariableModes: { [colorId]: oldMode } as Record<string, string> };
+  const nodes: any[] = [{ name: 'Plain card', explicitVariableModes: {} }, frame];
+  (root as any).findAll = (pred?: (n: unknown) => boolean) => (pred ? nodes.filter(pred) : nodes);
+  const pv = await send({ type: 'prune', input: P, confirm: false }, ['prune-result']);
+  const offered = (pv?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n.endsWith('/brand-b'));
+  const KEPT = ' Kept the old brand-b mode on color — 1 layer still uses it (Brand B hero).';
+  const OLDNOTE = ' brand-b on core is an old brand mode; the brand collection holds each brand now.';
+  ok(pv?.applied === false && JSON.stringify(offered) === '["core/brand-b"]' && String(pv.summary).includes(KEPT) && String(pv.summary).includes(OLDNOTE),
+    `#5356 main/prune keeps a pinned brand mode: Clean up offers core's old brand-b, and keeps color's, naming the layer that pins it (offered ${JSON.stringify(offered)}; ${JSON.stringify(String(pv?.summary ?? '').slice(-260))})`);
+  const pc = await send({ type: 'prune', input: P, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
+  ok(pc?.applied === true && !modeOf('core', 'brand-b') && modeOf('color', 'brand-b') === oldMode && frame.explicitVariableModes[colorId] === oldMode && String(pc.summary).includes(KEPT),
+    `#5356 main/confirm removes only the unpinned mode: core's brand-b is gone, color's stays with the layer's pin, and the run log says so (${JSON.stringify(String(pc?.summary ?? '').slice(-200))})`);
+  const v = role(), lightId = modeOf('color', 'light');
+  const aliasOf = (x: any) => (x && typeof x === 'object' && x.type === 'VARIABLE_ALIAS' ? file.vars.find((y: any) => y.id === x.id)?.name : x);
+  ok(!!v && v.id === roleId && aliasOf(v.valuesByMode[lightId!]) === 'pds3/brand/light/color/background/primary',
+    `#5356 main/bindings hold: the color role keeps its id and still aliases its brand twin in light (${JSON.stringify([v?.id === roleId, aliasOf(v?.valuesByMode[lightId!])])})`);
+  delete frame.explicitVariableModes[colorId];
+  const pv2 = await send({ type: 'prune', input: P, confirm: false }, ['prune-result']);
+  const offered2 = (pv2?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n.endsWith('/brand-b'));
+  ok(JSON.stringify(offered2) === '["color/brand-b"]' && !String(pv2?.summary).includes('Kept the old'),
+    `#5356 main/unpinned is offered: with no layer pinning it, color's old brand-b is offered (${JSON.stringify(offered2)})`);
+  (root as any).findAll = () => [];
 }
 
 console.log = log;
