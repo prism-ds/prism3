@@ -1,0 +1,11 @@
+## (2026-12-14) — A cut's brand twin is spelled for its brand, a face can ship no italic, and Brand B's headings move to a face with one (#5347, #5346)
+
+**#5347.** `resolveCutPlan` pairs a cut with its family through the text plan (`fontStyleVar` → `fontFamilyVar`). A cut's `brand` twin is bound by no text style, so it was never paired, and its per-brand values kept the engine's spelling. The twin now pairs with the twin of the family its core cut pairs with, by the path rule `brandTwinName` states, and resolves mode by mode, per brand. The diagnosis that kept it small: the core pairing is already in hand, so the twin needs no second lookup into the text plan, only the path rule applied to both ends. The same function serves the agent paste's font step, which passes pairs, so the arm runs both inputs.
+
+Today's emission has family twins but no cut twins on `main`: they arrive with the per-mode italic lever (#5204, PR #5349, not merged when this was written). So the arm in `test-apply-interrupted.ts` builds its two-brand plan by hand, with Playfair's `SemiBold Italic` in the second brand. Mutation: the twin pairing dropped fails `#5347 the cut twin is respelled …` on both inputs.
+
+**#5346, the fix.** `face-weights.ts` had no way to say a face ships no italic; its header said "unless noted" and nothing was noted. `NO_ITALIC` is that note, Clash Display its first entry, and `knownCutsOf` leaves the italic cuts out for a face in it. Mutation: the mark removed fails `#5346 no italic`. Two other faces in the table, Manrope and Space Grotesk, ship no italic either (checked against the Google Fonts CSS API); filed as a follow-up rather than fixed here.
+
+**#5346, the owner's decision (A).** Brand B moves to a heading face with a real italic: Red Hat Display, the first of three candidates (Red Hat Display, Urbanist, Schibsted Grotesk), each a Google font with an italic at 400, the one weight Brand B's headings use. The face is held for the owner's pick, and the PR doesn't merge until then. Swapping it later is the two `modeLevers` lines in `prism3.design.md`, the face's row in `KNOWN_WEIGHTS`, the face name in three test files, and a regen.
+
+**A trap for whoever rebases this or #5349.** Both edit `preload-fonts.ts`, `prism3.design.md` and Brand B's generated files. Regenerate after resolving; never hand-merge `out/`.

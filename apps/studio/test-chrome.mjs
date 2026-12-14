@@ -4782,7 +4782,7 @@ const EMITTED_AT = (() => {
 /** Each mode's `color.background.primary`. */
 /** The default theme's one per-mode lever as it ships (#1729): Brand B's display face. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
-const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Clash Display', title: 'Clash Display' } }, 'brand-b-dark': { families: { display: 'Clash Display', title: 'Clash Display' } } });
+const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Red Hat Display', title: 'Red Hat Display' } }, 'brand-b-dark': { families: { display: 'Red Hat Display', title: 'Red Hat Display' } } });
 const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');

@@ -4512,10 +4512,10 @@
               }
             }
           },
-          "clash-display": {
+          "red-hat-display": {
             "$type": "fontFamily",
-            "$value": "Clash Display",
-            "$description": "typeface — Clash Display",
+            "$value": "Red Hat Display",
+            "$description": "typeface — Red Hat Display",
             "$extensions": {
               "prism3": {
                 "generated": true,
@@ -4556,16 +4556,16 @@
                 },
                 "modes": {
                   "brand-b-light": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — display → Clash Display"
+                    "$value": "{pds3.core.font.typeface.red-hat-display}",
+                    "aliasOf": "pds3.core.font.typeface.red-hat-display",
+                    "face": "Red Hat Display",
+                    "description": "font family — display → Red Hat Display"
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — display → Clash Display"
+                    "$value": "{pds3.core.font.typeface.red-hat-display}",
+                    "aliasOf": "pds3.core.font.typeface.red-hat-display",
+                    "face": "Red Hat Display",
+                    "description": "font family — display → Red Hat Display"
                   }
                 }
               }
@@ -4588,16 +4588,16 @@
                 },
                 "modes": {
                   "brand-b-light": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — title → Clash Display"
+                    "$value": "{pds3.core.font.typeface.red-hat-display}",
+                    "aliasOf": "pds3.core.font.typeface.red-hat-display",
+                    "face": "Red Hat Display",
+                    "description": "font family — title → Red Hat Display"
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — title → Clash Display"
+                    "$value": "{pds3.core.font.typeface.red-hat-display}",
+                    "aliasOf": "pds3.core.font.typeface.red-hat-display",
+                    "face": "Red Hat Display",
+                    "description": "font family — title → Red Hat Display"
                   }
                 }
               }

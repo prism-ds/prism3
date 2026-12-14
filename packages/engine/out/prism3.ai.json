@@ -8568,8 +8568,8 @@
       "resolves_to": "{pds3.core.font.typeface.instrument-serif}",
       "mode_overrides": {
         "light": "{pds3.core.font.typeface.instrument-serif}",
-        "brand-b-light": "{pds3.core.font.typeface.clash-display}",
-        "brand-b-dark": "{pds3.core.font.typeface.clash-display}"
+        "brand-b-light": "{pds3.core.font.typeface.red-hat-display}",
+        "brand-b-dark": "{pds3.core.font.typeface.red-hat-display}"
       }
     },
     "core.font.family.title": {
@@ -8580,8 +8580,8 @@
       "resolves_to": "{pds3.core.font.typeface.instrument-serif}",
       "mode_overrides": {
         "light": "{pds3.core.font.typeface.instrument-serif}",
-        "brand-b-light": "{pds3.core.font.typeface.clash-display}",
-        "brand-b-dark": "{pds3.core.font.typeface.clash-display}"
+        "brand-b-light": "{pds3.core.font.typeface.red-hat-display}",
+        "brand-b-dark": "{pds3.core.font.typeface.red-hat-display}"
       }
     },
     "core.font.family.body": {
@@ -13890,9 +13890,9 @@
         "type.code.inline.default"
       ]
     },
-    "core.font.typeface.clash-display": {
-      "$description": "typeface — Clash Display",
-      "meaning": "Typeface primitive — clash-display",
+    "core.font.typeface.red-hat-display": {
+      "$description": "typeface — Red Hat Display",
+      "meaning": "Typeface primitive — red-hat-display",
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [

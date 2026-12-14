@@ -63,14 +63,14 @@
     "modeLevers": {
       "brand-b-light": {
         "families": {
-          "display": "Clash Display",
-          "title": "Clash Display"
+          "display": "Red Hat Display",
+          "title": "Red Hat Display"
         }
       },
       "brand-b-dark": {
         "families": {
-          "display": "Clash Display",
-          "title": "Clash Display"
+          "display": "Red Hat Display",
+          "title": "Red Hat Display"
         }
       }
     },

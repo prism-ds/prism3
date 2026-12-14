@@ -17,7 +17,7 @@ import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, contro
 import { codeOnlyText } from './code-only-register';
 import { codeSyntaxFor, shippedPaths } from './code-syntax';
 import { at, deref, pxOf, buildTree, familyOf, aliasFaults, type AliasFault } from './tree';
-import { nearestCut, nearestWeight } from './face-weights';
+import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
@@ -6831,13 +6831,13 @@ arm: {
   ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark"]',
     `#1729 only Brand B's two modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
 
-  // (e) The display face: display and title on Clash Display in brand-b, with the mode's own description; body
+  // (e) The display face: display and title on Red Hat Display in brand-b (#5346), with the mode's own description; body
   // and the other categories stay Prism3's.
   const fam = tree.core.font.family;
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}'
-    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}',
-    '#1729 display and title set in Clash Display in brand-b-light');
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Clash Display',
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.red-hat-display}'
+    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.red-hat-display}',
+    '#1729 display and title set in Red Hat Display in brand-b-light');
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Red Hat Display',
     `#1729 the brand-b-light family entry names its own face (${fam.display.$extensions.prism3.modes?.['brand-b-light']?.description})`);
   ok(!fam.body.$extensions.prism3.modes?.['brand-b-light'] && !fam.eyebrow.$extensions.prism3.modes?.['brand-b-light'],
     '#1729 body and eyebrow keep Prism3\'s faces in brand-b-light');
@@ -10607,6 +10607,15 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
   ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
     && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
     `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
+
+  // #5346: a face marked as shipping no italic (`NO_ITALIC`) reports its weights upright only, so an italic asked of
+  // it draws the nearest upright cut. Clash Display is marked; Inter, unmarked, keeps an italic at every weight.
+  // Mutation: remove Clash Display's mark → this arm fails.
+  const clash = knownCutsOf('Clash Display'), inter = knownCutsOf('Inter');
+  ok(!!clash && clash.length === 6 && clash.every((c) => !c.italic)
+    && JSON.stringify(nearestCut(clash, 600, true)) === JSON.stringify({ weight: 600, italic: false })
+    && !!inter && inter.filter((c) => c.italic).length === 9 && JSON.stringify(knownCutsOf('clash display ')) === JSON.stringify(clash),
+    `#5346 no italic: Clash Display's cuts are its six weights, all upright, and an italic asks for the upright cut (got ${JSON.stringify(clash)})`);
 
   // THE LITERAL: label's `emphasis` (600) on Helvetica (400, 700) moves to 700; with `strong` at 800 no role is 700.
   const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } });

@@ -8473,7 +8473,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
-      "value": "Clash Display",
+      "value": "Red Hat Display",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -8482,7 +8482,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
-      "value": "Clash Display",
+      "value": "Red Hat Display",
       "alias": null,
       "hiddenFromPublishing": true
     },

@@ -3054,10 +3054,10 @@
             "$value": "JetBrains Mono",
             "$description": "typeface — JetBrains Mono"
           },
-          "clash-display": {
+          "red-hat-display": {
             "$type": "fontFamily",
-            "$value": "Clash Display",
-            "$description": "typeface — Clash Display"
+            "$value": "Red Hat Display",
+            "$description": "typeface — Red Hat Display"
           }
         },
         "family": {
