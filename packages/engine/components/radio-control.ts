@@ -111,6 +111,7 @@
  * CHANGED is the treatment (outlined ring + page dot, above), not the grammar.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const radioControl: ComponentDef = {
   id: 'radio-control',
@@ -118,6 +119,7 @@ export const radioControl: ComponentDef = {
   aliases: ['radio-circle', 'radio-disc', 'radio-atom'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['radio-control'],
   summary: 'Outlined radio ring; dot and action color on select. Nested by a radio row; no label.',
   description:
     'The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring\'s diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.',

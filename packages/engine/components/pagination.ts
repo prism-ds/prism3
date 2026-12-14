@@ -91,6 +91,7 @@
  * and next are Pagination.Item cells in every type (Q414 A).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const paginationItem: ComponentDef = {
   id: 'pagination-item',
@@ -98,6 +99,7 @@ export const paginationItem: ComponentDef = {
   aliases: ['page-item', 'pagination-page'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['pagination'],
   summary: 'A pagination cell: a page, the gap marker, previous or next. The current page is marked.',
   description:
     'One cell in a pagination row: a page number, the gap marker, three dots, that stands for two or more hidden pages, or the previous or next cell, a chevron that opens the page before or after. A cell is as tall as an icon button and at least as wide as it is tall, so a row of pages between previous and next lines up as equal squares; a page number past two digits, or the word "Previous" or "Next" beside a chevron, widens it. The current page is marked, not filled: its number in the emphasis weight, with a light gray border around the cell, or a 2px underline under the number in the number\'s ink. It keeps its width, so the row does not move. At hover and press, another page and an unlabeled previous or next show a light neutral wash; a labeled previous or next shows no fill and its word and chevron darken, as a text link does. At the first or last page, previous or next stays in place and does nothing, drawn in the disabled ink. The gap marker is decorative: it does not respond to the pointer, takes no focus and is hidden from assistive technology. Pagination places the cells and decides which page is current.',
@@ -549,6 +551,7 @@ export const pagination: ComponentDef = {
   aliases: ['pager', 'pagination-nav', 'page-controls'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['pagination'],
   // Call 16 A.
   summary: 'Moves between pages of a long list or set of results, and shows which page is open.',
   description:

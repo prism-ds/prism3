@@ -50,6 +50,7 @@ import { ComponentDef, type LiteralEntry } from '../component-schema';
 import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { BUTTON_SPACING } from '../button-spacing';
 import { focusRingPart, heightTokens, markPart, radiusToken, ringTokens } from '../branded-button';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 const PROVIDERS = ['apple', 'google', 'facebook'] as const;
 type Provider = (typeof PROVIDERS)[number];
@@ -159,6 +160,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
     aliases: ['social-sign-in-button', 'social-login-button', 'continue-with-button'],
     category: 'form',
     status: 'draft',
+    tileGlyph: TILE_GLYPHS['sign-in-button'],
     summary: 'Sign in with Apple, Google or Facebook, drawn to each provider\'s rules.',
     description:
       'A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider\'s fill, edge and label color for the style picked, and the words "Continue with" and the provider\'s name. Google also sets its own typeface. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.',

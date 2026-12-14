@@ -28731,6 +28731,116 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 }
 } // 5198-S2
 // =============================================================================================
+// #5198 slice 3 — THE QUEUE TILES: each row draws its component's own glyph (drawings approved by the owner, 2026-12-14)
+// =============================================================================================
+// The plugin, light and dark at 1280 and light at 380, at deviceScaleFactor 2 so a tile's pixels can be read. The file
+// holds Button, Tag, Icon and Focus ring: Tag due on its settings, Icon due and blocked by the check, Focus ring's
+// updates off; Toggle button, Dialog and Badge queued; Theme due. Each row is read as drawn:
+//   · every component row's tile draws that component's glyph (`data-tile` is the row's id), the Theme row draws Theme's,
+//     and no row draws a stand-in (a chrome glyph, `data-glyph`), in the Queue and in the run's rows;
+//   · the inks render as drawn, read off the tile's own pixels: a FILL (Toggle button's body, at grid 5,12) is the ink; a
+//     FAINT FILL (Dialog's scrim, at 3.5,12) is the ink at 40% over the tile; a CUT (Dialog's button, its box averaged) shows
+//     the tile through the panel.
+// INDEPENDENCE (docs/34): the expected tiles and points are literals typed from the approved drawings (`build.mjs` on
+// `claude/5198-glyph-drawings`) and the fixture, never read from `tile-glyphs.ts` or the catalog. The colors are the
+// tile's own computed ink and ground.
+// Mutations, each failing by name: a component row drawn with the stand-in (`tileOf`'s `{ comp: id }` as
+// `{ stand: 'diamonds' }` on the added rows) → `5198-S3 … each row draws its own glyph …`; a run row's tile dropped
+// (`planTile` not appended) → `5198-S3 … the run's rows …`; a fill drawn as an outline (`solid` false) → `5198-S3 … FILL …`;
+// the faint opacity dropped → `5198-S3 … FAINT FILL …`; the cut mask not applied (no `mask` on the group) → `5198-S3 … CUT …`.
+if (runs('5198-S3')) {
+console.log(`\n#5198 slice 3 — the Queue tiles: each row draws its component's own glyph\n${'='.repeat(78)}`);
+const S3_PRESENT = ['button', 'tag', 'icon', 'focus-ring'];
+const S3_QUEUED = ['toggle-button', 'dialog', 'badge'];
+const S3_FILE = { type: 'file-sets', present: S3_PRESENT, setUp: true, queued: S3_QUEUED,
+  due: { button: { state: 'current' }, tag: { state: 'due', reason: 'definition' }, icon: { state: 'due', reason: 'definition' }, 'focus-ring': { state: 'off', by: 'designer' } } };
+const S3_CHECK = { type: 'update-check', previewHash: 'H-5198-S3', missing: [], refused: [], sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'icon', hash: 'i', members: 12, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, reasons: ['fonts: Inter will not load'] }] };
+/** Each visible row: its id, the tile its glyph names (`data-tile`), and a stand-in's chrome glyph name if one is drawn. */
+const s3Tiles = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((r) => r.getClientRects().length).map((r) => {
+  const svg = r.querySelector(':scope > .p3-upd-tile > svg');
+  return [r.dataset.id, svg?.dataset.tile ?? null, svg?.dataset.glyph ?? null];
+}), sel);
+/** A tile's pixels at grid points (the glyph's 24-unit grid), with the tile's own ink and ground, decoded by the page. */
+const s3Pixels = async (page, sel, pts) => {
+  const svg = page.locator(sel).first();
+  const box = await svg.boundingBox();
+  if (!box) return null;
+  const png = (await page.screenshot({ clip: box })).toString('base64');
+  return page.evaluate(([b64, s, points]) => new Promise((done) => {
+    const el = document.querySelector(s);
+    const tile = el.closest('.p3-upd-tile');
+    const rgb = (c) => (/^rgba?\(([^)]+)\)$/.exec(c)?.[1].split(/[,\s/]+/).filter(Boolean).slice(0, 3).map(Number) ?? null);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      // A point, or a box (x1, y1, x2, y2) averaged: a cut's pixels blend at its edges, so a box reads it as a whole.
+      const at = ([x1, y1, x2 = x1, y2 = y1]) => {
+        const X = Math.floor((x1 / 24) * img.width), Y = Math.floor((y1 / 24) * img.height);
+        const W = Math.max(1, Math.floor((x2 / 24) * img.width) - X), H = Math.max(1, Math.floor((y2 / 24) * img.height) - Y);
+        const d = g.getImageData(X, Y, W, H).data;
+        const sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+        return sum.map((v) => Math.round(v / (d.length / 4)));
+      };
+      done({ ink: rgb(getComputedStyle(el).color), ground: rgb(getComputedStyle(tile).backgroundColor), px: points.map(at) });
+    };
+    img.onerror = () => done(null);
+    img.src = `data:image/png;base64,${b64}`;
+  }), [png, sel, pts]);
+};
+const near = (a, b, tol = 24) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= tol);
+const mix = (ink, ground, t) => ink.map((v, i) => Math.round(ground[i] + t * (v - ground[i])));
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `5198-S3 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: 2 });
+  let step = 'the Queue';
+  try {
+    await postMsg(page, S3_FILE);
+    await postMsg(page, { type: 'file-due', seq: 5e6, present: S3_PRESENT, theme: true, due: {}, queued: S3_QUEUED });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S3_FILE);
+    await postMsg(page, S3_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s3-queue-${theme}-${w}.png`) });
+    const q = (await s3Tiles(page, '[data-p3="update-drawer"] .p3-upd-pick')).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    // The rows shown: Can't update's Icon, Theme, the three added sets and Tag; Unchanged and Updates off stay closed.
+    const WANT = [['badge', 'badge', null], ['dialog', 'dialog', null], ['icon', 'icon', null], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
+    ok(JSON.stringify(q) === JSON.stringify(WANT),
+      `${where}: #5198 slice 3: each row draws its own glyph, the component's (or Theme's), never a stand-in (${JSON.stringify(q)})`);
+    step = 'FILL';
+    const tb = await s3Pixels(page, '.p3-upd-pick[data-id="toggle-button"] svg[data-tile]', [[5, 12]]);
+    ok(!!tb && near(tb.px[0], tb.ink) && !near(tb.ink, tb.ground),
+      `${where}: #5198 slice 3 FILL: Toggle button's body is solid, its pixel at grid 5,12 is the tile's ink (${JSON.stringify(tb)})`);
+    step = 'FAINT FILL and CUT';
+    const dg = await s3Pixels(page, '.p3-upd-pick[data-id="dialog"] svg[data-tile]', [[3.5, 12], [12.5, 13, 16, 15], [7, 12]]);
+    ok(!!dg && near(dg.px[0], mix(dg.ink, dg.ground, 0.4), 16),
+      `${where}: #5198 slice 3 FAINT FILL: Dialog's scrim is the ink at 40% over the tile, at grid 3.5,12 (${JSON.stringify(dg && [dg.px[0], mix(dg.ink, dg.ground, 0.4)])})`);
+    // The cut's box, averaged, sits nearer the tile than the ink: the panel is cut through there. Uncut, it is the ink.
+    const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    ok(!!dg && near(dg.px[2], dg.ink) && dist(dg.px[1], dg.ground) < dist(dg.ink, dg.ground) / 2,
+      `${where}: #5198 slice 3 CUT: Dialog's panel is the ink (grid 7,12), and its button (12.5,13 to 16,15) is cut through to the tile (${JSON.stringify(dg && [dg.px[2], dg.px[1], dg.ink, dg.ground])})`);
+    step = 'the run';
+    await page.locator('[data-p3="update-go"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const rr = (await s3Tiles(page, '[data-p3="update-drawer"] [data-p3="update-run-row"]')).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    const RUN = [['badge', 'badge', null], ['dialog', 'dialog', null], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
+    ok(JSON.stringify(rr) === JSON.stringify(RUN),
+      `${where}: #5198 slice 3: the run's rows each draw their own glyph beside their mark (${JSON.stringify(rr)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5198-S3
+// =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05)
 // =============================================================================================
 // The plugin, light and dark at 1280 and light at 380. The file holds Button, Tag, Icon and Focus ring, Button and Tag

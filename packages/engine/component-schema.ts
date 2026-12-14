@@ -35,6 +35,7 @@ import { SPACE_LADDER, GAP_FLOOR_PX, isGapKey, SPACE_BASE, densitySpacingStep } 
 // category. `theme.ts` imports nothing back from here.
 import type { TypeGroup } from './theme';
 import type { CodeOnlyEntry } from './code-only-register';
+import type { TileGlyph } from './tile-glyphs';
 export type { CodeOnlyEntry } from './code-only-register';
 
 /** A reference to a token by its root-relative dotted path (`color.interactive.primary.fill.rest`,
@@ -2191,6 +2192,12 @@ export type ComponentDef = {
    *  brief says `stable`, and that is the convention rather than a lag to fix per def. Moving a def to
    *  `stable` is an owner decision about the engine's surface, not a copy of the brief's field. */
   status: 'draft' | 'stable' | 'deprecated';
+  /** THE QUEUE TILE (#5198 slice 3, owner decision 2026-12-09): the hand-drawn monochrome glyph the plugin's Updates
+   *  drawer draws beside this component's name, one of the owner-approved drawings in `tile-glyphs.ts`. Not a
+   *  documentation field: nothing projects it into `components.ai.json`, a page or a plan; the component catalog carries
+   *  it to the drawer. Optional in the type only because a def can arrive as data: every registered def carries one,
+   *  and `lint-tile-glyphs.ts` fails by name on one that does not, or on a drawing that moved from the approved one. */
+  tileGlyph?: TileGlyph;
   description: string;
   /** THE ONE-LINE SUMMARY — what the component is and the one rule a designer or agent most needs, in
    *  the plugin register (`docs/voice-standard.md` §4: one line, about 90 characters). The plugin writes

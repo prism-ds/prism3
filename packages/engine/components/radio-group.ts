@@ -73,6 +73,7 @@
  * `checkbox-group` add and the #1468 row renames did.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const radioGroup: ComponentDef = {
   id: 'radio-group',
@@ -81,6 +82,7 @@ export const radioGroup: ComponentDef = {
   aliases: ['radio-set', 'radios', 'radio-list', 'single-select', 'radio-fieldset', 'radio-button-group', 'choice-list'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['radio-group'],
   summary: 'Labeled stack of Radio rows. Owns the shared name, one value and validation. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
   description:
     'A labeled set for choosing exactly one from a small set of mutually exclusive, all-visible options. A required section label (FieldLabel) above a vertical stack of Radio.Row options. Owns the contract a single radio cannot — and without which the radios are not radios at all: the shared name that enforces exclusivity, the single scalar value, the single tab stop with roving focus, and all validation, announced once for the group. Use for 2 to 7 options where seeing them all aids the decision; past that, a Select or a filtering combobox (not built yet) scans better. Not any-number selection (Checkbox.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).',

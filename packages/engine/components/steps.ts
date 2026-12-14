@@ -26,6 +26,7 @@
  * SIZE ORDER (owner decisions Q347 A and Q359 B): medium first, the code default.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // `number` is the step's position, not copy: StepItem's `number` text defaults to "1", so the second and third items set
 // theirs (`nestTexts`, #2317) and an inserted Steps reads 1, 2, 3 (#3055 review). The complete step shows a check.
@@ -43,6 +44,7 @@ export const steps: ComponentDef = {
   aliases: ['stepper', 'step-indicator', 'progress-steps'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['steps'],
   summary: 'A person\'s place in a fixed sequence of steps. Size and orientation apply to the items you haven\'t edited. After editing an item, select the items and set their size and orientation.',
   description:
     'Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and on a narrow screen collapses to one line naming the current step.',

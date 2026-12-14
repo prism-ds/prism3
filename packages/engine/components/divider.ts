@@ -131,6 +131,7 @@
  * `aria-hidden="true"`, and the label is plain text in the reading order. `decorative` has no effect there.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const divider: ComponentDef = {
   id: 'divider',
@@ -140,6 +141,7 @@ export const divider: ComponentDef = {
   // Components (#4045 A, 2026-11-18). `test.ts` admits the departure from the brief by name (`OWNER_CATEGORY`).
   category: 'layout',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['divider'],
   summary: 'A thin rule between groups of content. Horizontal or vertical, or broken by a short centered label.',
   description:
     'A 1px rule that separates groups of content when spacing alone leaves the grouping unclear: sections of a page, rows of an accordion, or a cluster of controls in a toolbar. Horizontal by default, spanning the width of its container; vertical between items in a row, spanning its height. It can run edge to edge or sit inset from the start or from both ends. Bold by default; subtle draws it in the lighter border color, for a quieter break. A labeled divider breaks the rule with one short centered word, such as Or between two ways to sign in: a line on each side, 24px clear of the label (12px when vertical), and the label in the secondary text color, which clears 4.5:1 against the page. It has no interaction states. Decorative by default, so assistive technology ignores it; set decorative to false when the rule marks a real break in the content, and it becomes a separator. A labeled divider is read as its label.',

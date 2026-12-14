@@ -67,6 +67,7 @@
  * `color.disabled.text`; no halo.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const sliderThumb: ComponentDef = {
   id: '_slider-thumb',
@@ -74,6 +75,7 @@ export const sliderThumb: ComponentDef = {
   aliases: ['slider-handle', 'slider-knob'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['slider'],
   summary: 'The thumb a slider moves: an ink disc that sits on the track. Used only inside a slider.',
   description:
     'The handle a Slider moves along its track: a disc in neutral ink that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider\'s three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own.',
@@ -323,6 +325,7 @@ export const slider: ComponentDef = {
   aliases: ['range-slider', 'range-input', 'range'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['slider'],
   summary: 'Choose a value, or a range, by moving a thumb along a track. Works with arrow keys too.',
   description:
     'A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.',

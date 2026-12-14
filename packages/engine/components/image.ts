@@ -56,6 +56,7 @@
  * The scrim over an image (Veil) and the play overlay are not built here, as before.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const image: ComponentDef = {
   id: 'image',
@@ -64,6 +65,7 @@ export const image: ComponentDef = {
   aliases: ['media-frame', 'image-frame', 'photo-placeholder', 'empty-image', 'image-slot', 'img', 'picture', 'thumbnail', 'figure'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['image'],
   summary: 'Image in a frame locked to a ratio, with empty, loading, loaded and error states.',
   description:
     'Content imagery, such as a photograph, an illustration, a product shot or a logo, in a frame whose box is known before the file loads, so nothing shifts when it arrives. Pick a ratio (portrait 2:3, 3:4 or 4:5; square 1:1; landscape 4:3, 3:2 or 16:9) and the frame keeps that proportion while its size flexes to its container. It shows one of four states: empty, with a neutral fill and a "no image" marker; loading, with a skeleton; loaded, with the image; and error, with an "image unavailable" marker and no text. Every image needs a decision about its alt text: describe an informative image, and give a decorative one an empty alt.',
