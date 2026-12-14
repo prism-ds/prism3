@@ -47,7 +47,7 @@
  * it once per page in one turn, as Figma's does, and the panel's live recount (`due-request`) arrives 250 ms after each
  * `file-sets`, as the studio sends it. Arms: `open/paint-first` (the `ui-ready` turn loads, searches and projects
  * nothing), `open/no-walk` (no whole-file search from open to the hand-edit pass's end), `open/search-yields` (one page
- * searched per turn at most), `open/one-read` (requests asked mid-read share it: each page searched at most twice) and
+ * searched per turn at most), `open/one-read` (requests asked mid-read share it, and since #5190 the hand-edit pass reuses the read: each page searched once) and
  * `open/plans` (the pass takes one set per turn; since #3301 it projects a set's plans only for a single-component def). Mutations failing by name: the reads back in the `ui-ready` turn →
  * `open/paint-first`; `readPresent` on one whole-file search → `open/no-walk`; the pass searching `figma` → `open/no-walk`;
  * no shared read → `open/one-read`; every set projected at once → `open/plans`; `isSetUp(figma.root)` in `fileSets` or
@@ -55,6 +55,13 @@
  * request after it reads the file anew) and `open/write-cache` (the older read's answer is not kept as `presentCache`).
  * Mutations failing by name: `guarded` no longer dropping the read or moving `presentGen` → `open/write-shared`; the
  * older read's answer cached without the generation check → `open/write-cache`.
+ *
+ * #5190, THE SCAN'S STEPS AND ITS END. `open/step-turns`: the file read starts in a later turn than the ledger's answer, and
+ * the hand-edit pass in a later turn than the file read's answer (an ordering, not a time). `open/read-progress`,
+ * `open/read-ends`: the read is said through the pass, and a `finish` reading ends the scan after the pass's end;
+ * `open/error-ends`, `open/throw-ends`: a failed read, and a throw past the steps' own catches, still end it. Mutations
+ * failing by name: either `breathe` between the steps removed → `open/step-turns`; the finish posted only on success →
+ * `open/throw-ends`; the pass reading the file again (`lastRead` unused) → `open/one-read`.
  *
  * #4237, `update/levers-once`: the brand's theme built once per Update check and twice per apply, never once a set.
  *   Mutation failing by name: `materializerFor(brandInput)(d)` inside `updateTargets`' loop → `update/levers-once`.
@@ -381,8 +388,9 @@ ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and 
   // #3137: the usage-panel census is a criterion of its own, searched per page by the same reads (Q3137.3 A).
   const most = Math.max(0, ...[...searchesOf].map(([id, n]) => n - (panelSearchesOf.get(id) ?? 0)));
   const mostP = Math.max(0, ...panelSearchesOf.values());
-  ok(searchesOf.size === PAGES && most <= 2 && panelSearchesOf.size === PAGES && mostP <= 2,
-    `open/one-read: the requests asked while the read after open is going share it; each page is searched at most twice per criterion, once for that read and once for the hand-edit pass (${searchesOf.size} of ${PAGES} pages searched, most ${most} times; panels ${panelSearchesOf.size}, most ${mostP})`);
+  // #5190: and the hand-edit pass after it reuses that read's answer, so each page is searched once, not twice.
+  ok(searchesOf.size === PAGES && most === 1 && panelSearchesOf.size === PAGES && mostP === 1,
+    `open/one-read: the requests asked while the read after open is going share it, and so does the hand-edit pass after it; each page is searched once per criterion (${searchesOf.size} of ${PAGES} pages searched, most ${most} times; panels ${panelSearchesOf.size}, most ${mostP})`);
   const plans = timings.slice(timingsAtOpen).filter((t) => t.stage === 'plan');
   // #5190: the panel gets a turn between the scan's steps: the file read's first page loads in a later turn than the
   // ledger's answer, and the hand-edit pass's first set in a later turn than the file read's answer. An ordering, not a
