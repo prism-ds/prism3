@@ -17,8 +17,10 @@ indicator, the first of Nav item, Veil and Focus ring, and Image's landscape lin
   `_slider-thumb`, `menu-item`, `menu-group`).
 - **The renderer.** `tileGlyph()` in `dom.ts` draws the four inks the drawings add to `glyph()`'s outline: fills,
   faint parts at 40% (the dashed hit area at 50%, as drawn), and cuts as a mask over the whole glyph, so the tile shows
-  through in either theme. A cut fill sets only its fill, as the review page did, so it takes the glyph's stroke too and
-  cuts 0.75 units wider, as approved. Veil keeps its first version, so no fade was needed.
+  through in either theme. A cut fill is cut with its own 1.5 outline in black (the owner's cut decision B,
+  2026-12-14), so it reads as a clean cut 0.75 units wider than the shape drawn, the same in light and dark. (The first
+  build left that outline inheriting the tile's ink, which left a half-tone: about 42% of the ink in light, 50% in
+  dark.) Veil keeps its first version, so no fade was needed.
 - **Where tiles draw.** Every Queue row: component rows (added, out of date, Kept edits, Unchanged, Updates off) draw
   the component's glyph, Theme and the two Docs rows draw theirs. The run's rows and the receipt's now carry the same
   tile between their mark and the name. A Can't update row keeps its lock where a due row has its box (#3712, Q-UD2):
@@ -29,10 +31,13 @@ indicator, the first of Nav item, Veil and Focus ring, and Image's landscape lin
   files git tracks, and `DRAWS`, a register typed at approval. It holds every drawing to a digest computed from the
   approved file, not from the table. MISSING GLYPH, WRONG GLYPH, UNREGISTERED, STALE, UNUSED DRAWING, UNAPPROVED, ROW
   TILES, INK, PATH, CUT ALONE, SAME DRAWING and SELF-CHECK each fail by name.
-- **Bundle bytes.** `release/ui.html` 2,681,210 → 2,695,729 B (+14,519) against its 2,700,000 B ceiling;
-  `release/main.js` 2,439,364 → 2,450,316 B; the web site's `main.js` 464,623 → 465,568 B gzip. The web catalog copy
-  carries no tiles (the drawer is the plugin's), which kept the site under its ceiling: with them it measured 471,847 B.
+- **Bundle bytes.** Measured at this head, merged with `main` (8205440ca): `release/ui.html` 2,699,042 B against its
+  2,700,000 B ceiling (958 B left; it was 2,681,210 B before the slice); `release-offline/ui.html` 2,686,320 B;
+  `release/main.js` 2,450,244 B (was 2,439,364 B); the web site's `main.js` 467,472 B gzip (ceiling 470,000). The web
+  catalog copy carries no tiles (the drawer is the plugin's), which kept the site under its ceiling: with them it
+  measured 471,847 B.
 - **Tests.** `test:chrome` §5198-S3 reads every row's tile and the run's rows, and the inks off the tile's own pixels:
-  Toggle button's fill, Dialog's faint scrim at 40% and its cut button.
-- **Trap.** `release/ui.html` now sits 4,271 B under its ceiling. The next slice that adds to the drawer is likely to
-  need the owner to raise it.
+  Toggle button's fill, Dialog's faint scrim at 40%, its cut button (at most 10% of the ink left, in both themes) and
+  Code input's plain faint outline at 40%.
+- **Trap.** `release/ui.html` now sits 958 B under its ceiling. The next change to the drawer almost certainly
+  needs the owner to raise it.
