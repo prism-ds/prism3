@@ -379,13 +379,16 @@ const PAGES2: NodeSpec[] = [
     { id: 'G1', type: 'FRAME', name: 'Checkout', width: 375, height: 812, children: [
       inst('W1', 'K2'), inst('W2', 'K2'), inst('W3', 'K2'),
       inst('W4', 'K2', { children: [inst('W4-icon', 'KI1', { width: 16, height: 16 })] }),
-      text('X1', 'Inter', 'Regular', 16),
+      text('X1', 'Inter', 'Regular', 16, { lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PERCENT', value: 0 } }),
       text('X2', 'Inter', 'Medium', 16),
       text('X3', 'Roboto', 'Regular', 16),
       text('X4', 'Inter', 'Regular', 18),
       text('X5', null, 'Regular', 16),
       text('X6', 'Inter', 'Regular', 16, { textStyleId: 'S:body' }),
       text('X7', 'Inter', 'Regular', 12),
+      // #5354 owner decision: a weight spelled without the space and in another case still matches "Semi Bold".
+      text('X8', 'Inter', 'semibold', 14),
+      text('X9', 'Inter', 'Semi Bold Italic', 14),
       { id: 'ICARD', type: 'INSTANCE', name: 'Card', width: 300, height: 120, main: 'KC1', children: [
         text('IICARD;KC1-title', 'Inter', 'Bold', 24),
         text('IICARD;KC1-body', 'Inter', 'Medium', 16),
@@ -416,7 +419,8 @@ const LIBRARY2 = {
   'k-gone': 'refuse' as const,
 };
 const TEXT_STYLES = [
-  { id: 'S:body', name: 'Body/md', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16 },
+  { id: 'S:body', name: 'Body/md', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, lineHeight: { unit: 'PIXELS', value: 24 }, letterSpacing: { unit: 'PERCENT', value: 0 } },
+  { id: 'S:label', name: 'Label', fontName: { family: 'Inter', style: 'Semi Bold' }, fontSize: 14 },
   { id: 'S:title', name: 'Title', fontName: { family: 'Inter', style: 'Bold' }, fontSize: 24 },
   { id: 'S:cap', name: 'Caption', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12 },
   { id: 'S:cap-old', name: 'Caption (old)', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12 },
@@ -537,8 +541,12 @@ section('restyle-text — a style attached only when family, style and size all 
   const r = await run(fx, 'restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'W1'] });
   ok(r.ok === true && !r.error && r.result?.verdict === null, `#5316 restyle/envelope: answered ok, with no verdict (${JSON.stringify(r.error ?? r.result?.verdict ?? null)})`);
   const d = rd(r);
-  ok(canon(d.changed) === canon([{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }]) && d.restyled === 1 && styleOf(fx, 'X1') === 'S:body',
+  ok(canon(d.changed.filter((c) => (c as { prop: string }).prop === 'textStyle')) === canon([{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }]) && d.restyled === 1 && styleOf(fx, 'X1') === 'S:body',
     `#5316 restyle/match: the one layer whose family, style and size equal a local style's gets it (${canon(d.changed)})`);
+  // #5354 owner decision: line height and letter spacing are not matched on; what the style moved is listed. X1's line
+  // height was Auto and Body/md's is 24 px; its letter spacing was already 0%, so it is not listed.
+  ok(canon(d.changed) === canon([{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }, { id: 'X1', prop: 'lineHeight', before: { unit: 'AUTO' }, after: { unit: 'PIXELS', value: 24 } }]),
+    `#5316 restyle/spacing: the line height the style changed is listed beside it, the letter spacing it kept is not (${canon(d.changed)})`);
   const um = (id: string) => (d.unmatched as Array<{ id: string }>).find((u) => u.id === id);
   ok(canon(um('X2')) === canon({ id: 'X2', reason: 'no-style', detail: 'no local text style is Inter Medium 16' }) && styleOf(fx, 'X2') === '',
     `#5316 restyle/weight: Inter Medium 16 is left as it is and listed, though Body/md is Inter Regular 16 (${canon(um('X2'))})`);
@@ -556,6 +564,16 @@ section('restyle-text — a style attached only when family, style and size all 
   ok(canon(['X1', 'X2', 'X3', 'X4'].map((id) => [fx.byId.get(id).characters, JSON.stringify(fx.byId.get(id).fills)])) === canon(keep),
     '#5316 restyle/kept: characters and fills are as they were, the restyled layer\'s included');
   ok(fx.loaded.has('Inter|Regular') && fx.loaded.size === 1, `#5316 restyle/font: the matched layer's font is loaded before its style is attached (${[...fx.loaded].join(', ')})`);
+}
+section('restyle/weight-spelling — a font style name matches whatever its spaces and case (#5354 owner decision)');
+{
+  const fx = fresh2();
+  const r = await run(fx, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X8', 'X9'] });
+  const d = rd(r);
+  ok(canon(d.changed) === canon([{ id: 'X8', prop: 'textStyle', before: null, after: 'Label' }]) && styleOf(fx, 'X8') === 'S:label',
+    `#5316 restyle/weight-spelling: "semibold" matches the style's "Semi Bold" (${canon(d.changed)})`);
+  ok(canon(d.unmatched) === canon([{ id: 'X9', reason: 'no-style', detail: 'no local text style is Inter Semi Bold Italic 14' }]) && styleOf(fx, 'X9') === '',
+    `#5316 restyle/weight-spelling: an italic is still not its roman, so "Semi Bold Italic" is left and listed (${canon(d.unmatched)})`);
 }
 section('restyle/counterpart — the style of the same layer in the main component, on the same match (#5316 part 2)');
 {
@@ -628,8 +646,17 @@ section('guard/instance-calls — the calls a command may make on an instance or
 section('layer-edits/unmatched — a restyle\'s unmatched layers keep its row from reading ok (#5316 part 2)');
 {
   const v = layerEditsVerdict({ version: 'v', changed: [{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }], refused: [], notRun: [], unmatched: [{ id: 'X2', reason: 'no-style', detail: 'x' }] });
-  ok(v.ok === false && v.headline === 'Changed 1 of 2 layers — the rest are listed' && canon(v.lines) === canon(['X1 · textStyle: null → Body/md', 'X2: left as it is — no-style']),
+  ok(v.ok === false && v.headline === 'Changed 1 of 2 layers — the rest are listed' && canon(v.lines) === canon(['X1 · textStyle: No style → Body/md', 'X2: left as it is — no-style']),
     `#5316 layer-edits/unmatched: the row counts and lists the layer left as it is (${canon(v)})`);
+  // #5354 owner decision: no null in a row. Typed here: "No style", "Couldn't read", and spacing in its unit.
+  const w = layerEditsVerdict({ version: 'v', refused: [], notRun: [], changed: [
+    { id: 'W1', prop: 'component', before: null, after: 'Pill' },
+    { id: 'X1', prop: 'textStyle', before: 'Body/sm', after: 'Body/md' },
+    { id: 'X1', prop: 'lineHeight', before: { unit: 'AUTO' }, after: { unit: 'PIXELS', value: 24 } },
+    { id: 'X1', prop: 'letterSpacing', before: { unit: 'PERCENT', value: 0 }, after: { unit: 'PIXELS', value: 0.5 } },
+  ] });
+  ok(canon(w.lines) === canon(['W1 · component: Couldn\'t read → Pill', 'X1 · textStyle: Body/sm → Body/md', 'X1 · lineHeight: Auto → 24px', 'X1 · letterSpacing: 0% → 0.5px']) && w.headline === 'Changed 2 layers',
+    `#5316 layer-edits/words: an unread component reads "Couldn't read", a missing style "No style", spacing in its unit, and the headline counts layers (${canon(w)})`);
 }
 
 if (failed) { console.error(`\n${failed} of ${executed} agent-write checks failed`); process.exit(1); }

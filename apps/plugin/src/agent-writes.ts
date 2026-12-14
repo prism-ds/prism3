@@ -186,9 +186,16 @@ const fontOf = (x: { fontName?: unknown; fontSize?: unknown }): Font | null => {
   if (!f || typeof f !== 'object' || typeof f.family !== 'string' || typeof f.style !== 'string' || typeof x.fontSize !== 'number') return null;
   return { family: f.family, style: f.style, size: x.fontSize };
 };
-/** The fields of `want` that `got` does not equal: family, style (the weight) and size, every one compared. */
+/** A font style name as it is compared: spaces dropped and lower case, so "Semi Bold" is "SemiBold" (owner decision
+ *  on #5354, 2026-12-14). Nothing else is folded: "Bold Italic" is still not "Bold". */
+const styleKey = (s: string): string => s.replace(/\s+/g, '').toLowerCase();
+/** The fields of `want` that `got` does not equal: family, style (the weight, by `styleKey`) and size, every one compared. */
 const fontMisses = (got: Font, want: Font): string[] =>
-  (['family', 'style', 'size'] as const).filter((k) => got[k] !== want[k]).map((k) => `${k} ${JSON.stringify(got[k])} vs ${JSON.stringify(want[k])}`);
+  (['family', 'style', 'size'] as const).filter((k) => (k === 'style' ? styleKey(got.style) !== styleKey(want.style) : got[k] !== want[k]))
+    .map((k) => `${k} ${JSON.stringify(got[k])} vs ${JSON.stringify(want[k])}`);
+/** The spacing a style carries beside its font. Not matched on: attaching the style may change them, and each change is
+ *  listed beside the style's own (owner decision on #5354, 2026-12-14). */
+const SPACING = ['lineHeight', 'letterSpacing'] as const;
 const fontText = (f: Font): string => `${f.family} ${f.style} ${f.size}`;
 
 /** `restyle-text`: a text style attached to each listed text layer whose font it matches, through the guard. */
@@ -243,6 +250,8 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     if (n.textStyleId === style.id) { already.push(id); continue; }
     try { await host.loadFontAsync?.({ family: font.family, style: font.style }); } catch (e) { leave('font-unavailable', `${font.family} ${font.style} could not be loaded: ${errText(e)}`); continue; }
     const before = await styleName(n.textStyleId);
+    const node = n as unknown as Record<string, unknown>;
+    const spacingBefore = SPACING.map((k) => node[k]);
     try {
       await guard.write(got.target, { call: 'setTextStyleIdAsync', args: [style.id] });
     } catch (e) {
@@ -251,9 +260,14 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
       continue;
     }
     changed.push({ id, prop: 'textStyle', before, after: style.name });
+    // What the style moved beside the font: each spacing field that reads differently after, as the host has it.
+    for (const [j, k] of SPACING.entries()) {
+      const after = node[k];
+      if (typeof after === 'object' && after !== null && JSON.stringify(after) !== JSON.stringify(spacingBefore[j])) changed.push({ id, prop: k, before: spacingBefore[j] ?? null, after });
+    }
   }
   const v = guard.version();
-  return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.length, changed, unmatched, already, refused, partial: notRun.length > 0, notRun };
+  return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.filter((c) => c.prop === 'textStyle').length, changed, unmatched, already, refused, partial: notRun.length > 0, notRun };
 };
 
 /** #5329: what a node write returns, as far as its Activity row reads it. `set-properties`' result is one; a node write
@@ -269,6 +283,17 @@ export type NodeWriteResult = {
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
+/** #5316 part 2: one value as the row shows it. A missing text style and an unreadable component read as words, not
+ *  `null` (owner decision on #5354, 2026-12-14); a line height or letter spacing reads in its unit. */
+const cell = (prop: string, v: unknown): string => {
+  if (v === null || v === undefined) return prop === 'textStyle' ? LAYER_EDITS_COPY.noStyle : prop === 'component' ? LAYER_EDITS_COPY.unreadable : shown(v);
+  const u = v as { unit?: unknown; value?: unknown };
+  if (typeof v === 'object' && typeof u.unit === 'string') {
+    if (u.unit === 'AUTO') return LAYER_EDITS_COPY.auto;
+    if (typeof u.value === 'number') return `${u.value}${u.unit === 'PERCENT' ? '%' : u.unit === 'PIXELS' ? 'px' : ` ${u.unit}`}`;
+  }
+  return shown(v);
+};
 
 /** The Layer edits row's words, approved 2026-12-13 (#5329; the title, "Layer edits", Q5316.1 A), and `threwHeadline`, a failed run's row, approved 2026-12-14. */
 export const LAYER_EDITS_COPY = {
@@ -281,6 +306,11 @@ export const LAYER_EDITS_COPY = {
   notRun: (id: string): string => `${id}: not run — over the time budget`,
   /** DRAFT (#5316): a text layer `restyle-text` left as it is. */
   unmatched: (u: Unmatched): string => `${u.id}: left as it is — ${u.reason}`,
+  /** DRAFT (#5316): a row value where a layer had no text style, or a swap's old component could not be read. */
+  noStyle: 'No style',
+  unreadable: "Couldn't read",
+  /** DRAFT (#5316): an automatic line height, where a restyle changed one. */
+  auto: 'Auto',
   /** Approved 2026-12-14 (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
   threwHeadline: 'Layer edits did not finish',
 } as const;
@@ -299,7 +329,7 @@ export const layerEditsVerdict = (r: NodeWriteResult): Extract<MainToUi, { type:
     headline: ok ? LAYER_EDITS_COPY.headlineAll(done) : LAYER_EDITS_COPY.headlineSome(done, of),
     summary: r.version !== null ? LAYER_EDITS_COPY.saved(r.version) : LAYER_EDITS_COPY.unsaved,
     lines: [
-      ...r.changed.map((c) => LAYER_EDITS_COPY.changed(c.id, c.prop, shown(c.before), shown(c.after))),
+      ...r.changed.map((c) => LAYER_EDITS_COPY.changed(c.id, c.prop, cell(c.prop, c.before), cell(c.prop, c.after))),
       ...r.refused.map(LAYER_EDITS_COPY.refused),
       ...r.notRun.map(LAYER_EDITS_COPY.notRun),
       ...unmatched.map(LAYER_EDITS_COPY.unmatched),

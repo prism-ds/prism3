@@ -234,7 +234,7 @@ export class NodeShim {
     /** #5316: `saveVersionHistoryAsync` throws, as a host that may not save versions does. */
     refuseVersion?: boolean;
     /** #5316 part 2: the file's local text styles, which `getLocalTextStylesAsync` lists and `getStyleByIdAsync` reads. */
-    textStyles?: Array<{ id: string; name: string; fontName: { family: string; style: string }; fontSize: number }>;
+    textStyles?: Array<{ id: string; name: string; fontName: { family: string; style: string }; fontSize: number; lineHeight?: unknown; letterSpacing?: unknown }>;
     /** #5316 part 2: the font faces `loadFontAsync` can load, as `family|style`; absent, every face loads. */
     fonts?: string[];
   } = {}) {
@@ -274,8 +274,12 @@ export class NodeShim {
     };
     raw.setTextStyleIdAsync = async (id: string) => {
       if (spec.type !== 'TEXT') throw new Error('in setTextStyleIdAsync: not a text layer');
-      if (!shim.extra.textStyles?.some((s) => s.id === id)) throw new Error(`in setTextStyleIdAsync: no text style ${id}`);
+      const st = shim.extra.textStyles?.find((s) => s.id === id);
+      if (!st) throw new Error(`in setTextStyleIdAsync: no text style ${id}`);
       raw.textStyleId = id;
+      // As the host does: the style's spacing replaces the layer's.
+      if (st.lineHeight !== undefined) raw.lineHeight = st.lineHeight;
+      if (st.letterSpacing !== undefined) raw.letterSpacing = st.letterSpacing;
     };
     // #5316: an instance's `setProperties`, as the host does it: each key must be one of its component properties, and a
     // variant value one of its set's options, or the whole call throws and nothing of it lands.

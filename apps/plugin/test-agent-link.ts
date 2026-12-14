@@ -1151,8 +1151,8 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   // itself instead of through `a.layerEdits` → `layer-edits/joins (<cmd>)` fails by name.
   Object.assign(host, { getLocalTextStylesAsync: async () => [{ id: 'S:lt', name: 'Body/md', type: 'TEXT', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16 }], loadFontAsync: async () => undefined });
   const JOINS: Array<[string, unknown, string, () => boolean]> = [
-    ['swap-instances', { version: 'Before swap', swaps: [{ id: 'LE1', to: { localId: 'LC2' } }] }, 'LE1 · component: null → Pill', () => swappedTo === 'LC2'],
-    ['restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['LT1'] }, 'LT1 · textStyle: null → Body/md', () => label.textStyleId === 'S:lt'],
+    ['swap-instances', { version: 'Before swap', swaps: [{ id: 'LE1', to: { localId: 'LC2' } }] }, "LE1 · component: Couldn't read → Pill", () => swappedTo === 'LC2'],
+    ['restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['LT1'] }, 'LT1 · textStyle: No style → Body/md', () => label.textStyleId === 'S:lt'],
   ];
   for (const [cmd, jargs, line, landed] of JOINS) {
     posted.length = 0; notices.length = 0;
