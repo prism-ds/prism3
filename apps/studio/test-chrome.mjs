@@ -29742,7 +29742,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'no bar at the foot';
   try {
-    await page.evaluate(() => { window.__s4 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'build-components', 'file-sets-request'].includes(m.type)) window.__s4.push(m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
+    // #5176: a run History keeps (`history-keep`), as `keep:<op>:<kind>`.
+    await page.evaluate(() => { window.__s4 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'build-components', 'file-sets-request', 'history-keep'].includes(m.type)) window.__s4.push(m.type === 'build-components' ? `build:${m.def}` : m.type === 'history-keep' ? `keep:${m.run?.op}:${m.run?.kind}` : m.type); }); });
     const sent = () => page.evaluate(() => window.__s4.splice(0));
     // Update file: the check read Popover too (the Usage panels row was in), so the run checks its sets again before it
     // writes (#3421 `recheckFirst`); the answer is the same check.
@@ -29810,7 +29811,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true', null, WAIT).catch(() => {});
     await settle(page);
     const u0 = await s4Read(page);
-    ok(JSON.stringify(await sent()).includes('build:badge'), `${where}: premise: the run updates Button and Tag, then adds Badge`);
+    const ran = await sent();
+    ok(JSON.stringify(ran).includes('build:badge'), `${where}: premise: the run updates Button and Tag, then adds Badge`);
+    // #5176 (owner decision A): the finished run is posted to be kept in the file's History, once, as the run; its steps
+    // (the update and the build) go with it, never as runs of their own.
+    // MUTATION: `keep('update', rec.result)` dropped from the run's end → this arm, by name.
+    ok(JSON.stringify(ran.filter((x) => x.startsWith('keep:'))) === '["keep:update:ok"]',
+      `${where}: #5176 the finished Update file run is sent to be kept in the file, once, its steps under it (${JSON.stringify(ran.filter((x) => x.startsWith('keep:')))})`);
     // MUTATION: a receipt counted as seen from the start (`seen: true` in `receiptOf`) → this arm, by name.
     ok(!u0.open && JSON.stringify(u0.unseen) === '[" · Done","check"]' && u0.idle === 'Updates · Done' && u0.btnName === 'Updates, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates · Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
@@ -29995,6 +30002,51 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5176 (owner decision A, 2026-12-14): History kept in the file. At start the main thread hands the panel the file's kept
+// runs and the name this session runs under (`history-kept`); History draws them as rows, each naming who ran it.
+for (const [theme, w] of [['light', 1280], ['light', 380]]) {
+  const where = `4992-S4 figma ${theme} ${w} kept`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  try {
+    const KEPT = { type: 'history-kept', you: 'Cy Park', runs: [
+      { op: 'update', kind: 'warn', verdict: 'File updated with a warning', at: '2026-12-12T15:10:00.000Z', took: '1:04', agent: false, by: 'Ana Lopez', summary: null, lines: [], causes: [],
+        steps: [{ title: 'Theme', op: 'apply', state: 'ok', words: '✓ applied', lines: ['12 variables'], causes: [], publish: null },
+          { title: 'Style guides', op: 'styleguide', state: 'warn', words: '⚠ drew 3 of 4 tables', lines: ['Radius: not drawn'], causes: [{ kind: 'warn', subject: null, what: 'A table was not drawn', reasons: ['Radius: no collection'] }], publish: null }],
+        publish: null, failed: 0, engine: '0.240.0' },
+      { op: 'components', kind: 'ok', verdict: '✓ built Button', at: '2026-12-11T09:00:00.000Z', took: null, agent: true, by: 'Ben Okafor', summary: 'Button built', lines: ['Button built'], causes: [], steps: [], publish: null, failed: 0, engine: '0.240.0' },
+    ] };
+    await postMsg(page, KEPT);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const k0 = await s4Read(page);
+    // MUTATION: `seed()` never draws the kept runs (`keptWatchers.add(seed)` dropped) → this arm, by name.
+    ok(JSON.stringify(k0.histRows) === JSON.stringify([['update', 'warn', 'false'], ['components', 'ok', 'false']]) && k0.note === null,
+      `${where}: #5176 History opens on the file's kept runs, Update file's warning first, then Build set, closed, with no empty note (${JSON.stringify([k0.histRows, k0.note])})`);
+    await hooks.click(page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="activity-op"][data-op="components"] [data-p3="op-head"]'), WAIT);
+    await settle(page);
+    const k1 = await page.evaluate(() => {
+      const row = (op) => document.querySelector(`[data-p3="activity-op"][data-op="${op}"]`);
+      const t = (n) => n?.textContent ?? null;
+      return {
+        updBy: t(row('update')?.querySelector('[data-p3="op-by"]')), updSteps: [...(row('update')?.querySelectorAll('[data-p3="op-step-name"]') ?? [])].map(t),
+        updCause: t(row('update')?.querySelector('[data-p3="op-cause-what"]')),
+        setBy: t(row('components')?.querySelector('[data-p3="op-by"]')), setAgent: !row('components')?.querySelector('.p3-op-agent')?.hidden,
+        setWhen: t(row('components')?.querySelector('.p3-op-when')),
+      };
+    });
+    // MUTATION: the runner's line not drawn (`if (res.by)` → `if (false)` in `linesOf`) → this arm, by name.
+    ok(k1.updBy === 'Run by Ana Lopez' && k1.setBy === 'Run by Ben Okafor',
+      `${where}: #5176 each kept run names who ran it, "Run by Ana Lopez" and "Run by Ben Okafor" (${JSON.stringify([k1.updBy, k1.setBy])})`);
+    ok(JSON.stringify(k1.updSteps) === '["Theme","Style guides"]' && k1.updCause === 'A table was not drawn' && k1.setAgent && /Dec 11/.test(k1.setWhen ?? ''),
+      `${where}: #5176 a kept run keeps its steps, its cause, its Agent tag and its day (${JSON.stringify(k1)})`);
+    ok(errors.length === 0, `${where}: #5176 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5176 the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 4992-S4

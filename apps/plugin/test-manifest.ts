@@ -13,6 +13,8 @@
  * #2879 (the owner's Q613 1 A, 2026-10-23): the plugin asks for one permission, `teamlibrary`, read-only, the one way to
  * read an enabled library's name for the library home (`src/file-kind.ts`). Exactly that list: a second permission is
  * a change the Community listing shows, so it is the owner's to make, not a side effect of another PR.
+ * #5176 (owner decision A, 2026-12-14): `currentuser` too, so each run History keeps in the file names who ran it
+ * (`src/history-record.ts`). Figma throws on a read of `figma.currentUser` without it.
  *
  * BY-NAME MUTATIONS (each proven red, then restored):
  *   - `name` back to "Prism3" → "the plugin is named \"Prism3 Studio\"" fails;
@@ -40,8 +42,8 @@ const offline = JSON.parse(readFileSync(join(here, 'manifest-offline.json'), 'ut
 
 ok(manifest.name === 'Prism3 Studio', `the plugin is named "Prism3 Studio" (manifest name: ${JSON.stringify(manifest.name)})`);
 ok(manifest.id === 'prism3-theming-plugin', `the plugin keeps its id "prism3-theming-plugin" (manifest id: ${JSON.stringify(manifest.id)})`);
-ok(JSON.stringify(manifest.permissions) === '["teamlibrary"]',
-  `the plugin asks for the teamlibrary permission and no other (Q613 1 A; manifest permissions: ${JSON.stringify(manifest.permissions)})`);
+ok(JSON.stringify(manifest.permissions) === '["currentuser","teamlibrary"]',
+  `the plugin asks for the currentuser and teamlibrary permissions and no other (#5176, Q613 1 A; manifest permissions: ${JSON.stringify(manifest.permissions)})`);
 
 // #3138 (the owner's network model): the dev and "Prism3 Studio" manifest lists the two Google Fonts hosts and no other
 // domain; the offline overlay names the second plugin, gives it its own id, and allows no network.

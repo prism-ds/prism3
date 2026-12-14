@@ -24,11 +24,17 @@
  * tab while it shows, so a repaint of the drawer never rebuilds them.
  *
  * The status line (`live`) rides in the top bar and says a write's start and finish (#1956, Q194, #4219), as before.
+ *
+ * KEPT IN THE FILE (#5176; owner decision A, 2026-12-14). A row's result, once it lands, is also posted to the main thread
+ * (`onRunKept`), which keeps the file's last 20 runs in the file with who ran them (`apps/plugin/src/history-record.ts`).
+ * At start the main thread hands the kept runs back (`setKeptHistory`), and they are drawn as this session's earlier
+ * results would be, each with its runner, so a reopened plugin, or another person in the file, sees the same History.
  */
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
 import type { Cause } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
+import type { KeptRun } from '../../../plugin/src/history-record';
 import { armEnter, enterMark, glyph, h, hook } from './dom';
 import { runTime } from './run-time';
 import { worstEnd } from './run-ended';
@@ -62,6 +68,23 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
  *  with it; and a watch on it, so the drawer repaints as the line changes. The watch returns its own removal. */
 export const agentLinkNow = (): AgentLinkStatus => agentLinkStatus;
 export const watchAgentLink = (fn: () => void): (() => void) => { linkWatchers.add(fn); return () => { linkWatchers.delete(fn); }; };
+
+/** #5176: the file's kept History (`history-kept`), handed over by the plugin's UI entry once the main thread reads it;
+ *  `you` is the name this session's runs are kept under. The studio never sets it, so on the web History keeps nothing. */
+export type KeptHistory = { readonly runs: readonly KeptRun[]; readonly you: string };
+let keptHistory: KeptHistory | null = null;
+const keptWatchers = new Set<() => void>();
+export const setKeptHistory = (k: KeptHistory): void => {
+  keptHistory = { runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' };
+  for (const f of keptWatchers) f();
+};
+/** #5176: a run History drew a result for, as the main thread keeps it (`history-keep`), before it is stamped with who
+ *  ran it. The plugin's UI entry registers the sink; the web registers none. */
+export type RunToKeep = Omit<KeptRun, 'by' | 'engine'>;
+let keepSink: ((run: RunToKeep) => void) | null = null;
+export const onRunKept = (fn: ((run: RunToKeep) => void) | null): void => { keepSink = fn; };
+/** #5176: who ran a kept run, under its row's lines. */
+export const runBy = (name: string): string => `Run by ${name}`;
 
 /** Earlier results kept per operation (concept v6). */
 export const HISTORY_MAX = 5;
@@ -336,7 +359,9 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   /** What the run reported as failed, as data (`OpReading.failed`), so a "⚠" result with a failed item is a failure. */
   readonly failed?: number;
   /** #4859: how long Update file's run took, m:ss, which the bar row draws after its time. */
-  readonly took?: string | null };
+  readonly took?: string | null;
+  /** #5176: who ran it, when known: a kept run's runner, or this session's (`KeptHistory.you`). */
+  readonly by?: string | null };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said. */
@@ -595,9 +620,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
    *  list, so a screen reader reads them in order and says how many. #3326: a bad result's causes come first
    *  (`causesEl`); no line is set apart as the reason by its place. #3326 PR 2: then its notes, then, for Update file's
    *  run, its steps, which hold the lines (Q3326.6 A). */
-  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string }): HTMLElement[] => {
+  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string; by: string }): HTMLElement[] => {
     const rest = res.steps ? [] : allLines(res);
     const out: HTMLElement[] = [];
+    // #5176: who ran it, first, when known.
+    if (res.by) out.push(hook(h('p', 'p3-note p3-op-by', runBy(res.by)), hookOf.by));
     const causes = causesEl(res, hookOf.causes);
     if (causes) out.push(causes);
     out.push(...notesEl(res, hookOf.notes), ...stepsEl(res, hookOf.steps));
@@ -659,7 +686,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       // True of this plugin: the build lands each set on its own page and shows it (v6's line).
       if (k === 'components') parts.push(h('p', 'p3-note', "Build set switches Figma to the set's page."));
     } else if (res) {
-      parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps' }));
+      parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps', by: 'op-by' }));
       if (res.publish) parts.push(publishBlock(res.publish));
       // #2858 inside Update file's run: the update step's publish description, under the steps.
       for (const st of res.steps ?? []) if (st.publish) parts.push(publishBlock(st.publish));
@@ -681,7 +708,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         const head = hook(h('span', 'p3-op-entry-head'), 'op-history-head');
         head.append(markOf(kindOfResult(x)), h('span', 'p3-op-when', when(x.t)), h('span', undefined, x.refused ? x.verdict : verdictWords(x.verdict)));
         if (x.agent) { const tag = h('span', 'p3-op-agent'); tag.append(glyph('agent'), 'Agent'); head.append(tag); }
-        const lines = x.summary || x.steps?.length ? linesOf(x, { list: 'op-history-lines', line: 'op-history-line', causes: 'op-history-causes', notes: 'op-history-notes', steps: 'op-history-steps' }) : [];
+        const lines = x.summary || x.steps?.length || x.by ? linesOf(x, { list: 'op-history-lines', line: 'op-history-line', causes: 'op-history-causes', notes: 'op-history-notes', steps: 'op-history-steps', by: 'op-history-by' }) : [];
         if (lines.length) {
           head.prepend(glyph('chevr'));
           const one = h('details', 'p3-op-entry') as HTMLDetailsElement;
@@ -742,7 +769,46 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (!r) { r = { t: null, at: 0, result: null, history: [] }; recs.set(k, r); }
     return r;
   };
-  const resultOf = (o: OpReading, t: Date): Result => ({ ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0 });
+  const resultOf = (o: OpReading, t: Date): Result => ({ ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0, by: keptHistory?.you || null });
+  /** #5176: a landed result, posted to be kept in the file's History. Plain data: a step's `ref` stays here. */
+  const keep = (k: RowKey, r: Result): void => {
+    if (!keepSink) return;
+    try {
+      keepSink({ op: k, kind: kindOfResult(r), verdict: r.verdict, at: r.t.toISOString(), took: r.took ?? null, agent: r.agent, summary: r.summary,
+        lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
+        publish: r.publish ?? null, failed: r.failed ?? 0 });
+    } catch { /* History keeps it for this session */ }
+  };
+  /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
+  const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
+    causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
+    // A step's operation is never Update file itself; one that reads as it is dropped.
+    ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
+  /** #5176: the file's kept runs, drawn once, when the main thread hands them over: oldest first, as this session's own
+   *  runs would have landed, so each operation's newest kept run is its row's result and the rest its earlier results.
+   *  A row this session already drew keeps its own results first, the kept ones after. */
+  let seeded = false;
+  const seed = (): void => {
+    if (seeded || !keptHistory) return;
+    seeded = true;
+    const drawn = new Set(recs.keys());
+    for (const run of keptHistory.runs) {
+      const k = run.op as RowKey;
+      if (!drawn.has(k) || !ROW_TITLE[k]) continue;
+      const rec = recOf(k);
+      rec.history = [...rec.history, keptResult(run)].slice(0, HISTORY_MAX);
+    }
+    for (const run of [...keptHistory.runs].reverse()) {
+      const k = run.op as RowKey;
+      if (drawn.has(k) || !ROW_TITLE[k]) continue;
+      const rec = recOf(k);
+      retire(rec);
+      rec.result = keptResult(run);
+      rec.t = rec.result.t;
+      rec.at = ++stamp;
+    }
+    paint();
+  };
   /** The previous result moves to the history, newest first, at most `HISTORY_MAX`. */
   const retire = (rec: Rec): void => {
     if (rec.result) rec.history = [rec.result, ...rec.history].slice(0, HISTORY_MAX);
@@ -794,6 +860,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
           continue;
         }
         rec.result = resultOf(n, rec.t ?? now());
+        keep(k, rec.result);
         // A clean result collapses its row (#483, owner decision #1 on #1956); a bad one opens it.
         if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
         landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
@@ -831,7 +898,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null };
+        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, by: keptHistory?.you || null };
+        keep('update', rec.result);
         if (kind !== 'ok') expanded.add('update'); else expanded.delete('update');
         const firstBad = u.steps.find((st) => st.state === 'bad' || st.state === 'warn');
         // #4219: the step's own lines first, so a failure is announced with the host's reason, not the step's headline.
@@ -896,10 +964,13 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   cleanups.push(subscribe('host', onHost), subscribe('host:detail', onHost), subscribe('host:progress', onProgress));
   linkWatchers.add(paint);
   cleanups.push(() => linkWatchers.delete(paint));
+  keptWatchers.add(seed);
+  cleanups.push(() => keptWatchers.delete(seed));
   // The Updates button's name says "agent link on" (2026-10-05, kept 2026-12-07): it reads `state()` when told.
   linkOnWatchers.add(tell);
   cleanups.push(() => linkOnWatchers.delete(tell));
   paint();
+  seed();
   return {
     history: body, live,
     state: () => ({ running: runningNow(last), unseen: unseenNow(), linkOn: agentLinkOn }),

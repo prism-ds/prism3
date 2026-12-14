@@ -97,6 +97,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
+import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
 import { runNotice } from './run-notice';
 import { showAddNotice, type AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
@@ -179,6 +180,24 @@ const sendActivityHeight = async (): Promise<void> => {
   } catch {
     /* storage unavailable: the drawer's own height */
   }
+};
+/** #5176 (owner decision A, 2026-12-14): who runs in this session, as History names a kept run. `figma.currentUser`
+ *  needs the `currentuser` permission, and throws without it; `runnerName` reads that as nobody, "Someone". */
+const runner = (): string => runnerName(() => figma.currentUser);
+/** #5176: the file's kept History, and the name this session's runs are kept under, for History at start. A record that
+ *  cannot be read reads as none (`readHistory`), so History starts fresh. */
+const sendHistory = (): void => {
+  let runs: KeptRun[] = [];
+  try { runs = readHistory(readRecord(figma.root, HISTORY_KEY)); } catch { /* unreadable: start fresh */ }
+  postToUi({ type: 'history-kept', runs, you: runner() });
+};
+/** #5176: keep `run` at the head of the file's History, the oldest past 20 dropped. A file this person cannot write
+ *  (view only) keeps nothing, and the panel's History still shows the run for this session. */
+const keepHistory = (run: unknown): void => {
+  try {
+    const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
+    if (next !== null) writeRecord(figma.root, HISTORY_KEY, next);
+  } catch { /* not written: History keeps it for this session only */ }
 };
 const DEFAULT_SIZE = { width: 1280, height: 900 };
 // Floor only. The shared UI's narrow tier (#144) is designed down to 480, and below ~380 the chrome
@@ -3083,6 +3102,7 @@ onUiMessage((msg: UiToMain) => {
       }
       void sendThemePref();
       void sendActivityHeight();
+      sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
       // #3301 (Q3170.1 A): the strip reads "Reading this file…" from this turn on, before anything below holds the thread:
@@ -3141,6 +3161,10 @@ onUiMessage((msg: UiToMain) => {
     case 'activity-running':
       // #4875: what the drawer shows running now, for the agent link's `activity`. Writes nothing.
       activityLog.setRunning(msg.rows);
+      return;
+    case 'history-keep':
+      // #5176 (owner decision A): a finished run, as History drew it, kept in the file's History with who ran it.
+      keepHistory(msg.run);
       return;
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.

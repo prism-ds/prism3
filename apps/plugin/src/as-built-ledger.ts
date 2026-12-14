@@ -209,7 +209,7 @@ export const partKey = (i: number): string => `${LEDGER_KEY}:${i}`;
  *  together) at 100 kB and throws above it; this leaves room for the id and the key. */
 export const PART_BUDGET = 90_000;
 /** UTF-8 length, counted by hand: Figma's main thread has no `TextEncoder`. A surrogate pair is four bytes. */
-const bytesOf = (s: string): number => {
+export const bytesOf = (s: string): number => {
   let n = 0;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);

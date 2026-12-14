@@ -87,9 +87,11 @@ Key fields (developers.figma.com/docs/plugins/manifest):
   `apps/plugin/lint-release-bundle.ts` checks that each dev-only marker is in `dist/` and absent from both releases,
   and that each network-only marker (the relay) is in `dist/` and `release/` and absent from `release-offline/`.
 - **`permissions`** — `currentuser` / `activeusers` / `fileusers` / `payments` / `teamlibrary`. The plugin asks for
-  `teamlibrary` alone (#2879, the owner's Q613 1 A): read-only, the one way to read an enabled library's name, which the
-  library home shows (`apps/plugin/src/file-kind.ts`). The Community listing shows it. `test-manifest.ts` and
-  `lint-release-bundle.ts` hold the list, in `manifest.json` and in `release/manifest.json`.
+  `teamlibrary` (#2879, the owner's Q613 1 A): read-only, the one way to read an enabled library's name, which the
+  library home shows (`apps/plugin/src/file-kind.ts`). Since #5176 (owner decision A, 2026-12-14) it also asks for
+  `currentuser`, so each run History keeps in the file names who ran it (`apps/plugin/src/history-record.ts`). The
+  Community listing shows both. `test-manifest.ts` and `lint-release-bundle.ts` hold the list, in `manifest.json` and in
+  `release/manifest.json`.
 - **`capabilities`** — `textreview` / `codegen` / `inspect` / `vscode` (codegen/inspect = Dev-Mode surfaces).
 
 ## 3. What the plugin API can write — and what it can't
