@@ -14,3 +14,5 @@ there moves `release/main.js` and can raise `EXECUTOR_REVISION` questions. This 
 - `release/main.js` shrinks (bytes in the PR). The executor walk does not reach `main.ts`, so `EXECUTOR_REVISION` is
   unchanged; `lint-executor-revision` and `lint-executor-reach` confirm it.
 - `docs/inventory/surfaces.*` is a dated snapshot of `b020716` and is left as it was.
+- The comment edit in `ui/entry.ts` moved the block three guides fingerprint (`lint-guide-claims`). The claims (the plugin
+  is the same Studio inside Figma) still hold, so the three fingerprints are re-stamped and no guide prose changes.
