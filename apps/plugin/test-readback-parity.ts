@@ -254,6 +254,21 @@ const gradientFromEmission = (s: any) => ({
   stops: (s.stops ?? []).map((g: any) => ({ position: g.position, color: g.color, alias: g.alias ?? null })),
 });
 
+/**
+ * An effect style as both sides can state it (#5278): name, description, and each effect with the variable NAME each of
+ * its fields binds. TokenPress exports a shadow's local bindings as nothing (it marks only library variables), so the
+ * export comparison above passes a file whose shadows bind nothing against an emission whose shadows bind `brand`
+ * twins. This compares the bindings as written instead. `nameOf` turns a side's alias (an id in the shim, a name in the
+ * emission) into a variable name.
+ */
+const effectShape = (s: any, nameOf: (alias: any) => string | null) => ({
+  name: s.name, description: s.description ?? '',
+  effects: (s.effects ?? []).map((e: any) => {
+    const { boundVariables, ...plain } = e;
+    return { ...plain, binds: Object.fromEntries(Object.entries(boundVariables ?? {}).map(([field, a]) => [field, nameOf(a)]).sort()) };
+  }),
+});
+
 /** Name-keyed comparison of one style channel: missing, extra, and changed, each printed by name. */
 const compareStyles = (label: string, actual: any[], expected: any[]): Diff[] => {
   const out: Diff[] = [];
@@ -592,6 +607,19 @@ for (const brand of GATED) {
     report(`${brand} grid styles (${grids.length} emitted)`, compareStyles('grid-styles', file.styles.grid.map(gridShape), grids.map(gridShape)), ['ADDED', 'REMOVED', 'VALUE']);
     report(`${brand} gradient paint styles (${gradients.length} emitted)`,
       compareStyles('gradient-styles', file.styles.paint.map((s: any) => gradientFromShim(s, varName)), gradients.map(gradientFromEmission)), ['ADDED', 'REMOVED', 'VALUE']);
+    // Effect styles as written (#5278): each layer's values and the variable each field binds, shim against emission. A
+    // two-brand file's shadows bind their color and blur to `brand` twins, which no export reads; the floor below proves
+    // the bindings are THERE, read off the committed emission, so a writer that bound nothing cannot pass by agreeing
+    // with an emission that binds nothing.
+    const effects = readStyles(brand, 'shadow-styles.json');
+    report(`${brand} effect styles (${effects.length} emitted)`,
+      compareStyles('shadow-styles', file.styles.effect.map((s: any) => effectShape(s, (a) => (a?.id ? varName(a.id) ?? null : null))), effects.map((s) => effectShape(s, (a) => a?.name ?? null))), ['ADDED', 'REMOVED', 'VALUE']);
+    if (brandFiles.length) {
+      const layers = effects.filter((s) => /^shadow(-dark)?\//.test(s.name)).flatMap((s) => s.effects as any[]);
+      const unbound = layers.filter((e) => !/\/brand\/(light|dark)\/shadow\/.+\/color$/.test(e.boundVariables?.color?.name ?? '') || !/\/brand\/(light|dark)\/shadow\/.+\/blur$/.test(e.boundVariables?.radius?.name ?? ''));
+      ok(layers.length >= 26 && !unbound.length,
+        `${brand} shadows (#5278): every one of the ${layers.length} layers of shadow/* and shadow-dark/* binds its color and blur to brand twins, in the emission and so in the file${unbound.length ? ` — unbound: ${J(unbound[0])}` : ''}`);
+    }
   } catch (e) {
     ok(false, `${brand}: the comparison threw — ${(e as Error)?.message ?? String(e)}`);
   }

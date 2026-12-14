@@ -1916,6 +1916,8 @@ const activityReading = (): ActivityReading => {
       specs: opReading('specs', host.specsState === 'pending', verdictOf(host.specsState), fixed(PENDING_TEXT.specs)),
       // #3394 Q3394.7 A: the agent link's color overrides. Only an agent runs them, so the row is never the panel's pending.
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
+      // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits". Only an agent runs them, as Color override.
+      layeredits: opReading('layeredits', false, verdictOf(host.layerEditsState), fixed(null)),
     },
     detail: host.openDetail,
     refused: host.refused,

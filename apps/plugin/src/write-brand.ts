@@ -3,7 +3,7 @@
  *
  * A file with a second brand gets one `brand` collection, one mode per brand (the file's own first), and today's
  * collections alias into it: `color`'s light and dark roles, every `core/font/family/*`, and each `radius`, font or
- * motion row a brand changes. The engine decides all of that (`applyBrandLayer`, `figmaLayered`); Apply Theme's plans
+ * motion row a brand changes. Each shadow layer's color and blur bind twins straight from the effect style (#5278). The engine decides all of that (`applyBrandLayer`, `figmaLayered`); Apply Theme's plans
  * carry it, so this module only orders the writes and tidies up after them.
  *
  * ── THE ORDER, AND WHY THE LAYER IS WRITTEN TWICE ──────────────────────────────────────────────────────────────────
@@ -79,20 +79,42 @@ const aliasedIds = async (vars: VariablesApi): Promise<Set<string>> => {
   return out;
 };
 
+/** The effect-style surface the orphan rule reads: each local effect style's effects, with what each one binds. */
+export type EffectStylesReader = { getLocalEffectStylesAsync(): Promise<ReadonlyArray<{ effects: readonly unknown[] }>> };
+
+/**
+ * The variable ids the file's effect styles bind (#5278): a shadow layer's color and blur in a two-brand file bind their
+ * `brand` twins straight from the style, and no variable aliases those twins, so the orphan rule counts these as in use.
+ */
+export const effectBoundIds = async (styles: EffectStylesReader | undefined): Promise<Set<string>> => {
+  const out = new Set<string>();
+  if (!styles) return out;
+  for (const st of await styles.getLocalEffectStylesAsync()) {
+    for (const e of st.effects) {
+      const bound = (e as { boundVariables?: Record<string, { id?: unknown } | undefined> } | null)?.boundVariables ?? {};
+      for (const a of Object.values(bound)) if (a && typeof a.id === 'string') out.add(a.id);
+    }
+  }
+  return out;
+};
+
 /**
  * The orphaned twins, removed (#5281 item 2): every variable in the `brand` collection under the twin root
- * (`<root>/brand/`) that the plan does not write, unless some variable in the file still aliases it, in any mode. Only
- * that root is a candidate, so a variable a designer put in the collection by hand is never removed. Run after every row
- * has been written, so a row that left the layer no longer reads its twin.
+ * (`<root>/brand/`) that the plan does not write, unless some variable in the file still aliases it, in any mode, or an
+ * effect style binds it (#5278). Only that root is a candidate, so a variable a designer put in the collection by hand
+ * is never removed. Run after every row and style has been written, so a row that left the layer no longer reads its
+ * twin.
  *
- * In use means ALIASED: a node or style bound straight to a twin is not counted. Twins are hidden and unscoped (§2.18),
- * so no picker offers one, and only a plugin or a hand-made binding could reach one.
+ * In use means ALIASED by a variable, or BOUND by an effect style: a shadow twin feeds an effect style's layer, which no
+ * variable aliases (#5278). A node or another kind of style bound straight to a twin is not counted. Twins are hidden
+ * and unscoped (§2.18), so no picker offers one, and only a plugin or a hand-made binding could reach one.
  *
  * `planned` null is the paste path's form (its last brand step cannot carry every twin's name under the script ceiling):
- * then a twin is an orphan when nothing aliases it. Every twin a plan writes feeds a row that aliases it, so on a clean
- * run the two forms name the same twins; a run whose row failed to bind reports that miss in the same step.
+ * then a twin is an orphan when nothing aliases or binds it. Every twin a plan writes feeds a row that aliases it or an
+ * effect style that binds it, so on a clean run the two forms name the same twins; a run whose row failed to bind
+ * reports that miss in the same step.
  */
-export const removeOrphanTwins = async (vars: VariablesApi, collection: string, root: string, planned: readonly string[] | null, tick?: Tick): Promise<{ removed: string[]; kept: string[] }> => {
+export const removeOrphanTwins = async (vars: VariablesApi, collection: string, root: string, planned: readonly string[] | null, tick?: Tick, styles?: EffectStylesReader): Promise<{ removed: string[]; kept: string[] }> => {
   const removed: string[] = [], kept: string[] = [];
   const twinRoot = `${root}/brand/`;
   const keep = new Set(planned ?? []);
@@ -102,6 +124,7 @@ export const removeOrphanTwins = async (vars: VariablesApi, collection: string, 
   const candidates = all.filter((v) => v.variableCollectionId === col.id && v.name.startsWith(twinRoot) && !keep.has(v.name));
   if (!candidates.length) return { removed, kept };
   const read = await aliasedIds(vars);
+  for (const id of await effectBoundIds(styles)) read.add(id);
   for (const v of candidates) {
     // The name read first: a removed variable is dead, and Figma throws on any read of it but its id.
     const name = v.name;
@@ -121,12 +144,13 @@ export const bindBrandTwins = async (
   mig?: Migration,
   tick?: Tick,
   bindIn?: readonly string[],
+  styles?: EffectStylesReader,
 ): Promise<BrandLayerResult | null> => {
   if (!plans.length || !first) return null;
   const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn);
   const plan = plans[0]!;
   const root = plan.rows[0]?.name.split('/')[0] ?? '';
-  const { removed, kept } = await removeOrphanTwins(vars, plan.name, root, plan.rows.map((row) => row.name), tick);
+  const { removed, kept } = await removeOrphanTwins(vars, plan.name, root, plan.rows.map((row) => row.name), tick, styles);
   return {
     brands: [...plan.modes],
     total: plan.rows.length,

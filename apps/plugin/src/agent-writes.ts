@@ -13,9 +13,15 @@
  * BOUNDED. An import by key can hang (60 s seen in the Mac mini's queue), so it races `IMPORT_TIMEOUT_MS` and a stalled
  * one refuses only its own edit. `budgetMs` stops the run between edits, with `partial: true` and the rest in `notRun`.
  *
+ * ONE OPERATION, "LAYER EDITS" (#5329, owner decision Q5316.1 A, 2026-12-13). Every command here runs through
+ * `ACTIONS.layerEdits` in `main.ts`, never straight from the dispatcher: that entry holds the file (`run-guard.ts`), so a
+ * panel write waits for it, or is refused during it, and the other way round, as for every other write. The canvas
+ * announces it (`agent-run-notice.ts`), and its run gets an Activity row of its own from `layerEditsVerdict` below.
+ *
  * MAIN THREAD, no plugin typings (the structural `WriteHost`), like `agent-reads.ts`.
  */
 import type { SetPropertiesArgs, PropValue } from './agent-protocol';
+import type { MainToUi } from './messages';
 import type { ReadNode } from './agent-reads';
 import { HostRefused, openWriteGuard, type Refused, type WriteHost } from './agent-write-guard';
 
@@ -105,4 +111,49 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
   }
   const v = guard.version();
   return { version: v?.title ?? null, versionId: v?.id ?? null, changed, refused, partial: notRun.length > 0, notRun };
+};
+
+/** #5329: what a node write returns, as far as its Activity row reads it. `set-properties`' result is one; a node write
+ *  that joins Layer edits returns the same fields. */
+export type NodeWriteResult = {
+  readonly version: string | null;
+  readonly changed: ReadonlyArray<{ readonly id: string; readonly prop: string; readonly before: unknown; readonly after: unknown }>;
+  readonly refused: readonly Refused[];
+  readonly notRun: readonly string[];
+};
+
+const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
+
+/** The Layer edits row's words, approved 2026-12-13 (#5329; the title, "Layer edits", Q5316.1 A), and `threwHeadline`, a failed run's row, approved 2026-12-14. */
+export const LAYER_EDITS_COPY = {
+  headlineAll: (n: number): string => `Changed ${n} ${plural(n, 'layer', 'layers')}`,
+  headlineSome: (n: number, of: number): string => `Changed ${n} of ${of} ${plural(of, 'layer', 'layers')} — the rest are listed`,
+  saved: (version: string): string => `Saved version ${JSON.stringify(version)} before the first change.`,
+  unsaved: 'Wrote nothing, so saved no version.',
+  changed: (id: string, prop: string, before: string, after: string): string => `${id} · ${prop}: ${before} → ${after}`,
+  refused: (r: Refused): string => `${r.id}: refused — ${r.reason}${r.rule ? ` (${r.rule})` : ''}${r.prop ? `, ${r.prop}` : ''}`,
+  notRun: (id: string): string => `${id}: not run — over the time budget`,
+  /** Approved 2026-12-14 (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
+  threwHeadline: 'Layer edits did not finish',
+} as const;
+
+/** #5329 (Q5316.1 A): a node write's run as the Layer edits row reads it: `ok` when every listed layer was changed;
+ *  one line per property changed, layer refused and layer not run. The panel's only: the agent reads `data`. Pure. */
+export const layerEditsVerdict = (r: NodeWriteResult): Extract<MainToUi, { type: 'layer-edits-result' }> => {
+  const done = new Set(r.changed.map((c) => c.id)).size;
+  // Layers, not edits: a layer listed twice counts once (#5338 review N1).
+  const of = new Set([...r.changed.map((c) => c.id), ...r.refused.map((x) => x.id), ...r.notRun]).size;
+  const ok = r.refused.length === 0 && r.notRun.length === 0;
+  return {
+    type: 'layer-edits-result',
+    ok,
+    headline: ok ? LAYER_EDITS_COPY.headlineAll(done) : LAYER_EDITS_COPY.headlineSome(done, of),
+    summary: r.version !== null ? LAYER_EDITS_COPY.saved(r.version) : LAYER_EDITS_COPY.unsaved,
+    lines: [
+      ...r.changed.map((c) => LAYER_EDITS_COPY.changed(c.id, c.prop, shown(c.before), shown(c.after))),
+      ...r.refused.map(LAYER_EDITS_COPY.refused),
+      ...r.notRun.map(LAYER_EDITS_COPY.notRun),
+    ],
+  };
 };

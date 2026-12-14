@@ -7250,20 +7250,25 @@ arm: {
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
+  // Since #5278 a shadow twin is allowed when it feeds a layer of an effect style the file already had.
   {
     const namesOf = (b: BrandInput): Set<string> => new Set(figmaArtifacts(brandTheme(b)).artifacts.flatMap((a) => {
-      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[] };
-      return (j.variables ?? []).map((v) => `${j.$collection}:${v.name}`);
+      const j = JSON.parse(a.content) as { $collection?: string; variables?: { name: string }[]; styles?: { name: string; effects?: unknown[] }[] };
+      // A shadow layer the file has, spelled as the twin feeding it would spell it (`style:shadow-dark/lg/2`).
+      const layers = j.$collection === 'shadow-styles' ? (j.styles ?? []).flatMap((st) => (st.effects ?? []).map((_, i) => `style:${st.name}/${i + 1}`)) : [];
+      return [...(j.variables ?? []).map((v) => `${j.$collection}:${v.name}`), ...layers];
     }));
     for (const [hostId, incId] of [['prism3', 'harbor'], ['prism3', 'aurora'], ['harbor', 'prism3'], ['harbor', 'aurora'], ['aurora', 'prism3'], ['aurora', 'harbor']] as const) {
       const before = namesOf(ex[hostId] as BrandInput);
-      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n));
+      const added = [...namesOf(addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).input)].filter((n) => !before.has(n) && !n.startsWith('style:'));
       const slug = brandModeSlug(incId);
       // A `brand` twin (phase 5, docs/47 §4.1) is no new value on a scale: it is allowed when it feeds a variable the file
       // already had, its name with `brand/` (and a color's appearance) taken out.
       const bare = new Set([...before].map((n) => n.slice(n.indexOf(':') + 1)));
       const feedsExisting = (n: string): boolean => {
         const m = /^brand:([^/]+)\/brand\/(?:(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
+        const sh = /^brand:[^/]+\/brand\/(light|dark)\/shadow\/(.+)\/(color|blur)$/.exec(n);
+        if (sh) return before.has(`style:${sh[1] === 'light' ? 'shadow' : 'shadow-dark'}/${sh[2]}`);
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
@@ -7354,11 +7359,12 @@ arm: {
 // second brand gains one `brand` collection, and today's collections alias into it. Every expected value here is
 // written in this block or read from a side the brand layer never touches: names typed here, the committed one-brand
 // emissions under `out/figma/<id>/`, and the per-collection builders' own output from before the layer regroups it
-// (docs/34). Eight arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
+// (docs/34). Nine arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
 // alias their twins, through to each brand's own colors; high contrast untouched. (d) Families: each brand's in `brand`,
 // every family a text style binds aliasing it, no new `core` family. (e) Hidden, unscoped, no code syntax. (f) A file
 // with one brand emits exactly what is committed, with no brand layer. (g) Durations already snapped: no new motion
 // variable, every motion twin on a step the file has. (h) Today's collections keep their names and their variables.
+// (i) Shadows (#5278): each layer binds its color and blur to brand twins holding each brand's own.
 {
   const ex = exampleBrands();
   const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput, aurora = ex['aurora'] as BrandInput;
@@ -7398,7 +7404,9 @@ arm: {
 
   // (b) Appearance first, then the path of the variable fed (Q-BL1 A): color twins carry their appearance, nothing else does.
   const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
-  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/color\/|(?!light\/|dark\/)(?!color\/))/.test(n));
+  // A shadow twin (#5278) feeds an effect style, which has an appearance per set (`shadow/*`, `shadow-dark/*`), so it
+  // carries its appearance too: `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`.
+  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/(color|shadow)\/|(?!light\/|dark\/)(?!color\/|shadow\/))/.test(n));
   ok(phNames.includes('pds3/brand/light/color/text/primary') && phNames.includes('pds3/brand/dark/color/text/primary') && paNames.includes('pds3/brand/radius/md')
     && byName(pa.get('radius.json')).get('pds3/radius/md')?.alias?.name === 'pds3/brand/radius/md' && !misplaced.length,
     `#4472 brand paths put the appearance first, then the path the variable feeds (misplaced: ${JSON.stringify(misplaced.slice(0, 3))})`);
@@ -7502,6 +7510,58 @@ arm: {
     .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora|brand-b)-(light|dark)/.test(s));
   ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
     `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
+
+  // (i) SHADOWS THROUGH THE BRAND LAYER (#5278, docs/47 §3 step 5). Effect styles have no modes, so each layer of every style
+  // in `shadow/*` (light) and `shadow-dark/*` (dark) binds its color and blur to twins at
+  // `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`, and no style is named after an internal brand mode (the
+  // review nit on #5280: arm (h) reads only variable files). Each brand's twins hold its shadow compiled on its own, read
+  // off the committed one-brand emissions (`out/figma/<id>/shadow-styles.json`), which the layer never touches: prism3's
+  // literals, aurora's own (a different tint, so every color differs from prism3's), and harbor's blur with the file's
+  // color, because the import keeps the file's tint and names it (§2.6). Every shadow twin is hidden with no scopes
+  // (§2.18). The sets of modes no brand owns (`shadow-hc-dark/*`) and the glass style stay the file's. Mutations: a
+  // brand's color left in a per-mode set, a blur not bound, a shadow twin visible or scoped → this arm, by name.
+  {
+    type E = { type: string; color: unknown; radius: number; boundVariables?: { color?: { name: string }; radius?: { name: string } } };
+    type S = { name: string; effects: E[] };
+    const stylesOf = (m: Map<string, F>): S[] => ((m.get('shadow-styles.json') as unknown as { styles: S[] })?.styles ?? []);
+    const own = (id: string): Map<string, S> => new Map((JSON.parse(readFileSync(resolve(HERE, `./out/figma/${id}/shadow-styles.json`), 'utf8')).styles as S[]).map((x) => [x.name, x]));
+    const prism3Own = own('prism3');
+    const keepsTint = (inc: BrandInput): boolean => addBrandAsModes(prism3, inc).dropped.some((d) => d.field === 'shadow.tint');
+    const off: string[] = [];
+    let layers = 0, differs = 0;
+    for (const [label, m, id, inc] of [['harbor', ph, 'harbor', harbor], ['aurora', pa, 'aurora', aurora]] as const) {
+      const styles = stylesOf(m), mine = own(id), fileTint = keepsTint(inc);
+      const tw = (mode: string): Map<string, V> => byName(m.get(`brand.${mode}.json`));
+      const leak = styles.map((x) => x.name).filter((n) => /(harbor|aurora|brand-b)-(light|dark)/.test(n));
+      if (leak.length) off.push(`${label}: ${leak.slice(0, 2).join(', ')}`);
+      if (JSON.stringify(styles.filter((x) => !/^shadow(-dark)?\//.test(x.name))) !== JSON.stringify([...prism3Own.values()].filter((x) => !/^shadow(-dark)?\//.test(x.name)))) off.push(`${label}: a set no brand owns moved`);
+      for (const st of styles) {
+        const mm = st.name.match(/^(shadow|shadow-dark)\/(.+)$/);
+        if (!mm) continue;
+        const app = mm[1] === 'shadow' ? 'light' : 'dark';
+        st.effects.forEach((e, i) => {
+          layers++;
+          const at = `pds3/brand/${app}/shadow/${mm[2]}/${i + 1}`;
+          if (e.boundVariables?.color?.name !== `${at}/color`) off.push(`${label} ${st.name} layer ${i + 1} color → ${e.boundVariables?.color?.name}`);
+          if (e.boundVariables?.radius?.name !== `${at}/blur`) off.push(`${label} ${st.name} layer ${i + 1} blur → ${e.boundVariables?.radius?.name}`);
+          const p3 = prism3Own.get(st.name)?.effects[i], solo = mine.get(st.name)?.effects[i];
+          const want: Array<[string, unknown, unknown]> = [
+            ['prism3', p3?.color, p3?.radius],
+            [label, fileTint ? p3?.color : solo?.color, solo?.radius],
+          ];
+          for (const [mode, color, blur] of want) {
+            const c = tw(mode).get(`${at}/color`), b = tw(mode).get(`${at}/blur`);
+            if (JSON.stringify(c?.value) !== JSON.stringify(color) || c?.alias) off.push(`${label}: ${mode}'s ${at}/color ${JSON.stringify(c?.value)}, its own ${JSON.stringify(color)}`);
+            if (b?.value !== blur || b?.alias) off.push(`${label}: ${mode}'s ${at}/blur ${String(b?.value)}, its own ${String(blur)}`);
+            for (const t of [c, b]) if (t && (t.hiddenFromPublishing !== true || t.scopes.length || t.codeSyntax !== undefined)) off.push(`${label}: ${t.name} is visible or scoped`);
+          }
+          if (JSON.stringify(tw(label).get(`${at}/color`)?.value) !== JSON.stringify(tw('prism3').get(`${at}/color`)?.value)) differs++;
+        });
+      }
+    }
+    ok(layers === 52 && differs === 26 && keepsTint(harbor) && !keepsTint(aurora) && !off.length,
+      `#5278 each shadow layer binds its color and blur to brand twins holding each brand's own shadow, hidden and unscoped, with no style named after an internal mode (${JSON.stringify({ layers, differs, off: off.slice(0, 4) })})`);
+  }
 }
 
 // #1946 (owner decision 2026-11-18, A): a custom mode is a SNAPSHOT. Its per-mode input lives under its own name,
@@ -18492,10 +18552,32 @@ arm: {
     // sizeOverrides sits under optional `typography`, so since 2026-11-21 its description is no longer inline;
     // the splitter it exercised still cuts every summary that is, so the case is held on the function itself.
     const sizeOverridesSummary = summarizeDescription((brandSchema as any).properties?.typography?.properties?.sizeOverrides?.description ?? '');
-    ok(sizeOverridesSummary === 'OPTIONAL. Opt-in per-rung DESKTOP/MOBILE size override (#1587): group -> rung -> { desktop?, mobile? }.',
+    ok(sizeOverridesSummary === 'Opt-in per-rung DESKTOP/MOBILE size override: group -> rung -> { desktop?, mobile? }.',
       `MCP: a \`?\` inside an optional-key shape does not end a summary (got: ${sizeOverridesSummary})`);
     ok(/list_levers with `describe`/.test(tools.find((t) => t.name === 'theme_brand')?.description ?? ''),
       'MCP: theme_brand says its field descriptions are summaries and names where the full text is');
+    // #5323: a tracker id (`(#NNNN)`, `(owner Q-… A)`) in a schema description is served to every agent on every connect, and an
+    // agent cannot open it. The oracle is the file as it sits on disk, not the parsed schema the server summarizes.
+    const schemaRaw5323 = readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8');
+    const trackerIds5323 = schemaRaw5323.match(/\(\s*#\d+|\(\s*owner Q-[A-Z0-9]+|\bQ-[A-Z]+\d+\b/g) ?? [];
+    ok(trackerIds5323.length === 0,
+      `#5323 no description in schema/theme-schema.json carries a tracker id (found ${trackerIds5323.length}: ${trackerIds5323.slice(0, 5).join(' | ') || 'none'})`);
+    // #5324: `required` already says a key is optional, so the `OPTIONAL.` prefix only costs every agent the characters.
+    const optionalPrefixed5324: string[] = [];
+    const walk5324 = (node: any, path: string): void => {
+      if (Array.isArray(node)) { node.forEach((v, i) => walk5324(v, `${path}/${i}`)); return; }
+      if (node === null || typeof node !== 'object') return;
+      for (const [k, v] of Object.entries(node)) {
+        if (k === 'description' && typeof v === 'string' && /^OPTIONAL\./.test(v)) optionalPrefixed5324.push(path);
+        else walk5324(v, `${path}/${k}`);
+      }
+    };
+    walk5324(JSON.parse(schemaRaw5323), '');
+    ok(optionalPrefixed5324.length === 0,
+      `#5324 no description in schema/theme-schema.json opens with "OPTIONAL." (found ${optionalPrefixed5324.length}: ${optionalPrefixed5324.slice(0, 5).join(', ') || 'none'})`);
+    const fromBriefDesc5324 = tools.find((t) => t.name === 'theme_from_brief')?.description ?? '';
+    ok(fromBriefDesc5324.length > 0 && !/plus prose/i.test(fromBriefDesc5324),
+      `#5324 theme_from_brief's description does not claim to read prose (the engine reads the frontmatter only; got: ${JSON.stringify(fromBriefDesc5324.slice(0, 90))})`);
 
     // Every field stays DESCRIBABLE in full: `describe` over every key returns the file's properties and
     // every $defs entry they reach, deep-equal. Expected is the file, read above; actual is the tool.
@@ -49514,6 +49596,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     // the run really writes it, so the help line and the directory agree.
     ok(/<id>\.css-only\.json/.test(help) && onDisk.includes('harbor.css-only.json'),
       `#3510 --help names <id>.css-only.json, the CSS-only source the CLI writes (help ${help.includes('css-only') ? 'names it' : 'does not name it'}; on disk ${onDisk.includes('harbor.css-only.json') ? 'written' : 'missing'})`);
+    // #5324: --help describes the brief by what the engine reads (the frontmatter, in either dialect), and marks --committed as the
+    // maintainers' flag. The oracle is the owner-approved wording, written here apart from cli.ts.
+    ok(help.includes('a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block)')
+      && !/brand-skills \/ google-labs/.test(help) && /--committed\s+\(maintainers\)/.test(help),
+      `#5324 --help carries the standard-dialect wording and marks --committed (maintainers) (got ${JSON.stringify(help.split('\n').find((l) => l.includes('<design.md>')))})`);
     // #4170: a failed contrast contract printed only a count. The issue's brief (a dark tinted light page) fails some;
     // each failure must be listed with its mode, pair, ratio and floor, and the listing must account for the whole count.
     const brief4170 = join(dir, 'fernway.design.md');

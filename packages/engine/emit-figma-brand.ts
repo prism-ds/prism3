@@ -28,14 +28,25 @@
  * A file with no brand record is returned untouched, by identity: `brandLayerOf` is `null` and `applyBrandLayer`
  * hands back the groups it was given. That is the single-brand byte-identity `regen --check` holds.
  *
- * NOT HERE (later PRs, docs/47 §3): the plugin writer (creating the collection, the one-time conversion, the capacity
- * preflight), high contrast per brand, and binding a shadow's color and blur through `brand` (#4472's emission plan;
- * a brand's shadow still emits as its own effect-style set until then).
+ *   · SHADOWS (#5278, docs/47 §3 step 5). Effect styles have no modes, so a brand can't be a mode of `shadow/lg`. Each
+ *     layer of each style in `shadow/*` (light) and `shadow-dark/*` (dark) instead BINDS its color and its blur to two
+ *     twins, `<root>/brand/<appearance>/shadow/<step>/<layer>/{color,blur}` (the layer counted from 1, in the order the
+ *     style lists its effects), each brand's mode holding that brand's own layer. So the one effect style follows the
+ *     brand switch, and an added brand's `shadow-<internal mode>/*` set is not emitted. JOB 137 check 6 proved the
+ *     binding in Figma. Every layer is twinned in a two-brand file, whether or not a brand differs, as every color role
+ *     is: a shadow's color is a color, and a re-import that retints or softens a brand then moves no style's binding.
+ *     Only color and blur vary between brands (`buildShadow`: tint moves the color, softness the blur); a brand whose
+ *     layer differs in kind, offset, spread or count is refused, loudly, rather than shown with the file's geometry.
+ *     A twin here feeds an effect style, not a variable, so no variable aliases it.
+ *
+ * NOT HERE (later PRs, docs/47 §3): high contrast per brand (phase 3), so `shadow-hc-dark/*` and any other set of a mode
+ * no brand owns is left as it was.
  */
 import type { Theme } from './theme';
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
+import type { FigmaEffectStylesFile, FigmaEffectStyle, FigmaShadowEffect } from './emit-figma-styles';
 import { brandLayerModeName, brandModeSlug, type BrandAppearance } from './brand-mode';
-import { figmaBrandTwinDescription } from './figma-description';
+import { figmaBrandTwinDescription, figmaBrandShadowTwinDescription } from './figma-description';
 
 /** The collection the brand layer is. Owner decision 2026-11-26 Q6 A, kept by 2026-12-09 (§2.7, §2.16). */
 export const BRAND_COLLECTION = 'brand';
@@ -45,6 +56,8 @@ const BRAND_SEGMENT = 'brand';
 export const APPEARANCE_COLLECTIONS: readonly string[] = ['color'];
 /** The appearances a brand holds today (a custom mode can be based on light or dark). */
 const APPEARANCES: readonly BrandAppearance[] = ['light', 'dark'];
+/** The effect-style set each appearance's shadow is (`buildFigmaShadow`): light is `shadow/*`, dark `shadow-dark/*`. */
+const SHADOW_SET: Record<BrandAppearance, string> = { light: 'shadow', dark: 'shadow-dark' };
 /** The family rows that always have a twin (Q-BL2 A). Matched on the root-less path. */
 const FAMILY_PATH = /^core\/font\/family\//;
 
@@ -113,9 +126,9 @@ export type CollectionGroup = { key: string; files: FigmaCollectionFile[] };
  * mode gone and each fed row aliasing its twin, plus the `brand` collection's files, one per brand. With no brand
  * record it returns `groups` unchanged and no brand files.
  */
-export const applyBrandLayer = (theme: Theme, groups: CollectionGroup[]): { groups: CollectionGroup[]; brand: FigmaCollectionFile[] } => {
+export const applyBrandLayer = <S extends FigmaEffectStylesFile | undefined = undefined>(theme: Theme, groups: CollectionGroup[], shadow?: S): { groups: CollectionGroup[]; brand: FigmaCollectionFile[]; shadow: S } => {
   const layer = brandLayerOf(theme);
-  if (!layer) return { groups, brand: [] };
+  if (!layer) return { groups, brand: [], shadow: shadow as S };
   const { root, brands, internal } = layer;
   const twins: Array<{ name: string; perBrand: FigmaVar[] }> = [];
   const byMode = (files: FigmaCollectionFile[], mode: string): FigmaCollectionFile | undefined => files.find((f) => f.$mode === mode);
@@ -175,10 +188,53 @@ export const applyBrandLayer = (theme: Theme, groups: CollectionGroup[]): { grou
     return { key, files: next };
   });
 
+  // SHADOWS (#5278): each layer of the file's light and dark sets binds its color and blur to twins; every set an added
+  // brand's internal mode emitted leaves the file. A brand with no set of its own for an appearance shows the file's.
+  let layeredShadow: FigmaEffectStylesFile | undefined;
+  if (shadow) {
+    const style = new Map(shadow.styles.map((st) => [st.name, st] as const));
+    const internalSet = (name: string): boolean => [...internal].some((m) => name.startsWith(`shadow-${m}/`));
+    const styles = shadow.styles.filter((st) => !internalSet(st.name)).map((st): FigmaEffectStyle => {
+      const appearance = APPEARANCES.find((a) => st.name.startsWith(`${SHADOW_SET[a]}/`));
+      if (!appearance) return st;
+      const step = st.name.slice(SHADOW_SET[appearance].length + 1);
+      const sources = brands.map((b) => (b.modes?.[appearance] ? style.get(`shadow-${b.modes[appearance]}/${step}`) : undefined) ?? st);
+      for (const src of sources) {
+        if (src.effects.length !== st.effects.length) throw new Error(`emit-figma-brand: '${src.name}' has ${src.effects.length} layers and '${st.name}' ${st.effects.length}; only a shadow's color and blur can differ between brands`);
+      }
+      return { ...st, effects: st.effects.map((e, i) => {
+        if (e.type === 'BACKGROUND_BLUR') return e;
+        const per = sources.map((src) => src.effects[i] as FigmaShadowEffect);
+        const geometry = (x: FigmaShadowEffect): string => JSON.stringify([x.type, x.offset, x.spread, x.visible, x.blendMode]);
+        for (const p of per) {
+          if (geometry(p) !== geometry(e)) throw new Error(`emit-figma-brand: layer ${i + 1} of '${st.name}' differs between brands in more than its color and blur (${geometry(p)} against ${geometry(e)})`);
+        }
+        const path = `${root}/shadow/${step}/${i + 1}`;
+        const colorName = brandTwinName(root, `${path}/color`, appearance), blurName = brandTwinName(root, `${path}/blur`, appearance);
+        twins.push({ name: colorName, perBrand: per.map((p) => shadowTwinRow(colorName, 'COLOR', p.color, st.name, i + 1, 'color')) });
+        twins.push({ name: blurName, perBrand: per.map((p) => shadowTwinRow(blurName, 'FLOAT', p.radius, st.name, i + 1, 'blur')) });
+        return { ...e, boundVariables: { color: { type: 'VARIABLE_ALIAS' as const, name: colorName }, radius: { type: 'VARIABLE_ALIAS' as const, name: blurName } } };
+      }) };
+    });
+    layeredShadow = { ...shadow, styles };
+  }
+
   const brand: FigmaCollectionFile[] = brands.map((b, k) => ({
     $collection: BRAND_COLLECTION,
     $mode: b.mode,
     variables: twins.map((t) => t.perBrand[k]!),
   }));
-  return { groups: out, brand };
+  return { groups: out, brand, shadow: (layeredShadow ?? shadow) as S };
 };
+
+/** A shadow twin in one brand's mode (#5278): that brand's color or blur for one layer of one effect style, hidden and
+ *  unscoped with no code syntax (§2.18), and no alias: a shadow's color is a literal, never a palette step. */
+const shadowTwinRow = (name: string, resolvedType: 'COLOR' | 'FLOAT', value: FigmaVar['value'], style: string, layer: number, field: 'color' | 'blur'): FigmaVar => ({
+  name,
+  resolvedType,
+  scopes: [],
+  description: figmaBrandShadowTwinDescription(style, layer, field),
+  value,
+  alias: null,
+  hiddenFromPublishing: true,
+});

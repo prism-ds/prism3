@@ -55,6 +55,8 @@ export type HostMessage =
   | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
+  // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
+  | { kind: 'layer-edits-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
@@ -604,6 +606,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
     return { kind: 'override-result', ok: !!m.ok, preview: !!m.preview, applied: !!m.applied, headline: typeof m.headline === 'string' && m.headline ? m.headline : summary, summary, lines: linesOf(m.lines) };
+  },
+  // #5329: as `override-result`, without a preview: a node write has none.
+  'layer-edits-result': (m) => {
+    const summary = String(m.summary ?? '');
+    return { kind: 'layer-edits-result', ok: !!m.ok, headline: typeof m.headline === 'string' && m.headline ? m.headline : summary, summary, lines: linesOf(m.lines) };
   },
   'style-guide-result': (m) => {   // #259
     // S11.2: a cancelled run says how far it got; a malformed `stopped` is left off rather than guessed.

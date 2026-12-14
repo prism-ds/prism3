@@ -251,7 +251,8 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   const motion = layered.motion;
   if (motion.length === 1) add('motion.json', motion[0]);
   else for (const m of motion) add(`motion.${m.$mode}.json`, m);
-  const shadows = buildFigmaShadow(theme);
+  // Through the brand layer (#5278): in a two-brand file each shadow layer binds its `brand` twins.
+  const shadows = layered.shadow;
   add('shadow-styles.json', shadows);
   const gradients = buildFigmaGradient(theme);
   add('gradient-styles.json', gradients);

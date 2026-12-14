@@ -29,7 +29,7 @@
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
-import type { ActivityArgs, AgentArgs, UpdateChoiceArgs } from './agent-protocol';
+import type { ActivityArgs, AgentArgs, NodeWriteCmd, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
 import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
@@ -39,7 +39,7 @@ import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
-import { setProperties } from './agent-writes';
+import { setProperties, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
 
 /** Where a handler sends what it would show the designer, and the structured facts behind it. */
@@ -98,6 +98,11 @@ export type AgentActions = {
   panelsClean(confirm: boolean, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
+  /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
+   *  write guard (`agent-writes.ts`); this entry holds the file while it runs (`run-guard.ts`), hands its result to the
+   *  agent as data, and gives the panel its Activity row. A node write that joins passes its own `run`; nothing else here
+   *  changes. */
+  layerEdits(cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult & Record<string, unknown>>, sink: ActionSink): Promise<void>;
 };
 
 /** The slice of a page node the census reads. */
@@ -250,7 +255,8 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
-  'set-properties': async (c, _a, sink, d) => { sink.data(await setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args)); },
+  // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
+  'set-properties': (c, a, sink, d) => a.layerEdits('set-properties', () => setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args), sink),
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');

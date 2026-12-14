@@ -454,6 +454,12 @@ export const figmaFontCutDescription = (category: string, weightRole: string, it
  *  picker (§2.18), so the line is for whoever opens the Variables panel to see where a value comes from. */
 export const figmaBrandTwinDescription = (feeds: string, appearance?: string): string =>
   `Each brand's value for ${feeds}${appearance ? ` in ${appearance}` : ''}`;
+/**
+ * THE DESCRIPTION OF A SHADOW TWIN IN `brand` (#5278): the effect style and layer whose color or blur it holds, since
+ * no variable aliases it.
+ */
+export const figmaBrandShadowTwinDescription = (style: string, layer: number, field: 'color' | 'blur'): string =>
+  `Each brand's ${field} for layer ${layer} of the ${style} effect style`;
 
 // ── component sets (#4886) ───────────────────────────────────────────────────────────────────────
 

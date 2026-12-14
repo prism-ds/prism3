@@ -58,6 +58,15 @@
  *   · busy/sink: a `refused` that reaches the agent's sink fails the command with its code (mutation: the
  *     dispatcher's refusal check removed → busy/sink fails). busy/titles: `run-guard.ts`'s TITLE equals the
  *     drawer's OP_TITLE (mutation: one title changed in either file → busy/titles fails) (#1995)
+ *   · layer-edits (#5329, owner decision Q5316.1 A): an agent's `set-properties` holds the file as one operation, "Layer
+ *     edits". While it runs, the panel's file setup and apply are refused naming Layer edits (`layer-edits/panel-refused`);
+ *     while a panel apply runs, the agent's is refused before it starts (`layer-edits/agent-refused`); it is announced on the
+ *     canvas (`layer-edits/announce`); the panel gets its run as a `layer-edits-result` row, the agent's result unchanged
+ *     (`layer-edits/row`, `layer-edits/unchanged-result`, `layer-edits/activity`); every title and member agrees
+ *     (`layer-edits/title`, `layer-edits/ops`). Mutations, each tried on the #5329 branch: the route calling
+ *     `setProperties` itself, skipping the hold → `layer-edits/panel-refused`; `guarded` ignoring a `set-properties`
+ *     holder → `layer-edits/panel-refused`; node writes left out of `announces` → `layer-edits/announce`; `OP_TITLE.layeredits`
+ *     changed → `layer-edits/title` and `busy/titles`.
  *   · one-run: the STYLE GUIDE through the same guard, with the real `styleGuide` held mid-yield (#1778): a
  *     style guide asked for from the panel or the link while the other's run draws is refused with `busy`
  *     and the owner's words, the drawing run's verdict lands once, and the next click runs (#1785) (mutation:
@@ -169,7 +178,8 @@ import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './
 import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripText, agentAge, AGENT_CMD_WORDS } from './src/agent-link-ui';
 import { AGENT_RUN_WORDS, nextAgentBusy } from './src/agent-run-notice';
 import type { AgentBusy } from './src/agent-run-notice';
-import { createRunGuard, TITLE } from './src/run-guard';
+import { createRunGuard, guardFor, TITLE } from './src/run-guard';
+import { GuardBreach } from './src/agent-write-guard';
 import { restorePlacement, stripPlacement } from './src/window-place';
 import { createDispatcher, ROUTES } from './src/agent-dispatch';
 import { NodeShim, FileShim } from './file-shim';
@@ -179,6 +189,7 @@ import { SET_OVERRIDE_MAX } from './src/agent-protocol';
 import type { NodeSpec } from './file-shim';
 import { EXECUTOR_REVISION } from './src/executor-revision';
 import { OP_TITLE } from '../studio/src/shell/activity';
+import { AGENT_OP } from '../studio/src/state/host-session';
 
 let failed = 0;
 let executed = 0;
@@ -1048,9 +1059,141 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
     ['apply-theme', 'apply'], ['build-components', 'components'], ['file-setup', 'filesetup'], ['style-guide', 'styleguide'], ['prune', 'prune'],
+    ['set-properties', 'layeredits'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
+}
+
+/* ── layer-edits (#5329, owner decision Q5316.1 A) ──────────────────────────────────────────────────── */
+section('layer-edits — the agent\'s node writes are one operation, "Layer edits": held, announced and given a row like every other write (#5329)');
+{
+  // EXPECTED is typed here: the approved title, the refusal and notice templates the owner approved (#3718, #2368) filled
+  // with it, and the approved row words (the failed run's headline, `LAYER_EDITS_COPY.threwHeadline`, DRAFT). None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
+  const LAYER = 'Layer edits';
+  // A one-instance file: a text property on a Button, on an ordinary page.
+  const page = { id: 'LP1', type: 'PAGE', name: 'Screens', parent: root };
+  const inst = {
+    id: 'LE1', type: 'INSTANCE', name: 'Button', parent: page,
+    componentProperties: { 'Label#1:0': { type: 'TEXT', value: 'Pay' } } as Record<string, { type: string; value: unknown }>,
+    setProperties(p: Record<string, unknown>) { for (const [key, v] of Object.entries(p)) this.componentProperties[key] = { ...this.componentProperties[key], value: v }; },
+  };
+  const versions: string[] = [];
+  const savedHost = { getNodeByIdAsync: host.getNodeByIdAsync, saveVersionHistoryAsync: host.saveVersionHistoryAsync, getLocalTextStylesAsync: host.getLocalTextStylesAsync, loadFontAsync: host.loadFontAsync };
+  // The guard's first read is the layer: holding it holds the write mid-run, before anything is written.
+  Object.assign(host, {
+    getNodeByIdAsync: async (id: string) => { if (gate) await gate; return id === inst.id ? inst : null; },
+    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v-le' }; },
+  });
+  const hold = (): (() => Promise<void>) => {
+    let open!: () => void;
+    gate = new Promise<void>((r) => { open = r; });
+    return async () => { gate = null; open(); for (let i = 0; i < 40; i++) await settle(); };
+  };
+  type Notice = { message: string; timeout?: number; cancelled: boolean };
+  const notices: Notice[] = [];
+  host.notify = (message: string, o: { timeout?: number } = {}) => { const n: Notice = { message, timeout: o.timeout, cancelled: false }; notices.push(n); return { cancel: () => { n.cancelled = true; } }; };
+  const args = { version: 'Before layer edits', edits: [{ id: 'LE1', props: { Label: 'Paid' } }] };
+
+  // AN AGENT'S SET-PROPERTIES RUNNING: the panel's writes are refused, naming Layer edits; the run is announced.
+  posted.length = 0;
+  let release = hold();
+  const go = await send('set-properties', args, 'le-run-1');
+  await tick();
+  ok(posted.some((m) => m.type === 'agent-started' && m.id === go.id && m.busy === true) && !posted.some((m) => m.type === 'layer-edits-result') && versions.length === 0,
+    `layer-edits/started: the agent's set-properties is held mid-run, before its first write (${JSON.stringify(posted.filter((m) => m.type === 'agent-started'))})`);
+  ok(JSON.stringify(notices.map((n) => [n.message, n.timeout, n.cancelled])) === JSON.stringify([[`Agent running ${LAYER} — closing Prism3 now stops it partway.`, Infinity, false]]),
+    `layer-edits/announce: while it runs, one host notice names Layer edits and stays up (${JSON.stringify(notices)})`);
+  await toUi({ type: 'file-setup' });
+  await toUi({ type: 'apply-theme', input: brand });
+  const refusedHere = posted.filter((m) => m.type === 'refused');
+  const want = (cmd: string) => JSON.stringify({ type: 'refused', code: 'busy', cmd, agent: false, message: `${LAYER} is already running. Try again when it finishes.`, held: 'set-properties' });
+  ok(refusedHere.length === 2 && JSON.stringify(refusedHere[0]) === want('file-setup') && JSON.stringify(refusedHere[1]) === want('apply-theme')
+    && !posted.some((m) => m.type === 'file-setup-result' || m.type === 'apply-result'),
+    `layer-edits/panel-refused: while the agent's set-properties runs, the panel's file setup and apply are refused, naming Layer edits as the holder, and neither runs (${JSON.stringify(refusedHere)})`);
+  await release();
+  for (let i = 0; i < 400 && timers.size === 0; i++) await settle();
+  const r = (await read(go.id)) as AgentResult;
+  const d = (r.result?.data ?? {}) as { changed?: unknown; refused?: unknown[]; version?: unknown };
+  ok(r.ok === true && r.result?.verdict === null && JSON.stringify(d.changed) === JSON.stringify([{ id: 'LE1', prop: 'Label#1:0', before: 'Pay', after: 'Paid' }])
+    && d.version === 'Before layer edits' && JSON.stringify(versions) === JSON.stringify(['Before layer edits']),
+    `layer-edits/unchanged-result: the agent's result is as before #5329: ok, no verdict, the change in its data (${JSON.stringify({ ok: r.ok, verdict: r.result?.verdict, d })})`);
+  const row = posted.filter((m) => m.type === 'layer-edits-result');
+  ok(JSON.stringify(row) === JSON.stringify([{ type: 'layer-edits-result', ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before layer edits" before the first change.', lines: ['LE1 · Label#1:0: Pay → Paid'] }]),
+    `layer-edits/row: the panel is sent the run's verdict, its own kind, before it is told the run finished (${JSON.stringify(row)})`);
+  ok(posted.findIndex((m) => m.type === 'layer-edits-result') < posted.findIndex((m) => m.type === 'agent-finished' && m.id === go.id),
+    'layer-edits/row: the verdict lands before agent-finished, so the row settles on it');
+  ok(notices.length === 2 && notices[0].cancelled && notices[1].message === `Agent finished ${LAYER} — done` && notices[1].timeout === 6000,
+    `layer-edits/announce: at the finish the start notice gives way to one naming Layer edits (${JSON.stringify(notices)})`);
+  const { id: aid } = await send('activity', {});
+  await tick();
+  const runs = (((await read(aid)) as AgentResult).result?.data?.runs ?? []) as any[];
+  const run = runs.find((x) => x.op === 'layeredits');
+  ok(run?.by === 'agent' && run?.cmd === 'set-properties' && run?.verdict?.ok === true && JSON.stringify(run?.lines) === JSON.stringify(['LE1 · Label#1:0: Pay → Paid']),
+    `layer-edits/activity: the activity log records the run as Layer edits, the agent's (${JSON.stringify(run)})`);
+  posted.length = 0;
+  await toUi({ type: 'file-setup' });
+  ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result'), 'layer-edits/release: once the run ends, the panel\'s file setup runs');
+
+  // A NODE WRITE THAT THROWS (review of #5338, M1 and S2): through the real `ACTIONS.layerEdits`, a plain Error (a failed
+  // version save) and a `GuardBreach` (which can come after earlier edits landed). Each rethrows, so the agent's result
+  // stays `handler-threw`; each leaves a failed Layer edits row and a log entry; and neither holds the file after it.
+  // MUTATIONS: `run()` in `run-guard.ts` not releasing on a `GuardBreach` → `layer-edits/release-on-throw` fails by name;
+  // the `catch` in `main.ts`'s `layerEdits` removed → `layer-edits/threw-row` fails by name.
+  const throwers: [string, () => Error][] = [['Error', () => new Error('Figma refused the version save')], ['GuardBreach', () => new GuardBreach('wrote outside its layer')]];
+  for (const [kind, make] of throwers) {
+    posted.length = 0;
+    const agentPosts: unknown[] = [];
+    let threw: unknown = null;
+    try { await actions.layerEdits('set-properties', async () => { throw make(); }, { post: (m: unknown) => agentPosts.push(m), data: (d: unknown) => agentPosts.push(d) }); } catch (e) { threw = e; }
+    const failed = posted.filter((m) => m.type === 'layer-edits-result');
+    const detail = `write failed: Error: ${make().message}`; // the panel's failed writes' words (`failureDetail` after "write failed: ")
+    ok(threw instanceof Error && `write failed: Error: ${threw.message}` === detail && agentPosts.length === 0
+      && JSON.stringify(failed) === JSON.stringify([{ type: 'layer-edits-result', ok: false, headline: 'Layer edits did not finish', summary: detail, lines: [detail] }]),
+      `layer-edits/threw-row (${kind}): the throw goes on to the agent, and the panel is sent a failed Layer edits row (${JSON.stringify({ threw: String(threw), failed, agentPosts })})`);
+    const { id: tid } = await send('activity', {});
+    await tick();
+    const trun = ((((await read(tid)) as AgentResult).result?.data?.runs ?? []) as any[]).find((x) => x.op === 'layeredits' && x.verdict?.ok === false);
+    ok(trun?.by === 'agent' && trun?.headline === 'Layer edits did not finish',
+      `layer-edits/threw-row (${kind}): the activity log records the failed run as Layer edits (${JSON.stringify(trun)})`);
+    posted.length = 0;
+    await toUi({ type: 'file-setup' });
+    const again = await send('set-properties', { version: `After ${kind}`, edits: [{ id: 'LE1', props: { Label: `After ${kind}` } }] }, `le-run-${kind}`);
+    await tick();
+    const ar = (await read(again.id)) as AgentResult;
+    ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result') && ar.ok === true && inst.componentProperties['Label#1:0'].value === `After ${kind}` && versions.includes(`After ${kind}`),
+      `layer-edits/release-on-throw (${kind}): after the write threw, the panel's file setup runs and a second agent node write runs, neither refused busy (${JSON.stringify({ refused: posted.filter((m) => m.type === 'refused'), ok: ar.ok, err: ar.error })})`);
+  }
+  inst.componentProperties['Label#1:0'].value = 'Paid';
+
+  // A PANEL WRITE RUNNING: an agent's set-properties is refused before it starts, and writes nothing. (The apply saves
+  // a version of its own, so the agent's is counted by its title.)
+  const ours = (): number => versions.filter((t) => t === 'Before layer edits').length;
+  const vBefore = ours();
+  Object.assign(host, { getLocalTextStylesAsync: held, loadFontAsync: async () => undefined });
+  posted.length = 0; notices.length = 0;
+  release = hold();
+  await toUi({ type: 'apply-theme', input: brand });
+  const late = await send('set-properties', { ...args, edits: [{ id: 'LE1', props: { Label: 'Late' } }] }, 'le-run-2');
+  await tick();
+  const lr = (await read(late.id)) as AgentResult;
+  ok(lr.ok === false && lr.error?.code === 'busy' && lr.error?.message === 'Apply theme is already running. Try again when it finishes.'
+    && JSON.stringify(posted.filter((m) => m.type === 'refused')) === JSON.stringify([{ type: 'refused', code: 'busy', cmd: 'set-properties', agent: true, message: 'Apply theme is already running. Try again when it finishes.', held: 'apply-theme' }])
+    && !posted.some((m) => m.type === 'agent-started' && m.id === late.id) && notices.length === 0,
+    `layer-edits/agent-refused: an agent's set-properties arriving mid Apply Theme is refused as busy before it starts, unannounced (${lr.error?.code}: ${lr.error?.message}; ${JSON.stringify(posted.filter((m) => m.type === 'refused'))})`);
+  await release();
+  ok(inst.componentProperties['Label#1:0'].value === 'Paid' && ours() === vBefore, 'layer-edits/agent-refused: and the layer and the version history are untouched');
+
+  // THE TITLE AND THE MEMBERS: one operation, the approved title, every node write a member.
+  ok(OP_TITLE.layeredits === LAYER && TITLE['set-properties'] === LAYER && AGENT_RUN_WORDS['set-properties'] === LAYER && AGENT_CMD_WORDS['set-properties'] === LAYER,
+    `layer-edits/title: the drawer, the refusal, the canvas notice and the link's words all name it "Layer edits" (${JSON.stringify([OP_TITLE.layeredits, TITLE['set-properties'], AGENT_RUN_WORDS['set-properties'], AGENT_CMD_WORDS['set-properties']])})`);
+  const off = NODE_WRITE_COMMANDS.filter((c) => guardFor(c) !== 'set-properties' || AGENT_OP[c] !== 'layeredits' || AGENT_RUN_WORDS[c] !== LAYER || AGENT_CMD_WORDS[c] !== LAYER);
+  ok(NODE_WRITE_COMMANDS.length >= 1 && off.length === 0,
+    `layer-edits/ops: every node write holds, is announced and has its row as Layer edits (${off.join(', ') || `all ${NODE_WRITE_COMMANDS.length}`})`);
+
+  Object.assign(host, savedHost);
+  for (const key of Object.keys(savedHost) as (keyof typeof savedHost)[]) if (savedHost[key] === undefined) delete host[key];
+  delete host.notify;
 }
 
 /* ── #4656 update progress ──────────────────────────────────────────────────────────────────────────── */

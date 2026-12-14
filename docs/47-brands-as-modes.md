@@ -234,9 +234,20 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    is hidden from publishing with no scopes and no code syntax (§2.18). The summary line counts the layer's modes and
    variables. With no record nothing changes: `regen --check` and `test.ts` #4472 hold every one-brand emission to its
    committed bytes. `test.ts` #4472's phase-5 arms hold the rest on prism3 + harbor and prism3 + aurora.
-   **Not yet:** a shadow's color and blur bound through `brand` (a brand's shadow still emits as its own effect-style
-   set), and per-brand heading sizes, density and text spacing, which the Figma emission doesn't carry per mode today
-   for any mode. Both are filed: #5278 and #5279. The plugin writer (step 6) is what puts the layer in a file.
+   **Shadows, built (#5278, 2026-12-13).** Effect styles have no modes, so each layer of every style in `shadow/*` (light)
+   and `shadow-dark/*` (dark) binds its color and blur to two twins, `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`
+   (the layer counted from 1, in the style's effect order), each brand's mode holding that brand's own layer, as JOB 137
+   check 6 proved in Figma. An added brand's `shadow-<internal mode>/*` set is no longer emitted, so no style name
+   carries an internal mode. Every layer is twinned in a two-brand file, as every color role is. Only color and blur
+   vary between brands (tint and softness); a brand whose layer differs in offset, spread or count is refused. The
+   high-contrast sets (`shadow-hc-dark/*`) stay the file's until phase 3. `applyBrandLayer` does the regrouping, given the
+   effect styles beside the variable collections, and `figmaLayered` carries the result to the emission and to Apply
+   Theme. A shadow twin is bound by its style and aliased by no variable, so the writer's orphan rule counts an effect
+   style's binding as a use. Its gates: `test.ts` #5278 (each brand's twins against its shadow compiled on its own),
+   `test-write-brand.ts` arm H, and `test:readback-parity`'s effect-style arm, which compares each layer's bindings as
+   written, since no exporter reads a local binding.
+   **Not yet:** per-brand heading sizes, density and text spacing, which the Figma emission doesn't carry per mode today
+   for any mode (#5279). The plugin writer (step 6) is what puts the layer in a file.
 6. **Plugin.** Add a brand from a design.md, or from a copy of a brand's light (§2.17). The one-time conversion when a
    second brand arrives: save a named version, create `brand` with the file's brand as its first mode, copy each value
    the layer carries, re-point the originals (their ids stay, so every binding holds), then add the new brand, and name

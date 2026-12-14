@@ -58,9 +58,11 @@ export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'fil
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
 /** #5316 (#3147 Phase 2b): the commands that write listed nodes through the shared write guard (`agent-write-guard.ts`).
- *  Like the reads they post no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads they
- *  write, so `context` lists them as writes. */
-export const NODE_WRITE_COMMANDS = ['set-properties'] as const;
+ *  Like the reads they post the agent no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads
+ *  they write, so `context` lists them as writes; and since #5329 the panel's Activity row gets a verdict of their run.
+ *  The list lives in `run-guard.ts` (#5329), which the studio's web bundle reads through `agent-run-notice.ts`: held
+ *  there, it keeps this file out of that bundle (`apps/studio/vercel-ignore.sh`). */
+export { NODE_WRITE_COMMANDS, type NodeWriteCmd } from './run-guard';
 /** #2530: the commands `parseCommand` does not parse (`dev-commands.ts`; #2853 `scan-facts.ts`). Named here for the TYPES
  *  only: `parseCommand` answers them `unknown-command`, and the dispatcher accepts each in a branch of its own. `run-code`
  *  is dev-only, in a `PRISM3_DEV &&` branch, so a release build neither lists nor runs it. `scan-facts` ships in every
@@ -150,8 +152,9 @@ export type AgentArgs = {
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
    *  result carries a `previewHash`. `confirm: true` must echo it, and runs the Theme write itself. */
   'set-override': { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string };
-  // Owner-approved wording (#5316, 2026-12-13): the description below ships in commands.json.
-  /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. */
+  // Owner-approved wording (#5316, 2026-12-13): the description below ships in commands.json. Its last sentence,
+  // "It holds the file as one operation, Layer edits: …", is approved too (#5329, 2026-12-13).
+  /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused. */
   'set-properties': { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;

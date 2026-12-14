@@ -197,12 +197,14 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
   for (const c of p.float) for (const r of c.aliases) r.targetsByMode = r.targetsByMode.map(ref);
   for (const c of [...p.font, ...p.motion, ...(p.brand ?? [])]) for (const r of c.rows) r.aliasByMode = r.aliasByMode.map(ref);
   for (const r of p.styles.paints) for (const st of r.stops) if (st.alias !== null) st.alias = ref(st.alias);
-  // The glass blur names its radius variable (`write-styles.ts`): renamed, it follows; skipped, the literal radius stays.
+  // An effect names each variable it binds (`write-styles.ts`): the glass blur's radius, and a two-brand file's shadow
+  // color and blur (#5278). Renamed, a binding follows; skipped, that field lets go and its literal stays.
   for (const r of p.styles.effects) r.effects = r.effects.map((e) => {
-    if (!('boundVariables' in e)) return e;
-    const to = ref(e.boundVariables.radius.name);
-    if (to === null) { const { boundVariables: _drop, ...plain } = e; return plain as typeof e; }
-    return { ...e, boundVariables: { ...e.boundVariables, radius: { ...e.boundVariables.radius, name: to } } };
+    if (!e.boundVariables) return e;
+    const { boundVariables, ...plain } = e;
+    const kept = Object.fromEntries(Object.entries(boundVariables as Record<string, { type: 'VARIABLE_ALIAS'; name: string }>)
+      .flatMap(([field, a]) => { const to = ref(a.name); return to === null ? [] : [[field, { ...a, name: to }]]; }));
+    return (Object.keys(kept).length ? { ...plain, boundVariables: kept } : plain) as typeof e;
   });
   for (const r of p.text) {
     r.fontFamilyVar = ref(r.fontFamilyVar) ?? '';

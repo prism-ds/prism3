@@ -215,7 +215,7 @@ export const hostOf = (ledgerIn: Ledger | undefined): { host: ThemeHost; shared:
       createVariableCollection: (name: string) => wrap(fv.createVariableCollection(name)),
       createVariable: (name: string, c: VarCollection, t: 'COLOR' | 'FLOAT' | 'STRING') => fv.createVariable(name, unwrap(c), t),
       createVariableAlias: (v: Variable) => fv.createVariableAlias(v),
-      setBoundVariableForEffect: (e: never, f: 'radius', v: never) => fv.setBoundVariableForEffect(e, f, v),
+      setBoundVariableForEffect: (e: never, f: 'radius' | 'color', v: never) => fv.setBoundVariableForEffect(e, f, v),
     },
     getLocalTextStylesAsync: () => live.getLocalTextStylesAsync(),
     createTextStyle: () => live.createTextStyle(),
@@ -407,14 +407,15 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
 /**
  * THE BRAND LAYER (#4472, `write-brand.ts`): a slice of the `brand` collection's twins, through the mixed-type executor.
  * The twins slices run first, with no aliases (`literal`); the alias slices run after motion; the last one (`cleanup`)
- * also removes each twin nothing aliases any more (`removeOrphanTwins`, its paste form).
+ * also removes each twin nothing aliases or binds any more (`removeOrphanTwins`, its paste form; a shadow twin is bound
+ * by its effect style, #5278).
  */
 export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
   const plans = d.plans as VarCollectionPlan[];
   const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
-  if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null));
+  if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null, undefined, host));
 });
 
 /** TEXT styles (#237). */

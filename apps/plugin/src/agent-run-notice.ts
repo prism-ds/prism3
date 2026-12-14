@@ -13,7 +13,7 @@
  *
  * WHICH RUNS. A command that writes the file: every command the run guard holds the file for (`guardFor`), less the
  * previews that write nothing (a prune or a usage-panel clean without `confirm`, a `set-override` preview, an
- * `update-components` dry run). The read commands, and `status` (which an agent may poll every few seconds), show
+ * `update-components` dry run). The agent's node writes are announced as one operation, Layer edits (#5329, Q5316.1 A). The read commands, and `status` (which an agent may poll every few seconds), show
  * nothing: closing the plugin during a read loses nothing.
  *
  * "DONE" IS THE RESULT WRITTEN. The run's end is when the agent link publishes the command as its `lastCommand`, which
@@ -25,7 +25,7 @@
  * Pure: no `figma` and no DOM. `main.ts` owns the notices, `agent-link-ui.ts` the busy mark; `test-agent-link.ts` and
  * `test-start-screen.mjs` drive both.
  */
-import { guardFor } from './run-guard';
+import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 
 /** The command in operation words: the Activity drawer's titles, as `agent-link-ui.ts` `AGENT_CMD_WORDS` has them. A
  *  copy, because the main thread does not bundle the shell; `test-agent-link.ts`'s `#2368 words` keeps them equal. */
@@ -35,6 +35,9 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
   // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
   'updates-off': 'Updates off',
+  // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. The notices it
+  // fills, "Agent running Layer edits — …" and "Agent finished Layer edits — done", are approved (2026-12-13).
+  ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, 'Layer edits'])),
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */

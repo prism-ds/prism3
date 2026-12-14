@@ -18,7 +18,6 @@ import { buildTree, at } from './tree';
 import { figmaShadowDescription, figmaGlassDescription, figmaGridStyleDescription, figmaGradientDescription } from './figma-description';
 import { figName, parseColor } from './emit-figma-color';
 import type { FigmaColor } from './emit-figma-color';
-import { brandInternalModes } from './emit-figma-brand';
 
 // ---------------------------------------------------------------------------
 // SHADOW — Effect Style specs (docs/10 §7 item 3; docs/08 §5 variable-type
@@ -33,14 +32,22 @@ import { brandInternalModes } from './emit-figma-brand';
 // to Figma {r,g,b,a} float32; numerics carry the DTCG px.
 // ---------------------------------------------------------------------------
 
-export type FigmaShadowEffect = { type: 'DROP_SHADOW' | 'INNER_SHADOW'; color: FigmaColor; offset: { x: number; y: number }; radius: number; spread: number; visible: boolean; blendMode: 'NORMAL' };
+/** A variable an effect field binds, by its Figma NAME (the by-name alias convention every emitted binding uses). */
+export type FigmaEffectAlias = { type: 'VARIABLE_ALIAS'; name: string };
+/**
+ * A drop or inner shadow. `color` and `radius` are the resolved values Figma stores. In a file with a second brand
+ * (#5278) each layer of `shadow/*` and `shadow-dark/*` also BINDS its color and blur to its `brand` twins
+ * (`applyBrandLayer`), so one effect style follows the brand switch; the executor binds them with
+ * `setBoundVariableForEffect`. A one-brand file's shadows bind nothing and carry no `boundVariables`.
+ */
+export type FigmaShadowEffect = { type: 'DROP_SHADOW' | 'INNER_SHADOW'; color: FigmaColor; offset: { x: number; y: number }; radius: number; spread: number; visible: boolean; blendMode: 'NORMAL'; boundVariables?: { color: FigmaEffectAlias; radius: FigmaEffectAlias } };
 /**
  * A background blur whose radius BINDS a FLOAT variable (#2869). `radius` is the resolved value Figma stores;
  * `boundVariables.radius` names the variable by its Figma NAME, the by-name alias convention every other
  * emitted binding uses (`emit-figma-dims.ts`). The executor resolves the name and binds it with
  * `setBoundVariableForEffect`, so Figma itself never sees a by-name alias.
  */
-export type FigmaBlurEffect = { type: 'BACKGROUND_BLUR'; blurType: 'NORMAL'; radius: number; visible: boolean; boundVariables: { radius: { type: 'VARIABLE_ALIAS'; name: string } } };
+export type FigmaBlurEffect = { type: 'BACKGROUND_BLUR'; blurType: 'NORMAL'; radius: number; visible: boolean; boundVariables: { radius: FigmaEffectAlias } };
 export type FigmaEffect = FigmaShadowEffect | FigmaBlurEffect;
 export type FigmaEffectStyle = { name: string; description: string; effects: FigmaEffect[] };
 export type FigmaEffectStylesFile = { $collection: 'shadow-styles'; styles: FigmaEffectStyle[] };
@@ -125,24 +132,11 @@ export const buildFigmaShadow = (theme: Theme): FigmaEffectStylesFile => {
   // is name-suffixed — same convention as shadow-dark). Empty for brands with no per-mode shadow.
   const extraModes = new Set<string>();
   for (const key of keys) for (const mode of Object.keys(shadowNode[key].$extensions?.prism3?.modes ?? {})) if (mode !== 'dark') extraModes.add(mode);
-  // AN ADDED BRAND'S MODE (#4472, docs/47 §2.16) whose shadow is its appearance's own emits no set: the file's
-  // `shadow/*` or `shadow-dark/*` already holds it, and a set named after the internal mode would put a name that
-  // never becomes a Figma mode (`brand-b-dark`) into the styles list. A brand whose shadow differs still emits its
-  // own set until its color and blur bind through `brand` (#5278).
-  const internal = brandInternalModes(theme);
-  const baseOf = new Map((theme.customModes ?? []).map((c) => [c.name, c.base] as const));
-  const sameAsBase = (mode: string): boolean => {
-    const base = baseOf.get(mode);
-    if (!internal.has(mode) || (base !== 'light' && base !== 'dark')) return false;
-    return keys.every((key) => {
-      const leaf = shadowNode[key];
-      const own = modeLayers(leaf, mode);
-      const at = base === 'light' ? (leaf.$value as unknown[]) : modeLayers(leaf, 'dark');
-      return !own || JSON.stringify(own) === JSON.stringify(at);
-    });
-  };
+  // AN ADDED BRAND'S MODE (#4472, docs/47 §2.16) emits its set here like any custom mode, `shadow-<internal mode>/*`,
+  // and never reaches a file that way: `applyBrandLayer` takes every such set out and binds each layer of `shadow/*` and
+  // `shadow-dark/*` to `brand` twins holding each brand's color and blur instead (#5278). So this builder's output is a
+  // per-collection builder's for a two-brand theme: read it through `figmaLayered`, never on its own.
   for (const mode of extraModes) {
-    if (sameAsBase(mode)) continue;
     for (const key of keys) {
       const leaf = shadowNode[key];
       const layerData = modeLayers(leaf, mode);

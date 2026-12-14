@@ -15,17 +15,33 @@
  * for (`cmd`), so the panel clears that operation's own pending state, and now also the one that holds the
  * file (`held`), which can differ.
  *
+ * THE AGENT'S NODE WRITES (#5329, owner decision Q5316.1 A, 2026-12-13). `set-properties`, and every node write that joins
+ * it (`NODE_WRITE_COMMANDS`), is ONE operation, "Layer edits", held as `set-properties`: while one runs, a panel write is
+ * refused, and while a panel write runs, it is refused, as every other write is. One operation, not one per command.
+ *
  * A prune PREVIEW reads and writes nothing, so it is never refused and never holds the file; only the
  * delete (`confirm: true`) does. The read-back writes nothing and is not guarded.
  */
 
+/** #5316 (#3147 Phase 2b): the agent commands that write listed nodes through the shared write guard
+ *  (`agent-write-guard.ts`), re-exported by `agent-protocol.ts`. Defined here, not there, because the studio's web bundle
+ *  reads this file (through `agent-run-notice.ts`) and must not carry the protocol (`apps/studio/vercel-ignore.sh`).
+ *  #5329 (Q5316.1 A): every one runs as ONE operation, "Layer edits": it holds the file (`guardFor`), is announced on the
+ *  canvas (`agent-run-notice.ts`) and has its own Activity row. A new node write joins by being added here, and to the
+ *  studio's `AGENT_OP` (`test-agent-link.ts` `layer-edits/ops` fails until it is). */
+export const NODE_WRITE_COMMANDS = ['set-properties'] as const;
+export type NodeWriteCmd = typeof NODE_WRITE_COMMANDS[number];
+
 /** The operations that write, by the agent command's name (the wire's names for them). */
-export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune';
+export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties';
 
 /** Each operation's title, as the Activity drawer shows it (`apps/studio/src/shell/activity.ts` `OP_TITLE`). Two copies, because the
  *  plugin's main thread does not bundle the shell; `test-agent-link.ts`'s `busy/titles` keeps them equal (#1995). */
 export const TITLE: Readonly<Record<WriteCmd, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides', prune: 'Clean up',
+  // #5329 Q5316.1 A (approved title): the agent's node writes, one operation. The refusal `busyMessage`
+  // fills with it, "Layer edits is already running. Try again when it finishes.", is approved (2026-12-13).
+  'set-properties': 'Layer edits',
 };
 
 export const isWriteCmd = (cmd: string): cmd is WriteCmd => Object.prototype.hasOwnProperty.call(TITLE, cmd);
@@ -37,11 +53,14 @@ export const isWriteCmd = (cmd: string): cmd is WriteCmd => Object.prototype.has
  *  either runs, a build is refused with the build's own words, which name the build rather than the check;
  *  a known imprecision, kept so the panel and the guard share one operation per Activity row. `draw-specs` (#2830)
  *  holds it too: its specimens read the members a build or an update writes. `panels-clean` (#3137) holds the prune's:
- *  it only removes, and its count, like a prune preview, writes nothing. `set-override` (#3394) holds Theme's. */
+ *  it only removes, and its count, like a prune preview, writes nothing. `set-override` (#3394) holds Theme's. Every node
+ *  write (`NODE_WRITE_COMMANDS`, #5329) holds Layer edits', as `set-properties`. */
 export const guardFor = (cmd: string): WriteCmd | null =>
   isWriteCmd(cmd) ? cmd : cmd === 'update-components' || cmd === 'update-file' || cmd === 'updates-off' || cmd === 'capture-baseline' || cmd === 'adopt-members' || cmd === 'draw-specs' ? 'build-components' : cmd === 'panels-clean' ? 'prune'
     // #3394: a confirmed `set-override` is a Theme write, through `applyTheme`'s own guarded entry; its preview writes nothing.
-    : cmd === 'set-override' ? 'apply-theme' : null;
+    : cmd === 'set-override' ? 'apply-theme'
+    // #5329 Q5316.1 A: every node write is the one Layer edits operation.
+    : (NODE_WRITE_COMMANDS as readonly string[]).includes(cmd) ? 'set-properties' : null;
 
 /** Whether this call of `cmd` writes: every call does, except a prune preview. */
 export const writes = (cmd: WriteCmd, confirm?: boolean): boolean => cmd !== 'prune' || confirm === true;

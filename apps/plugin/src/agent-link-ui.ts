@@ -59,6 +59,7 @@
  */
 import type { UiToMain } from './messages';
 import type { AgentLinkState } from './agent-protocol';
+import { NODE_WRITE_COMMANDS } from './run-guard';
 import { createBridgeRelay } from './agent-bridge-relay';
 import { agentStartLine, nextAgentBusy } from './agent-run-notice';
 import type { AgentBusy } from './agent-run-notice';
@@ -82,6 +83,8 @@ export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
   'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels',
   'updates-off': 'Updates off',  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06).
+  // #5329 Q5316.1 A: every node write is the one Layer edits operation.
+  ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, OP_TITLE.layeredits])),
 };
 /** A relative age in words (Q3113.7 A; DRAFT): "just now" under a minute, then minutes, hours and days ago. Pure. */
 export const agoWords = (ms: number): string => {
