@@ -23,6 +23,7 @@ import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, res
 import { componentSpecsFileNames, loadComponentSpecsExporter } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
+import type { PruneHold } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { emToPercentLabel } from './em-percent';
@@ -1726,11 +1727,11 @@ const barActions: BarActions = {
 
 /** Clean up's Delete (#2909; the bar's prune review until #2998): only its `postPrune(…, true)` deletes, and the main
  *  thread recomputes the plan from a fresh read before it acts. Its preview's Cancel deletes nothing. */
-const deletePrune = (): void => {
+const deletePrune = (hold?: PruneHold): void => {
   if (restoreFailure) return;
   // #3697 R6: the Delete echoes its preview's hash, so the host removes exactly the list the designer read.
   const previewHash = host.prunePreview?.previewHash ?? '';
-  setHost({ pruneBusy: 'delete', prunePreview: null }); hostChanged(); commit.postPrune(posted(), true, previewHash);
+  setHost({ pruneBusy: 'delete', prunePreview: null }); hostChanged(); commit.postPrune(posted(), true, previewHash, hold);
 };
 
 
@@ -2229,12 +2230,12 @@ const documentationLend: DocumentationLend = {
 const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
-const panelsClean = (confirm: boolean): void => {
+const panelsClean = (confirm: boolean, hold?: readonly string[]): void => {
   if (!commit.isFigma || host.panelsClean.busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
   setHost({ panelsClean: { ...host.panelsClean, busy: confirm ? 'remove' : 'count' } });
   invalidate('host:update');
-  commit.postPanelsClean(confirm);
+  commit.postPanelsClean(confirm, hold);
 };
 
 // ---- Update file (#2909 IA v2 phase 1) ------------------------------------------------------------------
@@ -2537,7 +2538,7 @@ const updateFileLend: UpdateFileLend = {
   }),
   stopAgent: (id) => commit.postAgentStop(id),
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
-  panelsClean: (confirm) => panelsClean(confirm),
+  panelsClean: (confirm, hold) => panelsClean(confirm, hold),
   queueSets,
   check: (theme) => commit.requestFileSets(panelBrand(theme)),
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
