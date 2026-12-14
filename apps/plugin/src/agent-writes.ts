@@ -1,5 +1,6 @@
 /**
- * THE AGENT LINK'S NODE WRITES (#5316, #3147 Phase 2b; command names approved as Q3147.14 A). Today: `set-properties`.
+ * THE AGENT LINK'S NODE WRITES (#5316, #3147 Phase 2b; command names approved as Q3147.14 A): `set-properties`,
+ * `swap-instances` and `restyle-text`.
  *
  * Each writes ONLY through the shared write guard (`agent-write-guard.ts`): the guard clears each listed layer, saves the
  * named version before the first write, and refuses a spec override on an instance, a call that removes or resets, and a
@@ -18,12 +19,24 @@
  * panel write waits for it, or is refused during it, and the other way round, as for every other write. The canvas
  * announces it (`agent-run-notice.ts`), and its run gets an Activity row of its own from `layerEditsVerdict` below.
  *
+ * `swap-instances` (T7, #5316 part 2) calls `swapComponent` on an instance that is ALREADY THERE, and nothing else. It never
+ * makes an instance or inserts one into a slot: an insert into an instance's slot shows locally but never reaches the
+ * server (the proposal's §2), and `swapComponent` keeps the layer, its id and its place. The component comes by key
+ * (imported, raced against `IMPORT_TIMEOUT_MS`, a stall refusing only its own swap) or by the id of a component in the
+ * file. Every result says `serverReadBack: "required"`: a local swap is not proof the server has it.
+ *
+ * `restyle-text` (T12, #5316 part 2) attaches a text style to a listed text layer ONLY when the style's family, font
+ * style (the weight, and italic) and size all equal the layer's, so attaching it moves no glyph's font; anything else is
+ * left as it is and listed in `unmatched`. `match-style` takes the one local text style that matches (none, or more
+ * than one, is listed); `instance-counterpart` takes the style of the same layer in the main component, read from the
+ * layer's id (`I<instance>;…;<layer in the main>`). It calls `setTextStyleIdAsync` only, so characters and fills are kept.
+ *
  * MAIN THREAD, no plugin typings (the structural `WriteHost`), like `agent-reads.ts`.
  */
-import type { SetPropertiesArgs, PropValue } from './agent-protocol';
+import type { SetPropertiesArgs, PropValue, SwapInstancesArgs, RestyleTextArgs } from './agent-protocol';
 import type { MainToUi } from './messages';
 import type { ReadNode } from './agent-reads';
-import { HostRefused, openWriteGuard, type Refused, type WriteHost } from './agent-write-guard';
+import { HostRefused, openWriteGuard, type Refused, type TextStyleLike, type WriteHost } from './agent-write-guard';
 
 /** How long one import by key may take before its edit is refused. */
 export const IMPORT_TIMEOUT_MS = 20_000;
@@ -113,6 +126,136 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
   return { version: v?.title ?? null, versionId: v?.id ?? null, changed, refused, partial: notRun.length > 0, notRun };
 };
 
+/** A component as `swap-instances` reports it. */
+type ComponentRef = { id: string; key: string | null; name: string };
+const refOf = (c: ReadNode): ComponentRef => ({ id: c.id, key: typeof c.key === 'string' && c.key ? c.key : null, name: String(c.name) });
+const sizeOf = (n: ReadNode): { width: number | null; height: number | null } => ({ width: typeof n.width === 'number' ? n.width : null, height: typeof n.height === 'number' ? n.height : null });
+
+/** `swap-instances`: each listed instance swapped to its component with `swapComponent`, through the guard. Never an insert. */
+export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, opts: { importTimeoutMs?: number; now?: () => number } = {}) => {
+  const now = opts.now ?? (() => Date.now());
+  const started = now();
+  const guard = openWriteGuard(host, { cmd: 'swap-instances', version: args.version, ids: args.swaps.map((s) => s.id), protect: args.protect });
+  const swapped: Array<{ id: string; from: ComponentRef | null; to: ComponentRef; sizeBefore: ReturnType<typeof sizeOf>; sizeAfter: ReturnType<typeof sizeOf> }> = [];
+  const changed: Array<{ id: string; prop: string; before: unknown; after: unknown }> = [];
+  const refused: Refused[] = [];
+  const notRun: string[] = [];
+  for (const [i, swap] of args.swaps.entries()) {
+    if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.swaps.slice(i).map((s) => s.id)); break; }
+    const got = await guard.target(swap.id);
+    if (!got.ok) { refused.push(got.refused); continue; }
+    const n = got.target.layer;
+    // DRAFT (#5316): the two details below are new; the import ones are set-properties' approved words.
+    if (n.type !== 'INSTANCE') { refused.push({ id: swap.id, reason: 'not-instance', detail: `a ${n.type} layer is not an instance, so it has no component to swap` }); continue; }
+    const fail = (detail: string): Refused => ({ id: swap.id, reason: 'bad-value', detail });
+    let c: ReadNode | null;
+    if ('key' in swap.to) {
+      const key = swap.to.key;
+      if (!host.importComponentByKeyAsync) { refused.push(fail('this host cannot import a component by key')); continue; }
+      try { c = await within(host.importComponentByKeyAsync(key), opts.importTimeoutMs ?? IMPORT_TIMEOUT_MS); } catch (e) { refused.push(fail(`the component with key ${key} could not be imported: ${errText(e)}`)); continue; }
+      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`key ${key} is not a component`)); continue; }
+    } else {
+      const localId = swap.to.localId;
+      try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; } // DRAFT (#5316)
+      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`layer ${localId} is not a component in this file`)); continue; } // DRAFT (#5316)
+    }
+    let from: ComponentRef | null = null;
+    try { const m = await n.getMainComponentAsync?.(); from = m ? refOf(m) : null; } catch { from = null; }
+    const sizeBefore = sizeOf(n);
+    try {
+      await guard.write(got.target, { call: 'swapComponent', args: [c] });
+    } catch (e) {
+      if (!(e instanceof HostRefused)) throw e;
+      refused.push({ id: swap.id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
+      continue;
+    }
+    const to = refOf(c);
+    swapped.push({ id: swap.id, from, to, sizeBefore, sizeAfter: sizeOf(n) });
+    changed.push({ id: swap.id, prop: 'component', before: from?.name ?? null, after: to.name });
+  }
+  const v = guard.version();
+  return { version: v?.title ?? null, versionId: v?.id ?? null, swapped, changed, refused, partial: notRun.length > 0, notRun, serverReadBack: 'required' as const };
+};
+
+/** Why `restyle-text` left a text layer as it is. */
+export type Unmatched = { id: string; reason: 'not-text' | 'mixed' | 'no-style' | 'ambiguous' | 'mismatch' | 'no-counterpart' | 'font-unavailable'; detail: string };
+type Font = { family: string; style: string; size: number };
+/** A layer's or a style's font, or null when it is mixed (`figma.mixed`) or missing. */
+const fontOf = (x: { fontName?: unknown; fontSize?: unknown }): Font | null => {
+  const f = x.fontName as { family?: unknown; style?: unknown } | undefined;
+  if (!f || typeof f !== 'object' || typeof f.family !== 'string' || typeof f.style !== 'string' || typeof x.fontSize !== 'number') return null;
+  return { family: f.family, style: f.style, size: x.fontSize };
+};
+/** The fields of `want` that `got` does not equal: family, style (the weight) and size, every one compared. */
+const fontMisses = (got: Font, want: Font): string[] =>
+  (['family', 'style', 'size'] as const).filter((k) => got[k] !== want[k]).map((k) => `${k} ${JSON.stringify(got[k])} vs ${JSON.stringify(want[k])}`);
+const fontText = (f: Font): string => `${f.family} ${f.style} ${f.size}`;
+
+/** `restyle-text`: a text style attached to each listed text layer whose font it matches, through the guard. */
+export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: { now?: () => number } = {}) => {
+  const now = opts.now ?? (() => Date.now());
+  const started = now();
+  const guard = openWriteGuard(host, { cmd: 'restyle-text', version: args.version, ids: args.ids, protect: args.protect });
+  const changed: Array<{ id: string; prop: string; before: unknown; after: unknown }> = [];
+  const unmatched: Unmatched[] = [];
+  const already: string[] = [];
+  const refused: Refused[] = [];
+  const notRun: string[] = [];
+  let local: TextStyleLike[] | null = null;
+  const styleName = async (id: unknown): Promise<string | null> => {
+    if (typeof id !== 'string' || !id) return null;
+    try { return (await host.getStyleByIdAsync?.(id))?.name ?? id; } catch { return id; }
+  };
+  // DRAFT (#5316): every `detail` below is agent-facing and new.
+  for (const [i, id] of args.ids.entries()) {
+    if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.ids.slice(i)); break; }
+    const got = await guard.target(id);
+    if (!got.ok) { refused.push(got.refused); continue; }
+    const n = got.target.layer as ReadNode & { fontName?: unknown; fontSize?: unknown };
+    const leave = (reason: Unmatched['reason'], detail: string) => { unmatched.push({ id, reason, detail }); };
+    if (n.type !== 'TEXT') { leave('not-text', `the layer is ${n.type}, not TEXT`); continue; }
+    const font = fontOf(n);
+    if (!font) { leave('mixed', 'the layer mixes fonts or sizes, so no one style matches it'); continue; }
+    let style: TextStyleLike;
+    if (args.mode === 'match-style') {
+      if (!host.getLocalTextStylesAsync) { leave('no-style', 'this host cannot list the file\'s text styles'); continue; }
+      local ??= await host.getLocalTextStylesAsync();
+      const hits = local.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
+      if (hits.length === 0) { leave('no-style', `no local text style is ${fontText(font)}`); continue; }
+      if (hits.length > 1) { leave('ambiguous', `${hits.length} local text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
+      style = hits[0];
+    } else {
+      const seg = id.includes(';') ? id.slice(id.lastIndexOf(';') + 1) : null;
+      if (!seg) { leave('no-counterpart', 'the layer is not inside an instance'); continue; }
+      let twin: ReadNode | null = null;
+      try { twin = await host.getNodeByIdAsync(seg); } catch { twin = null; }
+      if (!twin) { leave('no-counterpart', `the main component's layer ${seg} could not be read`); continue; }
+      const sid = twin.textStyleId;
+      if (typeof sid !== 'string' || !sid) { leave('no-style', `the main component's layer ${seg} has no text style`); continue; }
+      let s: TextStyleLike | { id: string; name: string } | null = null;
+      try { s = (await host.getStyleByIdAsync?.(sid)) ?? null; } catch { s = null; }
+      const sf = s ? fontOf(s as TextStyleLike) : null;
+      if (!s || !sf) { leave('no-style', `the main component's style ${sid} could not be read`); continue; }
+      const miss = fontMisses(font, sf);
+      if (miss.length) { leave('mismatch', `the main component's style ${s.name} differs: ${miss.join(', ')}`); continue; }
+      style = s as TextStyleLike;
+    }
+    if (n.textStyleId === style.id) { already.push(id); continue; }
+    try { await host.loadFontAsync?.({ family: font.family, style: font.style }); } catch (e) { leave('font-unavailable', `${font.family} ${font.style} could not be loaded: ${errText(e)}`); continue; }
+    const before = await styleName(n.textStyleId);
+    try {
+      await guard.write(got.target, { call: 'setTextStyleIdAsync', args: [style.id] });
+    } catch (e) {
+      if (!(e instanceof HostRefused)) throw e;
+      refused.push({ id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
+      continue;
+    }
+    changed.push({ id, prop: 'textStyle', before, after: style.name });
+  }
+  const v = guard.version();
+  return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.length, changed, unmatched, already, refused, partial: notRun.length > 0, notRun };
+};
+
 /** #5329: what a node write returns, as far as its Activity row reads it. `set-properties`' result is one; a node write
  *  that joins Layer edits returns the same fields. */
 export type NodeWriteResult = {
@@ -120,6 +263,8 @@ export type NodeWriteResult = {
   readonly changed: ReadonlyArray<{ readonly id: string; readonly prop: string; readonly before: unknown; readonly after: unknown }>;
   readonly refused: readonly Refused[];
   readonly notRun: readonly string[];
+  /** #5316 part 2: `restyle-text`'s layers left as they are. They keep the row from reading ok, as a refusal does. */
+  readonly unmatched?: readonly Unmatched[];
 };
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
@@ -134,6 +279,8 @@ export const LAYER_EDITS_COPY = {
   changed: (id: string, prop: string, before: string, after: string): string => `${id} · ${prop}: ${before} → ${after}`,
   refused: (r: Refused): string => `${r.id}: refused — ${r.reason}${r.rule ? ` (${r.rule})` : ''}${r.prop ? `, ${r.prop}` : ''}`,
   notRun: (id: string): string => `${id}: not run — over the time budget`,
+  /** DRAFT (#5316): a text layer `restyle-text` left as it is. */
+  unmatched: (u: Unmatched): string => `${u.id}: left as it is — ${u.reason}`,
   /** Approved 2026-12-14 (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
   threwHeadline: 'Layer edits did not finish',
 } as const;
@@ -143,8 +290,9 @@ export const LAYER_EDITS_COPY = {
 export const layerEditsVerdict = (r: NodeWriteResult): Extract<MainToUi, { type: 'layer-edits-result' }> => {
   const done = new Set(r.changed.map((c) => c.id)).size;
   // Layers, not edits: a layer listed twice counts once (#5338 review N1).
-  const of = new Set([...r.changed.map((c) => c.id), ...r.refused.map((x) => x.id), ...r.notRun]).size;
-  const ok = r.refused.length === 0 && r.notRun.length === 0;
+  const unmatched = r.unmatched ?? [];
+  const of = new Set([...r.changed.map((c) => c.id), ...r.refused.map((x) => x.id), ...r.notRun, ...unmatched.map((u) => u.id)]).size;
+  const ok = r.refused.length === 0 && r.notRun.length === 0 && unmatched.length === 0;
   return {
     type: 'layer-edits-result',
     ok,
@@ -154,6 +302,7 @@ export const layerEditsVerdict = (r: NodeWriteResult): Extract<MainToUi, { type:
       ...r.changed.map((c) => LAYER_EDITS_COPY.changed(c.id, c.prop, shown(c.before), shown(c.after))),
       ...r.refused.map(LAYER_EDITS_COPY.refused),
       ...r.notRun.map(LAYER_EDITS_COPY.notRun),
+      ...unmatched.map(LAYER_EDITS_COPY.unmatched),
     ],
   };
 };

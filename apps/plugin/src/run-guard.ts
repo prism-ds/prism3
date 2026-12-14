@@ -29,7 +29,7 @@
  *  #5329 (Q5316.1 A): every one runs as ONE operation, "Layer edits": it holds the file (`guardFor`), is announced on the
  *  canvas (`agent-run-notice.ts`) and has its own Activity row. A new node write joins by being added here, and to the
  *  studio's `AGENT_OP` (`test-agent-link.ts` `layer-edits/ops` fails until it is). */
-export const NODE_WRITE_COMMANDS = ['set-properties'] as const;
+export const NODE_WRITE_COMMANDS = ['set-properties', 'swap-instances', 'restyle-text'] as const;
 export type NodeWriteCmd = typeof NODE_WRITE_COMMANDS[number];
 
 /** The operations that write, by the agent command's name (the wire's names for them). */
