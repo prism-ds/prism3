@@ -28988,6 +28988,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
     await settle(page);
     const w0 = await runRead(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S2-held-${theme}-${w}.png`) });
     const stopSent = await sent();
     // MUTATIONS: waiting rows read done once stopping (`i > at`), or every row done once stopping → this arm, by name.
     ok(JSON.stringify(w0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'running', 'Button', 'Updating'], ['tag', 'waiting', 'Tag', 'Waiting']])
@@ -29098,6 +29099,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     for (let i = 0; i < 9; i++) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: TWELVE[i], done: i, total: 12 });
     await settle(page);
     const n9 = await runRead(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S2-blocked-${theme}-${w}.png`) });
     // MUTATIONS (#5207): the held count dropped from the foot, or the blocked set dropped from the run's list → this arm, by name.
     const n9blocked = n9.shape.find((x) => x[1] === 'checkbox-control') ?? null;
     const n9held = n9.shape.find((x) => x[1] === 'switch-control') ?? null;
