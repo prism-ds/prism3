@@ -32,6 +32,7 @@ import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
 import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
 import { must } from '../must';
+import { afterFrame } from '../ui/next-task';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
 export type BarView = {
@@ -408,7 +409,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       e.preventDefault();
       act.artifact(must(x.artifacts[to], `artifact ${to}`).id);
       // The page is drawn again for the new artifact; the key moves focus with the selection, as Documentation's tabs do.
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-p3="export-artifact"][aria-selected="true"]')?.focus());
+      // #4465: on the task after the frame, never inside its callback: focus() scrolls an off-screen control into view.
+      afterFrame(() => document.querySelector<HTMLElement>('[data-p3="export-artifact"][aria-selected="true"]')?.focus());
     });
     // The hairline is the head's, as Documentation's is, so it keeps to the column while the tabs keep their focus-ring room.
     const tabHead = h('div', 'p3-export-tabhead');
@@ -447,7 +449,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
           e.preventDefault();
           opts[(i + step + opts.length) % opts.length]?.click();
           // The page is drawn again for the new setting; focus follows the selection, as the artifact tabs' keys do.
-          requestAnimationFrame(() => document.querySelector<HTMLElement>(`.p3-export-oseg[data-key="${CSS.escape(s.key)}"] [aria-checked="true"]`)?.focus());
+          // #4465: after the frame, as the artifact tabs' focus is, since focus() can scroll.
+          afterFrame(() => document.querySelector<HTMLElement>(`.p3-export-oseg[data-key="${CSS.escape(s.key)}"] [aria-checked="true"]`)?.focus());
         });
         row.append(sseg, h('p', 'p3-bardlg-note', s.desc));
         sets.append(row);

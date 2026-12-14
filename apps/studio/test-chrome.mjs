@@ -3821,7 +3821,7 @@ for (const host of ['web', 'figma']) {
         if (at) await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const a1 = await agentState();
-        ok(a1.name === 'Agent link' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link", aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
+        ok(a1.name === 'Agent link, agent link on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link, agent link on" (#5149), aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
         const mc = await measure(page, `${where} / Agent on`, host, w);
         check(mc, `${where} / Agent on`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-toggle"]'] });
         await shot('agent');
@@ -5341,7 +5341,8 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 //
 //   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
 //   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in (null when it ran outside a frame, in the edit itself). Only the
+//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
+//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
 //   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
 //   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
 //   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
@@ -5353,20 +5354,42 @@ const FRAME_MS = 16;
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
-  let real = null, n = 0, at = null;
+  let real = null, n = 0, at = null, posted = null;
   // Every callback in one real frame shares its timestamp, so a new timestamp is the next virtual frame.
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (now !== real) { real = now; n++; }
     at = n * frame;
     try { cb(at); } finally { at = null; }
   });
+  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
+  // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
+  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  const MC = window.MessageChannel;
+  window.MessageChannel = class extends MC {
+    constructor() {
+      super();
+      const times = [];
+      const p1 = this.port1, p2 = this.port2;
+      const post = p2.postMessage.bind(p2);
+      p2.postMessage = (...a) => { times.push(at); return post(...a); };
+      let handler = null;
+      Object.defineProperty(p1, 'onmessage', { get: () => handler, set: (fn) => { handler = fn; } });
+      p1.addEventListener('message', (ev) => {
+        const t = times.shift() ?? null, before = posted;
+        posted = t;
+        try { handler?.call(p1, ev); } finally { posted = before; }
+      });
+      p1.start();
+    }
+  };
   window.__glide = [];
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at });
+      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
@@ -14612,8 +14635,8 @@ for (const host of ['web', 'figma']) {
             const f = await page.evaluate(SWITCH_PROBE);
             const at = `29b ${host} ${f.theme} ${w}`;
             const state = on ? 'on' : 'off';
-            ok(f.role === 'switch' && f.name === 'Agent link' && f.checked === String(on) && !f.retired,
-              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named "Agent link" (#4184), aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
+            ok(f.role === 'switch' && f.name === (on ? 'Agent link, agent link on' : 'Agent link') && f.checked === String(on) && !f.retired,
+              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named ${on ? '"Agent link, agent link on" (#5149)' : '"Agent link" (#4184)'}, aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
             ok(JSON.stringify(f.track) === JSON.stringify([36, 20]) && f.knobIn && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
               `${at}: #3083 Q3083.7 B: the Agent switch's track is the bar-only 36 × 20, its knob inside it, and its hit target ${TARGET_MIN}px or more each way (track ${JSON.stringify(f.track)}, knob inside ${f.knobIn}, hit ${JSON.stringify(f.hit)})`);
             ok(f.label === (narrowBar ? 'glyph:agent' : 'Agent link'),
@@ -29922,13 +29945,174 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
 //     the button still reads "Updates · Done", and the next opening shows the receipt on the Queue tab.
-//   · The owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the Updates button's name, the
-//     button that opens History, says "agent link on"; off, it does not.
+//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch's name says "agent link on"; the Updates
+//     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
 //     opening with nothing else to show opens on History, and showing it clears the dot.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
+// #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
+// runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
+// `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
+// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
+// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
+// `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
+// control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
+// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
+// link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
+// follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
+//
+// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
+// …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
+// segment …`.
+if (runs('4465')) {
+console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
+{
+  const where = '4465 web light 1280';
+  const prep = (page) => page.addInitScript(() => {
+    let depth = 0;
+    const tally = { all: 0, inFrame: 0, said: [] };
+    window.__p3FrameScrolls = tally;
+    const inFrame = (fn) => function (...a) { depth++; try { return fn.apply(this, a); } finally { depth--; } };
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf(inFrame(cb));
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO { constructor(cb) { super(inFrame(cb)); } };
+    const note = (what) => { tally.all++; if (depth > 0) { tally.inFrame++; if (tally.said.length < 5) tally.said.push(`${what}: ${(new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim()).join(' < ')}`); } };
+    for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) {
+      const f = Element.prototype[m];
+      Element.prototype[m] = function (...a) { note(m); return f.apply(this, a); };
+    }
+    for (const p of ['scrollTop', 'scrollLeft']) {
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
+      Object.defineProperty(Element.prototype, p, { ...d, set(v) { if (this[p] !== v) note(p); d.set.call(this, v); } });
+    }
+    // focus() scrolls an off-screen control into view by the same path, unless it is told not to.
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
+  });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  let step = 'open';
+  try {
+    const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
+    const rest = () => page.evaluate(() => new Promise((res) => {
+      const b = document.querySelector('[data-p3="preview-body"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    step = 'the eased reveal';
+    await goPlace(page, 'color-fills');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    const revealTop = await rest();
+    const reveal = await tally();
+    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
+      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    step = 'a jump link';
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await page.evaluate(() => new Promise((res) => {
+      const p = document.querySelector('[data-p3="levers-pane"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(p.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    const jump = await tally();
+    ok(jump.all >= 3 && jump.inFrame === 0,
+      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    step = "Type's italic chips (smoke arm 39's path)";
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
+    await hooks.need(page, '[data-p3="italic-row"][data-group="caption"]');
+    await rest();
+    await tally();
+    for (const chip of ['[data-p3="italic-choice-both"]', '[data-p3="italic-choice-only"]', '[data-p3="italic-choice-upright"]']) {
+      await hooks.click(page.locator(`[data-p3="italic-row"][data-group="caption"] ${chip}`));
+      await rest();
+    }
+    const chips = await tally();
+    ok(chips.all > 0 && chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    step = "a slider drag (section 46's path)";
+    await goPlace(page, 'shape');
+    const slider = page.locator('[data-p3="radius-scale-slider"]');
+    await hooks.need(page, '[data-p3="radius-scale-slider"]');
+    await hooks.scrollIntoView(slider);
+    // Under reduced motion the preview's reveal is one instant scroll, made in the edit itself (Q4), so the write
+    // perFrame hands on is where it lands: the preview scrolled away first, so the drag's first write must move it.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+    await rest();
+    await tally();
+    const g = await slider.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max) }; });
+    const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w, to = at + (g.x + g.w - at) * 0.75;
+    await page.mouse.move(at, g.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(at + ((to - at) * i) / 12, g.y); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); }
+    await page.mouse.up();
+    await settle(page);
+    const dragged = await tally();
+    const moved = await slider.evaluate((n) => Number(n.value));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
+      `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    step = "the token menu's target row (section 5095's path)";
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
+    const landed = await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'token-row-target', null, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const menu = await tally();
+    ok(landed && menu.all > 0 && menu.inFrame === 0,
+      `#4465: a token link scrolls the token menu to its target row (focused ${landed}, ${menu.all} scrolls) with no scroll inside a frame callback (${menu.inFrame}${menu.said.length ? `: ${menu.said.join(' | ')}` : ''})`);
+    step = "the arrow keys on Export's artifact tabs and option segments";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+    await settle(page);
+    const onTab = () => page.evaluate(() => document.querySelector('[data-p3="export-artifact"][aria-selected="true"]')?.textContent ?? null);
+    const tab0 = await onTab();
+    await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
+    await tally();
+    await page.keyboard.press('ArrowRight');
+    const tabFocused = await page.waitForFunction((was) => { const a = document.activeElement; return a?.getAttribute('data-p3') === 'export-artifact' && a.getAttribute('aria-selected') === 'true' && a.textContent !== was; }, tab0, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const tabs = await tally();
+    ok(tabFocused && tabs.all > 0 && tabs.inFrame === 0,
+      `#4465: an arrow key on Export's artifact tabs moves the selection and its focus (from ${tab0}, focus followed ${tabFocused}, ${tabs.all} scrolls or focuses) with none inside a frame callback (${tabs.inFrame}${tabs.said.length ? `: ${tabs.said.join(' | ')}` : ''})`);
+    // Not every artifact has settings: the first that does, by its tab.
+    for (const t of await page.locator('[data-p3="export-artifact"]').all()) {
+      if (await page.locator('.p3-export-oseg').count()) break;
+      await hooks.click(t);
+      await settle(page);
+    }
+    const seg = await page.evaluate(() => { const b = document.querySelector('.p3-export-oseg [aria-checked="true"]'); return b ? { key: b.closest('.p3-export-oseg').dataset.key, on: b.textContent } : null; });
+    if (seg) {
+      await page.locator(`.p3-export-oseg[data-key="${seg.key}"] [aria-checked="true"]`).focus();
+      await tally();
+      await page.keyboard.press('ArrowRight');
+    }
+    const segFocused = !!seg && await page.waitForFunction(({ key, on }) => { const a = document.activeElement; return !!a?.closest(`.p3-export-oseg[data-key="${key}"]`) && a.getAttribute('aria-checked') === 'true' && a.textContent !== on; }, seg, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const segs = await tally();
+    ok(segFocused && segs.all > 0 && segs.inFrame === 0,
+      `#4465: an arrow key on an Export option segment moves the choice and its focus (${JSON.stringify(seg)}, focus followed ${segFocused}, ${segs.all} scrolls or focuses) with none inside a frame callback (${segs.inFrame}${segs.said.length ? `: ${segs.said.join(' | ')}` : ''})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };
@@ -30064,15 +30248,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!u0.open && JSON.stringify(u0.unseen) === '[" · Done","check"]' && u0.idle === 'Updates · Done' && u0.btnName === 'Updates, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates · Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
+    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
     await settle(page);
     const l0 = await s4Read(page);
+    const sw0 = await switchName();
     await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
     await settle(page);
     const l1 = await s4Read(page);
-    // MUTATION: the link's words dropped from the name (`s.linkOn && 'agent link on'` removed from `historyWords`) → this arm, by name.
-    ok(l0.btnName === 'Updates, the update finished, not seen yet, agent link on' && l1.btnName === 'Updates, the update finished, not seen yet',
-      `${where}: the owner's top-bar decision (2026-10-05, kept 2026-12-07): with the agent link on, the button that opens History is named "Updates, the update finished, not seen yet, agent link on"; off, "Updates, the update finished, not seen yet" (${JSON.stringify([l0.btnName, l1.btnName])})`);
+    const sw1 = await switchName();
+    // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
+    // → this arm, by name; the switch's name kept at "Agent link" while on (`agentSwitchName` dropped) → this arm, by name.
+    ok(l0.btnName === 'Updates, the update finished, not seen yet' && l1.btnName === 'Updates, the update finished, not seen yet'
+      && sw0 === 'Agent link, agent link on' && sw1 === 'Agent link',
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -30370,8 +30559,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b0 = await s5Read(page);
     // MUTATION: the button not busy for an agent's write (`setBusy(button, !!r.run)` as before) → this arm, by name.
     // At 380 the count is not drawn (the Agent switch's busy mark says it there); the name still does.
-    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file, agent link on',
-      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file, agent link on" (S4's "agent link on", kept by the owner 2026-12-07, follows) (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
+    ok(!b0.open && b0.busy === 'true' && b0.label === (w === 380 ? 'Updating' : 'Updating · Agent') && b0.btnName === 'Updates, the agent is running Update file',
+      `${where}: #4932 B8: an agent's Update file does not open the drawer; the top bar's button carries its status, "Updating · Agent", named "Updates, the agent is running Update file" (with the link on: "agent link on" is the Agent switch's, #5149) (${JSON.stringify([b0.open, b0.busy, b0.label, b0.btnName])})`);
     step = 'the tagged row';
     await openDrawer();
     // The opening reads the file afresh; its answer, with Badge still queued.
@@ -30387,11 +30576,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
     ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
       `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
-    // Measured in light only: in dark the Agent switch's busy mark, drawn while any agent write runs, reads 4.16:1 (#5145).
-    if (theme === 'light') {
-      const mr = await measure(page, `${where} / agent row`, 'figma', w);
-      check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
-    }
+    // In both themes: the Agent switch's busy mark, drawn while any agent write runs, is measured as drawn on the bar's
+    // ground (#5145: it read 4.16:1 in dark in text-2; the owner moved it to text-1, 2026-12-14). Its word and its line are
+    // held by name: present and measured, so the contrast arm below cannot pass by not meeting them.
+    // MUTATION: the busy mark back in `--p3-text-2` (`chrome.css`, `.p3-agent-busy`) → the dark column's "every chrome text
+    // node clears 4.5:1" arm, by name.
+    const mr = await measure(page, `${where} / agent row`, 'figma', w);
+    const busyNodes = mr.text.filter((t) => /agent-busy/.test(t.el));
+    ok(w === 380 || busyNodes.some((t) => /p3-agent-busy-word "Running"/.test(t.el)),
+      `${where} / agent row: #5145: the Agent switch's busy mark's word "Running" is among the text nodes measured (${JSON.stringify(busyNodes.map((t) => [t.el, t.r]))})`);
+    console.log(`  ${where} / agent row: the busy mark measured ${busyNodes.map((t) => `${t.el} ${t.r}:1`).join(', ') || 'no text (its word hides at 380)'}`);
+    check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
     await sent();
     await page.locator('[data-p3="update-agent-stop"]').focus();
