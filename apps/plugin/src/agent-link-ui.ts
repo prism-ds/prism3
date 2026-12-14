@@ -206,7 +206,8 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
 };
 
 /** The top bar's Agent switch's accessible name (#5149, the owner, 2026-12-07): "Agent link", and while the link is on,
- *  "agent link on" after it, the words the Updates button's name carried until then. Pure. */
+ *  "agent link on" after it, the words the Updates button's name carried until then. Both strings are approved; the
+ *  composition, "Agent link, agent link on", is DRAFT (#5149), listed in the PR for the owner. Pure. */
 export const agentSwitchName = (on: boolean): string => (on ? 'Agent link, agent link on' : 'Agent link');
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
