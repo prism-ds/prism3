@@ -5341,7 +5341,8 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 //
 //   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
 //   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in (null when it ran outside a frame, in the edit itself). Only the
+//   the edit, with the frame time it ran in, or of the frame whose callback it ran right after (#4465: a glide's
+//   step scrolls on the task after its frame callback), and null when it ran in the edit itself. Only the
 //   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
 //   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
 //   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
@@ -5353,12 +5354,23 @@ const FRAME_MS = 16;
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
-  let real = null, n = 0, at = null;
+  let real = null, n = 0, at = null, after = null;
   // Every callback in one real frame shares its timestamp, so a new timestamp is the next virtual frame.
+  // #4465: a glide step times itself in the frame callback and scrolls on the task right after it (`ui/next-task.ts`),
+  // never inside the callback. So a scroll on that task carries the frame's time (`after`): this hook's message is
+  // posted after the callback's own, so it clears `after` once the step's task has run. A scroll in the edit itself
+  // (the reduced-motion jump), or one timed on the wall clock, still reads null.
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (now !== real) { real = now; n++; }
     at = n * frame;
-    try { cb(at); } finally { at = null; }
+    try { cb(at); } finally {
+      const t = at;
+      at = null;
+      after = t;
+      const ch = new MessageChannel();
+      ch.port1.onmessage = () => { ch.port1.close(); if (after === t) after = null; };
+      ch.port2.postMessage(null);
+    }
   });
   window.__glide = [];
   const scrollTo = Element.prototype.scrollTo;
@@ -5366,7 +5378,7 @@ const installGlideLog = (page) => page.evaluate((frame) => {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at });
+      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? after });
     }
     return scrollTo.apply(this, a);
   };
