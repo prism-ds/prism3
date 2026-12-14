@@ -67,7 +67,7 @@ export type CatalogEntry = {
   section: string | null;
   /** The definition's Queue tile (#5198 slice 3): the owner-approved glyph the Updates drawer draws beside its name
    *  (`ComponentDef.tileGlyph`). `null` for a definition with none, which `lint-tile-glyphs.ts` refuses for every
-   *  registered one. */
+   *  registered one, and throughout the web's generated copy: the drawer is the plugin's alone. */
   glyph: TileGlyph | null;
 };
 export type Catalog = readonly CatalogEntry[];

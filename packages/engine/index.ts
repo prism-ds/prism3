@@ -115,5 +115,5 @@ export {
 export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Review, ReviewPick, Section } from './file-review';
 // The Updates drawer's row tiles (#5198 slice 3): the drawer's rows that are no component, and the inks the renderer
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
-export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-glyphs';
-export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-glyphs';
+export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
+export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';

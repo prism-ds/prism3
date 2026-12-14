@@ -25,38 +25,14 @@
  *
  * WHY A TABLE HERE AND A FIELD ON EACH DEF. Each def names its tile (`ComponentDef.tileGlyph`, set from this table), so
  * the def carries its glyph as #5198 decided; the drawings stay together in the order the owner reviewed them, one
- * place to compare against the approved file. The table has no import, so the web studio can read it through
- * `@prism3/engine` without pulling in a definition.
+ * place to compare against the approved file. The inks, the helpers and the drawer's own rows are in `tile-draw.ts`,
+ * which the web studio reads; this table reaches only the bundles that carry the definitions.
  */
 
-/** One layer's ink. The order of a glyph's layers is the order they paint. */
-export type TileInk = 'stroke' | 'fill' | 'faint' | 'faint-dashed' | 'faint-fill' | 'cut' | 'cut-fill';
-/** One layer: its ink and its path, in absolute commands on the 24-unit grid. */
-export type TileLayer = readonly [ink: TileInk, d: string];
-/** A tile glyph: its layers, painted in order, with the cuts applied over all of them. */
-export type TileGlyph = readonly TileLayer[];
+import { chevronDown, chevronRight, circle, line, plus, poly, rect, type TileGlyph } from './tile-draw';
 
-/** Every ink, for a gate and a renderer to hold their sets to. */
-export const TILE_INKS: readonly TileInk[] = ['stroke', 'fill', 'faint', 'faint-dashed', 'faint-fill', 'cut', 'cut-fill'];
-/** The faint inks' opacities, as drawn: the context ink at 40%, the dashed hit area at 50%. */
-export const TILE_FAINT: Readonly<Record<'faint' | 'faint-dashed' | 'faint-fill', number>> = { faint: 0.4, 'faint-dashed': 0.5, 'faint-fill': 0.4 };
-/** The dashed outline's dash and gap, as drawn. */
-export const TILE_DASH = '2 2.5';
-
-// ── the drawing file's helpers, number for number ────────────────────────────────────────────────────────────────
-const n = (v: number): number => +v.toFixed(3);
-/** A rounded rectangle, drawn clockwise from its top edge. */
-const rect = (x: number, y: number, w: number, h: number, r: number): string =>
-  `M${n(x + r)} ${y}H${n(x + w - r)}A${r} ${r} 0 0 1 ${n(x + w)} ${n(y + r)}V${n(y + h - r)}A${r} ${r} 0 0 1 ${n(x + w - r)} ${n(y + h)}H${n(x + r)}A${r} ${r} 0 0 1 ${x} ${n(y + h - r)}V${n(y + r)}A${r} ${r} 0 0 1 ${n(x + r)} ${y}Z`;
-/** A circle, as two half-arcs. */
-const circle = (cx: number, cy: number, r: number): string => `M${n(cx - r)} ${cy}A${r} ${r} 0 1 0 ${n(cx + r)} ${cy}A${r} ${r} 0 1 0 ${n(cx - r)} ${cy}Z`;
-/** A line. */
-const line = (x1: number, y1: number, x2: number, y2: number): string => `M${x1} ${y1}L${x2} ${y2}`;
-/** An open polyline through x, y pairs. */
-const poly = (...p: number[]): string => 'M' + p.reduce((a: string, v, i) => a + (i % 2 ? ` ${v}` : (i ? 'L' : '') + v), '');
-const plus = (cx: number, cy: number, h: number): string => line(cx, cy - h, cx, cy + h) + line(cx - h, cy, cx + h, cy);
-const chevronRight = (x: number, cy: number, h = 2.5): string => poly(x, cy - h, x + h, cy, x, cy + h);
-const chevronDown = (cx: number, y: number, h = 2.5): string => poly(cx - h, y, cx, y + h, cx + h, y);
+export type { TileGlyph, TileInk, TileLayer } from './tile-draw';
+export { ROW_TILES, TILE_INKS } from './tile-draw';
 
 /**
  * THE APPROVED DRAWINGS, by the name they were reviewed under, in the review page's order. A def names one with its
@@ -148,12 +124,3 @@ export const TILE_GLYPHS = {
 } as const satisfies Record<string, TileGlyph>;
 export type TileGlyphName = keyof typeof TILE_GLYPHS;
 
-/** THE DRAWER'S ROWS THAT ARE NO COMPONENT, from the same approved file: the Queue's Theme row (a split disc, the mode
- *  pair), and its Docs rows, Usage panels (a frame showing a component, then its notes) and Style guides (swatches over
- *  type lines). */
-export const ROW_TILES = {
-  theme: [['stroke', circle(12, 12, 8)], ['fill', 'M12 4A8 8 0 0 1 12 20Z']],
-  'usage-panels': [['stroke', rect(3, 4, 18, 16, 2)], ['stroke', rect(6, 7.5, 7, 4, 1.5)], ['stroke', line(6, 15, 18, 15)], ['stroke', line(6, 17.5, 13, 17.5)]],
-  'style-guides': [['stroke', rect(4, 3, 16, 18, 2)], ['fill', rect(7, 6, 3, 3, 0.75)], ['fill', rect(10.5, 6, 3, 3, 0.75)], ['faint-fill', rect(14, 6, 3, 3, 0.75)], ['stroke', line(7, 13, 17, 13)], ['stroke', line(7, 16.5, 13, 16.5)]],
-} as const satisfies Record<string, TileGlyph>;
-export type RowTileName = keyof typeof ROW_TILES;

@@ -23,12 +23,13 @@ import { leafForDef } from '../plugin/src/file-taxonomy';
 
 export const OUT = join(dirname(fileURLToPath(import.meta.url)), 'src', 'state', 'component-catalog-data.ts');
 
-/** The catalog, computed from the definitions. */
+/** The catalog, computed from the definitions. The web's copy carries no Queue tiles (#5198 slice 3): the Updates drawer
+ *  that draws them is the plugin's alone, and the drawings would cost the site bundle about 4 KB gzip for nothing. */
 export const computeCatalog = (): CatalogEntry[] =>
   catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }), (id) => {
     const at = leafForDef(id);
     return at ? { page: at.leaf.page, section: at.section.header } : null;
-  });
+  }).map((e) => ({ ...e, glyph: null }));
 
 /** The module text for a catalog. */
 export const render = (c: readonly CatalogEntry[]): string => `/**

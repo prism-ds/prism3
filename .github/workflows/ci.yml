@@ -819,6 +819,12 @@ jobs:
       - name: No icon glyph is bound or drawn above the 56px cap
         run: npx tsx packages/engine/lint-icon-cap.ts
 
+      # #5198 slice 3 (owner decisions 2026-12-09 and 2026-12-14): every component def carries its Queue tile, the glyph
+      # the Updates drawer draws beside its name, and every tile is the drawing the owner approved. The defs are counted
+      # three ways (the registry, the def files git tracks, a typed register), the drawings against approved digests.
+      - name: Every component carries its approved Queue tile
+        run: npx tsx packages/engine/lint-tile-glyphs.ts
+
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
       # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-B1 B).

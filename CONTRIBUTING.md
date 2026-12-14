@@ -1125,6 +1125,13 @@ npx tsx packages/engine/lint-icon-cap.ts            # no icon-set glyph is bound
                                                     # gate, never the icon.size ladder it caps (2xl stays
                                                     # for Avatar's box). A glyph a component owns is not
                                                     # an icon: Image's 180px marker became one in #5123.
+npx tsx packages/engine/lint-tile-glyphs.ts         # every component def carries its Queue tile, the
+                                                    # glyph the Updates drawer draws beside its name, and
+                                                    # each is the drawing the owner approved (#5198 slice
+                                                    # 3). The defs are counted three ways (the registry,
+                                                    # the def files git tracks, the typed DRAWS register),
+                                                    # never from the glyph table; the drawings are held to
+                                                    # digests of the approved file, not of the table.
 npx tsx packages/engine/lint-mark-provenance.ts     # every provider logo under marks/ has one record in
                                                     # marks/provenance.json and every record a file
                                                     # (#2343): EXPECTED is the folder walked from disk,

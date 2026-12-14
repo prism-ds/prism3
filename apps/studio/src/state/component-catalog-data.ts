@@ -18,12 +18,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Icons & assets",
     "section": "Foundations",
-    "glyph": [
-      [
-        "stroke",
-        "M12 17.75L5.828 20.995L7.007 14.122L2.007 9.255L8.907 8.255L11.993 2.002L15.079 8.255L21.979 9.255L16.979 14.122L18.158 20.995Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 63,
@@ -38,16 +33,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Icons & assets",
     "section": "Foundations",
-    "glyph": [
-      [
-        "stroke",
-        "M4.5 12A5 5 0 1 0 14.5 12A5 5 0 1 0 4.5 12Z"
-      ],
-      [
-        "stroke",
-        "M9.5 12A5 5 0 1 0 19.5 12A5 5 0 1 0 9.5 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 86,
@@ -62,16 +48,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Focus Ring",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "stroke",
-        "M6.5 6H17.5A4 4 0 0 1 21.5 10V14A4 4 0 0 1 17.5 18H6.5A4 4 0 0 1 2.5 14V10A4 4 0 0 1 6.5 6Z"
-      ],
-      [
-        "faint",
-        "M7.5 9H16.5A2 2 0 0 1 18.5 11V13A2 2 0 0 1 16.5 15H7.5A2 2 0 0 1 5.5 13V11A2 2 0 0 1 7.5 9Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 2,
@@ -135,16 +112,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Buttons",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 8H19A2 2 0 0 1 21 10V14A2 2 0 0 1 19 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "stroke",
-        "M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 576,
@@ -212,16 +180,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Buttons",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 8H19A2 2 0 0 1 21 10V14A2 2 0 0 1 19 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "stroke",
-        "M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 576,
@@ -289,16 +248,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Buttons",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 8H19A2 2 0 0 1 21 10V14A2 2 0 0 1 19 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "stroke",
-        "M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 576,
@@ -317,20 +267,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Wallet button",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 6H19A2 2 0 0 1 21 8V17A2 2 0 0 1 19 19H5A2 2 0 0 1 3 17V8A2 2 0 0 1 5 6Z"
-      ],
-      [
-        "stroke",
-        "M16.5 10H19.5A1.5 1.5 0 0 1 21 11.5V13.5A1.5 1.5 0 0 1 19.5 15H16.5A1.5 1.5 0 0 1 15 13.5V11.5A1.5 1.5 0 0 1 16.5 10Z"
-      ],
-      [
-        "fill",
-        "M16.75 12.5A0.75 0.75 0 1 0 18.25 12.5A0.75 0.75 0 1 0 16.75 12.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 68,
@@ -445,20 +382,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Sign-in button",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M14 4H18A2 2 0 0 1 20 6V18A2 2 0 0 1 18 20H14"
-      ],
-      [
-        "stroke",
-        "M4 12L14 12"
-      ],
-      [
-        "stroke",
-        "M10 8L14 12L10 16"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 96,
@@ -476,16 +400,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Icon button",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M8 5H16A3 3 0 0 1 19 8V16A3 3 0 0 1 16 19H8A3 3 0 0 1 5 16V8A3 3 0 0 1 8 5Z"
-      ],
-      [
-        "stroke",
-        "M12 9L12 15M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 216,
@@ -504,16 +419,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Icon button",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M8 5H16A3 3 0 0 1 19 8V16A3 3 0 0 1 16 19H8A3 3 0 0 1 5 16V8A3 3 0 0 1 8 5Z"
-      ],
-      [
-        "stroke",
-        "M12 9L12 15M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 216,
@@ -532,16 +438,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Icon button",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M8 5H16A3 3 0 0 1 19 8V16A3 3 0 0 1 16 19H8A3 3 0 0 1 5 16V8A3 3 0 0 1 8 5Z"
-      ],
-      [
-        "stroke",
-        "M12 9L12 15M9 12L15 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 216,
@@ -560,16 +457,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Flush Icon Button",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint-dashed",
-        "M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z"
-      ],
-      [
-        "stroke",
-        "M12 7.5L12 16.5M7.5 12L16.5 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 60,
@@ -587,16 +475,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Flush Icon Button",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint-dashed",
-        "M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z"
-      ],
-      [
-        "stroke",
-        "M12 7.5L12 16.5M7.5 12L16.5 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 60,
@@ -614,16 +493,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Flush Icon Button",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint-dashed",
-        "M7 4H17A3 3 0 0 1 20 7V17A3 3 0 0 1 17 20H7A3 3 0 0 1 4 17V7A3 3 0 0 1 7 4Z"
-      ],
-      [
-        "stroke",
-        "M12 7.5L12 16.5M7.5 12L16.5 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 60,
@@ -690,16 +560,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Toggle button",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M5 8H19A2 2 0 0 1 21 10V14A2 2 0 0 1 19 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "cut",
-        "M9.5 12L11.25 13.75L14.5 10.25"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 120,
@@ -717,16 +578,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Toggle button",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M5 8H19A2 2 0 0 1 21 10V14A2 2 0 0 1 19 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "cut",
-        "M9.5 12L11.25 13.75L14.5 10.25"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 60,
@@ -744,20 +596,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Field Label",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "stroke",
-        "M3 9L12 9"
-      ],
-      [
-        "stroke",
-        "M16 7L16 11M14.27 8L17.73 10M14.27 10L17.73 8"
-      ],
-      [
-        "faint",
-        "M5 14H19A2 2 0 0 1 21 16V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V16A2 2 0 0 1 5 14Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 24,
@@ -772,28 +611,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Field Message",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint",
-        "M5 3H19A2 2 0 0 1 21 5V8A2 2 0 0 1 19 10H5A2 2 0 0 1 3 8V5A2 2 0 0 1 5 3Z"
-      ],
-      [
-        "stroke",
-        "M3 16.5A3 3 0 1 0 9 16.5A3 3 0 1 0 3 16.5Z"
-      ],
-      [
-        "stroke",
-        "M6 15L6 16.5"
-      ],
-      [
-        "fill",
-        "M5.4 18.25A0.6 0.6 0 1 0 6.6 18.25A0.6 0.6 0 1 0 5.4 18.25Z"
-      ],
-      [
-        "stroke",
-        "M11.5 16.5L20 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
@@ -847,16 +665,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Text field",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 7H19A2 2 0 0 1 21 9V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V9A2 2 0 0 1 5 7Z"
-      ],
-      [
-        "stroke",
-        "M7 10L7 14"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -900,24 +709,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Textarea",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z"
-      ],
-      [
-        "stroke",
-        "M7 8.5L17 8.5"
-      ],
-      [
-        "stroke",
-        "M7 12.5L13 12.5"
-      ],
-      [
-        "stroke",
-        "M14.5 17.5L17.5 14.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -936,16 +728,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Checkbox",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M7.5 5H16.5A2.5 2.5 0 0 1 19 7.5V16.5A2.5 2.5 0 0 1 16.5 19H7.5A2.5 2.5 0 0 1 5 16.5V7.5A2.5 2.5 0 0 1 7.5 5Z"
-      ],
-      [
-        "stroke",
-        "M8.5 12L11 14.5L15.5 9.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 90,
@@ -988,20 +771,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Checkbox",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M5 8H9A2 2 0 0 1 11 10V14A2 2 0 0 1 9 16H5A2 2 0 0 1 3 14V10A2 2 0 0 1 5 8Z"
-      ],
-      [
-        "cut",
-        "M5 12L6.5 13.5L9 10.5"
-      ],
-      [
-        "stroke",
-        "M14 12L21 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -1018,24 +788,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Checkbox",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M4.5 4.5H7.5A1.5 1.5 0 0 1 9 6V9A1.5 1.5 0 0 1 7.5 10.5H4.5A1.5 1.5 0 0 1 3 9V6A1.5 1.5 0 0 1 4.5 4.5Z"
-      ],
-      [
-        "stroke",
-        "M12 7.5L21 7.5"
-      ],
-      [
-        "stroke",
-        "M4.5 13.5H7.5A1.5 1.5 0 0 1 9 15V18A1.5 1.5 0 0 1 7.5 19.5H4.5A1.5 1.5 0 0 1 3 18V15A1.5 1.5 0 0 1 4.5 13.5Z"
-      ],
-      [
-        "stroke",
-        "M12 16.5L19 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -1054,16 +807,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Radio",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 12A7 7 0 1 0 19 12A7 7 0 1 0 5 12Z"
-      ],
-      [
-        "fill",
-        "M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 60,
@@ -1105,20 +849,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Radio",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 12A4 4 0 1 0 11 12A4 4 0 1 0 3 12Z"
-      ],
-      [
-        "fill",
-        "M5.25 12A1.75 1.75 0 1 0 8.75 12A1.75 1.75 0 1 0 5.25 12Z"
-      ],
-      [
-        "stroke",
-        "M14 12L21 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -1135,28 +866,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Radio",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 7.5A3 3 0 1 0 9 7.5A3 3 0 1 0 3 7.5Z"
-      ],
-      [
-        "fill",
-        "M4.75 7.5A1.25 1.25 0 1 0 7.25 7.5A1.25 1.25 0 1 0 4.75 7.5Z"
-      ],
-      [
-        "stroke",
-        "M12 7.5L21 7.5"
-      ],
-      [
-        "stroke",
-        "M3 16.5A3 3 0 1 0 9 16.5A3 3 0 1 0 3 16.5Z"
-      ],
-      [
-        "stroke",
-        "M12 16.5L19 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -1175,16 +885,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Switch",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M8 7H16A5 5 0 0 1 21 12V12A5 5 0 0 1 16 17H8A5 5 0 0 1 3 12V12A5 5 0 0 1 8 7Z"
-      ],
-      [
-        "fill",
-        "M13 12A3 3 0 1 0 19 12A3 3 0 1 0 13 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 40,
@@ -1219,20 +920,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Switch",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 12L9 12"
-      ],
-      [
-        "stroke",
-        "M16 8H18A4 4 0 0 1 22 12V12A4 4 0 0 1 18 16H16A4 4 0 0 1 12 12V12A4 4 0 0 1 16 8Z"
-      ],
-      [
-        "fill",
-        "M16 12A2 2 0 1 0 20 12A2 2 0 1 0 16 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
@@ -1286,16 +974,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Select",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 7H19A2 2 0 0 1 21 9V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V9A2 2 0 0 1 5 7Z"
-      ],
-      [
-        "stroke",
-        "M14 11L16 13L18 11"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -1314,24 +993,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Veil",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z"
-      ],
-      [
-        "faint",
-        "M3 13L8 8.5L13 13"
-      ],
-      [
-        "fill",
-        "M3 13H21V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18Z"
-      ],
-      [
-        "cut-fill",
-        "M6.75 15.75H14.25A0.75 0.75 0 0 1 15 16.5V16.5A0.75 0.75 0 0 1 14.25 17.25H6.75A0.75 0.75 0 0 1 6 16.5V16.5A0.75 0.75 0 0 1 6.75 15.75Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 30,
@@ -1346,20 +1008,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Image",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "stroke",
-        "M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z"
-      ],
-      [
-        "stroke",
-        "M3 16L8 11L13 16L15 14L20.414 19.414"
-      ],
-      [
-        "stroke",
-        "M14 8.5A1.5 1.5 0 1 0 17 8.5A1.5 1.5 0 1 0 14 8.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 28,
@@ -1376,16 +1025,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Spinner",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint",
-        "M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z"
-      ],
-      [
-        "stroke",
-        "M12 4A8 8 0 0 1 20 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
@@ -1400,16 +1040,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Badge",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M8 9H16A3 3 0 0 1 19 12V12A3 3 0 0 1 16 15H8A3 3 0 0 1 5 12V12A3 3 0 0 1 8 9Z"
-      ],
-      [
-        "cut-fill",
-        "M9 11.25H15A0.75 0.75 0 0 1 15.75 12V12A0.75 0.75 0 0 1 15 12.75H9A0.75 0.75 0 0 1 8.25 12V12A0.75 0.75 0 0 1 9 11.25Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 50,
@@ -1424,20 +1055,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Avatar",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12Z"
-      ],
-      [
-        "stroke",
-        "M9 10A3 3 0 1 0 15 10A3 3 0 1 0 9 10Z"
-      ],
-      [
-        "stroke",
-        "M6.5 18.2A6.5 6.5 0 0 1 17.5 18.2"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 30,
@@ -1516,20 +1134,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Tag",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M7 8H17A4 4 0 0 1 21 12V12A4 4 0 0 1 17 16H7A4 4 0 0 1 3 12V12A4 4 0 0 1 7 8Z"
-      ],
-      [
-        "stroke",
-        "M7 12L12 12"
-      ],
-      [
-        "stroke",
-        "M15 10.5L18 13.5M18 10.5L15 13.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 45,
@@ -1547,24 +1152,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Tag",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 4.5H10A3 3 0 0 1 13 7.5V7.5A3 3 0 0 1 10 10.5H5A3 3 0 0 1 2 7.5V7.5A3 3 0 0 1 5 4.5Z"
-      ],
-      [
-        "stroke",
-        "M18 4.5H19A3 3 0 0 1 22 7.5V7.5A3 3 0 0 1 19 10.5H18A3 3 0 0 1 15 7.5V7.5A3 3 0 0 1 18 4.5Z"
-      ],
-      [
-        "stroke",
-        "M5 13.5H7A3 3 0 0 1 10 16.5V16.5A3 3 0 0 1 7 19.5H5A3 3 0 0 1 2 16.5V16.5A3 3 0 0 1 5 13.5Z"
-      ],
-      [
-        "stroke",
-        "M15 13.5H19A3 3 0 0 1 22 16.5V16.5A3 3 0 0 1 19 19.5H15A3 3 0 0 1 12 16.5V16.5A3 3 0 0 1 15 13.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 3,
@@ -1606,24 +1194,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Tabs",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M2 10L5 10"
-      ],
-      [
-        "stroke",
-        "M9 10L15 10"
-      ],
-      [
-        "fill",
-        "M9.5 13.5H14.5A1 1 0 0 1 15.5 14.5V14.5A1 1 0 0 1 14.5 15.5H9.5A1 1 0 0 1 8.5 14.5V14.5A1 1 0 0 1 9.5 13.5Z"
-      ],
-      [
-        "faint",
-        "M19 10L22 10"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 30,
@@ -1642,28 +1213,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Tabs",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 5.5L7 5.5"
-      ],
-      [
-        "stroke",
-        "M10 5.5L14 5.5"
-      ],
-      [
-        "stroke",
-        "M17 5.5L21 5.5"
-      ],
-      [
-        "fill",
-        "M3.5 8H6.5A1 1 0 0 1 7.5 9V9A1 1 0 0 1 6.5 10H3.5A1 1 0 0 1 2.5 9V9A1 1 0 0 1 3.5 8Z"
-      ],
-      [
-        "stroke",
-        "M5 13H19A2 2 0 0 1 21 15V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V15A2 2 0 0 1 5 13Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -1689,20 +1239,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Divider",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3 6L15 6"
-      ],
-      [
-        "stroke",
-        "M2 12L22 12"
-      ],
-      [
-        "faint",
-        "M3 18L17 18"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 14,
@@ -1717,20 +1254,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Accordion",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 7H20A2 2 0 0 1 22 9V15A2 2 0 0 1 20 17H4A2 2 0 0 1 2 15V9A2 2 0 0 1 4 7Z"
-      ],
-      [
-        "faint",
-        "M5 12L11 12"
-      ],
-      [
-        "stroke",
-        "M14 10.5L16.5 13L19 10.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 12,
@@ -1796,28 +1320,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Accordion",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 6L13 6"
-      ],
-      [
-        "stroke",
-        "M16 5L18 7L20 5"
-      ],
-      [
-        "stroke",
-        "M3 10.5L21 10.5"
-      ],
-      [
-        "stroke",
-        "M3 15L18 15"
-      ],
-      [
-        "stroke",
-        "M3 19L12 19"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 48,
@@ -1836,28 +1339,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "List",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M3.25 7A1.25 1.25 0 1 0 5.75 7A1.25 1.25 0 1 0 3.25 7Z"
-      ],
-      [
-        "stroke",
-        "M8.5 7L20 7"
-      ],
-      [
-        "stroke",
-        "M8.5 11.5L16 11.5"
-      ],
-      [
-        "faint",
-        "M3.25 17.5A1.25 1.25 0 1 0 5.75 17.5A1.25 1.25 0 1 0 3.25 17.5Z"
-      ],
-      [
-        "faint",
-        "M8.5 17.5L19 17.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 12,
@@ -1891,32 +1373,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "List",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M3.25 6A1.25 1.25 0 1 0 5.75 6A1.25 1.25 0 1 0 3.25 6Z"
-      ],
-      [
-        "stroke",
-        "M8.5 6L20 6"
-      ],
-      [
-        "fill",
-        "M3.25 12A1.25 1.25 0 1 0 5.75 12A1.25 1.25 0 1 0 3.25 12Z"
-      ],
-      [
-        "stroke",
-        "M8.5 12L18 12"
-      ],
-      [
-        "fill",
-        "M3.25 18A1.25 1.25 0 1 0 5.75 18A1.25 1.25 0 1 0 3.25 18Z"
-      ],
-      [
-        "stroke",
-        "M8.5 18L20 18"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 12,
@@ -1958,16 +1415,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Segmented control",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M7 7H17A5 5 0 0 1 22 12V12A5 5 0 0 1 17 17H7A5 5 0 0 1 2 12V12A5 5 0 0 1 7 7Z"
-      ],
-      [
-        "fill",
-        "M7 9.5H10A2.5 2.5 0 0 1 12.5 12V12A2.5 2.5 0 0 1 10 14.5H7A2.5 2.5 0 0 1 4.5 12V12A2.5 2.5 0 0 1 7 9.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 30,
@@ -1985,16 +1433,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Segmented control",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M7 7H17A5 5 0 0 1 22 12V12A5 5 0 0 1 17 17H7A5 5 0 0 1 2 12V12A5 5 0 0 1 7 7Z"
-      ],
-      [
-        "fill",
-        "M7 9.5H10A2.5 2.5 0 0 1 12.5 12V12A2.5 2.5 0 0 1 10 14.5H7A2.5 2.5 0 0 1 4.5 12V12A2.5 2.5 0 0 1 7 9.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 3,
@@ -2029,20 +1468,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Link",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M9 15L15 9"
-      ],
-      [
-        "stroke",
-        "M11 6L11.463 5.464A5 5 0 0 1 18.534 12.536L18 13"
-      ],
-      [
-        "stroke",
-        "M13 18L12.603 18.534A5.068 5.068 0 0 1 5.476 18.534A4.972 4.972 0 0 1 5.476 11.463L6 11"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 256,
@@ -2060,16 +1486,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Buttons",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M4 8H9A2 2 0 0 1 11 10V14A2 2 0 0 1 9 16H4A2 2 0 0 1 2 14V10A2 2 0 0 1 4 8Z"
-      ],
-      [
-        "fill",
-        "M15 8H20A2 2 0 0 1 22 10V14A2 2 0 0 1 20 16H15A2 2 0 0 1 13 14V10A2 2 0 0 1 15 8Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 3,
@@ -2086,24 +1503,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Dialog",
     "section": "Components",
-    "glyph": [
-      [
-        "faint-fill",
-        "M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3Z"
-      ],
-      [
-        "fill",
-        "M7.5 6.5H16.5A2 2 0 0 1 18.5 8.5V15.5A2 2 0 0 1 16.5 17.5H7.5A2 2 0 0 1 5.5 15.5V8.5A2 2 0 0 1 7.5 6.5Z"
-      ],
-      [
-        "cut-fill",
-        "M8.75 9H13.25A0.75 0.75 0 0 1 14 9.75V9.75A0.75 0.75 0 0 1 13.25 10.5H8.75A0.75 0.75 0 0 1 8 9.75V9.75A0.75 0.75 0 0 1 8.75 9Z"
-      ],
-      [
-        "cut-fill",
-        "M13.5 13H15A1 1 0 0 1 16 14V14A1 1 0 0 1 15 15H13.5A1 1 0 0 1 12.5 14V14A1 1 0 0 1 13.5 13Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 16,
@@ -2160,24 +1560,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Password field",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 7H19A2 2 0 0 1 21 9V15A2 2 0 0 1 19 17H5A2 2 0 0 1 3 15V9A2 2 0 0 1 5 7Z"
-      ],
-      [
-        "fill",
-        "M6.75 12A1.25 1.25 0 1 0 9.25 12A1.25 1.25 0 1 0 6.75 12Z"
-      ],
-      [
-        "fill",
-        "M10.75 12A1.25 1.25 0 1 0 13.25 12A1.25 1.25 0 1 0 10.75 12Z"
-      ],
-      [
-        "fill",
-        "M14.75 12A1.25 1.25 0 1 0 17.25 12A1.25 1.25 0 1 0 14.75 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -2218,28 +1601,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Toast",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 5L20 5"
-      ],
-      [
-        "faint",
-        "M4 9L15 9"
-      ],
-      [
-        "stroke",
-        "M6 13H18A2 2 0 0 1 20 15V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V15A2 2 0 0 1 6 13Z"
-      ],
-      [
-        "fill",
-        "M6.25 16.5A1.25 1.25 0 1 0 8.75 16.5A1.25 1.25 0 1 0 6.25 16.5Z"
-      ],
-      [
-        "stroke",
-        "M10.5 16.5L16.5 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 2,
@@ -2258,20 +1620,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Breadcrumbs",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M2 12L7 12"
-      ],
-      [
-        "stroke",
-        "M10.5 8.5L14 12L10.5 15.5"
-      ],
-      [
-        "faint",
-        "M17 12L22 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 2,
@@ -2297,20 +1646,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Breadcrumbs",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M2.5 9.5L5 12L2.5 14.5"
-      ],
-      [
-        "stroke",
-        "M8 12L16 12"
-      ],
-      [
-        "faint",
-        "M19.5 9.5L22 12L19.5 14.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 10,
@@ -2343,20 +1679,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Breadcrumbs",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M3 12L8 12"
-      ],
-      [
-        "stroke",
-        "M10.5 9L13.5 12L10.5 15"
-      ],
-      [
-        "stroke",
-        "M16 12L21 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 6,
@@ -2375,28 +1698,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Counter",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M2 12A3.5 3.5 0 1 0 9 12A3.5 3.5 0 1 0 2 12Z"
-      ],
-      [
-        "stroke",
-        "M4 12L7 12"
-      ],
-      [
-        "stroke",
-        "M12 9.5L12 14.5"
-      ],
-      [
-        "stroke",
-        "M15 12A3.5 3.5 0 1 0 22 12A3.5 3.5 0 1 0 15 12Z"
-      ],
-      [
-        "stroke",
-        "M18.5 10.5L18.5 13.5M17 12L20 12"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 18,
@@ -2417,24 +1719,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Pagination",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M5 9L2.5 12L5 15"
-      ],
-      [
-        "stroke",
-        "M10 6H14A2 2 0 0 1 16 8V16A2 2 0 0 1 14 18H10A2 2 0 0 1 8 16V8A2 2 0 0 1 10 6Z"
-      ],
-      [
-        "stroke",
-        "M12 9.5L12 14.5"
-      ],
-      [
-        "faint",
-        "M19 9L21.5 12L19 15"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 87,
@@ -2452,24 +1737,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Pagination",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M5 9L2.5 12L5 15"
-      ],
-      [
-        "stroke",
-        "M10 6H14A2 2 0 0 1 16 8V16A2 2 0 0 1 14 18H10A2 2 0 0 1 8 16V8A2 2 0 0 1 10 6Z"
-      ],
-      [
-        "stroke",
-        "M12 9.5L12 14.5"
-      ],
-      [
-        "faint",
-        "M19 9L21.5 12L19 15"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 12,
@@ -2486,16 +1754,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Progress",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M4.5 10.5H19.5A1.5 1.5 0 0 1 21 12V12A1.5 1.5 0 0 1 19.5 13.5H4.5A1.5 1.5 0 0 1 3 12V12A1.5 1.5 0 0 1 4.5 10.5Z"
-      ],
-      [
-        "fill",
-        "M4.5 10.5H11.5A1.5 1.5 0 0 1 13 12V12A1.5 1.5 0 0 1 11.5 13.5H4.5A1.5 1.5 0 0 1 3 12V12A1.5 1.5 0 0 1 4.5 10.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 12,
@@ -2549,20 +1808,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Search field",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M7 7H17A5 5 0 0 1 22 12V12A5 5 0 0 1 17 17H7A5 5 0 0 1 2 12V12A5 5 0 0 1 7 7Z"
-      ],
-      [
-        "stroke",
-        "M6.25 11.5A2.25 2.25 0 1 0 10.75 11.5A2.25 2.25 0 1 0 6.25 11.5Z"
-      ],
-      [
-        "stroke",
-        "M10.2 13.2L12 15"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -2618,20 +1864,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Card number field",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M5 5H19A2 2 0 0 1 21 7V17A2 2 0 0 1 19 19H5A2 2 0 0 1 3 17V7A2 2 0 0 1 5 5Z"
-      ],
-      [
-        "stroke",
-        "M3 9.5L21 9.5"
-      ],
-      [
-        "stroke",
-        "M7 15L10 15"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 84,
@@ -2664,28 +1897,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Banner",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M2 3.5L14 3.5"
-      ],
-      [
-        "stroke",
-        "M4 7H20A2 2 0 0 1 22 9V15A2 2 0 0 1 20 17H4A2 2 0 0 1 2 15V9A2 2 0 0 1 4 7Z"
-      ],
-      [
-        "fill",
-        "M4.5 12A1.5 1.5 0 1 0 7.5 12A1.5 1.5 0 1 0 4.5 12Z"
-      ],
-      [
-        "stroke",
-        "M9.5 12L18 12"
-      ],
-      [
-        "faint",
-        "M2 20.5L17 20.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 10,
@@ -2705,20 +1917,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Slider",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3 12L21 12"
-      ],
-      [
-        "stroke",
-        "M3 12L7 12"
-      ],
-      [
-        "fill",
-        "M7.5 12A3.5 3.5 0 1 0 14.5 12A3.5 3.5 0 1 0 7.5 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 15,
@@ -2735,20 +1934,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Slider",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3 12L21 12"
-      ],
-      [
-        "stroke",
-        "M3 12L7 12"
-      ],
-      [
-        "fill",
-        "M7.5 12A3.5 3.5 0 1 0 14.5 12A3.5 3.5 0 1 0 7.5 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 30,
@@ -2768,24 +1954,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Code input",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3.5 6H5.5A1.5 1.5 0 0 1 7 7.5V16.5A1.5 1.5 0 0 1 5.5 18H3.5A1.5 1.5 0 0 1 2 16.5V7.5A1.5 1.5 0 0 1 3.5 6Z"
-      ],
-      [
-        "stroke",
-        "M11 6H13A1.5 1.5 0 0 1 14.5 7.5V16.5A1.5 1.5 0 0 1 13 18H11A1.5 1.5 0 0 1 9.5 16.5V7.5A1.5 1.5 0 0 1 11 6Z"
-      ],
-      [
-        "fill",
-        "M10.75 12A1.25 1.25 0 1 0 13.25 12A1.25 1.25 0 1 0 10.75 12Z"
-      ],
-      [
-        "faint",
-        "M18.5 6H20.5A1.5 1.5 0 0 1 22 7.5V16.5A1.5 1.5 0 0 1 20.5 18H18.5A1.5 1.5 0 0 1 17 16.5V7.5A1.5 1.5 0 0 1 18.5 6Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 48,
@@ -2800,24 +1969,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Code input",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3.5 6H5.5A1.5 1.5 0 0 1 7 7.5V16.5A1.5 1.5 0 0 1 5.5 18H3.5A1.5 1.5 0 0 1 2 16.5V7.5A1.5 1.5 0 0 1 3.5 6Z"
-      ],
-      [
-        "stroke",
-        "M11 6H13A1.5 1.5 0 0 1 14.5 7.5V16.5A1.5 1.5 0 0 1 13 18H11A1.5 1.5 0 0 1 9.5 16.5V7.5A1.5 1.5 0 0 1 11 6Z"
-      ],
-      [
-        "fill",
-        "M10.75 12A1.25 1.25 0 1 0 13.25 12A1.25 1.25 0 1 0 10.75 12Z"
-      ],
-      [
-        "faint",
-        "M18.5 6H20.5A1.5 1.5 0 0 1 22 7.5V16.5A1.5 1.5 0 0 1 20.5 18H18.5A1.5 1.5 0 0 1 17 16.5V7.5A1.5 1.5 0 0 1 18.5 6Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 48,
@@ -2845,16 +1997,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Page navigation",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M7.25 8.5H16.75A1.25 1.25 0 0 1 18 9.75V9.75A1.25 1.25 0 0 1 16.75 11H7.25A1.25 1.25 0 0 1 6 9.75V9.75A1.25 1.25 0 0 1 7.25 8.5Z"
-      ],
-      [
-        "fill",
-        "M6 16H18A1 1 0 0 1 19 17V17A1 1 0 0 1 18 18H6A1 1 0 0 1 5 17V17A1 1 0 0 1 6 16Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 32,
@@ -2873,36 +2016,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Page navigation",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 2.5H20A2 2 0 0 1 22 4.5V19.5A2 2 0 0 1 20 21.5H4A2 2 0 0 1 2 19.5V4.5A2 2 0 0 1 4 2.5Z"
-      ],
-      [
-        "stroke",
-        "M5 7L8 7"
-      ],
-      [
-        "stroke",
-        "M10.5 7L13.5 7"
-      ],
-      [
-        "stroke",
-        "M16 7L19 7"
-      ],
-      [
-        "fill",
-        "M11 9.5H13A1 1 0 0 1 14 10.5V10.5A1 1 0 0 1 13 11.5H11A1 1 0 0 1 10 10.5V10.5A1 1 0 0 1 11 9.5Z"
-      ],
-      [
-        "faint",
-        "M5 15L19 15"
-      ],
-      [
-        "faint",
-        "M5 18.5L14 18.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 1,
@@ -2919,28 +2033,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Skeleton",
     "section": "Subcomponents",
-    "glyph": [
-      [
-        "faint-fill",
-        "M3 8A3.5 3.5 0 1 0 10 8A3.5 3.5 0 1 0 3 8Z"
-      ],
-      [
-        "faint-fill",
-        "M13.25 5.5H19.75A1.25 1.25 0 0 1 21 6.75V6.75A1.25 1.25 0 0 1 19.75 8H13.25A1.25 1.25 0 0 1 12 6.75V6.75A1.25 1.25 0 0 1 13.25 5.5Z"
-      ],
-      [
-        "faint-fill",
-        "M13.25 9.5H16.75A1.25 1.25 0 0 1 18 10.75V10.75A1.25 1.25 0 0 1 16.75 12H13.25A1.25 1.25 0 0 1 12 10.75V10.75A1.25 1.25 0 0 1 13.25 9.5Z"
-      ],
-      [
-        "faint-fill",
-        "M4.25 14.5H19.75A1.25 1.25 0 0 1 21 15.75V15.75A1.25 1.25 0 0 1 19.75 17H4.25A1.25 1.25 0 0 1 3 15.75V15.75A1.25 1.25 0 0 1 4.25 14.5Z"
-      ],
-      [
-        "faint-fill",
-        "M4.25 18.5H13.75A1.25 1.25 0 0 1 15 19.75V19.75A1.25 1.25 0 0 1 13.75 21H4.25A1.25 1.25 0 0 1 3 19.75V19.75A1.25 1.25 0 0 1 4.25 18.5Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
@@ -2955,24 +2048,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Popover",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M3.5 16H8.5A1.5 1.5 0 0 1 10 17.5V19.5A1.5 1.5 0 0 1 8.5 21H3.5A1.5 1.5 0 0 1 2 19.5V17.5A1.5 1.5 0 0 1 3.5 16Z"
-      ],
-      [
-        "stroke",
-        "M8 3H20A2 2 0 0 1 22 5V11A2 2 0 0 1 20 13H8A2 2 0 0 1 6 11V5A2 2 0 0 1 8 3Z"
-      ],
-      [
-        "stroke",
-        "M9 6.5L18 6.5"
-      ],
-      [
-        "stroke",
-        "M9 9.5L15 9.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 1,
@@ -3000,20 +2076,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Steps",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M3 9A3 3 0 1 0 9 9A3 3 0 1 0 3 9Z"
-      ],
-      [
-        "stroke",
-        "M11 9L21 9"
-      ],
-      [
-        "stroke",
-        "M3 16.5L10 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 16,
@@ -3040,28 +2103,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Steps",
     "section": "Components",
-    "glyph": [
-      [
-        "fill",
-        "M2 12A2.5 2.5 0 1 0 7 12A2.5 2.5 0 1 0 2 12Z"
-      ],
-      [
-        "stroke",
-        "M7.5 12L9 12"
-      ],
-      [
-        "stroke",
-        "M9.5 12A2.5 2.5 0 1 0 14.5 12A2.5 2.5 0 1 0 9.5 12Z"
-      ],
-      [
-        "stroke",
-        "M15 12L16.5 12"
-      ],
-      [
-        "stroke",
-        "M17 12A2.5 2.5 0 1 0 22 12A2.5 2.5 0 1 0 17 12Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
@@ -3087,32 +2129,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Menu",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3Z"
-      ],
-      [
-        "faint",
-        "M5.5 7.5L14 7.5"
-      ],
-      [
-        "stroke",
-        "M5 12L6.5 13.5L9 10.5"
-      ],
-      [
-        "stroke",
-        "M11.5 12L15.5 12"
-      ],
-      [
-        "stroke",
-        "M17.75 10L19.75 12L17.75 14"
-      ],
-      [
-        "faint",
-        "M5.5 16.5L12 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 15,
@@ -3130,32 +2147,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Menu",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3Z"
-      ],
-      [
-        "faint",
-        "M5.5 7.5L14 7.5"
-      ],
-      [
-        "stroke",
-        "M5 12L6.5 13.5L9 10.5"
-      ],
-      [
-        "stroke",
-        "M11.5 12L15.5 12"
-      ],
-      [
-        "stroke",
-        "M17.75 10L19.75 12L17.75 14"
-      ],
-      [
-        "faint",
-        "M5.5 16.5L12 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 1,
@@ -3172,32 +2164,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "spacing": [],
     "page": "Menu",
     "section": "Components",
-    "glyph": [
-      [
-        "faint",
-        "M4 3H20A2 2 0 0 1 22 5V19A2 2 0 0 1 20 21H4A2 2 0 0 1 2 19V5A2 2 0 0 1 4 3Z"
-      ],
-      [
-        "faint",
-        "M5.5 7.5L14 7.5"
-      ],
-      [
-        "stroke",
-        "M5 12L6.5 13.5L9 10.5"
-      ],
-      [
-        "stroke",
-        "M11.5 12L15.5 12"
-      ],
-      [
-        "stroke",
-        "M17.75 10L19.75 12L17.75 14"
-      ],
-      [
-        "faint",
-        "M5.5 16.5L12 16.5"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 1,
@@ -3223,20 +2190,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ],
     "page": "Tooltip",
     "section": "Components",
-    "glyph": [
-      [
-        "stroke",
-        "M6 3H18A2 2 0 0 1 20 5V9A2 2 0 0 1 18 11H13.5L12 13L10.5 11H6A2 2 0 0 1 4 9V5A2 2 0 0 1 6 3Z"
-      ],
-      [
-        "stroke",
-        "M8 7L16 7"
-      ],
-      [
-        "faint",
-        "M9.5 16H14.5A1.5 1.5 0 0 1 16 17.5V19.5A1.5 1.5 0 0 1 14.5 21H9.5A1.5 1.5 0 0 1 8 19.5V17.5A1.5 1.5 0 0 1 9.5 16Z"
-      ]
-    ],
+    "glyph": null,
     "buildable": true,
     "reason": null,
     "members": 4,
