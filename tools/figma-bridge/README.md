@@ -281,6 +281,11 @@ through the client with a form `elicitation/create` that has no fields, just acc
   `figma_run` returns an error that says the person declined, and `--record` logs `refused-by-bridge`.
   An answer the client can't give (an error, no answer within 10 minutes, a malformed one) writes nothing
   too. A confirm that overwrites no hand edits, by its check's counts, isn't asked about.
+- **When nobody answers.** After the wait, `figma_run` says no one answered within it, that nothing was
+  sent, and that the question may show only on the machine the session runs on (#5352: a session driven
+  from another device can leave the question in the machine's own terminal). The question is withdrawn
+  (`notifications/cancelled` for it), so a client can take the prompt down; whether it does is the
+  client's. An error that kept the question from being put still says the person couldn't be asked.
 - **When the call is canceled.** The question goes with the call's own signal (#4678): a client that
   cancels `figma_run` while the question is open withdraws it (`notifications/cancelled` for the
   question), and an answer that arrives after that writes nothing. `--elicit-timeout-ms` (default
