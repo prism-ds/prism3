@@ -531,6 +531,23 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
   pages.forEach((p, i) => { p.findAllWithCriteria = pageSearch[i]; });
 }
 
+// #5190: a scan that throws past its steps' own catches still ends. The timings log refuses the file read's stage, so
+// `timed` throws out of the open sequence after the file read has answered, and the hand-edit pass never starts.
+{
+  for (const p of pages) p.loaded = false;
+  allCalled = false;
+  const from = posted.length;
+  const push = timings.push;
+  timings.push = (...e: { stage: string; ms: number }[]) => { if (e.some((x) => x.stage === 'file-sets')) throw new Error('the stand-in refuses the log'); return push.apply(timings, e); };
+  send({ type: 'ui-ready' });
+  const finished = () => posted.slice(from).some((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read' && p.msg.phase === 'finish');
+  const answered = () => posted.slice(from).some((p) => p.msg?.type === 'file-sets' && p.msg.atOpen && !p.msg.partial);
+  for (let i = 0; i < 4000 && !finished(); i++) await new Promise((res) => realTimeout(res, 5));
+  timings.push = push;
+  ok(answered() && finished(),
+    `open/throw-ends: a scan that throws after the file read's answer still posts its finish reading (answered ${answered()}, finished ${finished()})`);
+}
+
 /* ── a write between two pages of the read after open ──────────────────────────────────────────────── */
 
 // #3170 review of 3985bd7b: the shared read is dropped as a write starts and ends (`guarded`), and a read begun before

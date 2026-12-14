@@ -3139,7 +3139,7 @@ onUiMessage((msg: UiToMain) => {
           await breathe();
           postProgress('read', { phase: 'work', item: null, done: 0, total: pagesAtOpen });
           await timed('hand-edit pass', handEditsPass);
-        } finally {
+        } catch { /* each step answers its own failure (`readFileSets`, the pass); anything past them still ends the scan */ } finally {
           postProgress('read', { phase: 'finish', item: null, done: pagesAtOpen, total: pagesAtOpen });
         }
       })();
