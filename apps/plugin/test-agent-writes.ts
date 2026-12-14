@@ -1,5 +1,5 @@
 /**
- * THE AGENT LINK'S WRITE GUARD AND `set-properties` (#5316, #3147 Phase 2b; the proposal's §4, Q3147.11 A, Q3147.12 A).
+ * THE AGENT LINK'S WRITE GUARD, `set-properties`, `swap-instances` AND `restyle-text` (#5316, #3147 Phase 2b; the proposal's §4, Q3147.11 A, Q3147.12 A).
  *
  *   npx tsx apps/plugin/test-agent-writes.ts
  *
@@ -25,6 +25,16 @@
  *                    reached by a method (a bound variable on padding, a fill style), any other write on an instance
  *                    (deny by default), a removal, and a layer it did not clear.
  *   setprops/…       the result's `changed` and `refused`, one arm per refusal reason, by hand.
+ *   swap/…           (#5316 part 2) `swap-instances`: `swap/swapped` each component and size before and after;
+ *                    `swap/no-insert` exactly one swapComponent per listed instance in the write log, and no append,
+ *                    insert, create, clone, detach, reset or removal anywhere; `swap/import-timeout` a stalled import is
+ *                    reported for its own swap and the rest go ahead; `swap/version`, `swap/no-spec-override`, one arm
+ *                    per refusal reason and per protected kind, and bad args.
+ *   restyle/…        (#5316 part 2) `restyle-text`: a style attached only when family, style and size all match
+ *                    (`restyle/weight`, `/family`, `/size`, `/counterpart-weight` each leave a near match and list it),
+ *                    mixed, ambiguous, already styled, not text, font unavailable, characters and fills kept, the
+ *                    protected kinds, the version first (`restyle/only-style`) and bad args.
+ *   guard/instance-calls  (#5316 part 2) the instance allowlist is exactly the three calls the commands need, typed here.
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * own log; none is computed by `agent-write-guard.ts` or `agent-writes.ts`. The spec-field list the log is checked
@@ -42,6 +52,12 @@
  *     `protect.names` matched on the target only → `guard/protect (inside a name)`; the walk stopping at the page
  *     before `protect` → `guard/protect (page id)` and `(page name)`; the spec rule keyed on the op name only →
  *     `guard/breach: a bound variable on padding` and `a fill style`.
+ *   · (#5316 part 2) `swap-instances` creating an instance and inserting it instead of swapping → `swap/no-insert`;
+ *     `restyle-text` comparing without the font style, the family or the size → `restyle/weight`, `/family`, `/size`;
+ *     either calling its write on the node before the guard's → `swap/version`, `restyle/only-style`; a call added to
+ *     `INSTANCE_CALLS` → `guard/instance-calls`. Skipping the Layer edits hold fails `test-agent-link.ts`'s
+ *     `layer-edits/joins (<cmd>)`; dropping one from the studio's `AGENT_OP` fails `test-host-session.ts`'s
+ *     `layer-edits/run (<cmd>)`.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
