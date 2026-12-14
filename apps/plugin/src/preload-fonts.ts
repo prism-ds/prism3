@@ -246,7 +246,7 @@ export const brandFontGaps = (
 
 /**
  * The run log's lines for `brandFontGaps` (#5355): one per brand, naming each missing family and its cuts. Empty when
- * every brand's faces are here. DRAFT (#5355) for the owner: new designer-facing copy (`docs/voice-standard.md`).
+ * every brand's faces are here.
  */
 export const brandFontGapLines = (gaps: readonly BrandFontGap[]): string[] => {
   const brands = [...new Set(gaps.map((g) => g.brand))];

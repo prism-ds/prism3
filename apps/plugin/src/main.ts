@@ -619,7 +619,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const { summary, lines } = fromClauses([
       // #4474 (owner decision A): a missing weight was found before the first write, so it is said first.
       weightFallbackNote(weightFallbacks),
-      // #5355: a brand's font this Figma doesn't have, found before the write too. Warned, never refused (DRAFT copy).
+      // #5355: a brand's font this Figma doesn't have, found before the write too. Warned, never refused.
       ...brandFontGapLines(brandFonts),
       `Palette: ${r.paletteTotal} (+${r.paletteCreated})`, `Color: ${r.colorTotal} (+${r.colorCreated})`,   // #4185 B row 3: labels (owner, 2026-11-20)
       `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3 (DRAFT): words, not abbreviations
