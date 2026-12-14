@@ -52,7 +52,7 @@ import { diffAnatomy, type HostNode, planComponentName, planSetProperties, type 
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
-import { UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, readBaseline, snapshotMember, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -270,6 +270,8 @@ export type ApplyResult = {
   /** `null` when the confirm was refused before anything was read for writing. */
   outcomes: SetOutcome[];
   refusedAll?: string;
+  /** #5389: how many members' earlier records were stored upgraded before the first set was written (`writeUpgrade`). */
+  upgraded?: number;
   /** #3697 L1: the run threw after it began writing, with this message. `outcomes` and the rest hold what was done
    *  before the throw, so the caller records the sets that finished. */
   failed?: string;
@@ -569,13 +571,18 @@ const restampMembers = async (live: LiveSet, names: readonly string[], plans: Re
     const m = byName.get(hostOf(name));
     const pl = plans.get(name);
     if (!m || !pl) { out.skipped.push({ member: name, reason: 'not in the set to stamp' }); continue; }
-    const rec = readBaseline(m);
-    const now = baselineOf(await snapshotMember(m));
+    // Read upgraded (#5389), as the check read it: a path proven as recorded is not a difference. Stored with the stamp.
+    const stored = readBaseline(m);
+    const snap = await snapshotMember(m);
+    const up = stored ? upgradeRecord(stored, snap) : null;
+    const rec = up?.record ?? null;
+    const now = baselineOf(snap);
     const d = rec ? baselineDiff(rec, now) : null;
     if (!d || d.changed.length + d.added.length + d.removed.length) {
       out.content.push(`${name}: differs from its record (${d ? [...d.changed, ...d.added, ...d.removed].slice(0, 3).join(', ') : 'no record'}), so it was not stamped`);
       continue;
     }
+    if (up?.upgraded.length) m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(rec));
     m.setSharedPluginData?.(NS, STAMP_KEY, memberStamp(pl));
     const after = baselineDiff(rec!, baselineOf(await snapshotMember(m)));
     if (after.changed.length + after.added.length + after.removed.length) out.content.push(`${name}: changed while it was stamped (${[...after.changed, ...after.added, ...after.removed].slice(0, 3).join(', ')})`);
@@ -1288,6 +1295,23 @@ export const applyUpdate = async (
     const done = h.placed.filter((p) => p.outcome.status === 'placed' || (p.from && p.outcome.status === 'present'));
     if (done.length) res.headers = done.map(({ outcome: _o, ...d }) => d);
     if (h.emptied.length) res.emptied = [...(res.emptied ?? []), ...h.emptied];
+  }
+  // AN EARLIER RECORD, UPGRADED BEFORE THE FIRST SET IS WRITTEN (#5389, `upgradeRecord`): on every member of every set
+  // the check read, but one it leaves off (updates off) or refuses, each path proven as recorded is stored in the current
+  // format. Here, before the sets, because a nested set written below moves what an instance of it reads through: after
+  // that, an earlier record's whole hash can no longer prove the instance unedited, and it reads as a hand edit on every
+  // check after. A path not proven keeps its record exactly, so a real edit is still reported.
+  for (const p of preview.sets) {
+    if (p.updatesOff || p.blockers.length) continue;
+    const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === p.set);
+    const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
+    if (!live) continue;
+    for (const m of kidsOf(live)) {
+      // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
+      const rec = readBaseline(m);
+      if (!rec || (rec.id && rec.id !== idOf(m)) || !needsUpgrade(rec)) continue;
+      if ((await writeUpgrade(m)).length) res.upgraded = (res.upgraded ?? 0) + 1;
+    }
   }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.

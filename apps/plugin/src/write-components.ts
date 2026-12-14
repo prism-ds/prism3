@@ -3318,6 +3318,13 @@ const writeComponentSet = async (
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
         else if (now.tint?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.tint; now.tint = Object.keys(rest).length ? rest : undefined; }
       }
+      // And a node's field digest (#5389, #5266): the edit recorded as built would make the next check name no field.
+      // A prior path with no digest under this `fv` (an earlier record's) keeps none, so it still says so.
+      if (!entry.accept && now.fields) for (const p of entry.keep) {
+        const was = prior?.fv === now.fv ? prior?.fields?.[p] : undefined;
+        if (was !== undefined) now.fields[p] = was;
+        else delete now.fields[p];
+      }
       m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.

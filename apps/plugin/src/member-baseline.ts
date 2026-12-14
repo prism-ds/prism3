@@ -87,6 +87,20 @@
  * value's hash, so a node costs about five characters a field. `fv` versions `FIELD_KEYS`: a record whose `fv` differs
  * is read as holding no fields. Beside the node hashes for `reactions`' reason: `v` holds.
  *
+ * AN EARLIER RECORD, UPGRADED WHERE IT IS PROVABLY UNEDITED (#5389). A record holds `own`, `tint`, `inst` and `fields`
+ * only from the build that wrote it, and nothing ever added them later: a restamp left the record as it was, and an
+ * update kept the old hash on every node it kept. So a member recorded before #3474 compared every node whole forever,
+ * and a theme that moved a wash's opacity, or a nested set rewritten under it, read as a hand edit on every run.
+ * `upgradeRecord` replaces, path by path, an earlier path with the host's hashes now, where the node is PROVEN to be
+ * as recorded: the comparison the check makes passes, or the whole hash is reproduced with only the node's bound
+ * paints' opacities changed (`tintProven`: each at 0 to 1 in 0.01 steps, two paints at most). Any other path keeps its
+ * record exactly, so it stays flagged: never upgraded on a guess. An instance whose MAIN has already moved cannot be
+ * proven from a whole hash (the record holds no copy of what the main handed it), so it stays flagged too; it is
+ * upgraded before that happens instead, by the update's own pass before its first write (`update-apply.ts`), while
+ * its whole hash still matches. The check reads a record through `upgradeRecord` and writes nothing; only a write path
+ * (Update, capture-baseline) stores the result (`writeUpgrade`). The search widens a 32-bit hash's chance of a false
+ * match on a searched node to about one in 400,000: the price of reading a theme's opacity as the host's.
+ *
  * `v` is the format's version. A change to what is hashed changes every hash, so it raises `v`, and a
  * dry run that reads an older `v` reports the member as having no baseline rather than as hand-edited.
  *
@@ -655,26 +669,117 @@ export const writeBaseline = async (node: unknown): Promise<Baseline> => {
   return b;
 };
 
+/** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
+ *  (#4070), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
+ *  hold it, else the whole hash. */
+const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
+  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p];
+  if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
+  if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
+  return now.nodes[p] !== stored.nodes[p];
+};
+/** Does path `p`'s artwork differ (#2343 PR 2)? Only where BOTH records hold it. */
+const artDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
+  stored.art?.[p] !== undefined && now.art?.[p] !== undefined && now.art[p] !== stored.art[p];
+
 /** The paths whose hash differs between a stored baseline and a current one, and the paths present in
  *  only one of them. A child a designer added appears as `added`; one they deleted, as `removed`. */
 export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string[]; added: string[]; removed: string[] } => {
   const changed: string[] = [], added: string[] = [], removed: string[] = [];
-  for (const [p, h] of Object.entries(stored.nodes)) {
+  for (const p of Object.keys(stored.nodes)) {
     if (!(p in now.nodes)) removed.push(p);
-    // An instance both records hold its own properties of (#4070): `own`, with only the values set on it.
-    else if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) { if (now.inst[p] !== stored.inst[p]) changed.push(p); }
-    // An instance both records hold its own part of (#3474): what the host set on it, and nothing its main hands it.
-    else if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) { if (now.own[p] !== stored.own[p]) changed.push(p); }
-    // A node with a bound paint both records hold (#3527): everything but that paint's opacity, which the host derives.
-    else if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) { if (now.tint[p] !== stored.tint[p]) changed.push(p); }
-    else if (now.nodes[p] !== h) changed.push(p);
+    else if (hashDiffers(stored, now, p)) changed.push(p);
   }
   for (const p of Object.keys(now.nodes)) if (!(p in stored.nodes)) added.push(p);
   // The member's reactions (#2466), only where BOTH records hold them: an earlier record makes no claim about them.
   if (stored.reactions !== undefined && now.reactions !== undefined && stored.reactions !== now.reactions) changed.push(REACTIONS_PATH);
   // The artwork (#2343 PR 2), node by node, only where BOTH records hold it: a redraw reads at the frame holding the
   // vectors, once, whether or not its own hash moved too.
-  for (const [p, h] of Object.entries(stored.art ?? {}))
-    if (now.art?.[p] !== undefined && now.art[p] !== h && !changed.includes(p)) changed.push(p);
+  for (const p of Object.keys(stored.art ?? {})) if (artDiffers(stored, now, p) && !changed.includes(p)) changed.push(p);
   return { changed, added, removed };
+};
+
+/** A path recorded in the current format (#5389): it holds a field digest under this `FIELDS_V`, which only a record
+ *  written since #5266 holds, beside every hash older than it. */
+const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fields?.[p] !== undefined;
+
+/** Does a record hold any path in an earlier format (#5389)? Cheap: reads the record only, never the node. */
+export const needsUpgrade = (b: Baseline): boolean => Object.keys(b.nodes).some((p) => !currentAt(b, p));
+
+/** The opacities a bound paint is tried at (#5389): 0 to 1 in 0.01 steps, as `round` spells each. */
+const OPACITIES = Array.from({ length: 101 }, (_, k) => JSON.stringify(round(k / 100)));
+const proofs = new Map<string, boolean>();
+
+/**
+ * IS THIS NODE AS RECORDED, BUT FOR ITS BOUND PAINTS' OPACITY (#5389)? `want` is the record's whole hash. The node's
+ * signature is taken once with each bound paint's opacity as a marker, then hashed with each marker set to each of
+ * `OPACITIES`, so only those opacities ever differ from the node. A node with no bound paint, or more than two, is
+ * not searched: nothing is proven.
+ */
+export const tintProven = (n: SnapNode, want: string): boolean => {
+  const slots: { k: 'fills' | 'strokes'; i: number }[] = [];
+  for (const k of ['fills', 'strokes'] as const) if (Array.isArray(n[k])) (n[k] as unknown[]).forEach((p, i) => { if (boundIdOf(p)) slots.push({ k, i }); });
+  if (!slots.length || slots.length > 2) return false;
+  const copy: SnapNode = { ...n };
+  for (const k of ['fills', 'strokes'] as const) if (Array.isArray(n[k])) copy[k] = (n[k] as unknown[]).map((p) => ({ ...(p as object) }));
+  const marks = slots.map((_, j) => `\u0001tint${j}\u0001`);
+  slots.forEach(({ k, i }, j) => { (copy[k] as Record<string, unknown>[])[i].opacity = marks[j]; });
+  const template = nodeSignature(copy);
+  const key = `${want}|${fnv(template)}|${template.length}`;
+  const known = proofs.get(key);
+  if (known !== undefined) return known;
+  // The template as text between markers, each marker replaced by its slot's index.
+  let segs: (string | number)[] = [template];
+  marks.forEach((m, j) => { segs = segs.flatMap((x) => (typeof x === 'string' ? x.split(JSON.stringify(m)).flatMap((t, q) => (q ? [j, t] : [t])) : [x])); });
+  const fill = (o: readonly string[]): string => segs.map((x) => (typeof x === 'number' ? o[x] : x)).join('');
+  const found = slots.length === 1
+    ? OPACITIES.some((o) => fnv(fill([o])) === want)
+    : OPACITIES.some((o0) => OPACITIES.some((o1) => fnv(fill([o0, o1])) === want));
+  if (proofs.size > 4096) proofs.clear();
+  proofs.set(key, found);
+  return found;
+};
+
+/**
+ * THE RECORD, UPGRADED WHERE IT IS PROVABLY UNEDITED (#5389; see the header). Each path in an earlier format that the
+ * node still holds, and that `hashDiffers` clears or `tintProven` reproduces, takes the host's hashes now, field digest
+ * included; every other path keeps its record exactly. `upgraded` lists the paths that moved; empty, `record` is
+ * `stored` itself. Pure: reads the snapshot, writes nothing.
+ */
+export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Baseline; upgraded: string[] } => {
+  if (!needsUpgrade(stored)) return { record: stored, upgraded: [] };
+  const now = baselineOf(snap);
+  const byPath = nodesByPath(snap);
+  const kinds = ['art', 'own', 'tint', 'inst'] as const;
+  const maps = Object.fromEntries(kinds.map((k) => [k, { ...(stored[k] ?? {}) }])) as Record<(typeof kinds)[number], Record<string, string>>;
+  // A digest written under another FIELDS_V is not read (`handEditCauses`), so it is not carried either.
+  const fields: Record<string, string> = stored.fv === FIELDS_V ? { ...(stored.fields ?? {}) } : {};
+  const nodes = { ...stored.nodes };
+  const upgraded: string[] = [];
+  for (const p of Object.keys(stored.nodes)) {
+    if (currentAt(stored, p) || !(p in now.nodes)) continue;
+    if (artDiffers(stored, now, p)) continue;
+    const n = byPath.get(p);
+    // The check's own comparison, else the whole hash with only the bound paints' opacity moved.
+    if (hashDiffers(stored, now, p) && !(n && tintProven(n, stored.nodes[p]))) continue;
+    nodes[p] = now.nodes[p];
+    fields[p] = now.fields![p];
+    for (const k of kinds) { if (now[k]?.[p] !== undefined) maps[k][p] = now[k]![p]; else delete maps[k][p]; }
+    upgraded.push(p);
+  }
+  if (!upgraded.length) return { record: stored, upgraded };
+  const record: Baseline = { v: stored.v, ...(stored.id ? { id: stored.id } : {}), nodes, ...(stored.reactions !== undefined ? { reactions: stored.reactions } : {}) };
+  for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
+  record.fields = fields;
+  record.fv = FIELDS_V;
+  return { record, upgraded };
+};
+
+/** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */
+export const writeUpgrade = async (node: unknown): Promise<string[]> => {
+  const stored = readBaseline(node);
+  if (!stored || !needsUpgrade(stored)) return [];
+  const { record, upgraded } = upgradeRecord(stored, await snapshotMember(node));
+  if (upgraded.length) (node as DataNode).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(record));
+  return upgraded;
 };
