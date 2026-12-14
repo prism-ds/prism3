@@ -29687,6 +29687,92 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
 //     opening with nothing else to show opens on History, and showing it clears the dot.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
+// #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
+// runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
+// `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
+// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
+// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
+// `scrollIntoView`, and the `scrollTop` and `scrollLeft` setters) made inside one. Then it drives the scrolls the
+// studio makes from a frame: the eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), and
+// smoke arm 39's own path (Type's italic chips), and requires that each drive scrolled and none scrolled in a frame.
+//
+// MUTATION: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) → `#4465: the eased
+// reveal …` and `#4465: a jump link's glide …`, by name.
+if (runs('4465')) {
+console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
+{
+  const where = '4465 web light 1280';
+  const prep = (page) => page.addInitScript(() => {
+    let depth = 0;
+    const tally = { all: 0, inFrame: 0, said: [] };
+    window.__p3FrameScrolls = tally;
+    const inFrame = (fn) => function (...a) { depth++; try { return fn.apply(this, a); } finally { depth--; } };
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf(inFrame(cb));
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO { constructor(cb) { super(inFrame(cb)); } };
+    const note = (what) => { tally.all++; if (depth > 0) { tally.inFrame++; if (tally.said.length < 5) tally.said.push(`${what}: ${(new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim()).join(' < ')}`); } };
+    for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) {
+      const f = Element.prototype[m];
+      Element.prototype[m] = function (...a) { note(m); return f.apply(this, a); };
+    }
+    for (const p of ['scrollTop', 'scrollLeft']) {
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
+      Object.defineProperty(Element.prototype, p, { ...d, set(v) { if (this[p] !== v) note(p); d.set.call(this, v); } });
+    }
+  });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  let step = 'open';
+  try {
+    const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
+    const rest = () => page.evaluate(() => new Promise((res) => {
+      const b = document.querySelector('[data-p3="preview-body"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    step = 'the eased reveal';
+    await goPlace(page, 'color-fills');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    const revealTop = await rest();
+    const reveal = await tally();
+    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
+      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    step = 'a jump link';
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await page.evaluate(() => new Promise((res) => {
+      const p = document.querySelector('[data-p3="levers-pane"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(p.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    const jump = await tally();
+    ok(jump.all >= 3 && jump.inFrame === 0,
+      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    step = "Type's italic chips (smoke arm 39's path)";
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
+    await hooks.need(page, '[data-p3="italic-row"][data-group="caption"]');
+    await rest();
+    await tally();
+    for (const chip of ['[data-p3="italic-choice-both"]', '[data-p3="italic-choice-only"]', '[data-p3="italic-choice-upright"]']) {
+      await hooks.click(page.locator(`[data-p3="italic-row"][data-group="caption"] ${chip}`));
+      await rest();
+    }
+    const chips = await tally();
+    ok(chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };
