@@ -27,7 +27,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { persistInput, restoreInput } from './persist-figma';
 import { emissionOf, stampEmission } from './theme-emission';
@@ -126,8 +126,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // with harbor's style name, a pair in neither plan), so this reads the file's styles as well as the
   // plan. It never throws: a typeface this Figma genuinely lacks is reported, not fatal.
   // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
-  // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`).
-  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), brandFamilyFaces(brandPlan, textPlan));
+  // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`). #5376: and every mode's own
+  // family, as a custom mode sets it with no `brand` layer (`modeFamilyFaces`).
+  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, textPlan), ...modeFamilyFaces(fontPlan, textPlan)]);
   // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
   // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a
   // frame switched to that brand shows Figma's missing-font state, and the rest of the theme still applies. None for one brand.

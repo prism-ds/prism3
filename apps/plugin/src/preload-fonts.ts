@@ -193,6 +193,26 @@ export const preloadFonts = async (
 export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
   brandFacesByBrand(brand, text).map(({ family, style }) => ({ family, style }));
 
+/**
+ * EVERY MODE'S OWN FAMILY (#5376): a family row a text style binds (`fontFamilyVar`) can hold another family in another
+ * mode of its own collection, as a custom mode's `modeLevers.<mode>.families` writes it in the one-collection layout, with
+ * no `brand` layer. The text plan names only the default mode's family (`fontFamilyPrimary`), so that mode's family was
+ * never loaded, and the write that re-resolves the bound styles threw `unloaded font`. So each literal a bound family row
+ * holds, in every mode, is crossed with the cut of every text style bound to it. A row that aliases in a mode (a `brand`
+ * twin) adds nothing there: `brandFamilyFaces` covers the twin.
+ */
+export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
+  const out: FontName[] = [];
+  for (const p of font) for (const row of p.rows) {
+    const cuts = [...new Set(text.filter((r) => r.fontFamilyVar === row.name).map((r) => r.fontStyle))];
+    if (!cuts.length) continue;
+    row.valuesByMode.forEach((family, i) => {
+      if (typeof family === 'string' && !row.aliasByMode[i]) for (const style of cuts) out.push({ family, style });
+    });
+  }
+  return out;
+};
+
 /** A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it. */
 export type BrandFace = FontName & { brand: string };
 
