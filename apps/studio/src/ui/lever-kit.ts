@@ -301,8 +301,8 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
 const QUIET_MS = 400;
 export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => void) => {
   // The pending write's cancel. #4465: it runs on the task after the frame, not in the frame callback, because the
-  // write repaints the page, whose render restores its scroll position: a script scroll inside a frame callback is the
-  // stall every fingerprinted CI hit shows.
+  // write can scroll: under reduced motion its preview reveal is one instant scroll, made in the edit. A script scroll
+  // inside a frame callback is the stall every fingerprinted CI hit shows.
   let pending: (() => void) | null = null;
   let next: T;
   let held = false;

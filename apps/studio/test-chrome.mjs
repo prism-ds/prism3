@@ -29716,12 +29716,18 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
 // other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
 // every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
-// `scrollIntoView`, and the `scrollTop` and `scrollLeft` setters) made inside one. Then it drives the scrolls the
-// studio makes from a frame: the eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), and
-// smoke arm 39's own path (Type's italic chips), and requires that each drive scrolled and none scrolled in a frame.
+// `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
+// control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
+// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
+// link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
+// follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
 //
-// MUTATION: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) → `#4465: the eased
-// reveal …` and `#4465: a jump link's glide …`, by name.
+// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
+// …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
+// segment …`.
 if (runs('4465')) {
 console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
 {
@@ -29744,6 +29750,9 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
       Object.defineProperty(Element.prototype, p, { ...d, set(v) { if (this[p] !== v) note(p); d.set.call(this, v); } });
     }
+    // focus() scrolls an off-screen control into view by the same path, unless it is told not to.
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
   });
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
   let step = 'open';
@@ -29788,7 +29797,73 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       await rest();
     }
     const chips = await tally();
-    ok(chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    ok(chips.all > 0 && chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    step = "a slider drag (section 46's path)";
+    await goPlace(page, 'shape');
+    const slider = page.locator('[data-p3="radius-scale-slider"]');
+    await hooks.need(page, '[data-p3="radius-scale-slider"]');
+    await hooks.scrollIntoView(slider);
+    // Under reduced motion the preview's reveal is one instant scroll, made in the edit itself (Q4), so the write
+    // perFrame hands on is where it lands: the preview scrolled away first, so the drag's first write must move it.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+    await rest();
+    await tally();
+    const g = await slider.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max) }; });
+    const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w, to = at + (g.x + g.w - at) * 0.75;
+    await page.mouse.move(at, g.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(at + ((to - at) * i) / 12, g.y); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); }
+    await page.mouse.up();
+    await settle(page);
+    const dragged = await tally();
+    const moved = await slider.evaluate((n) => Number(n.value));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
+      `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    step = "the token menu's target row (section 5095's path)";
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
+    const landed = await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'token-row-target', null, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const menu = await tally();
+    ok(landed && menu.all > 0 && menu.inFrame === 0,
+      `#4465: a token link scrolls the token menu to its target row (focused ${landed}, ${menu.all} scrolls) with no scroll inside a frame callback (${menu.inFrame}${menu.said.length ? `: ${menu.said.join(' | ')}` : ''})`);
+    step = "the arrow keys on Export's artifact tabs and option segments";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+    await settle(page);
+    const onTab = () => page.evaluate(() => document.querySelector('[data-p3="export-artifact"][aria-selected="true"]')?.textContent ?? null);
+    const tab0 = await onTab();
+    await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
+    await tally();
+    await page.keyboard.press('ArrowRight');
+    const tabFocused = await page.waitForFunction((was) => { const a = document.activeElement; return a?.getAttribute('data-p3') === 'export-artifact' && a.getAttribute('aria-selected') === 'true' && a.textContent !== was; }, tab0, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const tabs = await tally();
+    ok(tabFocused && tabs.all > 0 && tabs.inFrame === 0,
+      `#4465: an arrow key on Export's artifact tabs moves the selection and its focus (from ${tab0}, focus followed ${tabFocused}, ${tabs.all} scrolls or focuses) with none inside a frame callback (${tabs.inFrame}${tabs.said.length ? `: ${tabs.said.join(' | ')}` : ''})`);
+    // Not every artifact has settings: the first that does, by its tab.
+    for (const t of await page.locator('[data-p3="export-artifact"]').all()) {
+      if (await page.locator('.p3-export-oseg').count()) break;
+      await hooks.click(t);
+      await settle(page);
+    }
+    const seg = await page.evaluate(() => { const b = document.querySelector('.p3-export-oseg [aria-checked="true"]'); return b ? { key: b.closest('.p3-export-oseg').dataset.key, on: b.textContent } : null; });
+    if (seg) {
+      await page.locator(`.p3-export-oseg[data-key="${seg.key}"] [aria-checked="true"]`).focus();
+      await tally();
+      await page.keyboard.press('ArrowRight');
+    }
+    const segFocused = !!seg && await page.waitForFunction(({ key, on }) => { const a = document.activeElement; return !!a?.closest(`.p3-export-oseg[data-key="${key}"]`) && a.getAttribute('aria-checked') === 'true' && a.textContent !== on; }, seg, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const segs = await tally();
+    ok(segFocused && segs.all > 0 && segs.inFrame === 0,
+      `#4465: an arrow key on an Export option segment moves the choice and its focus (${JSON.stringify(seg)}, focus followed ${segFocused}, ${segs.all} scrolls or focuses) with none inside a frame callback (${segs.inFrame}${segs.said.length ? `: ${segs.said.join(' | ')}` : ''})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

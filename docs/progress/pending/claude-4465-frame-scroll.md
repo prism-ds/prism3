@@ -4,7 +4,8 @@
 - The scroll that does it is the eased reveal's per-frame step (`apps/studio/src/preview/follow-edit.ts`, `easedScrollTo`). On the old code, arm 39's path (Type's italic chips) made 25 `scrollTo` calls inside frame callbacks.
 - `apps/studio/src/ui/next-task.ts` adds `nextTask` (a MessageChannel task) and `afterFrame` (the task after the next frame):
   - the glide's step still times and computes in the frame callback, but scrolls on the task after it;
-  - so does `revealGroupAfterRepaint`, the token menu's scroll to its target row (`shell/frame.ts`), and a lever drag's coalesced write (`ui/lever-kit.ts`), whose repaint restores a scroll position.
-- test-chrome section `4465` counts every script scroll made inside a requestAnimationFrame or ResizeObserver callback, over the reveal, a jump link and arm 39's chips: 0 with the fix, 24, 24 and 25 without.
+  - so does `revealGroupAfterRepaint`, the token menu's scroll to its target row (`shell/frame.ts`), and a lever drag's coalesced write (`ui/lever-kit.ts`), which scrolls under reduced motion (its preview reveal is one instant scroll, made in the edit);
+  - and so do the Export page's two `focus()` calls after a redraw, for the arrow keys on the artifact tabs and the option segments (`shell/bar.ts`): a focus scrolls an off-screen control into view by the same path.
+- test-chrome section `4465` counts every script scroll, and every `focus()` not told `preventScroll`, made inside a requestAnimationFrame or ResizeObserver callback. It drives the reveal, a jump link, arm 39's chips, a slider drag under reduced motion, a token link onto its target row, and the Export arrow keys, and requires each to scroll and none to do it in a frame: 0 with the fix. Without it: 24, 24 and 25 for the first three; 1 each for the drag, the target row, the artifact tabs and the option segments, each failing by name.
 
-**Held from merge.** The owner decided on 2026-12-12 to keep the per-frame step until the NonBlockingCommit A/B on main answers. This branch leaves main's experiment untouched, and the owner decides the merge at the readout.
+**Merge.** The owner decided on 2026-12-14 to merge once an independent review says MERGE, without waiting for the NonBlockingCommit A/B (which measured a workaround), and approved QA-B9's one-frame glide shift. This branch leaves main's experiment untouched.
