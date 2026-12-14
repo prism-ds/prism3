@@ -28765,6 +28765,7 @@ const s3Tiles = (page, sel) => page.evaluate((s) => [...document.querySelectorAl
 /** A tile's pixels at grid points (the glyph's 24-unit grid), with the tile's own ink and ground, decoded by the page. */
 const s3Pixels = async (page, sel, pts) => {
   const svg = page.locator(sel).first();
+  if (!(await svg.count())) return null;
   const box = await svg.boundingBox();
   if (!box) return null;
   const png = (await page.screenshot({ clip: box })).toString('base64');
