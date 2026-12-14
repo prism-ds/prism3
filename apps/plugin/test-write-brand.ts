@@ -13,7 +13,8 @@
  *   A  CONVERSION — a file themed with the old prism3 (Brand B a plain `brand-b` custom mode) takes the two-brand prism3:
  *      `brand` is created with `prism3` then `brand-b`; every color role and font family keeps its variable id and now
  *      aliases its twin in light and dark; high contrast is untouched; the old `brand-b` color mode stays with its values
- *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18).
+ *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18). #5356: the old `brand-b` modes
+ *      on `core` and `color` stay after Apply, and the run log names them and offers Clean up.
  *   B  A THIRD BRAND MOVES ROWS IN — prism3 + harbor leaves `radius/md` plain; adding aurora gives it a twin, the row keeps
  *      its id and aliases the twin, harbor's twin holds prism3's value and aurora's its own.
  *   C  A RE-IMPORT MOVES ROWS OUT — aurora re-imported with prism3's radius makes the radius rows plain again and removes
@@ -33,6 +34,7 @@ import { runApplyTheme, themePlans } from './src/apply-theme';
 import { brandFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
+import { supersededBrandModesItem } from './src/prune-figma';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { addBrandAsModes } from '@prism3/engine/harness';
 
@@ -129,6 +131,11 @@ const main = async () => {
       `A: the display family aliases its twin, which holds Clash Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
+    // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
+    const OFFER = 'Old brand modes: brand-b on core and color. The brand collection holds that brand now. Nothing was removed — Update file › Clean up offers to remove them';
+    ok(g.ok && JSON.stringify(g.result.ob) === '[{"collection":"core","mode":"brand-b"},{"collection":"color","mode":"brand-b"}]'
+      && ['core', 'color'].every((c) => col(f, c)?.modes.some((m: any) => m.name === 'brand-b')) && supersededBrandModesItem(g.ok ? g.result.ob : []) === OFFER,
+      `#5356 A: the old brand-b modes stay on core and color, and the run log offers Clean up for them (${J(g.ok ? g.result.ob : g)}, "${supersededBrandModesItem(g.ok ? g.result.ob : [])}")`);
     const twins = brandVars(f);
     const loud = twins.filter((x: any) => x.hiddenFromPublishing !== true || x.scopes.length !== 0 || Object.keys(x.codeSyntax ?? {}).length).map((x: any) => x.name);
     ok(twins.length > 100 && !loud.length, `A: all ${twins.length} brand variables are hidden from publishing, with no scopes or code syntax (${J(loud.slice(0, 3))})`);
@@ -141,6 +148,8 @@ const main = async () => {
     const again = await apply(prism3, f);
     ok(again.guarded.ok && again.guarded.result.bl?.created === 0 && brandVars(f).length === twins.length && !again.guarded.result.bl?.removed.length,
       'A: applying the same file again creates nothing and removes nothing');
+    ok(!first.guarded.ok || !first.guarded.result.ob.length,
+      `#5356 A: a file with one brand has no old brand mode to offer (${J(first.guarded.ok ? first.guarded.result.ob : first.guarded)})`);
   }
 
   // ── B  A THIRD BRAND MOVES ROWS IN; C  A RE-IMPORT MOVES THEM OUT ───────────────────────────────────────────────

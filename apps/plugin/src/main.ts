@@ -36,7 +36,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
+import { computePrunePlan, supersededBrandMode, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -488,7 +488,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -625,6 +625,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       `Motion: ${motionTotal} variables (+${motionCreated})`,
       // #4472: the brand layer, and the twins it removed or kept (DRAFT copy, `write-brand.ts`). '' for one brand.
       brandLayerItem(bl), ...brandLayerChangeNotes(bl),
+      // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up (DRAFT copy).
+      supersededBrandModesItem(ob),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -791,11 +793,21 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
       plannedModes,
       root,
     };
-    const plan = computePrunePlan(snapshot);
+    // THE OLD BRAND MODES (#5356, owner decision A): a mode on `color` or `core` that a brand in the `brand` collection
+    // replaced is offered like any stale mode, unless a layer still pins it, which keeps it, named. Pages load first so
+    // the pins are read file-wide; only the candidate modes are looked for, so a one-brand file reads no pins.
+    const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    await loadPagesYielding();
+    const wanted = cols.flatMap((c) => c.name === brandPlan[0]?.name ? [] : c.modes
+      .filter((m) => supersededBrandMode(m.name, brands))
+      .map((m) => ({ collection: c.name, collectionId: c.id, modeId: m.modeId })));
+    const modesInUse = wanted.length
+      ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
+      : [];
+    const plan = computePrunePlan({ ...snapshot, brands, modesInUse });
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.
-    await loadPagesYielding();
     const tagged = (figma.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } }) as readonly InstanceNode[])
       .map((node) => ({ node, tag: readTag(node as unknown as XNode), parent: parentIdOf(node) }))
       .filter((x): x is { node: InstanceNode; tag: FurnitureTag; parent: string } => x.tag !== null);
@@ -819,7 +831,7 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
-      const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) : prunePreviewSummary(plan) + furnText(false, staleFurn.length);
+      const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
       // #4878: and the same items by kind, for Clean up's rows.
       const groups: PruneGroups = {
         styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
@@ -849,7 +861,8 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
     const furnRemoved = pruneFurniture(tagged.map((t) => t.node as unknown as XNode), setParent, counts.failed);
     const removed = res.variables + res.collections + res.modes + res.styles;
     sink.data({ pruneApplied: { ...res, furniture: furnRemoved } });
-    const summary = removed === 0 && furnRemoved && !res.failed.length ? furniturePruneText(furnRemoved, true) : pruneAppliedSummary(res) + furnText(true, furnRemoved);
+    // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
+    const summary = (removed === 0 && furnRemoved && !res.failed.length ? furniturePruneText(furnRemoved, true) : pruneAppliedSummary(res) + furnText(true, furnRemoved)) + keptBrandModesNote(plan);
     sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0, applied: true, count: removed + furnRemoved, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,

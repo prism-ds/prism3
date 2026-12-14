@@ -36,6 +36,7 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
+import { supersededBrandModes } from './prune-figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 
 export type { ThemeHost };
@@ -212,6 +213,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
       const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn, host);
+      // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
+      // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
+      // Clean up, which removes them on the designer's confirm. None for a file with one brand.
+      const ob = brandPlan.length ? supersededBrandModes(await host.variables.getLocalVariableCollectionsAsync(), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
@@ -231,7 +236,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames: [...sr, ...tr] };
+      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, styleRenames: [...sr, ...tr] };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks };
