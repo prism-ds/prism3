@@ -273,6 +273,13 @@ const main = async () => {
     const fresh = fileFor([prism3]);
     const r2 = cap ? await new AsyncFunction('figma', cap.js)(fresh) : null;
     ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
+    // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
+    // The brand, family and cut are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
+    const noClash = fileFor([prism3]);
+    noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
+    const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }]),
+      `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
   // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
