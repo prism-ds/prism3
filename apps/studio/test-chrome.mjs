@@ -30159,6 +30159,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const busyNodes = mr.text.filter((t) => /agent-busy/.test(t.el));
     ok(w === 380 || busyNodes.some((t) => /p3-agent-busy-word "Running"/.test(t.el)),
       `${where} / agent row: #5145: the Agent switch's busy mark's word "Running" is among the text nodes measured (${JSON.stringify(busyNodes.map((t) => [t.el, t.r]))})`);
+    console.log(`  ${where} / agent row: the busy mark measured ${busyNodes.map((t) => `${t.el} ${t.r}:1`).join(', ') || 'no text (its word hides at 380)'}`);
     check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
     await sent();
