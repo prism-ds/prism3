@@ -12,6 +12,6 @@
 - Bounded by construction: each text is clipped at 400 characters, each list capped with the rest counted, and the whole record held under 60,000 characters by dropping the oldest runs.
 - A record that doesn't parse, or is another format, reads as no History, and the next run replaces it. One bad run in a good record is dropped alone.
 - Built on the recommendations to the two smaller questions, both asked on the PR: every write History shows is kept, but not Read-back, which runs at every open; an agent's runs are kept with their Agent tag.
-- The agent link's `activity` command still reads the session's memory, not the kept record. It's filed as a follow-up.
+- The agent link's `activity` command still reads the session's memory, not the kept record. It's filed as a follow-up, #5343.
 
 **Tests.** `apps/plugin/test-history-kept.ts` (new, 15 assertions) launches the real `main.ts` repeatedly over one document's plugin data: reopen, a second user, the cap of 20, a corrupt record, an old format, a bad run, the runner fallback, Read-back, an agent run, and the size bound. test-chrome's 4992-S4 asserts that a finished run is posted once, its steps under it, and that kept runs are drawn with their runner, steps, cause, Agent tag and day.
