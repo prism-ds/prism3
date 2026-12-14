@@ -476,7 +476,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
 
   /** #5198 slice 3 (the drawings approved by the owner, 2026-12-14): a row's tile. A component draws its own glyph, the
    *  def's `tileGlyph` as the catalog carries it; Theme, Usage panels and Style guides draw theirs (`ROW_TILES`). Set up
-   *  file has no drawing, so it keeps its stand-in, and so would a set the catalog has no glyph for. */
+   *  file has no drawing, so it keeps its stand-in, and so would a set the catalog has no glyph for. A Can't update row
+   *  keeps its lock where a due row has its box (#3712, Q-UD2): an owner decision this slice does not reopen. */
   const tileOf = (catalog: Catalog, src: { readonly comp: string } | { readonly row: RowTileName } | { readonly stand: Glyph }): HTMLElement => {
     const tile = h('span', 'p3-upd-tile');
     tile.setAttribute('aria-hidden', 'true');
@@ -1000,7 +1001,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const { grp, list } = group('update-group-blocked', UPDATE_COPY.groupCount(UPDATE_COPY.cantUpdate, blocked.length));
       for (const id of blocked) {
         const why = checkOf(id)?.reasons ?? (refusedBy.has(id) ? [refusedBy.get(id)!] : undefined);
-        list.append(pickRow({ role: 'update-blocked-row', id, tile: tileOf(r.catalog, { comp: id }), name: nameOf(id), box: null,
+        list.append(pickRow({ role: 'update-blocked-row', id, tile: tileOf(r.catalog, { stand: 'lock' }), name: nameOf(id), box: null,
           line: hook(h('p', 'p3-sub p3-upd-setline', blockedReason(why, t.theme, nameOf)), 'update-blocked-why'),
           word: word('update-row-word', UPDATE_COPY.word.blocked) }));
       }

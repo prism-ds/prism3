@@ -28737,7 +28737,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // holds Button, Tag, Icon and Focus ring: Tag due on its settings, Icon due and blocked by the check, Focus ring's
 // updates off; Toggle button, Dialog and Badge queued; Theme due. Each row is read as drawn:
 //   · every component row's tile draws that component's glyph (`data-tile` is the row's id), the Theme row draws Theme's,
-//     and no row draws a stand-in (a chrome glyph, `data-glyph`), in the Queue and in the run's rows;
+//     and no row draws a stand-in (a chrome glyph, `data-glyph`), in the Queue and in the run's rows, but for Can't
+//     update's Icon, which keeps its lock where a due row has its box (#3712, Q-UD2);
 //   · the inks render as drawn, read off the tile's own pixels: a FILL (Toggle button's body, at grid 5,12) is the ink; a
 //     FAINT FILL (Dialog's scrim, at 3.5,12) is the ink at 40% over the tile; a CUT (Dialog's button, its box averaged) shows
 //     the tile through the panel.
@@ -28810,11 +28811,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     await settle(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s3-queue-${theme}-${w}.png`) });
-    const q = (await s3Tiles(page, '[data-p3="update-drawer"] .p3-upd-pick')).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    const q = (await s3Tiles(page, '[data-p3="update-drawer"] .p3-upd-pick')).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     // The rows shown: Can't update's Icon, Theme, the three added sets and Tag; Unchanged and Updates off stay closed.
-    const WANT = [['badge', 'badge', null], ['dialog', 'dialog', null], ['icon', 'icon', null], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
+    // Icon keeps its lock where a due row has its box (#3712, Q-UD2), the one stand-in left on a component row.
+    const WANT = [['badge', 'badge', null], ['dialog', 'dialog', null], ['icon', null, 'lock'], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
     ok(JSON.stringify(q) === JSON.stringify(WANT),
-      `${where}: #5198 slice 3: each row draws its own glyph, the component's (or Theme's), never a stand-in (${JSON.stringify(q)})`);
+      `${where}: #5198 slice 3: each row draws its own glyph, the component's (or Theme's), never a stand-in; Can't update keeps its lock (${JSON.stringify(q)})`);
     step = 'FILL';
     const tb = await s3Pixels(page, '.p3-upd-pick[data-id="toggle-button"] svg[data-tile]', [[5, 12]]);
     ok(!!tb && near(tb.px[0], tb.ink) && !near(tb.ink, tb.ground),
@@ -28831,7 +28833,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.locator('[data-p3="update-go"]').focus();
     await page.keyboard.press('Enter');
     await settle(page);
-    const rr = (await s3Tiles(page, '[data-p3="update-drawer"] [data-p3="update-run-row"]')).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    const rr = (await s3Tiles(page, '[data-p3="update-drawer"] [data-p3="update-run-row"]')).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     const RUN = [['badge', 'badge', null], ['dialog', 'dialog', null], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
     ok(JSON.stringify(rr) === JSON.stringify(RUN),
       `${where}: #5198 slice 3: the run's rows each draw their own glyph beside their mark (${JSON.stringify(rr)})`);

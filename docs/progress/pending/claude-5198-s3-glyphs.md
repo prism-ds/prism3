@@ -19,10 +19,12 @@ indicator, the first of Nav item, Veil and Focus ring, and Image's landscape lin
   faint parts at 40% (the dashed hit area at 50%, as drawn), and cuts as a mask over the whole glyph, so the tile shows
   through in either theme. A cut fill sets only its fill, as the review page did, so it takes the glyph's stroke too and
   cuts 0.75 units wider, as approved. Veil keeps its first version, so no fade was needed.
-- **Where tiles draw.** Every Queue row: component rows (Can't update, added, out of date, Kept edits, Unchanged,
-  Updates off) draw the component's glyph, Theme and the two Docs rows draw theirs. The run's rows and the receipt's
-  now carry the same tile between their mark and the name. Set up file, and the Theme slide-over's collection and
-  style-kind tiles (Q5198.9), keep their stand-ins: no approved drawing covers them.
+- **Where tiles draw.** Every Queue row: component rows (added, out of date, Kept edits, Unchanged, Updates off) draw
+  the component's glyph, Theme and the two Docs rows draw theirs. The run's rows and the receipt's now carry the same
+  tile between their mark and the name. A Can't update row keeps its lock where a due row has its box (#3712, Q-UD2):
+  `test-chrome`'s IA2 arm holds that decision, and it caught the first build, which had drawn the glyph there. Set up
+  file, and the Theme slide-over's collection and style-kind tiles (Q5198.9), keep their stand-ins: no approved
+  drawing covers them (#5381).
 - **The gate.** `lint-tile-glyphs.ts` enumerates the defs three ways, none from the glyph table: the registry, the def
   files git tracks, and `DRAWS`, a register typed at approval. It holds every drawing to a digest computed from the
   approved file, not from the table. MISSING GLYPH, WRONG GLYPH, UNREGISTERED, STALE, UNUSED DRAWING, UNAPPROVED, ROW
