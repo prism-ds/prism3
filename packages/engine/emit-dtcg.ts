@@ -129,7 +129,6 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '\\S': 'a name that isn\'t blank, such as "Inter"',
   '^[a-z][a-z0-9-]*$': 'a lowercase slug of letters, digits and hyphens, starting with a letter, such as "accent"',
   '^[a-z0-9][a-z0-9-]*$': 'a lowercase name of letters, digits and hyphens, such as "high-contrast"',
-  '^[a-z0-9]+(-[a-z0-9]+)*$': 'lowercase words of letters and digits joined by single hyphens, such as "high-contrast"',
   '^[a-z][a-z0-9-]*\\.[0-9]+$': 'a palette color: a ramp and a step joined by a dot, such as "neutral.050"',
   '^(white|black|[a-z][a-z0-9-]*\\.[0-9]+)$': 'white, black or a palette color, such as "neutral.050"',
   '^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$': 'a semantic role path, such as "foreground.primary"',
@@ -142,8 +141,24 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"',
   '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"',
 };
-/** What a string branch with a `pattern` takes: its `title`, else `PATTERN_TAKES`, else the regex as a last resort. */
-const patternTakes = (s: any): string => s.title ?? PATTERN_TAKES[s.pattern] ?? `a string matching /${s.pattern}/`;
+/** #5330: what one FIELD takes, keyed by its path in `theme-schema.json` (the dotted path `test.ts` walks), for a field
+ *  whose pattern another field shares and whose example would not fit it. It wins over `PATTERN_TAKES`. A pattern with
+ *  no row in `PATTERN_TAKES` is held here by every field that has it, so `test.ts` fails by path on a field with neither.
+ */
+export const FIELD_TAKES: Readonly<Record<string, string>> = {
+  'properties.modePalettes.additionalProperties.propertyNames': 'a palette: primary or a brand color\'s name, such as "primary"',
+  'properties.modePalettes.additionalProperties.additionalProperties': 'a brand color\'s name, a lowercase slug, such as "teal"',
+  'properties.modeLevers.additionalProperties.properties.easings.additionalProperties': 'a curve name: one of the six or a brand curve, such as "calm"',
+  'properties.motionPersonality.properties.easingRoles.additionalProperties': 'a curve name: one of the six or a brand curve, such as "standard"',
+  'properties.motionPersonality.properties.curves.propertyNames': 'a name for a new curve, not one of the six, such as "brisk"',
+  'properties.customModes.items.properties.brand': 'a brand name: lowercase words joined by single hyphens, such as "summer-line"',
+  'properties.icons.properties.glyphs.propertyNames': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
+};
+/** What a string branch with a `pattern` takes: its `title`, else its field's `FIELD_TAKES` row (by schema path `sp`),
+ *  else `PATTERN_TAKES`, else the regex as a last resort. */
+const patternTakes = (s: any, sp = ''): string => s.title ?? FIELD_TAKES[sp] ?? PATTERN_TAKES[s.pattern] ?? `a string matching /${s.pattern}/`;
+/** A schema path one step down: `properties.a` then `.items`. */
+const down = (sp: string, k: string): string => (sp ? `${sp}.${k}` : k);
 /** How a value reads in a message: `missing`, `null`, `an array`, `an object`, or the value itself. */
 const shapeOf = (v: unknown): string =>
   v === undefined ? 'missing' : v === null ? 'null' : Array.isArray(v) ? 'an array' : typeof v === 'object' ? 'an object'
@@ -152,12 +167,12 @@ const deref = (schema: any, defs: any): any => (schema?.$ref ? deref(defs[schema
 const orList = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 const andList = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /** What a schema branch takes, in words: its `title` when it has one, else its enum, else its type. */
-const takes = (schema: any, defs: any): string => {
+const takes = (schema: any, defs: any, sp = ''): string => {
   const s = deref(schema, defs);
   if (s.title) return s.title;
   if (s.enum) return `one of ${orList(s.enum.map((x: unknown) => String(x)))}`;
   if (s.const !== undefined) return JSON.stringify(s.const);
-  if (s.oneOf) return orList(s.oneOf.map((b: any) => takes(b, defs)));
+  if (s.oneOf) return orList(s.oneOf.map((b: any, i: number) => takes(b, defs, `${sp}.oneOf[${i}]`)));
   if (s.type === 'object') return s.required?.length ? `an object with ${andList(s.required)}` : 'an object';
   if (s.type === 'array') return 'a list';
   if (s.type === 'number' || s.type === 'integer') {
@@ -167,7 +182,7 @@ const takes = (schema: any, defs: any): string => {
     if (s.maximum !== undefined) return `${kind} of at most ${s.maximum}`;
     return kind;
   }
-  if (s.type === 'string') return s.pattern ? patternTakes(s) : 'a string';
+  if (s.type === 'string') return s.pattern ? patternTakes(s, sp) : 'a string';
   if (s.type === 'boolean') return 'true or false';
   if (s.type === 'null') return 'null';
   return 'a value this schema describes';
@@ -197,19 +212,20 @@ const nearest = (k: string, known: string[]): string | undefined => {
   for (const c of known) { const dd = editDistance(k.toLowerCase(), c.toLowerCase()); if (dd < bestD) { bestD = dd; best = c; } }
   return best !== undefined && bestD <= (k.length < 5 ? 1 : 2) ? best : undefined;
 };
-const validate = (data: any, schema: any, defs: any, path = ''): string[] => {
-  if (schema.$ref) return validate(data, defs[schema.$ref.split('/').pop()!], defs, path);
+// `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
+const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {
+  if (schema.$ref) return validate(data, defs[schema.$ref.split('/').pop()!], defs, path, `$defs.${schema.$ref.split('/').pop()}`);
   const at = path || 'the brand input';
   if (schema.oneOf) {
-    if (schema.oneOf.some((s: any) => validate(data, s, defs, path).length === 0)) return [];
+    if (schema.oneOf.some((s: any, i: number) => validate(data, s, defs, path, `${sp}.oneOf[${i}]`).length === 0)) return [];
     // An object or list that has the type of exactly one branch: report THAT branch's errors (`primary.l is 2; …`), not
     // a bare "matches none". A scalar lists every branch instead: `"blue"` may be a misspelled stop or a misspelled
     // hex, so naming only the string branch would hide the other form the field takes.
-    const fitting = schema.oneOf.filter((s: any) => typeFits(data, s, defs));
-    if (fitting.length === 1 && typeof data === 'object' && data !== null) return validate(data, fitting[0], defs, path);
+    const fitting = schema.oneOf.map((s: any, i: number) => ({ s, i })).filter(({ s }: { s: any }) => typeFits(data, s, defs));
+    if (fitting.length === 1 && typeof data === 'object' && data !== null) return validate(data, fitting[0].s, defs, path, `${sp}.oneOf[${fitting[0].i}]`);
     const stops = schema.oneOf.flatMap((b: any) => deref(b, defs).enum ?? []).filter((x: unknown) => typeof x === 'string');
     const near = typeof data === 'string' ? nearest(data, stops) : undefined;
-    return [`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs)}${near ? `. Did you mean ${JSON.stringify(near)}?` : ''}`];
+    return [`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}${near ? `. Did you mean ${JSON.stringify(near)}?` : ''}`];
   }
   const e: string[] = [];
   // Value constraints — type-INDEPENDENT. `enum` was previously only checked under
@@ -227,7 +243,7 @@ const validate = (data: any, schema: any, defs: any, path = ''): string[] => {
     const props = schema.properties ?? {};
     for (const req of schema.required ?? []) if (!(req in data)) {
       const sub = props[req];
-      e.push(`${path ? `${path}.${req}` : req} is missing; ${path ? path : 'the brand input'} requires it${sub ? `, and it takes ${takes(sub, defs)}` : ''}`);
+      e.push(`${path ? `${path}.${req}` : req} is missing; ${path ? path : 'the brand input'} requires it${sub ? `, and it takes ${takes(sub, defs, down(down(sp, 'properties'), req))}` : ''}`);
     }
     // `additionalProperties` has TWO forms and only the first was implemented (#391):
     //   false   → the unknown-key guard below
@@ -247,27 +263,27 @@ const validate = (data: any, schema: any, defs: any, path = ''): string[] => {
     // `true` and absent stay permissive — only the object form carries a sub-schema to apply.
     // `propertyNames` (#3076): every key validated as a string against the sub-schema, so an open-keyed map can name its
     // keys' shape (`icons.glyphs`) rather than leave it to the engine's refusal alone.
-    if (schema.propertyNames) for (const k of Object.keys(data)) e.push(...validate(k, { type: 'string', ...schema.propertyNames }, defs, `${path ? path + '.' : ''}${k} (key)`));
+    if (schema.propertyNames) for (const k of Object.keys(data)) e.push(...validate(k, { type: 'string', ...schema.propertyNames }, defs, `${path ? path + '.' : ''}${k} (key)`, down(sp, 'propertyNames')));
     for (const [k, v] of Object.entries(data)) {
       const sub = props[k] ?? apSchema;
-      if (sub) e.push(...validate(v, sub, defs, path ? `${path}.${k}` : k));
+      if (sub) e.push(...validate(v, sub, defs, path ? `${path}.${k}` : k, props[k] ? down(down(sp, 'properties'), k) : down(sp, 'additionalProperties')));
     }
   } else if (t === 'array') {
     if (!Array.isArray(data)) return [`${at} is ${shapeOf(data)}; it takes a list`];
     if (schema.minItems !== undefined && data.length < schema.minItems) e.push(`${at} has ${data.length} item(s); it takes at least ${schema.minItems}`);
     if (schema.maxItems !== undefined && data.length > schema.maxItems) e.push(`${at} has ${data.length} item(s); it takes at most ${schema.maxItems}`);
-    if (schema.items) data.forEach((it, i) => e.push(...validate(it, schema.items, defs, `${path}[${i}]`)));
+    if (schema.items) data.forEach((it, i) => e.push(...validate(it, schema.items, defs, `${path}[${i}]`, down(sp, 'items'))));
   } else if (t === 'number' || t === 'integer') {
     // Reject NaN / ±Infinity: they pass `typeof === 'number'` and make every min/max comparison
     // false, so an unchecked `Number('soft')` → NaN would validate as a legal number (M-14).
     const bad = typeof data !== 'number' || !Number.isFinite(data)
       || (t === 'integer' && !Number.isInteger(data))
       || (schema.minimum !== undefined && data < schema.minimum) || (schema.maximum !== undefined && data > schema.maximum);
-    if (bad) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs)}`);
+    if (bad) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
   } else if (t === 'string') {
-    if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs)}`);
+    if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
-      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema)}`);
+      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}`);
   } else if (t === 'boolean') {
     if (typeof data !== 'boolean') e.push(`${at} is ${shapeOf(data)}; it takes true or false`);
   } else if (t === 'null') {
@@ -288,7 +304,7 @@ const brandSchema = JSON.parse(readFileSync(resolve(here, './schema/theme-schema
 export const validateBrandInput = (input: unknown): string[] => validate(input, brandSchema, brandSchema.$defs ?? {});
 /** One schema node's refusals for `data`, read against the brand schema's `$defs`: how `test.ts` reaches a nested
  *  `pattern` without building a whole brand around it (#4200). */
-export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value'): string[] => validate(data, schema, brandSchema.$defs ?? {}, path);
+export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value', schemaPath = ''): string[] => validate(data, schema, brandSchema.$defs ?? {}, path, schemaPath);
 /** #4200 C: the header over a schema failure, shared by the CLI and every brand-taking MCP tool, so one phrase names
  *  the kind across both surfaces. The lines under it each say what the field takes. DRAFT, for the owner's voice pass. */
 export const FAILS_SCHEMA = 'the brand input fails the schema';

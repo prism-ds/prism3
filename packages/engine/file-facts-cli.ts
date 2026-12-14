@@ -32,9 +32,19 @@ const SHAPE = 'a snapshot is a JSON object with collections, variables and pages
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 if (!isObject(snapshot)) failWith(`${input} is not a file facts snapshot: it holds ${snapshot === null ? 'null' : Array.isArray(snapshot) ? 'a list' : typeof snapshot}; ${SHAPE}`);
 const top = snapshot as unknown as Record<string, unknown>;
-const missing = ['collections', 'variables', 'pages'].filter((k) => !Array.isArray(top[k]));
-if (!isObject(top.styles) || ['paint', 'text', 'effect', 'grid'].some((k) => !Array.isArray((top.styles as Record<string, unknown>)[k]))) missing.push('styles');
-if (missing.length) failWith(`${input} is not a file facts snapshot: it has no ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} or ${missing[missing.length - 1]}` : missing[0]}; ${SHAPE}`);
+// #5330: a list that is absent and a list that is the wrong kind are different faults, so each is named as what it is,
+// with its full path (`styles.grid`), never "it has no styles" over a `styles` that exists.
+const absent: string[] = [], wrong: string[] = [];
+const kindOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'a list' : isObject(v) ? 'an object' : `a ${typeof v}`);
+const needList = (name: string, v: unknown): void => { if (v === undefined) absent.push(name); else if (!Array.isArray(v)) wrong.push(`${name} is ${kindOf(v)}, not a list`); };
+for (const k of ['collections', 'variables', 'pages']) needList(k, top[k]);
+if (top.styles === undefined) absent.push('styles');
+else if (!isObject(top.styles)) wrong.push(`styles is ${kindOf(top.styles)}, not an object of lists`);
+else for (const k of ['paint', 'text', 'effect', 'grid']) needList(`styles.${k}`, (top.styles as Record<string, unknown>)[k]);
+if (absent.length || wrong.length) {
+  const faults = [...(absent.length ? [`it has no ${absent.length > 1 ? `${absent.slice(0, -1).join(', ')} or ${absent[absent.length - 1]}` : absent[0]}`] : []), ...wrong];
+  failWith(`${input} is not a file facts snapshot: ${faults.join('; ')}; ${SHAPE}`);
+}
 // A list of the right kind can still hold an entry the scan can't read. That stops the run in one line, never a stack.
 let report: Awaited<ReturnType<typeof scanFileFacts>> | undefined;
 try { report = await scanFileFacts(sourceFromSnapshot(snapshot)); }

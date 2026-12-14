@@ -28,7 +28,9 @@
  * Mutation this fails by name: the build's ledger write asking for a set id again (`main.ts`, `buildComponents`: drop
  * `|| built.emittedComponents !== undefined`) → `due/icon: reads current, not unrecorded` and `ledger/icon: the build
  * recorded Icon`. The ledger write dropping `&& built.stale === 0` (#4909) → `#4909 ledger/link`, `#4909 ledger/icon`,
- * `#4909 due/link` and `#4909 due/icon`.
+ * `#4909 due/link` and `#4909 due/icon`. The build's ledger write dropping its panel fields (`main.ts`, `buildComponents`:
+ * drop `...panelFormatOf(panelsAdded)(target.id)`, #3937) → `#3937 build/panel recorded`; the update path's own write is
+ * `test-update-kept-main.ts`'s `main/panel recorded`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -37,6 +39,7 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
+import { PANEL_FORMAT } from './src/doc-panel';
 
 let failed = 0;
 let executed = 0;
@@ -157,6 +160,20 @@ ok(notCurrent.length === 0, `due: every set the steps built reads current (${not
 let sets: Record<string, unknown> = {};
 try { sets = JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { /* none */ }
 ok('icon' in sets, `ledger/icon: the build recorded Icon (${Object.keys(sets).join(', ')})`);
+
+// 3b. #3937: THE BUILD'S PANEL FIELD, READ OFF THE ROOT AS `main.ts` WROTE IT. With the usage panels added (#4809, as
+// Docs' add saves them), a clean build of a set that leads a panel records today's panel format (#3205), which `dueOf`'s
+// `panel` reason reads. Link leads its panel; Icon, built first as its dependency, does not. Expected is a literal
+// presence and the imported format number; what is read is the root's ledger.
+const ledger3937 = (): Record<string, unknown> => { try { return JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
+ok('link' in ledger3937() && (ledger3937().link as { panel?: unknown }).panel === undefined,
+  `#3937 build/before: Link's entry from the build without panels carries no panel format (${JSON.stringify(ledger3937().link ?? null).slice(0, 120)})`);
+await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+const built3937 = await send({ type: 'build-components', def: 'link' }, ['component-result']);
+ok(built3937?.type === 'component-result' && built3937.completed === true && built3937.ok === true && 'link' in ledger3937(),
+  `#3937 build/premise: with the usage panels added, Link rebuilds clean and is recorded (${said(built3937)})`);
+ok((ledger3937().link as { panel?: unknown } | undefined)?.panel === PANEL_FORMAT && PANEL_FORMAT > 0,
+  `#3937 build/panel recorded: the build recorded Link's panel format (${JSON.stringify({ link: (ledger3937().link as { panel?: unknown } | undefined)?.panel, want: PANEL_FORMAT })})`);
 
 // 4. #4909: A BUILD OVER A STALE MEMBER RECORDS NOTHING. The ledger write (`buildComponents`) is guarded by
 // `built.stale === 0` (#2909 Q2909.8 A): a set holding a member from another plan still is what it was. Planted here as
