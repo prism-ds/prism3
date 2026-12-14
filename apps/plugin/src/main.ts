@@ -165,22 +165,10 @@ const AGENT_LINK_KEY = 'prism3:agent-link-on';
 /** Whether the owner's switch was used since this session's `ui-ready` read began: a switch made while the read was
  *  still waiting wins over the stored choice. Dev builds only, like the key. */
 let agentLinkSwitched = false;
-/** The open Activity drawer's height, as the person dragged it (#2176, the owner's AD1): kept like the Theme choice. */
-const ACTIVITY_HEIGHT_KEY = 'prism3:activity-height';
 /** Where the bar's Docs opens (#2637, owner decision Q384 A): the docs landing page on the studio's web address, which
  *  serves the repo's `docs/public/` at `/docs` (`apps/studio/docs-route.mjs`). Opened in the browser by
  *  `figma.openExternal`, which needs no network permission, so the release build opens it too. */
 const DOCS_URL = 'https://prism3-ds.vercel.app/docs/';
-const isHeight = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-/** Send the kept height, if there is one; nothing kept (or storage unavailable) leaves the drawer at its own height. */
-const sendActivityHeight = async (): Promise<void> => {
-  try {
-    const v: unknown = await figma.clientStorage.getAsync(ACTIVITY_HEIGHT_KEY);
-    if (isHeight(v)) postToUi({ type: 'activity-height', px: v });
-  } catch {
-    /* storage unavailable: the drawer's own height */
-  }
-};
 /** #5176 (owner decision A, 2026-12-14): who runs in this session, as History names a kept run. `figma.currentUser`
  *  needs the `currentuser` permission, and throws without it; `runnerName` reads that as nobody, "Someone". */
 const runner = (): string => runnerName(() => figma.currentUser);
@@ -3101,7 +3089,6 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
-      void sendActivityHeight();
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
@@ -3211,10 +3198,6 @@ onUiMessage((msg: UiToMain) => {
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
       saveDocs(msg.settings, msg.add, uiSink);
-      return;
-    case 'set-activity-height':
-      // The Activity drawer's height, kept per person (#2176).
-      if (isHeight(msg.px)) void figma.clientStorage.setAsync(ACTIVITY_HEIGHT_KEY, Math.round(msg.px)).catch(() => {/* best-effort */});
       return;
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.
