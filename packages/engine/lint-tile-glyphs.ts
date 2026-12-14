@@ -41,10 +41,10 @@
  * in that file's own ink codes (`CODES`, typed here: the table's words are its own), first 16 hex digits. So a port
  * error, or a later edit to one drawing, fails here by name.
  *
- * ── WHERE A DEF'S ID IS NOT ITS DRAWING'S NAME (asked on #5198, built as the closest reading) ────────────────────
+ * ── WHERE A DEF'S ID IS NOT ITS DRAWING'S NAME (decided, owner, 2026-12-14: Q5198.11 A, as built) ────────────────────
  *
  * The drawings were made one per def FILE (61); the registry holds 74 defs. Each of the 16 others draws its file's
- * drawing, recorded in `DRAWS` with the reason in `READINGS`, and asked of the owner, so an answer is a one-line edit:
+ * drawing, recorded in `DRAWS` with the reason in `READINGS`, and decided by the owner (Q5198.11 A, 2026-12-14), so a later change is a one-line edit:
  *   · the same component under the registry's id: `tab-item` (drawn as Tab), `_accordion-indicator`,
  *     `_breadcrumb-separator`;
  *   · a tone sibling, which a monochrome tile cannot show: Button, Icon button and Flush icon button, Destructive and
@@ -156,7 +156,7 @@ const SAME = [
   'progress', 'search-field', 'card-number-field', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'skeleton',
   'popover', 'step-item', 'steps', 'menu', 'tooltip',
 ] as const;
-/** The 16 defs drawn with a drawing made under another name (this file's header), each with why. Asked on #5198. */
+/** The 16 defs drawn with a drawing made under another name (this file's header), each with why. Decided (owner, 2026-12-14). */
 const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>> = {
   'tab-item': ['tab', 'the same component: the drawing is named for the file, the def for the tab it is'],
   '_accordion-indicator': ['accordion-indicator', 'the same component, private by its underscore'],
@@ -256,6 +256,9 @@ if (tracked.length < 50) fail('STALE', `git lists ${tracked.length} def files un
 for (const f of tracked) {
   const src = readFileSync(resolve(REPO, f), 'utf8');
   if (!/tileGlyph:/.test(src)) fail('MISSING GLYPH', `${f} names no tileGlyph: every def it gives the registry is undrawn`);
+  // The file must give the registry a def: one registered id appears in it as a quoted string (a def made by a factory names its id as an argument, not as `id:`). A def file the registry
+  // never reads is a def nothing draws or checks, so the comment's "at least one def" is held here, not assumed.
+  if (![...registry.keys()].some((id) => src.includes(`'${id}'`))) fail('UNREGISTERED', `${f} is a tracked def file that gives the registry no def: register it, or remove it`);
 }
 for (const [id, def] of registry) {
   const want = DRAWS[id];
@@ -293,4 +296,4 @@ if (failures.length) {
   console.error(`\n✗ lint-tile-glyphs: ${failures.length} failure(s)`);
   process.exit(1);
 }
-console.log(`✓ lint-tile-glyphs: clean — ${registry.size} defs in ${tracked.length} files, each drawing its tile; ${Object.keys(TILE_GLYPHS).length} component drawings and ${ROWS.length} row tiles, each the approved drawing (${Object.keys(READINGS).length} defs draw a drawing named for another, asked on #5198)`);
+console.log(`✓ lint-tile-glyphs: clean — ${registry.size} defs in ${tracked.length} files, each drawing its tile; ${Object.keys(TILE_GLYPHS).length} component drawings and ${ROWS.length} row tiles, each the approved drawing (${Object.keys(READINGS).length} defs draw a drawing named for another, decided by the owner 2026-12-14)`);
