@@ -1125,7 +1125,7 @@ const FOCUS_STOPS = {
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
- *  every width and on the Preview pane at 380. */
+ *  every width and on the preview pane at 380. */
 const COMPONENTS_EDGES = 7;
 /** Inspect at 380: the tab row is a select and the bar is glyphs, so fewer chrome words are drawn. */
 const INSPECT_NARROW_FLOOR = { text: 5, edges: 10, glyphs: 3, controls: 8, fonts: 5 };
@@ -29717,7 +29717,15 @@ for (const w of [1280, 380]) {
     const two = await selectGroups(page);
     ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
       `${where}: the mode select groups its modes by brand, Prism3 then Brand B, Brand B's by appearance alone (${JSON.stringify(two)})`);
-    if (w === 380) ok(two?.shown === true, `${where}: at 380 the select is what the header shows (${JSON.stringify(two?.shown)})`);
+    if (w === 380) {
+      // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
+      step = 'the preview pane at 380';
+      await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      await settleModes(page);
+      const narrow = await selectGroups(page);
+      ok(narrow?.shown === true && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
+        `${where}: in the Preview pane the header shows the select, grouped by brand (${JSON.stringify(narrow)})`);
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
