@@ -758,7 +758,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
   const FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
   const ICON = ['icon-button', 'icon-button-destructive', 'icon-button-neutral'];
   const wrong = FLUSH.map((id) => [id, leafForDef(id)?.section.header, leafForDef(id)?.leaf.page] as const).filter(([, sec, page]) => sec !== 'Components' || page !== 'Icon button');
-  ok(wrong.length === 0, `flush/page: each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'all three'})`);
+  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'all three'})`);
   const defs = leafForDef('icon-button')?.leaf.defs ?? [];
   ok(JSON.stringify(defs) === JSON.stringify([...ICON, ...FLUSH]) && leafForDef('icon-button')?.leaf.lead === 'icon-button',
     `flush/after icon button: the page builds Icon button's three, then the flush three, led by icon-button (${JSON.stringify(defs)})`);
@@ -813,7 +813,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     ok(w.removed.length === 0 && w.children.length === before && w.children.includes(w.old) && JSON.stringify(w.old.children) === JSON.stringify([w.header]),
       `flush/never-delete: the old page stays, holding only its header, kept${w.removed.length ? ` — REMOVED: ${w.removed.join(', ')}` : ''}`);
     ok(JSON.stringify(r.emptied) === JSON.stringify([`${NEST_PREFIX}Flush Icon Button`]) && emptiedLine(r.emptied) === 'Flush Icon Button is now empty, safe to delete.',
-      `flush/emptied: a page left holding only its own header is named as safe to delete (${JSON.stringify(r.emptied)})`);
+      `flush/emptied (#5391): a page left holding only its own header is named as safe to delete (${JSON.stringify(r.emptied)})`);
     ok(pageMovesDue(w.children).length === 0, 'flush/idempotent: a second run has nothing to move');
   }
   {
