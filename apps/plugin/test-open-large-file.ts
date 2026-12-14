@@ -350,10 +350,19 @@ const fullDue = Object.entries((full?.msg?.due ?? {}) as Record<string, { state:
 ok(JSON.stringify(fullDue) === JSON.stringify(firstDue), `open/agree: the ledger's answer and the full read agree on what is due (${JSON.stringify(firstDue)} vs ${JSON.stringify(fullDue)})`);
 // #3170 Q3170.1 A: the read after open says how far it has got, a page at a time, for the panel's status strip: page 0 of
 // N as it starts (the strip's indeterminate "Reading this file…"), then each page once, in order, all before the full read.
+// #5190: then the hand-edit pass, still the scan, says "Reading this file…" with no page count (page 0 again), and the
+// scan ends with one `finish` reading, after the pass's end.
 const reads = posted.filter((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read');
-ok(JSON.stringify(reads.map((p) => p.msg.done)) === JSON.stringify(Array.from({ length: PAGES + 1 }, (_, i) => i)) && reads.every((p) => p.msg.total === PAGES && p.msg.phase === 'work')
-  && !!full && reads.every((p) => posted.indexOf(p) < posted.indexOf(full)),
-  `open/read-progress: the read after open posts page 0 to ${PAGES} of ${PAGES}, once each, in order, before its answer; the reads asked mid-read post none (${reads.length} readings, ${JSON.stringify(reads.slice(0, 3).map((p) => p.msg.done))}…)`);
+const pageReads = full ? reads.filter((p) => posted.indexOf(p) < posted.indexOf(full)) : [];
+const afterReads = full ? reads.filter((p) => posted.indexOf(p) > posted.indexOf(full)).map((p) => `${p.msg.phase} ${p.msg.done}/${p.msg.total}`) : [];
+ok(JSON.stringify(pageReads.map((p) => p.msg.done)) === JSON.stringify(Array.from({ length: PAGES + 1 }, (_, i) => i)) && pageReads.every((p) => p.msg.total === PAGES && p.msg.phase === 'work')
+  && JSON.stringify(afterReads) === JSON.stringify([`work 0/${PAGES}`, `finish ${PAGES}/${PAGES}`]),
+  `open/read-progress: the read after open posts page 0 to ${PAGES} of ${PAGES}, once each, in order, before its answer, then page 0 as the hand-edit pass starts and one finish; the reads asked mid-read post none (${pageReads.length} page readings, ${JSON.stringify(pageReads.slice(0, 3).map((p) => p.msg.done))}…; after the answer ${JSON.stringify(afterReads)})`);
+// #5190: the scan's end: the finish reading comes after the pass's last answer, so the panel's "Reading this file…" goes
+// with the scan, not with the file read before it.
+const finishAt = posted.findIndex((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read' && p.msg.phase === 'finish');
+ok(finishAt >= 0 && !!done() && finishAt > posted.indexOf(done()!),
+  `open/read-ends: the scan's finish reading is posted after the hand-edit pass's end (finish at post ${finishAt}, the pass's end at ${done() ? posted.indexOf(done()!) : 'never'})`);
 ok(loads === PAGES, `open/control: the read after the answer does load every page, once (${loads} page loads)`);
 ok(worstTurn <= 1, `open/yields: no turn of the event loop loads more than one page, the reads asked mid-read included (worst ${worstTurn})`);
 ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and ends (${done() ? `at ${done()!.at} ms` : 'no end in 10 s'})`);
@@ -375,6 +384,13 @@ ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and 
   ok(searchesOf.size === PAGES && most <= 2 && panelSearchesOf.size === PAGES && mostP <= 2,
     `open/one-read: the requests asked while the read after open is going share it; each page is searched at most twice per criterion, once for that read and once for the hand-edit pass (${searchesOf.size} of ${PAGES} pages searched, most ${most} times; panels ${panelSearchesOf.size}, most ${mostP})`);
   const plans = timings.slice(timingsAtOpen).filter((t) => t.stage === 'plan');
+  // #5190: the panel gets a turn between the scan's steps: the file read's first page loads in a later turn than the
+  // ledger's answer, and the hand-edit pass's first set in a later turn than the file read's answer. An ordering, not a
+  // time: a step that starts in the turn the step before it ended holds the thread across both.
+  const stepTurns = { ledger: first?.turn, page: loadTurns[0], read: full?.turn, pass: plans[0]?.turn };
+  ok([stepTurns.ledger, stepTurns.page, stepTurns.read, stepTurns.pass].every((t) => typeof t === 'number')
+    && stepTurns.page! > stepTurns.ledger! && stepTurns.pass! > stepTurns.read!,
+    `open/step-turns: the file read starts in a later turn than the ledger's answer, and the hand-edit pass in a later turn than the file read's answer (${JSON.stringify(stepTurns)})`);
   const planTurns = new Set(plans.map((t) => t.turn));
   ok(plans.length === SETS && planTurns.size === plans.length,
     `open/plans: the hand-edit pass projects one set's plans per turn (${plans.length} projections in ${planTurns.size} turns, ${SETS} sets)`);
@@ -506,6 +522,11 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
     `open/error: a read after open that fails is still tagged as the read after open (${failedRead() ? `atOpen ${failedRead()!.msg.atOpen}, error ${failedRead()!.msg.error}` : 'no error answer'})`);
   const end = posted.length;
   for (let i = 0; i < 4000 && !posted.slice(end).some((p) => p.msg?.type === 'hand-edits' && p.msg.done === true); i++) await new Promise((res) => realTimeout(res, 5));
+  // #5190: the failed scan still ends, so the panel stops saying "Reading this file…".
+  const finished = () => posted.slice(from).findIndex((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read' && p.msg.phase === 'finish');
+  for (let i = 0; i < 400 && finished() < 0; i++) await new Promise((res) => realTimeout(res, 5));
+  ok(finished() >= 0 && finished() > posted.slice(from).indexOf(failedRead()!),
+    `open/error-ends: a scan whose read fails still posts its finish reading, after the error answer (finish at ${finished()}, the error at ${failedRead() ? posted.slice(from).indexOf(failedRead()!) : 'never'})`);
   root.findAllWithCriteria = search;
   pages.forEach((p, i) => { p.findAllWithCriteria = pageSearch[i]; });
 }
@@ -945,6 +966,18 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     if (xs.length) console.log(`    stage ${st.padEnd(22)}${xs.map((t) => t.ms.toFixed(0)).join(', ')} ms`);
   }
   console.log(`    projections at open         ${prints.length}, ${prints.reduce((a, t) => a + t.ms, 0).toFixed(0)} ms in all`);
+  // #5190: the scan's three steps, each its turns from the step before's answer to its own: the most host calls in one
+  // turn, and the host calls in all, at CALL_MS each.
+  {
+    const ledgerTurn = after.find((p) => p.msg?.type === 'file-sets' && p.msg.partial)?.turn ?? 0;
+    const readTurn = after.find((p) => p.msg?.type === 'file-sets' && p.msg.atOpen && !p.msg.partial)?.turn ?? 0;
+    const passTurn = tdone()?.turn ?? 0;
+    for (const [label, lo, hi] of [['ledger read', -Infinity, ledgerTurn], ['file read', ledgerTurn, readTurn], ['hand-edit pass', readTurn, passTurn]] as const) {
+      const xs = [...callsIn].filter(([t]) => t > lo && t <= hi).map(([, c]) => c);
+      const sum = xs.reduce((a, b) => a + b, 0);
+      console.log(`    step ${label.padEnd(15)}${xs.length} turns, most ${Math.max(0, ...xs)} host calls in one (${(Math.max(0, ...xs) * CALL_MS).toFixed(0)} ms), ${sum} in all (${(sum * CALL_MS).toFixed(0)} ms)`);
+    }
+  }
 
   // #3313: THE UPDATE CHECK ON THE TEMPLATE, after the open above, every set the template holds ticked. On `main` it made
   // 2.6M host calls: every member read again, and every component's name read once per set (`fileBlockers`).
