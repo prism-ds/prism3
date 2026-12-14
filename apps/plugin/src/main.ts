@@ -625,7 +625,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       `Motion: ${motionTotal} variables (+${motionCreated})`,
       // #4472: the brand layer, and the twins it removed or kept (DRAFT copy, `write-brand.ts`). '' for one brand.
       brandLayerItem(bl), ...brandLayerChangeNotes(bl),
-      // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up (DRAFT copy).
+      // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up.
       supersededBrandModesItem(ob),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),

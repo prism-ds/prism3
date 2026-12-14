@@ -813,7 +813,7 @@ const byMode = (xs: readonly { collection: string; mode: string }[]): string => 
 
 /**
  * Apply Theme's run-log offer (#5356, owner decision A): the old brand modes the file still holds beside its `brand`
- * collection, kept and named, with where to remove them. '' when there is none. DRAFT (#5356) for the owner.
+ * collection, kept and named, with where to remove them. '' when there is none.
  */
 export const supersededBrandModesItem = (xs: readonly { collection: string; mode: string }[]): string => {
   if (!xs.length) return '';
@@ -822,7 +822,7 @@ export const supersededBrandModesItem = (xs: readonly { collection: string; mode
     `Nothing was removed — Update file › Clean up offers to remove ${xs.length === 1 ? 'it' : 'them'}`;
 };
 
-/** Clean up's review sentence for the old brand modes it offers (#5356). '' when it offers none. DRAFT (#5356). */
+/** Clean up's review sentence for the old brand modes it offers (#5356). '' when it offers none. */
 const oldBrandModeNote = (p: PrunePlan, brands: readonly string[]): string => {
   const xs = p.modes.flatMap((g) => g.modes.filter((m) => supersededBrandMode(m.name, brands)).map((m) => ({ collection: g.collection, mode: m.name })));
   if (!xs.length) return '';
@@ -830,7 +830,7 @@ const oldBrandModeNote = (p: PrunePlan, brands: readonly string[]): string => {
 };
 
 /** The old brand modes Clean up keeps because a layer still pins them (#5356), named with the layers. '' for none.
- *  Said before and after a removal, so the run log holds it either way. DRAFT (#5356). */
+ *  Said before and after a removal, so the run log holds it either way. */
 export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
   (p.keptModes ?? []).map((k) => ` Kept the old ${k.mode} mode on ${k.collection} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`).join('');
 
