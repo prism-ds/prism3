@@ -1044,7 +1044,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // reason under its name, "Can't update" on the right. Nothing to choose.
     if (blocked.length) {
       inGroup = UPDATE_COPY.groupCount(UPDATE_COPY.cantUpdate, blocked.length);
-      const { grp, list } = group('update-group-blocked', inGroup);
+      const { grp, list } = group('update-group-blocked', UPDATE_COPY.groupCount(UPDATE_COPY.cantUpdate, blocked.length));
       for (const id of blocked) {
         const why = checkOf(id)?.reasons ?? (refusedBy.has(id) ? [refusedBy.get(id)!] : undefined);
         list.append(pickRow({ role: 'update-blocked-row', id, tile: 'lock', name: nameOf(id), box: null,
@@ -1058,7 +1058,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (setupOfferedOf(f)) {
       const sub = line('update-setup-line', fresh ? UPDATE_COPY.setupSub : UPDATE_COPY.setupMissing(f.setupIncomplete ?? []));
       inGroup = UPDATE_COPY.groupFile;
-      const { grp, list } = group('update-item-setup', inGroup);
+      const { grp, list } = group('update-item-setup', UPDATE_COPY.groupFile);
       const on = t.setup;
       counted.push(on);
       // Unchecked, it keeps its own line, which names what setup would build (#3467 Q3 A), rather than the held line.
@@ -1073,7 +1073,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     {
       const themeChanges = fresh || themeDueOf(liveAtOpen);
       inGroup = UPDATE_COPY.groupTheme;
-      const { grp, list } = group('update-item-theme', inGroup);
+      const { grp, list } = group('update-item-theme', UPDATE_COPY.groupTheme);
       const on = t.theme;
       if (themeChanges || on) counted.push(on);
       const state = themeState === UPDATE_COPY.themeCurrent ? hook(h('span', 'p3-upd-word', themeState), 'update-theme-current')
@@ -1093,7 +1093,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
 
     // Components: the add queue (#3129), then the due sets (Q2909.8 A), then Kept edits (#3421) and the sets not checked yet.
     inGroup = UPDATE_COPY.components;
-    const comps = group('update-group-components', inGroup);
+    const comps = group('update-group-components', UPDATE_COPY.components);
     if (queue.length) {
       // Q3129.8 A, from two rows up; since the owner's decision of 2026-12-09 (#5200), Remove all is in a ⋯ menu on the
       // Components label, as each added row's Remove from queue is: holds stay in checkboxes, removals in menus.
@@ -1230,7 +1230,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
 
     // Docs: the Usage panels group (#3137 Q3137.1 A, Q3137.5 A) and the Style guides row (#4762, #4480 Q2 A).
     inGroup = UPDATE_COPY.groupDocsOnly;
-    const docs = group('update-group-docs', inGroup);
+    const docs = group('update-group-docs', UPDATE_COPY.groupDocsOnly);
     if (panelRun.length) {
       const names = hook(h('div', 'p3-upd-sets'), 'update-panels-sets');
       for (const id of panelRun) {
