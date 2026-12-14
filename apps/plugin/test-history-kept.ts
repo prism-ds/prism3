@@ -25,7 +25,7 @@
  *   agent         an agent's run is kept with its Agent mark (question (b), as recommended).
  *   bounded       a run's long text is clipped, and 20 very long runs stay under the record's size bound.
  *   bytes         20 runs of non-Latin and emoji layer names stay under Figma's 100 kB entry limit counted in UTF-8 BYTES, and
- *                 the newest run is kept (a character count passes the same record at up to three times the limit).
+ *                 the newest runs are kept, not dropped to nothing (a character count lets the record pass at up to three times the limit).
  *
  * BY-NAME MUTATIONS (each proven red on a committed tree, then `git reset --hard`; listed in the PR):
  *   `sendHistory()` dropped from `ui-ready` → reopen, second-user, cap, corrupt, old-format, bad-run, runner;
@@ -226,8 +226,8 @@ section('runner, Read-back, an agent, and the size bound');
   for (let n = 1; n <= 20; n++) await w.send({ type: 'history-keep', run: run(n, { verdict: `applied ${n}`, lines: Array.from({ length: 30 }, (_, i) => (i % 2 ? cjk : emoji)) }) });
   const wideValue = wide.get(SLOT) ?? '';
   const bytes = Buffer.byteLength(wideValue, 'utf8');
-  ok(bytes > 0 && bytes <= 100_000 && stored(wide)?.runs?.[0]?.verdict === 'applied 20' && (stored(wide)?.runs?.length ?? 0) >= 1,
-    `#5176 bytes: 20 runs of non-Latin and emoji layer names keep the record under 100 000 UTF-8 bytes, newest kept (${JSON.stringify([wideValue.length, bytes, stored(wide)?.runs?.length, stored(wide)?.runs?.[0]?.verdict])})`);
+  ok(bytes > 0 && bytes <= 100_000 && stored(wide)?.runs?.[0]?.verdict === 'applied 20' && (stored(wide)?.runs?.length ?? 0) >= 4,
+    `#5176 bytes: 20 runs of non-Latin and emoji layer names keep the record under 100 000 UTF-8 bytes, the newest 4 or more kept (${JSON.stringify([wideValue.length, bytes, stored(wide)?.runs?.length, stored(wide)?.runs?.[0]?.verdict])})`);
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);
