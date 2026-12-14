@@ -8,4 +8,4 @@ In the old layout, a second brand is a custom mode inside `core`, with no `brand
 
 **A first draft of the arm read a field that doesn't exist.** It checked `r1.summary` for "refused by Figma", but `runApplyTheme` returns no summary; main.ts builds it. So that half could never fail, and the mutation was caught only by the loaded-faces half. It now reads `guarded.result.tv.refused`, the list main.ts reports, and the mutation names both refused rows.
 
-**Not covered:** the agent paste's font step preloads from the text plan alone (`mcp-steps.ts`), so it has the same gap, for twins and for a custom mode's family. Out of scope here.
+**Not covered:** the agent paste's font step preloads from the text plan alone (`mcp-steps.ts`), so it has the same gap, for twins and for a custom mode's family: filed as #5378.
