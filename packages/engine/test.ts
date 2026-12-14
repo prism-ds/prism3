@@ -12529,7 +12529,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   }
   ok(/line 2/.test(msgOf('id: x\n__proto__:\n  density: 1')), '#4119 the refusal names the source line');
   ok(!threwOn('id: x\nproto: 1\nconstructors: { a: 1 }'), '#4119 a key that only resembles a prototype name still parses');
-  // #5321 (DRAFT): the indentation refusal names the line, what is wrong with it and what to do, in one sentence, and
+  // #5321: the indentation refusal names the line, what is wrong with it and what to do, in one sentence, and
   // carries the line as data (`DesignMdError.frontmatterLine`, the field the Studio's import reads) with the words
   // without it (`unlocated`). Literals typed here, never read from `design-md.ts`.
   const err5321 = (src: string): DesignMdError | null => { try { parseYamlSubset(src); return null; } catch (e) { return e instanceof DesignMdError ? e : null; } };
@@ -50707,7 +50707,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const fine = spawnSync('npx', ['tsx', resolve(HERE, 'file-facts-cli.ts'), join(dir, 'ok.json')], { cwd: HERE, encoding: 'utf8' });
     ok(fine.status === 0 && JSON.parse(fine.stdout).format?.startsWith('prism3-file-facts/'), `#4200 file-facts-cli.ts still scans a well-formed empty snapshot (got status ${fine.status})`);
 
-    // #5322 (DRAFT): a filesystem error reads as one line in words, naming the path and the next step, never Node's
+    // #5322: a filesystem error reads as one line in words, naming the path and the next step, never Node's
     // errno text and never a stack. Each code the CLI and export_theme hit, against literals typed here.
     const AGAIN = { example: 'packages/engine/examples/harbor.design.md', again: 'run the CLI again' };
     const OUT = { flag: '--out', again: 'run the CLI again' };

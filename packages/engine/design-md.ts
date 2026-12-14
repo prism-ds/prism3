@@ -252,7 +252,7 @@ const parseBlock = (lines: Line[]): Record<string, unknown> => {
   // dropping a designer's lever is the worst failure here, so fail LOUD at the first orphan.
   const bad = lines[pos];
   if (bad) {
-    // #5321: the line, what is wrong with it and what to do, in one sentence. DRAFT (#5321).
+    // #5321: the line, what is wrong with it and what to do, in one sentence.
     const what = `"${bad.content}" is indented ${bad.indent} ${bad.indent === 1 ? 'space' : 'spaces'}, which fits no block above it; align it with its siblings.`;
     throw new DesignMdError(`design.md: line ${bad.src ?? '?'}: ${what}`, bad.src, `design.md: ${what}`);
   }
