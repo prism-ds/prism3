@@ -26,11 +26,15 @@
  *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
  *      and the paste path's capacity step refuses the same file.
  *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
- *      preloaded: with Clash Display installed its cuts load, without it the run names it.
+ *      preloaded: with Clash Display installed its cuts load, without it the run names it. #5355: Apply Theme checks every
+ *      brand's families and cuts against this Figma (or, with no font list, the preload's loads), names the missing ones
+ *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
+ *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Clash Display…`; a crossed brand face's
+ *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
-import { brandFamilyFaces } from './src/preload-fonts';
+import { brandFamilyFaces, brandFontGapLines } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -290,6 +294,33 @@ const main = async () => {
     const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
     ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
       `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
+
+    // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
+    // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan.
+    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }];
+    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Regular). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
+    ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
+      `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
+    ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
+      `#5355 F: with every brand's fonts installed, nothing is named (${J(r1.brandFonts)})`);
+    // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
+    const nolist = new FileShim();
+    nolist.faces = without.faces;
+    (nolist as any).listAvailableFontsAsync = async () => { throw new Error('font list unavailable'); };
+    const r3 = await apply(prism3, nolist);
+    ok(r3.guarded.ok && JSON.stringify(r3.brandFonts) === JSON.stringify(GAP),
+      `#5355 F: when the font list can't be read, the failed loads name the same family and cuts (${J(r3.brandFonts)})`);
+    // THE SILENCE (#5355): a file whose own text style already uses the brand's family puts each brand cut in the cross
+    // product as a `crossed` pair, where a failed load was counted and never named. Each brand cut is named, as the brand's.
+    const crossed = new FileShim();
+    crossed.faces = without.faces;
+    const hand = crossed.createTextStyle() as any;
+    hand.name = 'hero/hand';
+    hand.fontName = { family: 'Clash Display', style: 'Bold' };
+    const r4 = await apply(prism3, crossed);
+    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
+    ok(display.every((st) => brandNamed.includes(`Clash Display|${st}`)),
+      `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 
   // ── H  SHADOWS FOLLOW THE BRAND (#5278) ──────────────────────────────────────────────────────────────────────────
