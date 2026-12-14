@@ -13,7 +13,8 @@ right rail and in the minimized strip, as an Update file run does (#4992 S3).
   The hand-edit pass reuses the file read's answer (`lastRead`, kept and dropped with `presentCache`) instead of
   loading and searching every page a second time: `open/one-read` reads each page searched once.
 - **Not deferred: the hand-edit pass.** The drawer's status words, Components' statuses and the Update check's kept
-  reads (#3313) all come from it, so deferring it would change what the drawer shows after the scan.
+  reads (#3313) all come from it, so deferring it would change what the drawer shows after the scan. Its total cost, about
+  1.34M host calls on the template, is filed as #5386.
 - **Feedback.** The host posts page 0 again as the pass starts (the read with no page count) and a `finish` reading as
   the scan ends, in a `finally`, so a failed read or a write that ends the pass still ends it (`open/read-progress`,
   `open/read-ends`, `open/error-ends`). The panel clears the read on that `finish` (`readHeard`), not on the file read's
