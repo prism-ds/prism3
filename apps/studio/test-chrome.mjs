@@ -23503,7 +23503,8 @@ const T_CHECK = { type: 'update-check', previewHash: 'H-3170', missing: [], refu
 const runView = (page) => page.evaluate(() => {
   const d = document.querySelector('[data-p3="update-drawer"]');
   const running = d?.querySelector('[data-p3="update-run-row"][data-state="running"]');
-  const rb = running?.querySelector('[data-p3="update-run-rowbar"]');
+  // #5207: the board draws no bar on a row: any progress element in the running row is read.
+  const rb = running?.querySelector('progress');
   const stop = d?.querySelector('[data-p3="update-stop"]');
   const rc = d?.querySelector('[data-p3="update-receipt"]');
   const rd = d?.querySelector('[data-p3="update-reading"]');
@@ -28790,8 +28791,9 @@ const runRead = (page) => page.evaluate(() => {
     headLines: [...(d?.querySelectorAll('[data-p3="update-run-line"]') ?? [])].map(txt),
     groups: [...(d?.querySelectorAll('[data-p3="update-run-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
     rows: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.state, r.querySelector('.p3-upd-setname')?.textContent, txt(r.querySelector('[data-p3="update-run-state"]'))]),
-    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('[data-p3="update-run-rowbar"]')), txt(r.querySelector('[data-p3="update-run-rowline"]'))]),
-    otherBars: d ? d.querySelectorAll('[data-p3="update-run-row"]:not([data-state="running"]) [data-p3="update-run-rowbar"]').length : null,
+    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('progress')), txt(r.querySelector('[data-p3="update-run-rowline"]'))]),
+    // #5207: no row of the run draws a bar of its own (the board's); the head's bar counts the run.
+    otherBars: d ? d.querySelectorAll('[data-p3="update-run-group"] progress').length : null,
     // #5207 (the q4-running board): every row of the run in the Queue's row shape: its hook, id, checkbox (checked,
     // unavailable), tile, second line, its word on the right and whether its ⋯ is drawn, unavailable.
     shape: [...(d?.querySelectorAll('[data-p3="update-run-group"] .p3-upd-qrow') ?? [])].map((r) => {
@@ -28803,7 +28805,7 @@ const runRead = (page) => page.evaluate(() => {
         txt(r.querySelector(':scope > .p3-upd-word')), more ? [more.disabled, more.getAttribute('aria-label')] : null, r.dataset.held ?? null];
     }),
     foot: txt(d?.querySelector('[data-p3="update-run-foot"]')),
-    footRow: (() => { const f = d?.querySelector('[data-p3="update-run-foot"]'); const s = d?.querySelector('[data-p3="update-stop"]'); return f && s ? f.closest('.p3-upd-foot, [data-p3="update-foot"]') === s.closest('.p3-upd-foot, [data-p3="update-foot"]') : null; })(),
+    footRow: (() => { const f = d?.querySelector('[data-p3="update-run-foot"]'); const s = d?.querySelector('[data-p3="update-stop"]'); return f && s ? !!f.closest('.p3-upd-foot') && f.closest('.p3-upd-foot') === s.closest('.p3-upd-foot') : null; })(),
     heldOpacity: (() => { const r = d?.querySelector('[data-p3="update-run-held"] > .p3-upd-qtext'); return r ? getComputedStyle(r).opacity : null; })(),
     stop: stop ? [txt(stop), stop.disabled, stop.getAttribute('aria-disabled')] : null,
     go: !!d?.querySelector('[data-p3="update-go"]'),
