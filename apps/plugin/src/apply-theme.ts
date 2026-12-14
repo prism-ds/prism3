@@ -15,7 +15,7 @@
  *
  * Compiled under `tsconfig.main.json` (plugin-typings, no `dom`).
  */
-import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, unownedCore } from './write-figma';
+import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, beginMigration, unownedCore, ownedModeIds } from './write-figma';
 import { applyStylesPlan } from './write-styles';
 import { applyAnimationStylesPlan } from './write-animation-styles';
 import { applyGridStylePlan } from './write-grid-styles';
@@ -215,8 +215,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn, host);
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
-      // Clean up, which removes them on the designer's confirm. None for a file with one brand.
-      const ob = brandPlan.length ? supersededBrandModes(await host.variables.getLocalVariableCollectionsAsync(), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
+      // Clean up, which removes them on the designer's confirm. Only the engine's own modes (the stamp), as Clean up offers. None for a file with one brand.
+      const ob = brandPlan.length ? supersededBrandModes((await host.variables.getLocalVariableCollectionsAsync()).map((c) => ({ name: c.name, modes: c.modes.filter((m) => ownedModeIds(c).includes(m.modeId)) })), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);

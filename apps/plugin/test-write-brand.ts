@@ -150,6 +150,20 @@ const main = async () => {
       'A: applying the same file again creates nothing and removes nothing');
     ok(!first.guarded.ok || !first.guarded.result.ob.length,
       `#5356 A: a file with one brand has no old brand mode to offer (${J(first.guarded.ok ? first.guarded.result.ob : first.guarded)})`);
+    // #5356 (R1): phase 2 named a brand's appearances `<brand>-light` and `<brand>-dark`; those modes are old brand modes too.
+    // A mode that only shares the prefix is not. A designer's own collection (no engine stamp) is never offered, as Clean up never offers it.
+    {
+      const mine = f.createVariableCollection('Designer');
+      mine.addMode('brand-b');
+      const own = col(f, 'color');
+      const stamped = JSON.parse(own.getSharedPluginData('prism3', 'modes:owned') || '[]') as string[];
+      for (const n of ['brand-b-light', 'brand-b-dark', 'brand-bold']) stamped.push(own.addMode(n)); // engine-written, so stamped
+      own.setSharedPluginData('prism3', 'modes:owned', JSON.stringify(stamped));
+      const again2 = await apply(prism3, f);
+      const names = again2.guarded.ok ? again2.guarded.result.ob.map((x: any) => `${x.collection}/${x.mode}`) : null;
+      ok(JSON.stringify(names) === JSON.stringify(['core/brand-b', 'color/brand-b', 'color/brand-b-light', 'color/brand-b-dark']),
+        `#5356 A: the <brand>-light and -dark modes are offered as old brand modes, a name sharing only the prefix and a designer's own collection are not (${J(names)})`);
+    }
   }
 
   // ── B  A THIRD BRAND MOVES ROWS IN; C  A RE-IMPORT MOVES THEM OUT ───────────────────────────────────────────────
