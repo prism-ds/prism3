@@ -282,7 +282,7 @@ export const waitedFor = (ms: number): string => {
 /** figma_run's answer when the person said no, didn't answer in time, or couldn't be asked; `cmd` names the command that
  *  wasn't sent. A timeout (#5352) is not a failure to ask: the question was put, and it may show only on the machine the
  *  session runs on (a session driven from elsewhere, RESULT 137), so the answer says so. `detail` is the wait for a
- *  timeout, the client's error otherwise. DRAFT (#5352): the timeout text. */
+ *  timeout, the client's error otherwise. */
 export const overwriteRefusal = (why: 'decline' | 'cancel' | 'timeout' | 'error', detail?: string, cmd = 'update-components'): string =>
   why === 'timeout'
     ? `No one answered the question within ${detail}, so ${cmd} wasn't sent and nothing was written. The question may show only on the machine this session runs on. Don't send it again unless the person asks.`
