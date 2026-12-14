@@ -45,12 +45,10 @@ brandColors:
 #   · colors: `modePalettes` swaps primary and accent for Aurora's pair. Every role on either
 #     palette moves with it, re-anchored and held to the same contrast floors as light and dark.
 #   · display font: `modeLevers.families` sets display and title, Prism3's heading face, on
-#     Red Hat Display (per-mode family by category, #415). It ships a real italic at every weight, so
-#     Brand B's italic headings (#5204) stay real in Figma and on the web (owner decision A on #5346,
-#     2026-12-14). The face is held for the owner's pick among the candidates on that issue's PR.
+#     Aurora's display face (per-mode family by category, #415).
 #   · gradient: the gradients' stops name `primary` and `accent`, so the swap carries them.
-# Identity reused from Aurora, not invented: its colors and gradient, not its display face (#5346), its
-# shape or motion.
+# Identity reused from Aurora, not invented: its colors, display face and gradient, not its shape
+# or motion.
 #
 # Since #4472 (Q-BL5 A, 2026-12-11) Brand B is a real brand in the file's brand layer, not a custom mode:
 # each mode carries the record `brand: brand-b`, one per appearance, named `<brand>-<appearance>` (docs/47
@@ -65,9 +63,9 @@ modePalettes:
   brand-b-dark: { primary: brand-b-primary, accent: brand-b-accent }
 modeLevers:
   brand-b-light:
-    families: { display: Red Hat Display, title: Red Hat Display }
+    families: { display: Clash Display, title: Clash Display }
   brand-b-dark:
-    families: { display: Red Hat Display, title: Red Hat Display }
+    families: { display: Clash Display, title: Clash Display }
 
 # Pure white page: the clean product-tool starting point. The secondary and tertiary surfaces are the
 # engine's (owner, 2026-12-08: back to the defaults).

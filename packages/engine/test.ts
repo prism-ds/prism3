@@ -6832,13 +6832,13 @@ arm: {
   ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark"]',
     `#1729 only Brand B's two modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
 
-  // (e) The display face: display and title on Red Hat Display in brand-b (#5346), with the mode's own description; body
+  // (e) The display face: display and title on Clash Display in brand-b, with the mode's own description; body
   // and the other categories stay Prism3's.
   const fam = tree.core.font.family;
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.red-hat-display}'
-    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.red-hat-display}',
-    '#1729 display and title set in Red Hat Display in brand-b-light');
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Red Hat Display',
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}'
+    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}',
+    '#1729 display and title set in Clash Display in brand-b-light');
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Clash Display',
     `#1729 the brand-b-light family entry names its own face (${fam.display.$extensions.prism3.modes?.['brand-b-light']?.description})`);
   ok(!fam.body.$extensions.prism3.modes?.['brand-b-light'] && !fam.eyebrow.$extensions.prism3.modes?.['brand-b-light'],
     '#1729 body and eyebrow keep Prism3\'s faces in brand-b-light');

@@ -5,13 +5,13 @@
         "family": {
           "display": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.red-hat-display}",
-            "$description": "font family — display → Red Hat Display"
+            "$value": "{pds3.core.font.typeface.clash-display}",
+            "$description": "font family — display → Clash Display"
           },
           "title": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.red-hat-display}",
-            "$description": "font family — title → Red Hat Display"
+            "$value": "{pds3.core.font.typeface.clash-display}",
+            "$description": "font family — title → Clash Display"
           }
         }
       }

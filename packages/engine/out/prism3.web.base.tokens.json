@@ -3079,10 +3079,10 @@
             ],
             "$description": "typeface — JetBrains Mono"
           },
-          "red-hat-display": {
+          "clash-display": {
             "$type": "fontFamily",
             "$value": [
-              "Red Hat Display",
+              "Clash Display",
               "system-ui",
               "-apple-system",
               "Segoe UI",
@@ -3091,7 +3091,7 @@
               "Arial",
               "sans-serif"
             ],
-            "$description": "typeface — Red Hat Display"
+            "$description": "typeface — Clash Display"
           }
         },
         "family": {

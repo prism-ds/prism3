@@ -20,17 +20,17 @@
  *   C  A RE-IMPORT MOVES ROWS OUT — aurora re-imported with prism3's radius makes the radius rows plain again and removes
  *      their twins; a twin some variable still aliases is kept and named, never removed.
  *   D  THE COMPONENT'S FAMILY FOLLOWS THE BRAND (JOB 137's third lesson) — a text style's `fontFamily` binding resolves
- *      through `core/font/family/display` to its twin, which holds Red Hat Display in `brand-b` and the file's face in
+ *      through `core/font/family/display` to its twin, which holds Clash Display in `brand-b` and the file's face in
  *      `prism3`.
  *   E  CAPACITY — a plan allowing one mode refuses the layer before any write, naming the brand collection; a `brand`
  *      collection that would pass Figma's 5,000-variable cap refuses too, before any write.
  *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
  *      and the paste path's capacity step refuses the same file.
  *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
- *      preloaded: with Red Hat Display installed its cuts load, without it the run names it. #5355: Apply Theme checks every
+ *      preloaded: with Clash Display installed its cuts load, without it the run names it. #5355: Apply Theme checks every
  *      brand's families and cuts against this Figma (or, with no font list, the preload's loads), names the missing ones
  *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
- *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Red Hat Display…`; a crossed brand face's
+ *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Clash Display…`; a crossed brand face's
  *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
  */
 import { FileShim } from './file-shim';
@@ -131,8 +131,8 @@ const main = async () => {
       `A: the light twin's prism3 mode lands on the file's own color (${J(at(f, 'pds3/brand/light/color/background/primary', 'prism3'))})`);
     ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === JSON.stringify(hcBefore),
       `A: high contrast is untouched (${J(hcBefore)})`);
-    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Red Hat Display',
-      `A: the display family aliases its twin, which holds Red Hat Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
+    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Clash Display',
+      `A: the display family aliases its twin, which holds Clash Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
     // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
@@ -226,7 +226,7 @@ const main = async () => {
     const styles = f2.styles.text.filter((s: any) => nameOf(f2, s.boundVariables.fontFamily) === FAMILY);
     const twin = at(f2, FAMILY, 'Default');
     const faceIn = (m: string) => at(f2, String(twin), m);
-    ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Red Hat Display' && faceIn('prism3') === 'Instrument Serif',
+    ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Clash Display' && faceIn('prism3') === 'Instrument Serif',
       `D: ${styles.length} text styles bind ${FAMILY}, which aliases its twin: ${J(faceIn('prism3'))} in prism3, ${J(faceIn('brand-b'))} in brand-b`);
   }
 
@@ -299,10 +299,10 @@ const main = async () => {
     // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
     // The brand, family and cut are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
     const noClash = fileFor([prism3]);
-    noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Red Hat Display');
+    noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
     const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
-    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Red Hat Display', styles: ['Regular'] }]),
-      `#5355 G: without Red Hat Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }]),
+      `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
   // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -311,26 +311,26 @@ const main = async () => {
     const p = themePlans(prism3);
     const faces = brandFamilyFaces(p.brandPlan, p.textPlan);
     const display = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAMILY).map((r) => r.fontStyle))];
-    ok(display.length > 0 && display.every((style) => faces.some((x) => x.family === 'Red Hat Display' && x.style === style)),
-      `F: Red Hat Display is crossed with each display text style's cut (${J(display)})`);
+    ok(display.length > 0 && display.every((style) => faces.some((x) => x.family === 'Clash Display' && x.style === style)),
+      `F: Clash Display is crossed with each display text style's cut (${J(display)})`);
     const with_ = fileFor([prism3]);
     const r1 = await apply(prism3, with_);
-    const loadedClash = [...with_.loaded].filter((k) => k.startsWith('Red Hat Display|'));
-    ok(r1.guarded.ok && display.every((s) => loadedClash.includes(`Red Hat Display|${s}`)),
-      `F: with Red Hat Display installed, each of its cuts is loaded before the write (${J(loadedClash)})`);
+    const loadedClash = [...with_.loaded].filter((k) => k.startsWith('Clash Display|'));
+    ok(r1.guarded.ok && display.every((s) => loadedClash.includes(`Clash Display|${s}`)),
+      `F: with Clash Display installed, each of its cuts is loaded before the write (${J(loadedClash)})`);
     const without = new FileShim();
-    without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Red Hat Display');
+    without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Clash Display');
     const r2 = await apply(prism3, without);
-    const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Red Hat Display|')).map((u) => u.face);
+    const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
     ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
-      `F: without it, the run names each Red Hat Display cut it could not load (${J(named)})`);
+      `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
 
     // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
     // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan.
-    const GAP = [{ brand: 'brand-b', family: 'Red Hat Display', styles: ['Regular'] }];
-    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Red Hat Display (Regular). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
+    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }];
+    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Regular). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
     ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
-      `#5355 F: without Red Hat Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
+      `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
     ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
       `#5355 F: with every brand's fonts installed, nothing is named (${J(r1.brandFonts)})`);
     // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
@@ -346,10 +346,10 @@ const main = async () => {
     crossed.faces = without.faces;
     const hand = crossed.createTextStyle() as any;
     hand.name = 'hero/hand';
-    hand.fontName = { family: 'Red Hat Display', style: 'Bold' };
+    hand.fontName = { family: 'Clash Display', style: 'Bold' };
     const r4 = await apply(prism3, crossed);
-    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Red Hat Display|')).map((u) => u.face);
-    ok(display.every((st) => brandNamed.includes(`Red Hat Display|${st}`)),
+    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
+    ok(display.every((st) => brandNamed.includes(`Clash Display|${st}`)),
       `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 

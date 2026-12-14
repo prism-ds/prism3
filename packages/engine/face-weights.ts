@@ -30,8 +30,6 @@ export const KNOWN_WEIGHTS: Readonly<Record<string, readonly number[]>> = {
   'Playfair Display': [400, 500, 600, 700, 800, 900],
   // #5185 slice E: the Prism3 default theme's display face since the 2026-12-08 review. One weight, 400, with an italic.
   'Instrument Serif': [400],
-  // #5346: Brand B's display and title face since the owner's decision on #5346 (A). It ships 300 to 900, each with an italic.
-  'Red Hat Display': [300, 400, 500, 600, 700, 800, 900],
 };
 const KNOWN_WEIGHTS_LC: Record<string, readonly number[]> = Object.fromEntries(Object.entries(KNOWN_WEIGHTS).map(([k, v]) => [k.toLowerCase(), v]));
 
