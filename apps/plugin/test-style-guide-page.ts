@@ -26,10 +26,18 @@
  *   · cancel: `style-guide-cancel` mid-run stops after the table being drawn, and the verdict says how far it got
  *     (mutation: the `style-guide-cancel` case does not set the stop → cancel fails)
  *   · cancel/idle: a cancel with nothing running does not stop the next run
+ *   · #5147 agent-stop/style-guide, #5147 agent-stop/style-guide-other: an AGENT's style guide, sent through the real
+ *     agent link, stops after the table being drawn when a person's Stop from the Updates drawer (`agent-stop`) names its
+ *     run, and its result says `stopped: { by: 'person' }`; a Stop naming another run stops nothing (#4992 S5, board B9)
+ *     (mutations: the `agent-stop` case no longer setting the style guide's stop, or `agentStop.took()` after a stopped
+ *     style guide dropped → `#5147 agent-stop/style-guide`)
  *
  * #4476: a run hands the thread back only once 50 ms of work has run (`handBack`, `pace.ts`), so `cancel` steps the clock
  * 60 ms a call: each table is then past the budget and the run holds after it, as it would over a real file.
  */
+import { envelope, sendSnippet } from './agent-snippets';
+
+const J = JSON.stringify;
 let failed = 0;
 let executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -231,6 +239,58 @@ section('cancel — stop after the table being drawn (owner decision P7)');
   const all = ofType('style-guide-table').filter((m) => m.status !== 'drawing').length;
   const r2 = ofType('style-guide-result')[0];
   ok(all === 5 && r2 && !('stopped' in r2), `cancel/idle: a cancel with nothing running does not stop the next run (${all} of 5 tables reached; stopped ${JSON.stringify(r2?.stopped)})`);
+}
+
+/* ── a person's Stop on an agent's style guide (#5147) ─────────────────────────────────────────────── */
+section('agent stop — a person stops an agent\'s style guide from the Updates drawer (#4992 S5, board B9; #5147)');
+{
+  // The agent's style guide, sent through the real agent link (the mailbox, one poll, the dispatcher), and the drawer's
+  // `agent-stop` for its id posted while the run is between tables 2 and 3. What runs for real is `main.ts`'s
+  // `agent-stop` case setting the style guide's own flag, the run reading it after the table, and `agentStop.took()`
+  // after it stopped, so the result says a person stopped it. Expected values are literals (docs/34). (mutations, each
+  // failing by name: the case no longer setting `styleGuideStop` for a style guide → `#5147 agent-stop/style-guide`;
+  // `if (!panel && result.stopped) agentStop.took();` dropped → the same arm)
+  file.sets = true; file.pages = ['Cover'];
+  // The mailbox lives in the root's shared plugin data: a store for this section only.
+  const store = new Map<string, string>();
+  const was = { get: root.getSharedPluginData, set: root.setSharedPluginData };
+  Object.assign(root, {
+    getSharedPluginData: (ns: string, key: string) => store.get(`${ns}\u0000${key}`) ?? '',
+    setSharedPluginData: (ns: string, key: string, v: string) => { if (v === '') store.delete(`${ns}\u0000${key}`); else store.set(`${ns}\u0000${key}`, v); },
+  });
+  const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<any>;
+  g.PRISM3_DEV = false; // the release build's define (#2530): the dispatcher reads it
+  await toMain({ type: 'agent-link', on: true });
+  const realNow = Date.now;
+  /** The agent's style guide, run with one poll; `stopFor` is the id the drawer's Stop names, sent between tables 2 and 3. */
+  const viaLink = async (id: string, stopFor: string | null): Promise<any> => {
+    await new AsyncFn('figma', sendSnippet(envelope('style-guide', {}, id)))({ root });
+    // #4476: as in `cancel`, the clock steps 60 ms a call, so the run holds after every table.
+    let t = realNow();
+    Date.now = () => (t += 60);
+    try {
+      const run = main.agentLink.poll();
+      for (let j = 0; j < 40; j++) await settle();
+      await step();
+      if (stopFor) await toMain({ type: 'agent-stop', id: stopFor });
+      await release();
+      return await run;
+    } finally { Date.now = realNow; }
+  };
+  const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+  const r = await viaLink('a5147-guide', 'a5147-guide');
+  const sg = r?.result?.data?.styleGuide;
+  ok(r?.stopped?.by === 'person' && ISO.test(r?.stopped?.at ?? '') && J(Object.keys(r?.stopped ?? {})) === '["by","at"]' && r?.ok === false
+    && J(sg?.stopped) === J({ done: 2, total: 5 }),
+    `#5147 agent-stop/style-guide: a person's Stop from the drawer, sent while an agent's style guide is between tables 2 and 3, stops it there (${J(sg?.stopped)}), and its result says "stopped": { "by": "person" } and reads not ok (${J({ stopped: r?.stopped, ok: r?.ok, headline: r?.result?.verdict?.headline })})`);
+  // The control: a Stop naming another run stops nothing, and the agent's style guide reaches every table.
+  const free = await viaLink('a5147-guide-free', 'an-earlier-run');
+  const last = posted.filter((m) => m.type === 'agent-progress' && m.id === 'a5147-guide-free').at(-1)?.progress;
+  ok(!('stopped' in (free ?? {})) && free?.result?.data?.styleGuide && !('stopped' in free.result.data.styleGuide) && free?.result?.verdict?.type === 'style-guide-result'
+    && last?.phase === 'table' && last?.done === 5 && last?.total === 5,
+    `#5147 agent-stop/style-guide-other: a Stop naming another run leaves the agent's style guide to reach every table (its last reading ${J(last && [last.done, last.total])}), with no "stopped" (${J({ stopped: free?.stopped, sg: free?.result?.data?.styleGuide?.stopped, headline: free?.result?.verdict?.headline })})`);
+  await toMain({ type: 'agent-link', on: false });
+  Object.assign(root, { getSharedPluginData: was.get, setSharedPluginData: was.set });
 }
 
 g.setTimeout = realSetTimeout;

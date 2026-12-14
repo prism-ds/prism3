@@ -27,6 +27,9 @@
  *     set is written, the two after it keep every member's stamp and record as they were, and the run says so;
  *   · `stop/before`: sent before the first write, nothing is written and no version is saved;
  *   · `stop/idle`: sent with nothing running, it stops nothing later;
+ *   · `#5147 agent-stop/update`, `#5147 agent-stop/update-other`: a person's Stop from the Updates drawer (`agent-stop`) on
+ *     an AGENT's real applied update, sent through the agent link, halts it at its boundary before the first set and its
+ *     result says `stopped: { by: 'person' }`; a Stop naming another run stops nothing (#4992 S5, board B9);
  *   · `apply/panel`, `apply/agent`: the panel's Apply Theme posts its check reading; an agent's posts its check and each
  *     stage to its own sink, none to the panel (#4656).
  *
@@ -59,7 +62,8 @@
  * budget test dropped; since #4476 `handBack` in `pace.ts`) → `progress/paced`; `paced` never saying `again` (`handBack`'s
  * `before`) → `progress/inside`; the reading posted for an
  * agent's run (`panel` true) → `progress/agent`; an agent's readings dropped (#4656: `agentReadings` posting
- * nothing) → `progress/agent`, `progress/agent-check`, `apply/agent`; the boundary stop read dropped → `stop/boundary`; the stop before the
+ * nothing) → `progress/agent`, `progress/agent-check`, `apply/agent`; the boundary stop read dropped → `stop/boundary`; the agent's pacing given
+ * no `stop`, or its `agentStop.took()` after a halt dropped (`main.ts`) → `#5147 agent-stop/update`; the stop before the
  * version dropped → `stop/before`; `update-stop` setting the flag with nothing running → `stop/idle`; a stage not
  * announced → `apply/stages`; the check reading moved after `runHost` → `progress/check-first`; #3208: a stage's
  * per-row tick dropped (the float pass A tick, the color alias tick, the text-style tick, each in its executor) →
@@ -74,6 +78,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import type { BrandInput } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
+import { envelope, sendSnippet } from './agent-snippets';
 
 let failed = 0;
 let executed = 0;
@@ -431,6 +436,51 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const hash = await hashFor();
   const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
   ok(wroteAll(v) && SETS.every((id) => membersOf(id).every((m) => !stampOf(m).endsWith('|0'))), `stop/idle: a Stop sent with nothing running stops nothing later (${v?.headline})`);
+}
+
+// ── #5147: a person's Stop on an AGENT's applied update, from the Updates drawer (#4992 S5, board B9) ──
+// `test-agent-link.ts`'s `#4932 B9 stop/*` arms run a stand-in update. Here the update is the real one, over the three
+// out-of-date sets, sent through the real agent link: the mailbox, the poll, the dispatcher, `main.ts`'s `agent-stop`
+// case and the apply's own set-boundary read. The drawer's `agent-stop` is posted as the agent's first reading lands (the
+// check, before the first boundary), so the apply stops before it writes. Expected values are literals (docs/34).
+// (mutations, each failing by name: the agent's pacing given no `stop` (`{ progress }` alone in `updateComponents`) →
+// `#5147 agent-stop/update`; `if (!panel && r.halted) agentStop.took();` dropped → the same arm)
+{
+  const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<any>;
+  const agent = (js: string): Promise<any> => new AsyncFn('figma', js)({ root });
+  g.PRISM3_DEV = false; // the release build's define (#2530): the dispatcher reads it
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: true });
+  /** Send `cmd` through the mailbox and run it with one poll, posting the drawer's Stop (for `stopFor`) on its first reading. */
+  const viaLink = async (id: string, cmd: string, args: unknown, stopFor: string | null): Promise<any> => {
+    await agent(sendSnippet(envelope(cmd, args, id)));
+    let asked = false;
+    onPost = (m) => {
+      if (stopFor && !asked && m?.type === 'agent-progress' && m.id === id) { asked = true; (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-stop', id: stopFor }); }
+    };
+    try { return await main.agentLink.poll(); } finally { onPost = null; }
+  };
+  /** One set, Divider: an agent's `update-components` names one def (with none it is `update-file`, #5309). */
+  const SET = 'divider';
+  const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+  const checked = async (tag: string): Promise<string> => {
+    const c = await viaLink(`a5147-check-${tag}`, 'update-components', { def: SET, confirm: false }, null);
+    const hash = c?.result?.data?.update?.previewHash;
+    if (typeof hash !== 'string') throw new Error(`premise: the agent's check gave no hash (${J(c)?.slice(0, 300)})`);
+    return hash;
+  };
+  outOfDate();
+  const before = snapshot(SET);
+  const stopped = await viaLink('a5147-stop', 'update-components', { def: SET, confirm: true, previewHash: await checked('stop') }, 'a5147-stop');
+  const halted = stopped?.result?.data?.update?.halted;
+  ok(stopped?.stopped?.by === 'person' && ISO.test(stopped?.stopped?.at ?? '') && J(Object.keys(stopped?.stopped ?? {})) === '["by","at"]' && stopped?.ok === false
+    && halted?.done === 0 && halted?.total === 1 && J(halted?.left) === '["divider"]' && snapshot(SET) === before,
+    `#5147 agent-stop/update: a person's Stop from the drawer, sent during an agent's real applied update, halts it at its boundary before the first set (halted ${J(halted)}), Divider untouched, and its result says "stopped": { "by": "person" } and reads not ok (${J({ stopped: stopped?.stopped, ok: stopped?.ok, headline: stopped?.result?.verdict?.headline })})`);
+  // The control: a Stop naming another run stops nothing, and the same update writes Divider. Its headline carries "⚠" only for
+  // the template warning (`wroteAll`'s note), so its verdict, and the result, read not ok either way: the arm reads the headline.
+  const free = await viaLink('a5147-free', 'update-components', { def: SET, confirm: true, previewHash: await checked('free') }, 'an-earlier-run');
+  ok(/^[✓⚠] updated 14 in place$/.test(free?.result?.verdict?.headline ?? '') && !('stopped' in (free ?? {})) && !free?.result?.data?.update?.halted && membersOf(SET).length === 14 && membersOf(SET).every((m) => !stampOf(m).endsWith('|0')),
+    `#5147 agent-stop/update-other: a Stop naming another run leaves the agent's update to write Divider, every member stamped current, with no "stopped" (${J({ ok: free?.ok, stopped: free?.stopped, halted: free?.result?.data?.update?.halted, headline: free?.result?.verdict?.headline })})`);
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: false });
 }
 
 // ── Apply Theme through main.ts: the panel's posts its readings, an agent's none ──
