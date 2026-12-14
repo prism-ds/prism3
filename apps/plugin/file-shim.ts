@@ -276,6 +276,8 @@ export class NodeShim {
       if (spec.type !== 'TEXT') throw new Error('in setTextStyleIdAsync: not a text layer');
       const st = shim.extra.textStyles?.find((s) => s.id === id);
       if (!st) throw new Error(`in setTextStyleIdAsync: no text style ${id}`);
+      // As the host requires (#5316 review): the face the style applies must be loaded first.
+      if (!shim.loaded.has(`${st.fontName.family}|${st.fontName.style}`)) throw new Error(`in setTextStyleIdAsync: unloaded font "${st.fontName.family} ${st.fontName.style}"`);
       raw.textStyleId = id;
       // As the host does: the style's spacing replaces the layer's.
       if (st.lineHeight !== undefined) raw.lineHeight = st.lineHeight;

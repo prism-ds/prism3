@@ -75,7 +75,15 @@ export const SPEC_METHODS: ReadonlySet<string> = new Set(['setFillStyleIdAsync',
 // #5316 part 2: `swapComponent` (swap-instances, on the instance itself) and `setTextStyleIdAsync` (restyle-text, on a text
 // layer inside an instance). Neither is a spec field: a swap changes the main component, and a text style re-attached
 // only on a family, style and size match changes no paint, padding, radius or size it does not already have.
-export const INSTANCE_CALLS: ReadonlySet<string> = new Set(['setProperties', 'swapComponent', 'setTextStyleIdAsync']);
+// #5316 review: keyed by command, so each may make only its own call: `restyle-text` calling `swapComponent` is a breach.
+// A command not listed may make none.
+export const INSTANCE_CALLS_BY_CMD: Readonly<Record<string, ReadonlySet<string>>> = {
+  'set-properties': new Set(['setProperties']),
+  'swap-instances': new Set(['swapComponent']),
+  'restyle-text': new Set(['setTextStyleIdAsync']),
+};
+/** Every command's instance calls together. */
+export const INSTANCE_CALLS: ReadonlySet<string> = new Set(Object.values(INSTANCE_CALLS_BY_CMD).flatMap((c) => [...c]));
 /** The spec field `op` writes, if it writes one: a field, a sizing method, a style or range-paint method, or a bound variable. */
 const specFieldOf = (op: WriteOp): string | null => {
   const name = 'set' in op ? op.set : op.call;
@@ -161,7 +169,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         const spec = specFieldOf(op);
         if (spec) throw new GuardBreach(`${run.cmd}: ${spec} on ${t.id} would be a spec override on an instance`);
         // Owner-approved wording (#5316, 2026-12-13).
-        if (!('call' in op) || !INSTANCE_CALLS.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
+        if (!('call' in op) || !INSTANCE_CALLS_BY_CMD[run.cmd]?.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
       }
       if (!saved) {
         let v: Awaited<ReturnType<typeof saveVersion>>;

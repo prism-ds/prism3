@@ -35,6 +35,8 @@
  *                    mixed, ambiguous, already styled, not text, font unavailable, characters and fills kept, the
  *                    protected kinds, the version first (`restyle/only-style`) and bad args.
  *   guard/instance-calls  (#5316 part 2) the instance allowlist is exactly the three calls the commands need, typed here.
+ *   guard/instance-calls-per-cmd  (#5316 review) each command may make only its own call: another's is a breach.
+ *   restyle/mixed-spacing  (#5316 review) a spacing mixed across ranges is reported as null and reads "Couldn't read".
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * own log; none is computed by `agent-write-guard.ts` or `agent-writes.ts`. The spec-field list the log is checked
@@ -55,7 +57,9 @@
  *   · (#5316 part 2) `swap-instances` creating an instance and inserting it instead of swapping → `swap/no-insert`;
  *     `restyle-text` comparing without the font style, the family or the size → `restyle/weight`, `/family`, `/size`;
  *     either calling its write on the node before the guard's → `swap/version`, `restyle/only-style`; a call added to
- *     `INSTANCE_CALLS` → `guard/instance-calls`. Skipping the Layer edits hold fails `test-agent-link.ts`'s
+ *     `INSTANCE_CALLS` → `guard/instance-calls`. (#5316 review) Only the layer's face loaded, not the style's →
+ *     `restyle/weight-spelling`; the mixed spacing passed through as the host's symbol → `restyle/mixed-spacing`; the
+ *     guard checking the union instead of the command's own calls → `guard/instance-calls-per-cmd`. Skipping the Layer edits hold fails `test-agent-link.ts`'s
  *     `layer-edits/joins (<cmd>)`; dropping one from the studio's `AGENT_OP` fails `test-host-session.ts`'s
  *     `layer-edits/run (<cmd>)`.
  */
@@ -63,7 +67,7 @@ import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
 import type { AgentResult } from './src/agent-protocol';
 import { createDispatcher } from './src/agent-dispatch';
-import { openWriteGuard, INSTANCE_CALLS } from './src/agent-write-guard';
+import { openWriteGuard, INSTANCE_CALLS, INSTANCE_CALLS_BY_CMD } from './src/agent-write-guard';
 import { setProperties, swapInstances, layerEditsVerdict } from './src/agent-writes';
 import { envelope } from './agent-snippets';
 import { NodeShim } from './file-shim';
@@ -642,6 +646,41 @@ section('guard/instance-calls — the calls a command may make on an instance or
   ] : [];
   for (const [label, p] of asked) ok(await p === 'GuardBreach', `#5316 guard/instance-calls: ${label} is a GuardBreach`);
   ok(asked.length === 4 && fx.writes.length === 0, `#5316 guard/instance-calls: none wrote anything (${fx.writes.join(', ') || 'no writes'})`);
+}
+section('guard/instance-calls-per-cmd — each command may make only its own call on an instance (#5316 review)');
+{
+  // Typed here: each command's one call. Another command's call is a breach, through the guard opened for that command.
+  const WANT = { 'restyle-text': ['setTextStyleIdAsync'], 'set-properties': ['setProperties'], 'swap-instances': ['swapComponent'] };
+  const got = Object.fromEntries(Object.entries(INSTANCE_CALLS_BY_CMD).map(([k, v]) => [k, [...v].sort()]));
+  ok(canon(got) === canon(WANT), `#5316 guard/instance-calls-per-cmd: each command's calls are exactly its own (${canon(got)})`);
+  const fx = fresh2();
+  const throws = async (f: () => Promise<unknown>): Promise<string> => { try { await f(); return ''; } catch (e) { return (e as Error).constructor.name; } };
+  const asRestyle = openWriteGuard(hostOf(fx), { cmd: 'restyle-text', version: 'v', ids: ['W1'] });
+  const w = await asRestyle.target('W1');
+  const asSwap = openWriteGuard(hostOf(fx), { cmd: 'swap-instances', version: 'v', ids: ['IICARD;KC1-title'] });
+  const tl = await asSwap.target('IICARD;KC1-title');
+  const k3 = fx.byId.get('K3');
+  const a = w.ok ? await throws(() => asRestyle.write(w.target, { call: 'swapComponent', args: [k3] })) : 'not cleared';
+  const b = tl.ok ? await throws(() => asSwap.write(tl.target, { call: 'setTextStyleIdAsync', args: ['S:title'] })) : 'not cleared';
+  ok(a === 'GuardBreach' && b === 'GuardBreach' && fx.writes.length === 0,
+    `#5316 guard/instance-calls-per-cmd: restyle-text's swapComponent and swap-instances' setTextStyleIdAsync are each a GuardBreach, and nothing is written (${a}, ${b}; ${fx.writes.join(', ') || 'no writes'})`);
+}
+section('restyle/mixed-spacing — a line height or letter spacing mixed across ranges reads as unreadable, never a symbol (#5316 review)');
+{
+  // A layer of one font and size whose spacing is mixed across its ranges: the host reads it as `figma.mixed`, a symbol.
+  // The style still matches on family, style and size, and attaching it makes the spacing uniform. Typed expectations.
+  const MIXED = Symbol('figma.mixed');
+  const fx = new NodeShim([{ id: 'QM', type: 'PAGE', name: 'Screens', children: [
+    text('XM', 'Inter', 'Regular', 14, { lineHeight: MIXED as unknown as NodeSpec['lineHeight'], letterSpacing: MIXED as unknown as NodeSpec['letterSpacing'] }),
+  ] }] as NodeSpec[], { textStyles: [{ id: 'S:small', name: 'Body/sm', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 14, lineHeight: { unit: 'PIXELS', value: 20 }, letterSpacing: { unit: 'PERCENT', value: 0 } }] });
+  const d = rd(await run(fx, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['XM'] }));
+  const rows = layerEditsVerdict(d as unknown as Parameters<typeof layerEditsVerdict>[0]).lines;
+  ok(canon(d.changed) === canon([
+    { id: 'XM', prop: 'textStyle', before: null, after: 'Body/sm' },
+    { id: 'XM', prop: 'lineHeight', before: null, after: { unit: 'PIXELS', value: 20 } },
+    { id: 'XM', prop: 'letterSpacing', before: null, after: { unit: 'PERCENT', value: 0 } },
+  ]) && canon(rows) === canon(['XM · textStyle: No style → Body/sm', "XM · lineHeight: Couldn't read → 20px", "XM · letterSpacing: Couldn't read → 0%"]),
+    `#5316 restyle/mixed-spacing: a mixed line height and letter spacing are reported as null and read "Couldn't read" in the row, not as a symbol (${canon(d.changed)} ${canon(rows)})`);
 }
 section('layer-edits/unmatched — a restyle\'s unmatched layers keep its row from reading ok (#5316 part 2)');
 {

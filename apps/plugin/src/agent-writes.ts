@@ -248,7 +248,15 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
       style = s as TextStyleLike;
     }
     if (n.textStyleId === style.id) { already.push(id); continue; }
-    try { await host.loadFontAsync?.({ family: font.family, style: font.style }); } catch (e) { leave('font-unavailable', `${font.family} ${font.style} could not be loaded: ${errText(e)}`); continue; }
+    // #5316 review: the layer's face, and the style's when it is spelled otherwise (`semibold` matches `Semi Bold`):
+    // `setTextStyleIdAsync` needs the face the style applies loaded, not only the one the layer has.
+    const sf = (style.fontName as { family: string; style: string });
+    const faces = [{ family: font.family, style: font.style }, ...(sf.family !== font.family || sf.style !== font.style ? [{ family: sf.family, style: sf.style }] : [])];
+    let unloaded: string | null = null;
+    for (const f of faces) {
+      try { await host.loadFontAsync?.(f); } catch (e) { unloaded = `${f.family} ${f.style} could not be loaded: ${errText(e)}`; break; }
+    }
+    if (unloaded !== null) { leave('font-unavailable', unloaded); continue; }
     const before = await styleName(n.textStyleId);
     const node = n as unknown as Record<string, unknown>;
     const spacingBefore = SPACING.map((k) => node[k]);
@@ -263,7 +271,10 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     // What the style moved beside the font: each spacing field that reads differently after, as the host has it.
     for (const [j, k] of SPACING.entries()) {
       const after = node[k];
-      if (typeof after === 'object' && after !== null && JSON.stringify(after) !== JSON.stringify(spacingBefore[j])) changed.push({ id, prop: k, before: spacingBefore[j] ?? null, after });
+      // #5316 review: a layer whose spacing was mixed across its ranges (`figma.mixed`) had no one value to report: `null`,
+      // which the row reads as "Couldn't read", never the host's symbol.
+      const was = spacingBefore[j];
+      if (typeof after === 'object' && after !== null && JSON.stringify(after) !== JSON.stringify(was)) changed.push({ id, prop: k, before: typeof was === 'object' && was !== null ? was : null, after });
     }
   }
   const v = guard.version();
@@ -285,8 +296,10 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? one 
 const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
 /** #5316 part 2: one value as the row shows it. A missing text style and an unreadable component read as words, not
  *  `null` (owner decision on #5354, 2026-12-14); a line height or letter spacing reads in its unit. */
+/** The props whose missing value means it could not be read: a swap's old component, and a spacing that was mixed. */
+const UNREADABLE_PROPS: ReadonlySet<string> = new Set(['component', 'lineHeight', 'letterSpacing']);
 const cell = (prop: string, v: unknown): string => {
-  if (v === null || v === undefined) return prop === 'textStyle' ? LAYER_EDITS_COPY.noStyle : prop === 'component' ? LAYER_EDITS_COPY.unreadable : shown(v);
+  if (v === null || v === undefined) return prop === 'textStyle' ? LAYER_EDITS_COPY.noStyle : UNREADABLE_PROPS.has(prop) ? LAYER_EDITS_COPY.unreadable : shown(v);
   const u = v as { unit?: unknown; value?: unknown };
   if (typeof v === 'object' && typeof u.unit === 'string') {
     if (u.unit === 'AUTO') return LAYER_EDITS_COPY.auto;
