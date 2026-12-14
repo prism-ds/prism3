@@ -57,6 +57,7 @@
     { "file": "test-paste-code-syntax.ts", "floor": 19 },
     { "file": "test-agent-link.ts", "floor": 355 },
     { "file": "test-agent-link-kept.ts", "floor": 13 },
+    { "file": "test-history-kept.ts", "floor": 15 },
     { "file": "test-panel-actions-command.ts", "floor": 26 },
     { "file": "test-activity-parity.ts", "floor": 19 },
     { "file": "test-agent-bridge.ts", "floor": 308 },

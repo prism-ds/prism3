@@ -14,6 +14,7 @@ import '../../../studio/src/entry';
 import { mountAgentLink } from '../agent-link-ui';
 import { initFigmaTheme, restoreFigmaTheme } from '../../../studio/src/shell/theme';
 import { openUpdateFile } from '../../../studio/src/shell/update-file';
+import { onRunKept, setKeptHistory } from '../../../studio/src/shell/activity';
 import type { UiToMain } from '../messages';
 
 /**
@@ -26,11 +27,15 @@ import type { UiToMain } from '../messages';
  */
 const postMain = (m: UiToMain): void => parent.postMessage({ pluginMessage: m }, '*');
 initFigmaTheme((pref) => postMain({ type: 'set-theme-pref', pref }));
+// #5176 (owner decision A): each run History draws a result for is kept in the file's History by the main thread.
+onRunKept((run) => postMain({ type: 'history-keep', run }));
 window.addEventListener('message', (e: MessageEvent) => {
   const m = e.data && (e.data as { pluginMessage?: { type?: unknown; pref?: unknown } }).pluginMessage;
   if (m && m.type === 'theme-pref') restoreFigmaTheme(m.pref);
   // #4864: the add notice's View updates (`../add-notice.ts`): Update file, as its own button opens it.
   if (m && m.type === 'open-update-file') openUpdateFile();
+  // #5176 (owner decision A): the file's kept History, read by the main thread at start.
+  if (m && m.type === 'history-kept') { const k = m as { runs?: unknown; you?: unknown }; setKeptHistory({ runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' }); }
 });
 // #4992 S4: the Activity drawer at the foot, and its kept height (#2176), are gone; the main thread's `activity-height`
 // answer is no longer read (the main thread's side is a follow-up, so `main.js` is unchanged here).

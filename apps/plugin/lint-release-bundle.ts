@@ -315,8 +315,9 @@ for (const [name, dir] of RELEASES) {
   // #2879 (Q613 1 A): the release asks Figma for the team-library list, the library home's one source for a library's name.
   // A literal, not read off `manifest.json`: the equality below is derived from the dev manifest, so it alone cannot see a
   // permission dropped from both.
-  ok(!!relManifest && isDeepStrictEqual(relManifest.permissions, ['teamlibrary']),
-    `${name}/manifest.json asks for the teamlibrary permission and no other (got ${JSON.stringify(relManifest?.permissions)})`);
+  // #5176 (owner decision A): `currentuser` too, so a run kept in the file's History names who ran it.
+  ok(!!relManifest && isDeepStrictEqual(relManifest.permissions, ['currentuser', 'teamlibrary']),
+    `${name}/manifest.json asks for the currentuser and teamlibrary permissions and no other (got ${JSON.stringify(relManifest?.permissions)})`);
   if (relManifest) {
     const expected = structuredClone(devManifest);
     expected.main = 'main.js';
