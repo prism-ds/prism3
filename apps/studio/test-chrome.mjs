@@ -29119,6 +29119,73 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: owner call 8: the whole button keeps one width across a digit boundary, at "· 9 of 13" and "· 13 of 13" (${JSON.stringify([n9.runCount, n9.btnW, n13.runCount, n13.btnW])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 24 in place', summary: 'done', lines: ['done'] });
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
+    // ── #5207 review: the record's role → step mapping, one row of each kind the Queue records ──
+    // The run's list is built from what the Queue drew (`drawnRows`), each row's role mapped to the step that writes it
+    // (`planOf`). A role that maps to no step still runs, but is never drawn or counted. The oracle is the press itself:
+    // the messages the run posts, step by step (`file-setup`, `apply-theme`, `update-sets` with its defs,
+    // `style-guide`), read against the rows the run drew, each a literal typed from the fixture. Nothing is read from
+    // the record. MUTATIONS (each `planOf` case returning null in turn, after a `wip:` commit): `update-row-setup`,
+    // `update-kept-row`, `update-row-panels`, `update-row-guides` → `4992-S2 … every row the press writes is drawn …`, by name.
+    step = 'a fifth run: one row of each kind';
+    if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    const DUE5 = { state: 'due', reason: 'definition' };
+    const S5_FILE = { type: 'file-sets', present: ['button', 'select', 'icon', 'badge', 'focus-ring'], setUp: true, setupIncomplete: ['_Label'], queued: [],
+      due: { button: DUE5, select: DUE5, icon: { state: 'kept', held: { members: 12, changes: ['border → color/interactive/primary/indicator/rest'] } }, badge: { state: 'current' }, 'focus-ring': { state: 'current' } },
+      unpaneled: ['badge', 'button', 'select'], panelLeads: 5 };
+    const S5_SET = (def, more = {}) => ({ def, hash: def, members: 10, update: 2, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...more });
+    const S5_CHECK = (hash) => ({ type: 'update-check', previewHash: hash, missing: [], refused: [],
+      sets: [S5_SET('button'), S5_SET('select', { blocked: true, themeBlocked: true }), S5_SET('icon', { handEdited: 2 }), S5_SET('badge', { update: 0 })] });
+    await page.evaluate(() => { window.__s5 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-setup', 'apply-theme', 'update-sets', 'style-guide', 'style-guide-catalog-request'].includes(m.type)) window.__s5.push(m.type === 'update-sets' ? `update-sets:${[...m.defs].sort().join('+')}` : m.type); }); });
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+    await postMsg(page, S5_FILE);
+    await postMsg(page, { type: 'file-due', seq: 2e6, present: S5_FILE.present, theme: true, due: {}, queued: [] });
+    await postMsg(page, S5_CHECK('H-5207-5'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false && !!document.querySelector('[data-key="kept=icon"]'), null, WAIT).catch(() => {});
+    if (await page.locator('[data-key="add-item=setup"]').count()) await hooks.click(page.locator('[data-key="add-item=setup"]'), WAIT);
+    await page.locator('[data-key="kept=icon"]').selectOption('overwrite');
+    await postMsg(page, S5_CHECK('H-5207-5'));
+    await settle(page);
+    // The rows the Queue draws as in this run, in its order (a row left out of the run carries `update-left-row`).
+    const q5 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-body"] .p3-upd-qrow')]
+      .filter((r) => ['update-row-setup', 'update-row-theme', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides'].includes(r.dataset.p3))
+      .map((r) => r.querySelector('.p3-upd-setname')?.textContent));
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await page.evaluate(() => { window.__s5.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await settle(page);
+    const r5 = await runRead(page);
+    const posted5 = async () => page.evaluate(() => [...window.__s5]);
+    // Drive each step's answer as the host posts it, reading what the press sent.
+    const waitFor5 = (t) => page.waitForFunction((x) => window.__s5.some((m) => m.startsWith(x)), t, WAIT).catch(() => {});
+    await waitFor5('file-setup');
+    await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created' });
+    await waitFor5('apply-theme');
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await settle(page);
+    await postMsg(page, S5_CHECK('H-5207-5'));
+    await waitFor5('update-sets');
+    await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated', summary: 'done', lines: ['done'] });
+    await waitFor5('style-guide-catalog-request');
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+    await waitFor5('style-guide');
+    const sent5 = await posted5();
+    // What each message writes, typed here: Set up file, Theme and Style guides one row each; the update's defs, a row
+    // each, except Badge, which only the Usage panels row covers (it is not due).
+    const ROW_OF = { 'file-setup': 'Set up file', 'apply-theme': 'Variables and styles', 'style-guide': 'Style guides' };
+    const ROW_OF_DEF = { badge: 'Usage panels', button: 'Button', icon: 'Icon', select: 'Select' };
+    const wantRows = sent5.flatMap((m) => (m.startsWith('update-sets:') ? m.slice(12).split('+').map((d) => ROW_OF_DEF[d]) : ROW_OF[m] ? [ROW_OF[m]] : []));
+    // MUTATIONS (each case of `planOf` returning null in turn): Set up file, Kept edits, Usage panels and Style guides
+    // each missing from the run's rows while its step still runs → this arm, by name.
+    ok(JSON.stringify(sent5) === '["file-setup","apply-theme","update-sets:badge+button+icon+select","style-guide-catalog-request","style-guide"]'
+      && JSON.stringify([...r5.rows.map((x) => x[2])].sort()) === JSON.stringify([...wantRows].sort()) && r5.rows.length === 7 && /^0 of 7 done · /.test(r5.head ?? ''),
+      `${where}: every row the press writes is drawn: Set up file, Variables and styles, Button, Icon (Kept edits on Overwrite), Select, Usage panels (Badge's panel) and Style guides, the 7 the run counts, each for a message the press sent (${JSON.stringify([sent5, r5.rows.map((x) => x[2]), wantRows, r5.head])})`);
+    // The run lists them in the Queue's order, After Theme's Select after Kept edits' Icon (#5252).
+    // MUTATION: the after-Theme rows kept in the due sets' order (`late` dropped) → this arm, by name.
+    ok(JSON.stringify(q5) === '["Set up file","Variables and styles","Button","Icon","Select","Usage panels","Style guides"]' && JSON.stringify(r5.rows.map((x) => x[2])) === JSON.stringify(q5),
+      `${where}: the run lists the rows in the order the Queue drew them, Select, held for Theme, after Kept edits' Icon (${JSON.stringify([q5, r5.rows.map((x) => x[2])])})`);
+    await postMsg(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide drawn', lines: [] });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

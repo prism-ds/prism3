@@ -879,6 +879,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  drawn: so Update file checks out the list the person sees, held rows and the sets it can't update included. */
     const drawnRows: { readonly group: string; readonly role: string; readonly id: string; readonly tile: QueueTile; readonly name: string;
       readonly line: string | null; readonly held: boolean; readonly more: boolean }[] = [];
+    const lateRows: (typeof drawnRows)[number][] = [];
     let inGroup = '';
     const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides']);
     /** A row's checkbox, in the chrome's pattern (a button with `role="checkbox"`), named for its row. `key` is the key
@@ -903,7 +904,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
       readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
       readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[]; readonly badge?: HTMLElement | null;
-      readonly choice?: HTMLElement | null }): HTMLElement => {
+      readonly choice?: HTMLElement | null; readonly late?: boolean }): HTMLElement => {
       // A row whose box is unchecked is out of this run, held or not (Theme with no change measured): its hook says so.
       const out = o.held || o.box?.getAttribute('aria-checked') === 'false';
       const row = hook(h('div', 'p3-upd-qrow p3-upd-pick'), out ? 'update-left-row' : o.role);
@@ -928,7 +929,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #5252: a row's own hand-edits choice stands in the status column, before its ⋯.
       if (o.choice) row.append(o.choice);
       if (o.end) row.append(o.end);
-      if (RUN_ROLES.has(o.role)) drawnRows.push({ group: inGroup, role: o.role, id: o.id, tile: o.tile, name: o.name, line: o.line?.textContent || null,
+      // `late`: a row the Queue draws after its group's main list and Kept edits (#5252's after-Theme subgroup), so the run
+      // lists it there too.
+      if (RUN_ROLES.has(o.role)) (o.late ? lateRows : drawnRows).push({ group: inGroup, role: o.role, id: o.id, tile: o.tile, name: o.name, line: o.line?.textContent || null,
         held: !!o.held, more: !!o.end?.classList.contains('p3-upd-more') });
       return row;
     };
@@ -1167,7 +1170,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
-      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: held ? null : check, held: !on, end: menu, extra,
+      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: held ? null : check, held: !on, end: menu, extra, late: held,
         badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
         word: sw && !hand ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
@@ -1205,6 +1208,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         word: null, badge: handBadge(),
         extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check')] : [] }));
     }
+    // #5207: the after-Theme rows follow Kept edits in the run, as the Queue draws them.
+    drawnRows.push(...lateRows);
     if (unrec.length && !unrec.every((id) => t.update.has(id) || checkOf(id))) {
       // Built before the ledger: only the full check can say. Checked, each one with changes joins the run.
       const row = hook(h('div', 'p3-upd-handrow'), 'update-unrecorded');
