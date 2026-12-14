@@ -5341,8 +5341,8 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 //
 //   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
 //   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in, or of the frame whose callback it ran right after (#4465: a glide's
-//   step scrolls on the task after its frame callback), and null when it ran in the edit itself. Only the
+//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
+//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
 //   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
 //   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
 //   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
@@ -5354,31 +5354,42 @@ const FRAME_MS = 16;
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
-  let real = null, n = 0, at = null, after = null;
+  let real = null, n = 0, at = null, posted = null;
   // Every callback in one real frame shares its timestamp, so a new timestamp is the next virtual frame.
-  // #4465: a glide step times itself in the frame callback and scrolls on the task right after it (`ui/next-task.ts`),
-  // never inside the callback. So a scroll on that task carries the frame's time (`after`): this hook's message is
-  // posted after the callback's own, so it clears `after` once the step's task has run. A scroll in the edit itself
-  // (the reduced-motion jump), or one timed on the wall clock, still reads null.
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (now !== real) { real = now; n++; }
     at = n * frame;
-    try { cb(at); } finally {
-      const t = at;
-      at = null;
-      after = t;
-      const ch = new MessageChannel();
-      ch.port1.onmessage = () => { ch.port1.close(); if (after === t) after = null; };
-      ch.port2.postMessage(null);
-    }
+    try { cb(at); } finally { at = null; }
   });
+  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
+  // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
+  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  const MC = window.MessageChannel;
+  window.MessageChannel = class extends MC {
+    constructor() {
+      super();
+      const times = [];
+      const p1 = this.port1, p2 = this.port2;
+      const post = p2.postMessage.bind(p2);
+      p2.postMessage = (...a) => { times.push(at); return post(...a); };
+      let handler = null;
+      Object.defineProperty(p1, 'onmessage', { get: () => handler, set: (fn) => { handler = fn; } });
+      p1.addEventListener('message', (ev) => {
+        const t = times.shift() ?? null, before = posted;
+        posted = t;
+        try { handler?.call(p1, ev); } finally { posted = before; }
+      });
+      p1.start();
+    }
+  };
   window.__glide = [];
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? after });
+      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
