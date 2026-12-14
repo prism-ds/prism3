@@ -1069,7 +1069,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
 section('layer-edits — the agent\'s node writes are one operation, "Layer edits": held, announced and given a row like every other write (#5329)');
 {
   // EXPECTED is typed here: the approved title, the refusal and notice templates the owner approved (#3718, #2368) filled
-  // with it, and the approved row words (the failed run's, `LAYER_EDITS_COPY.threw`, DRAFT). None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
+  // with it, and the approved row words (the failed run's headline, `LAYER_EDITS_COPY.threwHeadline`, DRAFT). None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
   const LAYER = 'Layer edits';
   // A one-instance file: a text property on a Button, on an ordinary page.
   const page = { id: 'LP1', type: 'PAGE', name: 'Screens', parent: root };
@@ -1147,9 +1147,9 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
     let threw: unknown = null;
     try { await actions.layerEdits('set-properties', async () => { throw make(); }, { post: (m: unknown) => agentPosts.push(m), data: (d: unknown) => agentPosts.push(d) }); } catch (e) { threw = e; }
     const failed = posted.filter((m) => m.type === 'layer-edits-result');
-    const detail = `Error: ${make().message}`; // the detail as the panel's failed writes word it (`failureDetail`)
-    ok(threw instanceof Error && `Error: ${threw.message}` === detail && agentPosts.length === 0
-      && JSON.stringify(failed) === JSON.stringify([{ type: 'layer-edits-result', ok: false, headline: 'Layer edits did not finish', summary: detail, lines: [`Stopped: ${detail}`] }]),
+    const detail = `write failed: Error: ${make().message}`; // the panel's failed writes' words (`failureDetail` after "write failed: ")
+    ok(threw instanceof Error && `write failed: Error: ${threw.message}` === detail && agentPosts.length === 0
+      && JSON.stringify(failed) === JSON.stringify([{ type: 'layer-edits-result', ok: false, headline: 'Layer edits did not finish', summary: detail, lines: [detail] }]),
       `layer-edits/threw-row (${kind}): the throw goes on to the agent, and the panel is sent a failed Layer edits row (${JSON.stringify({ threw: String(threw), failed, agentPosts })})`);
     const { id: tid } = await send('activity', {});
     await tick();

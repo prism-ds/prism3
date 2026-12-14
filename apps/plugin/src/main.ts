@@ -2873,8 +2873,8 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
   try { r = await run(); } catch (e) {
     // The write threw (a failed version save, or a guard breach after earlier edits landed): the row and the log say it
     // did not finish, as `setOverride` does, and the throw goes on, so the agent's result stays `handler-threw`.
-    const detail = failureDetail(e);
-    const failed: MainToUi = { type: 'layer-edits-result', ok: false, headline: LAYER_EDITS_COPY.threw.headline, summary: detail, lines: [LAYER_EDITS_COPY.threw.line(detail)] };
+    const failure = `write failed: ${failureDetail(e)}`; // a head the report knows how to cut (`DETAIL_HEADS`), as Override's
+    const failed: MainToUi = { type: 'layer-edits-result', ok: false, headline: LAYER_EDITS_COPY.threwHeadline, summary: failure, lines: [failure] };
     try { activityLog.post(failed, 'agent', agentCmd); } catch { /* a reader */ }
     postToUi(failed);
     throw e;

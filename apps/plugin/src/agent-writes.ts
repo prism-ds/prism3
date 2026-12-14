@@ -125,7 +125,7 @@ export type NodeWriteResult = {
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
 
-/** The Layer edits row's words, approved 2026-12-13 (#5329; the title, "Layer edits", Q5316.1 A), but `threw`: DRAFT (#5329), a failed run's row. */
+/** The Layer edits row's words, approved 2026-12-13 (#5329; the title, "Layer edits", Q5316.1 A), but `threwHeadline`: DRAFT (#5329), a failed run's row. */
 export const LAYER_EDITS_COPY = {
   headlineAll: (n: number): string => `Changed ${n} ${plural(n, 'layer', 'layers')}`,
   headlineSome: (n: number, of: number): string => `Changed ${n} of ${of} ${plural(of, 'layer', 'layers')} — the rest are listed`,
@@ -134,8 +134,8 @@ export const LAYER_EDITS_COPY = {
   changed: (id: string, prop: string, before: string, after: string): string => `${id} · ${prop}: ${before} → ${after}`,
   refused: (r: Refused): string => `${r.id}: refused — ${r.reason}${r.rule ? ` (${r.rule})` : ''}${r.prop ? `, ${r.prop}` : ''}`,
   notRun: (id: string): string => `${id}: not run — over the time budget`,
-  /** DRAFT (#5329): a run whose write threw. */
-  threw: { headline: 'Layer edits did not finish', line: (detail: string): string => `Stopped: ${detail}` },
+  /** DRAFT (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
+  threwHeadline: 'Layer edits did not finish',
 } as const;
 
 /** #5329 (Q5316.1 A): a node write's run as the Layer edits row reads it: `ok` when every listed layer was changed;
