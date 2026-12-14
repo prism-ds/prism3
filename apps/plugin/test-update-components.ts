@@ -131,7 +131,7 @@ import { BASELINE_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baseli
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
-  adoptMembers, adoptVerdictText, ADOPTED, causeSink,
+  adoptMembers, adoptVerdictText, ADOPTED, causeSink, handEditsOf,
   previewLine, variablesLine,
   type HostSetView, type HostMember, type UpdateHost, type SetPreview, type UpdatePreview,
 } from './src/update-plan';
@@ -522,6 +522,8 @@ section('#5389 earlier record — read upgraded where the node is proven as reco
     const { own: _o, tint: _t, inst: _i, fields: _f, fv: _v, ...earlier } = JSON.parse(recOf(m)) as Record<string, unknown>;
     put(m, JSON.stringify(earlier));
   }
+  // Every record as written, before any check reads it: the check must leave each byte-identical.
+  const before = membersOf(b.set).map(recOf);
   const fresh = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
   ok(fresh.counts.current === 45 && fresh.handEdits.length === 0, `#5389 premise: 45 earlier records read current before anything moves (${JSON.stringify(fresh.counts)})`);
   // THE TINT: a root whose wash is bound at 0.1 beside a bound border, its wash moved to 0.2 as a theme moves it. The
@@ -534,11 +536,13 @@ section('#5389 earlier record — read upgraded where the node is proven as reco
   const mA = membersOf(b.set).find((m) => m !== mT && !washed(m))!;
   const row = childNamed(mA, 'content');
   row.counterAxisAlignItems = row.counterAxisAlignItems === 'MAX' ? 'MIN' : 'MAX';
-  const before = membersOf(b.set).map(recOf);
   const from = causeLines.length;
   const p = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
   const at = p.handEdits.map((h) => `${h.member}:${h.path}`);
-  ok(!at.some((x) => x.startsWith(`${mT.name}:`)), `#5389/tint: a bound wash's opacity moved under an earlier record is not a hand edit (${JSON.stringify(at)})`);
+  // The hand-edit verdict alone (the record against the node), as the background pass reads it: the wash moved without
+  // its variable is also a drawing fault, which the full check reads as "to update" whatever the record says.
+  const edits = await handEditsOf(b.shim, { def: TAG, plans: b.plans });
+  ok(edits?.edited === 1 && !at.some((x) => x.startsWith(`${mT.name}:`)), `#5389/tint: a bound wash's opacity moved under an earlier record is not a hand edit (${edits?.edited} edited; ${JSON.stringify(at)})`);
   ok(at.length === 1 && at[0] === `${mA.name}:content`, `#5389/real edit: an alignment set by hand under an earlier record is still a hand edit, there and only there (${JSON.stringify(at)})`);
   ok(causesSince(from).some((l) => l.includes(`› ${mA.name} › content: fields not recorded`)), `#5389 premise: the real edit's record holds no digest to name it by (${causesSince(from).join(' | ')})`);
   ok(JSON.stringify(membersOf(b.set).map(recOf)) === JSON.stringify(before), '#5389/check writes nothing: every record is byte-identical after the check');
