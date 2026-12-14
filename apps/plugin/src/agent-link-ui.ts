@@ -206,8 +206,8 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
 };
 
 /** The top bar's Agent switch's accessible name (#5149, the owner, 2026-12-07): "Agent link", and while the link is on,
- *  "agent link on" after it, the words the Updates button's name carried until then. Both strings are approved; the
- *  composition, "Agent link, agent link on", is DRAFT (#5149), listed in the PR for the owner. Pure. */
+ *  "agent link on" after it, the words the Updates button's name carried until then. Both strings and their
+ *  composition, "Agent link, agent link on", are approved (owner, 2026-12-14). Pure. */
 export const agentSwitchName = (on: boolean): string => (on ? 'Agent link, agent link on' : 'Agent link');
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
@@ -250,10 +250,10 @@ export const mountAgentLink = (): void => {
   // The Agent switch (#3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28): a bare "Agent" and the chrome's
   // switch, at the bar's own size, on the bar ground. It replaced the Agent tile (T7 A), its green dot and the on mark's
   // fill and edge (Q738 A, Q788 C). A click switches the link, the same request the tile posted: the main thread is the
-  // authority, so the switch shows only the state it publishes (`set`, in `render`), never its own click. One fixed name,
-  // "Agent" (the owner's Q44 note), and `aria-checked` says on or off; at 380 the label is the agent glyph (#3553 Q-UI10 A).
+  // authority, so the switch shows only the state it publishes (`set`, in `render`), never its own click. The name is
+  // "Agent link" while off and "Agent link, agent link on" while on (#5149, owner 2026-12-07 and 2026-12-14), and `aria-checked` says on or off; at 380 the label is the agent glyph (#3553 Q-UI10 A).
   // The label is a `<label>` beside the switch, not inside it, so the switch stays the chrome's one track-and-knob kind
-  // (#2183) and a click on the word turns it too. It is hidden from assistive tech: the switch's own name says "Agent".
+  // (#2183) and a click on the word turns it too. It is hidden from assistive tech: the switch's own name says "Agent link".
   const wrap = h('div', 'p3-popwrap');
   const { el: chip, set: setChip } = switchEl('agent-toggle', 'Agent link', () => post({ type: 'agent-link', on: !state?.on }));  // #4184 decision 6 A: "Agent link" on both switches, the top bar's and the library home's (was "Agent" here).
   chip.classList.add('p3-agent-switch');
