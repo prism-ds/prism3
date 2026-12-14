@@ -16,12 +16,13 @@
  * Repaints come from store topics (plan §3.10): `brand` (every rebuild) and `mode`. Nothing here calls a
  * legacy repaint tier.
  */
-import { currentMode, rp, setCurrentMode, subscribe, theme } from '../state/store';
+import { brandState, currentMode, rp, setCurrentMode, subscribe, theme } from '../state/store';
 import { isDerived, verdictLine, verdictOf, type Verdict } from '../state/verdict';
 import { glyph, h, hook, tile } from './dom';
 import { ENGINE_VERSION } from '@prism3/engine';
 import { buildChip, buildTitle } from '../build-identity';
-import { modeLabel } from '../state/mode-label';
+import { modeGroups, modeLabel } from '../state/mode-label';
+import { shownName } from '../state/brand-input';
 
 /** A mode's name as the mode control shows it (`state/mode-label.ts`, #1729). */
 export { modeLabel };
@@ -154,15 +155,29 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
-    // The select carries the same modes in the same words (concept v6's `modesel`).
-    const opts = modes.map((m) => {
+    // The select carries the same modes in the same words (concept v6's `modesel`). #5368 (owner, 2026-12-14): in a
+    // file with more than one brand, each brand's modes sit under its name (`modeGroups`), an added brand's by its
+    // appearance alone; a one-brand file has no heading.
+    const said = (m: string, label: string): string => {
       const f = v.per.find((x) => x.mode === m)?.f ?? 0;
-      return [m, `${modeLabel(m)}${isDerived(m) ? ' (derived)' : ''} · ${f ? `${f} below floor` : 'all pass'}`];
-    });
+      return `${label}${isDerived(m) ? ' (derived)' : ''} · ${f ? `${f} below floor` : 'all pass'}`;
+    };
+    const groups = modeGroups(modes, theme.customModes, shownName(brandState));
+    type Opt = readonly [string, string];
+    const opts: readonly (readonly [string | null, readonly Opt[]])[] = groups
+      ? groups.map((g) => [g.brand, g.modes.map((x): Opt => [x.mode, said(x.mode, x.label)])])
+      : [[null, modes.map((m): Opt => [m, said(m, modeLabel(m))])]];
     const sig = JSON.stringify(opts);
     if (select.dataset.sig !== sig) {
       select.dataset.sig = sig;
-      select.replaceChildren(...opts.map(([m, l]) => { const o = h('option', undefined, l); o.value = m; return o; }));
+      const option = ([m, l]: Opt): HTMLOptionElement => { const o = h('option', undefined, l); o.value = m; return o; };
+      select.replaceChildren(...opts.flatMap(([brand, list]) => {
+        if (brand === null) return list.map(option);
+        const g = hook(h('optgroup'), 'mode-group');
+        g.label = brand;
+        g.append(...list.map(option));
+        return [g];
+      }));
       // #2383: new words change the select's width, which the header's own size does not show.
       queueMicrotask(fit);
     }
