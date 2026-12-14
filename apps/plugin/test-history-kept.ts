@@ -25,11 +25,12 @@
  *   agent         an agent's run is kept with its Agent mark (question (b), as recommended).
  *   bounded       a run's long text is clipped, and 20 very long runs stay under the record's size bound.
  *
- * BY-NAME MUTATIONS (each proven red on a `wip:` commit, then `git reset --hard`; listed in the PR): `sendHistory()`
- * dropped from `ui-ready` → reopen, second-user (and corrupt, old-format, bad-run, runner); `runner()` stamped as the
- * reader rather than the writer (`keepRun` given `you`) is not a code path, so: `runnerName` returning '' for a null user →
- * runner; `HISTORY_KEEP` 20 → 25 → cap; `readHistory`'s parse unguarded → corrupt; the format check dropped → old-format;
- * the `keepHistory` case dropped from `onUiMessage` → reopen.
+ * BY-NAME MUTATIONS (each proven red on a committed tree, then `git reset --hard`; listed in the PR):
+ *   `sendHistory()` dropped from `ui-ready` → reopen, second-user, cap, corrupt, old-format, bad-run, runner;
+ *   the `history-keep` case's `keepHistory` dropped → reopen, second-user, cap, corrupt, runner, agent, bounded;
+ *   `runnerName`'s fallback `SOMEONE` → '' → runner, agent; `HISTORY_KEEP` 20 → 25 → cap;
+ *   `readHistory`'s format check dropped → old-format; its `JSON.parse` unguarded → corrupt;
+ *   `'readback'` added to `KEPT_OPS` → readback; `TEXT_MAX` 400 → 400 000 → bounded.
  */
 import { pathToFileURL } from 'node:url';
 import { resolve, dirname } from 'node:path';
