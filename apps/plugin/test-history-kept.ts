@@ -24,6 +24,7 @@
  *   readback      a Read-back is not kept (question (a), as recommended).
  *   agent         an agent's run is kept with its Agent mark (question (b), as recommended).
  *   bounded       a run's long text is clipped, and 20 very long runs stay under the record's size bound.
+ *   layeredits    a Layer edits run (the agent link's node writes) is kept like any other write.
  *   bytes         20 runs of non-Latin and emoji layer names stay under Figma's 100 kB entry limit counted in UTF-8 BYTES, and
  *                 the newest runs are kept, not dropped to nothing (a character count lets the record pass at up to three times the limit).
  *
@@ -33,6 +34,7 @@
  *   `runnerName`'s fallback `SOMEONE` → '' → runner, agent; `HISTORY_KEEP` 20 → 25 → cap;
  *   `readHistory`'s format check dropped → old-format; its `JSON.parse` unguarded → corrupt;
  *   `'readback'` added to `KEPT_OPS` → readback; `TEXT_MAX` 400 → 400 000 → bounded;
+ *   `layeredits` set false in `KEEPS` → layeredits;
  *   `historyValue` counting `value.length` for `bytesOf(value)` → bytes.
  */
 import { pathToFileURL } from 'node:url';
@@ -206,6 +208,10 @@ section('runner, Read-back, an agent, and the size bound');
   await e.send({ type: 'history-keep', run: run(5, { op: 'components', agent: true, verdict: 'built Button' }) });
   ok(stored(file)?.runs?.[0]?.verdict === 'built Button' && stored(file)?.runs?.[0]?.agent === true,
     `#5176 agent: an agent's run is kept with its Agent mark (${JSON.stringify(stored(file)?.runs?.[0])})`);
+
+  await e.send({ type: 'history-keep', run: run(6, { op: 'layeredits', agent: true, verdict: 'Edited 3 layers' }) });
+  ok(stored(file)?.runs?.[0]?.op === 'layeredits' && stored(file)?.runs?.[0]?.verdict === 'Edited 3 layers',
+    `#5176 layeredits: a Layer edits run is kept (${JSON.stringify(stored(file)?.runs?.[0]?.op)})`);
 
   const big = new Map<string, string>();
   const f = await launch(big, { name: 'Ana Lopez' });
