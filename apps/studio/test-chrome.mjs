@@ -1125,7 +1125,7 @@ const FOCUS_STOPS = {
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
- *  every width and on the preview pane at 380. */
+ *  every width and on the Preview pane at 380. */
 const COMPONENTS_EDGES = 7;
 /** Inspect at 380: the tab row is a select and the bar is glyphs, so fewer chrome words are drawn. */
 const INSPECT_NARROW_FLOOR = { text: 5, edges: 10, glyphs: 3, controls: 8, fonts: 5 };
@@ -29692,7 +29692,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
 // #5368 (owner decision 2026-12-14, the multi-brand stop-gap): the mode select groups its modes by brand. Each brand's
 // name heads its modes (`<optgroup>`): the file's own brand by its name, an added brand by its slug read as words, and
-// under it an added brand's mode reads its appearance alone. A one-brand file shows no heading. Read off the select
+// under it every mode keeps its full label ("Brand B Light", owner decision A: a closed select shows only the chosen
+// option's text, so it has to name the brand). A one-brand file shows no heading. Read off the select
 // itself, whether or not the fit shows it, at 1280 and 380; the expected groups are typed here, from the default
 // theme's brand file (`prism3.design.md`: Prism3, and Brand B with light and dark).
 //
@@ -29708,7 +29709,7 @@ const selectGroups = (page) => page.evaluate(() => {
 });
 const TWO_BRANDS = [
   ['Prism3', [['light', 'Light'], ['dark', 'Dark'], ['hc-light', 'HC light (derived)'], ['hc-dark', 'HC dark (derived)']]],
-  ['Brand B', [['brand-b-light', 'Light'], ['brand-b-dark', 'Dark']]],
+  ['Brand B', [['brand-b-light', 'Brand B Light'], ['brand-b-dark', 'Brand B Dark']]],
 ];
 for (const w of [1280, 380]) {
   const where = `#5368 web light ${w}`;
@@ -29719,10 +29720,10 @@ for (const w of [1280, 380]) {
     await settleModes(page);
     const two = await selectGroups(page);
     ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
-      `${where}: the mode select groups its modes by brand, Prism3 then Brand B, Brand B's by appearance alone (${JSON.stringify(two)})`);
+      `${where}: the mode select groups its modes by brand, Prism3 then Brand B, each mode with its full label (${JSON.stringify(two)})`);
     if (w === 380) {
       // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
-      step = 'the preview pane at 380';
+      step = 'the Preview pane at 380';
       await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       await settleModes(page);
       const narrow = await selectGroups(page);
