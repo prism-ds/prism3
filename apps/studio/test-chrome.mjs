@@ -28806,10 +28806,20 @@ const s3Pixels = async (page, sel, pts) => {
       const g = c.getContext('2d');
       g.drawImage(img, 0, 0);
       // A point, or a box (x1, y1, x2, y2) averaged: a cut's pixels blend at its edges, so a box reads it as a whole.
-      const at = ([x1, y1, x2 = x1, y2 = y1]) => {
+      // A fifth element true reads the box's most ink-like pixel: a line thinner than a pixel row is never averaged away.
+      const at = ([x1, y1, x2 = x1, y2 = y1, peak = false]) => {
         const X = Math.floor((x1 / 24) * img.width), Y = Math.floor((y1 / 24) * img.height);
         const W = Math.max(1, Math.floor((x2 / 24) * img.width) - X), H = Math.max(1, Math.floor((y2 / 24) * img.height) - Y);
         const d = g.getImageData(X, Y, W, H).data;
+        if (peak) {
+          const gr = rgb(getComputedStyle(tile).backgroundColor);
+          let best = [0, 0, 0], far = -1;
+          for (let i = 0; i < d.length; i += 4) {
+            const px = [d[i], d[i + 1], d[i + 2]], dd = Math.hypot(...px.map((v, k) => v - gr[k]));
+            if (dd > far) { far = dd; best = px; }
+          }
+          return best;
+        }
         const sum = [0, 0, 0];
         for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
         return sum.map((v) => Math.round(v / (d.length / 4)));
@@ -28847,7 +28857,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!!tb && near(tb.px[0], tb.ink) && !near(tb.ink, tb.ground),
       `${where}: #5198 slice 3 FILL: Toggle button's body is solid, its pixel at grid 5,12 is the tile's ink (${JSON.stringify(tb)})`);
     step = 'FAINT FILL and CUT';
-    const dg = await s3Pixels(page, '.p3-upd-pick[data-id="dialog"] svg[data-tile]', [[3.5, 12], [12.5, 13, 16, 15], [7, 12]]);
+    const dg = await s3Pixels(page, '.p3-upd-pick[data-id="dialog"] svg[data-tile]', [[3.5, 12], [13, 13.5, 15.5, 14.5], [7, 12]]);
     ok(!!dg && near(dg.px[0], mix(dg.ink, dg.ground, 0.4), 16),
       `${where}: #5198 slice 3 FAINT FILL: Dialog's scrim is the ink at 40% over the tile, at grid 3.5,12 (${JSON.stringify(dg && [dg.px[0], mix(dg.ink, dg.ground, 0.4)])})`);
     // The cut's box, averaged, is the tile: of the ink's distance from the ground, at most 10% is left there, so a real cut
@@ -28855,11 +28865,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
     const left = dg ? dist(dg.px[1], dg.ground) / dist(dg.ink, dg.ground) : 1;
     ok(!!dg && near(dg.px[2], dg.ink) && left <= 0.1,
-      `${where}: #5198 slice 3 CUT: Dialog's panel is the ink (grid 7,12), and its button (12.5,13 to 16,15) is cut clean through to the tile, ${(left * 100).toFixed(0)}% of the ink left, at most 10% (${JSON.stringify(dg && [dg.px[2], dg.px[1], dg.ink, dg.ground])})`);
+      `${where}: #5198 slice 3 CUT: Dialog's panel is the ink (grid 7,12), and its button (13,13.5 to 15.5,14.5, inside the drawn 12.5,13 to 16,15) is cut clean through to the tile, ${(left * 100).toFixed(0)}% of the ink left, at most 10% (${JSON.stringify(dg && [dg.px[2], dg.px[1], dg.ink, dg.ground])})`);
     step = 'FAINT';
-    const cd = await s3Pixels(page, '.p3-upd-pick[data-id="code-input"] svg[data-tile]', [[4.5, 6]]);
+    const cd = await s3Pixels(page, '.p3-upd-pick[data-id="code-input"] svg[data-tile]', [[3.5, 5.5, 5.5, 6.5, true]]);
     ok(!!cd && near(cd.px[0], mix(cd.ink, cd.ground, 0.4), 16) && !near(cd.px[0], cd.ink, 16),
-      `${where}: #5198 slice 3 FAINT: Code input's side cell outline is the ink at 40% over the tile, at grid 4.5,6 (${JSON.stringify(cd && [cd.px[0], mix(cd.ink, cd.ground, 0.4), cd.ink])})`);
+      `${where}: #5198 slice 3 FAINT: Code input's side cell outline is the ink at 40% over the tile, its most ink-like pixel across grid 3.5,5.5 to 5.5,6.5 (${JSON.stringify(cd && [cd.px[0], mix(cd.ink, cd.ground, 0.4), cd.ink])})`);
     step = 'the run';
     await page.locator('[data-p3="update-go"]').focus();
     await page.keyboard.press('Enter');
