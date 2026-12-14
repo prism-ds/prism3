@@ -41,6 +41,8 @@
  * the answer depend on a stylesheet.
  */
 
+import { afterFrame, nextTask } from '../ui/next-task';
+
 // ── the notes ─────────────────────────────────────────────────────────────────────────────────────
 
 /** What an edit in the levers noted: the lever section it was in, the lever it edited (a key, when the page names
@@ -132,13 +134,13 @@ export const bezierOf = (v: string): ((x: number) => number) | null => {
   };
 };
 
-/** The running scroll on each element, so a new one (or a release) cancels it. */
-const running = new WeakMap<Element, number>();
+/** The running scroll on each element, so a new one (or a release) cancels it: its pending frame and its pending scroll. */
+const running = new WeakMap<Element, () => void>();
 
 /** Stop `el`'s running eased scroll where it is. */
 export const cancelEasedScroll = (el: Element): void => {
-  const id = running.get(el);
-  if (id !== undefined) { cancelAnimationFrame(id); running.delete(el); }
+  const stop = running.get(el);
+  if (stop) { stop(); running.delete(el); }
 };
 
 /** Scroll `el` to `top`: eased along the chrome's motion tokens, or at once under reduced motion. A scroll
@@ -155,16 +157,25 @@ export const easedScrollTo = (el: Element, top: number): void => {
   if (!(ms > 0) || !ease) { jump(); return; }
   let start: number | null = null;
   let last = from;
+  let raf = 0;
+  let cancelTask: (() => void) | null = null;
+  const stop = (): void => { cancelAnimationFrame(raf); cancelTask?.(); };
+  // #4465: the frame callback times the step and computes where it lands; the scroll itself lands on the task after it
+  // (`nextTask`). A script scroll made inside a frame callback is where every fingerprinted CI stall waits forever.
   const step = (now: number): void => {
-    if (Math.abs(el.scrollTop - last) > 1) { running.delete(el); return; }   // the viewer took over
     start ??= now;
     const p = Math.min(1, (now - start) / ms);
     const y = p >= 1 ? to : Math.round(from + (to - from) * ease(p));
-    el.scrollTo({ top: y, behavior: 'instant' });
-    last = el.scrollTop;
-    if (p < 1) running.set(el, requestAnimationFrame(step)); else running.delete(el);
+    cancelTask = nextTask(() => {
+      cancelTask = null;
+      if (Math.abs(el.scrollTop - last) > 1) { running.delete(el); return; }   // the viewer took over
+      el.scrollTo({ top: y, behavior: 'instant' });
+      last = el.scrollTop;
+      if (p < 1) raf = requestAnimationFrame(step); else running.delete(el);
+    });
   };
-  running.set(el, requestAnimationFrame(step));
+  raf = requestAnimationFrame(step);
+  running.set(el, stop);
 };
 
 /** What scrolls `el` into view: its nearest ancestor that scrolls vertically, else the page. */
@@ -212,8 +223,8 @@ export const revealGroup = (body: HTMLElement, palette: string): boolean => {
  *  itself, so no frame paints before it lands. Returns a cancel, for a later edit or a teardown. */
 export const revealGroupAfterRepaint = (body: HTMLElement, palette: string): (() => void) => {
   if (reducedMotion()) { revealGroup(body, palette); return () => {}; }
-  const id = requestAnimationFrame(() => { if (body.isConnected) revealGroup(body, palette); });
-  return () => cancelAnimationFrame(id);
+  // #4465: after the frame, on the task after it, so the reveal's measure and any jump it makes are not a frame callback's.
+  return afterFrame(() => { if (body.isConnected) revealGroup(body, palette); });
 };
 
 /** The preview section a lever section pairs with, where the owner renamed the lever's heading away from the

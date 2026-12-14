@@ -328,6 +328,10 @@ default brand's high-contrast colors.
 
 Q-BL5 A. When the brand-layer emission lands, the prism3 example's `brand-b` demo moves from a custom mode to a brand
 in the layer. Files that already hold a `brand-b` mode keep it (§2.12).
+**Offered for removal (2026-12-14, #5356, owner decision A).** After a conversion, Apply Theme's run log names each old
+per-collection brand mode (`brand-b` on `color` and `core`, or a brand's `<brand>-light` and `<brand>-dark`) and offers
+Clean up, which lists it with the other stale modes. Nothing is removed silently. A mode a layer still pins is kept and
+named with the layers, before and after the removal, so no layer loses its pin.
 **Applied (2026-12-11), in the plugin-writer PR** (Q-BL5-S A, #4472 comment 7616354483): Brand B's modes carry the record
 `brand: brand-b`, one per appearance, named `brand-b-light` and `brand-b-dark` (§2.13). Its light is byte for byte the old
 `brand-b` mode; its dark is generated from dark (§2.17). In Figma it is the `brand` collection's second mode, and the old

@@ -34,7 +34,7 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { availableStylesByFamily, preloadFonts, resolveCutPlan } from './preload-fonts';
+import { availableStylesByFamily, preloadFonts, resolveCutPlan, brandFontGaps, type BrandFace } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
@@ -335,7 +335,7 @@ export const runPreflight = async (raw: unknown): Promise<StepReport> => {
  * means: stop, write nothing, report it.
  */
 export const runCapacity = async (raw: unknown): Promise<StepReport> => {
-  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[] };
+  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[]; brandFonts?: string[][] };
   const { host, shared, ledger } = hostOf(d.ledger);
   const r = base(d, 'capacity', shared, ledger);
   delete r.ledger;
@@ -348,6 +348,12 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
     if (found?.variableLimit) r.variableLimit = found.variableLimit;
     if (found?.limit) r.limit = found.limit;
     r.ok = !found;
+    // #5355: each brand's fonts this Figma doesn't have, as Apply Theme names them. A warning: it never sets `ok`.
+    if (d.brandFonts?.length) {
+      const faces: BrandFace[] = d.brandFonts.flatMap(([brand, family, ...cuts]) => cuts.map((style) => ({ brand, family, style })));
+      const gaps = brandFontGaps(faces, await availableStylesByFamily(fontPreloadApiOf(figma as unknown as ThemeHost)));
+      if (gaps.length) r.brandFonts = gaps;
+    }
   } catch (e) {
     r.threw = (e as Error)?.message ?? String(e);
     r.ok = false;

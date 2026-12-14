@@ -97,7 +97,10 @@
  * MUTATIONS, each failing by name: prune not asked → `prune/ask`, `prune/decline`, `prune/task`; prune's counts mis-summed →
  * `prune/ask`; prune's nothing-lost skip dropped → `prune/nothing-lost`; the skip counting plan items only →
  * `prune/furniture-only`; prune asked regardless of revision → `prune/old-revision` (#4683 review N3, N1); the request's signal not passed → `elicit/cancel-call`;
- * a timeout taken as an accept → `elicit/timeout`; the injected timeout ignored → `elicit/timeout`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
+ * a timeout taken as an accept → `elicit/timeout`; the injected timeout ignored → `elicit/timeout`) · elicit/timeout-withdrawn (#5352: a timeout
+ * is told apart from a failure to ask, names the wait and where the question may show, and withdraws the question.
+ * MUTATIONS, each failing by name: the timeout read as an error → `elicit/timeout`, `unrecorded/timeout`; the SDK's timer
+ * replaced by a bridge timer that never cancels the question → `elicit/timeout-withdrawn`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
  * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
  * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
  * any non-decline taken as accept → `elicit/cancel`; per-set choices ignored → `elicit/per-set`; the nothing-lost skip dropped →
@@ -266,6 +269,9 @@ const GRACE_MS = 3000;
 /** #4678: how long the bridge under test waits for the person's answer (`--elicit-timeout-ms`), so `elicit/timeout` runs
  *  into a real timeout. Every other question in the suite is answered at once. */
 const ELICIT_MS = 4000;
+/** #5352: what figma_run says when nobody answers within ELICIT_MS. A literal, not the bridge's `overwriteRefusal`: the
+ *  question was put, so it isn't "couldn't be asked", and it names the wait and where the question may be showing. */
+const TIMEOUT_TEXT = "No one answered the question within 4 seconds, so update-components wasn't sent and nothing was written. The question may show only on the machine this session runs on. Don't send it again unless the person asks.";
 /** THE PAIRING SECRET, written by this test (#3204). The token and the proofs below are computed from it here with
  *  `node:crypto` and literal labels, independently of `server.ts` and of the plugin's `bridge-auth.ts`. */
 const TMP = mkdtempSync(join(realpathSync(tmpdir()), 'p3-bridge-'));
@@ -2348,7 +2354,7 @@ section('elicitation — the person is asked before update-components overwrites
     const waited = Date.now() - t0;
     const reached = await until(() => confirms() > sent, 1500);
     const error = (r as { result?: { structuredContent?: { error?: string } } }).result?.structuredContent?.error ?? '';
-    ok(waited >= ELICIT_MS - 250 && !reached && /^The person couldn't be asked \(.*timed out.*\), so update-components wasn't sent and nothing was written\.$/.test(error),
+    ok(waited >= ELICIT_MS - 250 && !reached && error === TIMEOUT_TEXT,
       `unrecorded/timeout (#4688): a question about unrecorded members nobody answers times out, and nothing is sent (${waited} ms; ${reached ? 'sent' : 'not sent'}; ${JSON.stringify(r).slice(0, 200)})`);
   }
 
@@ -2413,13 +2419,22 @@ section('elicitation — the person is asked before update-components overwrites
   // #4678: a real timeout. Nobody answers; after the bridge's injected timeout, figma_run says so and nothing is sent.
   {
     const sent = confirms();
+    const asked = asks().length;
     const t0 = Date.now();
     const r = await rpc('tools/call', { name: 'figma_run', arguments: { cmd: 'update-components', args: OVERWRITE } }, ELICIT_MS + 10000).catch((e: Error) => ({ thrown: e.message }));
     const waited = Date.now() - t0;
     const reached = await until(() => confirms() > sent, 1500);
     const error = (r as { result?: { structuredContent?: { error?: string } } }).result?.structuredContent?.error ?? '';
-    ok(waited >= ELICIT_MS - 250 && waited < ELICIT_MS + 8000 && !reached && /^The person couldn't be asked \(.*timed out.*\), so update-components wasn't sent and nothing was written\.$/.test(error),
+    ok(waited >= ELICIT_MS - 250 && waited < ELICIT_MS + 8000 && !reached && error === TIMEOUT_TEXT,
       `elicit/timeout: #4678: a question nobody answers times out after the bridge's timeout, and nothing is sent (${waited} ms; ${reached ? 'sent' : 'not sent'}; ${JSON.stringify(r).slice(0, 200)})`);
+    // #5352: the bridge's half of clearing a stale prompt. The timed-out question is withdrawn on the wire, as a cancelled
+    // call's is (elicit/cancel-call), so a client that shows it can take it down. A late accept still writes nothing.
+    const qid = asks()[asked]?.id;
+    const withdrawn = qid !== undefined && await until(() => notes.some((n) => n.method === 'notifications/cancelled' && n.params?.requestId === qid), 1500);
+    if (qid !== undefined) child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: qid, result: { action: 'accept', content: {} } }) + '\n');
+    const late = await until(() => confirms() > sent, 1500);
+    ok(asks().length === asked + 1 && withdrawn && !late,
+      `elicit/timeout-withdrawn: #5352: a question nobody answers is withdrawn when it times out (notifications/cancelled for its id), and a late accept writes nothing (${qid === undefined ? 'not asked' : withdrawn ? 'withdrawn' : 'not withdrawn'}; ${late ? 'sent' : 'not sent'})`);
   }
 
   // A client without elicitation at the same revision: today's behaviour, unasked.

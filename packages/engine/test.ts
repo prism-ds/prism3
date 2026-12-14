@@ -24,7 +24,8 @@ import { resolveAllModes, overrideGroundRgb, outlineFillFamily, outlineFillRole,
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
-import { parseDesignMd, parseYamlSubset, toDesignMd } from './design-md';
+import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
+import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
@@ -12528,6 +12529,22 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   }
   ok(/line 2/.test(msgOf('id: x\n__proto__:\n  density: 1')), '#4119 the refusal names the source line');
   ok(!threwOn('id: x\nproto: 1\nconstructors: { a: 1 }'), '#4119 a key that only resembles a prototype name still parses');
+  // #5321: the indentation refusal names the line, what is wrong with it and what to do, in one sentence, and
+  // carries the line as data (`DesignMdError.frontmatterLine`, the field the Studio's import reads) with the words
+  // without it (`unlocated`). Literals typed here, never read from `design-md.ts`.
+  const err5321 = (src: string): DesignMdError | null => { try { parseYamlSubset(src); return null; } catch (e) { return e instanceof DesignMdError ? e : null; } };
+  const ind = err5321('id: x\nneutral:\n  hue: 200\n   chroma: 0.01');
+  ok(ind?.message === 'design.md: line 4: "chroma: 0.01" is indented 3 spaces, which fits no block above it; align it with its siblings.',
+    `#5321 the indentation refusal names the line and what to do (got ${JSON.stringify(ind?.message ?? null)})`);
+  ok(ind?.frontmatterLine === 4 && ind.unlocated === 'design.md: "chroma: 0.01" is indented 3 spaces, which fits no block above it; align it with its siblings.',
+    `#5321 the indentation refusal carries its line as a field, and its words without the line (got ${JSON.stringify(ind && { line: ind.frontmatterLine, unlocated: ind.unlocated })})`);
+  ok(err5321('a:\n  b: 1\n c: 2')?.message === 'design.md: line 3: "c: 2" is indented 1 space, which fits no block above it; align it with its siblings.',
+    '#5321 one space of indent reads "1 space"');
+  const dup5321 = err5321('id: a\nid: b');
+  ok(dup5321?.frontmatterLine === 2 && dup5321.unlocated === "design.md: duplicate key 'id' — a repeated key silently overwrites the earlier one; remove one.",
+    `#5321 a repeated key carries its line as a field too, its words unchanged (got ${JSON.stringify(dup5321 && { line: dup5321.frontmatterLine, unlocated: dup5321.unlocated })})`);
+  const proto5321 = err5321('id: x\n__proto__: 1');
+  ok(proto5321?.frontmatterLine === 2 && !/line/.test(proto5321.unlocated), '#5321 a prototype key carries its line as a field too');
 }
 // (2) parseDesignMd — frontmatter/prose split; a missing fence is an error.
 {
@@ -50689,6 +50706,51 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       `#4200 file-facts-cli.ts names a report it can't write and the next step, with no stack (got ${JSON.stringify(unwritable.stderr.trim().slice(0, 300))})`);
     const fine = spawnSync('npx', ['tsx', resolve(HERE, 'file-facts-cli.ts'), join(dir, 'ok.json')], { cwd: HERE, encoding: 'utf8' });
     ok(fine.status === 0 && JSON.parse(fine.stdout).format?.startsWith('prism3-file-facts/'), `#4200 file-facts-cli.ts still scans a well-formed empty snapshot (got status ${fine.status})`);
+
+    // #5322: a filesystem error reads as one line in words, naming the path and the next step, never Node's
+    // errno text and never a stack. Each code the CLI and export_theme hit, against literals typed here.
+    const AGAIN = { example: 'packages/engine/examples/harbor.design.md', again: 'run the CLI again' };
+    const OUT = { flag: '--out', again: 'run the CLI again' };
+    const errno = (code: string, path?: string): Error => Object.assign(new Error(`${code}: some system text, open '${path}'\n    at Object.openSync (node:fs:1)`), { code, path });
+    const want5322: [string, string, string][] = [
+      ['read ENOENT', readFailure(errno('ENOENT', 'nope.md'), 'nope.md', AGAIN), 'cannot read nope.md: no such file. Pass the path to a design.md, such as packages/engine/examples/harbor.design.md'],
+      ['read EISDIR', readFailure(errno('EISDIR'), 'briefs', AGAIN), 'cannot read briefs: it is a directory. Pass the path to a design.md file, such as packages/engine/examples/harbor.design.md'],
+      ['read ENOTDIR', readFailure(errno('ENOTDIR', 'a.md/b.md'), 'a.md/b.md', AGAIN), 'cannot read a.md/b.md: part of the path is a file, not a directory. Check the path, then run the CLI again'],
+      ['read EACCES', readFailure(errno('EACCES', 'locked.md'), 'locked.md', AGAIN), 'cannot read locked.md: permission denied. Make the file readable, or pass a copy you can read'],
+      ['read, any other code', readFailure(errno('EIO', 'x.md'), 'x.md', AGAIN), "cannot read x.md: EIO: some system text, open 'x.md'"],
+      ['write EEXIST', writeFailure(errno('EEXIST', 'out.txt'), 'out.txt', OUT), "out.txt is a file, and --out takes a directory. Pass a directory, or a path that doesn't exist yet"],
+      ['write ENOTDIR', writeFailure(errno('ENOTDIR', 'out.txt/css'), 'out.txt', OUT), "part of out.txt/css is a file, and --out takes a directory. Pass a directory, or a path that doesn't exist yet"],
+      ['write EISDIR', writeFailure(errno('EISDIR', 'out/harbor.tokens.json'), 'out', OUT), 'out/harbor.tokens.json is a directory where a file goes. Move or rename it, then run the CLI again'],
+      ['write EACCES', writeFailure(errno('EACCES', '/locked/out'), '/locked/out', OUT), 'permission denied at /locked/out. Pass a directory you can write to'],
+      ['write EPERM', writeFailure(errno('EPERM', '/locked/out'), '/locked/out', OUT), 'permission denied at /locked/out. Pass a directory you can write to'],
+      ['write EROFS', writeFailure(errno('EROFS', '/ro/out'), '/ro/out', OUT), '/ro/out is on a read-only file system. Pass a directory you can write to'],
+      ['write ENOSPC', writeFailure(errno('ENOSPC', 'out'), 'out', OUT), 'the disk is full. Free some space, then run the CLI again'],
+      ['write, the guard\'s own words', writeFailure(new Error("'x' would be written outside /o, so nothing was written."), '/o', OUT), "'x' would be written outside /o, so nothing was written."],
+    ];
+    for (const [label, got, want] of want5322) ok(got === want, `#5322 ${label} reads as one line in words with the next step (got ${JSON.stringify(got)})`);
+    ok(want5322.every(([, got]) => !got.includes('\n') && !/\bat \S+ \(/.test(got)), '#5322 no filesystem message carries a second line or a stack frame');
+
+    // End to end through the CLI: a directory as the brief, and --out at an existing file.
+    const asDir = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), dir, '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    ok(asDir.status === 1 && asDir.stderr.trim() === `✖ cannot read ${dir}: it is a directory. Pass the path to a design.md file, such as packages/engine/examples/harbor.design.md`,
+      `#5322 cli.ts given a directory names it and the next step, not EISDIR (got ${JSON.stringify(asDir.stderr.trim().slice(0, 300))})`);
+    const missing = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'nope.design.md')], { cwd: HERE, encoding: 'utf8' });
+    ok(missing.status === 1 && missing.stderr.trim() === `✖ cannot read ${join(dir, 'nope.design.md')}: no such file. Pass the path to a design.md, such as packages/engine/examples/harbor.design.md`,
+      `#5322 cli.ts given a missing file reads ENOENT in words (got ${JSON.stringify(missing.stderr.trim().slice(0, 300))})`);
+    const outFile = join(dir, 'out.txt');
+    writeFileSync(outFile, 'not a directory');
+    const atFile = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), resolve(HERE, 'examples', 'harbor.design.md'), '--out', outFile], { cwd: HERE, encoding: 'utf8' });
+    ok(atFile.status === 1 && atFile.stderr.trim() === `✖ could not write 'harbor' to ${outFile}: ${outFile} is a file, and --out takes a directory. Pass a directory, or a path that doesn't exist yet`
+        && !/EEXIST|^\s+at /m.test(atFile.stderr),
+      `#5322 cli.ts --out at a file says --out takes a directory, with no errno text and no stack (got ${JSON.stringify(atFile.stderr.trim().slice(0, 300))})`);
+
+    // export_theme, through a port that writes to a real disk where outDir is a file (a real EEXIST from Node).
+    writeFileSync(join(dir, 'tok'), 'not a directory');
+    const onDisk = { mkdir: (d: string) => { mkdirSync(join(dir, d), { recursive: true }); }, writeFile: (p: string, c: string) => { writeFileSync(join(dir, p), c); } };
+    const ex = mcpCallTool('export_theme', { brand: { id: 'e5322', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } }, outDir: './tok' }, undefined, onDisk);
+    const exErr = ex.isError ? JSON.parse(ex.content[0].text).error : null;
+    ok(exErr === `write failed: ${join(dir, 'tok')} is a file, and outDir takes a directory. Pass a directory, or a path that doesn't exist yet`,
+      `#5322 export_theme with outDir at a file says outDir takes a directory, not EEXIST (got ${JSON.stringify(exErr)})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
