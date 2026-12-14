@@ -12,8 +12,9 @@
  * is what the drawer drew. The main thread stamps who ran it (`runnerName`) and the engine version, and keeps it here.
  *
  * BOUNDED. At most `HISTORY_KEEP` runs, newest first. Each text is clipped at `TEXT_MAX` characters, each list at its
- * own cap (the dropped rest counted, in `capReasons`' words), and the whole record at `RECORD_MAX` characters: the oldest
- * runs go first until it fits.
+ * own cap (the dropped rest counted, in `capReasons`' words), and the whole record at `RECORD_MAX` UTF-8 bytes (Figma's limit is
+ * in bytes, and a non-Latin name is up to three per character): the oldest runs go first until it fits, so a write never
+ * throws for size.
  *
  * SAFE TO READ. A record that does not parse, or is not this format (`HISTORY_FORMAT`), reads as empty, and the next run
  * kept replaces it: History starts fresh rather than failing. A run in it that does not read as one is dropped alone.
@@ -22,6 +23,7 @@
  */
 import type { Cause } from './messages';
 import { causesIn, stepsIn, type ActivityOp, type ActivityStep } from './activity-log';
+import { bytesOf, PART_BUDGET } from './as-built-ledger';
 
 /** The record's key in the `prism3` shared namespace (`file-record.ts`). */
 export const HISTORY_KEY = 'run-history';
@@ -36,17 +38,23 @@ export const LINES_MAX = 30;
 export const CAUSES_MAX = 20;
 export const REASONS_MAX = 10;
 export const STEPS_MAX = 16;
-/** The whole record's size, in characters, well under Figma's limit on one plugin-data value. */
-export const RECORD_MAX = 60_000;
+/** The whole record's size, in UTF-8 bytes: the ledger's budget for one plugin-data value, under Figma's 100 kB limit on
+ *  an entry (plugin id, key and value together). */
+export const RECORD_MAX = PART_BUDGET;
 /** The longest runner name kept. */
 export const NAME_MAX = 80;
 
-/** Who ran a run when Figma names nobody. DRAFT (#5176), for the owner. */
+/** Who ran a run when Figma names nobody. */
 export const SOMEONE = 'Someone';
 
-/** The operations History keeps (question (a) on #5335, as recommended): every write History shows a result for. Read-back
- *  is not one: the boot read-back runs at every open, so keeping it would push the file's real runs out of the 20. */
-export const KEPT_OPS: readonly ActivityOp[] = ['apply', 'components', 'filesetup', 'styleguide', 'prune', 'specs', 'update', 'override'];
+/** The operations History keeps (owner decision (a) on #5335): every write History shows a result for. Read-back is not
+ *  one: the boot read-back runs at every open, so keeping it would push the file's real runs out of the 20. Every
+ *  operation is listed, kept or not, so a new one fails typecheck here until it is placed. */
+const KEEPS: Readonly<Record<ActivityOp, boolean>> = {
+  apply: true, components: true, filesetup: true, styleguide: true, prune: true, specs: true, update: true, override: true,
+  readback: false,
+};
+export const KEPT_OPS: readonly ActivityOp[] = (Object.keys(KEEPS) as ActivityOp[]).filter((op) => KEEPS[op]);
 
 export type KeptKind = 'ok' | 'warn' | 'bad';
 /** One kept run: what History's row drew, who ran it, and with which engine. */
@@ -126,21 +134,23 @@ export const readHistory = (raw: string): KeptRun[] => {
   return ((v as { runs: unknown[] }).runs).flatMap((r) => { const k = keptRunIn(r); return k ? [k] : []; }).slice(0, HISTORY_KEEP);
 };
 
-/** The record with `runs`, newest first: at most `HISTORY_KEEP`, and the oldest dropped until it fits `RECORD_MAX`. */
+/** The record with `runs`, newest first: at most `HISTORY_KEEP`, and the oldest dropped until it fits `RECORD_MAX` bytes. */
 export const historyValue = (runs: readonly KeptRun[]): string => {
+  const json = (kept: readonly KeptRun[]): string => JSON.stringify({ v: HISTORY_FORMAT, runs: kept });
   let kept = runs.slice(0, HISTORY_KEEP);
-  let value = JSON.stringify({ v: HISTORY_FORMAT, runs: kept });
-  while (value.length > RECORD_MAX && kept.length > 1) {
+  let value = json(kept);
+  while (bytesOf(value) > RECORD_MAX && kept.length > 1) {
     kept = kept.slice(0, -1);
-    value = JSON.stringify({ v: HISTORY_FORMAT, runs: kept });
+    value = json(kept);
   }
   // One run too long alone: its lists go to their first lines, so the newest run is still kept.
-  if (value.length > RECORD_MAX && kept.length === 1) {
+  if (bytesOf(value) > RECORD_MAX && kept.length === 1) {
     const r = kept[0];
-    value = JSON.stringify({ v: HISTORY_FORMAT, runs: [{ ...r, lines: capList(r.lines, 3), causes: r.causes.slice(0, 3),
-      steps: r.steps.map((s) => ({ ...s, lines: capList(s.lines, 3), causes: s.causes.slice(0, 3), publish: null })), publish: null }] });
+    value = json([{ ...r, lines: capList(r.lines, 3), causes: r.causes.slice(0, 3),
+      steps: r.steps.map((s) => ({ ...s, lines: capList(s.lines, 3), causes: s.causes.slice(0, 3), publish: null })), publish: null }]);
   }
-  return value;
+  // Still too long (cannot happen at the caps above): keep no run rather than write a value Figma refuses.
+  return bytesOf(value) > RECORD_MAX ? json([]) : value;
 };
 
 /** Keep `run`, stamped with who ran it and the engine, at the head of the record `raw`. `null` when `run` does not read as

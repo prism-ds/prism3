@@ -24,13 +24,16 @@
  *   readback      a Read-back is not kept (question (a), as recommended).
  *   agent         an agent's run is kept with its Agent mark (question (b), as recommended).
  *   bounded       a run's long text is clipped, and 20 very long runs stay under the record's size bound.
+ *   bytes         20 runs of non-Latin and emoji layer names stay under Figma's 100 kB entry limit counted in UTF-8 BYTES, and
+ *                 the newest run is kept (a character count passes the same record at up to three times the limit).
  *
  * BY-NAME MUTATIONS (each proven red on a committed tree, then `git reset --hard`; listed in the PR):
  *   `sendHistory()` dropped from `ui-ready` → reopen, second-user, cap, corrupt, old-format, bad-run, runner;
  *   the `history-keep` case's `keepHistory` dropped → reopen, second-user, cap, corrupt, runner, agent, bounded;
  *   `runnerName`'s fallback `SOMEONE` → '' → runner, agent; `HISTORY_KEEP` 20 → 25 → cap;
  *   `readHistory`'s format check dropped → old-format; its `JSON.parse` unguarded → corrupt;
- *   `'readback'` added to `KEPT_OPS` → readback; `TEXT_MAX` 400 → 400 000 → bounded.
+ *   `'readback'` added to `KEPT_OPS` → readback; `TEXT_MAX` 400 → 400 000 → bounded;
+ *   `historyValue` counting `value.length` for `bytesOf(value)` → bytes.
  */
 import { pathToFileURL } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -49,7 +52,7 @@ const section = (s: string) => console.log(`\n${s}`);
 const SLOT = 'prism3 run-history';
 /** Typed by hand: the owner's cap (decision A, 2026-12-14). */
 const CAP = 20;
-/** Typed by hand: the DRAFT fallback name (#5176). */
+/** Typed by hand: the fallback name (#5176). */
 const SOMEONE = 'Someone';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -213,6 +216,18 @@ section('runner, Read-back, an agent, and the size bound');
   const first = stored(big)?.runs?.[0];
   ok(first !== undefined && first.verdict.length <= 400 && first.lines.length <= 31 && value.length <= 100_000,
     `#5176 bounded: a run's long text is clipped, and 20 very long runs keep the record under 100 KB (${JSON.stringify([first?.verdict.length, first?.lines.length, value.length])})`);
+
+  // Figma's limit is in UTF-8 bytes. Typed by hand: 100 kB is 100 000 bytes; Buffer.byteLength is node's own count.
+  const wide = new Map<string, string>();
+  const w = await launch(wide, { name: 'Ana Lopez' });
+  await w.send({ type: 'ui-ready' });
+  const cjk = 'ボタン'.repeat(70);
+  const emoji = '🙂'.repeat(100);
+  for (let n = 1; n <= 20; n++) await w.send({ type: 'history-keep', run: run(n, { verdict: `applied ${n}`, lines: Array.from({ length: 30 }, (_, i) => (i % 2 ? cjk : emoji)) }) });
+  const wideValue = wide.get(SLOT) ?? '';
+  const bytes = Buffer.byteLength(wideValue, 'utf8');
+  ok(bytes > 0 && bytes <= 100_000 && stored(wide)?.runs?.[0]?.verdict === 'applied 20' && (stored(wide)?.runs?.length ?? 0) >= 1,
+    `#5176 bytes: 20 runs of non-Latin and emoji layer names keep the record under 100 000 UTF-8 bytes, newest kept (${JSON.stringify([wideValue.length, bytes, stored(wide)?.runs?.length, stored(wide)?.runs?.[0]?.verdict])})`);
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

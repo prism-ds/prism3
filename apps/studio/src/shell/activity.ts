@@ -83,7 +83,7 @@ export const setKeptHistory = (k: KeptHistory): void => {
 export type RunToKeep = Omit<KeptRun, 'by' | 'engine'>;
 let keepSink: ((run: RunToKeep) => void) | null = null;
 export const onRunKept = (fn: ((run: RunToKeep) => void) | null): void => { keepSink = fn; };
-/** #5176: who ran a kept run, under its row's lines. DRAFT (#5176), for the owner. */
+/** #5176: who ran a kept run, under its row's lines. */
 export const runBy = (name: string): string => `Run by ${name}`;
 
 /** Earlier results kept per operation (concept v6). */
@@ -621,7 +621,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string; by: string }): HTMLElement[] => {
     const rest = res.steps ? [] : allLines(res);
     const out: HTMLElement[] = [];
-    // #5176: who ran it, first, when known (DRAFT).
+    // #5176: who ran it, first, when known.
     if (res.by) out.push(hook(h('p', 'p3-note p3-op-by', runBy(res.by)), hookOf.by));
     const causes = causesEl(res, hookOf.causes);
     if (causes) out.push(causes);

@@ -2,8 +2,8 @@
 
 **What changed.** The owner found that History lost a finished Update file run when the plugin was closed and reopened. History was per session by design since #4992 S4. The owner chose option A on 2026-12-14: History persists in the file, capped at the last 20 runs, and each kept run names who ran it.
 - `apps/plugin/src/history-record.ts` (new, pure): the record's format, its bounds and its reader. It's stored as shared plugin data on the document (`prism3` / `run-history`, through `file-record.ts`), so both plugin builds read one History (#4154), never `clientStorage`.
-- `apps/studio/src/shell/activity.ts`: when a row's result lands, History posts it (`history-keep`) as drawn: verdict, time, steps, causes, lines and the Agent mark. At start it draws the kept runs it is handed (`history-kept`), oldest first, as the session's own runs would have landed. Each row says who ran it ("Run by …", DRAFT).
-- `apps/plugin/src/main.ts`: stamps each kept run with the runner (`figma.currentUser`'s name, or "Someone", DRAFT) and the engine version, and keeps it at the head of the record. On `ui-ready` it hands the record back.
+- `apps/studio/src/shell/activity.ts`: when a row's result lands, History posts it (`history-keep`) as drawn: verdict, time, steps, causes, lines and the Agent mark. At start it draws the kept runs it is handed (`history-kept`), oldest first, as the session's own runs would have landed. Each row says who ran it ("Run by …").
+- `apps/plugin/src/main.ts`: stamps each kept run with the runner (`figma.currentUser`'s name, or "Someone") and the engine version, and keeps it at the head of the record. On `ui-ready` it hands the record back.
 - `apps/plugin/manifest.json`: asks for `currentuser` beside `teamlibrary`. Figma throws on `figma.currentUser` without it, and the listing shows it, so the PR asks the owner to confirm it.
 - The session-only line from this PR's first version is gone, with its test-chrome arms.
 
