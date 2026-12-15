@@ -282,7 +282,7 @@ by the split at the top of this file, and #1123 (owner-confirmed) **wired it int
 environmental impossibility, and #1123 reversed it: the battery is every-arm local `file://` git in
 `$TMPDIR` with no network and no dependence on this checkout's history, so it runs cleanly under CI's
 shallow (depth-1) checkout — confirmed from a depth-1 clone before wiring. The CI step, `verify.ts`'s
-`GATES` entry, and the three checklists all name it **for the DETECTOR** — *"the CLAUDE.md-freshness
+`GATES` entry, and both checklists name it **for the DETECTOR** — *"the CLAUDE.md-freshness
 detector still flags a stale checkout"* — never *"CLAUDE.md is fresh"*, and that naming was the owner's
 one condition on wiring it. The reason is the conceptual hazard the gate must not paper over: what
 genuinely cannot be a gate is the *subject*. A stale checkout is internally consistent (`docs/34` shape
