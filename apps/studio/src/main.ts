@@ -39,7 +39,7 @@ import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migratedLine, migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
-import { agentHeard, heard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
+import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
@@ -2426,7 +2426,7 @@ subscribe('brand', recountDue);
 subscribe('identity', recountDue);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
-// (cleared by the host's full read at open); and Update file's run, from its start to its end (#4859: no result line
+// (cleared by the scan's `finish` reading, #5190: after the hand-edit pass, and after a failed read); and Update file's run, from its start to its end (#4859: no result line
 // after it; the result is Activity's bar row).
 let stripRead: StripRead = null;
 let stripRun: StripRun | null = null;
@@ -2442,7 +2442,7 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
   const agent = agentHeard(stripAgent, m);
   if (agent !== stripAgent) { stripAgent = agent; invalidate('host:run'); }
   if (m.kind === 'run-progress') {
-    if (m.run === 'read') stripRead = { done: m.done, total: m.total };
+    if (m.run === 'read') stripRead = readHeard(m);
     else if (stripRun && ((m.run === 'update' && step === 'update' && updatePhase === 'apply') || (m.run === 'apply-theme' && step === 'theme')))
       stripRun = withReading(stripRun, { run: m.run, phase: m.phase, item: m.item, done: m.done, total: m.total, throttled: m.throttled }, Date.now());
     // #3308: the cover step's update is heard, so the strip does not read it as silent; its count is not the update's.
@@ -2450,7 +2450,6 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
     invalidate('host:run');
     return;
   }
-  if (m.kind === 'file-sets' && m.atOpen && !m.partial && stripRead) { stripRead = null; invalidate('host:run'); return; }
   if (stripRun && (m.kind === 'component-progress' || m.kind === 'style-guide-progress' || m.kind === 'update-check' || m.kind === 'update-check-progress')) { stripRun = heard(stripRun, Date.now(), (m.kind === 'component-progress' || m.kind === 'style-guide-progress') && m.throttled); invalidate('host:run'); }
 };
 /** Q3170.3 A: why every control that writes to the file is off now, or null: after a failed restore (#1989), or while

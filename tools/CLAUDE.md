@@ -50,7 +50,8 @@ Each line says what the tool measures and names its gate, if it has one. Details
 - `exporter-comparison/` — prism3's DTCG emitter against TokenPress's over one brand (#697). `compare.ts`
   is the tool and `axes.ts` a recorded decision. **Gate: `gate.ts`, wired into CI.**
 - `figma-bridge/` — a stdio MCP server plus a local WebSocket that lets an agent drive the plugin. Gate:
-  `apps/plugin/test-agent-bridge.ts`. Its port and the manifest's allowed domains change together.
+  `apps/plugin/test-agent-bridge.ts`. Its port, the manifest's allowed domains and `ALLOWED` in
+  `apps/plugin/lint-network-reach.ts` change together.
 - `figma-canary/` — whether a new Figma host release breaks the plugin (#3215). No gate; the CI
   counterpart is `test-loose-host.ts`.
 - `figma-mcp/` — the plan, report and runbook for pasting through the hosted Figma MCP. Gates:
@@ -61,6 +62,9 @@ Each line says what the tool measures and names its gate, if it has one. Details
   against each issue's real state. No gate, for three reasons its README gives.
 - `nest-exposed-cost/` — what a `nest-exposed` nested part would cost its parent (#681). No gate: nobody
   has decided the ceiling.
+- `orchestration/` — the merge-queue, mechanical-refresh and DRAFT-marker-strip checks an orchestrator
+  session runs as scripts (#5397 C3). `test.sh` and `test.sh --mutations` assert and exit non-zero, but
+  are not in `ci.yml` yet: that is a separate decision.
 - `release/` — `prepare.ts`, which prepares a plugin release and never publishes (#3147). Gate:
   `apps/plugin/test-git-stamp.ts`.
 - `restore-autostash/` — the mutation battery for the restore auto-stash hook (#1050). The hook is

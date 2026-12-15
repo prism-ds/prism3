@@ -340,6 +340,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let plan: readonly { readonly title: string; readonly rows: readonly PlanRow[] }[] | null = null;
   /** #4992 S2: a run was out at the last repaint (whether it wrote Theme), and the row last named in the polite line. */
   let runWas = false;
+  /** #5190: the read after open was showing at the last repaint, so its end takes a rail holding it away. */
+  let readWas = false;
   let runTheme = false;
   /** #4992 S2: the next answer to the file's read is the run's own, measured against a brand the Queue's defaults don't
    *  pick; the Queue waits past it for the read it asked itself. */
@@ -434,7 +436,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  sidebar control does this while a run goes; the foot's Collapse is gone. The row the drawer has already said is not
    *  said again by the rail. */
   const collapse = (): void => {
-    if (!open || !lend.read().run) return;
+    if (!open || !(lend.read().run || openRead())) return;
     open = false;
     railed = true;
     railSaid = said;
@@ -783,6 +785,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #4992 S4: the read after open, or an agent's Capture baseline or Adopt, as the strip said it (Q3170.1 A, #3189): its
    *  words and count, its bar, and its line, at the head of the Queue and of History while it goes. */
+  /** #5190 (owner decision, 2026-12-14): the read after open, as the strip says it, or null: the rail and the minimized
+   *  strip show it as they show a run. Not an agent's run, which the strip already says in its own words. */
+  const openRead = (): Extract<StripView, { kind: 'reading' }> | null => { const v = strip?.(); return v?.kind === 'reading' && v.read ? v : null; };
   const readingEl = (): HTMLElement | null => {
     const v = strip?.();
     if (!v || v.kind !== 'reading') return null;
@@ -1846,6 +1851,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
     }
     runWas = !!r.run;
+    // #5190: the read after open ended: a rail holding it goes, as a run's end takes its rail; focus in it goes to the button.
+    const rv = r.run ? null : openRead();
+    if (readWas && !rv && railed && !r.run) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+    readWas = !!rv;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
     // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
     // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
@@ -1889,7 +1898,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...hs, running: 0 })].filter(Boolean).join(', '));
     }
     // #4992 S3 (board B11): the minimized strip says what the button says, and the row running now.
-    const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : null;
+    // #5190: the read after open too, in the words and count the drawer's head gives it.
+    const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
     if ((open || railed) && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
@@ -1900,6 +1910,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       setBehind(false);
       waited = false; pendingLines = new Set(); said = null; live.textContent = '';
       if (railed && r.run && rows) { paintRail(r, rows); park(); return; }
+      if (railed && rv) { paintRail(r, null, rv); park(); return; }
       railSaid = null; railLive.textContent = '';
       layer.replaceChildren();
       park();
@@ -1959,7 +1970,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     x.setAttribute('aria-expanded', 'true');
     x.append(glyph('sidebar'));
     // #5198 slice 1 (owner, 2026-12-09): while a run goes it minimizes the run to the rail; else it closes the drawer.
-    x.onclick = () => { if (lend.read().run) collapse(); else close(); };
+    // #5190: the read after open, too, minimizes to the rail, as a run does.
+    x.onclick = () => { if (lend.read().run || openRead()) collapse(); else close(); };
     head.append(title, x);
     // The body first, so each tab's count is the one this repaint draws.
     const { body, foot } = tab === 'queue' ? updateBody() : tab === 'clean' ? cleanBody() : historyBody();
@@ -2051,9 +2063,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count in
    *  it; the row running now (else what the step is doing) and the clock, down the rail; Stop at its foot. Rebuilt on each
    *  repaint, keeping focus on the same control; its polite line stays beside it, so a change to it is announced. */
-  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows): void => {
-    const run = r.run!;
-    const now = r.runNow();
+  /** #5190: the read after open in the rail (`rd`, with no run): the ring filled by the pages read, its count in it, and
+   *  "Reading this file…" down the rail; no clock, and no Stop, since the read is not stopped. While the read gives no
+   *  page count (before its first page, and through the hand-edit pass) the ring is a track alone. */
+  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null): void => {
+    const run = r.run;
+    const now = rr ? r.runNow() : null;
+    const ringOf = rr ? { done: rr.done, total: rr.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
     const rail = hook(h('section', 'p3-upd-rail'), 'update-rail');
@@ -2074,11 +2090,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // screen reader, named as the drawer's head names it ("4 of 7 done").
     const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
     ring.setAttribute('role', 'img');
-    ring.setAttribute('aria-label', UPDATE_COPY.runDone(rr.done, rr.total));
+    ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : rd?.what ?? '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 36 36');
     svg.setAttribute('aria-hidden', 'true');
-    for (const [cls, part] of [['p3-upd-ringtrack', 100], ['p3-upd-ringfill', rr.total ? Math.round((rr.done / rr.total) * 100) : 0]] as const) {
+    for (const [cls, part] of [['p3-upd-ringtrack', 100], ['p3-upd-ringfill', ringOf?.total ? Math.round((ringOf.done / ringOf.total) * 100) : 0]] as const) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('class', cls);
       c.setAttribute('cx', '18');
@@ -2088,19 +2104,22 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       c.setAttribute('stroke-dasharray', `${part} 100`);
       svg.append(c);
     }
-    ring.append(svg, hook(h('span', 'p3-upd-ringcount', UPDATE_COPY.railCount(rr.done, rr.total)), 'update-rail-count'));
-    const what = rr.running?.name ?? now?.line ?? '';
+    ring.append(svg, hook(h('span', 'p3-upd-ringcount', ringOf ? UPDATE_COPY.railCount(ringOf.done, ringOf.total) : ''), 'update-rail-count'));
+    const what = rr ? rr.running?.name ?? now?.line ?? '' : rd?.what ?? '';
     const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? '')), 'update-rail-now');
     line.dataset.what = what;
     line.title = what;
-    const label = r.stopLabel() ?? UPDATE_COPY.stop;
-    const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!lend.read().run?.stopping) lend.stop(); });
-    stop.classList.add('p3-upd-railstop');
-    // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
-    if (run.stopping) stop.setAttribute('aria-disabled', 'true');
-    rail.append(ex, ring, line, stop);
+    rail.append(ex, ring, line);
+    if (run) {
+      const label = r.stopLabel() ?? UPDATE_COPY.stop;
+      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!lend.read().run?.stopping) lend.stop(); });
+      stop.classList.add('p3-upd-railstop');
+      // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
+      if (run.stopping) stop.setAttribute('aria-disabled', 'true');
+      rail.append(stop);
+    }
     // A row as it starts, said once, politely; never the row the drawer said before it collapsed.
-    if (rr.running && railSaid !== rr.running.key) { railSaid = rr.running.key; railLive.textContent = UPDATE_COPY.runSay(rr.running.name, rr.done + 1, rr.total); }
+    if (rr?.running && railSaid !== rr.running.key) { railSaid = rr.running.key; railLive.textContent = UPDATE_COPY.runSay(rr.running.name, rr.done + 1, rr.total); }
     layer.querySelector('[data-p3="update-drawer"]')?.remove();
     layer.querySelector('[data-p3="update-scrim"]')?.remove();
     live.remove();

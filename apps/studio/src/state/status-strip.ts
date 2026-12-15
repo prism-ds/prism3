@@ -104,6 +104,11 @@ export const agentHeard = (agent: StripAgent, m: StripAgentHears): StripAgent =>
 
 /** The read after open (Q3170.1 A): `done` of `total` pages, or null when no read is going. */
 export type StripRead = { readonly done: number; readonly total: number } | null;
+/** #5190: the read after open after a `run-progress` reading of it: page `done` of `total` while the scan goes (page 0 is
+ *  indeterminate: before the first page, and through the hand-edit pass), and gone with its `finish`, which the host posts
+ *  as the scan ends however it ends, a failed read included. */
+export const readHeard = (m: { readonly phase: 'check' | 'work' | 'finish'; readonly done: number; readonly total: number }): StripRead =>
+  (m.phase === 'finish' ? null : { done: m.done, total: m.total });
 
 /** The run's result once it ends (#3170; since #4859 drawn by Activity's bar row and the run's row, never by the strip). */
 export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string };
@@ -111,7 +116,9 @@ export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what
 /** What the strip draws. `fill` is 0–1, or null for an indeterminate bar. */
 export type StripView =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'reading'; readonly what: string; readonly n: string | null; readonly fill: number | null; readonly sub: string }
+  | { readonly kind: 'reading'; readonly what: string; readonly n: string | null; readonly fill: number | null; readonly sub: string;
+      /** #5190: the read after open's pages (not an agent's run), which the rail and the minimized strip show too. */
+      readonly read?: { readonly done: number; readonly total: number } }
   | { readonly kind: 'running'; readonly what: string; readonly n: string; readonly fill: number | null; readonly still: string | null;
       readonly stop: { readonly label: string; readonly disabled: boolean } };
 
@@ -249,7 +256,7 @@ export const stripView = (x: {
   }
   if (x.read) {
     const { done, total } = x.read;
-    return { kind: 'reading', what: STRIP_COPY.reading, n: done > 0 ? STRIP_COPY.pages(done, total) : null, fill: done > 0 && total ? done / total : null, sub: STRIP_COPY.readingSub };
+    return { kind: 'reading', what: STRIP_COPY.reading, n: done > 0 ? STRIP_COPY.pages(done, total) : null, fill: done > 0 && total ? done / total : null, sub: STRIP_COPY.readingSub, read: { done, total } };
   }
   return { kind: 'idle' };
 };

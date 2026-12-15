@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "./styles/tokens/base.css";
+@import "./styles/tokens/dark.css";
+@import "./styles/tokens/dark-system.css";
+@import "./styles/tokens/hc-light.css";
+@import "./styles/tokens/hc-dark.css";
+@import "./styles/tokens/reduced-motion.css";
+@import "./styles/prism3-standins.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: Inter, sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 6px;
+    --radius-xl: 8px;
+    --radius-2xl: 12px;
+    --radius-3xl: 16px;
+    --radius-4xl: calc(var(--radius) * 2.6);
+    --transition-duration-state: var(--motion-duration-state);
+    --ease-state: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-fade: var(--motion-duration-fade);
+    --ease-fade: cubic-bezier(0, 0, 0.2, 1);
+    --transition-duration-fade-exit: var(--motion-duration-fade-exit);
+    --ease-fade-exit: cubic-bezier(0.4, 0, 1, 1);
+    --transition-duration-crossfade: var(--motion-duration-crossfade);
+    --ease-crossfade: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-move: var(--motion-duration-move);
+    --ease-move: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-reveal: var(--motion-duration-reveal);
+    --ease-reveal: cubic-bezier(0, 0, 0.2, 1);
+    --transition-duration-reveal-exit: var(--motion-duration-reveal-exit);
+    --ease-reveal-exit: cubic-bezier(0.4, 0, 1, 1);
+    --transition-duration-draw: var(--motion-duration-draw);
+    --ease-draw: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-surface: var(--motion-duration-surface);
+    --ease-surface: cubic-bezier(0, 0, 0.2, 1);
+    --transition-duration-surface-exit: var(--motion-duration-surface-exit);
+    --ease-surface-exit: cubic-bezier(0.4, 0, 1, 1);
+    --transition-duration-expand: var(--motion-duration-expand);
+    --ease-expand: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-step: var(--motion-duration-step);
+    --ease-step: cubic-bezier(0.2, 0, 0, 1);
+    --transition-duration-settle: var(--motion-duration-settle);
+    --ease-settle: cubic-bezier(0, 0, 0.2, 1);
+    --transition-duration-settle-exit: var(--motion-duration-settle-exit);
+    --ease-settle-exit: cubic-bezier(0.4, 0, 1, 1);
+    --transition-duration-pop: var(--motion-duration-pop);
+    --ease-pop: cubic-bezier(0, 0, 0.2, 1);
+    --transition-duration-pop-exit: var(--motion-duration-pop-exit);
+    --ease-pop-exit: cubic-bezier(0.4, 0, 1, 1);
+    --transition-duration-press: var(--motion-duration-press);
+    --ease-press: cubic-bezier(0.2, 0, 0, 1);
+    --motion-duration-press: var(--motion-duration-press);
+    --motion-duration-pop-exit: var(--motion-duration-pop-exit);
+    --motion-duration-pop: var(--motion-duration-pop);
+    --motion-duration-settle-exit: var(--motion-duration-settle-exit);
+    --motion-duration-settle: var(--motion-duration-settle);
+    --motion-duration-step: var(--motion-duration-step);
+    --motion-duration-expand: var(--motion-duration-expand);
+    --motion-duration-surface-exit: var(--motion-duration-surface-exit);
+    --motion-duration-surface: var(--motion-duration-surface);
+    --motion-duration-draw: var(--motion-duration-draw);
+    --motion-duration-reveal-exit: var(--motion-duration-reveal-exit);
+    --motion-duration-reveal: var(--motion-duration-reveal);
+    --motion-duration-move: var(--motion-duration-move);
+    --motion-duration-crossfade: var(--motion-duration-crossfade);
+    --motion-duration-fade-exit: var(--motion-duration-fade-exit);
+    --motion-duration-fade: var(--motion-duration-fade);
+    --motion-duration-state: var(--motion-duration-state);
+    --color-destructive-foreground: var(--destructive-foreground);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.1588 0.0045 264.44);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.1588 0.0045 264.44);
+    --popover: oklch(0.9754 0.0011 197.14);
+    --popover-foreground: oklch(0.1588 0.0045 264.44);
+    --primary: oklch(0.542 0.2148 23.01);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.8507 0.0047 258.33);
+    --secondary-foreground: oklch(0.1588 0.0045 264.44);
+    --muted: oklch(0.9335 0.0017 247.84);
+    --muted-foreground: oklch(0.5627 0.0118 248.04);
+    --accent: oklch(0.7687 0.0066 255.49);
+    --accent-foreground: oklch(0.1588 0.0045 264.44);
+    --destructive: oklch(0.542 0.2148 23.01);
+    --border: oklch(0.8932 0.0026 228.79);
+    --input: oklch(0.6062 0.0094 236.66);
+    --ring: oklch(0.5167 0.107 245.04);
+    --chart-1: oklch(0.542 0.2148 23.01);
+    --chart-2: oklch(0.5625 0.112 244.37);
+    --chart-3: oklch(0.533 0.1355 152.15);
+    --chart-4: oklch(0.5782 0.136 58.98);
+    --chart-5: oklch(0.542 0.2148 23.01);
+    --radius: 6px;
+    --sidebar: oklch(0.9335 0.0017 247.84);
+    --sidebar-foreground: oklch(0.1588 0.0045 264.44);
+    --sidebar-primary: oklch(0.542 0.2148 23.01);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.7687 0.0066 255.49);
+    --sidebar-accent-foreground: oklch(0.1588 0.0045 264.44);
+    --sidebar-border: oklch(0.8932 0.0026 228.79);
+    --sidebar-ring: oklch(0.5167 0.107 245.04);
+    --destructive-foreground: oklch(1 0 0);
+    --motion-duration-state: 100ms;
+    --motion-duration-fade: 200ms;
+    --motion-duration-fade-exit: 100ms;
+    --motion-duration-crossfade: 200ms;
+    --motion-duration-move: 200ms;
+    --motion-duration-reveal: 500ms;
+    --motion-duration-reveal-exit: 300ms;
+    --motion-duration-draw: 500ms;
+    --motion-duration-surface: 300ms;
+    --motion-duration-surface-exit: 200ms;
+    --motion-duration-expand: 200ms;
+    --motion-duration-step: 300ms;
+    --motion-duration-settle: 500ms;
+    --motion-duration-settle-exit: 300ms;
+    --motion-duration-pop: 100ms;
+    --motion-duration-pop-exit: 50ms;
+    --motion-duration-press: 50ms;
+}
+
+.dark {
+    --background: oklch(0.1588 0.0045 264.44);
+    --foreground: oklch(0.9754 0.0011 197.14);
+    --card: oklch(0.1588 0.0045 264.44);
+    --card-foreground: oklch(0.9754 0.0011 197.14);
+    --popover: oklch(0.2033 0.0051 248.08);
+    --popover-foreground: oklch(0.9754 0.0011 197.14);
+    --primary: oklch(0.5865 0.1884 22.81);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.2497 0.0058 236.78);
+    --secondary-foreground: oklch(0.9754 0.0011 197.14);
+    --muted: oklch(0.2033 0.0051 248.08);
+    --muted-foreground: oklch(0.6062 0.0094 236.66);
+    --accent: oklch(0.3384 0.0089 248.09);
+    --accent-foreground: oklch(0.9754 0.0011 197.14);
+    --destructive: oklch(0.5865 0.1884 22.81);
+    --border: oklch(0.3384 0.0089 248.09);
+    --input: oklch(0.52 0.0117 238.69);
+    --ring: oklch(0.6028 0.1186 245.25);
+    --chart-1: oklch(0.542 0.2148 23.01);
+    --chart-2: oklch(0.5625 0.112 244.37);
+    --chart-3: oklch(0.533 0.1355 152.15);
+    --chart-4: oklch(0.5782 0.136 58.98);
+    --chart-5: oklch(0.542 0.2148 23.01);
+    --sidebar: oklch(0.2033 0.0051 248.08);
+    --sidebar-foreground: oklch(0.9754 0.0011 197.14);
+    --sidebar-primary: oklch(0.5865 0.1884 22.81);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.3384 0.0089 248.09);
+    --sidebar-accent-foreground: oklch(0.9754 0.0011 197.14);
+    --sidebar-border: oklch(0.3384 0.0089 248.09);
+    --sidebar-ring: oklch(0.6028 0.1186 245.25);
+    --destructive-foreground: oklch(1 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+  :is(.focus-visible\:ring-ring\/50:focus-visible, .ring-ring\/50, .has-focus\:ring-ring\/50:has(:focus), .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused="true"] *), .data-\[active\=true\]\:ring-ring\/50[data-active="true"], .focus-within\:ring-ring\/50:focus-within, .has-\[\[data-slot\=input-group-control\]\:focus-visible\]\:ring-ring\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\[button\,a\]\:focus-visible\:ring-ring\/50:is(button, a):focus-visible):not([aria-invalid="true"], :has([aria-invalid="true"])) {
+    --tw-ring-color: var(--ring) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-state: 100ms;
+    --motion-duration-fade: 100ms;
+    --motion-duration-fade-exit: 100ms;
+    --motion-duration-crossfade: 100ms;
+    --motion-duration-move: 100ms;
+    --motion-duration-reveal: 100ms;
+    --motion-duration-reveal-exit: 100ms;
+    --motion-duration-draw: 100ms;
+    --motion-duration-surface: 100ms;
+    --motion-duration-surface-exit: 100ms;
+    --motion-duration-expand: 100ms;
+    --motion-duration-step: 100ms;
+    --motion-duration-settle: 100ms;
+    --motion-duration-settle-exit: 100ms;
+    --motion-duration-pop: 100ms;
+    --motion-duration-pop-exit: 50ms;
+    --motion-duration-press: 50ms;
+    }
+}

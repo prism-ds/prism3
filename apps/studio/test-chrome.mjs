@@ -23636,9 +23636,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(r1.reading) === '["Reading this file… · page 24 of 60",0.4,"The panel works meanwhile. Counts may still change."]', `${where}: Q3170.1 A: then "page 24 of 60", the bar at 0.4 (${JSON.stringify(r1.reading)})`);
     const mr = await measure(page, `${where} / reading`, 'figma', w);
     check(mr, `${where} / reading`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
+    // #5190: the read line stays through the hand-edit pass, which is still the scan, and goes with its finish reading.
+    // MUTATION: the read cleared by the full read at open again (`stripHears`) → this arm, by name.
     await postMsg(page, { ...T_FILE, atOpen: true });
     await settle(page);
-    ok((await runView(page)).reading === null, `${where}: Q3170.1 A: the read line goes once the full read at open lands`);
+    const r2 = (await runView(page)).reading;
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'finish', item: null, done: 60, total: 60 });
+    await settle(page);
+    const r3 = (await runView(page)).reading;
+    ok(r2 !== null && r3 === null, `${where}: Q3170.1 A, #5190: the read line stays once the full read at open lands, through the hand-edit pass, and goes with the scan's finish (${JSON.stringify([r2, r3])})`);
     // ── the update step ──
     step = 'Update file, the update step';
     // #4762: the file has drawn its style guides and one is stale, so Style guides is listed, ticked; unticked below.
@@ -29809,13 +29815,7 @@ for (const vh of [900, 420]) {
 // INDEPENDENCE (docs/34): every string, count, width and state is a literal typed from the boards, S1/S2's approved words
 // and the fixture; nothing is read from `UPDATE_COPY` or the stylesheet.
 // Mutations, each failing by name: see the PR (#4992 S3).
-if (runs('4992-S3')) {
-console.log(`\n#4992 S3 — the run in the right rail, and the minimized strip\n${'='.repeat(78)}`);
-const S3_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
-  due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' } } };
-const S3_CHECK = { type: 'update-check', previewHash: 'H-4992-S3', missing: [], refused: [], sets: [
-  { def: 'button', hash: 'a', members: 576, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
-  { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
+// The rail and the minimized strip as drawn, read by 4992-S3 and #5190.
 const railRead = (page) => page.evaluate(() => {
   const rail = document.querySelector('[data-p3="update-rail"]');
   const d = document.querySelector('[data-p3="update-drawer"]');
@@ -29851,6 +29851,13 @@ const railRead = (page) => page.evaluate(() => {
     focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null, focusInRail: !!(rail && rail.contains(a)),
   };
 });
+if (runs('4992-S3')) {
+console.log(`\n#4992 S3 — the run in the right rail, and the minimized strip\n${'='.repeat(78)}`);
+const S3_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
+  due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' }, icon: { state: 'current' }, 'focus-ring': { state: 'current' } } };
+const S3_CHECK = { type: 'update-check', previewHash: 'H-4992-S3', missing: [], refused: [], sets: [
+  { def: 'button', hash: 'a', members: 576, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'tag', hash: 'b', members: 45, update: 12, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
 const S3_CLOCK = '\\d+:\\d\\d';
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `4992-S3 figma ${theme} ${w}`;
@@ -30014,6 +30021,88 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S3
+// =============================================================================================
+// #5190 — THE READ AFTER OPEN IN THE RAIL AND THE MINIMIZED STRIP (owner decision, 2026-12-14)
+// =============================================================================================
+// The plugin at 1280 light and 380 light. The host's read after open is posted as `run-progress` readings, as `main.ts`
+// posts them: page 0 (indeterminate), a page count, the full read's answer, page 0 again for the hand-edit pass, and the
+// scan's `finish`. Each state is read as drawn:
+//   · the drawer open: the polite line beside the top bar says "Reading this file…" and the head's sidebar control folds
+//     the drawer into the rail, as during a run: a region named "Updates", focus on Expand, the ring "3 of 60 done" with
+//     "3/60", "Reading this file…" down the rail, and no Stop (the read is not stopped);
+//   · minimized, the strip reads "Reading this file… · page 3 of 60";
+//   · the full read lands and the pass begins: the read is still shown; the ring is a track alone, and the strip reads
+//     "Reading this file…";
+//   · the scan's finish: the rail goes, focus to the Updates button, the polite line is empty, and the strip says the
+//     product's name again.
+// INDEPENDENCE (docs/34): every string and count is a literal typed from the approved words and the readings posted here.
+// Mutations, each failing by name: see the PR (#5190).
+if (runs('5190')) {
+console.log(`\n#5190 — the read after open in the rail and the minimized strip\n${'='.repeat(78)}`);
+const R_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'current' }, tag: { state: 'current' } } };
+const polite = (page) => page.evaluate(() => document.querySelector('[data-p3="status-live"]')?.textContent ?? null);
+for (const [theme, w] of [['light', 1280], ['light', 380]]) {
+  const where = `5190 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'the read after open';
+  try {
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 0, total: 60 });
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 3, total: 60 });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await settle(page);
+    const s0 = await polite(page);
+    ok(s0 === 'Reading this file…', `${where}: the polite line beside the top bar says "Reading this file…" while the read goes (${JSON.stringify(s0)})`);
+    step = 'the head minimizes the read';
+    await page.locator('[data-p3="update-collapse"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const c0 = await railRead(page);
+    // MUTATION: the head's control closes the drawer outright during the read (`openRead()` dropped from its onclick) → this arm, by name.
+    ok(c0.rail && !c0.drawer && c0.name === 'Updates' && c0.focus === 'expand' && JSON.stringify(c0.expand) === '["Show updates","false","expand"]',
+      `${where}: during the read the head's sidebar control folds the drawer into the rail, a region named "Updates", focus on Expand (${JSON.stringify([c0.rail, c0.drawer, c0.name, c0.focus, c0.expand])})`);
+    // MUTATION: the rail never drawn for the read (`paintRail(r, null, rv)` dropped) → the arm above and this one, by name.
+    ok(JSON.stringify(c0.ring) === '["img","3 of 60 done","3/60","5 100"]' && c0.now === 'Reading this file…' && c0.nowTitle === 'Reading this file…' && c0.stop === null,
+      `${where}: the rail shows the read: the ring "3 of 60 done", "3/60", "Reading this file…" down the rail, and no Stop (${JSON.stringify([c0.ring, c0.now, c0.nowTitle, c0.stop])})`);
+    step = 'minimized';
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const m0 = await railRead(page);
+    // MUTATION: the strip's line left to the run alone (`rv` dropped from `stripLine`) → this arm, by name.
+    ok(m0.strip === 'Reading this file… · page 3 of 60', `${where}: minimized, the strip says "Reading this file… · page 3 of 60" (${JSON.stringify(m0.strip)})`);
+    step = 'the hand-edit pass';
+    await postMsg(page, { ...R_FILE, atOpen: true });
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 0, total: 60 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip-text"]')?.textContent === 'Reading this file…', null, WAIT).catch(() => {});
+    const m1 = await railRead(page);
+    ok(m1.strip === 'Reading this file…', `${where}: the full read lands and the hand-edit pass begins: minimized, the strip still says "Reading this file…", with no page count (${JSON.stringify(m1.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    await settle(page);
+    await page.locator('[data-p3="update-expand"]').focus();
+    const p0 = await railRead(page);
+    ok(p0.rail && JSON.stringify(p0.ring) === '["img","Reading this file…","","0 100"]' && p0.now === 'Reading this file…',
+      `${where}: restored during the pass, the read is still in the rail, its ring a track alone (${JSON.stringify([p0.rail, p0.ring, p0.now])})`);
+    step = 'the scan ends';
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'finish', item: null, done: 60, total: 60 });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const z0 = await railRead(page);
+    const s1 = await polite(page);
+    // MUTATION: the rail kept after the read (`railed = false` dropped at the read's end) → this arm, by name.
+    ok(!z0.rail && !z0.drawer && z0.focus === 'update-file' && z0.frameRight === z0.vw && s1 === '',
+      `${where}: the scan's finish takes the rail away, focus goes to the Updates button, the page gets its full width back, and the polite line is empty (${JSON.stringify([z0.rail, z0.drawer, z0.focus, z0.frameRight, z0.vw, s1])})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const z1 = await railRead(page);
+    ok(z1.strip === 'Prism3', `${where}: minimized after the scan, the strip says the product's name again (${JSON.stringify(z1.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5190
 // =============================================================================================
 // #4992 S4 — THE DONE RECEIPT, HISTORY, AND NO BAR AT THE FOOT (boards B4 and B12), with #5008, #5011, #5016, #4987
 // =============================================================================================
@@ -30337,6 +30426,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(r0.reading) === '["Reading this file… · page 2 of 5",true]' && r0.status === 'Reading this file…',
       `${where}: the read after open heads the Queue, "Reading this file… · page 2 of 5" with its bar, and the polite line beside the top bar says "Reading this file…" (${JSON.stringify([r0.reading, r0.status])})`);
     await postMsg(page, { ...S4_FILE, atOpen: true });
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'finish', item: null, done: 5, total: 5 });
     step = 'the Queue';
     await postMsg(page, S4_DOCS);
     await postMsg(page, S4_FILE);

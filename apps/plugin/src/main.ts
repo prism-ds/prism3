@@ -1450,10 +1450,11 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     const { paneled, any } = panelCensus(found, frames);
     // #2956: the sets whose updates are off, read off each set node the search found, by def id.
     const off = offOf(found, ids);
-    if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; }
+    const out: FileRead = { ids, nodes: found.nodes, kinds: found.kinds, paneled, off };
+    if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; lastRead = out; }
     legacyHasPanels = any;
     watchSets();
-    return { ids, nodes: found.nodes, kinds: found.kinds, paneled, off };
+    return out;
   })();
   presentRead = read;
   const clear = (): void => { if (presentRead === read) presentRead = null; };
@@ -1479,6 +1480,9 @@ const offOf = (found: Pick<Found, 'nodes' | 'kinds' | 'names'>, ids: readonly st
 type Found = { nodes: SearchNode[]; kinds: string[]; names: string[] };
 type SearchNode = { readonly type?: string; readonly name?: string };
 let presentRead: Promise<FileRead> | null = null;
+/** #5190: the last read's whole answer, its nodes included, kept and dropped with `presentCache`, so the hand-edit pass
+ *  after the read at open finds the sets in it instead of loading and searching every page a second time. */
+let lastRead: FileRead | null = null;
 /** Moved by each write's start and end (`guarded`): a read begun before it does not leave its answer as the cache. */
 let presentGen = 0;
 /**
@@ -1622,7 +1626,7 @@ const watchSets = (): void => {
       // #3313: a change to any component or set, or any style, has the next Update check read every set again (`member-views.ts`).
       dropViewsFor(e.documentChanges as Parameters<typeof dropViewsFor>[0]);
       if (presentCache === null || !movesSets(e.documentChanges as readonly SetChange[])) return;
-      presentCache = null; panelCache = null; offCache = null; presentRead = null; presentGen++;
+      presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++;
     });
     watchingSets = true;
     watchViews(true);
@@ -1997,7 +2001,8 @@ const handEditsPass = async (): Promise<void> => {
   const mine = ++handPass; handPassOwed = false;
   const stale = (): boolean => mine !== handPass || (guard.busy() && (handPassOwed = true)); // #3737: ANY write holding the file (one hold since #3697 R7), prune included; it owes the pass (#3804). A newer pass owes nothing.
   try {
-    const read = await readPresent();
+    // #5190: the read the file read at open just made, while nothing has moved a set since; else a read of its own.
+    const read = lastRead ?? await readPresent();
     const present = read.ids;
     // #3170: each set is found in the read just made, never by a search of the whole file per set, each in its own turn.
     const host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost;
@@ -2709,11 +2714,11 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     if (holder) { sink.post(refusal(cmd, sink !== uiSink, holder)); return Promise.resolve(); }
     // #3081: a write may add or remove sets, so the live recount reads the file again after it (`presentCache`). It is
     // cleared as the write starts too: the write's verdict posts before the write's promise settles.
-    presentCache = null; panelCache = null; offCache = null; presentRead = null; presentGen++; dropViews();
+    presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews();
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -3125,15 +3130,31 @@ onUiMessage((msg: UiToMain) => {
       // turn of their own, so the panel has its brand and settings before any of them holds the thread.
       // #2909 Q2909.8 A: what is due, from the ledger, then the background hand-edit pass, so the panel knows both at rest.
       // #3110: the ledger's answer first, with no page loaded, so the panel is ready before the file is read.
+      // #5190: the scan's three steps (the ledger read, the file read, the hand-edit pass) each start in a turn of their
+      // own, so the panel answers between them. The strip's "Reading this file…" stays up to the pass's end, without a
+      // page count while the pass runs (it reads sets, not pages), and the scan always ends with a `finish` reading, an
+      // error or a write that ends the pass early included, so the panel never keeps saying it after the scan.
+      const pagesAtOpen = figma.root.children.length;
       void (async () => {
-        await breathe();
-        void ACTIONS.seedFromFile(uiSink);
-        await breathe();
-        void sendFonts();
-        await breathe();
-        await ledgerSets();
-        await timed('file-sets', () => fileSets(undefined, true));
-        await timed('hand-edit pass', handEditsPass);
+        try {
+          await breathe();
+          void ACTIONS.seedFromFile(uiSink);
+          await breathe();
+          void sendFonts();
+          await breathe();
+          await ledgerSets();
+          await breathe();
+          await timed('file-sets', () => fileSets(undefined, true));
+          await breathe();
+          postProgress('read', { phase: 'work', item: null, done: 0, total: pagesAtOpen });
+          await timed('hand-edit pass', handEditsPass);
+        } catch (e) {
+          // Each step answers its own failure (`readFileSets`, the pass). Anything past them still ends the scan, and is
+          // logged rather than dropped, so a scan that stopped early leaves a trace in the console.
+          console.error('[prism3 #5190] the scan after open stopped:', e);
+        } finally {
+          postProgress('read', { phase: 'finish', item: null, done: pagesAtOpen, total: pagesAtOpen });
+        }
       })();
       return;
     case 'set-theme-pref':
