@@ -767,6 +767,14 @@ export type AnatomyPlan = {
    *  Always an array, empty for the defs that make no such claim, because the cohort key concatenates it
    *  and an `undefined` there would read as a segment rather than as none. */
   footprintVaries: string[];
+  /** The footprint rule's one named exception (#5388, owner decision B, 2026-12-15): a pin held only at some values
+   *  of an axis (`PartDef.pin.at`, "Locked to edges" on a button). Where the pin holds, the slot reserves its edge
+   *  room; where it does not, the icon sits beside the label and the reserve goes with it, so the box is narrower by
+   *  design. `planSetLayout` writes `pinned=true|false` into the cohort key, so members are compared with members
+   *  that pin the same way: filled with outline, text with text. Nothing else is exempted, and every other
+   *  comparison along the axis stands. The axis under its Figma name, because the cohort is parsed from member
+   *  names. OMITTED where no pin carries `at`, so every other def's plan, digest and cohort key are as they were. */
+  pinAt?: { axis: string; values: string[] };
   /** WHEN each projected axis changes (#1611) — every `variantAxes` entry and the state axis, keyed by
    *  the name the member coordinate spells, read through `axisKindOf` so an unclassified axis arrives as
    *  `runtime`. On the plan for `gridAxis`'s reason (`planSetLayout` never receives the def), and on it
@@ -2688,6 +2696,10 @@ export const figmaAnatomyPlan = (
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
+    ...(() => {
+      const at = Object.values(a.parts).find((p) => p.pin?.at)?.pin?.at;
+      return at ? { pinAt: { axis: variantAxisFigmaName(def.figmaProperties, at.axis), values: [...at.values] } } : {};
+    })(),
     axisKinds: Object.fromEntries(
       [...(def.figmaProperties?.variantAxes ?? []), ...(def.figmaProperties?.stateAxis ? [def.figmaProperties.stateAxis.name] : [])]
         .map((a) => [a, axisKindOf(def, a)]),
@@ -4745,6 +4757,8 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
       ...(p.slotAxes.includes('trailing') ? [`${p.slotFigmaNames?.trailing ?? 'trailing'}=${p.slots.trailing}`] : []),
       // Under each axis's Figma name (#2571), since `vals` is parsed from the member name.
       ...heldAxes(p).map((k) => p.axisFigmaNames?.[k] ?? k).flatMap((k) => (valsAt(i)[k] === undefined ? [] : [`${k}=${valsAt(i)[k]}`])),
+      // THE NAMED EXCEPTION (#5388, `AnatomyPlan.pinAt`), last, so the payload's `cellOf` can append it in the same place.
+      ...(p.pinAt && valsAt(i)[p.pinAt.axis] !== undefined ? [`pinned=${p.pinAt.values.includes(valsAt(i)[p.pinAt.axis]!)}`] : []),
     ].join(', '),
   }));
 
@@ -4806,7 +4820,7 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
   // leading-then-trailing order the `group` uses, resolved through `slotFigmaNames`. Empty for a def with
   // no slot axes, so its payload is byte-identical.
   const slotKeys = ['leading', 'trailing'].filter((k) => plan0.slotAxes.includes(k)).map((k) => plan0.slotFigmaNames?.[k] ?? k);
-  return { cells, props, refs: [...refs.values()], refOverrides, axes, rows: rows.length, cols: cols.length, component: plan0.component, rowKeys, colKey: colKey ?? '', rowLabels: rows, colVals: cols, footprintVaries: heldAxes(plan0).map((k) => plan0.axisFigmaNames?.[k] ?? k), slotKeys };
+  return { cells, props, refs: [...refs.values()], refOverrides, axes, rows: rows.length, cols: cols.length, component: plan0.component, rowKeys, colKey: colKey ?? '', rowLabels: rows, colVals: cols, footprintVaries: heldAxes(plan0).map((k) => plan0.axisFigmaNames?.[k] ?? k), slotKeys, ...(plan0.pinAt ? { pinAt: plan0.pinAt } : {}) };
 };
 
 /**

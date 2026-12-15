@@ -37875,12 +37875,15 @@ arm: {
   const payloadCellOfFor = (js: string, layout: { rowKeys: string[]; rowLabels: string[]; colKey: string; colVals: string[] }) => {
     const decl = declLine(js, 'FOOTPRINT_VARIES');
     const slotDecl = declLine(js, 'SLOT_KEYS');
+    // #5388: `PIN_AT`, the footprint rule's named exception, is extracted too, for the same reason (null on every def but
+    // a button under "Locked to edges").
+    const pinDecl = declLine(js, 'PIN_AT');
     const src = js.slice(js.indexOf('const cellOf='), js.indexOf('const cells=members.map'));
-    const extracted = src.includes('group:') && src.length > 200 && decl.includes('FOOTPRINT_VARIES=[') && slotDecl.includes('SLOT_KEYS=[');
+    const extracted = src.includes('group:') && src.length > 200 && decl.includes('FOOTPRINT_VARIES=[') && slotDecl.includes('SLOT_KEYS=[') && pinDecl.includes('PIN_AT=');
     return {
-      extracted, chars: src.length, decl: decl.trim(), slotDecl: slotDecl.trim(),
+      extracted, chars: src.length, decl: decl.trim(), slotDecl: slotDecl.trim(), pinDecl: pinDecl.trim(),
       fn: extracted
-        ? (new Function('ROW_KEYS', 'ROW_LABELS', 'COL_KEY', 'COL_VALS', `${decl}${slotDecl}${src}return cellOf;`)(
+        ? (new Function('ROW_KEYS', 'ROW_LABELS', 'COL_KEY', 'COL_VALS', `${decl}${slotDecl}${pinDecl}${src}return cellOf;`)(
           layout.rowKeys, layout.rowLabels, layout.colKey, layout.colVals,
         ) as (name: string) => { row: number; col: number; group: string })
         : null,
@@ -37948,6 +37951,25 @@ arm: {
     const flPayload = payloadCellOfFor(planSetChunks(flPlans)[0].js, flLayout);
     ok(flPayload.extracted && flPayload.decl === 'const FOOTPRINT_VARIES=["emphasis","weight"];' && flLayout.cells.every((c) => flPayload.fn!(c.name).group === c.group),
       `#1611 field-label: the chunk ships the held authoring axes and reaches the byte-identical cohort key from the member name (got '${flPayload.decl}')`);
+  }
+  // #5388 (owner decision B, 2026-12-15): the footprint rule's one named exception. Under "Locked to edges" Button's cohort
+  // key ends `pinned=true` on filled and outline and `pinned=false` on text, typed here rather than read from the pin's
+  // `at` (docs/34); without it, no key carries the segment, so every other brand's key is byte-identical. The chunk ships
+  // `PIN_AT` and reaches the same key from the member name.
+  // MUTATION: `PIN_AT` shipped as null → `#5388 the chunk`; the segment dropped from `planSetLayout` → `#5388 the cohort key`.
+  {
+    const refLegacyHeights = (ref: string) => ({ 'size.sm.height': 36, 'size.md.height': 44, 'size.lg.height': 56 } as Record<string, number>)[ref];
+    const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
+    const edgeLayout = planSetLayout(edgePlans, 'test');
+    const wrong = edgeLayout.cells.filter((c) => !c.group.endsWith(`, pinned=${!/appearance=text\b/.test(c.name)}`)).map((c) => `${c.name} → ${c.group}`);
+    ok(edgeLayout.cells.length > 0 && wrong.length === 0,
+      `#5388 the cohort key: under "Locked to edges" filled and outline members end pinned=true and text members pinned=false (${wrong.length} of ${edgeLayout.cells.length} wrong${wrong.length ? `; ${wrong[0]}` : ''})`);
+    const plain = planSetLayout(figmaAnatomySet(applyButtonLayout(button, DEFAULT_BUTTON_LAYOUT, refLegacyHeights), { swapTarget: 'placeholder' }), 'test');
+    ok(plain.cells.every((c) => !c.group.includes('pinned=')) && plain.pinAt === undefined,
+      `#5388 the cohort key: under "Attached to label" no key carries pinned= and the layout has no pinAt (${plain.cells.find((c) => c.group.includes('pinned='))?.group ?? 'none'})`);
+    const edgePayload = payloadCellOfFor(planSetChunks(edgePlans)[0].js, edgeLayout);
+    ok(edgePayload.extracted && edgePayload.pinDecl === 'const PIN_AT={"axis":"appearance","values":["filled","outline"]};' && edgeLayout.cells.every((c) => edgePayload.fn!(c.name).group === c.group),
+      `#5388 the chunk ships PIN_AT and reaches the byte-identical cohort key from the member name (got '${edgePayload.pinDecl}')`);
   }
 }
 

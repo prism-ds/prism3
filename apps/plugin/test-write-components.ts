@@ -4163,6 +4163,41 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `#1611 with the bold width RESERVED the runtime weight axis holds its footprint — no misses, bold and regular measure alike (${held.box.get(BOLD)} vs ${held.box.get(REG)}; ${held.r.misses.join('; ') || 'none'})`);
 }
 
+// ---- #5388: THE FOOTPRINT RULE'S ONE NAMED EXCEPTION, A TEXT BUTTON UNDER "LOCKED TO EDGES" --------------------
+// Owner decision B (2026-12-15, #5394): on a "Locked to edges" brand the text button drops the pin AND the reserve, so it
+// is narrower than filled and outline at the same size. The cohort key carries `pinned=true|false` (`AnatomyPlan.pinAt`),
+// so filled is still compared with outline and text with text. The real executor, the house brand, measured boxes.
+// MUTATION: `pinned=` dropped from `planSetLayout`'s cohort key → `#5388 the exception holds`.
+{
+  const house = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/prism3.design.md', import.meta.url), 'utf8')).input as BrandInput;
+  const measure = async (input: BrandInput, strip = false) => {
+    const plans = figmaAnatomySet(materializeForBrand(button, input), { swapTarget: SWAP }).map((p) => (strip ? { ...p, pinAt: undefined } : p));
+    const page: Page = { children: [] };
+    const r = await run(plans, { ...fullFor(plans), page });
+    const set = page.children[0] as Node | undefined;
+    const box = new Map(((set?.children as Node[] | undefined) ?? []).map((m) => [String(m.name), Math.round(m.width as number)]));
+    return { box, foot: r.misses.filter((m) => m.startsWith('footprint -> ')), misses: r.misses.length };
+  };
+  const at = (ap: string, size: string) => `appearance=${ap}, surface=default, inset=default, size=${size}, state=rest, leading icon=true, trailing icon=true`;
+  const edges = await measure({ ...house, buttonIcons: 'edges' } as BrandInput);
+  const attached = await measure({ ...house, buttonIcons: 'attached' } as BrandInput);
+  const sizes = ['small', 'medium', 'large'];
+  const row = (m: Map<string, number>, s: string) => `filled ${m.get(at('filled', s))} / outline ${m.get(at('outline', s))} / text ${m.get(at('text', s))}`;
+  ok(edges.misses === 0 && edges.foot.length === 0,
+    `#5388 the exception holds: a house-brand Button under "Locked to edges" builds with no footprint miss (${edges.misses} misses${edges.foot.length ? `; ${edges.foot.slice(0, 2).join(' | ')}` : ''})`);
+  ok(sizes.every((s) => !!edges.box.get(at('filled', s)) && edges.box.get(at('filled', s)) === edges.box.get(at('outline', s))),
+    `#5388 under "Locked to edges" filled and outline still measure the same at every size: the exception does not reach them (${sizes.map((s) => `${s} ${row(edges.box, s)}`).join('; ')})`);
+  ok(sizes.every((s) => (edges.box.get(at('text', s)) ?? Infinity) < edges.box.get(at('filled', s))!),
+    `#5388 under "Locked to edges" a text button is narrower than a filled one at every size (${sizes.map((s) => `${s} ${row(edges.box, s)}`).join('; ')})`);
+  ok(sizes.every((s) => !!attached.box.get(at('text', s)) && edges.box.get(at('text', s)) === attached.box.get(at('text', s))),
+    `#5388 under "Locked to edges" a text button measures what it does under "Attached to label": the pin and the reserve both gone (${sizes.map((s) => `${s} ${edges.box.get(at('text', s))} vs ${attached.box.get(at('text', s))}`).join('; ')})`);
+  // THE RULE STILL BITES: the same plans with the exception stripped report the text members as footprint misses, so the
+  // arms above pass because of `pinned=`, not because the comparison stopped running.
+  const stripped = await measure({ ...house, buttonIcons: 'edges' } as BrandInput, true);
+  ok(stripped.foot.some((m) => m.includes('appearance=text') && m.includes('appearance=filled')),
+    `#5388 without the exception, the text button is a footprint miss against filled, by name (${stripped.foot.length} footprint misses${stripped.foot.length ? `; ${stripped.foot[0]}` : ''})`);
+}
+
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
