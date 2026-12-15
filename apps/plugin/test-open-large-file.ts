@@ -61,7 +61,9 @@
  * `open/read-ends`: the read is said through the pass, and a `finish` reading ends the scan after the pass's end;
  * `open/error-ends`, `open/throw-ends`: a failed read, and a throw past the steps' own catches, still end it. Mutations
  * failing by name: either `breathe` between the steps removed → `open/step-turns`; the finish posted only on success →
- * `open/throw-ends`; the pass reading the file again (`lastRead` unused) → `open/one-read`.
+ * `open/throw-ends`; the pass reading the file again (`lastRead` unused) → `open/one-read`. The reused read dropped:
+ * `open/pass-reuses` (the premise), `open/pass-after-write` and `open/pass-after-moved`, each counted in pages searched;
+ * `lastRead` kept by `guarded` → `open/pass-after-write`, by the `documentchange` handler → `open/pass-after-moved`.
  *
  * #4237, `update/levers-once`: the brand's theme built once per Update check and twice per apply, never once a set.
  *   Mutation failing by name: `materializerFor(brandInput)(d)` inside `updateTargets`' loop → `update/levers-once`.
@@ -601,6 +603,45 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
     `open/write-shared: the checklist's request after the write reads the file anew, not the read begun before it (${checklist() ? `${checklist()!.msg.present.length} present, the added set ${checklist()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
   ok(holds(recount()),
     `open/write-cache: the badge's recount after the older read ends counts the set the write added; that read's answer is not kept (${recount() ? `${recount()!.msg.present.length} present, the added set ${recount()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
+  pages[0].children.pop();
+}
+
+/* ── #5190: the reused read is dropped by a write and by a set moved by hand ───────────────────────── */
+
+// The hand-edit pass reuses the last read's answer (`lastRead`), its nodes included, until a write or a set-moving
+// `documentchange` drops it with `presentCache`. Measured by the pages the pass searches, counted by the stand-in itself,
+// never by the plugin: none while the read stands (the premise, so a pass that always reads cannot pass the arms below),
+// and every page after each drop. `open/pass-after-write`: a guarded write, then the pass. `open/pass-after-moved`: a set
+// created by hand, heard as Figma reports it, then the pass. Mutations failing by name: `lastRead = null` dropped from
+// `guarded` → `open/pass-after-write`; from the `documentchange` handler → `open/pass-after-moved`.
+{
+  const passSearches = async (): Promise<number> => {
+    searchesOf.clear(); panelSearchesOf.clear();
+    const at = posted.length;
+    send({ type: 'hand-edits-request' });
+    for (let i = 0; i < 4000 && !posted.slice(at).some((p) => p.msg?.type === 'hand-edits' && p.msg.done === true); i++) await new Promise((res) => realTimeout(res, 5));
+    return posted.slice(at).some((p) => p.msg?.type === 'hand-edits' && p.msg.done === true) ? searchesOf.size : -1;
+  };
+  // A read of the file as it is now, then the pass over it, which keeps its answer.
+  await passSearches();
+  const reused = await passSearches();
+  ok(reused === 0, `open/pass-reuses: with nothing written or moved since, the hand-edit pass searches no page; it reuses the last read (${reused} pages searched)`);
+  // A guarded write that answers at once (a def id the engine does not know, as `open/write-setup` sends it).
+  const from = posted.length;
+  send({ type: 'build-components', def: 'no-such-def' });
+  for (let i = 0; i < 400 && !reply('component-result', from); i++) await new Promise((res) => realTimeout(res, 5));
+  await new Promise((res) => realTimeout(res, 20));
+  const afterWrite = await passSearches();
+  ok(reply('component-result', from) !== undefined && afterWrite === pages.length,
+    `open/pass-after-write: after a write, the hand-edit pass reads the file again, every page searched (${afterWrite} of ${pages.length} pages)`);
+  const reusedAgain = await passSearches();
+  // A set created by hand on the first page, heard as Figma's `documentchange` reports it.
+  const made = mkNode('COMPONENT_SET', 'made-by-hand', [mkNode('COMPONENT', 'Variant=Default')]);
+  pages[0].children.push(made);
+  for (const fn of listeners.documentchange ?? []) fn({ documentChanges: [{ type: 'CREATE', node: made }] });
+  const afterMoved = await passSearches();
+  ok(reusedAgain === 0 && afterMoved === pages.length,
+    `open/pass-after-moved: after a set is created by hand, the hand-edit pass reads the file again, every page searched (${afterMoved} of ${pages.length} pages; before it, ${reusedAgain})`);
   pages[0].children.pop();
 }
 
