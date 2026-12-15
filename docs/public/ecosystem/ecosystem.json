@@ -942,7 +942,9 @@
           "updates-off",
           "panels-add",
           "style-guide-select",
-          "set-properties"
+          "set-properties",
+          "swap-instances",
+          "restyle-text"
         ]
       }
     },
@@ -2097,6 +2099,50 @@
           ],
           "agentCommands": [
             "set-properties"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "swap-instances",
+      "label": "Swap listed instances to another component, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "swap-instances, which saves a named version first, calls swapComponent on the instance already there, never inserts a layer, and refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "swap-instances"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "restyle-text",
+      "label": "Re-attach text styles on listed text layers, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "restyle-text, which saves a named version first, attaches a style only when family, weight and size all match, lists the rest, and refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "restyle-text"
           ],
           "connections": [
             "agent-link",

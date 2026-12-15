@@ -39,7 +39,7 @@ import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
-import { setProperties, type NodeWriteResult } from './agent-writes';
+import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
 
 /** Where a handler sends what it would show the designer, and the structured facts behind it. */
@@ -257,6 +257,9 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
   // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
   'set-properties': (c, a, sink, d) => a.layerEdits('set-properties', () => setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args), sink),
+  // #5316 part 2: the other two node writes, each its own run through the same Layer edits entry (one operation).
+  'swap-instances': (c, a, sink, d) => a.layerEdits('swap-instances', () => swapInstances(writeHost(d), (c as Extract<ValidCommand, { cmd: 'swap-instances' }>).args), sink),
+  'restyle-text': (c, a, sink, d) => a.layerEdits('restyle-text', () => restyleText(writeHost(d), (c as Extract<ValidCommand, { cmd: 'restyle-text' }>).args), sink),
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');

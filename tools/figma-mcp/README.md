@@ -152,6 +152,8 @@ npx tsx tools/figma-mcp/agent-link.ts send snapshot '{"id":"12:34","scale":1}'  
 npx tsx tools/figma-mcp/agent-link.ts send activity '{"limit":5}'                       # read-only: the Activity drawer's runs
 npx tsx tools/figma-mcp/agent-link.ts send context                                      # read-only: what the open file is
 npx tsx tools/figma-mcp/agent-link.ts send set-properties '{"version":"Before rebind","edits":[{"id":"12:34","props":{"Size":"lg"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send swap-instances '{"version":"Before swap","swaps":[{"id":"12:34","to":{"key":"<component key>"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send restyle-text '{"version":"Before restyle","mode":"match-style","ids":["12:40","12:41"]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
 npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after --path reads: the plugin may clear it
@@ -226,6 +228,20 @@ Rules:
   other write, as one operation, Layer edits (#5329): sent while another write runs, it is answered `busy` and writes
   nothing, so send it again once that write ends; while it runs, the panel's writes are refused. The canvas shows it
   running, and the Activity drawer, and `activity`, list each run under Layer edits.
+- **`swap-instances` writes, through the same guard** (#5316). It swaps each instance you list to a component, as
+  `{ "key": … }` (imported; one that stalls refuses its own swap after 20 seconds) or `{ "localId": … }` (a component in
+  this file). It calls `swapComponent` on the instance that is already there and never inserts into a slot: an insert
+  shows locally but never reaches the server. `version`, the protected layers, `protect`, `busy` and Layer edits work as
+  for `set-properties`. Read `result.data.swapped` (each instance's component and size before and after) and `refused`.
+  Every result says `serverReadBack: "required"`: confirm each swap with a server read-back before you report it.
+- **`restyle-text` writes, through the same guard** (#5316). It attaches a text style to each text layer you list, only
+  when the style's font family, font style (the weight; spaces and case aside, so `Semi Bold` matches `SemiBold`) and
+  size all equal the layer's. Line height and letter spacing are not compared: the style brings its own, and each one
+  it changes is listed in `result.data.changed`. `"mode": "match-style"` takes
+  the file's one local text style that matches; `"mode": "instance-counterpart"` takes the style of the same layer in
+  the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is
+  left as it is and listed in `result.data.unmatched` with its `reason`; `already` lists layers that had the style.
+  `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.
