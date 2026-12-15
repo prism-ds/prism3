@@ -1,0 +1,318 @@
+/*
+ * Hand-written. Restyles each stock shadcn/ui primitive to the Prism3 component spec it stands in
+ * for (prism3/components/component-contracts.json), and lays out the page shell, binding only
+ * --refds-* token custom properties from ./tokens/*.css. Unlayered on purpose, so each rule wins
+ * over the stock Tailwind utilities left in the components.
+ */
+
+/* color-scheme for native controls and scrollbars (tokens-README "Using the package"). */
+:root:not([data-theme]) { color-scheme: light dark; }
+[data-theme$="dark"] { color-scheme: dark; }
+[data-theme$="light"] { color-scheme: light; }
+
+/* ---------- Page shell (Composed) ---------- */
+
+body {
+  background: var(--refds-color-background-primary);
+  color: var(--refds-color-text-primary);
+  font: var(--refds-type-body-md-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+}
+
+.p3-page {
+  box-sizing: content-box;
+  max-width: var(--refds-container-narrow);
+  margin-inline: auto;
+  padding: var(--refds-space-500) var(--refds-space-300);
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-600);
+}
+
+.p3-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-100);
+}
+
+.p3-page-title {
+  font: var(--refds-type-title-lg-strong);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-primary);
+}
+
+.p3-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-300);
+}
+
+.p3-section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-050);
+}
+
+.p3-section-title {
+  font: var(--refds-type-title-sm-strong);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-primary);
+}
+
+.p3-secondary-text {
+  font: var(--refds-type-body-md-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-secondary);
+}
+
+.p3-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-300);
+  align-items: flex-start;
+}
+
+.p3-switch-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- text-field (stand-in: shadcn Label + Input) ---------- */
+
+.p3-text-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--refds-space-100);
+  align-self: stretch;
+}
+
+[data-slot="label"] {
+  font: var(--refds-type-body-sm-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-primary);
+}
+
+[data-slot="input"] {
+  box-sizing: border-box;
+  height: var(--refds-size-md-min-height);
+  min-width: 120px; /* spec minWidth: a literal 120px, no token */
+  padding: var(--refds-space-100) var(--refds-space-200);
+  border: var(--refds-border-width-hairline) solid var(--refds-color-field-border-rest);
+  border-radius: var(--refds-radius-sm);
+  background: var(--refds-color-field-fill);
+  color: var(--refds-color-text-primary);
+  font: var(--refds-type-body-md-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  box-shadow: none;
+}
+[data-slot="input"]::placeholder { color: var(--refds-color-text-secondary); }
+[data-slot="input"]:hover { border-color: var(--refds-color-field-border-hover); }
+[data-slot="input"]:focus-visible {
+  border-width: var(--refds-focus-ring-width);
+  border-color: var(--refds-color-border-focus);
+  padding: calc(var(--refds-space-100) + var(--refds-border-width-hairline) - var(--refds-focus-ring-width))
+    calc(var(--refds-space-200) + var(--refds-border-width-hairline) - var(--refds-focus-ring-width));
+  outline: none;
+}
+
+/* ---------- button-neutral / button-destructive (stand-in: shadcn Button) ---------- */
+
+[data-size="md"][data-variant] {
+  box-sizing: border-box;
+  height: var(--refds-size-md-height);
+  min-width: 104px; /* spec minWidth: derived 104px (height x multiplier), no token */
+  padding: var(--refds-space-100) var(--refds-space-200);
+  gap: var(--refds-space-100);
+  border: var(--refds-border-width-hairline) solid transparent;
+  border-radius: var(--refds-radius-md);
+  font: var(--refds-type-label-md-emphasis);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  box-shadow: none;
+  /* pattern `hover` / `pressed/release`: color and scale on motion.preset.state */
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: var(--refds-motion-preset-state-duration);
+  transition-timing-function: var(--refds-motion-preset-state-easing);
+}
+[data-size="md"][data-variant]:active {
+  /* pattern `pressed`: scale 0.98 (the pattern's own value; no token holds it) on motion.preset.press */
+  scale: 0.98;
+  transition-duration: var(--refds-motion-preset-press-duration);
+  transition-timing-function: var(--refds-motion-preset-press-easing);
+}
+[data-size="md"][data-variant]:focus-visible {
+  outline: var(--refds-focus-ring-width) var(--refds-focus-ring-style) var(--refds-color-border-focus);
+  outline-offset: var(--refds-focus-ring-offset);
+}
+[data-size="md"][data-variant]:disabled {
+  background: var(--refds-color-disabled-fill);
+  color: var(--refds-color-disabled-on-fill);
+  opacity: 1;
+}
+
+[data-size="md"][data-variant="neutral"] {
+  background: var(--refds-color-interactive-neutral-fill-rest);
+  color: var(--refds-color-interactive-neutral-on-fill);
+}
+[data-size="md"][data-variant="neutral"]:hover { background: var(--refds-color-interactive-neutral-fill-hover); }
+[data-size="md"][data-variant="neutral"]:active { background: var(--refds-color-interactive-neutral-fill-pressed); }
+
+[data-size="md"][data-variant="neutral-outline"] {
+  background: transparent;
+  border-color: var(--refds-color-interactive-neutral-border-rest);
+  color: var(--refds-color-interactive-neutral-text-rest);
+}
+[data-size="md"][data-variant="neutral-outline"]:hover {
+  background: var(--refds-color-interactive-neutral-overlay-hover);
+  border-color: var(--refds-color-interactive-neutral-border-hover);
+  color: var(--refds-color-interactive-neutral-text-hover);
+}
+[data-size="md"][data-variant="neutral-outline"]:active {
+  background: var(--refds-color-interactive-neutral-overlay-pressed);
+  border-color: var(--refds-color-interactive-neutral-border-pressed);
+  color: var(--refds-color-interactive-neutral-text-pressed);
+}
+
+[data-size="md"][data-variant="destructive-filled"] {
+  background: var(--refds-color-interactive-destructive-fill-rest);
+  color: var(--refds-color-interactive-destructive-on-fill);
+}
+[data-size="md"][data-variant="destructive-filled"]:hover { background: var(--refds-color-interactive-destructive-fill-hover); }
+[data-size="md"][data-variant="destructive-filled"]:active { background: var(--refds-color-interactive-destructive-fill-pressed); }
+
+/* ---------- switch-row + switch-control (stand-in: shadcn Switch in a label row) ---------- */
+
+.p3-switch-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--refds-space-150);
+  min-height: var(--refds-size-md-height);
+  padding: var(--refds-space-100) var(--refds-space-0);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.p3-switch-row-label {
+  font: var(--refds-type-body-sm-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-primary);
+  /* the control cell is one body-sm line box tall; center the label line in the track's height */
+  min-height: var(--refds-control-size-md-track);
+  display: flex;
+  align-items: center;
+}
+
+[data-slot="switch"] {
+  box-sizing: border-box;
+  width: var(--refds-control-size-md-width);
+  height: var(--refds-control-size-md-track);
+  padding: var(--refds-control-size-md-inset);
+  border: 0;
+  border-radius: var(--refds-radius-round);
+  background: var(--refds-color-foreground-secondary);
+  /* the track's stroke, drawn inside like the design file's, so it doesn't move the thumb */
+  box-shadow: inset 0 0 0 var(--refds-border-width-thick) var(--refds-color-interactive-neutral-border-rest);
+  /* pattern `switch/toggle`: the track's color on motion.preset.move */
+  transition-property: background-color, box-shadow;
+  transition-duration: var(--refds-motion-preset-move-duration);
+  transition-timing-function: var(--refds-motion-preset-move-easing);
+}
+[data-slot="switch"]:hover {
+  box-shadow: inset 0 0 0 var(--refds-border-width-thick) var(--refds-color-interactive-neutral-border-hover);
+}
+[data-slot="switch"]:active {
+  box-shadow: inset 0 0 0 var(--refds-border-width-thick) var(--refds-color-interactive-neutral-border-pressed);
+}
+[data-slot="switch"][data-state="checked"] {
+  background: var(--refds-color-interactive-primary-fill-selected);
+  box-shadow: none;
+}
+[data-slot="switch"][data-state="checked"]:hover { background: var(--refds-color-interactive-primary-fill-hover); }
+[data-slot="switch"][data-state="checked"]:active { background: var(--refds-color-interactive-primary-fill-pressed); }
+[data-slot="switch"]:focus-visible {
+  outline: var(--refds-focus-ring-width) var(--refds-focus-ring-style) var(--refds-color-border-focus);
+  outline-offset: var(--refds-focus-ring-offset);
+}
+
+[data-slot="switch-thumb"] {
+  width: var(--refds-control-size-md-thumb);
+  height: var(--refds-control-size-md-thumb);
+  border-radius: var(--refds-radius-round);
+  background: var(--refds-color-interactive-neutral-indicator-rest);
+  translate: 0 0;
+  /* pattern `switch/toggle`: the thumb travels on motion.preset.move */
+  transition-property: translate, background-color;
+  transition-duration: var(--refds-motion-preset-move-duration);
+  transition-timing-function: var(--refds-motion-preset-move-easing);
+}
+[data-slot="switch-thumb"][data-state="checked"] {
+  background: var(--refds-color-interactive-primary-on-fill);
+  translate: calc(var(--refds-control-size-md-width) - var(--refds-control-size-md-thumb) - 2 * var(--refds-control-size-md-inset)) 0;
+}
+
+/* ---------- dialog, role alertdialog (stand-in: shadcn AlertDialog) ---------- */
+
+[data-slot="alert-dialog-overlay"] {
+  background: var(--refds-color-scrim-default);
+}
+[data-slot="alert-dialog-content"] {
+  box-sizing: border-box;
+  /* size small: the spec's recommended 400px (no token); on a small screen, the screen less a margin */
+  width: min(400px, 100vw - 2 * var(--refds-space-300));
+  padding: var(--refds-space-300) var(--refds-space-0);
+  gap: var(--refds-space-200);
+  border-radius: var(--refds-radius-2xl);
+  background: var(--refds-color-foreground-raised);
+  color: var(--refds-color-text-primary);
+}
+[data-slot="alert-dialog-header"],
+[data-slot="alert-dialog-footer"] {
+  padding: var(--refds-space-0) var(--refds-space-300);
+}
+[data-slot="alert-dialog-header"] { gap: var(--refds-space-100); }
+[data-slot="alert-dialog-footer"] { gap: var(--refds-space-150); }
+[data-slot="alert-dialog-title"] {
+  font: var(--refds-type-label-lg-emphasis);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-primary);
+}
+[data-slot="alert-dialog-description"] {
+  font: var(--refds-type-body-md-default);
+  letter-spacing: calc(var(--refds-core-font-letter-spacing-role-open) * 1em);
+  color: var(--refds-color-text-secondary);
+}
+
+/* Patterns `dialog/enter` and `dialog/exit`. Radix keeps the closing layer mounted until its
+   animation ends, so each track is a keyframe animation on its preset's duration and easing. */
+@keyframes p3-fade-in { from { opacity: 0; } }
+@keyframes p3-fade-out { to { opacity: 0; } }
+@keyframes p3-panel-in { from { opacity: 0; scale: 0.96; } }   /* 0.96: the pattern's start scale */
+@keyframes p3-panel-out { to { opacity: 0; scale: 0.96; } }
+
+[data-slot="alert-dialog-overlay"][data-state="open"] {
+  animation: p3-fade-in var(--refds-motion-preset-surface-duration) var(--refds-motion-preset-surface-easing);
+}
+[data-slot="alert-dialog-overlay"][data-state="closed"] {
+  animation: p3-fade-out var(--refds-motion-preset-surface-exit-duration) var(--refds-motion-preset-surface-exit-easing) forwards;
+}
+[data-slot="alert-dialog-content"][data-state="open"] {
+  animation: p3-panel-in var(--refds-motion-preset-surface-duration) var(--refds-motion-preset-surface-easing);
+}
+[data-slot="alert-dialog-content"][data-state="closed"] {
+  animation: p3-panel-out var(--refds-motion-preset-surface-exit-duration) var(--refds-motion-preset-surface-exit-easing) forwards;
+}
+[data-slot="alert-dialog-content"][data-state="open"] > * {
+  animation: p3-fade-in var(--refds-motion-preset-fade-duration) var(--refds-motion-preset-fade-easing);
+}
+[data-slot="alert-dialog-content"][data-state="closed"] > * {
+  animation: p3-fade-out var(--refds-motion-preset-fade-exit-duration) var(--refds-motion-preset-fade-exit-easing) forwards;
+}
+
+/* ---------- Reduced motion (prism3-motion R7) ----------
+   The token CSS already swaps every preset duration for its reduced twin; here each movement
+   (scale, travel) is dropped so only the fades and color changes run. */
+@media (prefers-reduced-motion: reduce) {
+  [data-size="md"][data-variant]:active { scale: none; }
+  [data-slot="switch-thumb"] { transition-property: background-color; }
+  [data-slot="alert-dialog-content"][data-state="open"] { animation-name: p3-fade-in; }
+  [data-slot="alert-dialog-content"][data-state="closed"] { animation-name: p3-fade-out; }
+}

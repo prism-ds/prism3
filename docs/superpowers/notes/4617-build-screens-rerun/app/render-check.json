@@ -1,0 +1,1054 @@
+{
+  "views": [
+    {
+      "file": "account-settings-1280-light-dialog-closed.png",
+      "width": 1280,
+      "mode": "light",
+      "open": false,
+      "theme": "light",
+      "darkClass": false,
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-1280-light-dialog-open.png",
+      "width": 1280,
+      "mode": "light",
+      "open": true,
+      "theme": "light",
+      "darkClass": false,
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-1280-dark-dialog-closed.png",
+      "width": 1280,
+      "mode": "dark",
+      "open": false,
+      "theme": "dark",
+      "darkClass": true,
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-1280-dark-dialog-open.png",
+      "width": 1280,
+      "mode": "dark",
+      "open": true,
+      "theme": "dark",
+      "darkClass": true,
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-390-light-dialog-closed.png",
+      "width": 390,
+      "mode": "light",
+      "open": false,
+      "theme": "light",
+      "darkClass": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-390-light-dialog-open.png",
+      "width": 390,
+      "mode": "light",
+      "open": true,
+      "theme": "light",
+      "darkClass": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-390-dark-dialog-closed.png",
+      "width": 390,
+      "mode": "dark",
+      "open": false,
+      "theme": "dark",
+      "darkClass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": false
+    },
+    {
+      "file": "account-settings-390-dark-dialog-open.png",
+      "width": 390,
+      "mode": "dark",
+      "open": true,
+      "theme": "dark",
+      "darkClass": true,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowX": false
+    }
+  ],
+  "contrast": {
+    "account-settings-1280-light-dialog-closed.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.84,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 12.33,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 15.99,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      }
+    ],
+    "account-settings-1280-light-dialog-open.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.84,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 12.33,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 15.99,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog title / raised",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "dialog description / raised",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel label / raised",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel border / raised",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      }
+    ],
+    "account-settings-1280-dark-dialog-closed.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 5.06,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.54,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 14.91,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 18.11,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 14.91,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 4.24,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 4.58,
+        "floor": 3,
+        "pass": true
+      }
+    ],
+    "account-settings-1280-dark-dialog-open.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 5.06,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.54,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 14.91,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 18.11,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 14.91,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 4.24,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 4.58,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog title / raised",
+        "kind": "text",
+        "ratio": 16.74,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "dialog description / raised",
+        "kind": "text",
+        "ratio": 4.68,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel label / raised",
+        "kind": "text",
+        "ratio": 16.74,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel border / raised",
+        "kind": "ui",
+        "ratio": 16.74,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      }
+    ],
+    "account-settings-390-light-dialog-closed.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.84,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 12.33,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 15.99,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      }
+    ],
+    "account-settings-390-light-dialog-open.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.84,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 12.33,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 15.99,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 5.62,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog title / raised",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "dialog description / raised",
+        "kind": "text",
+        "ratio": 4.59,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel label / raised",
+        "kind": "text",
+        "ratio": 19.44,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel border / raised",
+        "kind": "ui",
+        "ratio": 19.44,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 5.62,
+        "floor": 4.5,
+        "pass": true
+      }
+    ],
+    "account-settings-390-dark-dialog-closed.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 5.06,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.54,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 14.91,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 18.11,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 14.91,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 4.24,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 4.58,
+        "floor": 3,
+        "pass": true
+      }
+    ],
+    "account-settings-390-dark-dialog-open.png": [
+      {
+        "name": "page title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "section title / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "secondary text / page",
+        "kind": "text",
+        "ratio": 5.06,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "field label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input value / field",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "input border / page",
+        "kind": "ui",
+        "ratio": 3.54,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "Save label / neutral fill",
+        "kind": "text",
+        "ratio": 14.91,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch row label / page",
+        "kind": "text",
+        "ratio": 18.11,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "switch off: track stroke / page",
+        "kind": "ui",
+        "ratio": 18.11,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch off: thumb / track",
+        "kind": "ui",
+        "ratio": 14.91,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: track / page",
+        "kind": "ui",
+        "ratio": 4.24,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "switch on: thumb / track",
+        "kind": "ui",
+        "ratio": 4.58,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog title / raised",
+        "kind": "text",
+        "ratio": 16.74,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "dialog description / raised",
+        "kind": "text",
+        "ratio": 4.68,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel label / raised",
+        "kind": "text",
+        "ratio": 16.74,
+        "floor": 4.5,
+        "pass": true
+      },
+      {
+        "name": "Cancel border / raised",
+        "kind": "ui",
+        "ratio": 16.74,
+        "floor": 3,
+        "pass": true
+      },
+      {
+        "name": "dialog Delete label / destructive fill",
+        "kind": "text",
+        "ratio": 4.58,
+        "floor": 4.5,
+        "pass": true
+      }
+    ]
+  },
+  "keyboard": {
+    "tabOrder": [
+      "input#profile-name \"Jordan Lee\" ring=border 2px (field)",
+      "input#profile-email \"jordan.lee@example.com\" ring=border 2px (field)",
+      "button \"Save\" ring=outline 2px solid",
+      "button#notify-security \"on\" ring=outline 2px solid",
+      "button#notify-activity \"on\" ring=outline 2px solid",
+      "button#notify-news \"on\" ring=outline 2px solid",
+      "button \"Delete account\" ring=outline 2px solid",
+      "body \"Account settingsManage your pr\" ring=NONE"
+    ],
+    "focusOnOpen": "Cancel",
+    "role": "alertdialog",
+    "tabInDialog": "Delete account",
+    "tabWraps": "Cancel",
+    "focusAfterEscape": "Delete account"
+  },
+  "reducedMotion": {
+    "no-preference": {
+      "thumbTransition": "translate, background-color",
+      "thumbDuration": "0.2s",
+      "open": {
+        "panel": "p3-panel-in 0.3s",
+        "scrim": "p3-fade-in 0.3s",
+        "content": "p3-fade-in 0.2s"
+      },
+      "closing": "p3-panel-out 0.2s"
+    },
+    "reduce": {
+      "thumbTransition": "background-color",
+      "thumbDuration": "0.1s",
+      "open": {
+        "panel": "p3-fade-in 0.1s",
+        "scrim": "p3-fade-in 0.1s",
+        "content": "p3-fade-in 0.1s"
+      },
+      "closing": "p3-fade-out 0.1s"
+    }
+  },
+  "hover": {
+    "[data-variant=\"neutral\"]": {
+      "got": "177,180,184,1",
+      "want": "177,180,184,1"
+    },
+    "main [data-variant=\"destructive-filled\"]": {
+      "got": "161,0,30,1",
+      "want": "161,0,30,1"
+    },
+    "[data-slot=\"switch\"][data-state=\"checked\"]": {
+      "got": "161,0,30,1",
+      "want": "161,0,30,1"
+    },
+    "[data-slot=\"input\"] border": {
+      "got": "75,80,85,1",
+      "want": "75,80,85,1"
+    }
+  },
+  "font": {
+    "inter400": true,
+    "inter600": true,
+    "inter700": true,
+    "loaded": [
+      "Inter 400",
+      "Inter 600",
+      "Inter 700"
+    ],
+    "titleFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif"
+  },
+  "sizes": {
+    "save": "104.0x44.0",
+    "input": "720.0x44.0",
+    "switchTrack": "64.0x32.0",
+    "switchThumb": "28.0x28.0",
+    "switchRow": "720.0x48.0",
+    "deleteButton": "137.9x44.0"
+  }
+}
