@@ -45,6 +45,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const toast: ComponentDef = {
   id: 'toast',
@@ -52,6 +53,7 @@ export const toast: ComponentDef = {
   aliases: ['snackbar', 'notification', 'flag', 'flash-message'],
   category: 'feedback',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['toast'],
   summary: 'A short status message over the page after an action. Announced politely; it never takes focus.',
   description:
     'A short status message that appears over the page after something the user did, such as "Added to bag" or "Address saved", and goes away by itself. It confirms the user\'s own action, and the page already shows the change, so missing it costs nothing. It is announced politely and never takes focus. It can carry one action, which also exists elsewhere on the page, and a close button. One toast shows at a time: a new one replaces the one showing. Not a banner (a message the user must see, such as an error, stays in the page until it is resolved), not a dialog (a decision before going on), and not a field message (about one field).',

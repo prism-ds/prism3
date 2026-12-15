@@ -41,6 +41,7 @@
  * it and held to 4.5:1 in every mode (`test.ts`, `#4110 avatar`); the glyph is `color.icon.secondary`, decorative.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // The five sizes, led by medium (the code default) and then smallest to largest (#2752, Q1 B).
 const SIZES = ['medium', 'x-small', 'small', 'large', 'x-large'] as const;
@@ -51,6 +52,7 @@ export const avatar: ComponentDef = {
   aliases: ['user-avatar', 'profile-picture', 'profile-image', 'avatar-image'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['avatar'],
   summary: 'A person or organization, shown as a photo, initials or a generic glyph, in that order.',
   description:
     'The picture of a specific person or organization. It shows a photo when there is one, the initials of the name when there is not, and a generic glyph when there is no name either: a person in a circle, an organization in a square. The circle is for a person and the square for a team, an organization or an app. Five sizes, from 20px in a dense list to 64px in a profile header. An optional presence dot sits on the bottom corner, outside the picture, so it is never cut off. An avatar is not interactive: one that opens a menu is a button holding an avatar.',

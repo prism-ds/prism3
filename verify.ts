@@ -1236,6 +1236,11 @@ export const GATES: Gate[] = [
     cmd: engine('lint-icon-cap.ts'),
   },
   {
+    id: 'lint-tile-glyphs',
+    ciStep: 'Every component carries its approved Queue tile',
+    cmd: engine('lint-tile-glyphs.ts'),
+  },
+  {
     id: 'lint-mark-provenance',
     ciStep: 'Every provider logo has a provenance record and every record a file',
     cmd: engine('lint-mark-provenance.ts'),

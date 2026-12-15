@@ -164,8 +164,9 @@ export interface PruneInput {
   /** #5356: the brands the file's `brand` collection adds after its own (`brand-b`), so an old per-collection mode one
    *  of them replaced is recognized (`supersededBrandMode`). Absent or empty for a file with one brand. */
   brands?: readonly string[];
-  /** #5356: the modes some layer pins (its explicit mode for that collection), by collection name and `modeId`, with the
-   *  layers' names. An old brand mode in this list is kept and named, never offered: removing it would drop the pin. */
+  /** #5356, #5360: the modes some layer pins (its explicit mode for that collection), by collection name and `modeId`,
+   *  with the layers' names. A stale mode in this list is kept and named, never offered: removing it would drop the pin
+   *  and the layer would fall back to the collection's default mode. */
   modesInUse?: readonly ModeInUse[];
 }
 
@@ -190,8 +191,9 @@ export interface PrunePlan {
    *  A subset, never an addition, so no count is derived from it; it exists so the review text can NAME
    *  those styles, the same bargain the mode arm strikes. */
   styles: { kind: StyleKind; names: string[]; byProvenance: string[] }[];
-  /** #5356: the old brand modes (`supersededBrandMode`) the mode arm found stale but keeps, because a layer still pins
-   *  each one. Named in the review text and never removed. Absent when there is none. */
+  /** #5356, #5360: the stale modes the mode arm keeps because a layer still pins each one: an old brand mode
+   *  (`supersededBrandMode`) or any other, such as a breakpoint the brand dropped. Named in the review text and never
+   *  removed. Absent when there is none. */
   keptModes?: { collection: string; mode: string; layers: string[] }[];
 }
 
@@ -510,7 +512,8 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
   }
   const modes: PrunePlan['modes'] = [];
   const keptModes: NonNullable<PrunePlan['keptModes']> = [];
-  // #5356: an old brand mode a layer still pins is kept and named. Removing it would drop that layer's pin.
+  // #5356, #5360 (owner decision 2026-12-14): a stale mode a layer still pins is kept and named, whatever the mode is
+  // (an old brand mode, a dropped breakpoint). Removing it would drop that layer's pin.
   const pinned = new Map((input.modesInUse ?? []).map((u) => [`${u.collection}|${u.modeId}`, u.layers] as const));
   for (const c of input.collections) {
     if (!ownedCollections.has(c.name)) continue;
@@ -526,7 +529,7 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
     // silently stop being cleanable. Read from the SNAPSHOT, not from Figma — this stays pure.
     const owned = c.ownedModeIds;
     const offer = (owned && owned.length ? stale.filter((m) => owned.includes(m.modeId)) : stale).filter((m) => {
-      const layers = supersededBrandMode(m.name, input.brands ?? []) ? pinned.get(`${c.name}|${m.modeId}`) : undefined;
+      const layers = pinned.get(`${c.name}|${m.modeId}`);
       if (layers?.length) keptModes.push({ collection: c.name, mode: m.name, layers });
       return !layers?.length;
     });
@@ -546,6 +549,28 @@ export const styleOrphanNote = (styles: PrunePlan['styles']): string => {
   const n = styles.reduce((t, g) => t + g.names.length, 0);
   if (n === 0) return '';
   return `⚠ ${n} style${n === 1 ? '' : 's'} the brand no longer writes (${styles.map((g) => `${g.kind}: ${g.names.length}`).join(', ')}). Nothing was deleted — Update file › Clean up lists them`;
+};
+
+/**
+ * #5198 slice 4: THE ROWS CLEAN UP HELD, taken out of a plan. Clean up's checkbox list holds a row, never a single
+ * variable: a style (its kind and name), a collection (`collections`: a plan-owned collection's stale variables, or a
+ * stranded collection whole; the two never share a name, as the four sets are disjoint), or a mode of a collection, by
+ * name, so a held mode keeps every copy of that name. What is held is left out, and everything else stays, so an empty
+ * hold is the plan itself. `keptModes` is the review text's and goes through untouched. Pure.
+ */
+export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: string; name: string }[]; collections?: readonly string[]; modes?: readonly { collection: string; mode: string }[] }): PrunePlan => {
+  const cols = new Set(hold.collections ?? []);
+  const styles = hold.styles ?? [];
+  const modes = hold.modes ?? [];
+  if (!cols.size && !styles.length && !modes.length) return p;
+  const styleHeld = (kind: string, name: string): boolean => styles.some((h) => h.kind === kind && h.name === name);
+  return {
+    ...p,
+    variables: p.variables.filter((g) => !cols.has(g.collection)),
+    collections: p.collections.filter((c) => !cols.has(c)),
+    modes: p.modes.map((g) => ({ ...g, modes: g.modes.filter((m) => !modes.some((h) => h.collection === g.collection && h.mode === m.name)) })).filter((g) => g.modes.length > 0),
+    styles: p.styles.map((g) => ({ ...g, names: g.names.filter((n) => !styleHeld(g.kind, n)), byProvenance: g.byProvenance.filter((n) => !styleHeld(g.kind, n)) })).filter((g) => g.names.length > 0),
+  };
 };
 
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */
@@ -829,7 +854,7 @@ const oldBrandModeNote = (p: PrunePlan, brands: readonly string[]): string => {
   return ` ${byMode(xs)} ${xs.length === 1 ? 'is an old brand mode' : 'are old brand modes'}; the brand collection holds each brand now.`;
 };
 
-/** The old brand modes Clean up keeps because a layer still pins them (#5356), named with the layers. '' for none.
+/** The stale modes Clean up keeps because a layer still pins them (#5356, #5360), named with the layers. '' for none.
  *  Said before and after a removal, so the run log holds it either way. */
 export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
   (p.keptModes ?? []).map((k) => ` Kept the old ${k.mode} mode on ${k.collection} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`).join('');

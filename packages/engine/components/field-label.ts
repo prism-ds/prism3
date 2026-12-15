@@ -48,6 +48,7 @@
  * diverges on emphasis (Prism 2: Secondary) and on the marker (Prism 2's `Required` defaults on).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const fieldLabel: ComponentDef = {
   id: 'field-label',
@@ -55,6 +56,7 @@ export const fieldLabel: ComponentDef = {
   aliases: ['label', 'form-label'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['field-label'],
   summary: 'Visible label that names a field, with an optional required marker.',
   description:
     'The visible, persistent label above a form field — the field\'s accessible name — with a required marker (a boolean, off by default) and a size that pairs with the control. A shared field part: the same component above every field control. Static top-aligned by default (the practice default; floating labels are out of favor).',

@@ -125,3 +125,9 @@ buildless — unchanged.
 - **The content model is approximated, not read.** Slot inventory is what the DOM shows; which fields an author may edit is not in the DOM at all.
 - **Heuristics that will misread some sections:** "filled" actions are detected by background-luminance distance from the surface, so a ghost button on a tinted band may read as filled; media under 6000px² is dropped as an icon; and `relToHeading` reduces a 2D arrangement to one label.
 - Fetched shapes are **a vendor's current business decision**, not a property of the library. Re-test before relying on a row.
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+A harness not yet written up to this file's standard — see its own `README.md` for what it
+does and how to run it (records block-layout structure from a real browser for the `docs/37` corpus,
+#693). Filed as #946 to get proper treatment in this file rather than folded in as an afterthought.

@@ -64,7 +64,7 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   'set-override': 'override',
   // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own. Every name in the plugin's
   // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
-  'set-properties': 'layeredits',
+  'set-properties': 'layeredits', 'swap-instances': 'layeredits', 'restyle-text': 'layeredits',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {
@@ -291,7 +291,9 @@ export interface HostSession {
   /** #3137 Q3137.7 A: Clean up's usage panels. `busy` while a count or a removal is out (set by the panel as it asks);
    *  `count`, the last count (the live panels and how many still hold what was drawn); `verdict`, the last removal's
    *  outcome. `null`s before the first answer. */
-  readonly panelsClean: { readonly busy: false | 'count' | 'remove'; readonly count: { readonly drawn: number; readonly removable: number } | null;
+  readonly panelsClean: { readonly busy: false | 'count' | 'remove'; readonly count: { readonly drawn: number; readonly removable: number;
+      /** #5198 slice 4: the removable panels by set, each with the set's name the host read, for one row per set. */
+      readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
     readonly verdict: { readonly removed: number; readonly kept: number; readonly error: string | null } | null };
   /** #3129 Q833 A: the file's add queue, as the host last read it (`file-sets`, `file-due`, or a queue write's answer),
    *  or as the panel last wrote it while that write's answer is out. `null` until the host has said (and on the web). */
@@ -566,7 +568,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, updatesOffError: m.error ? { def: m.def, off: m.off, error: m.error } : null };
     case 'panels-clean-result':
       // #3137 Q3137.7 A: a count, or a removal's outcome with the count after it.
-      return { ...s, panelsClean: { busy: false, count: m.error && !m.applied ? s.panelsClean.count : { drawn: m.drawn, removable: m.removable },
+      return { ...s, panelsClean: { busy: false, count: m.error && !m.applied ? s.panelsClean.count : { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) },
         verdict: m.applied ? { removed: m.removed, kept: m.kept, error: m.error } : s.panelsClean.verdict } };
     case 'hand-edits':
       return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited }]]) };

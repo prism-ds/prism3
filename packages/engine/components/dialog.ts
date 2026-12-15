@@ -56,6 +56,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const dialog: ComponentDef = {
   id: 'dialog',
@@ -63,6 +64,7 @@ export const dialog: ComponentDef = {
   aliases: ['modal', 'sheet', 'bottom-sheet', 'full-screen-dialog', 'side-sheet', 'drawer'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['dialog'],
   summary: 'A panel over the page for a short task or a decision. Centered, full screen, a bottom or side sheet.',
   description:
     'A modal panel over the page for a short task or a decision the user makes before going on: a confirmation, a short form, or a choice that needs the page behind it for context. The page behind is inert until the dialog closes. Centered by default, at a small, medium or large width; on a small screen a product can open it as a bottom sheet or full screen instead, and on a wide screen as a side sheet at the end edge. A header names the task and holds the close button, the body holds the content, and the footer holds the actions. Not a toast or a banner (they do not interrupt), not a popover or a menu (they sit beside a control and do not trap focus), and not a page of its own for a long form.',

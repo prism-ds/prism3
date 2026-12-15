@@ -33,6 +33,7 @@
  * pressed only, never at rest.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const tab: ComponentDef = {
   id: 'tab-item',
@@ -40,6 +41,7 @@ export const tab: ComponentDef = {
   aliases: ['tab-trigger', 'tab-item'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['tab'],
   summary: 'One trigger in a tab list. Selected, it shows an underline and switches the panel below.',
   description:
     'One trigger in a tab list. Selecting a tab shows its panel in place and hides the others; the page and the address do not change. A selected tab carries a 2px underline in the color of its label, and the label is set in the emphasis weight, so the state never rests on color alone. Every tab keeps the width of its bold label, so selecting a tab never moves the tabs beside it. At hover, an unselected tab shows a neutral bar where the selected underline would be. A tab can carry a leading icon and a count.',

@@ -33,6 +33,7 @@
  */
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // ── Menu.Item ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,7 @@ export const menuItem: ComponentDef = {
   aliases: ['menuitem', 'menu-option', 'action-item'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['menu'],
   summary: 'One action in a menu: a label, an optional icon, check, description, shortcut or submenu arrow.',
   description:
     'One row of a Menu: an action, a checkbox or radio choice, or the way into a submenu. It holds a label, and can add a leading icon, a check column, a second line of description, a keyboard shortcut hint at the end, or an arrow that opens a submenu. The row highlights under the pointer and while it has keyboard focus. A destructive action takes the destructive ink. Menu places the items and owns the keyboard.',
@@ -401,6 +403,7 @@ export const menuGroup: ComponentDef = {
   aliases: ['menu-section', 'menu-radio-group'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['menu'],
   summary: 'A labeled run of items inside a menu: a section, or a set of radio choices.',
   description:
     'A run of Menu.Item rows inside a Menu, with an optional heading above them. Use it to split a long menu into sections, or to hold a set of radio items where one is on. A Divider between groups separates them further.',
@@ -575,6 +578,7 @@ export const menu: ComponentDef = {
   aliases: ['dropdown-menu', 'action-menu', 'action-list', 'overflow-menu', 'kebab-menu', 'popup-menu', 'context-menu', 'menubar'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['menu'],
   summary: 'A list of actions on a raised panel, opened from a button. It closes once an action is chosen.',
   description:
     'A list of actions that opens from a button: the menu behind a "More" button, a dropdown of commands, or the menu a secondary click opens. It sits on a raised panel beside its trigger and closes when a person chooses an action, presses Escape or clicks outside. Items can be grouped under headings, split by dividers, turned on and off with a check, or open a submenu. Not a select (a menu does things, it does not choose a form value), not navigation (use links), and not a popover (a popover holds content, a menu holds actions).',

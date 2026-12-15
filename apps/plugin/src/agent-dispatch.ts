@@ -34,12 +34,12 @@ import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd
 import { RUN_CODE, parseRunCode, runCode } from './dev-commands';
 import { SCAN_FACTS, parseScanFacts, createScanFacts } from './scan-facts';
 import type { FactsHost } from './file-facts-figma';
-import type { MainToUi, StyleGuideOptions } from './messages';
+import type { MainToUi, PruneHold, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
-import { setProperties, type NodeWriteResult } from './agent-writes';
+import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
 
 /** Where a handler sends what it would show the designer, and the structured facts behind it. */
@@ -74,7 +74,7 @@ export type AgentActions = {
   styleGuide(options: StyleGuideOptions, sink: ActionSink): Promise<void>;
   /** `previewHash`: `null` for a preview, the preview's hash for a confirm (#3697 R6), as `updateComponents` takes it. */
   /** #5262: against the brand the file holds; the command's `input` is accepted and not read. */
-  prune(confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void>;
+  prune(confirm: boolean, previewHash: string | null, hold: PruneHold, sink: ActionSink): Promise<void>;
   seedFromFile(sink: ActionSink): Promise<void>;
   /** #2265: the in-place update's dry run (writes nothing) and the one-time baseline capture. */
   /** `previewHash` is `null` for a check and the check's hash for an apply (#2265 PR 2); `choices`, an apply's. */
@@ -95,7 +95,7 @@ export type AgentActions = {
    *  (Documentation › Specs) for the current page. */
   drawSpecs(def: string | undefined, scope: 'file' | 'page', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -234,7 +234,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'style-guide': (c, a, sink) => a.styleGuide((c as Extract<ValidCommand, { cmd: 'style-guide' }>).args, sink),
   prune: (c, a, sink) => {
     const args = (c as Extract<ValidCommand, { cmd: 'prune' }>).args;
-    return a.prune(args.confirm, args.confirm ? args.previewHash : null, sink);
+    return a.prune(args.confirm, args.confirm ? args.previewHash : null, {}, sink);
   },
   'update-components': (c, a, sink, d) => {
     const args = (c as Extract<ValidCommand, { cmd: 'update-components' }>).args;
@@ -257,6 +257,9 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
   // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
   'set-properties': (c, a, sink, d) => a.layerEdits('set-properties', () => setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args), sink),
+  // #5316 part 2: the other two node writes, each its own run through the same Layer edits entry (one operation).
+  'swap-instances': (c, a, sink, d) => a.layerEdits('swap-instances', () => swapInstances(writeHost(d), (c as Extract<ValidCommand, { cmd: 'swap-instances' }>).args), sink),
+  'restyle-text': (c, a, sink, d) => a.layerEdits('restyle-text', () => restyleText(writeHost(d), (c as Extract<ValidCommand, { cmd: 'restyle-text' }>).args), sink),
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');
@@ -266,7 +269,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'set-override' }>).args;
     return a.setOverride(args.changes, args.confirm ? args.previewHash : null, sink);
   },
-  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, sink),
+  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
   context: async (_c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');

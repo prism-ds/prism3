@@ -52,6 +52,7 @@
  * (Q533.1's one action, by type in code and by test and docs in Figma).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** The tone glyph. One part per tone because `glyph` substitutes the axis VALUE verbatim (FieldMessage's header). */
 const toneGlyph = (tone: string, glyph: string, shape: string) => ({
@@ -71,6 +72,7 @@ export const banner: ComponentDef = {
   aliases: ['alert', 'callout', 'inline-alert'],
   category: 'feedback',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['banner'],
   summary: 'A persistent message in the page flow about an important state, with an optional action.',
   description:
     'A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button under the text, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).',

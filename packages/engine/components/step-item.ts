@@ -34,6 +34,7 @@
  * #4341, option 3, chosen from a render beside Progress, Tabs and Breadcrumbs).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const stepItem: ComponentDef = {
   id: 'step-item',
@@ -41,6 +42,7 @@ export const stepItem: ComponentDef = {
   aliases: ['step', 'stepper-step'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['step-item'],
   summary: 'One step of a step indicator: a numbered disc, the step name and a line to the next step.',
   description:
     'One step in a Steps indicator. Its disc shows the step number, filled for the current step and outlined for a step not started yet. A complete step shows a check in a filled disc, and its name can be a link back to that step. A step with an error shows an error glyph in the danger color and keeps its name. A line runs to the next step. Items live inside Steps and are never placed on their own.',

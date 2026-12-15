@@ -95,6 +95,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const switchRow: ComponentDef = {
   id: 'switch-row',
@@ -105,6 +106,7 @@ export const switchRow: ComponentDef = {
   aliases: ['switch', 'toggle', 'toggle-switch', 'on-off', 'switch-group'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['switch-row'],
   inherits: 'checkbox-row',
   summary: 'Labeled switch for a setting that applies immediately. Label leads, switch trails.',
   description:

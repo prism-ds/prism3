@@ -127,6 +127,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE } from './text-field';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const select: ComponentDef = {
   id: 'select',
@@ -136,6 +137,7 @@ export const select: ComponentDef = {
   aliases: ['dropdown', 'picker', 'select-menu', 'listbox', 'select-panel', 'exposed-dropdown-menu'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['select'],
   summary: 'Closed control for picking one value from a known set. The menu is the platform\'s.',
   description:
     'A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform\'s (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).',

@@ -16,7 +16,7 @@
  *
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
-import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups } from '../../plugin/src/messages';
+import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
@@ -136,7 +136,9 @@ export type HostMessage =
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
   | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
-  | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null }
+  | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+      /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
+      sets?: { set: string; name: string; n: number }[] }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
   | { kind: 'add-queue'; queued: readonly string[]; error: string | null }
   // #2956 — the answer to "Turn off updates" / "Turn updates back on": the set, what was asked, and why it failed.
@@ -250,7 +252,7 @@ export interface HostCommit {
    *  true` performs the delete. `input` is the `BrandInput`, typed `unknown` here for the same reason
    *  `postTheme` is — to keep this DOM layer free of the engine type import. A delete echoes `previewHash`, the hash
    *  its preview's `prune-result` carried (#3697 R6); the host refuses one that does not match the file now. */
-  postPrune(input: unknown, confirm: boolean, previewHash?: string): void;
+  postPrune(input: unknown, confirm: boolean, previewHash?: string, hold?: PruneHold): void;
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs, the spec panels for the current page (`draw-specs`). Figma
    *  only; inert on the web. */
   postDrawSpecs(): void;
@@ -304,7 +306,7 @@ export interface HostCommit {
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
-  postPanelsClean(confirm: boolean): void;
+  postPanelsClean(confirm: boolean, hold?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
@@ -361,8 +363,16 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
   const modes = byKey(v.modes, 'collection');
   if (!styles || !variables || !modes) return null;
   const coll = (g: { key: string; names: string[] }[]) => g.map((x) => ({ collection: x.key, names: x.names }));
-  return { styles, variables: coll(variables), modes: coll(modes), collections: v.collections, furniture: v.furniture };
+  // #5198 slice 4: a stranded collection's variables (its slide-over) and the collections holding a color (the row's
+  // tile). Both optional: an older host sends neither, and a malformed one is dropped, never the whole preview.
+  const cv = byKey(v.collectionVars, 'collection');
+  return { styles, variables: coll(variables), modes: coll(modes), collections: v.collections, furniture: v.furniture,
+    ...(cv ? { collectionVars: coll(cv) } : {}), ...(strs(v.colorCollections) ? { colorCollections: v.colorCollections } : {}) };
 };
+/** #5198 slice 4: the removable usage panels by set, as `panels-clean-result` carries them. A malformed entry is dropped. */
+const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | null =>
+  Array.isArray(v) ? v.filter((x): x is { set: string; name: string; n: number } => rec(x) && typeof x.set === 'string' && typeof x.name === 'string'
+    && typeof x.n === 'number' && Number.isInteger(x.n) && x.n > 0).map((x) => ({ set: x.set, name: x.name, n: x.n })) : null;
 const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
 
 /** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
@@ -772,7 +782,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
-    return { kind: 'panels-clean-result', applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null };
+    const sets = panelSetsOf(m.sets);
+    return { kind: 'panels-clean-result', applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null,
+      ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
   // none. Ids that are not strings are dropped.
@@ -874,8 +886,11 @@ const figmaCommit = (): HostCommit => ({
   cleanUpStyleGuide(ids) {
     post({ type: 'style-guide-cleanup', ids: [...ids] });
   },
-  postPrune(input, confirm, previewHash) {
-    post(confirm ? { type: 'prune', input: input as ApplyTheme['input'], confirm: true, previewHash: previewHash ?? '' } : { type: 'prune', input: input as ApplyTheme['input'], confirm: false });
+  postPrune(input, confirm, previewHash, hold) {
+    // #5198 slice 4: a delete carries the rows Clean up held, and only when it held one, so a delete of everything is
+    // the message it always was.
+    const held = hold && Object.values(hold).some((x) => Array.isArray(x) && x.length > 0) ? { hold } : {};
+    post(confirm ? { type: 'prune', input: input as ApplyTheme['input'], confirm: true, previewHash: previewHash ?? '', ...held } : { type: 'prune', input: input as ApplyTheme['input'], confirm: false });
   },
   requestFileSets(input) {
     post({ type: 'file-sets-request', input: input as ApplyTheme['input'] });
@@ -916,8 +931,8 @@ const figmaCommit = (): HostCommit => ({
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
-  postPanelsClean(confirm) {
-    post({ type: 'panels-clean', confirm });
+  postPanelsClean(confirm, hold) {
+    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}) });
   },
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });

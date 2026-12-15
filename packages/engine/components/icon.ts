@@ -61,6 +61,7 @@ import { ComponentDef } from '../component-schema';
 // The vocabulary, imported rather than restated: `emit-icons.ts` proves it matches both the authored
 // mapping and the directory in BOTH directions, so a glyph cannot enter the set and miss the API (#833).
 import { ICON_NAMES } from '../icon-glyphs';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const icon: ComponentDef = {
   id: 'icon',
@@ -68,6 +69,7 @@ export const icon: ComponentDef = {
   aliases: ['glyph', 'symbol', 'svg-icon'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['icon'],
   summary: 'Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.',
   description:
     'A small vector glyph standing in for a concept, drawn on a square base-4/base-8 artboard at a fixed set of sizes. Decorative by default and hidden from assistive tech; a label is the one prop that makes it meaningful and named. Never the interactive element — an icon-only control is a Button that wraps one.',

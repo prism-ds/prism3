@@ -191,3 +191,15 @@ the claim does not name prints forever, and prints confidently. If the honest pr
 compute, compute it anyway; a cheap proxy does not weaken the check, it removes it and leaves prose that
 looks measured. This matters more if these verdicts are ever pinned as a gate, because pinning one that
 rests on a proxy bakes in a statement nobody is checking.
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+Runs prism3's own DTCG emitter and TokenPress's over the same brand and classifies every difference
+(#697's Verify bullet). `compare.ts` reports all five categories and always exits 0 — most of what it
+finds is a difference that is *right for its host*. `gate.ts` is the assertable subset, run in CI: it
+fails on the arms where a difference means one exporter is *wrong* rather than merely
+*different*. Its third file, `axes.ts`, is neither tool nor gate — it is #697's recorded **decision**
+about which collections' modes are an axis, wired in so mislabeling one fails a gate rather than
+sitting unchecked in prose. Don't promote a category from `compare.ts`'s five into `gate.ts`'s arms
+without deciding it is a *defect* rather than a documented disagreement; the categories deliberately
+left out are named in `gate.ts`'s own header, with why.

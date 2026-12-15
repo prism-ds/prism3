@@ -49,6 +49,7 @@
  * is baked in.
  */
 import { CodeOnlyEntry, ComponentDef, PartDef, PropDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /**
  * THE FOCUS EDGE (#3399, owner decisions Q22 A and Q22.1 A; replaces #3328's ring inside the border). A focused field
@@ -102,7 +103,7 @@ export const FOCUS_EDGE_STATUS_NOTE =
  * is the caller's, because that is where two fields differ. `test.ts` pins that TextField is byte-identical to
  * the def it was before the factory, and that Password binds TextField's token block plus `toggle.pad-block`.
  */
-export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'summary' | 'description' | 'accessibility' | 'content' | 'docs' | 'ai' | 'composition' | 'motion' | 'notes'> & {
+export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'tileGlyph' | 'summary' | 'description' | 'accessibility' | 'content' | 'docs' | 'ai' | 'composition' | 'motion' | 'notes'> & {
   aliases: string[];
   props: PropDef[];
   /** The field's edge action — see the factory's header. */
@@ -135,6 +136,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
   aliases: spec.aliases,
   category: 'form',
   status: 'draft',
+  tileGlyph: spec.tileGlyph,
   summary: spec.summary,
   description: spec.description,
 
@@ -721,6 +723,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
 export const textField: ComponentDef = makeTextField({
   id: 'text-field',
+  tileGlyph: TILE_GLYPHS['text-field'],
   levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
   name: 'TextField',
   aliases: ['text-input', 'input', 'textbox', 'formfield'],

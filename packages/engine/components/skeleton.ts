@@ -44,6 +44,7 @@
  *    posture, no token), so a resized instance keeps those two at their pixel widths. Code sets the percentages.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const skeleton: ComponentDef = {
   id: 'skeleton',
@@ -52,6 +53,7 @@ export const skeleton: ComponentDef = {
   aliases: ['placeholder', 'loading-placeholder', 'shimmer', 'skeleton-text', 'skeleton-avatar', 'skeleton-image'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['skeleton'],
   summary: 'Content-shaped placeholder for a first load. Reserves the box so nothing shifts on arrival.',
   description:
     'A quiet placeholder shaped like the content it stands for: lines of text, a circle for an avatar, or a rectangle for media or a card. It holds the final content\'s box during the first load of a known layout, so nothing moves when the content arrives. Compose skeletons inside the real layout, one per macro part of an item. A skeleton is hidden from assistive technology; the region that is loading carries the busy state and the one status message. In code it pulses softly, and the pulse stops under reduced motion.',

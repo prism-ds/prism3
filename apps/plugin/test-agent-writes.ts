@@ -1,5 +1,5 @@
 /**
- * THE AGENT LINK'S WRITE GUARD AND `set-properties` (#5316, #3147 Phase 2b; the proposal's §4, Q3147.11 A, Q3147.12 A).
+ * THE AGENT LINK'S WRITE GUARD, `set-properties`, `swap-instances` AND `restyle-text` (#5316, #3147 Phase 2b; the proposal's §4, Q3147.11 A, Q3147.12 A).
  *
  *   npx tsx apps/plugin/test-agent-writes.ts
  *
@@ -25,6 +25,18 @@
  *                    reached by a method (a bound variable on padding, a fill style), any other write on an instance
  *                    (deny by default), a removal, and a layer it did not clear.
  *   setprops/…       the result's `changed` and `refused`, one arm per refusal reason, by hand.
+ *   swap/…           (#5316 part 2) `swap-instances`: `swap/swapped` each component and size before and after;
+ *                    `swap/no-insert` exactly one swapComponent per listed instance in the write log, and no append,
+ *                    insert, create, clone, detach, reset or removal anywhere; `swap/import-timeout` a stalled import is
+ *                    reported for its own swap and the rest go ahead; `swap/version`, `swap/no-spec-override`, one arm
+ *                    per refusal reason and per protected kind, and bad args.
+ *   restyle/…        (#5316 part 2) `restyle-text`: a style attached only when family, style and size all match
+ *                    (`restyle/weight`, `/family`, `/size`, `/counterpart-weight` each leave a near match and list it),
+ *                    mixed, ambiguous, already styled, not text, font unavailable, characters and fills kept, the
+ *                    protected kinds, the version first (`restyle/only-style`) and bad args.
+ *   guard/instance-calls  (#5316 part 2) the instance allowlist is exactly the three calls the commands need, typed here.
+ *   guard/instance-calls-per-cmd  (#5316 review) each command may make only its own call: another's is a breach.
+ *   restyle/mixed-spacing  (#5316 review) a spacing mixed across ranges is reported as null and reads "Couldn't read".
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * own log; none is computed by `agent-write-guard.ts` or `agent-writes.ts`. The spec-field list the log is checked
@@ -42,13 +54,21 @@
  *     `protect.names` matched on the target only → `guard/protect (inside a name)`; the walk stopping at the page
  *     before `protect` → `guard/protect (page id)` and `(page name)`; the spec rule keyed on the op name only →
  *     `guard/breach: a bound variable on padding` and `a fill style`.
+ *   · (#5316 part 2) `swap-instances` creating an instance and inserting it instead of swapping → `swap/no-insert`;
+ *     `restyle-text` comparing without the font style, the family or the size → `restyle/weight`, `/family`, `/size`;
+ *     either calling its write on the node before the guard's → `swap/version`, `restyle/only-style`; a call added to
+ *     `INSTANCE_CALLS` → `guard/instance-calls`. (#5316 review) Only the layer's face loaded, not the style's →
+ *     `restyle/weight-spelling`; the mixed spacing passed through as the host's symbol → `restyle/mixed-spacing`; the
+ *     guard checking the union instead of the command's own calls → `guard/instance-calls-per-cmd`. Skipping the Layer edits hold fails `test-agent-link.ts`'s
+ *     `layer-edits/joins (<cmd>)`; dropping one from the studio's `AGENT_OP` fails `test-host-session.ts`'s
+ *     `layer-edits/run (<cmd>)`.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
 import type { AgentResult } from './src/agent-protocol';
 import { createDispatcher } from './src/agent-dispatch';
-import { openWriteGuard } from './src/agent-write-guard';
-import { setProperties, layerEditsVerdict } from './src/agent-writes';
+import { openWriteGuard, INSTANCE_CALLS, INSTANCE_CALLS_BY_CMD } from './src/agent-write-guard';
+import { setProperties, swapInstances, layerEditsVerdict } from './src/agent-writes';
 import { envelope } from './agent-snippets';
 import { NodeShim } from './file-shim';
 import type { NodeSpec } from './file-shim';
@@ -347,6 +367,335 @@ section('layer-edits/count — a layer listed in two edits counts once in the ro
   ok(b.headline === 'Changed 0 of 1 layer — the rest are listed', `layer-edits/count: a layer refused twice and not run counts once (${b.headline})`);
   const c = layerEditsVerdict({ ...base, changed: [{ id: 'A', prop: 'p', before: 1, after: 2 }], refused: [refused('B')] } as never);
   ok(c.headline === 'Changed 1 of 2 layers — the rest are listed', `layer-edits/count: two distinct layers stay two (${c.headline})`);
+}
+
+/* ══ #5316 part 2: swap-instances and restyle-text ═════════════════════════════════════════════════════════════ */
+
+// Their own fixture, typed here: two instances to swap, the components they swap to, text layers for each match case,
+// an instance whose text layers have counterparts in its main component, and a layer of each protected kind.
+const text = (id: string, family: string | null, style: string, size: number, extra: Partial<NodeSpec> = {}): NodeSpec => ({
+  id, type: 'TEXT', name: id, width: 100, height: 20, characters: `chars of ${id}`, fills: [{ type: 'SOLID', color: { r: 0.1, g: 0.2, b: 0.3 } }],
+  fontName: family === null ? 'MIXED' : { family, style }, fontSize: size, textStyleId: '', ...extra,
+});
+const inst = (id: string, main: string, extra: Partial<NodeSpec> = {}): NodeSpec => ({ id, type: 'INSTANCE', name: 'Button', width: 120, height: 40, main, fills: [], paddingLeft: 16, ...extra });
+const PAGES2: NodeSpec[] = [
+  { id: 'Q1', type: 'PAGE', name: 'Screens', children: [
+    { id: 'G1', type: 'FRAME', name: 'Checkout', width: 375, height: 812, children: [
+      inst('W1', 'K2'), inst('W2', 'K2'), inst('W3', 'K2'),
+      inst('W4', 'K2', { children: [inst('W4-icon', 'KI1', { width: 16, height: 16 })] }),
+      text('X1', 'Inter', 'Regular', 16, { lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PERCENT', value: 0 } }),
+      text('X2', 'Inter', 'Medium', 16),
+      text('X3', 'Roboto', 'Regular', 16),
+      text('X4', 'Inter', 'Regular', 18),
+      text('X5', null, 'Regular', 16),
+      text('X6', 'Inter', 'Regular', 16, { textStyleId: 'S:body' }),
+      text('X7', 'Inter', 'Regular', 12),
+      // Owner decision on PR 5354 (2026-12-14): a weight spelled without the space and in another case still matches "Semi Bold".
+      text('X8', 'Inter', 'semibold', 14),
+      text('X9', 'Inter', 'Semi Bold Italic', 14),
+      { id: 'ICARD', type: 'INSTANCE', name: 'Card', width: 300, height: 120, main: 'KC1', children: [
+        text('IICARD;KC1-title', 'Inter', 'Bold', 24),
+        text('IICARD;KC1-body', 'Inter', 'Medium', 16),
+        text('IICARD;KC1-plain', 'Inter', 'Regular', 16),
+      ] },
+    ] },
+    { id: 'LK2', type: 'FRAME', name: 'Note', locked: true, children: [inst('LW', 'K2'), text('LX', 'Inter', 'Regular', 16)] },
+    { id: 'OG2', type: 'FRAME', name: 'Original · Checkout', children: [inst('OW', 'K2'), text('OX', 'Inter', 'Regular', 16)] },
+  ] },
+  { id: 'Q2', type: 'PAGE', name: 'Checkout FINAL', children: [inst('FW', 'K2'), text('FX', 'Inter', 'Regular', 16)] },
+  { id: 'Q3', type: 'PAGE', name: 'Components', children: [
+    { id: 'KS1', type: 'COMPONENT_SET', name: 'Button', children: [
+      { id: 'K2', type: 'COMPONENT', name: 'Size=md', key: 'k-md', width: 120, height: 40 },
+      { id: 'K3', type: 'COMPONENT', name: 'Size=lg', key: 'k-lg', width: 140, height: 48 },
+    ] },
+    { id: 'KI1', type: 'COMPONENT', name: 'Icon/Cart', key: 'k-cart', width: 16, height: 16 },
+    { id: 'KC1', type: 'COMPONENT', name: 'Card', key: 'k-card', children: [
+      text('KC1-title', 'Inter', 'Bold', 24, { textStyleId: 'S:title' }),
+      text('KC1-body', 'Inter', 'Regular', 16, { textStyleId: 'S:body' }),
+      text('KC1-plain', 'Inter', 'Regular', 16),
+    ] },
+  ] },
+];
+const LIBRARY2 = {
+  'k-lib-pill': { id: 'LP', type: 'COMPONENT', name: 'Pill', key: 'k-lib-pill', width: 80, height: 28 } as NodeSpec,
+  'k-lib-star': { id: 'LS', type: 'COMPONENT', name: 'Icon/Star', key: 'k-lib-star', width: 20, height: 20 } as NodeSpec,
+  'k-hang': 'hang' as const,
+  'k-gone': 'refuse' as const,
+};
+const TEXT_STYLES = [
+  { id: 'S:body', name: 'Body/md', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, lineHeight: { unit: 'PIXELS', value: 24 }, letterSpacing: { unit: 'PERCENT', value: 0 } },
+  { id: 'S:label', name: 'Label', fontName: { family: 'Inter', style: 'Semi Bold' }, fontSize: 14 },
+  { id: 'S:title', name: 'Title', fontName: { family: 'Inter', style: 'Bold' }, fontSize: 24 },
+  { id: 'S:cap', name: 'Caption', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12 },
+  { id: 'S:cap-old', name: 'Caption (old)', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12 },
+];
+const fresh2 = (opts: { refuseVersion?: boolean; fonts?: string[] } = {}) => new NodeShim(PAGES2, { library: LIBRARY2, textStyles: TEXT_STYLES, ...opts });
+/** Every instance in this fixture, and every layer inside one: by hand. */
+const INSIDE2 = ['W1', 'W2', 'W3', 'W4', 'W4-icon', 'ICARD', 'IICARD;KC1-title', 'IICARD;KC1-body', 'IICARD;KC1-plain', 'LW', 'OW', 'FW'];
+const specWrites = (fx: NodeShim, inside: string[]) => fx.writes.filter((w) => {
+  const m = /^(?:set|define|delete|call) (.+)\.([^.]+)$/.exec(w);
+  return !!m && inside.includes(m[1]) && SPEC.includes(m[2]);
+});
+/** Calls that make, insert, append, clone, detach, reset or remove a layer: none is ever a swap. */
+const INSERTS = /\.(appendChild|insertChild|createInstance|clone|detachInstance|resetOverrides|remove)$/;
+type SwapData = { version: string | null; versionId: string | null; swapped: unknown[]; changed: unknown[]; refused: unknown[]; partial: boolean; notRun: string[]; serverReadBack: string };
+type RestyleData = { version: string | null; versionId: string | null; restyled: number; changed: unknown[]; unmatched: unknown[]; already: string[]; refused: unknown[]; partial: boolean; notRun: string[] };
+const sd = (r: AgentResult) => (r.result?.data ?? {}) as SwapData;
+const rd = (r: AgentResult) => (r.result?.data ?? {}) as RestyleData;
+const styleOf = (fx: NodeShim, id: string) => fx.byId.get(id).textStyleId as string;
+
+/* ── swap-instances ─────────────────────────────────────────────────────────────────────────────────────── */
+section('swap-instances — swapComponent on the instance already there, never an insert (#5316 part 2)');
+{
+  const fx = fresh2();
+  const parentBefore = fx.byId.get('G1').children.map((c: { id: string }) => c.id).join(',');
+  const r = await run(fx, 'swap-instances', { version: 'Before swaps', swaps: [
+    { id: 'W1', to: { localId: 'K3' } },
+    { id: 'W2', to: { key: 'k-lib-pill' } },
+    { id: 'W4-icon', to: { key: 'k-lib-star' } },
+  ] });
+  ok(r.ok === true && !r.error && r.result?.verdict === null, `#5316 swap/envelope: answered ok, with no verdict (${JSON.stringify(r.error ?? r.result?.verdict ?? null)})`);
+  ok(canon(sd(r)) === canon({
+    version: 'Before swaps', versionId: 'version:1',
+    swapped: [
+      { id: 'W1', from: { id: 'K2', key: 'k-md', name: 'Size=md' }, to: { id: 'K3', key: 'k-lg', name: 'Size=lg' }, sizeBefore: { width: 120, height: 40 }, sizeAfter: { width: 140, height: 48 } },
+      { id: 'W2', from: { id: 'K2', key: 'k-md', name: 'Size=md' }, to: { id: 'LP', key: 'k-lib-pill', name: 'Pill' }, sizeBefore: { width: 120, height: 40 }, sizeAfter: { width: 80, height: 28 } },
+      { id: 'W4-icon', from: { id: 'KI1', key: 'k-cart', name: 'Icon/Cart' }, to: { id: 'LS', key: 'k-lib-star', name: 'Icon/Star' }, sizeBefore: { width: 16, height: 16 }, sizeAfter: { width: 20, height: 20 } },
+    ],
+    changed: [
+      { id: 'W1', prop: 'component', before: 'Size=md', after: 'Size=lg' },
+      { id: 'W2', prop: 'component', before: 'Size=md', after: 'Pill' },
+      { id: 'W4-icon', prop: 'component', before: 'Icon/Cart', after: 'Icon/Star' },
+    ],
+    refused: [], partial: false, notRun: [], serverReadBack: 'required',
+  }), `#5316 swap/swapped: each swap's component before and after, by local id and by key, a nested instance's too, and the sizes as read (${canon(sd(r))})`);
+  const mains = await Promise.all(['W1', 'W2', 'W4-icon'].map(async (id) => (await fx.byId.get(id).getMainComponentAsync())?.id));
+  // swap/no-insert: the write log has exactly one swapComponent per listed instance and nothing that makes or moves a layer.
+  ok(canon(fx.writes) === canon(['version Before swaps', 'call W1.swapComponent', 'call W2.swapComponent', 'call W4-icon.swapComponent'])
+    && canon(fx.calls) === canon([{ id: 'W1', method: 'swapComponent', args: [{ node: 'K3' }] }, { id: 'W2', method: 'swapComponent', args: [{ node: 'LP' }] }, { id: 'W4-icon', method: 'swapComponent', args: [{ node: 'LS' }] }])
+    && !fx.writes.some((w) => INSERTS.test(w))
+    && fx.byId.get('G1').children.map((c: { id: string }) => c.id).join(',') === parentBefore && fx.byId.get('W4').children.map((c: { id: string }) => c.id).join(',') === 'W4-icon'
+    && canon(mains) === canon(['K3', 'LP', 'LS']),
+    `#5316 swap/no-insert: one swapComponent on each listed instance, no append, insert, create, clone, detach, reset or removal, every layer where it was (${canon(fx.writes)})`);
+  ok(specWrites(fx, INSIDE2).length === 0, `#5316 swap/no-spec-override: no paint, padding, radius or size field written on an instance or inside one (${specWrites(fx, INSIDE2).join(', ') || 'none'})`);
+  ok(fx.writes[0] === 'version Before swaps' && fx.versions.length === 1 && fx.versions[0].description === `Engine ${ENGINE_VERSION}. Agent link: swap-instances, 3 layers listed.`,
+    `#5316 swap/version: the named version is the log's first line, before the first swap, saved once (${canon(fx.writes)} ${JSON.stringify(fx.versions)})`);
+}
+section('swap/refused — one arm per reason, each swap all or nothing (#5316 part 2)');
+{
+  const cases: Array<[string, unknown, unknown]> = [
+    ['not-found', { id: 'nope', to: { localId: 'K3' } }, { id: 'nope', reason: 'not-found' }],
+    ['not-instance', { id: 'X1', to: { localId: 'K3' } }, { id: 'X1', reason: 'not-instance', detail: 'a TEXT layer is not an instance, so it has no component to swap' }],
+    ['bad-value/local-not-component', { id: 'W1', to: { localId: 'X1' } }, { id: 'W1', reason: 'bad-value', detail: 'layer X1 is not a component in this file' }],
+    ['bad-value/local-missing', { id: 'W1', to: { localId: '0:404' } }, { id: 'W1', reason: 'bad-value', detail: 'layer 0:404 is not a component in this file' }],
+    ['bad-value/set', { id: 'W1', to: { localId: 'KS1' } }, { id: 'W1', reason: 'bad-value', detail: 'layer KS1 is not a component in this file' }],
+    ['bad-value/import', { id: 'W1', to: { key: 'k-gone' } }, { id: 'W1', reason: 'bad-value', detail: 'the component with key k-gone could not be imported: in importComponentByKeyAsync: Could not find a published component with key "k-gone"' }],
+    ['protected/final', { id: 'FW', to: { localId: 'K3' } }, { id: 'FW', reason: 'protected', rule: 'final', at: 'Q2' }],
+    ['protected/locked', { id: 'LW', to: { localId: 'K3' } }, { id: 'LW', reason: 'protected', rule: 'locked', at: 'LK2' }],
+    ['protected/original', { id: 'OW', to: { localId: 'K3' } }, { id: 'OW', reason: 'protected', rule: 'original', at: 'OG2' }],
+  ];
+  for (const [label, swap, want] of cases) {
+    const fx = fresh2();
+    const id = (swap as { id: string }).id;
+    const main = fx.byId.get(id) ? (await fx.byId.get(id).getMainComponentAsync?.())?.id : null;
+    const r = await run(fx, 'swap-instances', { version: 'v', swaps: [swap] });
+    const after = fx.byId.get(id) ? (await fx.byId.get(id).getMainComponentAsync?.())?.id : null;
+    ok(r.ok === true && canon(sd(r).refused) === canon([want]) && sd(r).swapped.length === 0 && fx.writes.length === 0 && fx.versions.length === 0 && main === after,
+      `#5316 swap/${label}: refused as written, untouched, nothing written, not even a version (${canon(sd(r).refused)}; ${fx.writes.join(', ') || 'no writes'})`);
+  }
+  await (async () => {
+    const fx = fresh2();
+    const r = await run(fx, 'swap-instances', { version: 'v', swaps: [{ id: 'W1', to: { localId: 'K3' } }], protect: { names: ['^Checkout$'] } });
+    ok(canon(sd(r).refused) === canon([{ id: 'W1', reason: 'protected', rule: 'protect', at: 'G1' }]) && fx.writes.length === 0,
+      `#5316 swap/protect: a protect name pattern covers what is inside it (${canon(sd(r).refused)})`);
+  })();
+  // swap/import-timeout: a stalled import refuses its own swap after the timeout, and the next swap still runs. (Called
+  // directly: the dispatcher's route takes the real 20 s timeout.)
+  const fx = fresh2();
+  const direct = await swapInstances(hostOf(fx), { version: 'v', swaps: [{ id: 'W1', to: { key: 'k-hang' } }, { id: 'W2', to: { localId: 'K3' } }] }, { importTimeoutMs: 30 });
+  ok(canon(direct.refused) === canon([{ id: 'W1', reason: 'bad-value', detail: 'the component with key k-hang could not be imported: no answer after 30 ms' }])
+    && canon(direct.changed) === canon([{ id: 'W2', prop: 'component', before: 'Size=md', after: 'Size=lg' }])
+    && canon(fx.writes) === canon(['version v', 'call W2.swapComponent']),
+    `#5316 swap/import-timeout: a stalled import is reported for its own swap, and the rest go ahead (${canon(direct)})`);
+  let t = 0;
+  const b = await swapInstances(hostOf(fresh2()), { version: 'v', budgetMs: 100, swaps: ['W1', 'W2', 'W3'].map((id) => ({ id, to: { localId: 'K3' } })) }, { now: () => (t += 60) });
+  ok(b.partial === true && canon(b.notRun) === canon(['W3']) && b.swapped.length === 2, `#5316 swap/budget: past its budget the run stops between swaps, the rest listed (${canon(b.notRun)})`);
+}
+section('swap/args — malformed swaps are bad-args, never run (#5316 part 2)');
+{
+  for (const [label, args] of [
+    ['no version', { swaps: [{ id: 'W1', to: { localId: 'K3' } }] }],
+    ['no swaps', { version: 'v', swaps: [] }],
+    ['both key and localId', { version: 'v', swaps: [{ id: 'W1', to: { key: 'k-lg', localId: 'K3' } }] }],
+    ['an insert asked for', { version: 'v', swaps: [{ id: 'W1', to: { localId: 'K3' }, insertInto: 'G1' }] }],
+    ['an id twice', { version: 'v', swaps: [{ id: 'W1', to: { localId: 'K3' } }, { id: 'W1', to: { key: 'k-lg' } }] }],
+    ['an unknown arg', { version: 'v', swaps: [{ id: 'W1', to: { localId: 'K3' } }], resetOverrides: true }],
+  ] as const) {
+    const fx = fresh2();
+    const r = await run(fx, 'swap-instances', args);
+    ok(r.ok === false && r.error?.code === 'bad-args' && fx.writes.length === 0 && fx.versions.length === 0, `#5316 swap/args: ${label} is bad-args and nothing is written (${JSON.stringify(r.error)})`);
+  }
+}
+
+/* ── restyle-text ───────────────────────────────────────────────────────────────────────────────────────── */
+section('restyle-text — a style attached only when family, style and size all match (#5316 part 2)');
+{
+  const fx = fresh2();
+  const keep = ['X1', 'X2', 'X3', 'X4'].map((id) => [fx.byId.get(id).characters, JSON.stringify(fx.byId.get(id).fills)]);
+  const r = await run(fx, 'restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'W1'] });
+  ok(r.ok === true && !r.error && r.result?.verdict === null, `#5316 restyle/envelope: answered ok, with no verdict (${JSON.stringify(r.error ?? r.result?.verdict ?? null)})`);
+  const d = rd(r);
+  ok(canon(d.changed.filter((c) => (c as { prop: string }).prop === 'textStyle')) === canon([{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }]) && d.restyled === 1 && styleOf(fx, 'X1') === 'S:body',
+    `#5316 restyle/match: the one layer whose family, style and size equal a local style's gets it (${canon(d.changed)})`);
+  // Owner decision on PR 5354 (2026-12-14): line height and letter spacing are not matched on; what the style moved is listed. X1's line
+  // height was Auto and Body/md's is 24 px; its letter spacing was already 0%, so it is not listed.
+  ok(canon(d.changed) === canon([{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }, { id: 'X1', prop: 'lineHeight', before: { unit: 'AUTO' }, after: { unit: 'PIXELS', value: 24 } }]),
+    `#5316 restyle/spacing: the line height the style changed is listed beside it, the letter spacing it kept is not (${canon(d.changed)})`);
+  const um = (id: string) => (d.unmatched as Array<{ id: string }>).find((u) => u.id === id);
+  ok(canon(um('X2')) === canon({ id: 'X2', reason: 'no-style', detail: 'no local text style is Inter Medium 16' }) && styleOf(fx, 'X2') === '',
+    `#5316 restyle/weight: Inter Medium 16 is left as it is and listed, though Body/md is Inter Regular 16 (${canon(um('X2'))})`);
+  ok(canon(um('X3')) === canon({ id: 'X3', reason: 'no-style', detail: 'no local text style is Roboto Regular 16' }) && styleOf(fx, 'X3') === '',
+    `#5316 restyle/family: Roboto Regular 16 is left and listed (${canon(um('X3'))})`);
+  ok(canon(um('X4')) === canon({ id: 'X4', reason: 'no-style', detail: 'no local text style is Inter Regular 18' }) && styleOf(fx, 'X4') === '',
+    `#5316 restyle/size: Inter Regular 18 is left and listed (${canon(um('X4'))})`);
+  ok(canon(um('X5')) === canon({ id: 'X5', reason: 'mixed', detail: 'the layer mixes fonts or sizes, so no one style matches it' }), `#5316 restyle/mixed: a layer of mixed fonts is left and listed (${canon(um('X5'))})`);
+  ok(canon(um('X7')) === canon({ id: 'X7', reason: 'ambiguous', detail: '2 local text styles are Inter Regular 12: Caption, Caption (old)' }) && styleOf(fx, 'X7') === '',
+    `#5316 restyle/ambiguous: two matching styles, neither is picked (${canon(um('X7'))})`);
+  ok(canon(um('W1')) === canon({ id: 'W1', reason: 'not-text', detail: 'the layer is INSTANCE, not TEXT' }), `#5316 restyle/not-text: an instance is listed, not written (${canon(um('W1'))})`);
+  ok(canon(d.already) === canon(['X6']) && d.unmatched.length === 6 && d.refused.length === 0, `#5316 restyle/already: a layer that has the style is not written again (${canon(d.already)})`);
+  ok(canon(fx.writes) === canon(['version Before restyle', 'call X1.setTextStyleIdAsync']) && canon(fx.calls) === canon([{ id: 'X1', method: 'setTextStyleIdAsync', args: ['S:body'] }]),
+    `#5316 restyle/only-style: one named version, then one setTextStyleIdAsync, on the matched layer only (${canon(fx.writes)})`);
+  ok(canon(['X1', 'X2', 'X3', 'X4'].map((id) => [fx.byId.get(id).characters, JSON.stringify(fx.byId.get(id).fills)])) === canon(keep),
+    '#5316 restyle/kept: characters and fills are as they were, the restyled layer\'s included');
+  ok(fx.loaded.has('Inter|Regular') && fx.loaded.size === 1, `#5316 restyle/font: the matched layer's font is loaded before its style is attached (${[...fx.loaded].join(', ')})`);
+}
+section('restyle/weight-spelling — a font style name matches whatever its spaces and case (#5316, owner decision 2026-12-14)');
+{
+  const fx = fresh2();
+  const r = await run(fx, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X8', 'X9'] });
+  const d = rd(r);
+  ok(canon(d.changed) === canon([{ id: 'X8', prop: 'textStyle', before: null, after: 'Label' }]) && styleOf(fx, 'X8') === 'S:label',
+    `#5316 restyle/weight-spelling: "semibold" matches the style's "Semi Bold" (${canon(d.changed)})`);
+  ok(canon(d.unmatched) === canon([{ id: 'X9', reason: 'no-style', detail: 'no local text style is Inter Semi Bold Italic 14' }]) && styleOf(fx, 'X9') === '',
+    `#5316 restyle/weight-spelling: an italic is still not its roman, so "Semi Bold Italic" is left and listed (${canon(d.unmatched)})`);
+}
+section('restyle/counterpart — the style of the same layer in the main component, on the same match (#5316 part 2)');
+{
+  const fx = fresh2();
+  const r = await run(fx, 'restyle-text', { version: 'v', mode: 'instance-counterpart', ids: ['IICARD;KC1-title', 'IICARD;KC1-body', 'IICARD;KC1-plain', 'X1'] });
+  const d = rd(r);
+  ok(canon(d.changed) === canon([{ id: 'IICARD;KC1-title', prop: 'textStyle', before: null, after: 'Title' }]) && styleOf(fx, 'IICARD;KC1-title') === 'S:title',
+    `#5316 restyle/counterpart: a text layer inside an instance gets its main component's style when the fonts match (${canon(d.changed)})`);
+  ok(canon(d.unmatched) === canon([
+    { id: 'IICARD;KC1-body', reason: 'mismatch', detail: 'the main component\'s style Body/md differs: style "Medium" vs "Regular"' },
+    { id: 'IICARD;KC1-plain', reason: 'no-style', detail: 'the main component\'s layer KC1-plain has no text style' },
+    { id: 'X1', reason: 'no-counterpart', detail: 'the layer is not inside an instance' },
+  ]) && styleOf(fx, 'IICARD;KC1-body') === '',
+    `#5316 restyle/counterpart-weight: a weight that differs from the counterpart's style is left and listed (${canon(d.unmatched)})`);
+  ok(canon(fx.writes) === canon(['version v', 'call IICARD;KC1-title.setTextStyleIdAsync']) && specWrites(fx, INSIDE2).length === 0,
+    `#5316 restyle/no-spec-override: inside an instance, the one write is the style, never a spec field (${canon(fx.writes)})`);
+}
+section('restyle/guard — the same protected layers, version first, and a font that will not load (#5316 part 2)');
+{
+  for (const [id, want] of [['FX', { id: 'FX', reason: 'protected', rule: 'final', at: 'Q2' }], ['LX', { id: 'LX', reason: 'protected', rule: 'locked', at: 'LK2' }], ['OX', { id: 'OX', reason: 'protected', rule: 'original', at: 'OG2' }]] as const) {
+    const fx = fresh2();
+    const r = await run(fx, 'restyle-text', { version: 'v', mode: 'match-style', ids: [id] });
+    ok(canon(rd(r).refused) === canon([want]) && fx.writes.length === 0 && styleOf(fx, id) === '', `#5316 restyle/${want.rule}: ${id} refused, untouched, no version (${canon(rd(r).refused)})`);
+  }
+  for (const [label, args] of [
+    ['no version', { mode: 'match-style', ids: ['X1'] }],
+    ['no mode', { version: 'v', ids: ['X1'] }],
+    ['an unknown mode', { version: 'v', mode: 'nearest', ids: ['X1'] }],
+    ['no ids', { version: 'v', mode: 'match-style', ids: [] }],
+    ['an id twice', { version: 'v', mode: 'match-style', ids: ['X1', 'X1'] }],
+    ['an unknown arg', { version: 'v', mode: 'match-style', ids: ['X1'], loose: true }],
+  ] as const) {
+    const fx = fresh2();
+    const r = await run(fx, 'restyle-text', args);
+    ok(r.ok === false && r.error?.code === 'bad-args' && fx.writes.length === 0 && fx.versions.length === 0, `#5316 restyle/args: ${label} is bad-args and nothing is written (${JSON.stringify(r.error)})`);
+  }
+  const refusing = fresh2({ refuseVersion: true });
+  const rr = await run(refusing, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X1'] });
+  ok(rr.ok === false && rr.error?.code === 'handler-threw' && refusing.writes.length === 0 && styleOf(refusing, 'X1') === '',
+    `#5316 restyle/version (refused): a host that refuses the save leaves the layer unwritten (${JSON.stringify(rr.error)})`);
+  const swapRefusing = fresh2({ refuseVersion: true });
+  const sr = await run(swapRefusing, 'swap-instances', { version: 'v', swaps: [{ id: 'W1', to: { localId: 'K3' } }] });
+  ok(sr.ok === false && sr.error?.code === 'handler-threw' && swapRefusing.writes.length === 0 && (await swapRefusing.byId.get('W1').getMainComponentAsync()).id === 'K2',
+    `#5316 swap/version (refused): a host that refuses the save leaves the instance unswapped (${JSON.stringify(sr.error)})`);
+  const noFont = fresh2({ fonts: [] });
+  const nf = await run(noFont, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X1'] });
+  ok(canon(rd(nf).unmatched) === canon([{ id: 'X1', reason: 'font-unavailable', detail: 'Inter Regular could not be loaded: The font "Inter Regular" could not be loaded' }]) && noFont.writes.length === 0,
+    `#5316 restyle/font-unavailable: a font that will not load leaves the layer, and nothing is written (${canon(rd(nf).unmatched)})`);
+}
+section('guard/instance-calls — the calls a command may make on an instance or inside one, exactly (#5316 part 2)');
+{
+  // Typed here. Each command's one call: set-properties' setProperties, swap-instances' swapComponent, restyle-text's
+  // setTextStyleIdAsync. Anything added to the guard's list beyond these fails this arm.
+  const WANT = ['setProperties', 'setTextStyleIdAsync', 'swapComponent'];
+  ok(canon([...INSTANCE_CALLS].sort()) === canon(WANT), `#5316 guard/instance-calls: the allowlist is exactly ${WANT.join(', ')} (${[...INSTANCE_CALLS].join(', ')})`);
+  const fx = fresh2();
+  const guard = openWriteGuard(hostOf(fx), { cmd: 'test', version: 'v', ids: ['W1', 'IICARD;KC1-title'] });
+  const w = await guard.target('W1');
+  const tl = await guard.target('IICARD;KC1-title');
+  const throws = async (f: () => Promise<unknown>): Promise<string> => { try { await f(); return ''; } catch (e) { return (e as Error).constructor.name; } };
+  const asked: Array<[string, Promise<string>]> = w.ok && tl.ok ? [
+    ['a text range style inside an instance', throws(() => guard.write(tl.target, { call: 'setRangeTextStyleIdAsync', args: [0, 1, 'S:body'] }))],
+    ['characters inside an instance', throws(() => guard.write(tl.target, { set: 'characters', value: 'x' }))],
+    ['createInstance on an instance', throws(() => guard.write(w.target, { call: 'createInstance', args: [] }))],
+    ['insertChild on an instance', throws(() => guard.write(w.target, { call: 'insertChild', args: [0, {}] }))],
+  ] : [];
+  for (const [label, p] of asked) ok(await p === 'GuardBreach', `#5316 guard/instance-calls: ${label} is a GuardBreach`);
+  ok(asked.length === 4 && fx.writes.length === 0, `#5316 guard/instance-calls: none wrote anything (${fx.writes.join(', ') || 'no writes'})`);
+}
+section('guard/instance-calls-per-cmd — each command may make only its own call on an instance (#5316 review)');
+{
+  // Typed here: each command's one call. Another command's call is a breach, through the guard opened for that command.
+  const WANT = { 'restyle-text': ['setTextStyleIdAsync'], 'set-properties': ['setProperties'], 'swap-instances': ['swapComponent'] };
+  const got = Object.fromEntries(Object.entries(INSTANCE_CALLS_BY_CMD).map(([k, v]) => [k, [...v].sort()]));
+  ok(canon(got) === canon(WANT), `#5316 guard/instance-calls-per-cmd: each command's calls are exactly its own (${canon(got)})`);
+  const fx = fresh2();
+  const throws = async (f: () => Promise<unknown>): Promise<string> => { try { await f(); return ''; } catch (e) { return (e as Error).constructor.name; } };
+  const asRestyle = openWriteGuard(hostOf(fx), { cmd: 'restyle-text', version: 'v', ids: ['W1'] });
+  const w = await asRestyle.target('W1');
+  const asSwap = openWriteGuard(hostOf(fx), { cmd: 'swap-instances', version: 'v', ids: ['IICARD;KC1-title'] });
+  const tl = await asSwap.target('IICARD;KC1-title');
+  const k3 = fx.byId.get('K3');
+  const a = w.ok ? await throws(() => asRestyle.write(w.target, { call: 'swapComponent', args: [k3] })) : 'not cleared';
+  const b = tl.ok ? await throws(() => asSwap.write(tl.target, { call: 'setTextStyleIdAsync', args: ['S:title'] })) : 'not cleared';
+  ok(a === 'GuardBreach' && b === 'GuardBreach' && fx.writes.length === 0,
+    `#5316 guard/instance-calls-per-cmd: restyle-text's swapComponent and swap-instances' setTextStyleIdAsync are each a GuardBreach, and nothing is written (${a}, ${b}; ${fx.writes.join(', ') || 'no writes'})`);
+}
+section('restyle/mixed-spacing — a line height or letter spacing mixed across ranges reads as unreadable, never a symbol (#5316 review)');
+{
+  // A layer of one font and size whose spacing is mixed across its ranges: the host reads it as `figma.mixed`, a symbol.
+  // The style still matches on family, style and size, and attaching it makes the spacing uniform. Typed expectations.
+  const MIXED = Symbol('figma.mixed');
+  const fx = new NodeShim([{ id: 'QM', type: 'PAGE', name: 'Screens', children: [
+    text('XM', 'Inter', 'Regular', 14, { lineHeight: MIXED as unknown as NodeSpec['lineHeight'], letterSpacing: MIXED as unknown as NodeSpec['letterSpacing'] }),
+  ] }] as NodeSpec[], { textStyles: [{ id: 'S:small', name: 'Body/sm', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 14, lineHeight: { unit: 'PIXELS', value: 20 }, letterSpacing: { unit: 'PERCENT', value: 0 } }] });
+  const d = rd(await run(fx, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['XM'] }));
+  const rows = layerEditsVerdict(d as unknown as Parameters<typeof layerEditsVerdict>[0]).lines;
+  ok(canon(d.changed) === canon([
+    { id: 'XM', prop: 'textStyle', before: null, after: 'Body/sm' },
+    { id: 'XM', prop: 'lineHeight', before: null, after: { unit: 'PIXELS', value: 20 } },
+    { id: 'XM', prop: 'letterSpacing', before: null, after: { unit: 'PERCENT', value: 0 } },
+  ]) && canon(rows) === canon(['XM · textStyle: No style → Body/sm', "XM · lineHeight: Couldn't read → 20px", "XM · letterSpacing: Couldn't read → 0%"]),
+    `#5316 restyle/mixed-spacing: a mixed line height and letter spacing are reported as null and read "Couldn't read" in the row, not as a symbol (${canon(d.changed)} ${canon(rows)})`);
+}
+section('layer-edits/unmatched — a restyle\'s unmatched layers keep its row from reading ok (#5316 part 2)');
+{
+  const v = layerEditsVerdict({ version: 'v', changed: [{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }], refused: [], notRun: [], unmatched: [{ id: 'X2', reason: 'no-style', detail: 'x' }] });
+  ok(v.ok === false && v.headline === 'Changed 1 of 2 layers — the rest are listed' && canon(v.lines) === canon(['X1 · textStyle: No style → Body/md', 'X2: left as it is — no-style']),
+    `#5316 layer-edits/unmatched: the row counts and lists the layer left as it is (${canon(v)})`);
+  // Owner decision on PR 5354 (2026-12-14): no null in a row. Typed here: "No style", "Couldn't read", and spacing in its unit.
+  const w = layerEditsVerdict({ version: 'v', refused: [], notRun: [], changed: [
+    { id: 'W1', prop: 'component', before: null, after: 'Pill' },
+    { id: 'X1', prop: 'textStyle', before: 'Body/sm', after: 'Body/md' },
+    { id: 'X1', prop: 'lineHeight', before: { unit: 'AUTO' }, after: { unit: 'PIXELS', value: 24 } },
+    { id: 'X1', prop: 'letterSpacing', before: { unit: 'PERCENT', value: 0 }, after: { unit: 'PIXELS', value: 0.5 } },
+  ] });
+  ok(canon(w.lines) === canon(['W1 · component: Couldn\'t read → Pill', 'X1 · textStyle: Body/sm → Body/md', 'X1 · lineHeight: Auto → 24px', 'X1 · letterSpacing: 0% → 0.5px']) && w.headline === 'Changed 2 layers',
+    `#5316 layer-edits/words: an unread component reads "Couldn't read", a missing style "No style", spacing in its unit, and the headline counts layers (${canon(w)})`);
 }
 
 if (failed) { console.error(`\n${failed} of ${executed} agent-write checks failed`); process.exit(1); }

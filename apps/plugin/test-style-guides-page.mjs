@@ -640,14 +640,15 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
     retired: [{ id: '12:34', name: 'Style guide — Inverse' }, { id: '12:99', name: 'Style guide — Legacy' }] });
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-  // #4878 (owner decision A): the tables are Clean up's "Style-guide tables" row, its names under the row's disclosure, and
-  // the one Remove takes them.
+  // #5198 slice 4 (the q5-cleanup board): each table is its own row in the "Style-guide tables" group, named, with the
+  // board's second line and Retired; the one Remove takes the checked ones.
   await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
-  const offer = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-tables"]')?.textContent ?? '', names: [...document.querySelectorAll('#p3-upd-clean-tables li')].map((li) => li.textContent),
+  const offer = await page.evaluate(() => ({ group: document.querySelector('[data-p3="clean-group-tables"]') ? 'listed' : null,
+    names: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-row-word"]')?.textContent ?? null]),
     label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
   let st = await read(page);
-  ok(offer.row === 'Style-guide tables · 2' && JSON.stringify(offer.names) === JSON.stringify(['Style guide — Inverse', 'Style guide — Legacy']) && sentOf(st, 'style-guide-cleanup').length === 0,
-    `Q668 A, Q412 A, #4878: Clean up lists each retired table by name, under its row, and removes nothing (${JSON.stringify(offer)})`);
+  ok(offer.group === 'listed' && JSON.stringify(offer.names) === JSON.stringify([['Style guide — Inverse', 'Retired'], ['Style guide — Legacy', 'Retired']]) && sentOf(st, 'style-guide-cleanup').length === 0,
+    `Q668 A, Q412 A, #5198 s4: Clean up lists each retired table as its own row, Retired, and removes nothing (${JSON.stringify(offer)})`);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);

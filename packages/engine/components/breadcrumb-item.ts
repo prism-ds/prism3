@@ -44,6 +44,7 @@
  * separator and the current member does not.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbItem: ComponentDef = {
   id: 'breadcrumb-item',
@@ -51,6 +52,7 @@ export const breadcrumbItem: ComponentDef = {
   aliases: ['crumb', 'breadcrumb-step'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['breadcrumb-item'],
   summary: 'One step in a breadcrumb trail: a link, the current page, or the collapsed steps.',
   description:
     'One step in a Breadcrumbs trail. An ancestor is an underlined link to a page above the current one, followed by a chevron or a slash. The current page is plain text in the primary text color, last in the trail and not a link. The overflow step stands for the steps a long trail hides: a small icon-only button that shows them in place when pressed. Items live inside Breadcrumbs and are never placed on their own.',

@@ -148,7 +148,8 @@ const BASELINE = 'packages/engine/schema/shape-index.json';
 const CITING_FILES_FLOOR = [
   'docs/00-progress.md',
   'docs/35-naming-and-packaging.md',
-  'CONTRIBUTING.md',
+  // #5397 L3: CONTRIBUTING.md §3's citations moved to the gate reference with the rationale they sat in.
+  'docs/gates-reference.md',
   '.github/pull_request_template.md',
   'packages/engine/typecheck-components.ts',
   'packages/engine/lint-doc-gates.ts',

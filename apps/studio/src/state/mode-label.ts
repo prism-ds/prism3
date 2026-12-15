@@ -11,3 +11,25 @@ const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-l
  *  theme's `brand-b` reads "Brand B", the name its issue gives it. The slug stays the mode's name everywhere else. */
 export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
+
+/** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
+export type ModeGroup = { readonly brand: string; readonly modes: readonly { readonly mode: string; readonly label: string }[] };
+/** The mode select's options grouped by brand (#5368, owner decision 2026-12-14: the multi-brand stop-gap), or `null`
+ *  for a one-brand file, which shows no heading. No new words: the file's own brand is headed by its own name
+ *  (`fileBrand`, as the brand switcher shows it), and an added brand (`customModes[].brand`, #4472) by its slug read as
+ *  words, as `customModeLabel` reads a mode's. Every mode keeps its own label under the heading ("Brand B
+ *  Light", owner decision A, 2026-12-14): a closed select shows only the chosen option's text, so the label has to name
+ *  the brand. A custom mode with no brand stays with the file's own modes. Groups in the order their first mode appears; modes in the order given. */
+export const modeGroups = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string }[] | undefined,
+  fileBrand: string): ModeGroup[] | null => {
+  const owned = new Map((customModes ?? []).filter((c) => c.brand !== undefined).map((c) => [c.name, c] as const));
+  if (!modes.some((m) => owned.has(m))) return null;
+  const groups = new Map<string, { brand: string; modes: { mode: string; label: string }[] }>();
+  for (const m of modes) {
+    const c = owned.get(m);
+    const key = c ? `+${c.brand}` : '';
+    if (!groups.has(key)) groups.set(key, { brand: c ? customModeLabel(c.brand!) : fileBrand, modes: [] });
+    groups.get(key)!.modes.push({ mode: m, label: modeLabel(m) });
+  }
+  return [...groups.values()];
+};

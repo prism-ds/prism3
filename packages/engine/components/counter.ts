@@ -54,6 +54,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** The two stepper buttons: one nest, two cells. Each nests FlushIconButton.Neutral with `state` exposed (Q283.7). */
 const stepper = {
@@ -83,6 +84,7 @@ export const counter: ComponentDef = {
   aliases: ['quantity-stepper', 'quantity-selector', 'quantity-picker', 'qty-stepper'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['counter'],
   summary: 'A whole-number quantity between a minus and a plus button, such as an item count in a bag.',
   description:
     'A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field\'s edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use a number input.',
