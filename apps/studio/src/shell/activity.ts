@@ -285,12 +285,11 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
   readonly compGlyph?: (id: string) => TileGlyph | null };
 
 /** #5198 slice 5: History's words. The verdict words a row ends on are the Queue's own (`UPDATE_COPY`: Done, Running,
- *  With problems, Failed) and the refusal's (#1957). `held` is the receipt's word for a row the run held: DRAFT (#5198),
- *  as the q5 receipt board's results are approved as drawn and this build could not read the board. */
+ *  With problems, Failed) and the refusal's (#1957). `held` is the receipt's word for a row the run held
+ *  (the owner, 2026-12-15, Q5198.22–.24 A, accepted as built). */
 export const HISTORY_COPY = {
-  // `refused`: DRAFT (#5198), a refusal's row word, which no board shows.
+  // `refused`: a refusal's row word (the owner, 2026-12-15, Q5198.22–.24 A).
   word: { ok: UPDATE_COPY.rowState.done, warn: UPDATE_COPY.rowTone.warn, bad: UPDATE_COPY.rowTone.bad, run: UPDATE_COPY.rowState.running, refused: 'Refused' },
-  // DRAFT (#5198).
   held: 'Held',
   back: UPDATE_COPY.backTo(UPDATE_COPY.tabHistory),
   /** The receipt's head: brand · when it ran · engine version (owner, 2026-12-09), each part only when known. */

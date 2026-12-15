@@ -19,7 +19,7 @@
  *   · `dayLabel`'s "Yesterday" step dropped → `#5198 s5 History's day labels …`.
  *
  * #5198 slice 5: History's rows show the clock alone under a day label, and a receipt heads with its date and time
- * whatever the day. The day labels are DRAFT readings (#5198), typed here as built.
+ * whatever the day. The day labels are typed here as built and accepted (the owner, 2026-12-15, Q5198.22–.24 A).
  */
 process.env.TZ = 'America/Los_Angeles';
 import { readFileSync } from 'node:fs';

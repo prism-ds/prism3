@@ -32,8 +32,7 @@ export const runStamp = (at: Date, now: Date): string =>
   `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear() === now.getFullYear() ? '' : `${at.getFullYear()}, `}${runClock(at)}`;
 
 /** #5198 slice 5: History's day label for a run at `at`, read against `now`: "Today", "Yesterday", then the date ("Dec 8",
- *  with its year when it is not this year's). DRAFT (#5198): the q5 History board's day labels are approved as drawn, and
- *  this build could not read the board. */
+ *  with its year when it is not this year's). Accepted as built (the owner, 2026-12-15, Q5198.22–.24 A). */
 export const dayLabel = (at: Date, now: Date): string => {
   if (sameDay(at, now)) return 'Today';
   const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);

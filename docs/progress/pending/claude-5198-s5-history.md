@@ -14,4 +14,4 @@ The Updates drawer's History tab lists runs, not operations (the owner's slice p
 - `.p3-op-head` sets `display: flex`, which beats the `hidden` attribute. The row's head and the day head carry explicit `[hidden]` rules.
 - `.p3-upd-history .p3-op-head` wraps (Q3113.8 A). The run row sets `nowrap` so its verdict word never drops under the name; its text column wraps instead, so nothing is cut.
 - Many chrome sections read History by `[data-op=…]`. With one row per run, `querySelector` finds the newest run, and `drawerState().ops` was made to keep the newest too. A receipt now opens only by its chevron, so `historyOpen(page, op)` opens it, and `updatesClosed` presses Escape until the drawer closes.
-- The receipt's day labels, its "Held" word and its "Refused" verdict word are DRAFT readings (#5198). This lane could not read the Q5 boards on the owner's private canvas.
+- The receipt's day labels, its "Held" word and its "Refused" verdict word were built as readings, since this lane could not read the Q5 boards on the owner's private canvas. The owner accepted them as built, with every reading Q5198.22–.37 (2026-12-15).
