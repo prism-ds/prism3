@@ -31,6 +31,12 @@
  *                  digest read as an empty one → `cause/older record`; the `fv` check dropped → `cause/other fv`; a
  *                  FIELD_KEYS entry removed → `cause/every field listed`; a bound paint's color hashed (a theme then
  *                  reads as an edit) → `theme/no cause logged`; two FIELD_KEYS entries swapped → `format/fields pinned`.
+ *   #5389/…        an earlier record (whole hashes only) reads upgraded where the node is proven as recorded: a bound
+ *                  wash's opacity moved is not a hand edit, an alignment set by hand still is, the check writes nothing,
+ *                  and capture-baseline stores each proven path in the current format and nothing else. Mutations:
+ *                  `tintProven` proving nothing → `#5389/tint`; `upgradeRecord` proving every path → `#5389/real edit`;
+ *                  the check storing what it reads → `#5389/check writes nothing`; `captureSet`'s upgrade dropped →
+ *                  `#5389/capture stores`.
  *   edit/…         also: with no plan or executor change, a hand edit is never a conflict — the update would
  *                  write nothing over it. Mutation: the `moved` condition dropped → `edit/path`.
  *   plan/…         a plan change on an unedited member reads `update` with its field change, and with a hand
@@ -125,7 +131,7 @@ import { BASELINE_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baseli
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
-  adoptMembers, adoptVerdictText, ADOPTED, causeSink,
+  adoptMembers, adoptVerdictText, ADOPTED, causeSink, handEditsOf,
   previewLine, variablesLine,
   type HostSetView, type HostMember, type UpdateHost, type SetPreview, type UpdatePreview,
 } from './src/update-plan';
@@ -503,6 +509,58 @@ section('cause — a member read as hand-edited names, in the run log, the field
   const on = (q: SetPreview) => JSON.stringify(q.handEdits.filter((h) => h.member === m.name));
   ok(on(p2) === on(p) && p2.counts.handEdited === 2,
     `cause/read only: the digest moves no flag, no path and no count (${JSON.stringify(p2.counts)})`);
+}
+
+/* ── #5389 earlier record ────────────────────────────────────────────────────────────────────────────────── */
+section('#5389 earlier record — read upgraded where the node is proven as recorded, flagged where it is not, and stored only by a write');
+{
+  // A record from before #3474: its whole hashes only, no `own`, `tint`, `inst` or field digest. Every member gets one.
+  const b = await build(TAG);
+  const recOf = (n: Node): string => (n.getSharedPluginData as (ns: string, k: string) => string)(NS, BASELINE_KEY);
+  const put = (n: Node, v: string): void => (n.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, v);
+  for (const m of membersOf(b.set)) {
+    const { own: _o, tint: _t, inst: _i, fields: _f, fv: _v, ...earlier } = JSON.parse(recOf(m)) as Record<string, unknown>;
+    put(m, JSON.stringify(earlier));
+  }
+  // Every record as written, before any check reads it: the check must leave each byte-identical.
+  const before = membersOf(b.set).map(recOf);
+  const fresh = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  ok(fresh.counts.current === 45 && fresh.handEdits.length === 0, `#5389 premise: 45 earlier records read current before anything moves (${JSON.stringify(fresh.counts)})`);
+  // THE TINT: a root whose wash is bound at 0.1 beside a bound border, its wash moved to 0.2 as a theme moves it. The
+  // whole hash reads the opacity, and the record holds no `tint` to compare instead.
+  const washed = (n: Node): boolean => Array.isArray(n.fills) && (n.fills as { opacity?: number; boundVariables?: { color?: unknown } }[]).some((p) => p.boundVariables?.color && p.opacity === 0.1);
+  const mT = membersOf(b.set).find(washed)!;
+  ok(!!mT && (mT.strokes as { boundVariables?: { color?: unknown } }[]).some((p) => p.boundVariables?.color), `#5389 premise: a member whose root holds a wash bound at 0.1 and a bound border (${mT?.name})`);
+  mT.fills = (mT.fills as Record<string, unknown>[]).map((p) => ((p as { boundVariables?: { color?: unknown } }).boundVariables?.color ? { ...p, opacity: 0.2 } : p));
+  // A REAL EDIT: another member's content row aligned by hand.
+  const mA = membersOf(b.set).find((m) => m !== mT && !washed(m))!;
+  const row = childNamed(mA, 'content');
+  row.counterAxisAlignItems = row.counterAxisAlignItems === 'MAX' ? 'MIN' : 'MAX';
+  const from = causeLines.length;
+  const p = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  const at = p.handEdits.map((h) => `${h.member}:${h.path}`);
+  // The hand-edit verdict alone (the record against the node), as the background pass reads it: the wash moved without
+  // its variable is also a drawing fault, which the full check reads as "to update" whatever the record says.
+  const edits = await handEditsOf(b.shim, { def: TAG, plans: b.plans });
+  ok(edits?.edited === 1 && !at.some((x) => x.startsWith(`${mT.name}:`)), `#5389/tint: a bound wash's opacity moved under an earlier record is not a hand edit (${edits?.edited} edited; ${JSON.stringify(at)})`);
+  ok(at.length === 1 && at[0] === `${mA.name}:content`, `#5389/real edit: an alignment set by hand under an earlier record is still a hand edit, there and only there (${JSON.stringify(at)})`);
+  ok(causesSince(from).some((l) => l.includes(`› ${mA.name} › content: fields not recorded`)), `#5389 premise: the real edit's record holds no digest to name it by (${causesSince(from).join(' | ')})`);
+  ok(JSON.stringify(membersOf(b.set).map(recOf)) === JSON.stringify(before), '#5389/check writes nothing: every record is byte-identical after the check');
+  // CAPTURE-BASELINE, A WRITE PATH: each path proven is stored in the current format; the edited one keeps its record.
+  const cap = await captureBaselines(b.shim, [{ def: TAG, plans: b.plans }]);
+  const tRec = JSON.parse(recOf(mT)) as { tint?: Record<string, string>; fields?: Record<string, string>; fv?: number };
+  const aRec = JSON.parse(recOf(mA)) as { nodes: Record<string, string>; fields?: Record<string, string> };
+  const aWas = JSON.parse(before[membersOf(b.set).indexOf(mA)]) as { nodes: Record<string, string> };
+  ok(cap.sets[0]?.upgraded === 45 && tRec.fv === FIELDS_V && !!tRec.tint?.['.'] && !!tRec.fields?.['.'],
+    `#5389/capture stores: capture-baseline stores every member's proven paths in the current format, the tinted root's \`tint\` and digest included (${cap.sets[0]?.upgraded}, ${JSON.stringify(Object.keys(tRec))})`);
+  ok(aRec.nodes.content === aWas.nodes.content && aRec.fields?.content === undefined && !!aRec.fields?.['.'],
+    `#5389/edit not laundered: the edited path keeps its earlier hash and gains no digest, its unedited root is upgraded`);
+  const post = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  ok(JSON.stringify(post.handEdits.map((h) => `${h.member}:${h.path}`)) === JSON.stringify(at), `#5389/still flagged: after the capture the same one edit reads, and nothing else (${JSON.stringify(post.handEdits)})`);
+  // Upgraded, the record compares the wash through `tint`: the theme moving it again is still not a hand edit.
+  mT.fills = (mT.fills as Record<string, unknown>[]).map((q) => ((q as { boundVariables?: { color?: unknown } }).boundVariables?.color ? { ...q, opacity: 0.3 } : q));
+  const again = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
+  ok(!again.handEdits.some((h) => h.member === mT.name), `#5389/tint after: the stored upgrade compares the wash through tint (${JSON.stringify(again.handEdits)})`);
 }
 
 /* ── plan ────────────────────────────────────────────────────────────────────────────────────────────── */

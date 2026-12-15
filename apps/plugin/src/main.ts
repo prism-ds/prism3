@@ -2383,7 +2383,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
         // A moved block's header goes with it (#3172), and the page it leaves is named too.
         const hdr = await placeBlockHeaders(figma);
         const done = hdr.placed.filter((p) => p.outcome.status === 'placed' || (p.from && p.outcome.status === 'present'));
-        const emptied = [...relocated.emptied, ...hdr.emptied];
+        const emptied = [...new Set([...relocated.emptied, ...hdr.emptied])];   // once each (#5391)
         movesNote = ['', pageMovesLine(relocated.moved, true), ...blockHeadersLines(done, true), emptiedLine(emptied)].filter((l, i) => i === 0 || l).join('\n');
       }
     }

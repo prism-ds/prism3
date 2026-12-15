@@ -78,10 +78,10 @@
  * The two questions are ONE predicate with different DATA, not two code paths — see `REQUIRED_POINTERS`
  * on why the README's pointers are two one-token sets rather than one two-token set.
  *
- * TWO STRENGTHS OF CONTRACT: the three checklist documents must ENUMERATE every gate; the root
- * `README.md` must only POINT at the two that hold the list. The README is a signpost by its own
+ * TWO STRENGTHS OF CONTRACT: the two checklist documents must ENUMERATE every gate; the root
+ * `README.md` and `CLAUDE.md` (since #5397 L2) must only POINT at the two that hold the list. The README is a signpost by its own
  * stated design, so holding it to enumeration would create a fourth copy of the checklist — see
- * `POINTER_DOC` below for the full reasoning and the option that was rejected.
+ * `POINTER_DOCS` below for the full reasoning and the option that was rejected.
  *
  * ONE DIRECTION FOR THE PROSE DOCS, DELIBERATELY: those are checked for every ci.yml gate being
  * represented, not the converse. `CONTRIBUTING.md` §3 also documents `emit-dtcg.ts`/`emit-figma.ts` as
@@ -122,7 +122,7 @@
  *
  * ARM 6 — A RETIRED GATE (UI redesign S8.3). Arms 1-5 compare what CI runs against the docs; a line for a
  * gate that was DELETED names no step, so all five pass over it. `RETIRED_GATES` is a literal register of
- * deleted gates' tokens, and none may appear in `ci.yml`, `verify.ts` or the three checklist regions.
+ * deleted gates' tokens, and none may appear in `ci.yml`, `verify.ts` or the two checklist regions.
  *
  * ARM 7 — THE SHARDS (#3216). Since #3216 `verify.ts` runs the chrome suite in CI's shards, side by side. Arm 5
  * holds the command, and the command is the same in every shard; which shards run is the job's matrix in `ci.yml`
@@ -191,7 +191,7 @@ const CI_PATH = resolve(repo, '.github/workflows/ci.yml');
 export type DocRegion = { label: string; path: string; section: string; start: RegExp; end: RegExp };
 
 /**
- * The three checklist documents, each scoped to THE REGION THAT CARRIES THE PROMISE (#704).
+ * The two checklist documents, each scoped to THE REGION THAT CARRIES THE PROMISE (#704).
  *
  * THE MEMBERSHIP RULE, declared rather than left to judgment — the same discipline
  * `lint-layout-claims.ts` applies to its layout regions, and for the same reason: an undeclared region
@@ -207,14 +207,9 @@ export type DocRegion = { label: string; path: string; section: string; start: R
  * matching, the region reads EMPTY — which fails loudly via the region floor below rather than passing
  * over nothing, the failure mode this whole file is about.
  */
+// CLAUDE.md left this list in #5397 L2 (owner decision, 2026-12-14): it is read on every turn of every lane, so it no
+// longer restates the gate list. It is a signpost now, held to the README's pointer contract (`POINTER_DOCS`).
 const GATE_REGIONS: DocRegion[] = [
-  {
-    label: 'CLAUDE.md §4 (Goal-driven execution with verification)',
-    path: resolve(repo, 'CLAUDE.md'),
-    section: 'principle 4',
-    start: /^4\. \*\*Goal-driven execution/,
-    end: /^5\. \*\*/,
-  },
   {
     label: 'CONTRIBUTING.md §3 (The gates)',
     path: resolve(repo, 'CONTRIBUTING.md'),
@@ -257,7 +252,13 @@ const GATE_REGIONS: DocRegion[] = [
 // This is the more conservative of the two options considered; the other was to leave the README out
 // entirely with a comment recording the omission as a decision. That records the reasoning but gates
 // nothing, and the README had already drifted once. Open to reviewer override.
-const POINTER_DOC = { label: 'README.md', path: resolve(repo, 'README.md') };
+//
+// CLAUDE.md joined it in #5397 L2: it names `npm run verify` and points at CONTRIBUTING.md §3 and ci.yml for the list,
+// and is held to the same two pointers, so a trim can never cut the route from it to the real list.
+const POINTER_DOCS = [
+  { label: 'README.md', path: resolve(repo, 'README.md') },
+  { label: 'CLAUDE.md', path: resolve(repo, 'CLAUDE.md') },
+];
 
 // TWO one-token sets, not one two-token set — and that is a claim about the README's promise, not a
 // workaround for the co-occurrence rule (#728). "Name both authorities" is satisfied by naming them in
@@ -379,8 +380,8 @@ export type Step = { name: string; run: string };
  * `run:` (a prefix or an `export` line) is refused by the line rule above.
  *
  * WHAT IT CANNOT SEE (#1919's R6): a flag dropped from BOTH files. The two copies then agree, and this
- * is a parity check. The three checklists do name the flag (`audit:modes -- --check-badges` in all
- * three), but holding the prose to "every flag named beside a gate is on the CI step" needs a rule for
+ * is a parity check. The two checklists do name the flag (`audit:modes -- --check-badges` in
+ * both), but holding the prose to "every flag named beside a gate is on the CI step" needs a rule for
  * which mention is the gate's run line — `CONTRIBUTING.md` §3 also documents `token-contract.ts
  * --accept`. The owner's decision (#1933): leave it to review. The failure message below tells anyone
  * dropping a flag to check the checklists; nothing here enforces it.
@@ -1118,7 +1119,7 @@ export const findGaps = (steps: Step[], docs: { label: string; lines: string[] }
  * (`npm run verify`, `regen.ts` before `--check`), so the general converse would need an exception list as
  * long as the regions. Each row is a literal written when its gate is deleted, never read from the files it
  * checks (`docs/34`), and it names the slice that retired it. The five places are the ones the plan names:
- * `ci.yml` and `verify.ts` whole, and the three checklist regions.
+ * `ci.yml` and `verify.ts` whole, and the two checklist regions.
  */
 export const RETIRED_GATES: readonly { token: string; retired: string }[] = [
   { token: 'audit:modes', retired: '`mode-audit.mjs`, deleted in UI redesign S8.3 (#1897): the web has no legacy page or mode strip left to audit' },
@@ -1804,7 +1805,7 @@ if (!existsSync(CI_PATH)) {
   console.error(`\n❌ ${resolve(repo, '.github/workflows/ci.yml')} not found — this gate has nothing to compare against.`);
   process.exit(1);
 }
-const missingDocs = [...GATE_REGIONS, POINTER_DOC].filter((d) => !existsSync(d.path));
+const missingDocs = [...GATE_REGIONS, ...POINTER_DOCS].filter((d) => !existsSync(d.path));
 if (missingDocs.length) {
   console.error('\n❌ required doc(s) not found — this gate cannot check what it never opened:');
   for (const d of missingDocs) console.error(`    ${d.label}`);
@@ -1921,7 +1922,7 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     console.error(`\n❌ ${unrun.length} script test(s) run in no ci.yml step (#3736):\n`);
     for (const t of unrun) console.error(`    ${t} — no step's \`run:\` starts a line with \`bash ${t}\``);
     console.error('\n  A test that no step runs gates nothing: a change to the script it tests is checked only by whoever');
-    console.error('  remembers to run it. Add a step that runs it (and its verify.ts row and the three checklist lines,');
+    console.error('  remembers to run it. Add a step that runs it (and its verify.ts row and the two checklist lines,');
     console.error('  which this gate then demands), or delete it. A mention in a comment does not count.');
     process.exit(1);
   }
@@ -2014,13 +2015,13 @@ if (gateFiles.length < 8) {
   process.exit(1);
 }
 
-// The README's weaker contract — see POINTER_DOC above for why it is not held to enumeration, and
+// The README's and CLAUDE.md's weaker contract — see POINTER_DOCS above for why it is not held to enumeration, and
 // REQUIRED_POINTERS for why its two pointers are checked as separate one-token queries.
-const lostPointers = lostPointersIn(readFileSync(POINTER_DOC.path, 'utf8').split('\n'));
+const lostPointers = POINTER_DOCS.flatMap((d) => lostPointersIn(readFileSync(d.path, 'utf8').split('\n')).map((p) => ({ doc: d.label, p })));
 
 console.log(
   `Doc/CI gate-sync check — ${candidates.length} contributor-facing gate step(s) in ci.yml, checked against ` +
-    `${realDocs.length} declared gate region(s) + ${POINTER_DOC.label} (pointers only).`
+    `${realDocs.length} declared gate region(s) + ${POINTER_DOCS.map((d) => d.label).join(' and ')} (pointers only).`
 );
 for (const d of realDocs) console.log(`    region: ${d.label} — ${d.lines.length} line(s)`);
 console.log(
@@ -2081,16 +2082,16 @@ if (orphans.length) {
   for (const o of orphans) console.error(`    ${o}`);
   console.error('\n  Not in ci.yml directly, and not via any workspace script ci.yml runs — so it runs nowhere,');
   console.error('  and no comparison of the five gate lists can see it: they all agree by being silent.');
-  console.error('  Add it to ci.yml (and to verify.ts + the three checklists, which this gate will then demand),');
+  console.error('  Add it to ci.yml (and to verify.ts + the two checklists, which this gate will then demand),');
   console.error('  or delete it. A gate nobody runs is worse than no gate — it reads as coverage.');
   process.exit(1);
 }
 if (lostPointers.length) {
-  console.error(`\n❌ ${POINTER_DOC.label} summarizes the gates without naming ${lostPointers.length} of the ${REQUIRED_POINTERS.length} place(s) that hold the real list:\n`);
-  for (const p of lostPointers) console.error(`    ${p}`);
-  console.error('\n  The README carries a CATEGORICAL summary on purpose and is not required to enumerate');
+  console.error(`\n❌ ${[...new Set(lostPointers.map((l) => l.doc))].join(' and ')} point(s) at the gates without naming each place that holds the real list (${REQUIRED_POINTERS.join(', ')}):\n`);
+  for (const l of lostPointers) console.error(`    ${l.doc}: ${l.p}`);
+  console.error('\n  The README and CLAUDE.md summarize on purpose and are not required to enumerate');
   console.error('  every step — but a summary that no longer points at the authority is how it drifted to');
-  console.error('  4 gates against CI\'s 21. Keep the pointers, or move the README into GATE_REGIONS and');
+  console.error('  4 gates against CI\'s 21. Keep the pointers, or move the doc into GATE_REGIONS and');
   console.error('  accept the full enumeration.');
   process.exit(1);
 }
@@ -2131,7 +2132,7 @@ if (shardProblems.length) {
   console.error('  Make the gate\'s `shards.ids`, ci.yml\'s `shard: [...]` matrix and the shard map name the same shards, once each.');
   process.exit(1);
 }
-// ARM 6, on the real files: `ci.yml` and `verify.ts` whole, and the three checklist regions.
+// ARM 6, on the real files: `ci.yml` and `verify.ts` whole, and the two checklist regions.
 const retiredFound = retiredMentions([
   { label: '.github/workflows/ci.yml', lines: ciText.split('\n') },
   { label: 'verify.ts', lines: readFileSync(resolve(repo, 'verify.ts'), 'utf8').split('\n') },
@@ -2164,7 +2165,7 @@ if (retiredFound.length) {
 if (findings.length) {
   console.error(`\n❌ ${findings.length} gate(s) undocumented:\n`);
   for (const f of findings) console.error(`    "${f.step}" is missing from ${f.doc} (not on any one line there: ${f.missing.join(' + ')})`);
-  console.error('\n  Every CLAUDE.md/CONTRIBUTING.md/PR-template checklist must equal what ci.yml actually runs —');
+  console.error('\n  Every CONTRIBUTING.md/PR-template checklist must equal what ci.yml actually runs —');
   console.error('  #601 and #602 both shipped `lint:classes` silently broken by following a shorter, stale checklist.');
   console.error('\n  Note WHERE this is checked (#704): only the section that carries the promise, named above.');
   console.error('  Mentioning the gate elsewhere in the same file will not satisfy it — that leniency is what let');

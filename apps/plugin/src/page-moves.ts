@@ -16,7 +16,9 @@
  * every hand edit (#2956) comes with it.
  *
  * NO PAGE IS EVER DELETED (the owner's standing rule, #2989): a page the move leaves with nothing on it is named in the
- * result, for the owner to delete by hand.
+ * result, for the owner to delete by hand. So is one left holding only its own page header, the one a build placed
+ * there (#5391, owner decision 2026-12-14): the header names a page with nothing under it, and stays until the owner
+ * deletes the page.
  *
  * WHERE IT LANDS: right of everything on the destination page, `SET_GAP` past it, level with the page's top set, so it
  * overlaps nothing. The Update's re-spacing (#2542) then tidies the row where every set on the page is one it reads.
@@ -33,6 +35,7 @@ import { SET_GAP, STAMP_KEY } from './write-components';
 import { NS } from './persist-figma';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { formerDefIds } from '@prism3/engine';
+import { isOwnPageHeader } from './page-header';
 
 /** One set to move: by its set name (the def id), from and to full page names. */
 export type PageMove = { set: string; from: string; to: string };
@@ -120,7 +123,8 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
     moved.push(m);
     left.add(from);
   }
-  return { moved, emptied: [...left].filter((p) => !(p.children ?? []).length).map((p) => p.name) };
+  // Empty, or holding only its own page header (#5391): the header is kept, and the page named for the owner.
+  return { moved, emptied: [...left].filter((p) => (p.children ?? []).every((n) => isOwnPageHeader(n as never))).map((p) => p.name) };
 };
 
 /** Owner-approved wording (#2989, Q3 A, 2026-10-24): the moves, as the dry run lists them and as the apply reports them done.
