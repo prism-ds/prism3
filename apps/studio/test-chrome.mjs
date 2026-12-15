@@ -28959,6 +28959,102 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 }
 } // 5198-S3
 // =============================================================================================
+// #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (drafts for the owner's approval, Q5198.13)
+// =============================================================================================
+// The plugin, light at 1280 and dark at 380. A file not yet set up, with Theme due and a record holding a color
+// collection, a number one and a string one, and all five style kinds. Each row's tile is read by the drawing it names
+// (`data-tile`), or a stand-in's chrome glyph (`data-glyph`) where no drawing covers the row:
+//   · the Queue's Set up file row draws `setup` (a run this drawer starts copies the Queue's tile; the rows of a run it
+//     did not start, `runRowsOf`'s, are not driven here);
+//   · Variables and styles: a color collection draws `color-collection`, any other `number-collection`; Color, Effect,
+//     Grid and Animation styles their own; Text styles keep the board's T (`letter`); inside a collection, each value
+//     draws its collection's tile, and inside a style kind each style its kind's;
+//   · Clean up: a stale style draws its kind's tile (text the T), a collection its kind's, and a mode keeps the
+//     `layers` stand-in, as no drawing covers it; a collection's slide-over draws its tile on each variable.
+// INDEPENDENCE (docs/34): every expected tile is a literal typed from the drawing file (`build-5381.mjs` on
+// `claude/5381-glyph-drawings`) and the fixture, never read from `ROW_TILES` or the code that picks a tile.
+// Mutations, each failing by name: Set up file back on its stand-in (`{ row: 'setup' }` as `{ stand: 'layers' }` in
+// the Queue) → `5381 … Set up file …`; the collection tile back on the old stand-ins (`collectionTile` returning
+// `palette`/`hash` names) → `5381 … Variables and styles …`; a style kind's drawing dropped from `STYLE_TILE` → the
+// same; Clean up's styles back on stand-ins (`cleanTileOf`'s style branch) → `5381 … Clean up …`.
+if (runs('5381')) {
+console.log(`\n#5381 — the tiles for the rows slice 3 left on stand-ins\n${'='.repeat(78)}`);
+const T_DETAIL = {
+  collections: [
+    { name: 'color', total: 288, rows: [{ name: 'pds3/color/surface/raised', status: 'changed', kind: 'c', mode: 'light', others: [], from: '#123456', to: '#654321' }] },
+    { name: 'control', total: 36, rows: [{ name: 'pds3/control/size/md/height', status: 'changed', kind: 'n', mode: 'Default', others: [], from: '16', to: '18' }] },
+    { name: 'labels', total: 4, rows: [{ name: 'pds3/label/close', status: 'added', kind: 's', mode: 'Default', others: [], from: null, to: 'Close' }] }],
+  styles: ['text', 'paint', 'effect', 'grid', 'animation'].map((kind) => ({ kind, total: 3, rows: [{ name: `${kind}/one`, status: 'changed' }] })),
+};
+const T_FILE = { type: 'file-sets', present: [], setUp: false, queued: [] };
+const T_PRUNE = { styles: [{ kind: 'paint', names: ['old/brand'], renamed: [] }, { kind: 'text', names: ['old/body'], renamed: [] }, { kind: 'effect', names: ['old/shadow'], renamed: [] }, { kind: 'grid', names: ['old/columns'], renamed: [] }],
+  variables: [{ collection: 'color', names: ['pds3/color/old/one', 'pds3/color/old/two'] }, { collection: 'size', names: ['pds3/size/old/9'] }],
+  modes: [{ collection: 'color', names: ['sepia'] }], collections: [], furniture: [], colorCollections: ['color'] };
+/** The tile each matching element draws: its drawing's name, or `glyph:<name>` for a stand-in. `id` reads the row's id. */
+const tTiles = (page, sel, id) => page.evaluate(([s, by]) => [...document.querySelectorAll(s)].filter((r) => r.getClientRects().length).map((r) => {
+  const svg = r.querySelector(':scope > .p3-upd-tile > svg');
+  const name = by === 'name' ? r.querySelector('.p3-upd-setname')?.textContent ?? null : r.dataset.id ?? null;
+  return [name, svg ? (svg.dataset.tile ?? `glyph:${svg.dataset.glyph}`) : null];
+}), [sel, id]);
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `5381 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the Queue';
+  try {
+    await postMsg(page, T_FILE);
+    await postMsg(page, { type: 'file-due', seq: 7e6, present: [], due: {}, queued: [], theme: true, themeDetail: T_DETAIL });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, T_FILE);
+    await hooks.need(page, '[data-p3="update-row-setup"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5381-queue-${theme}-${w}.png`) });
+    const q = await tTiles(page, '[data-p3="update-row-setup"]', 'id');
+    ok(JSON.stringify(q) === JSON.stringify([['setup', 'setup']]),
+      `${where}: #5381 Set up file: the Queue's row draws the setup drawing, not a stand-in (${JSON.stringify(q)})`);
+    step = 'Variables and styles';
+    await hooks.click(page.locator('[data-key="theme-open"]'));
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5381-variables-${theme}-${w}.png`) });
+    const top = await tTiles(page, '[data-p3="update-slide-collection"]', 'name');
+    ok(JSON.stringify(top) === JSON.stringify([['color', 'color-collection'], ['control', 'number-collection'], ['labels', 'number-collection'],
+      ['Text styles', 'glyph:letter'], ['Color styles', 'paint-style'], ['Effect styles', 'effect-style'], ['Grid styles', 'grid-style'], ['Animation styles', 'animation-style']]),
+      `${where}: #5381 Variables and styles: a color collection draws its drawing, any other collection the other's, each style kind its own, Text styles the board's T (${JSON.stringify(top)})`);
+    const inside = [];
+    for (const [key, back] of [['theme-col=color', true], ['theme-col=control', true], ['theme-styles=effect', true], ['theme-styles=text', true]]) {
+      await hooks.click(page.locator(`[data-key="${key}"]`));
+      await settle(page);
+      inside.push([key, await tTiles(page, '[data-p3="update-slide-value"]', 'name')]);
+      if (back) { await hooks.click(page.locator('[data-key="theme-back"]')); await settle(page); }
+    }
+    ok(JSON.stringify(inside) === JSON.stringify([['theme-col=color', [['pds3/color/surface/raised', 'color-collection']]], ['theme-col=control', [['pds3/control/size/md/height', 'number-collection']]],
+      ['theme-styles=effect', [['effect/one', 'effect-style']]], ['theme-styles=text', [['text/one', 'glyph:letter']]]]),
+      `${where}: #5381 Variables and styles: inside a collection each value draws its collection's tile, inside a style kind each style its kind's (${JSON.stringify(inside)})`);
+    step = 'Clean up';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await settle(page);
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h5381', groups: T_PRUNE });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-pick"]').length === 7, null, { timeout: 5000 }).catch(() => {});
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5381-clean-${theme}-${w}.png`) });
+    const cl = await tTiles(page, '.p3-upd-qrow[data-p3^="clean-row-"]', 'id');
+    ok(JSON.stringify(cl) === JSON.stringify([['style=paint/old/brand', 'paint-style'], ['style=text/old/body', 'glyph:letter'], ['style=effect/old/shadow', 'effect-style'],
+      ['style=grid/old/columns', 'grid-style'], ['col=color', 'color-collection'], ['col=size', 'number-collection'], ['mode=color/sepia', 'glyph:layers']]),
+      `${where}: #5381 Clean up: a style draws its kind's tile (text the T), a collection its kind's, and a mode keeps its stand-in (${JSON.stringify(cl)})`);
+    step = 'Clean up, a collection';
+    await hooks.click(page.locator('[data-key="clean-open=color"]'));
+    await settle(page);
+    const cv = await tTiles(page, '[data-p3="clean-slide-value"]', 'name');
+    ok(JSON.stringify(cv) === JSON.stringify([['pds3/color/old/one', 'color-collection'], ['pds3/color/old/two', 'color-collection']]),
+      `${where}: #5381 Clean up: a color collection's slide-over draws its tile on each stale variable (${JSON.stringify(cv)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5381
+// =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05); since #5207, THE Q4-RUNNING BOARD
 // =============================================================================================
 // #5207 (the q4-running board, its words approved as drawn, owner, 2026-12-09, #5198): the run draws on the Queue's own

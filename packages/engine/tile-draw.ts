@@ -40,10 +40,24 @@ export const chevronDown = (cx: number, y: number, h = 2.5): string => poly(cx -
 
 /** THE DRAWER'S ROWS THAT ARE NO COMPONENT, from the same approved file: the Queue's Theme row (a split disc, the mode
  *  pair), and its Docs rows, Usage panels (a frame showing a component, then its notes) and Style guides (swatches over
- *  type lines). */
+ *  type lines).
+ *
+ *  #5381: the rows slice 3's drawings did not cover (Q5198.13, owner 2026-12-14: "#5381 draws them later, for owner
+ *  approval"), drawn in the same language in `docs/superpowers/5381-glyphs/build-5381.mjs` on `claude/5381-glyph-drawings`:
+ *  Set up file (a page with its corner turned, and a plus), a color collection (a frame of rows, a swatch and a name in
+ *  each), any other collection (a name over a ruler), and the style kinds the slide-over lists: Color (a drop of paint),
+ *  Effect (a card and its faint shadow), Grid (a frame and three faint columns) and Animation (an ease-in-out curve over
+ *  faint axes). Text styles keep the board's T. Each line marked DRAFT waits for the owner's approval. */
 export const ROW_TILES = {
   theme: [['stroke', circle(12, 12, 8)], ['fill', 'M12 4A8 8 0 0 1 12 20Z']],
   'usage-panels': [['stroke', rect(3, 4, 18, 16, 2)], ['stroke', rect(6, 7.5, 7, 4, 1.5)], ['stroke', line(6, 15, 18, 15)], ['stroke', line(6, 17.5, 13, 17.5)]],
   'style-guides': [['stroke', rect(4, 3, 16, 18, 2)], ['fill', rect(7, 6, 3, 3, 0.75)], ['fill', rect(10.5, 6, 3, 3, 0.75)], ['faint-fill', rect(14, 6, 3, 3, 0.75)], ['stroke', line(7, 13, 17, 13)], ['stroke', line(7, 16.5, 13, 16.5)]],
+  setup: [['stroke', 'M14 3H7A2 2 0 0 0 5 5V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V8Z'], ['stroke', poly(14, 3, 14, 8, 19, 8)], ['stroke', plus(12, 14.5, 3)]], // DRAFT (#5381)
+  'color-collection': [['stroke', rect(3, 4, 18, 16, 2)], ['fill', rect(6, 7, 4, 4, 1)], ['stroke', line(13, 9, 18, 9)], ['faint-fill', rect(6, 13, 4, 4, 1)], ['stroke', line(13, 15, 16, 15)]], // DRAFT (#5381)
+  'number-collection': [['stroke', rect(3, 4, 18, 16, 2)], ['stroke', line(6, 9, 13, 9)], ['stroke', line(6, 15.5, 18, 15.5)], ['stroke', line(6, 12.5, 6, 15.5) + line(10, 14, 10, 15.5) + line(14, 12.5, 14, 15.5) + line(18, 14, 18, 15.5)]], // DRAFT (#5381)
+  'paint-style': [['fill', 'M12 3L17.5 10.5A6.8 6.8 0 1 1 6.5 10.5Z']], // DRAFT (#5381)
+  'effect-style': [['faint-fill', rect(7, 7, 14, 14, 3)], ['fill', rect(3, 3, 14, 14, 3)]], // DRAFT (#5381)
+  'grid-style': [['stroke', rect(3, 3, 18, 18, 2)], ['faint-fill', rect(6, 6, 3, 12, 1)], ['faint-fill', rect(10.5, 6, 3, 12, 1)], ['faint-fill', rect(15, 6, 3, 12, 1)]], // DRAFT (#5381)
+  'animation-style': [['faint', poly(4, 4, 4, 20, 20, 20)], ['stroke', 'M4 20A8 8 0 0 0 12 12A8 8 0 0 1 20 4']], // DRAFT (#5381)
 } as const satisfies Record<string, TileGlyph>;
 export type RowTileName = keyof typeof ROW_TILES;

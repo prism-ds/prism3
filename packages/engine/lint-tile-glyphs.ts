@@ -19,7 +19,8 @@
  *                   layer order moved. A drawing changes only with the owner's approval, and the new digest is
  *                   recorded in the PR that carries it.
  *   ROW TILES       the drawer's rows that are no component (`ROW_TILES`) are not exactly Theme, Usage panels and
- *                   Style guides.
+ *                   Style guides, and #5381's seven: Set up file, a color and any other collection, and the Color,
+ *                   Effect, Grid and Animation style kinds.
  *   INK             a layer's ink is not one of the seven the renderer draws, or the subject's `TILE_INKS` is not that
  *                   set.
  *   PATH            a path uses a command other than absolute M, L, H, V, A and Z, or a point off the 24-unit grid.
@@ -140,10 +141,22 @@ const APPROVED: Readonly<Record<string, string>> = {
     'focus-ring': '6a7f56a28a400e78',
     'usage-panels': '9bdd834de51b7ee7',
     'style-guides': 'a897266983132e5a',
+    // #5381: the rows slice 3 left on stand-ins (Q5198.13), computed from `docs/superpowers/5381-glyphs/build-5381.mjs`
+    // on `claude/5381-glyph-drawings` by that file's own digest, never from `tile-draw.ts`. Each waits for the owner's
+    // approval: the marker comes off when it is given, and a drawing the owner changes comes back with its new digest.
+    'setup': '00f4debe40f2ad63', // DRAFT (#5381)
+    'color-collection': 'a72f9cd52732b935', // DRAFT (#5381)
+    'number-collection': 'ceeac4a107bdf867', // DRAFT (#5381)
+    'paint-style': 'cb78a2d202d8f8ab', // DRAFT (#5381)
+    'effect-style': '1cc96df1a8197b32', // DRAFT (#5381)
+    'grid-style': '57268890044a9536', // DRAFT (#5381)
+    'animation-style': '9a7d3eb570067bfa', // DRAFT (#5381)
 };
 
-/** The drawer's rows that are no component, typed from #5198's Queue: the Theme row and the two Docs rows. */
-const ROWS = ['theme', 'usage-panels', 'style-guides'];
+/** The drawer's rows that are no component, typed from #5198's Queue: the Theme row and the two Docs rows; then #5381's,
+ *  Set up file, the two collection kinds and the four style kinds a drawing covers (text styles keep the board's T). */
+const ROWS = ['theme', 'usage-panels', 'style-guides',
+  'setup', 'color-collection', 'number-collection', 'paint-style', 'effect-style', 'grid-style', 'animation-style'];
 
 /** EVERY REGISTERED DEF AND THE DRAWING IT DRAWS, typed from the registry at approval (74 defs). A def whose id is its
  *  drawing's name draws its own; the rest are in `READINGS`. */
@@ -296,4 +309,4 @@ if (failures.length) {
   console.error(`\n✗ lint-tile-glyphs: ${failures.length} failure(s)`);
   process.exit(1);
 }
-console.log(`✓ lint-tile-glyphs: clean — ${registry.size} defs in ${tracked.length} files, each drawing its tile; ${Object.keys(TILE_GLYPHS).length} component drawings and ${ROWS.length} row tiles, each the approved drawing (${Object.keys(READINGS).length} defs draw a drawing named for another, decided by the owner 2026-12-14)`);
+console.log(`✓ lint-tile-glyphs: clean — ${registry.size} defs in ${tracked.length} files, each drawing its tile; ${Object.keys(TILE_GLYPHS).length} component drawings and ${ROWS.length} row tiles, each the drawing its digest records (${Object.keys(READINGS).length} defs draw a drawing named for another, decided by the owner 2026-12-14)`);
