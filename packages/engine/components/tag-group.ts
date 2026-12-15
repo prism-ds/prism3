@@ -30,6 +30,7 @@
  *   · `generationPriority` 2 (Button.Group's tier) and the 320px placement width; all shipped prose is DRAFT.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** One default item: a select tag at rest, unselected, following the group's size. The designer edits each instance in
  *  place (type, selection, label), as on Checkbox.Group's rows. */
@@ -46,6 +47,7 @@ export const tagGroup: ComponentDef = {
   aliases: ['chip-group', 'chip-set', 'tag-list', 'filter-chips', 'filter-bar', 'token-list'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['tag-group'],
   summary: 'A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
   description:
     'A labeled set of tags in a row that wraps onto more lines, with the same space between tags across and down. Any number of select tags can be pressed at once, each a toggle button. A dismissible tag in the group is removed with its × or with Delete. The group owns the pressed values, one Tab stop with arrow keys between tags, and where focus goes after a removal. Not a form choice submitted with other fields (Checkbox.Group), not exactly one choice (SegmentedControl or Radio.Group), and not a single tag on its own (Tag).',

@@ -25,10 +25,12 @@
 import { ComponentDef } from '../component-schema';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // #3986: what the def's right-to-left entry says, as `mirror` fields.
 export const passwordField: ComponentDef = withMirrors(makeTextField({
   id: 'password-field',
+  tileGlyph: TILE_GLYPHS['password-field'],
   levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
   name: 'PasswordField',
   aliases: ['password-input', 'password'],

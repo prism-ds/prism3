@@ -30,6 +30,7 @@
  *     `vercel-ignore-check.mjs` fails by name if a definition module enters the web bundle.
  */
 import type { ComponentDef, AnatomyPlan } from '@prism3/engine/components';
+import type { TileGlyph } from '@prism3/engine';
 import { COMPONENT_CATALOG_DATA } from './component-catalog-data';
 
 /** The swap target a projection is run with: the plugin's own (`build-deps.ts`'s `SWAP_TARGET`), so the swap names a
@@ -64,6 +65,10 @@ export type CatalogEntry = {
    *  list as the file is (#2700). `null` when the caller gave no placement (a catalog computed without the taxonomy). */
   page: string | null;
   section: string | null;
+  /** The definition's Queue tile (#5198 slice 3): the owner-approved glyph the Updates drawer draws beside its name
+   *  (`ComponentDef.tileGlyph`). `null` for a definition with none, which `lint-tile-glyphs.ts` refuses for every
+   *  registered one, and throughout the web's generated copy: the drawer is the plugin's alone. */
+  glyph: TileGlyph | null;
 };
 export type Catalog = readonly CatalogEntry[];
 
@@ -88,7 +93,7 @@ export type PlaceOf = (id: string) => { page: string; section: string } | null;
 export const catalogOf = (defs: readonly ComponentDef[], project: (def: ComponentDef) => readonly AnatomyPlan[], placeOf: PlaceOf = () => null): CatalogEntry[] =>
   defs.map((d) => {
     const at = placeOf(d.id);
-    const base = { id: d.id, name: d.name, category: d.category, summary: d.summary, unit: d.figmaProperties?.emitAsComponents === true ? 'components' as const : 'variants' as const, spacing: spacingOf(d), page: at?.page ?? null, section: at?.section ?? null };
+    const base = { id: d.id, name: d.name, category: d.category, summary: d.summary, unit: d.figmaProperties?.emitAsComponents === true ? 'components' as const : 'variants' as const, spacing: spacingOf(d), page: at?.page ?? null, section: at?.section ?? null, glyph: d.tileGlyph ?? null };
     const no = (reason: string | null): CatalogEntry => ({ ...base, buildable: false, reason, members: null, nests: [] });
     if (d.figmaProperties?.notStandalone) return no(d.figmaProperties.notStandalone);
     let plans: readonly AnatomyPlan[];

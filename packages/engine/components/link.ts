@@ -57,6 +57,7 @@
  * 4.94:1 at rest (proposal, from the committed emission).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 const SIZES = ['x-small', 'small', 'medium', 'large'] as const;
 const RUNG: Record<(typeof SIZES)[number], string> = { 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' };
@@ -82,6 +83,7 @@ export const link: ComponentDef = {
   aliases: ['text-link', 'anchor', 'hyperlink'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['link'],
   summary: 'Text that goes to another page, a place on the page or a file. Underlined in running text.',
   description:
     'Text that goes to another page, a place on the page, a file or another site. A link is always a real anchor with an href; an action in place is a button, however light it looks. The standalone style sits on its own line, below a form, in a footer or beside a control, and shows its underline at hover, pressed and keyboard focus. The inline style is underlined at every state, for a link that sits in body copy, so it is never told apart by color alone. Both come in two weights: emphasis, the starting value, and default, which is lighter, and two tones: interactive, the link color and the starting value, and neutral, the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. A row in a navigation is a Nav item, not a link. A link inside a paragraph is a text range with that text\'s own link style rather than this component.',

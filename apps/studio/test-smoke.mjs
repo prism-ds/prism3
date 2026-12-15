@@ -2307,6 +2307,20 @@ const gotoInteractive = async (page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 /**
+ * #5351: wait until the preview header's mode control owes no fit. The control fits itself a frame after its header
+ * resizes (`shell/preview.ts`), and until then `data-fit-pending` says the radios or select on screen are about to give
+ * way to the other, so a step that reads which is shown, or clicks a radio, waits here first, as test:chrome's
+ * `settleModes` does. Bounded and named: a fit still owed after FIT_MS fails as `<label>: the mode control's fit was
+ * still pending …` and returns false, with no retry. No mode control on the page owes nothing. A declaration, not a
+ * `const`, so the arms above its line can call it.
+ */
+async function fitSettled(page, label) {
+  const FIT_MS = 5000;
+  const done = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { timeout: FIT_MS }).then(() => true, () => false);
+  if (!done) ok(false, `${label}: the mode control's fit was still pending after ${FIT_MS}ms (data-fit-pending), so which control is shown is not known yet`);
+  return done;
+}
+/**
  * Choose a preview mode whichever way the mode control is drawn (#4472): the radios, or the select of the same modes
  * that takes their place when they don't fit. The default theme's six modes (Brand B's light and dark since #4472) no
  * longer fit as radios at the smoke viewport, so it shows the select (owner, 2026-12-11: expect the select; the six-mode
@@ -2315,7 +2329,7 @@ const gotoInteractive = async (page) => {
 async function pickModeAny(page, mode) {
   // The control fits itself a frame after its header resizes: wait until no fit is owed, or the radios are read as
   // shown a moment before they give way to the select.
-  await page.waitForFunction(() => { const w = document.querySelector('[data-fit]'); return !w || w.dataset.fitPending === undefined; }, null, { timeout: 5000 }).catch(() => {});
+  if (!await fitSettled(page, `pickModeAny ${mode}`)) return;
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const select = page.locator('[data-p3="mode-select"]');
   if (await select.isVisible()) await hooks.selectOption(select, mode);
@@ -2332,6 +2346,7 @@ const chooseMode = async (page, mode) => {
     // Brand's header also holds Contrast, so its radios can give way to the select of the same modes.
     await goPlace(page, 'brand');
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    if (!await fitSettled(page, `chooseMode ${mode} (from Components, on Brand)`)) return;
     const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
     if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
     else await hooks.selectOption(page.locator('[data-p3="mode-select"]'), mode);
@@ -2569,6 +2584,7 @@ const previewMode = async (page, m) => {
   const sel = `[data-p3="mode-option"][data-mode="${m}"]`;
   // #2909 Q2909.9 A: the web's preview header is narrower by the rail, so where the modes do not all fit it draws the
   // select of the same modes (the mode choice either way, as test:chrome's `pickMode` reads it).
+  if (!await fitSettled(page, `previewMode ${m}`)) return false;
   const select = page.locator('[data-p3="mode-select"]');
   if (await select.isVisible()) await hooks.selectOption(select, m);
   else if (!await settledClick(page, sel, `previewMode ${m}`)) return false;
@@ -5480,7 +5496,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   await hooks.need(page, SLIDER);
   const modes = await page.locator('[data-p3="mode-control"] [data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   const second = modes[1] ?? null;
-  if (second) {
+  if (second && await fitSettled(page, '#4808 web: choosing the second mode on Shape & depth')) {
     const viaSelect = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.closest('[data-fit]')?.getAttribute('data-fit') === 'select');
     if (viaSelect) await hooks.selectOption(page.locator('[data-p3="mode-select"]'), second);
     else await hooks.click(page.locator(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${second}"]`));

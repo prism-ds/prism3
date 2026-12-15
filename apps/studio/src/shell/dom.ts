@@ -10,6 +10,7 @@
  */
 
 import { TABLER, type TablerIcon } from './icons/tabler';
+import { TILE_DASH, TILE_FAINT, type TileGlyph } from '@prism3/engine';
 
 /** A class list in the shell's scope. The type catches a literal that does not start `p3-`; `h()`
  *  checks every token at runtime. */
@@ -182,6 +183,52 @@ const GRIP_LINES = ['M20 9l-11 11', 'M20 15l-5 5'] as const;
 export const gripGlyph = (): SVGSVGElement => {
   const svg = drawn(GRIP_LINES);
   svg.dataset.glyph = 'resize';
+  return svg;
+};
+/**
+ * A Queue tile's glyph (#5198 slice 3; the drawings approved by the owner, 2026-12-14): one hand-drawn glyph per
+ * component (`ComponentDef.tileGlyph`, through the catalog) or per row that is no component (`ROW_TILES`). Drawn as
+ * `glyph()` draws (the 24 grid, the 1.5 stroke in `currentColor`, round caps and joins, decorative), with the four inks
+ * the drawings add, each as the review page drew it (`build.mjs` on `claude/5198-glyph-drawings`):
+ *   · `fill`: a solid shape in `currentColor` and no stroke; `faint-fill` the same at 40%;
+ *   · `faint`: the outline at 40% (the context the component sits in); `faint-dashed` dashed, at 50%;
+ *   · `cut` and `cut-fill`: a mask over the whole glyph, white everywhere but the cut, so what shows through is the
+ *     tile behind it, in either theme. A cut outline is the stroke's own width. A cut fill is the shape and its own
+ *     1.5 outline in black (owner, 2026-12-14, cut decision B), so the cut is a clean one 0.75 units wider than the shape
+ *     drawn, and the same in light and dark: the outline never takes the tile's ink, which would leave a half-tone.
+ * `name` is the drawing's, so a test can say which tile a row draws (`data-tile`).
+ */
+let tileMasks = 0;
+export const tileGlyph = (layers: TileGlyph, name: string): SVGSVGElement => {
+  const svg = drawn([]);
+  svg.dataset.tile = name;
+  const node = (tag: string, attrs: Record<string, string>): SVGElement => {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  const cuts = layers.filter(([ink]) => ink === 'cut' || ink === 'cut-fill');
+  const g = node('g', {});
+  if (cuts.length) {
+    const id = `p3-tile-cut-${(tileMasks += 1)}`;
+    const mask = node('mask', { id, maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' });
+    mask.append(node('rect', { width: '24', height: '24', fill: '#fff' }));
+    for (const [ink, d] of cuts) mask.append(node('path', ink === 'cut' ? { d, fill: 'none', stroke: '#000', 'stroke-width': '1.5' } : { d, fill: '#000', stroke: '#000', 'stroke-width': '1.5' }));
+    const defs = node('defs', {});
+    defs.append(mask);
+    svg.append(defs);
+    g.setAttribute('mask', `url(#${id})`);
+  }
+  for (const [ink, d] of layers) {
+    if (ink === 'cut' || ink === 'cut-fill') continue;
+    const solid = ink === 'fill' || ink === 'faint-fill';
+    g.append(node('path', {
+      d, ...(solid ? { fill: 'currentColor', stroke: 'none' } : {}),
+      ...(ink === 'faint' || ink === 'faint-dashed' || ink === 'faint-fill' ? { opacity: String(TILE_FAINT[ink]) } : {}),
+      ...(ink === 'faint-dashed' ? { 'stroke-dasharray': TILE_DASH } : {}),
+    }));
+  }
+  svg.append(g);
   return svg;
 };
 const drawn = (paths: readonly string[]): SVGSVGElement => {

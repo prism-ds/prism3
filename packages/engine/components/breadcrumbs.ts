@@ -37,6 +37,7 @@
  * docs and one line in the description (Q5 A).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // An ancestor follows the trail's separator (Q382 A); the current page has no separator member to follow to.
 const item = (kind: 'ancestor' | 'current', note: string) => ({
@@ -52,6 +53,7 @@ export const breadcrumbs: ComponentDef = {
   aliases: ['breadcrumb', 'breadcrumb-trail', 'breadcrumb-list'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['breadcrumbs'],
   summary: 'The path to the current page as links, with the current page last and not a link. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
   description:
     'Shows where the current page sits in the site\'s hierarchy: a row of links to the pages above it, root first, ending in the current page as plain text. Each link is underlined and followed by a chevron or a slash, one mark for the whole trail. A long trail keeps its first step and its last two and collapses the middle behind one button that shows them in place. To show a collapsed trail, set a middle item to overflow. On a small screen the trail becomes one link up to the parent page. Breadcrumbs follow the site\'s structure, not the pages a person visited, and supplement the main navigation rather than replace it.',

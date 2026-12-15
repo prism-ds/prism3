@@ -320,7 +320,9 @@ const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t i
  * wrote the engine's spelling on every apply: a run stopped between the two left the variable naming a style its
  * family does not have, and every re-apply put the wrong spelling back before correcting it again. This resolves each
  * cut row's literal per mode against the family the text plan pairs it with (`fontStyleVar` → `fontFamilyVar`, never a
- * name parse), with the same `resolveFontStyle` the text-style stage uses, so the two cannot disagree.
+ * name parse), with the same `resolveFontStyle` the text-style stage uses, so the two cannot disagree. A cut's `brand`
+ * twin, which no text style binds, pairs with its family's twin (#5347), so each brand's cut is spelled for that
+ * brand's family.
  *
  * Leaves a value as planned when there is no host list, when either row aliases in that mode, when the family is not
  * on this host, or when the family lacks the weight under every spelling. In Apply Theme that last case no longer
@@ -337,11 +339,19 @@ export const resolveCutPlan = (
   if (!stylesByFamily) return { plans: [...plans], resolved: 0 };
   const familyVarOf = new Map<string, string>(isPairs(text) ? text : cutPairsOf(text));
   const rowOf = new Map(plans.flatMap((p) => p.rows.map((r) => [r.name, { plan: p, row: r }] as const)));
+  // #5347: a cut's `brand` twin (`<root>/brand/core/font/style/<cat>/<role>`) is bound by no text style, so the text
+  // plan never pairs it. It pairs with the twin of the family its cut pairs with (`<root>/brand/core/font/family/<cat>`),
+  // by the path rule `brandTwinName` states, and resolves mode by mode, per brand, against that twin's family.
+  const twinFamilyOf = (name: string): string | undefined => {
+    const m = /^([^/]+)\/brand\/(.+)$/.exec(name);
+    const fam = m ? familyVarOf.get(`${m[1]}/${m[2]}`) : undefined;
+    return m && fam?.startsWith(`${m[1]}/`) ? `${m[1]}/brand/${fam.slice(m[1].length + 1)}` : undefined;
+  };
   let resolved = 0;
   const out = plans.map((p) => ({
     ...p,
     rows: p.rows.map((row) => {
-      const famName = familyVarOf.get(row.name);
+      const famName = familyVarOf.get(row.name) ?? twinFamilyOf(row.name);
       const fam = famName ? rowOf.get(famName) : undefined;
       if (!fam || row.resolvedType !== 'STRING') return row;
       const valuesByMode = row.valuesByMode.map((cut, i) => {

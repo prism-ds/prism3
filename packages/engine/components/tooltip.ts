@@ -41,6 +41,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const tooltip: ComponentDef = {
   id: 'tooltip',
@@ -48,6 +49,7 @@ export const tooltip: ComponentDef = {
   aliases: ['hint', 'infotip', 'info-tip'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['tooltip'],
   summary: 'A short text label for the control under the pointer or focus. It never takes focus.',
   description:
     'A short line of plain text that names or describes a control. It shows when the pointer rests on the control or keyboard focus reaches it, and hides when both leave or the user presses Escape. It never takes focus and holds nothing interactive, and touch has no hover, so the information it shows must also be available another way. On an icon-only control it is the control\'s name; anywhere else it adds a description. Not a popover (anything interactive, or content opened by a press), not a toast (a status after an action), and not a field message (help or an error under a field).',

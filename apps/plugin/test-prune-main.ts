@@ -33,6 +33,8 @@
  *   · the held-brand read's `noBrand` post dropped, so a file with no brand is judged against nothing → `#5262 main/no brand`.
  *   · Apply Theme removing the old per-collection brand modes itself → `#5356 main/apply offers, removes nothing`;
  *   · the pin check dropped from `computePrunePlan`'s mode arm → `#5356 main/prune keeps a pinned brand mode` (#5356).
+ *   · the pin check back to old brand modes only (in `computePrunePlan`, or the pins read only for them in `main.ts`) →
+ *     `#5360 main/prune keeps a pinned breakpoint` (#5360).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -509,6 +511,41 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const offered2 = (pv2?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n.endsWith('/brand-b'));
   ok(JSON.stringify(offered2) === '["color/brand-b"]' && !String(pv2?.summary).includes('Kept the old'),
     `#5356 main/unpinned is offered: with no layer pinning it, color's old brand-b is offered (${JSON.stringify(offered2)})`);
+  (root as any).findAll = () => [];
+}
+
+// #5360 (owner decision 2026-12-14) — EVERY STALE MODE A LAYER STILL PINS IS KEPT, NAMED, NOT ONLY AN OLD BRAND MODE. The
+// file takes prism3 with its five breakpoints, then prism3 with four (`layout.breakpoints` [0, 640, 1024, 1280]), so
+// `layout`'s 2xl is stale: a breakpoint the brand dropped, no brand mode. A frame pins it. Clean up keeps it and names
+// the frame on the kept line; the confirm leaves it and the pin. With the pin gone, 2xl is offered. The mode, the
+// layer and the line are typed here (docs/34).
+// Mutation: the pin check back to old brand modes only → `#5360 main/prune keeps a pinned breakpoint`.
+{
+  const ex = EXAMPLE_BRANDS_JSON as Record<string, BrandInput>;
+  const FIVE = structuredClone(ex.prism3) as BrandInput;
+  const FOUR = { ...FIVE, layout: { ...(FIVE.layout ?? {}), breakpoints: [0, 640, 1024, 1280] } } as BrandInput;
+  const colOf = (name: string): any => file.collections.find((c: any) => c.name === name);
+  const modeOf = (name: string, mode: string): string | undefined => colOf(name)?.modes.find((m: any) => m.name === mode)?.modeId;
+  const a5 = await send({ type: 'apply-theme', input: FIVE }, ['apply-result']);
+  const wide = modeOf('layout', '2xl');
+  const a4 = await send({ type: 'apply-theme', input: FOUR }, ['apply-result']);
+  if (a5?.ok !== true || a4?.ok !== true || !wide || modeOf('layout', '2xl') !== wide) throw new Error(`premise: prism3 writes layout's 2xl, and the four-breakpoint apply leaves it in place (${JSON.stringify([a5?.ok, a4?.ok, wide, modeOf('layout', '2xl')])})`);
+  const layoutId = colOf('layout').id;
+  const frame = { name: 'Wide hero', explicitVariableModes: { [layoutId]: wide } as Record<string, string> };
+  const nodes: any[] = [{ name: 'Plain card', explicitVariableModes: {} }, frame];
+  (root as any).findAll = (pred?: (n: unknown) => boolean) => (pred ? nodes.filter(pred) : nodes);
+  const offeredOf = (r: any): string[] => (r?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n === 'layout/2xl');
+  const KEPT = ' Kept the old 2xl mode on layout — 1 layer still uses it (Wide hero).';
+  const pv = await send({ type: 'prune', input: FOUR, confirm: false }, ['prune-result']);
+  ok(pv?.applied === false && offeredOf(pv).length === 0 && String(pv.summary).includes(KEPT),
+    `#5360 main/prune keeps a pinned breakpoint: Clean up keeps layout's stale 2xl, which a layer pins, and names the layer (offered ${JSON.stringify(offeredOf(pv))}; ${JSON.stringify(String(pv?.summary ?? '').slice(-200))})`);
+  const pc = await send({ type: 'prune', input: FOUR, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
+  ok(modeOf('layout', '2xl') === wide && frame.explicitVariableModes[layoutId] === wide && pc?.applied === true && String(pc.summary).includes(KEPT),
+    `#5360 main/confirm keeps the pinned breakpoint: layout's 2xl and the layer's pin are both still there (${JSON.stringify([pc?.applied, !!modeOf('layout', '2xl'), String(pc?.summary ?? '').slice(-160)])})`);
+  delete frame.explicitVariableModes[layoutId];
+  const pv2 = await send({ type: 'prune', input: FOUR, confirm: false }, ['prune-result']);
+  ok(JSON.stringify(offeredOf(pv2)) === '["layout/2xl"]' && !String(pv2?.summary).includes('Kept the old'),
+    `#5360 main/unpinned breakpoint is offered: with no layer pinning it, layout's 2xl is offered (${JSON.stringify(offeredOf(pv2))})`);
   (root as any).findAll = () => [];
 }
 

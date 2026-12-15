@@ -33,6 +33,7 @@
  * filled, in the slot, and a designer can swap any button in the slot.
  */
 import { ComponentDef, PartDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 const COORD = (appearance: 'filled' | 'outline') =>
   ({ appearance, size: 'medium', surface: 'default', inset: 'default', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' });
@@ -55,6 +56,7 @@ export const buttonGroup: ComponentDef = {
   aliases: ['button-set', 'action-group', 'actions'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['button-group'],
   summary: 'One to three buttons laid out together: in a row at the end, stacked, or sharing the width.',
   description:
     'A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar.',

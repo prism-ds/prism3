@@ -33,6 +33,7 @@
  * different parents while sharing byte-identical anatomy.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 type IntentFamily = 'primary' | 'neutral' | 'destructive';
 
@@ -131,6 +132,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
   aliases: ['icon-btn'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['icon-button'],
   description,
   summary,
 

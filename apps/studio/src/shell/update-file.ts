@@ -16,7 +16,7 @@
  * A repaint keeps focus on the same control (`data-key`) and the body's scroll position on the same tab (#3082).
  *
  * QUEUE (#5198 slice 1: Figma's Publish dialog). A master checkbox, "In this update (12 of 15)", mixed between; then
- * small group labels and 40px rows, each a checkbox, its group's tile (a stand-in until slice 3's glyphs), the name, one
+ * small group labels and 40px rows, each a checkbox, its tile (slice 3: the component's own drawn glyph, `tileOf`), the name, one
  * muted line and a plain status word on the right. "Can't update (n)" heads the list, above the master (the sets the check blocks, #3713,
  * #5011, each with its reason); then File (Set up file), Theme (its chevron a placeholder for slice 2's slide-over),
  * Components (the add queue, #3129; the due sets, Q2909.8 A; Kept edits with their choice, #3421; the sets not checked
@@ -85,7 +85,8 @@ import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryStat
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, trapTab } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, tileGlyph, trapTab, type Glyph } from './dom';
+import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
   readonly read: () => {
@@ -199,8 +200,11 @@ export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: str
  *  `out`, a row the run leaves as it is but still draws in its place: one this opening held, or one it can't update. */
 type PlanRow = { readonly key: string; readonly name: string; readonly step: StepKey; readonly ids: readonly string[];
   readonly tile: QueueTile; readonly line: string | null; readonly more: boolean; readonly out?: 'held' | 'blocked' };
-/** #5198 slice 1: a Queue row's tile, one glyph per group until slice 3's. */
-type QueueTile = 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
+/** A Queue row's tile (#5198 slice 3, the drawings approved by the owner, 2026-12-14): a component's own glyph (`comp`, its
+ *  def's `tileGlyph` as the catalog carries it), a row that is no component's (`row`: Theme, Usage panels, Style guides),
+ *  or a chrome glyph standing in where no approved drawing covers the row (`stand`: Set up file; Can't update's lock,
+ *  #3712 Q-UD2). */
+type QueueTile = { readonly comp: string } | { readonly row: RowTileName } | { readonly stand: Glyph };
 /** #4992 S2 (owner call 12): how a finished row went: ok, with problems, or failed. */
 type RowTone = 'ok' | 'warn' | 'bad';
 /** #4992 S2: the run's rows as they stand now, in their groups, how many are done, and the row running, if one is. */
@@ -480,6 +484,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** The Queue's item count as last drawn, for its tab. */
   let queueN = 0;
 
+  /** #5198 slice 3 (the drawings approved by the owner, 2026-12-14): a row's tile. A component draws its own glyph, the
+   *  def's `tileGlyph` as the catalog carries it; Theme, Usage panels and Style guides draw theirs (`ROW_TILES`). Set up
+   *  file has no drawing, so it keeps its stand-in, and so would a set the catalog has no glyph for. A Can't update row
+   *  keeps its lock where a due row has its box (#3712, Q-UD2): an owner decision this slice does not reopen. */
+  const tileOf = (catalog: Catalog, src: QueueTile): HTMLElement => {
+    const tile = h('span', 'p3-upd-tile');
+    tile.setAttribute('aria-hidden', 'true');
+    const comp = 'comp' in src ? catalog.find((e) => e.id === src.comp)?.glyph ?? null : null;
+    tile.append('row' in src ? tileGlyph(ROW_TILES[src.row], src.row) : comp && 'comp' in src ? tileGlyph(comp, src.comp) : glyph('stand' in src ? src.stand : 'diamonds'));
+    return tile;
+  };
+
   /** #4992 S2: the run's rows now. The rows checked out (`plan`), or, for a run this drawer did not start, one row per step
    *  and per set the run names. A step's rows are done once it has ended and waiting until it starts. In the step running,
    *  a set the update reaches reads its own state (Q3170.2 A, `rowState`), the Usage panels row is done once every set it
@@ -491,11 +507,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const has = (step: StepKey): boolean => run.steps.includes(step);
     const pr = (key: string, name: string, step: StepKey, tile: QueueTile, ids: readonly string[] = []): PlanRow => ({ key, name, step, ids, tile, line: null, more: false });
     const groups = plan ?? [
-      { title: UPDATE_COPY.groupFile, rows: has('setup') ? [pr('setup', UPDATE_COPY.setup, 'setup', 'layers')] : [] },
-      { title: UPDATE_COPY.groupTheme, rows: has('theme') ? [pr('theme', UPDATE_COPY.themeRow, 'theme', 'swatches')] : [] },
-      { title: UPDATE_COPY.components, rows: [...(has('sets') ? run.sets.map((id) => pr(`add=${id}`, nameOf(id), 'sets', 'diamonds', [id])) : []),
-        ...(has('update') ? (run.update?.defs ?? []).map((id) => pr(`due=${id}`, nameOf(id), 'update', 'diamonds', [id])) : [])] },
-      { title: UPDATE_COPY.groupDocsOnly, rows: has('guides') ? [pr('guides', UPDATE_COPY.guides, 'guides', 'page')] : [] },
+      { title: UPDATE_COPY.groupFile, rows: has('setup') ? [pr('setup', UPDATE_COPY.setup, 'setup', { stand: 'layers' })] : [] },
+      { title: UPDATE_COPY.groupTheme, rows: has('theme') ? [pr('theme', UPDATE_COPY.themeRow, 'theme', { row: 'theme' })] : [] },
+      { title: UPDATE_COPY.components, rows: [...(has('sets') ? run.sets.map((id) => pr(`add=${id}`, nameOf(id), 'sets', { comp: id }, [id])) : []),
+        ...(has('update') ? (run.update?.defs ?? []).map((id) => pr(`due=${id}`, nameOf(id), 'update', { comp: id }, [id])) : [])] },
+      { title: UPDATE_COPY.groupDocsOnly, rows: has('guides') ? [pr('guides', UPDATE_COPY.guides, 'guides', { row: 'style-guides' })] : [] },
     ].filter((g) => g.rows.length);
     const at = run.results.length;
     const built = now?.built ?? [];
@@ -572,9 +588,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           box.append(bx);
           lead = box;
         }
-        const tile = h('span', 'p3-upd-tile');
-        tile.setAttribute('aria-hidden', 'true');
-        tile.append(glyph(x.tile));
+        const tile = tileOf(r.catalog, x.tile);
         const text = h('div', 'p3-upd-qtext');
         text.append(h('span', 'p3-upd-setname', x.name));
         if (x.out === 'held') text.append(hook(h('p', 'p3-sub p3-upd-setline p3-upd-heldline', UPDATE_COPY.held), 'update-held-line'));
@@ -680,7 +694,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const top = h('span', 'p3-check-text p3-upd-checktext');
         top.append(h('span', 'p3-upd-setname', x.name), hook(h('span', 'p3-sg-tag', word), 'update-receipt-word'));
         text.append(top);
-        el.append(m, text);
+        el.append(m, tileOf(lend.read().catalog, x.tile), text);
         list.append(el);
       }
       body.push(grp);
@@ -901,7 +915,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     /** A Queue row (#5198 slice 1). `box` null: a row with nothing to choose (Can't update, Unchanged, Updates off) keeps
      *  the box's room, so every name starts on one line. `held`: dimmed, and the held line replaces its own. */
-    const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: 'swatches' | 'diamonds' | 'page' | 'layers' | 'lock';
+    const pickRow = (o: { readonly role: string; readonly id: string; readonly tile: QueueTile;
       readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
       readonly held?: boolean; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[]; readonly badge?: HTMLElement | null;
       readonly choice?: HTMLElement | null; readonly late?: boolean }): HTMLElement => {
@@ -911,9 +925,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       row.dataset.id = o.id;
       if (o.held) row.dataset.held = 'true';
       const lead = o.box ?? h('span', 'p3-upd-boxgap');
-      const tile = h('span', 'p3-upd-tile');
-      tile.setAttribute('aria-hidden', 'true');
-      tile.append(glyph(o.tile));
+      const tile = tileOf(r.catalog, o.tile);
       const text = h('div', 'p3-upd-qtext');
       // A badge ("Hand-edited", owner 2026-12-09; on a due row too since #5252) sits right after the name, on its line.
       if (o.badge) {
@@ -1050,7 +1062,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const { grp, list } = group('update-group-blocked', UPDATE_COPY.groupCount(UPDATE_COPY.cantUpdate, blocked.length));
       for (const id of blocked) {
         const why = checkOf(id)?.reasons ?? (refusedBy.has(id) ? [refusedBy.get(id)!] : undefined);
-        list.append(pickRow({ role: 'update-blocked-row', id, tile: 'lock', name: nameOf(id), box: null,
+        list.append(pickRow({ role: 'update-blocked-row', id, tile: { stand: 'lock' }, name: nameOf(id), box: null,
           line: hook(h('p', 'p3-sub p3-upd-setline', blockedReason(why, t.theme, nameOf)), 'update-blocked-why'),
           word: word('update-row-word', UPDATE_COPY.word.blocked) }));
       }
@@ -1065,7 +1077,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.setup;
       counted.push(on);
       // Unchecked, it keeps its own line, which names what setup would build (#3467 Q3 A), rather than the held line.
-      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: 'layers', name: UPDATE_COPY.setup, line: sub, word: null,
+      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: { stand: 'layers' }, name: UPDATE_COPY.setup, line: sub, word: null,
         box: pick('update-pick', on ? 'remove-item=setup' : 'add-item=setup', UPDATE_COPY.setup, on, () => { ticks = { ...t, setup: !on }; }, on ? 'add-item=setup' : 'remove-item=setup') }));
       body.push(grp);
     }
@@ -1087,7 +1099,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         chev.setAttribute('aria-label', UPDATE_COPY.themeRow);
         chev.append(glyph('chevr'));
       }
-      list.append(pickRow({ role: 'update-row-theme', id: 'theme', tile: 'swatches', name: UPDATE_COPY.themeRow,
+      list.append(pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState === UPDATE_COPY.themeChanged ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev,
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') }));
@@ -1122,7 +1134,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           held0.delete(id);
           lend.queueSets([id], false);
         } }]);
-        comps.list.append(pickRow({ role: 'update-add-row', id, tile: 'diamonds', name, held: !on, end: menu,
+        comps.list.append(pickRow({ role: 'update-add-row', id, tile: { comp: id }, name, held: !on, end: menu,
           line: needs.length ? line('update-add-needs', UPDATE_COPY.needs(needs)) : null,
           word: word('update-row-word', UPDATE_COPY.added), extra: where ? [where] : [],
           box: pick('update-pick', key, name, on, () => { if (on) held0.add(id); else held0.delete(id); }, key) }));
@@ -1170,7 +1182,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
-      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: 'diamonds', name, line: held ? null : check, held: !on, end: menu, extra, late: held,
+      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held ? null : check, held: !on, end: menu, extra, late: held,
         badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
         word: sw && !hand ? hook(h('span', 'p3-upd-word', UPDATE_COPY.word[sw]), 'update-set-due') : null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
@@ -1203,7 +1215,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
       // a hairline pill of its own (`.p3-upd-handbadge`, the owner's option B; #5251: not the top bar count's class): the Style guide's tag fills with `fill-1`, the
       // drawer body's own ground, so it would draw no edge there.
-      comps.list.append(pickRow({ role: 'update-kept-row', id, tile: 'diamonds', name: nameOf(id), box: null, choice: sw,
+      comps.list.append(pickRow({ role: 'update-kept-row', id, tile: { comp: id }, name: nameOf(id), box: null, choice: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
         word: null, badge: handBadge(),
         extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check')] : [] }));
@@ -1269,7 +1281,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.panels;
       counted.push(on);
       const flip = (): void => { ticks = { ...t, panels: !on }; checkedFor = null; };
-      docs.list.append(pickRow({ role: 'update-row-panels', id: 'panels', tile: 'page', name: UPDATE_COPY.panels, held: !on, extra,
+      docs.list.append(pickRow({ role: 'update-row-panels', id: 'panels', tile: { row: 'usage-panels' }, name: UPDATE_COPY.panels, held: !on, extra,
         line: line('update-panels-count', UPDATE_COPY.panelsCount(panelRun.length)), word: null,
         box: pick('update-pick', on ? 'remove-item=panels' : 'add-item=panels', UPDATE_COPY.panels, on, flip, on ? 'add-item=panels' : 'remove-item=panels') }));
     }
@@ -1278,7 +1290,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.guides;
       counted.push(on);
       const flip = (): void => { guidesOwn = true; ticks = { ...t, guides: !on }; };
-      docs.list.append(pickRow({ role: 'update-row-guides', id: 'guides', tile: 'page', name: UPDATE_COPY.guides, held: !on,
+      docs.list.append(pickRow({ role: 'update-row-guides', id: 'guides', tile: { row: 'style-guides' }, name: UPDATE_COPY.guides, held: !on,
         line: guides === null ? null : line('update-guides-count', UPDATE_COPY.guidesCount(guides)), word: null,
         extra: [line('update-guides-line', UPDATE_COPY.guidesSub)],
         box: pick('update-pick', on ? 'remove-item=guides' : 'add-item=guides', UPDATE_COPY.guides, on, flip, on ? 'add-item=guides' : 'remove-item=guides') }));
@@ -1357,14 +1369,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5198 slice 1: the closed disclosures at the end: the sets with nothing to update, and the sets whose updates are off.
     const same = f.present.filter((id) => (f.due[id]?.state ?? 'unrecorded') === 'current' && !blocked.includes(id) && !updating.includes(id) && !keptSets.includes(id) && catalogHas(id));
     if (same.length) body.push(disclosure('update-unchanged', 'unchanged', UPDATE_COPY.unchanged, inListOrder(r.catalog, same).map((id) =>
-      pickRow({ role: 'update-unchanged-row', id, tile: 'diamonds', name: nameOf(id), box: null, line: null, word: word('update-row-word', UPDATE_COPY.themeCurrent) })), unchangedOpen, () => { unchangedOpen = !unchangedOpen; }));
+      pickRow({ role: 'update-unchanged-row', id, tile: { comp: id }, name: nameOf(id), box: null, line: null, word: word('update-row-word', UPDATE_COPY.themeCurrent) })), unchangedOpen, () => { unchangedOpen = !unchangedOpen; }));
     // #2956 (owner decisions 2026-11-17): each set Update file leaves as it is, the quiet reason line only when the update
     // turned it off by itself, and "Turn updates back on".
     if (offSets.length) body.push(disclosure('update-group-off', 'updates-off', UPDATE_COPY.off, offSets.map((id) => {
       const on = btn('p3-btn p3-btn-page p3-upd-turnon', 'update-turn-on', `turn-on=${id}`, UPDATE_COPY.turnOn, () => setOff(id, false));
       on.setAttribute('aria-label', UPDATE_COPY.turnOnName(nameOf(id)));
       const why = offReasonOf(f.due[id]);
-      return pickRow({ role: 'update-off-row', id, tile: 'diamonds', name: nameOf(id), box: null, end: on,
+      return pickRow({ role: 'update-off-row', id, tile: { comp: id }, name: nameOf(id), box: null, end: on,
         line: why ? hook(h('p', 'p3-sub p3-upd-setline', why), 'update-off-reason') : null, word: null });
     }), offOpen, () => { offOpen = !offOpen; }));
     if (offErr && r.updatesOffError) {
@@ -1526,7 +1538,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     tile.append(glyph(g));
     return tile;
   };
-  /** A style kind's tile: text styles a T (the board's); the kinds the board does not draw stand in until slice 3. */
+  /** A style kind's tile: text styles a T (the board's). The kinds the board does not draw keep their stand-ins: slice 3's
+   *  approved drawings are the components' and the Queue's own rows, and draw no style kind or collection. */
   const STYLE_TILE: Record<ThemeStyleKind, 'palette' | 'letter' | 'layers'> = { text: 'letter', paint: 'palette', effect: 'layers', grid: 'layers', animation: 'layers' };
   /** A color swatch, its value as its fill. */
   const swatch = (hex: string): HTMLElement => {
