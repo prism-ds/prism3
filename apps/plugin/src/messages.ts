@@ -31,6 +31,9 @@ import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
 import type { ActivityStep, ActivityRunning } from './activity-log';
 import type { KeptRun } from './history-record';
+/** #5198 slice 4: one set's removable usage panels, named as the file names its component set. Declared here, not in
+ *  `panel-census.ts`, so the Studio program that reads this file does not take in the plugin's write path. */
+export type PanelSet = { set: string; name: string; n: number };
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
 export type UiToMain =
@@ -127,7 +130,10 @@ export type UiToMain =
    *  the plan that brand emits — what is stale is exactly what the current plan no longer names.
    *  #3697 R6: a delete echoes the `previewHash` its preview's `prune-result` carried; the main thread refuses one that
    *  is missing or no longer matches a fresh read, or whose `input` the file does not hold. */
-  | { type: 'prune'; input: BrandInput; confirm: false } | { type: 'prune'; input: BrandInput; confirm: true; previewHash: string }
+  | { type: 'prune'; input: BrandInput; confirm: false }
+  /** #5198 slice 4: `hold`, the rows Clean up's checkbox list held out, which the delete leaves in place. Absent or empty,
+   *  everything the preview listed is removed, as before: the field is optional, so an older panel's delete still reads. */
+  | { type: 'prune'; input: BrandInput; confirm: true; previewHash: string; hold?: PruneHold }
   /** The owner's AGENT LINK switch (`agent-link.ts`). The ONLY way the link turns on: an agent cannot send
    *  this, because only the panel posts to the main thread. Not persisted in a release build — the link is off at every launch; a development build remembers it (#4994, `main.ts`). */
   | { type: 'agent-link'; on: boolean }
@@ -241,7 +247,9 @@ export type UiToMain =
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the
    *  agent's `panels-clean`. Answered with one `panels-clean-result`. */
-  | { type: 'panels-clean'; confirm: boolean };
+  | { type: 'panels-clean'; confirm: boolean;
+      /** #5198 slice 4: a removal leaves the panels of these sets (by set id), the Usage panels rows Clean up held. */
+      hold?: string[] };
 
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
@@ -270,6 +278,22 @@ export type PruneGroups = {
   modes: { collection: string; names: string[] }[];
   collections: string[];
   furniture: string[];
+  /** #5198 slice 4: the variables each stranded collection holds, for the collection's slide-over, read-only. A collection
+   *  is removed as a whole, so these are listed, never held one by one. Absent from an older host's preview. */
+  collectionVars?: { collection: string; names: string[] }[];
+  /** #5198 slice 4: the collections, plan-owned or stranded, that hold a color variable, so the row draws the color tile. */
+  colorCollections?: string[];
+};
+
+/** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
+ *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
+ *  collection, or one set's canvas labels and backdrops (`furniture`, by the def they were drawn for). Never a single
+ *  variable: a collection is kept or removed as a whole. */
+export type PruneHold = {
+  styles?: { kind: string; name: string }[];
+  collections?: string[];
+  modes?: { collection: string; mode: string }[];
+  furniture?: string[];
 };
 
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
@@ -756,7 +780,10 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string }
+  | { type: 'panels-clean-result'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+      /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
+       *  removal takes for it, so Clean up draws one Usage panels row per set. */
+      sets?: PanelSet[] }
   /** #3129 Q833 A: the answer to `add-queue`: the queue after the write, read as `file-sets`' `queued` is. `error` when the
    *  write was refused; `queued` is then the queue as the file holds it. */
   | { type: 'add-queue'; queued: string[]; error?: string; ok?: false }

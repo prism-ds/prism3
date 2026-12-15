@@ -254,6 +254,10 @@ const tagOf = (n: HNode): string => n.getSharedPluginData?.(NS, HEADER_FOR_KEY) 
 /** A header by its name, an instance (an instance of a variant carries its set's name) or a detached frame. */
 const isHeaderNode = (n: HNode): boolean => (n.type === 'INSTANCE' || n.type === 'FRAME') && isTemplateSet(n.name, SECTION_HEADER_SET);
 
+/** A PAGE'S OWN HEADER, the untagged one a build placed (#5391): what is left on a former page once its sets have moved
+ *  off, which `relocateSets` reads as empty. A block's tagged header is not one: it heads a block and moves with it. */
+export const isOwnPageHeader = (n: HNode): boolean => isHeaderNode(n) && !tagOf(n);
+
 /** A block def's components at the top level of a page, under its id or an earlier one (they are renamed after a move). */
 const blockOf = (top: readonly HNode[], def: string): HNode[] => {
   const ids = [def, ...formerDefIds(def)];

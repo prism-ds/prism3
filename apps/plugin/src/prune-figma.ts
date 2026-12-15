@@ -551,6 +551,28 @@ export const styleOrphanNote = (styles: PrunePlan['styles']): string => {
   return `⚠ ${n} style${n === 1 ? '' : 's'} the brand no longer writes (${styles.map((g) => `${g.kind}: ${g.names.length}`).join(', ')}). Nothing was deleted — Update file › Clean up lists them`;
 };
 
+/**
+ * #5198 slice 4: THE ROWS CLEAN UP HELD, taken out of a plan. Clean up's checkbox list holds a row, never a single
+ * variable: a style (its kind and name), a collection (`collections`: a plan-owned collection's stale variables, or a
+ * stranded collection whole; the two never share a name, as the four sets are disjoint), or a mode of a collection, by
+ * name, so a held mode keeps every copy of that name. What is held is left out, and everything else stays, so an empty
+ * hold is the plan itself. `keptModes` is the review text's and goes through untouched. Pure.
+ */
+export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: string; name: string }[]; collections?: readonly string[]; modes?: readonly { collection: string; mode: string }[] }): PrunePlan => {
+  const cols = new Set(hold.collections ?? []);
+  const styles = hold.styles ?? [];
+  const modes = hold.modes ?? [];
+  if (!cols.size && !styles.length && !modes.length) return p;
+  const styleHeld = (kind: string, name: string): boolean => styles.some((h) => h.kind === kind && h.name === name);
+  return {
+    ...p,
+    variables: p.variables.filter((g) => !cols.has(g.collection)),
+    collections: p.collections.filter((c) => !cols.has(c)),
+    modes: p.modes.map((g) => ({ ...g, modes: g.modes.filter((m) => !modes.some((h) => h.collection === g.collection && h.mode === m.name)) })).filter((g) => g.modes.length > 0),
+    styles: p.styles.map((g) => ({ ...g, names: g.names.filter((n) => !styleHeld(g.kind, n)), byProvenance: g.byProvenance.filter((n) => !styleHeld(g.kind, n)) })).filter((g) => g.names.length > 0),
+  };
+};
+
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */
 export const prunePlanCount = (p: PrunePlan): number =>
   p.variables.reduce((n, g) => n + g.names.length, 0) +

@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, readBaseline, recordFormat, snapshotMember, writeBaseline, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -137,6 +137,9 @@ export type HostMember = {
   drawn?: DrawnFault[];
   /** #2379 review — it carries a record, but in an earlier format, so it is read as having none (`baseline` null). */
   earlierRecord?: boolean;
+  /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
+   *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
+  upgraded?: string[];
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -1050,10 +1053,14 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
     const marker = c.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
     if (marker) updating = (JSON.parse(marker) as unknown[]).map(String);
   } catch { updating = []; }
-  const baseline = readBaseline(c);
-  const fmt = baseline ? null : recordFormat(c);
-  return { name, id: String(c.id ?? ''), stamp, baseline, snap: await snapshotMember(c), updating, ...(nodeName ? { nodeName } : {}),
-    ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}) };
+  const stored = readBaseline(c);
+  const fmt = stored ? null : recordFormat(c);
+  const snap = await snapshotMember(c);
+  // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
+  const up = stored ? upgradeRecord(stored, snap) : null;
+  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(nodeName ? { nodeName } : {}),
+    ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
+    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
@@ -1130,17 +1137,20 @@ export const captureVerdict = (plan: AnatomyPlan | undefined, m: HostMember, por
 /** `capture-baseline` over one set: a baseline written on every member `captureVerdict` clears, each
  *  other member reported with its reason. Matching is by coordinate against the plan as it stands; a
  *  member the ledger would rename is not current, so it is not captured. The stamp is never rewritten. */
-export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: ReadPorts, breathe?: () => Promise<void>, read?: HostSetView): Promise<{ recorded: number; skipped: { member: string; reason: string; differences?: Difference[] }[] }> => {
+export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: ReadPorts, breathe?: () => Promise<void>, read?: HostSetView): Promise<{ recorded: number; skipped: { member: string; reason: string; differences?: Difference[] }[]; upgraded: number }> => {
   const planned = new Map(plans.map((p) => [coordKey(planComponentName(p)), p] as const));
   // A copy or a malformed stamp is not Prism3's (#2300), so its member is not captured: Adopt is its path.
   // `read` is a view already taken (a single-component def's, #2296); else the set is read here.
   const view = ownedView(read ?? await readSetView(set, breathe, (ports as UpdatePorts).drawVars));
-  let recorded = 0;
+  let recorded = 0, upgraded = 0;
   const skipped: { member: string; reason: string; differences?: Difference[] }[] = [];
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   for (const m of view.members) {
     const plan = planned.get(coordKey(m.name));
     const v = captureVerdict(plan, m, withSetSlots(ports, view.definitions), plan ? memberReactions(plannedRx, plan, m) : null);
+    // AN EARLIER RECORD, UPGRADED (#5389): a member that has one is not captured again, but each of its paths proven as
+    // recorded is stored in the current format. Read off the node again, by its id, as the capture is.
+    if (m.baseline && m.upgraded?.length) { const node = liveNode(set, m); if (node && (await writeUpgrade(node)).length) upgraded++; }
     if (!v.record) { skipped.push({ member: m.name, reason: v.reason, ...(v.differences ? { differences: v.differences } : {}) }); continue; }
     // BY THE NODE ID IT WAS READ FROM (#2301), so a set reordered while it was read cannot put the record on another
     // member. A node that is gone, or no longer carries the name it was read under, is left out.
@@ -1149,7 +1159,7 @@ export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: Read
     await writeBaseline(node);
     recorded++;
   }
-  return { recorded, skipped };
+  return { recorded, skipped, upgraded };
 };
 
 /** The plan field an adopted member's stamp carries. It is no plan's stamp, so an adopted member reads `update`,
@@ -1959,7 +1969,7 @@ const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set
   return { lines: out, theme };
 };
 
-export type CaptureResult = { sets: { def: string; set: string; recorded: number; skipped: { member: string; reason: string; differences?: Difference[] }[] }[]; missing: string[]; refused: { def: string; reason: string }[] };
+export type CaptureResult = { sets: { def: string; set: string; recorded: number; skipped: { member: string; reason: string; differences?: Difference[] }[]; upgraded?: number }[]; missing: string[]; refused: { def: string; reason: string }[] };
 
 /**
  * #3189: Capture baseline's and Adopt's readings for the status strip, the shape the apply posts (`ApplyProgress`):

@@ -292,3 +292,49 @@ carries one arm per #1523 coverage extension, each of which fails **by name** wh
 
 It exits non-zero on any mismatch. It is a self-check the author runs, **not** a wired gate — the
 reconciler diffs a *live* file, which is not in CI, so the gate count stays 60 (`tools/CLAUDE.md`).
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+Builds the EXPECTED `(component, member, node, slot) → bound-variable` ledger from the engine's
+projection (`figmaAnatomyPlan`) and diffs the ACTUAL emitted binding against it, reporting **unbound**
+slots (a declared color bind the projector returns at no coordinate — the baked-where-it-should-bind
+class) and **mis-bound** slots (a slot bound to a role whose family mismatches its kind — the #1471
+glyph-inks-a-`text`-role class). `audit.ts` reports and exits 0; `--ledger` emits the per-member
+ledger JSON (the ledger is brand-invariant — the plan carries variable names, not values). #1499.
+
+**`--reconcile <export.json>` / `reconcile.ts` (#1511)** extend the tool from the engine's emission to
+a LIVE file. A read-only console snippet (documented in the README) dumps a Figma file's ACTUAL
+per-node bindings as small, versioned JSON; `--reconcile` diffs that against the ledger and reports
+**MATCH / WRONG-TOKEN / UNBOUND / EXTRA / UNKNOWN-NODE** per `(component, member, node, slot)`, plus
+coverage — WRONG-TOKEN (bound to the wrong variable) is the check the owner's unbound-only QA script
+lacked. `ledger.ts` holds the one ledger builder both `--ledger` and `--reconcile` share, so the
+snippet and the reconciler cannot key on different coordinates. Still a tool, not a gate: a live file
+is not in CI, so it answers and exits 0. `reconcile.ts --selftest` is a fixture round-trip built from
+the live ledger (all-correct → MATCH; one wrong → one WRONG-TOKEN; one blank → one UNBOUND; one stray
+→ one UNKNOWN-NODE) — a self-check the author runs, NOT wired into `ci.yml`, so it adds no gate.
+
+**#1523 closed three REACH limits** the reconciler had against a live file (all correct-by-hand in the
+Ref Legacy run — instrument limits, not file defects), each with its own by-name selftest arm: (1) glyph-container
+ink the export snippet reports on a non-`INSTANCE` child shape now FOLDS onto the ledger's container
+coordinate (`foldDescendantInk`) instead of being skipped; (2) loose `icon/<name>` components (a
+standalone `COMPONENT`, no variantProperties) now MAP onto the ledger's `icon`/`name=<name>` coordinate
+(`mapLooseComponents`) instead of scoring UNKNOWN-NODE; (3) the group SETS (`checkbox-group` /
+`radio-group`) carry an EMPTY ledger BY DESIGN — they declare no paint of their own, so the label and
+rows paint from their nested defs and are audited under `field-label` / `checkbox-row` / `checkbox-control`,
+never the group. INVESTIGATED and confirmed NO coverage hole (nothing binds only through a group set);
+a group set reading UNKNOWN-NODE for a nested bind is the instrument working as intended (the ~500-entry
+mechanism). Recorded so QA does not re-raise it every round; a paint slot added to a group would be an
+ENGINE projection change, not a reconciler one.
+
+**No gate sibling, on purpose, and the reason is the mis-bind pass's nature rather than its youth.**
+It is a HEURISTIC: `ALLOWED` (slot-kind → role-family) is authored from design semantics, and the
+corpus carries deliberate cross-slot bindings that a first-principles map would flag but that are
+already pinned elsewhere — the switch thumb's `on-fill` fill and the switch glyphs' `fill` ink. (The
+disabled outline edge on `color.disabled.icon`, #1349, was retired by Q346 and is refused by
+`lint-paint.ts` arm 5.) `ALLOWED` admits those *with a stated reason*, so a run
+over today's corpus is clean; a gate here would either re-encode those exemptions (duplicating
+`test.ts`/`lint-paint.ts`) or assert a bare zero. The unbound half deliberately OVERLAPS
+`lint-paint.ts`'s arm-3 reachability — the value is one consolidated ledger + survey, not a second
+enforcement. If a specific mis-binding hardens into a contract, a gate enforces THAT one separately,
+as #1499 states. The instrument earns its keep by lighting up on a regression (revert #1471 and it
+names every icon-button glyph) or on a drifted live Figma file, not by being red today.

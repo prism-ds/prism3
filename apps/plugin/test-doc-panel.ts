@@ -1889,8 +1889,9 @@ section('family/… — one panel per taxonomy page, beside its lead; the member
   // EACH ONCE ACROSS THE LISTS (#3552 Q-UG3 A), typed from the defs: Dialog is built from Button.Group and names Button,
   // Button.Neutral and Button.Destructive as partners, all of the Buttons family, so Buttons is under Built from alone;
   // Tag names Badge, Checkbox.Group and Radio.Group as alternatives and as partners, so they stay under Instead, consider. Then over every lead: no family or component in two lists.
-  ok(related('dialog').join('\n') === ['Built from: Flush Icon Button>flush-icon-button / Divider>divider / Buttons>button', 'Instead, consider: Accordion>accordion / Toast>toast / Banner>banner / Popover>popover',
-    'Often used with: TextField>text-field / Select>select / Checkbox>checkbox-row / Radio>radio-row'].join('\n'), 'related/dialog: Buttons once, under Built from', related('dialog').join(' | '));
+  // #5391: Dialog's close is a FlushIconButton, whose family is Icon button's page now, so it reads as Icon button.
+  ok(related('dialog').join('\n') === ['Built from: Icon button>icon-button / Divider>divider / Buttons>button', 'Instead, consider: Accordion>accordion / Toast>toast / Banner>banner / Popover>popover',
+    'Often used with: TextField>text-field / Select>select / Checkbox>checkbox-row / Radio>radio-row'].join('\n'), 'related/dialog: Buttons once, under Built from; the flush close as Icon button (#5391)', related('dialog').join(' | '));
   ok(related('tag').join('\n') === ['Built from: FocusRing>focus-ring', 'Instead, consider: Badge>badge / Buttons>button / Checkbox>checkbox-row / Radio>radio-row / Toggle button>toggle-button', 'Often used with: Icon>icon / Avatar>avatar / Popover>popover'].join('\n'),
     'related/tag: Badge, Checkbox and Radio once, under Instead, consider', related('tag').join(' | '));
   const twiceIn: string[] = [];
@@ -1945,9 +1946,11 @@ section('family/… — one panel per taxonomy page, beside its lead; the member
   const countLine = (id: string) => famBlocks(id).flatMap((b) => b.type === 'Paragraph' && b.text.startsWith('Showing') ? [b.text] : []);
   ok(countLine('button').join('|') === "Showing 4 of 10 Do items and 4 of 9 Don't items.",
     `family/once: Buttons counts each repeated item once (${JSON.stringify(countLine('button'))})`);
+  // #5391: the flush icon button's three defs joined the family, adding 2 Do and 3 Don't lines of their own, so the
+  // panel shows the first 4 of 5 and of 6, the Icon button lead's first.
   const ib = famBlocks('icon-button').find((b) => b.type === 'Do-Dont');
-  ok(!countLine('icon-button').length && !!ib && ib.type === 'Do-Dont' && ib.do.length === 3 && ib.dont.length === 3 && new Set([...ib.do, ...ib.dont]).size === 6,
-    `family/once: Icon button's family fits the panel once its repeats are merged (${JSON.stringify(countLine('icon-button'))})`);
+  ok(countLine('icon-button').join('|') === "Showing 4 of 5 Do items and 4 of 6 Don't items." && !!ib && ib.type === 'Do-Dont' && ib.do.length === 4 && ib.dont.length === 4 && new Set([...ib.do, ...ib.dont]).size === 8,
+    `family/once: Icon button's family, the flush three with it (#5391), counts each repeated item once (${JSON.stringify(countLine('icon-button'))})`);
 }
 
 /* ── print: what the panel shows of its set is not a hand edit ─────────────────────────────────────────── */
@@ -3696,6 +3699,31 @@ section('clean/… — panels off: Clean up removes unedited panels, and an edit
   ok(r.removed === 2 && r.kept === 1 && left.length === 1 && left[0] === tagPanel && String(line.characters) === 'Our team uses tags for filters only.',
     `clean/edited stays: the two unedited panels are removed and the edited one stays, its edit intact (${JSON.stringify(r)}; ${left.map((n) => tagOf(n).def).join(', ')})`);
   ok(sets.every((s) => !s.removed), 'clean/sets: no set is touched');
+}
+
+/* ── clean, per set: Clean up's Usage panels rows are one per set, named as the file names the set, and a held set keeps
+   its panel (#5198 slice 4). The names are the file's own, renamed here so they can't be read off the def. Mutations:
+   the census naming a set by its def (`name: … tag.def`) → `clean/per set names`; `removeUneditedPanels` ignoring
+   `hold` → `clean/held set stays`. ── */
+section('clean/per set — Clean up names each set\'s panels and keeps a held set\'s (#5198 slice 4)');
+{
+  const p = page('↳ Clean per set');
+  const api = host([p]);
+  const ids = ['badge', 'tag', 'divider'];
+  const sets = ids.map((id, i) => fakeSet(p, id, 0, i * 8000));
+  for (const [i, id] of ids.entries()) await drawDocPanel(api, sets[i], componentDefs.find((d) => d.id === id)!, { names });
+  sets[0].name = 'Status badge';
+  sets[1].name = 'Filter tag';
+  sets[2].name = 'Rule';
+  const look = { ...api, getNodeByIdAsync: async (id: string) => sets.find((s) => s.id === id) ?? null };
+  const count = await panelsCleanCount(look);
+  const named = count.sets.map((s) => [s.name, s.n]);
+  ok(JSON.stringify(named) === JSON.stringify([['Status badge', 1], ['Filter tag', 1], ['Rule', 1]]) && count.sets.every((s, i) => s.set === sets[i].id),
+    `#5198 clean/per set names: one entry per set, its id and the name the file holds, with its panel count (${JSON.stringify(named)})`);
+  const r = await removeUneditedPanels(look, new Set([sets[0].id!]));
+  const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
+  ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
+    `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
 }
 
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }

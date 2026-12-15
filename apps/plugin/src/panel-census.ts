@@ -17,6 +17,7 @@
  * CLEAN UP (Q3137.7 A). With panels off, the live panels can be removed, but only the ones that still hold what was drawn
  * (`panelUnedited`): a panel a designer edited stays. The removal re-reads the file; it never trusts the preview's list.
  */
+import type { PanelSet } from './messages';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, leadsPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
 
 /** The root as the census reads it: the document search `allPanels` runs. */
@@ -43,23 +44,45 @@ export const unpaneledOf = (present: readonly string[], paneled: readonly string
 export const panelLeadsOf = (present: readonly string[]): number => present.filter((id) => leadsPanel(id)).length;
 
 /** What Clean up's panels item reads (Q3137.7 A): how many live panels the file holds, and how many of them still hold
- *  what was drawn, so a removal would take them. */
-export type PanelsCleanCount = { drawn: number; removable: number };
-export const panelsCleanCount = async (api: Pick<PanelApi, 'root'>): Promise<PanelsCleanCount> => {
+ *  what was drawn, so a removal would take them. #5198 slice 4: and those by set (`sets`), each with the set's name as the
+ *  file holds it, so Clean up draws one Usage panels row per set. */
+export type PanelsCleanCount = { drawn: number; removable: number; sets: PanelSet[] };
+/** #5198 slice 4: one set's removable usage panels: the set's id, its name, and how many panels a removal takes for it.
+ *  `name` is the component set's own name in the file; a panel whose set is gone is named by the def its tag names. */
+export type { PanelSet };
+
+/** #5198 slice 4: what the census reads a set's name with. The host's node lookup by id (`figma.getNodeByIdAsync`): the
+ *  census's root answers with the panels alone (`panelRootYielding`), so the sets are looked up one by one, once each. */
+export type SetLookup = { getNodeByIdAsync?(id: string): Promise<{ readonly name?: string; readonly type?: string; readonly removed?: boolean } | null> };
+
+export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup): Promise<PanelsCleanCount> => {
   const live = livePanels(api.root);
+  const by = new Map<string, PanelSet>();
   let removable = 0;
-  for (const { node } of live) if (await panelUnedited(api, node)) removable++;
-  return { drawn: live.length, removable };
+  for (const { node, tag } of live) {
+    if (!(await panelUnedited(api, node))) continue;
+    removable++;
+    let s = by.get(tag.set);
+    if (!s) {
+      const n = tag.set ? await api.getNodeByIdAsync?.(tag.set).catch(() => null) : null;
+      s = { set: tag.set, name: n && n.type === 'COMPONENT_SET' && !n.removed && n.name ? n.name : tag.def, n: 0 };
+      by.set(tag.set, s);
+    }
+    s.n++;
+  }
+  return { drawn: live.length, removable, sets: [...by.values()] };
 };
 
 /** Remove the live panels that still hold what was drawn, re-read now. A panel edited by hand is never removed. Answers
- *  how many were removed, how many edited ones stayed, and the misses (a node the host refused to remove). */
-export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>): Promise<{ removed: number; kept: number; misses: string[] }> => {
-  let removed = 0, kept = 0;
+ *  how many were removed, how many edited ones stayed, and the misses (a node the host refused to remove). #5198 slice
+ *  4: a panel whose set is in `hold` (a Usage panels row Clean up held) stays too, counted in `held`, not `kept`. */
+export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: ReadonlySet<string> = new Set()): Promise<{ removed: number; kept: number; held: number; misses: string[] }> => {
+  let removed = 0, kept = 0, held = 0;
   const misses: string[] = [];
   for (const { node, tag } of livePanels(api.root)) {
+    if (hold.has(tag.set)) { held++; continue; }
     if (!(await panelUnedited(api, node))) { kept++; continue; }
     try { node.remove?.(); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
   }
-  return { removed, kept, misses };
+  return { removed, kept, held, misses };
 };

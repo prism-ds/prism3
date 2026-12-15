@@ -2290,6 +2290,11 @@ details.p3-review-section > summary { cursor: pointer; }
   color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 /* The master's own row (the owner, 2026-12-09): above every group, a hairline rule under it, as the rows' own rule. */
 .p3-upd-masterrow { display: flex; padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
+/* #5198 slice 4 (the q5-cleanup board): Clean up's master, "Remove" bold and its count muted; a group's footnote under
+   its rows (Usage panels'), set in to the row's text. */
+.p3-upd-mastercount { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-upd-mastertext > b { font-weight: var(--p3-fw-emphasis); }
+.p3-upd-groupnote { margin: var(--p3-space-050) 0 0; }
 .p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; gap: var(--p3-space-100); font-size: var(--p3-fs-14); }
 /* The master's box sits in the rows' box column, so every box lines up. */
 .p3-upd-master > .p3-check-box { margin-inline: calc((var(--p3-ctl-h-xs) - var(--p3-space-200)) / 2); }

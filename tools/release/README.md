@@ -39,3 +39,12 @@ version, with a note that says "rollback to r<N>".
 
 It is a tool the owner runs, not a gate, so it is not in `ci.yml`. The check it shares with the release build is gated
 in `apps/plugin/test-git-stamp.ts`.
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+`prepare.ts` prepares the record of one org-private publish (#3147, Q3147.18 A): it checks the checkout and both release
+builds, writes the two zips and a draft release note under `tools/release/out/` (git-ignored), and prints the `git tag`,
+`git push` and `gh release create --draft` commands. **It never publishes, tags or pushes; only the owner does.** Like
+`figma-bridge/`, it is a tool the owner runs, not a measurement, and it refuses (exit 1) rather than answering 0 when the
+checkout or a build is not the one to record. Its gate lives in the plugin: the clean-and-current check it shares with
+`build:release` (`releaseCheck`, `apps/plugin/git-stamp.mjs`) is tested in `apps/plugin/test-git-stamp.ts`.

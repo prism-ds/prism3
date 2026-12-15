@@ -43724,6 +43724,8 @@ arm: {
   const R = (p: string) => readFileSync(resolve(HERE, '../..', p), 'utf8');
   const engineReadme = R('packages/engine/README.md'), pluginReadme = R('apps/plugin/README.md'), rootReadme = R('README.md');
   const contributing = R('CONTRIBUTING.md'), claudeMd = R('CLAUDE.md'), toolsClaude = R('tools/CLAUDE.md');
+  // #5397 L3: §3's per-gate notes moved to the gate reference, in §3's order, each under its command.
+  const gatesRef = R('docs/gates-reference.md');
   // #4130 (1): a contract size the README states is the baseline's.
   const guaranteedCount = Object.keys(readBaseline().guaranteed).length;
   const statedPaths = engineReadme.match(/pins the (\d+) paths/)?.[1];
@@ -43765,9 +43767,9 @@ arm: {
   const tpSrc = R('apps/tokenpress/test.ts');
   const census = (name: string) => [...(tpSrc.match(new RegExp(`const ${name}: Record<string, number> = \\{([\\s\\S]*?)\\n\\};`))?.[1] ?? '').matchAll(/:\s*(\d+),/g)].reduce((a, m) => a + Number(m[1]), 0);
   const ported = census('EXPECTED'), added = census('ADDED');
-  const tpLine = contributing.slice(contributing.indexOf('npm run test      -w @prism3/tokenpress'), contributing.indexOf('npm run build     -w @prism3/tokenpress'));
+  const tpLine = gatesRef.slice(gatesRef.indexOf('npm run test      -w @prism3/tokenpress'), gatesRef.indexOf('npm run build     -w @prism3/tokenpress'));
   ok(ported > 0 && tpLine.includes(`ported ${ported} assertions`) && (added === 0 || /plus those added since/.test(tpLine)),
-    `#4143 CONTRIBUTING §3: the TokenPress line names the ported ${ported} and, with ${added} added since, says the suite has more`);
+    `#4143 the gate reference: the TokenPress line names the ported ${ported} and, with ${added} added since, says the suite has more`);
   // #4177: two comments that described finished work as pending.
   ok(!/when #731 lands/.test(R('tools/exporter-comparison/gate.ts')), '#4177 exporter gate: the header no longer says "when #731 lands"; #731 landed and its entries were removed');
   ok(!/until #110 hands it up/.test(pluginReadme) && pluginReadme.includes('`seed-info`') && R('apps/plugin/src/main.ts').includes("type: 'seed-info'"),
@@ -43778,12 +43780,12 @@ arm: {
     '#4203 tools/CLAUDE.md: the restore auto-stash hook is described as live, as .claude/settings.json has it');
   ok(hookLive && !/nothing stashes it/.test(claudeMd) && /untracked file it overwrites has no recovery/.test(claudeMd),
     '#4203 CLAUDE.md: the checkout warning says tracked work is auto-stashed and an untracked file is not');
-  const localeLine = contributing.slice(contributing.indexOf('npx tsx packages/engine/lint-locale-order.ts'), contributing.indexOf('npx tsx packages/engine/lint-engine-facade.ts'));
+  const localeLine = gatesRef.slice(gatesRef.indexOf('npx tsx packages/engine/lint-locale-order.ts'), gatesRef.indexOf('npx tsx packages/engine/lint-engine-facade.ts'));
   ok(/BEYOND THE ENGINE: TESTS AND TOOLS/.test(R('packages/engine/lint-locale-order.ts')) && !/under packages\/engine\//.test(localeLine) && /a test or a tool/.test(localeLine),
-    '#4203 CONTRIBUTING §3: lint-locale-order is described as covering tests and tools, not only packages/engine/');
-  const studioLine = contributing.slice(contributing.indexOf('npm run test         -w @prism3/studio'), contributing.indexOf('npm run build        -w @prism3/studio'));
+    '#4203 the gate reference: lint-locale-order is described as covering tests and tools, not only packages/engine/');
+  const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
-    '#4203 CONTRIBUTING §3: studio `npm run test` is described as the suites.json run, not the provenance test file');
+    '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
 }
 
 // ---- #3472: prism3-build-ui says what it can't build, early, with a worked negative that isn't the adherence test's ----
