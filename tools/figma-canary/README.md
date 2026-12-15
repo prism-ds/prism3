@@ -164,3 +164,18 @@ stamp's commit field (#3253), so `status` holds too; and it predates bridge pair
 file mailbox, or with the bridge server from the same commit. It also needs the owner's build to be that commit, so
 it's the owner's call when to rebuild for it. `job.ts` didn't exist at that commit either, so run it from a current
 checkout.
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+The real-Figma canary (#3215, owner decisions of 2026-11-01 and 2026-11-03, Q20 A): before the owner is told "ready
+to rebuild", one read-only round trip through the agent link on a scratch file, on the owner's normal plugin build on
+the always-on Mac, with the link switched on by the owner. `needs-check.ts` applies the owner's path rule (a literal
+list) to two commits; `job.ts` is the Mac's half (`prepare` records the commit asked for and builds nothing, `check`
+stops the run unless the first `status`'s build stamp names exactly that commit, `collect` gathers the saved responses
+into one run file keyed by command); `judge.ts` reads that run file and prints
+`checked, safe to rebuild from <commit>` or `held: <reason>`, against protocol shapes written as literals, never read
+from the plugin; `selftest.ts` runs the judge over a good run and one bad run per check, #3209's error among them,
+each held by name. **No gate sibling, and the reason is the
+subject:** a live Figma host is not in CI. Its CI-side counterpart is the shim's strict host (`apps/plugin/test-loose-host.ts`,
+#3295), which catches the same class of bug without a host. The judge is the orchestrator's, never the Mac's: the Mac
+returns envelopes verbatim and does not say PASS.

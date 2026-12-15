@@ -5840,7 +5840,10 @@ for (const { w, h } of WIDTHS) {
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
       const where = `web light ${w} / brand, ${want.length} modes`;
-      ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(want), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
+      // #5368: the select groups its options by brand, so an added custom mode (the file's own brand's) lists before
+      // Brand B's; the radios keep the order the modes are in.
+      const order = c.select ? [...want.filter((m) => !m.startsWith('brand-b-')), ...want.filter((m) => m.startsWith('brand-b-'))] : want;
+      ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(order), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
       if (c.select) {
         await modeLook(page, `custom-${n}`);
         await page.locator('[data-p3="mode-select"]').selectOption(`custom-${n}`);
@@ -30387,6 +30390,64 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+}
+
+// #5368 (owner decision 2026-12-14, the multi-brand stop-gap): the mode select groups its modes by brand. Each brand's
+// name heads its modes (`<optgroup>`): the file's own brand by its name, an added brand by its slug read as words, and
+// under it every mode keeps its full label ("Brand B Light", owner decision A: a closed select shows only the chosen
+// option's text, so it has to name the brand). A one-brand file shows no heading. Read off the select
+// itself, whether or not the fit shows it, at 1280 and 380; the expected groups are typed here, from the default
+// theme's brand file (`prism3.design.md`: Prism3, and Brand B with light and dark).
+//
+// MUTATION: the select drawn flat again (`modeGroups` ignored in `shell/preview.ts`) → `#5368 … groups its modes by
+// brand`, by name, at both widths.
+if (runs('5368')) {
+console.log(`\n#5368 — the mode select groups its modes by brand\n${'='.repeat(78)}`);
+const selectGroups = (page) => page.evaluate(() => {
+  const sel = document.querySelector('[data-p3="mode-select"]');
+  if (!sel) return null;
+  const opt = (o) => [o.value, (o.textContent ?? '').split(' · ')[0]];
+  return { shown: sel.getClientRects().length > 0, groups: [...sel.children].map((c) => (c.tagName === 'OPTGROUP' ? [c.label, [...c.children].map(opt)] : [null, [opt(c)]])) };
+});
+const TWO_BRANDS = [
+  ['Prism3', [['light', 'Light'], ['dark', 'Dark'], ['hc-light', 'HC light (derived)'], ['hc-dark', 'HC dark (derived)']]],
+  ['Brand B', [['brand-b-light', 'Brand B Light'], ['brand-b-dark', 'Brand B Dark']]],
+];
+for (const w of [1280, 380]) {
+  const where = `#5368 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900 });
+  let step = 'the default theme';
+  try {
+    await goPlace(page, 'color-fills');
+    await settleModes(page);
+    const two = await selectGroups(page);
+    ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
+      `${where}: the mode select groups its modes by brand, Prism3 then Brand B, each mode with its full label (${JSON.stringify(two)})`);
+    if (w === 380) {
+      // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
+      step = 'the Preview pane at 380';
+      await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      await settleModes(page);
+      const narrow = await selectGroups(page);
+      ok(narrow?.shown === true && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
+        `${where}: in the Preview pane the header shows the select, grouped by brand (${JSON.stringify(narrow)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+  const one = await open({ host: 'web', theme: 'light', w, h: 900, brand: 'aurora' });
+  try {
+    await goPlace(one.page, 'color-fills');
+    await settleModes(one.page);
+    const got = await selectGroups(one.page);
+    ok(!!got && got.groups.length > 1 && got.groups.every(([g]) => g === null),
+      `${where}: a one-brand theme's mode select shows no brand heading (${JSON.stringify(got)})`);
+    ok(one.errors.length === 0, `${where} aurora: 0 console errors${one.errors.length ? ` — ${one.errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
+  } finally { await one.ctx.close(); }
 }
 }
 
