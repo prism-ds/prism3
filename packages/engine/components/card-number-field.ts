@@ -40,6 +40,7 @@ import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { PROVIDER_LOGO_KINDS } from '../provider-logo-set';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** The payment tiles: every mark the set draws on the tile artboard, by kind, so a kind renamed in the set (`card/` →
  *  `payment/`, PR 3) reaches this field without an edit. */
@@ -62,6 +63,7 @@ if (tileless.length)
 // #3986: what the def's right-to-left entry says, as `mirror` fields.
 export const cardNumberField: ComponentDef = withMirrors(makeTextField({
   id: 'card-number-field',
+  tileGlyph: TILE_GLYPHS['card-number-field'],
   levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
   name: 'CardNumberField',
   aliases: ['card-number-input', 'credit-card-number', 'card-number'],

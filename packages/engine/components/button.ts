@@ -37,6 +37,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { BUTTON_SPACING } from '../button-spacing';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** One size's spacing entries from `BUTTON_SPACING`, spread beside that size's height and type. */
 export const BUTTON_SPACING_AT = Object.fromEntries(['small', 'medium', 'large'].map((sz) =>
@@ -159,6 +160,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   aliases: ['btn', 'cta'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['button'],
   description,
   summary,
 

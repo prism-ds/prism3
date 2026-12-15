@@ -13,7 +13,8 @@
  *   A  CONVERSION — a file themed with the old prism3 (Brand B a plain `brand-b` custom mode) takes the two-brand prism3:
  *      `brand` is created with `prism3` then `brand-b`; every color role and font family keeps its variable id and now
  *      aliases its twin in light and dark; high contrast is untouched; the old `brand-b` color mode stays with its values
- *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18).
+ *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18). #5356: the old `brand-b` modes
+ *      on `core` and `color` stay after Apply, and the run log names them and offers Clean up.
  *   B  A THIRD BRAND MOVES ROWS IN — prism3 + harbor leaves `radius/md` plain; adding aurora gives it a twin, the row keeps
  *      its id and aliases the twin, harbor's twin holds prism3's value and aurora's its own.
  *   C  A RE-IMPORT MOVES ROWS OUT — aurora re-imported with prism3's radius makes the radius rows plain again and removes
@@ -26,13 +27,18 @@
  *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
  *      and the paste path's capacity step refuses the same file.
  *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
- *      preloaded: with Clash Display installed its cuts load, without it the run names it.
+ *      preloaded: with Clash Display installed its cuts load, without it the run names it. #5355: Apply Theme checks every
+ *      brand's families and cuts against this Figma (or, with no font list, the preload's loads), names the missing ones
+ *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
+ *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Clash Display…`; a crossed brand face's
+ *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
-import { brandFamilyFaces } from './src/preload-fonts';
+import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
+import { supersededBrandModesItem } from './src/prune-figma';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { addBrandAsModes } from '@prism3/engine/harness';
 
@@ -129,6 +135,11 @@ const main = async () => {
       `A: the display family aliases its twin, which holds Clash Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
+    // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
+    const OFFER = 'Old brand modes: brand-b on core and color. The brand collection holds that brand now. Nothing was removed — Update file › Clean up offers to remove them';
+    ok(g.ok && JSON.stringify(g.result.ob) === '[{"collection":"core","mode":"brand-b"},{"collection":"color","mode":"brand-b"}]'
+      && ['core', 'color'].every((c) => col(f, c)?.modes.some((m: any) => m.name === 'brand-b')) && supersededBrandModesItem(g.ok ? g.result.ob : []) === OFFER,
+      `#5356 A: the old brand-b modes stay on core and color, and the run log offers Clean up for them (${J(g.ok ? g.result.ob : g)}, "${supersededBrandModesItem(g.ok ? g.result.ob : [])}")`);
     const twins = brandVars(f);
     const loud = twins.filter((x: any) => x.hiddenFromPublishing !== true || x.scopes.length !== 0 || Object.keys(x.codeSyntax ?? {}).length).map((x: any) => x.name);
     ok(twins.length > 100 && !loud.length, `A: all ${twins.length} brand variables are hidden from publishing, with no scopes or code syntax (${J(loud.slice(0, 3))})`);
@@ -141,6 +152,22 @@ const main = async () => {
     const again = await apply(prism3, f);
     ok(again.guarded.ok && again.guarded.result.bl?.created === 0 && brandVars(f).length === twins.length && !again.guarded.result.bl?.removed.length,
       'A: applying the same file again creates nothing and removes nothing');
+    ok(!first.guarded.ok || !first.guarded.result.ob.length,
+      `#5356 A: a file with one brand has no old brand mode to offer (${J(first.guarded.ok ? first.guarded.result.ob : first.guarded)})`);
+    // #5356 (R1): phase 2 named a brand's appearances `<brand>-light` and `<brand>-dark`; those modes are old brand modes too.
+    // A mode that only shares the prefix is not. A designer's own collection (no engine stamp) is never offered, as Clean up never offers it.
+    {
+      const mine = f.createVariableCollection('Designer');
+      mine.addMode('brand-b');
+      const own = col(f, 'color');
+      const stamped = JSON.parse(own.getSharedPluginData('prism3', 'modes:owned') || '[]') as string[];
+      for (const n of ['brand-b-light', 'brand-b-dark', 'brand-bold']) stamped.push(own.addMode(n)); // engine-written, so stamped
+      own.setSharedPluginData('prism3', 'modes:owned', JSON.stringify(stamped));
+      const again2 = await apply(prism3, f);
+      const names = again2.guarded.ok ? again2.guarded.result.ob.map((x: any) => `${x.collection}/${x.mode}`) : null;
+      ok(JSON.stringify(names) === JSON.stringify(['core/brand-b', 'color/brand-b', 'color/brand-b-light', 'color/brand-b-dark']),
+        `#5356 A: the <brand>-light and -dark modes are offered as old brand modes, a name sharing only the prefix and a designer's own collection are not (${J(names)})`);
+    }
   }
 
   // ── B  A THIRD BRAND MOVES ROWS IN; C  A RE-IMPORT MOVES THEM OUT ───────────────────────────────────────────────
@@ -269,6 +296,13 @@ const main = async () => {
     const fresh = fileFor([prism3]);
     const r2 = cap ? await new AsyncFunction('figma', cap.js)(fresh) : null;
     ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
+    // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
+    // The brand, family and cut are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
+    const noClash = fileFor([prism3]);
+    noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
+    const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }]),
+      `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
   // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -290,6 +324,33 @@ const main = async () => {
     const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
     ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
       `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
+
+    // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
+    // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan.
+    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }];
+    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Regular). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
+    ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
+      `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
+    ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
+      `#5355 F: with every brand's fonts installed, nothing is named (${J(r1.brandFonts)})`);
+    // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
+    const nolist = new FileShim();
+    nolist.faces = without.faces;
+    (nolist as any).listAvailableFontsAsync = async () => { throw new Error('font list unavailable'); };
+    const r3 = await apply(prism3, nolist);
+    ok(r3.guarded.ok && JSON.stringify(r3.brandFonts) === JSON.stringify(GAP),
+      `#5355 F: when the font list can't be read, the failed loads name the same family and cuts (${J(r3.brandFonts)})`);
+    // THE SILENCE (#5355): a file whose own text style already uses the brand's family puts each brand cut in the cross
+    // product as a `crossed` pair, where a failed load was counted and never named. Each brand cut is named, as the brand's.
+    const crossed = new FileShim();
+    crossed.faces = without.faces;
+    const hand = crossed.createTextStyle() as any;
+    hand.name = 'hero/hand';
+    hand.fontName = { family: 'Clash Display', style: 'Bold' };
+    const r4 = await apply(prism3, crossed);
+    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
+    ok(display.every((st) => brandNamed.includes(`Clash Display|${st}`)),
+      `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 
   // ── H  SHADOWS FOLLOW THE BRAND (#5278) ──────────────────────────────────────────────────────────────────────────
@@ -324,6 +385,32 @@ const main = async () => {
     const cleaned = await removeOrphanTwins(f.variables, 'brand', 'pds3', null, undefined, f);
     ok(shadowTwins.length === 52 && !cleaned.removed.length && brandVars(f).filter((x: any) => x.name.includes('/shadow/')).length === 52,
       `H: the paste form of the orphan rule keeps all ${shadowTwins.length} shadow twins, which effect styles bind and no variable aliases (removed ${J(cleaned.removed.slice(0, 3))})`);
+  }
+
+  // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
+  // The old layout: Brand B a custom mode in `core`, no `brand` layer, its display and title on a face no other brand in
+  // the file uses (Urbanist, typed here, so the arm doesn't lean on the example's face, docs/34). The house brand alone is
+  // applied first, so text styles bind the family; then the old layout writes Urbanist into Brand B's mode of that row,
+  // which re-resolves the bound styles. Before #5376 nothing preloaded Urbanist, and Figma refused the write.
+  // Mutation: `modeFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the old layout's apply …`.
+  console.log('I — a custom mode\'s own family is loaded before the write (#5376)');
+  {
+    const OLD = oldPrism3() as BrandInput & Record<string, any>;
+    OLD.modeLevers = { ...OLD.modeLevers, 'brand-b': { ...OLD.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
+    const p = themePlans(OLD);
+    const FAM = 'pds3/core/font/family/display';
+    const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).map((r) => r.fontStyle))];
+    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist');
+    ok(cuts.length > 0 && cuts.every((st) => mine.some((x) => x.style === st)),
+      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut (${J(cuts)}, ${J(mine)})`);
+    const f = new FileShim();
+    f.faces = facesFor([prism3Alone(), OLD], cuts.map((style) => ({ family: 'Urbanist', style })));
+    const r0 = await apply(prism3Alone(), f);
+    const r1 = await apply(OLD, f);
+    // The type-variable stage's refusals, the list main.ts reports as "variable writes refused by Figma".
+    const refused = r1.guarded.ok ? r1.guarded.result.tv.refused.map((x: { name: string }) => x.name) : ['(the apply was refused)'];
+    ok(r0.guarded.ok && r1.guarded.ok && refused.length === 0 && cuts.every((st) => f.loaded.has(`Urbanist|${st}`)),
+      `#5376 I: the old layout's apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

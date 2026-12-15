@@ -33,6 +33,12 @@ export const KNOWN_WEIGHTS: Readonly<Record<string, readonly number[]>> = {
 };
 const KNOWN_WEIGHTS_LC: Record<string, readonly number[]> = Object.fromEntries(Object.entries(KNOWN_WEIGHTS).map(([k, v]) => [k.toLowerCase(), v]));
 
+/** The known faces that ship NO italic (#5346), each named as in `KNOWN_WEIGHTS`: the "unless noted" of its header.
+ *  `knownCutsOf` reports such a face's weights upright only, so an italic asked of it draws its nearest upright cut.
+ *  Clash Display: its publisher, Fontshare, lists six styles, the weights alone. */
+export const NO_ITALIC: ReadonlySet<string> = new Set(['Clash Display']);
+const NO_ITALIC_LC = new Set([...NO_ITALIC].map((k) => k.toLowerCase()));
+
 /** The known weight list for a family's primary name, or null when the family is unknown (never guarded or moved). */
 export const knownWeightsOf = (fontName: string | undefined): readonly number[] | null =>
   (fontName ? KNOWN_WEIGHTS_LC[fontName.trim().toLowerCase()] ?? null : null);
@@ -48,10 +54,12 @@ export const nearestWeight = (weights: readonly number[], weight: number): numbe
 /** One cut of a family: a numeric weight, upright or italic. */
 export type FaceCut = { readonly weight: number; readonly italic: boolean };
 
-/** A known family's cuts from `KNOWN_WEIGHTS`, each weight upright and italic, or null for an unknown family. */
+/** A known family's cuts from `KNOWN_WEIGHTS`, each weight upright and, unless the face is in `NO_ITALIC`, italic; or
+ *  null for an unknown family. */
 export const knownCutsOf = (family: string): FaceCut[] | null => {
   const known = knownWeightsOf(family);
-  return known ? known.flatMap((weight) => [{ weight, italic: false }, { weight, italic: true }]) : null;
+  const italic = !NO_ITALIC_LC.has(family.trim().toLowerCase());
+  return known ? known.flatMap((weight) => [{ weight, italic: false }, ...(italic ? [{ weight, italic: true }] : [])]) : null;
 };
 
 /** The real cut to draw for `weight`: the nearest in the asked style (upright or italic) when the family has one, else

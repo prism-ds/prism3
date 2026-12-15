@@ -37,7 +37,7 @@ window.addEventListener('message', (e: MessageEvent) => {
   // #5176 (owner decision A): the file's kept History, read by the main thread at start.
   if (m && m.type === 'history-kept') { const k = m as { runs?: unknown; you?: unknown }; setKeptHistory({ runs: Array.isArray(k.runs) ? k.runs : [], you: typeof k.you === 'string' ? k.you : '' }); }
 });
-// #4992 S4: the Activity drawer at the foot, and its kept height (#2176), are gone; the main thread's `activity-height`
-// answer is no longer read (the main thread's side is a follow-up, so `main.js` is unchanged here).
+// #4992 S4, #5129: the Activity drawer at the foot, and its kept height (#2176), are gone, and the main thread no longer
+// keeps or sends that height.
 
 mountAgentLink();

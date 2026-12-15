@@ -387,6 +387,12 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
 {
   const ag = step(init, { kind: 'agent-started', id: 'l1', cmd: 'set-properties', writes: true });
   ok(ag.next.agentRun?.op === 'layeredits', `layer-edits/run: an agent's set-properties runs the Layer edits operation (op ${ag.next.agentRun?.op})`);
+  // #5316 part 2: the other two node writes are the same operation (typed here). Mutation: either dropped from AGENT_OP →
+  // `layer-edits/run (<cmd>)`.
+  for (const cmd of ['swap-instances', 'restyle-text']) {
+    const j = step(init, { kind: 'agent-started', id: `l-${cmd}`, cmd, writes: true });
+    ok(j.next.agentRun?.op === 'layeredits', `layer-edits/run (${cmd}): an agent's ${cmd} runs the Layer edits operation (op ${j.next.agentRun?.op})`);
+  }
   const v = step(ag.next, { kind: 'layer-edits-result', ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before" before the first change.', lines: ['1:2 · Size: md → lg'] });
   ok(v.next.agentRun?.settled === true && same(v.next.layerEditsState, { ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before" before the first change.', lines: ['1:2 · Size: md → lg'] }),
     `layer-edits/verdict: the verdict settles the run and fills Layer edits' own slot (${JSON.stringify(v.next.layerEditsState)})`);

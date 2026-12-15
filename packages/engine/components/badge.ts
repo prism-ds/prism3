@@ -152,6 +152,7 @@
  * mode cells each.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const badge: ComponentDef = {
   id: 'badge',
@@ -162,6 +163,7 @@ export const badge: ComponentDef = {
   // the departure from the brief by name (`OWNER_CATEGORY`).
   category: 'feedback',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['badge'],
   summary: 'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
   description:
     'A small, static marker of one of three types. A status label is short text in the flow of content, such as a lifecycle state, a keyword or a file size, and it announces its own text. A count is a number over a host, such as unread messages on an icon button, capped at a maximum. A dot is a contentless mark over a host for presence or unread state. A count or dot is hidden from assistive technology, and its meaning goes in the host\'s accessible name. A badge has no hover, focus or pressed state. Anything a user can click, toggle or remove is a tag.',

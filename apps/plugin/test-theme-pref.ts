@@ -14,8 +14,10 @@
  * wrote to the map and posted back.
  *
  * Mutation this fails by name: the `set-theme-pref` case dropped from `main.ts` → `a choice is kept in clientStorage
- * under prism3:theme`.
+ * under prism3:theme`. Restoring the Activity height's key or `set-activity-height` case in `main.ts` → `the main thread
+ * keeps no Activity drawer height`; restoring its send on `ui-ready` → `a kept drawer height is not sent on ui-ready`.
  */
+import { readFileSync } from 'node:fs';
 import { makeShim } from './component-shim';
 
 let failed = 0;
@@ -86,6 +88,17 @@ posted.length = 0;
 send({ type: 'ui-ready' });
 await settle();
 ok(themeReplies().length === 0, `an unknown kept value is not sent (sent ${JSON.stringify(themeReplies())})`);
+
+// 6. The Activity drawer's kept height is gone (#4992 S4, #5129): a value a person kept before is not sent on `ui-ready`,
+// and neither the key nor the old message is in the main thread's source. The stored value itself is left in
+// `clientStorage`, never cleared.
+kept.set('prism3:activity-height', 312);
+posted.length = 0;
+send({ type: 'ui-ready' });
+await settle();
+ok(posted.every((m) => m?.type !== 'activity-height'), `a kept drawer height is not sent on ui-ready (posted ${JSON.stringify(posted.filter((m) => m?.type === 'activity-height'))})`);
+const mainSrc = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
+ok(!/activity-height|ACTIVITY_HEIGHT/.test(mainSrc), 'the main thread keeps no Activity drawer height: no prism3:activity-height key and no set-activity-height case in main.ts');
 
 console.log(`\n${executed - failed}/${executed} theme-pref assertions passed.`);
 if (failed) process.exit(1);

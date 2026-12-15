@@ -62,13 +62,29 @@ const typeScalar = (raw: string): unknown => {
   return t;
 };
 
+/** #5321: a front-matter refusal that names a line carries the line as data, so a reader (the Studio's import, which
+ *  points at the file's own line) takes it from here and never parses it out of the words. `frontmatterLine` counts
+ *  from the first line INSIDE the front matter, as the message does; `unlocated` is the same message with its line
+ *  left out, for a reader that shows the line its own way. */
+export class DesignMdError extends Error {
+  readonly frontmatterLine: number | undefined;
+  readonly unlocated: string;
+  constructor(message: string, frontmatterLine: number | undefined, unlocated: string) {
+    super(message);
+    this.name = 'DesignMdError';
+    this.frontmatterLine = frontmatterLine;
+    this.unlocated = unlocated;
+  }
+}
+
 // #4119: a mapping key that names an object's prototype machinery. Stored with `o[key] = …`, `__proto__` runs the
 // prototype setter instead of making a key, so its values vanish from the schema check and from what the designer
 // wrote, with no error. Refused loudly, the same way L-08 refuses a duplicate key. Wording is DRAFT.
 const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const refuseProtoKey = (key: string, src?: number): void => {
   if (PROTO_KEYS.has(key)) {
-    throw new Error(`design.md: key '${key}'${src ? ` at line ${src}` : ''} is not allowed: it names a JavaScript object's prototype, so its values would be dropped without a word. Rename or remove it.`);
+    const why = 'is not allowed: it names a JavaScript object\'s prototype, so its values would be dropped without a word. Rename or remove it.';
+    throw new DesignMdError(`design.md: key '${key}'${src ? ` at line ${src}` : ''} ${why}`, src, `design.md: key '${key}' ${why}`);
   }
 };
 
@@ -187,7 +203,10 @@ const parseBlock = (lines: Line[]): Record<string, unknown> => {
       // assignment — a designer who pastes two `primary:` blocks would lose one without
       // warning. Fail loud instead (mirrors the misindent guard below).
       refuseProtoKey(key, cur.src);
-      if (seen.has(key)) throw new Error(`design.md: duplicate key '${key}' at line ${cur.src ?? '?'} — a repeated key silently overwrites the earlier one; remove one.`);
+      if (seen.has(key)) {
+        const why = '— a repeated key silently overwrites the earlier one; remove one.';
+        throw new DesignMdError(`design.md: duplicate key '${key}' at line ${cur.src ?? '?'} ${why}`, cur.src, `design.md: duplicate key '${key}' ${why}`);
+      }
       seen.add(key);
       pos++;
       if (rest !== '') { o[key] = parseScalarOrFlow(rest, cur.src); continue; }
@@ -233,7 +252,9 @@ const parseBlock = (lines: Line[]): Record<string, unknown> => {
   // dropping a designer's lever is the worst failure here, so fail LOUD at the first orphan.
   const bad = lines[pos];
   if (bad) {
-    throw new Error(`design.md: unparseable frontmatter at line ${bad.src ?? '?'} — "${bad.content}" (indent ${bad.indent}). This line's indentation doesn't fit its block, which would otherwise silently drop it and every line after it. Fix the indentation / structure.`);
+    // #5321: the line, what is wrong with it and what to do, in one sentence.
+    const what = `"${bad.content}" is indented ${bad.indent} ${bad.indent === 1 ? 'space' : 'spaces'}, which fits no block above it; align it with its siblings.`;
+    throw new DesignMdError(`design.md: line ${bad.src ?? '?'}: ${what}`, bad.src, `design.md: ${what}`);
   }
   return result;
 };

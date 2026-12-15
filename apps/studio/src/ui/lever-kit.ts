@@ -18,6 +18,7 @@ import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
 import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
+import { afterFrame } from './next-task';
 import { floatingTip } from './floating-tip';
 
 export const leverOf = (key: string): Lever | undefined => leverManifest.find((l) => l.key === key);
@@ -299,12 +300,15 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
 /** How long a held control may sit with no `input` before its value is stored anyway (not while a pointer is pressed). */
 const QUIET_MS = 400;
 export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => void) => {
-  let raf = 0;
+  // The pending write's cancel. #4465: it runs on the task after the frame, not in the frame callback, because the
+  // write can scroll: under reduced motion its preview reveal is one instant scroll, made in the edit. A script scroll
+  // inside a frame callback is the stall every fingerprinted CI hit shows.
+  let pending: (() => void) | null = null;
   let next: T;
   let held = false;
   let quiet = 0;
   let pressed = false;
-  const flush = (): void => { if (raf) { cancelAnimationFrame(raf); raf = 0; run(next); } };
+  const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
   const release = (): void => { pressed = false; clearTimeout(quiet); flush(); if (held) { held = false; releasePersist(); } };
   for (const t of ['change', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
@@ -316,7 +320,7 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
       // A control a repaint replaced mid-drag gets no release of its own; the pointer's, anywhere, is the drag's end.
       for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, release, { once: true, capture: true });
     }
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; run(next); if (!el.isConnected) release(); });
+    if (!pending) pending = afterFrame(() => { pending = null; run(next); if (!el.isConnected) release(); });
     // And a value set with no release at all (an `input` and nothing after it) is stored once things go quiet.
     clearTimeout(quiet);
     if (!pressed) quiet = window.setTimeout(release, QUIET_MS);

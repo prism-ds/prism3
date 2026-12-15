@@ -52,6 +52,7 @@
  * component (call 10).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const progress: ComponentDef = {
   id: 'progress',
@@ -59,6 +60,7 @@ export const progress: ComponentDef = {
   aliases: ['progress-bar', 'progress-indicator', 'linear-progress', 'circular-progress'],
   category: 'feedback',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['progress'],
   summary: 'Shows how far a task has got, or that it is still running. Linear or circular.',
   description:
     'Shows that system work is under way and, when the system can measure it, how far along it is: an upload, an export, a batch save. A linear bar shows a known amount (determinate) or a sweeping segment while the amount is unknown (indeterminate). A ring shows a known amount in a small space, with its value beside it. At the end the bar turns to the success or danger color and a message with a glyph names the outcome. The label and the value sit outside the track, so neither loses contrast as the fill moves behind it.',

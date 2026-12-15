@@ -274,9 +274,19 @@ export const overwriteQuestion = (sets: { set: string; handEdited: number }[] | 
     : `${cmd} will replace hand edits with the plan in ${sets.length === 1 ? '1 set' : `${sets.length} sets`}: ${sets.map((s) => `${s.set} (${s.handEdited} ${s.handEdited === 1 ? 'variant' : 'variants'})`).join(', ')}.`,
   'The plugin saves a named version first. Decline, and nothing is written.',
 ].join('\n');
-/** figma_run's answer when the person said no, or couldn't be asked; `cmd` names the command that wasn't sent. */
-export const overwriteRefusal = (why: 'decline' | 'cancel' | 'error', detail?: string, cmd = 'update-components'): string =>
-  why === 'error'
+/** How long a question waited, for the timeout answer: whole minutes, else seconds. */
+export const waitedFor = (ms: number): string => {
+  const [n, unit] = ms % 60_000 === 0 ? [ms / 60_000, 'minute'] : [Math.round(ms / 1000), 'second'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+};
+/** figma_run's answer when the person said no, didn't answer in time, or couldn't be asked; `cmd` names the command that
+ *  wasn't sent. A timeout (#5352) is not a failure to ask: the question was put, and it may show only on the machine the
+ *  session runs on (a session driven from elsewhere, RESULT 137), so the answer says so. `detail` is the wait for a
+ *  timeout, the client's error otherwise. */
+export const overwriteRefusal = (why: 'decline' | 'cancel' | 'timeout' | 'error', detail?: string, cmd = 'update-components'): string =>
+  why === 'timeout'
+    ? `No one answered the question within ${detail}, so ${cmd} wasn't sent and nothing was written. The question may show only on the machine this session runs on. Don't send it again unless the person asks.`
+    : why === 'error'
     ? `The person couldn't be asked (${detail}), so ${cmd} wasn't sent and nothing was written.`
     : `The person ${why === 'decline' ? 'declined' : 'dismissed the question'}, so ${cmd} wasn't sent and nothing was written. Don't send it again unless they ask.`;
 
@@ -1634,13 +1644,19 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     if (!elicitsFor(revision, server.getClientCapabilities())) return null;
     const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
     if (message === null) return null;
-    let why: 'decline' | 'cancel' | 'error';
+    let why: 'decline' | 'cancel' | 'timeout' | 'error';
     let detail: string | undefined;
     try {
       const answer = await ctx.mcpReq.elicitInput({ mode: 'form', message, requestedSchema: { type: 'object', properties: {} } }, { timeout: elicitTimeoutMs, signal: ctx.mcpReq.signal });
       if (answer.action === 'accept') return null;
       why = answer.action === 'decline' ? 'decline' : 'cancel';
-    } catch (e) { why = 'error'; detail = (e as Error).message; }
+    } catch (e) {
+      // #5352: the SDK's own timer ran out (it has already sent the client `notifications/cancelled` for the question). A
+      // cancelled figma_run rejects with the same code, but its signal is aborted and nobody reads its answer.
+      const timedOut = (e as { code?: unknown }).code === 'REQUEST_TIMEOUT' && ctx.mcpReq.signal?.aborted !== true;
+      why = timedOut ? 'timeout' : 'error';
+      detail = timedOut ? waitedFor(elicitTimeoutMs) : (e as Error).message;
+    }
     const error = overwriteRefusal(why, detail, p.cmd);
     p.outcome('refused-by-bridge', error);
     return text({ error }, true);

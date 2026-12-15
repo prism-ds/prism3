@@ -36,11 +36,12 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
+import { brandFontGapLines } from './preload-fonts';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
@@ -165,22 +166,10 @@ const AGENT_LINK_KEY = 'prism3:agent-link-on';
 /** Whether the owner's switch was used since this session's `ui-ready` read began: a switch made while the read was
  *  still waiting wins over the stored choice. Dev builds only, like the key. */
 let agentLinkSwitched = false;
-/** The open Activity drawer's height, as the person dragged it (#2176, the owner's AD1): kept like the Theme choice. */
-const ACTIVITY_HEIGHT_KEY = 'prism3:activity-height';
 /** Where the bar's Docs opens (#2637, owner decision Q384 A): the docs landing page on the studio's web address, which
  *  serves the repo's `docs/public/` at `/docs` (`apps/studio/docs-route.mjs`). Opened in the browser by
  *  `figma.openExternal`, which needs no network permission, so the release build opens it too. */
 const DOCS_URL = 'https://prism3-ds.vercel.app/docs/';
-const isHeight = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-/** Send the kept height, if there is one; nothing kept (or storage unavailable) leaves the drawer at its own height. */
-const sendActivityHeight = async (): Promise<void> => {
-  try {
-    const v: unknown = await figma.clientStorage.getAsync(ACTIVITY_HEIGHT_KEY);
-    if (isHeight(v)) postToUi({ type: 'activity-height', px: v });
-  } catch {
-    /* storage unavailable: the drawer's own height */
-  }
-};
 /** #5176 (owner decision A, 2026-12-14): who runs in this session, as History names a kept run. `figma.currentUser`
  *  needs the `currentuser` permission, and throws without it; `runnerName` reads that as nobody, "Someone". */
 const runner = (): string => runnerName(() => figma.currentUser);
@@ -485,7 +474,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
@@ -507,7 +496,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -637,6 +626,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const { summary, lines } = fromClauses([
       // #4474 (owner decision A): a missing weight was found before the first write, so it is said first.
       weightFallbackNote(weightFallbacks),
+      // #5355: a brand's font this Figma doesn't have, found before the write too. Warned, never refused.
+      ...brandFontGapLines(brandFonts),
       `Palette: ${r.paletteTotal} (+${r.paletteCreated})`, `Color: ${r.colorTotal} (+${r.colorCreated})`,   // #4185 B row 3: labels (owner, 2026-11-20)
       `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3 (DRAFT): words, not abbreviations
       `Styles: ${s.effects.total} effects (+${s.effects.created}, ${s.effects.bound} bound) / ${s.paints.total} gradients (+${s.paints.created}, ${s.paints.bound} stops bound) / ${gs.total} grid styles (+${gs.created})`,
@@ -644,6 +635,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       `Motion: ${motionTotal} variables (+${motionCreated})`,
       // #4472: the brand layer, and the twins it removed or kept (DRAFT copy, `write-brand.ts`). '' for one brand.
       brandLayerItem(bl), ...brandLayerChangeNotes(bl),
+      // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up.
+      supersededBrandModesItem(ob),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -690,7 +683,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         orphans: allOrphans, orphanStyles: orphanStyleGroups, stranded,
         renames: { migrated, refused: migRefused, mapRefusals: mig.refusals },
         textStylesSkipped: ts.skipped, fontsUnavailable: pf.unavailable, resolvedStyles: ts.resolvedStyles,
-        weightFallbacks, retiredWeights: rw,
+        weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
     postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines }, sink);
@@ -810,11 +803,22 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
       plannedModes,
       root,
     };
-    const plan = computePrunePlan(snapshot);
+    // A PINNED STALE MODE IS KEPT (#5356 for the old brand modes, owner decision A; #5360 for every stale mode, owner
+    // decision 2026-12-14): a mode the plan would offer is kept, named, while a layer still pins it, since removing it
+    // drops the pin. The plan is read once with no pins to find the modes it offers; only those are looked for, so a
+    // file with no stale mode reads no pins. Pages load first so the pins (and the furniture below) are read file-wide.
+    const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    const first = computePrunePlan({ ...snapshot, brands });
+    const idOf = new Map(cols.map((c) => [c.name, c.id] as const));
+    const wanted = first.modes.flatMap((g) => g.modes.map((m) => ({ collection: g.collection, collectionId: idOf.get(g.collection) ?? '', modeId: m.modeId })));
+    await loadPagesYielding();
+    const modesInUse = wanted.length
+      ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
+      : [];
+    const plan = modesInUse.length ? computePrunePlan({ ...snapshot, brands, modesInUse }) : first;
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.
-    await loadPagesYielding();
     const tagged = (figma.root.findAllWithCriteria({ types: ['INSTANCE'], sharedPluginData: { namespace: FURNITURE_NS, keys: [FURNITURE_KEY] } }) as readonly InstanceNode[])
       .map((node) => ({ node, tag: readTag(node as unknown as XNode), parent: parentIdOf(node) }))
       .filter((x): x is { node: InstanceNode; tag: FurnitureTag; parent: string } => x.tag !== null);
@@ -838,7 +842,7 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
-      const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) : prunePreviewSummary(plan) + furnText(false, staleFurn.length);
+      const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
       // #4878: and the same items by kind, for Clean up's rows.
       const groups: PruneGroups = {
         styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
@@ -868,7 +872,8 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
     const furnRemoved = pruneFurniture(tagged.map((t) => t.node as unknown as XNode), setParent, counts.failed);
     const removed = res.variables + res.collections + res.modes + res.styles;
     sink.data({ pruneApplied: { ...res, furniture: furnRemoved } });
-    const summary = removed === 0 && furnRemoved && !res.failed.length ? furniturePruneText(furnRemoved, true) : pruneAppliedSummary(res) + furnText(true, furnRemoved);
+    // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
+    const summary = (removed === 0 && furnRemoved && !res.failed.length ? furniturePruneText(furnRemoved, true) : pruneAppliedSummary(res) + furnText(true, furnRemoved)) + keptBrandModesNote(plan);
     sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0, applied: true, count: removed + furnRemoved, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,
@@ -2378,7 +2383,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
         // A moved block's header goes with it (#3172), and the page it leaves is named too.
         const hdr = await placeBlockHeaders(figma);
         const done = hdr.placed.filter((p) => p.outcome.status === 'placed' || (p.from && p.outcome.status === 'present'));
-        const emptied = [...relocated.emptied, ...hdr.emptied];
+        const emptied = [...new Set([...relocated.emptied, ...hdr.emptied])];   // once each (#5391)
         movesNote = ['', pageMovesLine(relocated.moved, true), ...blockHeadersLines(done, true), emptiedLine(emptied)].filter((l, i) => i === 0 || l).join('\n');
       }
     }
@@ -3101,7 +3106,6 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
-      void sendActivityHeight();
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
@@ -3211,10 +3215,6 @@ onUiMessage((msg: UiToMain) => {
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
       saveDocs(msg.settings, msg.add, uiSink);
-      return;
-    case 'set-activity-height':
-      // The Activity drawer's height, kept per person (#2176).
-      if (isHeight(msg.px)) void figma.clientStorage.setAsync(ACTIVITY_HEIGHT_KEY, Math.round(msg.px)).catch(() => {/* best-effort */});
       return;
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.

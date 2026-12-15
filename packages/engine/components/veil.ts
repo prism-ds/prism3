@@ -89,6 +89,7 @@
  * (a `value` × `intensity` × `direction` set is one component set, not a folder of siblings).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const veil: ComponentDef = {
   id: 'veil',
@@ -98,6 +99,7 @@ export const veil: ComponentDef = {
   // Figma file, which places Veil under Components. `test.ts` holds it against the decision's literal.
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['veil'],
   summary: 'Wash over media so text stays legible, solid or fading from one edge. Verify contrast.',
   description:
     'A designer-selectable wash placed over a photograph or video so text set on top of it stays legible. Full-bleed, and chosen per image: pick a dark wash under light text or a light wash under dark text (the value axis), then the intensity for how much the image needs muting, then the direction — a solid wash over the whole image, or one strongest at the edge the text sits on and fading to clear at the opposite edge. The intensity is a magnitude — a stronger wash mutes the image more — not a contrast guarantee, because the result depends on the specific photo; verify contrast against your own image. Not the modal backdrop, which is a separate mode-varying fill (scrim.default) that dialogs reference directly.',

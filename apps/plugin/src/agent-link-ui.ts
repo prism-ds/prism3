@@ -66,7 +66,7 @@ import type { AgentBusy } from './agent-run-notice';
 import type { BridgePairing, WsLike } from './agent-bridge-relay';
 import { codeShaped } from './bridge-auth';
 import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
-import { OP_TITLE, setAgentLinkOn, setAgentLinkStatus } from '../../studio/src/shell/activity';
+import { OP_TITLE, setAgentLinkStatus } from '../../studio/src/shell/activity';
 import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
 /** The frame's stable slot for the tile, by its hook: on the top bar since Q731 (the rail's foot under #2909). */
@@ -205,6 +205,11 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
   return { text: `${short.text} · last: ${AGENT_CMD_WORDS[last.cmd] ?? last.cmd} ${agoWords(now - at)}`, error: false };  // #4185 D: the same words and the same age as the status line ("2 min ago"), one format for one fact.
 };
 
+/** The top bar's Agent switch's accessible name (#5149, the owner, 2026-12-07): "Agent link", and while the link is on,
+ *  "agent link on" after it, the words the Updates button's name carried until then. Both strings and their
+ *  composition, "Agent link, agent link on", are approved (owner, 2026-12-14). Pure. */
+export const agentSwitchName = (on: boolean): string => (on ? 'Agent link, agent link on' : 'Agent link');
+
 /** The strip's line while the link is off: the product's name, nothing about the link. */
 export const STRIP_IDLE = 'Prism3';
 
@@ -245,10 +250,10 @@ export const mountAgentLink = (): void => {
   // The Agent switch (#3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28): a bare "Agent" and the chrome's
   // switch, at the bar's own size, on the bar ground. It replaced the Agent tile (T7 A), its green dot and the on mark's
   // fill and edge (Q738 A, Q788 C). A click switches the link, the same request the tile posted: the main thread is the
-  // authority, so the switch shows only the state it publishes (`set`, in `render`), never its own click. One fixed name,
-  // "Agent" (the owner's Q44 note), and `aria-checked` says on or off; at 380 the label is the agent glyph (#3553 Q-UI10 A).
+  // authority, so the switch shows only the state it publishes (`set`, in `render`), never its own click. The name is
+  // "Agent link" while off and "Agent link, agent link on" while on (#5149, owner 2026-12-07 and 2026-12-14), and `aria-checked` says on or off; at 380 the label is the agent glyph (#3553 Q-UI10 A).
   // The label is a `<label>` beside the switch, not inside it, so the switch stays the chrome's one track-and-knob kind
-  // (#2183) and a click on the word turns it too. It is hidden from assistive tech: the switch's own name says "Agent".
+  // (#2183) and a click on the word turns it too. It is hidden from assistive tech: the switch's own name says "Agent link".
   const wrap = h('div', 'p3-popwrap');
   const { el: chip, set: setChip } = switchEl('agent-toggle', 'Agent link', () => post({ type: 'agent-link', on: !state?.on }));  // #4184 decision 6 A: "Agent link" on both switches, the top bar's and the library home's (was "Agent" here).
   chip.classList.add('p3-agent-switch');
@@ -372,9 +377,10 @@ export const mountAgentLink = (): void => {
     homeSwitch.set(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
-    // The Updates button's name says "agent link on" while it is (the owner's top-bar decision, 2026-10-05, made for
-    // Activity's button and kept for the Updates button that opens History, 2026-12-07).
-    setAgentLinkOn(on);
+    // #5149 (the owner, 2026-12-07): the Agent switch's name says "agent link on" while it is. The top-bar decision of
+    // 2026-10-05 put the words on Activity's button, and S4 on the Updates button; the owner moved them here. The library
+    // home's switch keeps its one name.
+    chip.setAttribute('aria-label', agentSwitchName(on));
     // The Activity drawer's agent status (#2213): the short status in its bar row, and the full line while the link is
     // on or holds an inbox error.
     const short = agentLinkShortStatus(state);

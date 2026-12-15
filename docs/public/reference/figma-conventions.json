@@ -50,7 +50,10 @@
             "components": [
               "icon-button",
               "icon-button-destructive",
-              "icon-button-neutral"
+              "icon-button-neutral",
+              "flush-icon-button",
+              "flush-icon-button-destructive",
+              "flush-icon-button-neutral"
             ],
             "usagePanelLead": "icon-button"
           },
@@ -337,15 +340,6 @@
             "components": [
               "field-message"
             ]
-          },
-          {
-            "name": "↳ Flush Icon Button",
-            "components": [
-              "flush-icon-button",
-              "flush-icon-button-destructive",
-              "flush-icon-button-neutral"
-            ],
-            "usagePanelLead": "flush-icon-button"
           },
           {
             "name": "↳ Spinner",
@@ -1136,8 +1130,8 @@
         "name": "FlushIconButton",
         "figmaName": "flush-icon-button",
         "kind": "component set",
-        "page": "↳ Flush Icon Button",
-        "section": "Subcomponents",
+        "page": "↳ Icon button",
+        "section": "Components",
         "members": 60,
         "variantProperties": [
           {
@@ -1186,8 +1180,8 @@
         "name": "FlushIconButton.Destructive",
         "figmaName": "flush-icon-button-destructive",
         "kind": "component set",
-        "page": "↳ Flush Icon Button",
-        "section": "Subcomponents",
+        "page": "↳ Icon button",
+        "section": "Components",
         "members": 60,
         "variantProperties": [
           {
@@ -1236,8 +1230,8 @@
         "name": "FlushIconButton.Neutral",
         "figmaName": "flush-icon-button-neutral",
         "kind": "component set",
-        "page": "↳ Flush Icon Button",
-        "section": "Subcomponents",
+        "page": "↳ Icon button",
+        "section": "Components",
         "members": 60,
         "variantProperties": [
           {

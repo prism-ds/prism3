@@ -47,7 +47,7 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand } from './src/preload-fonts';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
 import { orphansOf, strandedCollections } from './src/write-figma';
@@ -265,9 +265,21 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   {
     const byCol = new Map<string, Set<string>>();
     for (const g of pf.variables) { const set = byCol.get(g.collection) ?? new Set<string>(); for (const r of g.rows) set.add(nameHash(r.name)); byCol.set(g.collection, set); }
-    const capData = { ...common('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })) };
-    add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap).',
-      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it.' }, 'runCapacity', capData);
+    // #5355: every brand's families and cuts, so the step names any this Figma doesn't have. None for one brand.
+    // Grouped `[brand, family, ...cuts]`, each pair once: this script can't be cut, so it carries no repeated keys. Only the
+    // added brands: the file's own brand's faces are what every write step's font preload already loads and names.
+    const fontGroups = new Map<string, string[]>();
+    const own = p.brandPlan[0]?.modes[0];
+    for (const f of brandFacesByBrand(p.brandPlan, p.textPlan).filter((x) => x.brand !== own)) {
+      const k = JSON.stringify([f.brand, f.family]);
+      const g = fontGroups.get(k) ?? [f.brand, f.family];
+      if (!g.slice(2).includes(f.style)) g.push(f.style);
+      fontGroups.set(k, g);
+    }
+    const brandFonts = [...fontGroups.values()];
+    const capData = { ...common('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })), ...(brandFonts.length ? { brandFonts } : {}) };
+    add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap). With more than one brand, also lists each brand\'s fonts this Figma doesn\'t have.',
+      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
   }
 
   // THE BRAND LAYER'S TWINS (#4472) — first, as in Apply Theme: literal values only, sliced by row, so every row the

@@ -107,7 +107,7 @@ console.log('\nImport errors name their line (S7)\n');
   const cases: [string, string, number | null, RegExp][] = [
     ['no front matter', 'id: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\n', 1, /opens with a '---' YAML front matter fence/],
     ['a repeated key', '---\nid: x\nid: y\n---\n', 3, /duplicate key 'id'/],
-    ['a line that does not fit its block', '---\nid: x\n   primary: 3\n  foo: 2\n---\n', 3, /unparseable frontmatter/],
+    ['a line that does not fit its block', '---\nid: x\n   primary: 3\n  foo: 2\n---\n', 3, /"primary: 3" is indented 3 spaces, which fits no block above it; align it with its siblings/],
     ['a bare #hex color', '---\nname: x\ncolors:\n  primary: #3366ff\n---\n', 4, /color 'primary' has no value/],
     ['an unknown mode', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nmodes: [light, purple]\n---\n', 5, /unknown mode 'purple'/],
     ['a surface the ramp lacks', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nsurfaces:\n  light:\n    base: banana\n---\n', 7, /is not a surface/],
@@ -123,7 +123,19 @@ console.log('\nImport errors name their line (S7)\n');
     ok(r.error.line === line, `${what}: points at line ${line ?? 'none'} (points at ${r.error.line ?? 'none'})`);
     ok(says.test(shown), `${what}: says what is wrong ("${shown}")`);
     ok(line === null ? !/^Line \d+:/.test(shown) : shown.startsWith(`Line ${line}: `), `${what}: ${line === null ? 'no "Line" prefix' : `opens "Line ${line}: "`}`);
-    ok(!/\bat line \d+/.test(shown), `${what}: the parser's own "at line N" (counted inside the front matter) is not left to contradict it`);
+    ok(!/\bat line \d+/.test(shown) && (shown.match(/\bline \d+/gi) ?? []).length === (line === null ? 0 : 1), `${what}: the parser's own line (counted inside the front matter) is not left to contradict it ("${shown}")`);
+  }
+
+  // #5321: the line comes off the engine's error as data (`DesignMdError.frontmatterLine`), never out of its words. The
+  // misindented line repeats an earlier line's text, so a read of the words would land on line 2; the field says 5.
+  // Literals typed here: the file line counted by hand, and the words as the import shows them.
+  {
+    const r = S.validatePaste('---\nfoo: 2\nbar:\n  x: 1\n foo: 2\n---\n');
+    const shown = 'error' in r ? S.importErrorText(r.error) : '(accepted)';
+    ok('error' in r && r.error.line === 5, `#5321 the import takes a misindented line's number from the error's field, not its words (points at ${'error' in r ? r.error.line : 'none'})`);
+    ok(shown === 'Line 5: That doesn\'t read as a design.md: design.md: "foo: 2" is indented 1 space, which fits no block above it; align it with its siblings.',
+      `#5321 the import shows the refusal once, its line in front (${JSON.stringify(shown)})`);
+    ok(S.errorLine('---\nid: x\n---\n', 'design.md: line 7: something', false) === null, '#5321 a line number in the words alone is not read as the line');
   }
 
   // #3553 Q-UI4 A: the missing-fence refusal, verbatim (the owner's words), as two sentences: no second colon, no

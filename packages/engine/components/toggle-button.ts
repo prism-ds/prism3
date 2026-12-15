@@ -48,6 +48,7 @@
 import { ComponentDef } from '../component-schema';
 import { intentTokens, BUTTON_SPACING_AT } from './button';
 import { iconButtonIntentTokens } from './icon-button';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** Each def's two appearances: Button's spelling on ToggleButton, IconButton's on ToggleIconButton (owner decision 1 B). */
 const TEXT_APPEARANCES = ['outline', 'text'];
@@ -153,6 +154,7 @@ export const toggleButton: ComponentDef = {
   aliases: ['pressable-button', 'selectable-button', 'toggle-btn'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['toggle-button'],
   inherits: 'button-neutral',
   // DRAFT copy (#4112), for the owner.
   summary: 'A button that stays pressed, for a mode that persists, such as Pin or Show archived.',
@@ -379,6 +381,7 @@ export const toggleIconButton: ComponentDef = {
   aliases: ['toggle-icon-btn'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['toggle-button'],
   inherits: 'icon-button-neutral',
   // DRAFT copy (#4112), for the owner.
   summary: 'An icon-only button that stays pressed, such as Bold or Mute. Needs an accessible name.',

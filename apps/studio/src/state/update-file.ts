@@ -537,6 +537,14 @@ export const UPDATE_COPY = {
   turnOffSub: 'Update file leaves this set as it is.',
   added: 'Added',
   updatingOf: (k: number, n: number): string => `Updating ${k} of ${n} changes`,
+  /** #5207 (the q4-running board, approved as drawn, 2026-12-09): the running Queue's foot, the rows this opening held
+   *  and the sets it can't update, "2 held · 1 can't update". The forms the board doesn't draw, "1 held",
+   *  "n can't update" past one, and a zero count: its part is left out, and with both at zero there is no line (null). */
+  runFoot: (held: number, blocked: number): string | null =>
+    [...(held ? [`${held} held`] : []), ...(blocked ? [`${blocked} can’t update`] : [])].join(' · ') || null,
+  /** #5207: a running row's status while a set's build counts its variants, "Updating · 12 of 18 variants" (the board's).
+   *  The singular, "Updating · 1 of 1 variant". */
+  runVariants: (done: number, total: number): string => `Updating · ${done} of ${total} ${total === 1 ? 'variant' : 'variants'}`,
   cancel: 'Cancel',
   groupDocsOnly: 'Docs',
   groupCount: (label: string, n: number): string => `${label} (${n})`,
