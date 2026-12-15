@@ -11,6 +11,13 @@ promises, and conflating them would make the tool's honest "here's what differs"
 one has a gate, its section names it) — read the reason, not just the absence, before assuming one is missing by oversight. (Named
 rather than counted on purpose: this line once said "three" and went stale as harnesses were added.)
 
+## `tools/orchestration/`
+
+The merge-queue, mechanical-refresh and DRAFT-marker-strip checks an orchestrator session runs as scripts
+(#5397 C3): what each decides and why is in its `README.md`. `test.sh` is offline (stub `gh`, throwaway git
+repo) and `test.sh --mutations` proves each case fails by name when its decision is broken. Not wired into
+`ci.yml` yet — that is a separate decision.
+
 ## `tools/exporter-comparison/`
 
 Runs prism3's own DTCG emitter and TokenPress's over the same brand and classifies every difference
