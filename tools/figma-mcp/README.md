@@ -228,7 +228,6 @@ Rules:
   other write, as one operation, Layer edits (#5329): sent while another write runs, it is answered `busy` and writes
   nothing, so send it again once that write ends; while it runs, the panel's writes are refused. The canvas shows it
   running, and the Activity drawer, and `activity`, list each run under Layer edits.
-<!-- DRAFT (#5316): the two bullets below. -->
 - **`swap-instances` writes, through the same guard** (#5316). It swaps each instance you list to a component, as
   `{ "key": … }` (imported; one that stalls refuses its own swap after 20 seconds) or `{ "localId": … }` (a component in
   this file). It calls `swapComponent` on the instance that is already there and never inserts into a slot: an insert

@@ -16,7 +16,7 @@ per listed id, no append, insert, create, clone, detach, reset or removal anywhe
 matches `Semi Bold`, but `Semi Bold Italic` still does not, since folding the italic away would attach a roman style to
 italic text. Line height and letter spacing are not matched on; each one the style changes is listed in `changed` and
 in the row. The Layer edits row now also lists a restyle's unmatched layers and reads not-ok when there are any, and
-a value that was `null` reads "No style" or "Couldn't read" (new words, DRAFT).
+a value that was `null` reads "No style" or "Couldn't read" (new words).
 
 After review: `restyle-text` loads the style's own face as well as the layer's, since `setTextStyleIdAsync` needs the
 face the style applies (`semibold` matched to `Semi Bold` loaded only `semibold`), and the file shim now refuses the

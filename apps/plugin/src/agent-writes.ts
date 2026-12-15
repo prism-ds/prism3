@@ -145,7 +145,7 @@ export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, op
     const got = await guard.target(swap.id);
     if (!got.ok) { refused.push(got.refused); continue; }
     const n = got.target.layer;
-    // DRAFT (#5316): the two details below are new; the import ones are set-properties' approved words.
+    // The two details below are new; the import ones are set-properties' approved words.
     if (n.type !== 'INSTANCE') { refused.push({ id: swap.id, reason: 'not-instance', detail: `a ${n.type} layer is not an instance, so it has no component to swap` }); continue; }
     const fail = (detail: string): Refused => ({ id: swap.id, reason: 'bad-value', detail });
     let c: ReadNode | null;
@@ -156,8 +156,8 @@ export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, op
       if (!c || c.type !== 'COMPONENT') { refused.push(fail(`key ${key} is not a component`)); continue; }
     } else {
       const localId = swap.to.localId;
-      try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; } // DRAFT (#5316)
-      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`layer ${localId} is not a component in this file`)); continue; } // DRAFT (#5316)
+      try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; }
+      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`layer ${localId} is not a component in this file`)); continue; }
     }
     let from: ComponentRef | null = null;
     try { const m = await n.getMainComponentAsync?.(); from = m ? refOf(m) : null; } catch { from = null; }
@@ -213,7 +213,7 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     if (typeof id !== 'string' || !id) return null;
     try { return (await host.getStyleByIdAsync?.(id))?.name ?? id; } catch { return id; }
   };
-  // DRAFT (#5316): every `detail` below is agent-facing and new.
+  // Every `detail` below is agent-facing and new.
   for (const [i, id] of args.ids.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.ids.slice(i)); break; }
     const got = await guard.target(id);
@@ -317,12 +317,12 @@ export const LAYER_EDITS_COPY = {
   changed: (id: string, prop: string, before: string, after: string): string => `${id} · ${prop}: ${before} → ${after}`,
   refused: (r: Refused): string => `${r.id}: refused — ${r.reason}${r.rule ? ` (${r.rule})` : ''}${r.prop ? `, ${r.prop}` : ''}`,
   notRun: (id: string): string => `${id}: not run — over the time budget`,
-  /** DRAFT (#5316): a text layer `restyle-text` left as it is. */
+  /** A text layer `restyle-text` left as it is. */
   unmatched: (u: Unmatched): string => `${u.id}: left as it is — ${u.reason}`,
-  /** DRAFT (#5316): a row value where a layer had no text style, or a swap's old component could not be read. */
+  /** A row value where a layer had no text style, or a swap's old component could not be read. */
   noStyle: 'No style',
   unreadable: "Couldn't read",
-  /** DRAFT (#5316): an automatic line height, where a restyle changed one. */
+  /** An automatic line height, where a restyle changed one. */
   auto: 'Auto',
   /** Approved 2026-12-14 (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
   threwHeadline: 'Layer edits did not finish',

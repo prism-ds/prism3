@@ -156,7 +156,7 @@ export type AgentArgs = {
   // "It holds the file as one operation, Layer edits: …", is approved too (#5329, 2026-12-13).
   /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused. */
   'set-properties': { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
-  // DRAFT (#5316): the two descriptions below ship in commands.json.
+  // The two descriptions below ship in commands.json.
   /** #5316. Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does. */
   'swap-instances': { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one local text style that matches; `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, partial, notRun }. `already` lists the layers that had the style. It holds the file as one operation, Layer edits, as set-properties does. */
@@ -406,7 +406,7 @@ const parseEdits = (raw: unknown): SetPropertiesArgs['edits'] | string => {
   }
   return raw as SetPropertiesArgs['edits'];
 };
-// DRAFT (#5316): the refusal messages of the two parsers below.
+// The refusal messages of the two parsers below.
 /** #5316: `swap-instances`' swaps, or the reason they are not well formed. */
 const parseSwaps = (raw: unknown): SwapInstancesArgs['swaps'] | string => {
   const bad = `swap-instances needs args.swaps: 1 to ${NODE_WRITE_LIMITS.edits} swaps, each { id, to: { key } | { localId } }`;
@@ -633,7 +633,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     }
     // #5316 part 2: the other two Phase 2b node writes, through the same guard.
     case 'swap-instances': {
-      if (Object.keys(args).some((k) => !['version', 'swaps', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'swap-instances takes args { version, swaps, protect?, budgetMs? }'); // DRAFT (#5316)
+      if (Object.keys(args).some((k) => !['version', 'swaps', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'swap-instances takes args { version, swaps, protect?, budgetMs? }');
       const g = parseGuardArgs('swap-instances', args);
       if (typeof g === 'string') return fail('bad-args', g);
       const swaps = parseSwaps(args.swaps);
@@ -641,7 +641,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return { ok: true, command: { ...base, cmd: 'swap-instances', args: { ...g, swaps } } };
     }
     case 'restyle-text': {
-      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, protect?, budgetMs? }'); // DRAFT (#5316)
+      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, protect?, budgetMs? }');
       const g = parseGuardArgs('restyle-text', args);
       if (typeof g === 'string') return fail('bad-args', g);
       const r = parseRestyle(args);
