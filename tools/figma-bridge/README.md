@@ -428,3 +428,23 @@ from `BRIDGE_INSTRUCTIONS`.
 `ws://localhost:17331` from `allowedDomains`, in a development import and in the org-private
 published build (the owner's Phase 1 live checks on #3147). Confirm this on the first run: switch the link on
 with the server running, then check that `figma_status` reports `connected: true`.
+
+## Notes moved from `tools/CLAUDE.md` (#5397)
+
+The agent link's transport B: `server.ts` is a stdio MCP server (`figma_status`, `figma_run`,
+`figma_logs`, `figma_result`; `figma_run` also runs as an MCP task, and six skills are served over MCP, #4646, #4662; with
+`saveTo` it writes a result to a file under the `--save-root` it was started with and answers with a short envelope, #4753) plus a hand-rolled RFC 6455 WebSocket server on `ws://localhost:17331`, which the plugin's
+UI iframe connects to while the owner has the link on. It is a TOOL the owner registers with Claude Code,
+not a measurement, and like `figma-mcp/` its gate lives in the plugin: `apps/plugin/test-agent-bridge.ts`
+spawns it, speaks MCP to it over stdio, drives the socket with an independently written client, and runs
+the real relay against the real `main.ts`. The port is read from `apps/plugin/src/agent-bridge-relay.ts`
+(`BRIDGE_PORT`), which the manifest's `allowedDomains` entry must match — change all three together
+(and `ALLOWED` in `apps/plugin/lint-network-reach.ts`, the authored literal; #3147).
+Since #4646 (owner decision A) its MCP side runs on the official SDK, `@modelcontextprotocol/server`,
+pinned exactly in the root `package.json`: the one exception to `docs/08` §7's "no MCP SDK", while
+`packages/engine/mcp.ts` stays hand-written. The SDK is loaded only when the server runs, never at the
+top of `server.ts`, because two engine gates import its `TOOLS` and the engine needs no install.
+Its `initialize` answer was the engine server's rule from #3109; since #4646 step 1 it echoes the client's
+revision when the SDK speaks it, else `2025-11-25`, and offers `tasks` only at `2025-11-25`. Both servers'
+answers are literals in `HANDSHAKE_PROBES`, never `2026-07-28`. Both servers are driven with the same probes (`packages/engine/mcp-handshake-probes.ts`),
+and `mcp-test.ts` fails on any `initialize` handler in the tree that the probes' register does not name.
