@@ -20,7 +20,9 @@
  *   · the held furniture not filtered from the nodes `pruneFurniture` is offered → `#5198 s4 hold/held survive`;
  *   · `main.ts` dropping the message's `hold` (`ACTIONS.prune(…)` without it) → `#5198 s4 hold/held survive`;
  *   · `holdPrunePlan` holding everything → `#5198 s4 hold/the rest goes`;
- *   · an empty hold no longer removing everything → `#5198 s4 hold/no hold removes all`.
+ *   · an empty hold no longer removing everything → `#5198 s4 hold/no hold removes all`;
+ *   · `panelsClean` dropping its hold (`removeUneditedPanels(api, new Set())`), or `main.ts`'s `panels-clean` route not
+ *     passing `msg.hold` → `#5198 s4 hold/held panel survives` (the #5395 review's should-fix 1).
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -152,6 +154,38 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const left = Object.entries({ styleXl: at.styleXl(), colorVars: at.colorVars(), otherVars: at.otherVars(), strandedA: at.strandedA(), strandedB: at.strandedB(),
     modeXl: at.modeXl(), furnButton: at.furnButton(), furnTag: at.furnTag() }).filter(([, v]) => v).map(([k]) => k);
   ok(r?.applied === true && left.length === 0, `#5198 s4 hold/no hold removes all: a delete without a hold leaves nothing the preview listed (left ${JSON.stringify(left)})`);
+}
+
+// ── A held Usage panels row: Clean up's `panels-clean` carries the held set, and that set's panel stays (#5198 slice 4). ──
+// Three panels, each still as drawn (its print recorded, so `panelUnedited` reads it as removable), on one page the
+// census searches. One set is held: read off the nodes after the run, its panel is still there and the other two are gone.
+{
+  const { panelPrint } = await import('./src/doc-panel');
+  type Panel = { id: string; type: string; name: string; parent: unknown; children: unknown[]; removed: boolean; data: Map<string, string>;
+    getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; remove(): void };
+  const page = { id: 'panels-page', type: 'PAGE', name: 'Panels', children: [] as Panel[], loadAsync: async () => undefined,
+    findAllWithCriteria: () => page.children.filter((n) => n.type === 'FRAME' && n.data.has('prism3:docPanel')) };
+  const panel = (set: string, def: string): Panel => {
+    const n: Panel = { id: `P:${set}`, type: 'FRAME', name: `${def} usage`, parent: page, children: [], removed: false, data: new Map(),
+      getSharedPluginData: (ns, k) => n.data.get(`${ns}:${k}`) ?? '', setSharedPluginData: (ns, k, v) => { n.data.set(`${ns}:${k}`, v); },
+      remove: () => { n.removed = true; } };
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set, state: 'live' }));
+    page.children.push(n);
+    return n;
+  };
+  const panels = { button: panel('SET:button', 'button'), tag: panel('SET:tag', 'tag'), badge: panel('SET:badge', 'badge') };
+  for (const p of Object.values(panels)) p.setSharedPluginData('prism3', 'docPanelPrint', await panelPrint(p as never));
+  root.children.push(page);
+  const pv = await send({ type: 'panels-clean', confirm: false }, ['panels-clean-result']);
+  ok(pv?.ok === true && pv.removable === 3 && JSON.stringify((pv.sets ?? []).map((s: any) => s.set).sort()) === '["SET:badge","SET:button","SET:tag"]',
+    `#5198 s4 hold/panels premise: the count finds all three panels as drawn, one row per set (${JSON.stringify({ removable: pv?.removable, sets: pv?.sets, error: pv?.error })})`);
+  const r = await send({ type: 'panels-clean', confirm: true, hold: ['SET:tag'] }, ['panels-clean-result']);
+  const state = Object.fromEntries(Object.entries(panels).map(([k, p]) => [k, p.removed ? 'removed' : 'kept']));
+  ok(r?.applied === true && panels.tag.removed === false,
+    `#5198 s4 hold/held panel survives: the held set's usage panel is still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, state })})`);
+  ok(r?.applied === true && panels.button.removed === true && panels.badge.removed === true,
+    `#5198 s4 hold/other panels go: the panels of the sets not held are removed (${JSON.stringify({ state, removed: r?.removed })})`);
+  root.children.splice(root.children.indexOf(page), 1);
 }
 
 console.log = log;

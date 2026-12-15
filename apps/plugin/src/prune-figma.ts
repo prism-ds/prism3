@@ -551,7 +551,6 @@ export const styleOrphanNote = (styles: PrunePlan['styles']): string => {
   return `⚠ ${n} style${n === 1 ? '' : 's'} the brand no longer writes (${styles.map((g) => `${g.kind}: ${g.names.length}`).join(', ')}). Nothing was deleted — Update file › Clean up lists them`;
 };
 
-/** Total items a prune plan would remove — the count shown to the designer before they confirm. */
 /**
  * #5198 slice 4: THE ROWS CLEAN UP HELD, taken out of a plan. Clean up's checkbox list holds a row, never a single
  * variable: a style (its kind and name), a collection (`collections`: a plan-owned collection's stale variables, or a
@@ -574,6 +573,7 @@ export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: st
   };
 };
 
+/** Total items a prune plan would remove — the count shown to the designer before they confirm. */
 export const prunePlanCount = (p: PrunePlan): number =>
   p.variables.reduce((n, g) => n + g.names.length, 0) +
   p.collections.length +
