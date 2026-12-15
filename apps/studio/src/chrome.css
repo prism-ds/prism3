@@ -2313,6 +2313,27 @@ details.p3-review-section > summary { cursor: pointer; }
    the running row on the selected fill with its own bar and words; a waiting row in the secondary ink. */
 .p3-upd-runhead { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-runtext, .p3-upd-runline { margin: 0; }
+/* #5198 slice 5: History, one row per run under a day label (owner, 2026-12-09): the Queue's row (the mark, a tile, the
+   name, a muted second line, a plain word on the right) with the run's time and a chevron. The run's receipt shows in the
+   list's place: every other row, every day label and the open row's own head are hidden while it does. */
+.p3-hist-day + .p3-hist-day { padding-top: var(--p3-space-100); }
+.p3-op.p3-hist-run { border: 0; border-radius: 0; }
+.p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
+.p3-op-head.p3-hist-row { align-items: flex-start; gap: var(--p3-space-100); padding: var(--p3-space-050) 0; }
+/* The run row keeps one line of columns: its text column shrinks and wraps, so the time and the word are never cut
+   (Q3113.8 A) and the word never drops under the name. */
+.p3-upd-history .p3-op-head.p3-hist-row { flex-wrap: nowrap; }
+.p3-upd-runmark { flex: none; width: var(--p3-icon-xs); }
+.p3-op-head.p3-hist-row[hidden], .p3-hist-dayhead[hidden] { display: none; }
+.p3-hist-row > .p3-op-markslot { margin-top: calc((var(--p3-space-300) - var(--p3-icon-xs)) / 2); }
+.p3-hist-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.p3-hist-text > .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); }
+.p3-hist-text > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); overflow-wrap: anywhere; }
+.p3-hist-row > .p3-op-when { margin-left: 0; font-size: var(--p3-fs-12); line-height: var(--p3-space-300); }
+.p3-hist-row > .p3-upd-word, .p3-hist-row > .p3-op-agent { line-height: var(--p3-space-300); }
+.p3-hist-row > .p3-hist-chev { flex: none; align-self: center; color: var(--p3-icon-2); }
+.p3-op-body.p3-hist-receipt { padding: 0; }
+.p3-hist-receipthead { margin: 0; color: var(--p3-text-2); }
 .p3-upd-runrow { align-items: flex-start; }
 .p3-upd-runrow > .p3-upd-runmark, .p3-upd-runrow > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); margin-top: var(--p3-space-050); }
 .p3-upd-runrow > .p3-ico { color: var(--p3-ok-icon); }
