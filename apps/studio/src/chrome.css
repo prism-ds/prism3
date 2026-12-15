@@ -2318,6 +2318,8 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-runrow[data-state="running"] .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
 .p3-upd-runrow[data-state="waiting"] .p3-upd-setname { color: var(--p3-text-2); }
 .p3-upd-runrow .p3-upd-rowbar { margin-top: var(--p3-space-050); }
+/* #5198 slice 3: a run or receipt row's tile, the Queue's, centered on the row's mark. */
+.p3-upd-runrow > .p3-upd-tile { margin-top: calc(var(--p3-space-050) + (var(--p3-icon-xs) - var(--p3-space-300)) / 2); }
 /* #4992 S4 (B4): the Done receipt: the run's verdict with its mark in its status ink, then the rows each with how it went;
    a row never reached keeps the dash in the glyph ink. */
 .p3-upd-receipt { display: grid; gap: var(--p3-space-025); padding-bottom: var(--p3-space-050); }

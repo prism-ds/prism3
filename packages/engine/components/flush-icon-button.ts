@@ -66,6 +66,7 @@
  * repeated) and each family's glyph contrast against the page.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 type IntentFamily = 'primary' | 'neutral' | 'destructive';
 
@@ -111,6 +112,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   aliases: ['flush-icon-btn', 'bare-icon-button'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['flush-icon-button'],
   summary,
   description,
 

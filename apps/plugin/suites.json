@@ -61,7 +61,7 @@
     { "file": "test-panel-actions-command.ts", "floor": 26 },
     { "file": "test-activity-parity.ts", "floor": 19 },
     { "file": "test-agent-bridge.ts", "floor": 308 },
-    { "file": "test-agent-writes.ts", "floor": 58 },
+    { "file": "test-agent-writes.ts", "floor": 118 },
     { "file": "test-build-completed.ts", "floor": 157 },
     { "file": "test-update-fresh.ts", "floor": 70 },
     { "file": "test-fresh-file-due.ts", "floor": 21 },

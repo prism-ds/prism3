@@ -91,6 +91,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE } from './text-field';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const textarea: ComponentDef = {
   id: 'textarea',
@@ -98,6 +99,7 @@ export const textarea: ComponentDef = {
   aliases: ['text-area', 'multiline-input', 'multiline-text-field', 'textbox', 'comment-box'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['textarea'],
   inherits: 'text-field',
   summary: 'Multi-line text field: label, input area, and helper or validation message.',
   description:

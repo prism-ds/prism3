@@ -36,7 +36,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandMode, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -803,18 +803,19 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
       plannedModes,
       root,
     };
-    // THE OLD BRAND MODES (#5356, owner decision A): a mode on `color` or `core` that a brand in the `brand` collection
-    // replaced is offered like any stale mode, unless a layer still pins it, which keeps it, named. Pages load first so
-    // the pins are read file-wide; only the candidate modes are looked for, so a one-brand file reads no pins.
+    // A PINNED STALE MODE IS KEPT (#5356 for the old brand modes, owner decision A; #5360 for every stale mode, owner
+    // decision 2026-12-14): a mode the plan would offer is kept, named, while a layer still pins it, since removing it
+    // drops the pin. The plan is read once with no pins to find the modes it offers; only those are looked for, so a
+    // file with no stale mode reads no pins. Pages load first so the pins (and the furniture below) are read file-wide.
     const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    const first = computePrunePlan({ ...snapshot, brands });
+    const idOf = new Map(cols.map((c) => [c.name, c.id] as const));
+    const wanted = first.modes.flatMap((g) => g.modes.map((m) => ({ collection: g.collection, collectionId: idOf.get(g.collection) ?? '', modeId: m.modeId })));
     await loadPagesYielding();
-    const wanted = cols.flatMap((c) => c.name === brandPlan[0]?.name ? [] : c.modes
-      .filter((m) => supersededBrandMode(m.name, brands))
-      .map((m) => ({ collection: c.name, collectionId: c.id, modeId: m.modeId })));
     const modesInUse = wanted.length
       ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
       : [];
-    const plan = computePrunePlan({ ...snapshot, brands, modesInUse });
+    const plan = modesInUse.length ? computePrunePlan({ ...snapshot, brands, modesInUse }) : first;
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.

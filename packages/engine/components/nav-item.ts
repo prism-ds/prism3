@@ -40,6 +40,7 @@
  *   - No visited, no disabled, no tone (the brief's §3).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const navItem: ComponentDef = {
   id: 'nav-item',
@@ -47,6 +48,7 @@ export const navItem: ComponentDef = {
   aliases: ['nav-link', 'navigation-item', 'header-menu-item', 'side-nav-link', 'tab-nav'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['nav-item'],
   summary: 'One destination in a navigation, neutral at rest, with a bar on the item for the current page.',
   description:
     'One destination in a navigation: a header, a page navigation, a side navigation or a mobile drawer. The whole item is the link. It is neutral at rest and steps its text color at hover. The current page carries a 2px bar on the item and a bold label, never color alone, and every item keeps the width of its bold label, so marking one current never moves its neighbors. Horizontal items sit in a row with the bar along the bottom edge, a clear gap below the label. Vertical items fill their column, with the bar along the start edge and a light tint behind the current one. A vertical item can open a second level: it shows a chevron and expands in place. Every item in a list shares one height, inset and type, so plain and expandable rows line up.',

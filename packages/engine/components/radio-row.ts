@@ -124,6 +124,7 @@
  * alone.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const radioRow: ComponentDef = {
   id: 'radio-row',
@@ -137,6 +138,7 @@ export const radioRow: ComponentDef = {
   aliases: ['radio', 'radio-button', 'option'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['radio-row'],
   inherits: 'checkbox-row',
   summary: 'One labeled option inside a radio group. The whole row is the hit target.',
   description:

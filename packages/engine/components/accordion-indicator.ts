@@ -19,6 +19,7 @@
  * states: its ink is the Accordion header's, which does not change with focus.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const accordionIndicator: ComponentDef = {
   id: '_accordion-indicator',
@@ -26,6 +27,7 @@ export const accordionIndicator: ComponentDef = {
   aliases: ['accordion-chevron', 'disclosure-indicator'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['accordion-indicator'],
   summary: 'The open or closed glyph inside an accordion header: a chevron or a plus and minus.',
   description:
     'The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion\'s state. The glyph is decorative: the header button\'s expanded state carries the meaning.',

@@ -47,6 +47,7 @@
  * icon slot BY NAME, and a variant-set member's name (`size=small`) is not unique in a file.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const spinner: ComponentDef = {
   id: 'spinner',
@@ -60,6 +61,7 @@ export const spinner: ComponentDef = {
   // owner-decided 2026-09-26), which keys on the id, not on this.
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['spinner'],
   // The owner approved this wording on 2026-11-18 (#2092 A), replacing "on the icon ladder": visible copy says sizes, not ladder.
   summary: 'Indeterminate loading indicator in the icon sizes. Announces "Loading" unless its host hides it.',
   description:

@@ -159,5 +159,35 @@ console.log('\n#1728 — the cut variable is resolved before the variable stage 
     `#1728 no host list: every cut is written as planned (${none.resolved} resolved)`);
 }
 
+// #5347 — A CUT'S BRAND TWIN, SPELLED FOR ITS BRAND'S FAMILY. A two-brand file: the core cut and family alias their
+// `brand` twins, and only the core pair is in the text plan. The `brand` collection's second brand sets its display
+// family on Playfair, which spells the cut `SemiBold Italic`. The twin's value in that brand is respelled; the first
+// brand's (Inter) stays, and the core rows, which alias, keep their literals. Typed expectations; no host.
+// Mutation: drop the twin pairing (`?? twinFamilyOf(row.name)`) → `#5347 the cut twin is respelled`.
+{
+  const row = (name: string, values: string[], alias: (string | null)[] = values.map(() => null)) =>
+    ({ name, resolvedType: 'STRING', scopes: [], description: '', hidden: false, valuesByMode: values, aliasByMode: alias }) as any;
+  const CUT = 'r/core/font/style/display/default', FAM = 'r/core/font/family/display';
+  const plan = [
+    { name: 'core', modes: ['default'], rows: [
+      row(CUT, ['Semi Bold Italic'], ['r/brand/core/font/style/display/default']),
+      row(FAM, ['Inter'], ['r/brand/core/font/family/display']),
+    ] },
+    { name: 'brand', modes: ['house', 'second'], rows: [
+      row('r/brand/core/font/style/display/default', ['Semi Bold Italic', 'Semi Bold Italic']),
+      row('r/brand/core/font/family/display', ['Inter', 'Playfair Display']),
+    ] },
+  ] as any;
+  const host = new Map([['Playfair Display', ['SemiBold Italic', 'SemiBold']], ['Inter', ['Semi Bold Italic', 'Semi Bold']]]);
+  for (const [how, text] of [['the text plan', [{ fontStyleVar: CUT, fontFamilyVar: FAM }]], ['the paste pairs', [[CUT, FAM]]]] as const) {
+    const r = resolveCutPlan(plan, text as any, host);
+    const twin = r.plans[1].rows[0].valuesByMode;
+    ok(JSON.stringify(twin) === JSON.stringify(['Semi Bold Italic', 'SemiBold Italic']),
+      `#5347 the cut twin is respelled for each brand's family, through ${how} (twin ${JSON.stringify(twin)})`);
+    ok(JSON.stringify(r.plans[0].rows[0].valuesByMode) === JSON.stringify(['Semi Bold Italic']) && r.resolved === 1,
+      `#5347 only the twin's second brand moves: the aliasing core cut keeps its literal (${r.resolved} resolved)`);
+  }
+}
+
 console.log(`\n${executed - failed}/${executed} interrupted Apply Theme assertions passed.`);
 if (failed) process.exit(1);

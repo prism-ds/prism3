@@ -35,7 +35,7 @@
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
-import { brandFamilyFaces, brandFontGapLines } from './src/preload-fonts';
+import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { supersededBrandModesItem } from './src/prune-figma';
@@ -385,6 +385,32 @@ const main = async () => {
     const cleaned = await removeOrphanTwins(f.variables, 'brand', 'pds3', null, undefined, f);
     ok(shadowTwins.length === 52 && !cleaned.removed.length && brandVars(f).filter((x: any) => x.name.includes('/shadow/')).length === 52,
       `H: the paste form of the orphan rule keeps all ${shadowTwins.length} shadow twins, which effect styles bind and no variable aliases (removed ${J(cleaned.removed.slice(0, 3))})`);
+  }
+
+  // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
+  // The old layout: Brand B a custom mode in `core`, no `brand` layer, its display and title on a face no other brand in
+  // the file uses (Urbanist, typed here, so the arm doesn't lean on the example's face, docs/34). The house brand alone is
+  // applied first, so text styles bind the family; then the old layout writes Urbanist into Brand B's mode of that row,
+  // which re-resolves the bound styles. Before #5376 nothing preloaded Urbanist, and Figma refused the write.
+  // Mutation: `modeFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the old layout's apply …`.
+  console.log('I — a custom mode\'s own family is loaded before the write (#5376)');
+  {
+    const OLD = oldPrism3() as BrandInput & Record<string, any>;
+    OLD.modeLevers = { ...OLD.modeLevers, 'brand-b': { ...OLD.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
+    const p = themePlans(OLD);
+    const FAM = 'pds3/core/font/family/display';
+    const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).map((r) => r.fontStyle))];
+    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist');
+    ok(cuts.length > 0 && cuts.every((st) => mine.some((x) => x.style === st)),
+      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut (${J(cuts)}, ${J(mine)})`);
+    const f = new FileShim();
+    f.faces = facesFor([prism3Alone(), OLD], cuts.map((style) => ({ family: 'Urbanist', style })));
+    const r0 = await apply(prism3Alone(), f);
+    const r1 = await apply(OLD, f);
+    // The type-variable stage's refusals, the list main.ts reports as "variable writes refused by Figma".
+    const refused = r1.guarded.ok ? r1.guarded.result.tv.refused.map((x: { name: string }) => x.name) : ['(the apply was refused)'];
+    ok(r0.guarded.ok && r1.guarded.ok && refused.length === 0 && cuts.every((st) => f.loaded.has(`Urbanist|${st}`)),
+      `#5376 I: the old layout's apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

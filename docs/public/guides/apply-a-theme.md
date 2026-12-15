@@ -8,7 +8,7 @@ It is in the Queue when the drawer opens only if the file's variables differ fro
 When they already match, it waits under **Not in this update** and reads "Up to date"; choose its **Add** to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> <!-- src: apps/studio/src/state/update-file.ts@"leftOut: 'Not in this update',".."addBack: 'Add'," -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
-Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#40df4f9b --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#446ca0af --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 The rest of the Queue, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
 
 ## What gets written

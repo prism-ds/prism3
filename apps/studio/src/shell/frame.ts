@@ -88,6 +88,7 @@ import { mountComponentsLevers } from '../domains/components';
 import { mountStart, type StartLend } from './start-area';
 import { mountComponentsPreview } from '../preview/components';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
+import { afterFrame } from '../ui/next-task';
 
 /** The moved pages (S2 on): what each draws in the levers pane and in the preview body. A slice that moves
  *  a page adds its row; `NewPageKey` comes from the page data, so a page set to `new` with no row here is a
@@ -786,8 +787,9 @@ export const mountFrame = (app: HTMLElement, opts: {
       } finally { painting = false; }
       if (target) {
         target = null;
-        // After the render that shows the page: the menu page is drawn only once the frame's layout is `page`.
-        requestAnimationFrame(() => {
+        // After the render that shows the page: the menu page is drawn only once the frame's layout is `page`. On the
+        // task after that frame, not in its callback: a script scroll inside a frame callback is #4465's stall.
+        afterFrame(() => {
           const row = list.querySelector<HTMLElement>('[data-p3="token-row-target"]');
           if (!row?.isConnected) return;
           row.scrollIntoView({ block: 'center' });

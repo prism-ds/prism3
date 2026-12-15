@@ -31,6 +31,7 @@
  * NO NEW TOKENS. Every binding is an existing role; the marker column and the List's item gap are space steps.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const listItem: ComponentDef = {
   id: 'list-item',
@@ -39,6 +40,7 @@ export const listItem: ComponentDef = {
   // `data` (#1700) — the brief's own category.
   category: 'data',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['list-item'],
   summary: 'One list item: a bullet, number or icon at a fixed indent, then text that wraps under itself.',
   description:
     'One item in a List: a marker in a fixed-width column, then short text that wraps under itself rather than under the marker. The marker is a bullet, a number or an icon, and it sits on the first line of the text however many lines the item runs to. The marker column has one width for each type, so the text of every item in a list starts at one edge. Used inside a List; the List sets the type and size of every item it holds.',

@@ -26,6 +26,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const popover: ComponentDef = {
   id: 'popover',
@@ -33,6 +34,7 @@ export const popover: ComponentDef = {
   aliases: ['popup', 'overlay', 'anchored-overlay', 'floating-panel', 'flyout'],
   category: 'overlay',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['popover'],
   summary: 'A panel beside the control that opened it, for detail or a short task. The page stays usable.',
   description:
     'A non-modal panel anchored to the button that opened it. It holds content the user reaches for on purpose and that belongs next to that control: a few details, a short form, a set of links, or an explanation behind an info button. It opens on a press, sits below its trigger by default, and moves to stay on screen. The page stays usable while it is open, and a press outside, Escape or moving focus away closes it. A header can hold a title and the close button, the body holds the content, and an optional footer holds actions. Not a dialog (it does not block the page), not a tooltip (it opens on a press and can hold controls), and not a menu (a menu is a list of actions).',

@@ -41,6 +41,7 @@ import { ComponentDef } from '../component-schema';
 import { PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { PROVIDER_LOGO_KINDS } from '../provider-logo-set';
 import { contrast, hexToRgb } from '../color';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** The marks drawn on the tile artboard, read from the vocabulary by kind, so a payment provider added to the set is a
  *  tile the day it lands: the tile edge below names these members and no other. */
@@ -65,6 +66,7 @@ export const providerLogo: ComponentDef = {
   aliases: ['brand-mark', 'logo-mark', 'payment-mark', 'social-mark'],
   category: 'foundations',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['provider-logo'],
   summary: 'A provider\'s own mark, in its own colors: sign-in, payment and social. Never retinted.',
   description:
     'A provider\'s mark, drawn as the provider supplies it: the glyph a sign-in button carries, a payment provider\'s tile or logo, a social network\'s mark in a footer link. The colors are the provider\'s and never change with the theme. A one-color form is its own mark, drawn by the provider, and exists only where the provider publishes one. Square marks are 24 by 24, payment tiles 32 by 20, and logos 24 high at their own width. A wallet button\'s logo for one of its styles is 44 high, the button\'s height, with the logo where the provider places it on that button. A payment tile\'s corners and its edge come from the theme, the same at every size.',

@@ -125,7 +125,7 @@ the PR.
 ### Field order
 
 Write the fields in the order the corpus uses, so a reader finds each one where the other defs keep it:
-identity (`id`, `name`, `aliases`, `category`, `status`), `inherits` where the def has one, `summary`,
+identity (`id`, `name`, `aliases`, `category`, `status`, `tileGlyph`), `inherits` where the def has one, `summary`,
 `description`, then `props`, `states`, `variants`, `axisKinds`, `weightIntent`, the paint declarations
 (`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `contentModel`, `docs`, `ai`,
 `composition`, `motion` and `notes`. `summary` comes before `description`. Button's factory and the Icon
@@ -849,6 +849,7 @@ so a new def fails by name until you add it — or, for a floor list, stays unco
 | `lint-control-shape-reach` | a def that binds a corner: a button, field or checkbox in `FAMILIES` (it then follows Control shape, so give it `levers.controlShape`), a def a claimed noun could be read to cover but the owner ruled out in `NOT_CLAIMED` with the decision (Counter, Q-CS4 B), anything else in `OUTSIDE_REASON` with the reason. Google Pay's wallet corner is held to half the height under every shape (a CLAMP failure names it). A def in none fails by name (#3765). |
 | `apps/plugin/src/file-taxonomy.ts` | the def on a page in `TAXONOMY` (§3). |
 | `lint-part-union` | a new part kind (§2) in `KINDS`, and in `ADMITS` under every field that kind may carry. A kind missing from either fails by name. |
+| `lint-tile-glyphs` | the def's Queue tile: `tileGlyph`, one of the drawings in `packages/engine/tile-glyphs.ts`, the glyph the plugin's Updates drawer draws beside its name. A new drawing goes to the owner for approval first; its digest goes in `APPROVED`, and the def in `DRAWS` (in `READINGS` with the reason when it draws a drawing named for another def). A def in neither fails UNREGISTERED, one with no glyph MISSING GLYPH. |
 | `lint-motion-literals` | a def a `prism3-motion` recipe governs in `RECIPE_DEFS`, under that recipe, so its `motion.reduceMotion` is checked against the recipe's reduced form. |
 | `lint-executor-revision`, `lint-executor-reach` (plugin) | when a new part kind or projection changes the component executor's code, raise `EXECUTOR_REVISION` in `apps/plugin/src/executor-revision.ts` and name every set it redraws in `apps/plugin/src/executor-reach.json`. |
 

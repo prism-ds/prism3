@@ -135,6 +135,7 @@
  * than a coincidence worth relying on.
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const checkboxRow: ComponentDef = {
   id: 'checkbox-row',
@@ -144,6 +145,7 @@ export const checkboxRow: ComponentDef = {
   aliases: ['checkbox', 'check', 'tickbox', 'checkbox-field'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['checkbox-row'],
   // KEPT, WITH ITS REASON (#1700): brief §15 states `inherits: text-field` for the api and the
   // accessibility blocks — the error / description / aria-describedby substrate and the native form
   // attributes. The label model does NOT inherit (see the header's `inherits` section), which is why `label`

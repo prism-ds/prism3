@@ -49,6 +49,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const accordion: ComponentDef = {
   id: 'accordion',
@@ -56,6 +57,7 @@ export const accordion: ComponentDef = {
   aliases: ['disclosure', 'collapse', 'expander', 'details', 'expansion-panel', 'collapsible'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['accordion'],
   summary: 'One section that opens and closes in place under its header. The whole header row is the button.',
   description:
     'One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree), and not navigation.',

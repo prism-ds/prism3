@@ -54,6 +54,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 // The cell geometry per size (owner decision Q330 A): width, height. Literal px, no new token.
 const CELL_WIDTH = { medium: 48, small: 44, large: 56, 'x-large': 68 };
@@ -65,6 +66,7 @@ export const codeInputCell: ComponentDef = {
   aliases: ['code-cell', 'otp-cell'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['code-input'],
   summary: 'One cell of a code input: a box holding one character of the code. Used only inside a code input.',
   description:
     'One cell of a code input: a box that shows one character of the code. It is drawn, not typed into: the code input holds one real input, and each cell shows the character at its place. The active cell, where the next character goes, carries the focus edge and the caret. A cell in error takes the danger border. Used only inside a code input, which sets every cell from its input.',
@@ -354,6 +356,7 @@ export const codeInput: ComponentDef = {
   aliases: ['otp-input', 'one-time-code', 'verification-code', 'pin-input'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['code-input'],
   summary: 'Field for a one-time code: one input, shown as a row of cells, one per character.',
   description:
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',

@@ -64,7 +64,7 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   'set-override': 'override',
   // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own. Every name in the plugin's
   // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
-  'set-properties': 'layeredits',
+  'set-properties': 'layeredits', 'swap-instances': 'layeredits', 'restyle-text': 'layeredits',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {

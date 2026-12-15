@@ -5341,7 +5341,8 @@ console.log(`\nThe step picker — on its fixture\n${'='.repeat(78)}`);
 //
 //   So the page's animation frames run on a virtual clock here: each frame is exactly FRAME_MS after the one
 //   before it, whatever the wall clock did in between. Every `scrollTo` on the two panes is logged, from before
-//   the edit, with the frame time it ran in (null when it ran outside a frame, in the edit itself). Only the
+//   the edit, with the frame time it ran in, or of the frame whose callback posted the task it ran on (#4465: a glide's
+//   step scrolls on a task its frame callback posts), and null when it ran in the edit itself. Only the
 //   frame timestamp is virtual: Playwright's `page.clock` would also fake every timer, `Date` and
 //   `performance.now` the studio runs on, which nothing here needs. The log is the same on a busy machine as on
 //   an idle one: how many steps a glide takes, the frame time from its first step to its last, and whether
@@ -5353,20 +5354,42 @@ const FRAME_MS = 16;
 const installGlideLog = (page) => page.evaluate((frame) => {
   if (window.__glide) return;
   const raf = window.requestAnimationFrame.bind(window);
-  let real = null, n = 0, at = null;
+  let real = null, n = 0, at = null, posted = null;
   // Every callback in one real frame shares its timestamp, so a new timestamp is the next virtual frame.
   window.requestAnimationFrame = (cb) => raf((now) => {
     if (now !== real) { real = now; n++; }
     at = n * frame;
     try { cb(at); } finally { at = null; }
   });
+  // #4465: a glide step times itself in the frame callback and scrolls on a task that callback posts (`ui/next-task.ts`,
+  // a MessageChannel message), never inside the callback. So a message posted in a frame callback carries that frame's
+  // time to its handler (`posted`), and a scroll made there is logged at it: the frame that timed the step. A scroll in
+  // the edit itself still reads null, and a glide timed on the wall clock, or deferred another way, reads null too.
+  const MC = window.MessageChannel;
+  window.MessageChannel = class extends MC {
+    constructor() {
+      super();
+      const times = [];
+      const p1 = this.port1, p2 = this.port2;
+      const post = p2.postMessage.bind(p2);
+      p2.postMessage = (...a) => { times.push(at); return post(...a); };
+      let handler = null;
+      Object.defineProperty(p1, 'onmessage', { get: () => handler, set: (fn) => { handler = fn; } });
+      p1.addEventListener('message', (ev) => {
+        const t = times.shift() ?? null, before = posted;
+        posted = t;
+        try { handler?.call(p1, ev); } finally { posted = before; }
+      });
+      p1.start();
+    }
+  };
   window.__glide = [];
   const scrollTo = Element.prototype.scrollTo;
   Element.prototype.scrollTo = function (...a) {
     const pane = this.getAttribute?.('data-p3');
     if (pane === 'preview-body' || pane === 'levers-pane') {
       const o = a[0] && typeof a[0] === 'object' ? a[0] : null;
-      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at });
+      window.__glide.push({ pane, top: Math.round(o ? o.top : a[1]), behavior: o ? o.behavior ?? 'auto' : 'auto', at: at ?? posted });
     }
     return scrollTo.apply(this, a);
   };
@@ -28739,6 +28762,135 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 }
 } // 5198-S2
 // =============================================================================================
+// #5198 slice 3 — THE QUEUE TILES: each row draws its component's own glyph (drawings approved by the owner, 2026-12-14)
+// =============================================================================================
+// The plugin, light and dark at 1280 and light at 380, at deviceScaleFactor 2 so a tile's pixels can be read. The file
+// holds Button, Tag, Icon and Focus ring: Tag due on its settings, Icon due and blocked by the check, Focus ring's
+// updates off; Toggle button, Dialog and Badge queued; Theme due. Each row is read as drawn:
+//   · every component row's tile draws that component's glyph (`data-tile` is the row's id), the Theme row draws Theme's,
+//     and no row draws a stand-in (a chrome glyph, `data-glyph`), in the Queue and in the run's rows, but for Can't
+//     update's Icon, which keeps its lock where a due row has its box (#3712, Q-UD2);
+//   · the inks render as drawn, read off the tile's own pixels: a FILL (Toggle button's body, at grid 5,12) is the ink; a
+//     FAINT FILL (Dialog's scrim, at 3.5,12) is the ink at 40% over the tile; a CUT (Dialog's button, its box averaged) is cut clean
+//     through to the tile, at most 10% of the ink left; a FAINT (Code input's side cell) is the ink at 40%.
+// INDEPENDENCE (docs/34): the expected tiles and points are literals typed from the approved drawings (`build.mjs` on
+// `claude/5198-glyph-drawings`) and the fixture, never read from `tile-glyphs.ts` or the catalog. The colors are the
+// tile's own computed ink and ground.
+// Mutations, each failing by name: a component row drawn with the stand-in (`tileOf`'s `{ comp: id }` as
+// `{ stand: 'diamonds' }` on the added rows) → `5198-S3 … each row draws its own glyph …`; a run row's tile dropped
+// (`tileOf` dropped from `runBody`'s row) → `5198-S3 … the run's rows …`; a fill drawn as an outline (`solid` false) → `5198-S3 … FILL …`;
+// the faint opacity dropped → `5198-S3 … FAINT FILL …`; the cut mask not applied (no `mask` on the group) → `5198-S3 … CUT …`; the cut fill's black outline dropped (back to inheriting the tile's ink) → `5198-S3 … CUT …` in light and dark; a faint layer at full ink → `5198-S3 … FAINT …`.
+if (runs('5198-S3')) {
+console.log(`\n#5198 slice 3 — the Queue tiles: each row draws its component's own glyph\n${'='.repeat(78)}`);
+const S3_PRESENT = ['button', 'tag', 'icon', 'focus-ring'];
+const S3_QUEUED = ['toggle-button', 'dialog', 'badge', 'code-input'];
+const S3_FILE = { type: 'file-sets', present: S3_PRESENT, setUp: true, queued: S3_QUEUED,
+  due: { button: { state: 'current' }, tag: { state: 'due', reason: 'definition' }, icon: { state: 'due', reason: 'definition' }, 'focus-ring': { state: 'off', by: 'designer' } } };
+const S3_CHECK = { type: 'update-check', previewHash: 'H-5198-S3', missing: [], refused: [], sets: [
+  { def: 'tag', hash: 't', members: 30, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
+  { def: 'icon', hash: 'i', members: 12, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, reasons: ['fonts: Inter will not load'] }] };
+/** Each visible row: its id, the tile its glyph names (`data-tile`), and a stand-in's chrome glyph name if one is drawn. */
+const s3Tiles = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((r) => r.getClientRects().length).map((r) => {
+  const svg = r.querySelector(':scope > .p3-upd-tile > svg');
+  return [r.dataset.id, svg?.dataset.tile ?? null, svg?.dataset.glyph ?? null];
+}), sel);
+/** A tile's pixels at grid points (the glyph's 24-unit grid), with the tile's own ink and ground, decoded by the page. */
+const s3Pixels = async (page, sel, pts) => {
+  const svg = page.locator(sel).first();
+  if (!(await svg.count())) return null;
+  const box = await svg.boundingBox();
+  if (!box) return null;
+  const png = (await page.screenshot({ clip: box })).toString('base64');
+  return page.evaluate(([b64, s, points]) => new Promise((done) => {
+    const el = document.querySelector(s);
+    const tile = el.closest('.p3-upd-tile');
+    const rgb = (c) => (/^rgba?\(([^)]+)\)$/.exec(c)?.[1].split(/[,\s/]+/).filter(Boolean).slice(0, 3).map(Number) ?? null);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      // A point, or a box (x1, y1, x2, y2) averaged: a cut's pixels blend at its edges, so a box reads it as a whole.
+      // A fifth element true reads the box's most ink-like pixel: a line thinner than a pixel row is never averaged away.
+      const at = ([x1, y1, x2 = x1, y2 = y1, peak = false]) => {
+        const X = Math.floor((x1 / 24) * img.width), Y = Math.floor((y1 / 24) * img.height);
+        const W = Math.max(1, Math.floor((x2 / 24) * img.width) - X), H = Math.max(1, Math.floor((y2 / 24) * img.height) - Y);
+        const d = g.getImageData(X, Y, W, H).data;
+        if (peak) {
+          const gr = rgb(getComputedStyle(tile).backgroundColor);
+          let best = [0, 0, 0], far = -1;
+          for (let i = 0; i < d.length; i += 4) {
+            const px = [d[i], d[i + 1], d[i + 2]], dd = Math.hypot(...px.map((v, k) => v - gr[k]));
+            if (dd > far) { far = dd; best = px; }
+          }
+          return best;
+        }
+        const sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+        return sum.map((v) => Math.round(v / (d.length / 4)));
+      };
+      done({ ink: rgb(getComputedStyle(el).color), ground: rgb(getComputedStyle(tile).backgroundColor), px: points.map(at) });
+    };
+    img.onerror = () => done(null);
+    img.src = `data:image/png;base64,${b64}`;
+  }), [png, sel, pts]);
+};
+const near = (a, b, tol = 24) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= tol);
+const mix = (ink, ground, t) => ink.map((v, i) => Math.round(ground[i] + t * (v - ground[i])));
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `5198-S3 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: 2 });
+  let step = 'the Queue';
+  try {
+    await postMsg(page, S3_FILE);
+    await postMsg(page, { type: 'file-due', seq: 5e6, present: S3_PRESENT, theme: true, due: {}, queued: S3_QUEUED });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S3_FILE);
+    await postMsg(page, S3_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-s3-queue-${theme}-${w}.png`) });
+    const q = (await s3Tiles(page, '[data-p3="update-drawer"] .p3-upd-pick')).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    // The rows shown: Can't update's Icon, Theme, the three added sets and Tag; Unchanged and Updates off stay closed.
+    // Icon keeps its lock where a due row has its box (#3712, Q-UD2), the one stand-in left on a component row.
+    const WANT = [['badge', 'badge', null], ['code-input', 'code-input', null], ['dialog', 'dialog', null], ['icon', null, 'lock'], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
+    ok(JSON.stringify(q) === JSON.stringify(WANT),
+      `${where}: #5198 slice 3: each row draws its own glyph, the component's (or Theme's), never a stand-in; Can't update keeps its lock (${JSON.stringify(q)})`);
+    step = 'FILL';
+    const tb = await s3Pixels(page, '.p3-upd-pick[data-id="toggle-button"] svg[data-tile]', [[5, 12]]);
+    ok(!!tb && near(tb.px[0], tb.ink) && !near(tb.ink, tb.ground),
+      `${where}: #5198 slice 3 FILL: Toggle button's body is solid, its pixel at grid 5,12 is the tile's ink (${JSON.stringify(tb)})`);
+    step = 'FAINT FILL and CUT';
+    const dg = await s3Pixels(page, '.p3-upd-pick[data-id="dialog"] svg[data-tile]', [[3.5, 12], [13, 13.5, 15.5, 14.5], [7, 12]]);
+    ok(!!dg && near(dg.px[0], mix(dg.ink, dg.ground, 0.4), 16),
+      `${where}: #5198 slice 3 FAINT FILL: Dialog's scrim is the ink at 40% over the tile, at grid 3.5,12 (${JSON.stringify(dg && [dg.px[0], mix(dg.ink, dg.ground, 0.4)])})`);
+    // The cut's box, averaged, is the tile: of the ink's distance from the ground, at most 10% is left there, so a real cut
+    // passes and a half-tone (the outline inheriting the tile's ink left ~45%) fails, in either theme. Uncut, it is the ink.
+    const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    const left = dg ? dist(dg.px[1], dg.ground) / dist(dg.ink, dg.ground) : 1;
+    ok(!!dg && near(dg.px[2], dg.ink) && left <= 0.1,
+      `${where}: #5198 slice 3 CUT: Dialog's panel is the ink (grid 7,12), and its button (13,13.5 to 15.5,14.5, inside the drawn 12.5,13 to 16,15) is cut clean through to the tile, ${(left * 100).toFixed(0)}% of the ink left, at most 10% (${JSON.stringify(dg && [dg.px[2], dg.px[1], dg.ink, dg.ground])})`);
+    step = 'FAINT';
+    const cd = await s3Pixels(page, '.p3-upd-pick[data-id="code-input"] svg[data-tile]', [[3.5, 5.5, 5.5, 6.5, true]]);
+    ok(!!cd && near(cd.px[0], mix(cd.ink, cd.ground, 0.4), 16) && !near(cd.px[0], cd.ink, 16),
+      `${where}: #5198 slice 3 FAINT: Code input's side cell outline is the ink at 40% over the tile, its most ink-like pixel across grid 3.5,5.5 to 5.5,6.5 (${JSON.stringify(cd && [cd.px[0], mix(cd.ink, cd.ground, 0.4), cd.ink])})`);
+    step = 'the run';
+    await page.locator('[data-p3="update-go"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const rr = (await s3Tiles(page, '[data-p3="update-drawer"] [data-p3="update-run-row"]')).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    const RUN = [['badge', 'badge', null], ['code-input', 'code-input', null], ['dialog', 'dialog', null], ['tag', 'tag', null], ['theme', 'theme', null], ['toggle-button', 'toggle-button', null]];
+    ok(JSON.stringify(rr) === JSON.stringify(RUN),
+      `${where}: #5198 slice 3: the run's rows each draw their own glyph beside their mark (${JSON.stringify(rr)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5198-S3
+// =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05); since #5207, THE Q4-RUNNING BOARD
 // =============================================================================================
 // #5207 (the q4-running board, its words approved as drawn, owner, 2026-12-09, #5198): the run draws on the Queue's own
@@ -28806,7 +28958,8 @@ const runRead = (page) => page.evaluate(() => {
       const box = r.querySelector(':scope > [data-p3="update-run-box"]');
       const more = r.querySelector(':scope > [data-p3="update-run-more"]');
       return [r.dataset.p3, r.dataset.id, box ? [box.getAttribute('role'), box.getAttribute('aria-checked'), box.disabled] : null,
-        r.querySelector(':scope > .p3-upd-tile svg')?.dataset.glyph ?? null,
+        // #5198 slice 3: the tile's drawing, by name: a component's or a row's own (`data-tile`), else a stand-in's glyph.
+        (() => { const g = r.querySelector(':scope > .p3-upd-tile svg'); return g?.dataset.tile ?? g?.dataset.glyph ?? null; })(),
         txt(r.querySelector(':scope > .p3-upd-qtext > :is([data-p3="update-run-setline"], [data-p3="update-held-line"], [data-p3="update-blocked-why"])')),
         txt(r.querySelector(':scope > .p3-upd-word')), more ? [more.disabled, more.getAttribute('aria-label')] : null, r.dataset.held ?? null];
     }),
@@ -28862,7 +29015,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: before the update's first write no row runs; the head reads "0 of 3 done · m:ss" and "Checking 2 sets before writing", the rows checked out in the Queue's Components group, each Waiting (${JSON.stringify([c0.groups, c0.rows, c0.head, c0.headBar, c0.headLines])})`);
     // #5207 (the q4-running board): the run's rows are the Queue's rows: the checkbox checked and unavailable, the group's
     // tile, the second line the Queue drew, the state on the right, ⋯ unavailable; nothing held or blocked, so no foot line.
-    const shape = (id, line, word) => ['update-run-row', id, ['checkbox', 'true', true], 'diamonds', line, word, [true, `More actions for ${id[0].toUpperCase()}${id.slice(1)}`], null];
+    const shape = (id, line, word) => ['update-run-row', id, ['checkbox', 'true', true], id, line, word, [true, `More actions for ${id[0].toUpperCase()}${id.slice(1)}`], null];
     ok(JSON.stringify(c0.shape) === JSON.stringify([shape('badge', null, 'Waiting'), shape('button', '24 of 576 members change', 'Waiting'), shape('tag', '12 of 45 members change', 'Waiting')])
       && c0.foot === null && c0.otherBars === 0,
       `${where}: the run draws on the Queue's checkbox rows: each box checked and unavailable, its tile and second line as the Queue drew them, Waiting on the right, ⋯ unavailable; no foot line with nothing held (${JSON.stringify([c0.shape, c0.foot, c0.otherBars])})`);
@@ -29006,7 +29159,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // unchecked and dimmed, "Held · stays for a later update", with no state of its own; the foot counts it beside Stop.
     // MUTATION: the held count dropped from the foot (`runFoot`'s held part) → this arm, by name.
     ok(JSON.stringify(w0.groups) === JSON.stringify(['Theme', 'Components'])
-      && JSON.stringify(w0.shape[0]) === JSON.stringify(['update-run-held', 'theme', ['checkbox', 'false', true], 'swatches', 'Held · stays for a later update', null, null, 'true'])
+      && JSON.stringify(w0.shape[0]) === JSON.stringify(['update-run-held', 'theme', ['checkbox', 'false', true], 'theme', 'Held · stays for a later update', null, null, 'true'])
       && w0.heldOpacity === '0.5' && w0.foot === '1 held' && w0.footRow === true,
       `${where}: a held row stays in its place through the run, unchecked, unavailable and dimmed, "Held · stays for a later update", and the foot reads "1 held" beside Stop (${JSON.stringify([w0.groups, w0.shape[0], w0.heldOpacity, w0.foot, w0.footRow])})`);
     // The host finishes Button and stops at the set boundary; the step's result is still to come.
@@ -29904,6 +30057,167 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
 //     opening with nothing else to show opens on History, and showing it clears the dot.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
+// #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
+// runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
+// `Element.scrollTo` binding, called from a requestAnimationFrame callback: the eased reveal's per-frame step. The
+// studio now times a glide in the frame callback and scrolls on the task after it (`ui/next-task.ts`), and so do the
+// other frame callbacks that scrolled. This section holds that rule as measured, not as written: before boot it marks
+// every requestAnimationFrame and ResizeObserver callback, and counts each script scroll (`scrollTo`, `scrollBy`,
+// `scrollIntoView`, the `scrollTop` and `scrollLeft` setters, and a `focus()` not told `preventScroll`, which scrolls a
+// control into view by the same path) made inside one. Then it drives the scrolls the studio makes from a frame: the
+// eased reveal (a Border step on Surfaces & fills), a jump link's glide (QA-B17), smoke arm 39's own path (Type's
+// italic chips), a slider drag under reduced motion (its write's reveal is one instant scroll, in the edit), a token
+// link onto the token menu's target row, and the arrow keys on Export's artifact tabs and option segments (focus
+// follows the selection after the redraw), and requires that each drive scrolled and none scrolled in a frame.
+//
+// MUTATIONS, each by name: the glide's `el.scrollTo` back inside the frame callback (`follow-edit.ts`, `step`) →
+// `#4465: the eased reveal …` and `#4465: a jump link's glide …`; `perFrame` (`lever-kit.ts`) on plain
+// requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
+// …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
+// segment …`.
+if (runs('4465')) {
+console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
+{
+  const where = '4465 web light 1280';
+  const prep = (page) => page.addInitScript(() => {
+    let depth = 0;
+    const tally = { all: 0, inFrame: 0, said: [] };
+    window.__p3FrameScrolls = tally;
+    const inFrame = (fn) => function (...a) { depth++; try { return fn.apply(this, a); } finally { depth--; } };
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf(inFrame(cb));
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO { constructor(cb) { super(inFrame(cb)); } };
+    const note = (what) => { tally.all++; if (depth > 0) { tally.inFrame++; if (tally.said.length < 5) tally.said.push(`${what}: ${(new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim()).join(' < ')}`); } };
+    for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) {
+      const f = Element.prototype[m];
+      Element.prototype[m] = function (...a) { note(m); return f.apply(this, a); };
+    }
+    for (const p of ['scrollTop', 'scrollLeft']) {
+      const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
+      Object.defineProperty(Element.prototype, p, { ...d, set(v) { if (this[p] !== v) note(p); d.set.call(this, v); } });
+    }
+    // focus() scrolls an off-screen control into view by the same path, unless it is told not to.
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
+  });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  let step = 'open';
+  try {
+    const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
+    const rest = () => page.evaluate(() => new Promise((res) => {
+      const b = document.querySelector('[data-p3="preview-body"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    step = 'the eased reveal';
+    await goPlace(page, 'color-fills');
+    await rest();
+    await tally();
+    await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first());
+    const revealTop = await rest();
+    const reveal = await tally();
+    ok(revealTop > 0 && reveal.all >= 3 && reveal.inFrame === 0,
+      `#4465: the eased reveal glides the preview (to ${revealTop}, ${reveal.all} scrolls) with no scroll inside a frame callback (${reveal.inFrame}${reveal.said.length ? `: ${reveal.said.join(' | ')}` : ''})`);
+    step = 'a jump link';
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2));
+    await page.evaluate(() => new Promise((res) => {
+      const p = document.querySelector('[data-p3="levers-pane"]');
+      let last = -1, still = 0;
+      const tick = () => { const y = Math.round(p.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    const jump = await tally();
+    ok(jump.all >= 3 && jump.inFrame === 0,
+      `#4465: a jump link's glide scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
+    step = "Type's italic chips (smoke arm 39's path)";
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
+    await hooks.need(page, '[data-p3="italic-row"][data-group="caption"]');
+    await rest();
+    await tally();
+    for (const chip of ['[data-p3="italic-choice-both"]', '[data-p3="italic-choice-only"]', '[data-p3="italic-choice-upright"]']) {
+      await hooks.click(page.locator(`[data-p3="italic-row"][data-group="caption"] ${chip}`));
+      await rest();
+    }
+    const chips = await tally();
+    ok(chips.all > 0 && chips.inFrame === 0, `#4465: Type's italic chips, smoke arm 39's path, make no scroll inside a frame callback (${chips.all} scrolls, ${chips.inFrame} in a frame${chips.said.length ? `: ${chips.said.join(' | ')}` : ''})`);
+    step = "a slider drag (section 46's path)";
+    await goPlace(page, 'shape');
+    const slider = page.locator('[data-p3="radius-scale-slider"]');
+    await hooks.need(page, '[data-p3="radius-scale-slider"]');
+    await hooks.scrollIntoView(slider);
+    // Under reduced motion the preview's reveal is one instant scroll, made in the edit itself (Q4), so the write
+    // perFrame hands on is where it lands: the preview scrolled away first, so the drag's first write must move it.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { document.querySelector('[data-p3="preview-body"]').scrollTop = 0; });
+    await rest();
+    await tally();
+    const g = await slider.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width, v: Number(n.value), min: Number(n.min), max: Number(n.max) }; });
+    const at = g.x + ((g.v - g.min) / (g.max - g.min)) * g.w, to = at + (g.x + g.w - at) * 0.75;
+    await page.mouse.move(at, g.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(at + ((to - at) * i) / 12, g.y); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); }
+    await page.mouse.up();
+    await settle(page);
+    const dragged = await tally();
+    const moved = await slider.evaluate((n) => Number(n.value));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
+      `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    step = "the token menu's target row (section 5095's path)";
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.click(page.locator('[data-p3="contrast-row"][data-key="text.secondary"]'));
+    await rest();
+    await tally();
+    await hooks.click(page.locator('[data-p3="contrast-link-token"][data-token="text.secondary"]'));
+    const landed = await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'token-row-target', null, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const menu = await tally();
+    ok(landed && menu.all > 0 && menu.inFrame === 0,
+      `#4465: a token link scrolls the token menu to its target row (focused ${landed}, ${menu.all} scrolls) with no scroll inside a frame callback (${menu.inFrame}${menu.said.length ? `: ${menu.said.join(' | ')}` : ''})`);
+    step = "the arrow keys on Export's artifact tabs and option segments";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+    await settle(page);
+    const onTab = () => page.evaluate(() => document.querySelector('[data-p3="export-artifact"][aria-selected="true"]')?.textContent ?? null);
+    const tab0 = await onTab();
+    await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
+    await tally();
+    await page.keyboard.press('ArrowRight');
+    const tabFocused = await page.waitForFunction((was) => { const a = document.activeElement; return a?.getAttribute('data-p3') === 'export-artifact' && a.getAttribute('aria-selected') === 'true' && a.textContent !== was; }, tab0, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const tabs = await tally();
+    ok(tabFocused && tabs.all > 0 && tabs.inFrame === 0,
+      `#4465: an arrow key on Export's artifact tabs moves the selection and its focus (from ${tab0}, focus followed ${tabFocused}, ${tabs.all} scrolls or focuses) with none inside a frame callback (${tabs.inFrame}${tabs.said.length ? `: ${tabs.said.join(' | ')}` : ''})`);
+    // Not every artifact has settings: the first that does, by its tab.
+    for (const t of await page.locator('[data-p3="export-artifact"]').all()) {
+      if (await page.locator('.p3-export-oseg').count()) break;
+      await hooks.click(t);
+      await settle(page);
+    }
+    const seg = await page.evaluate(() => { const b = document.querySelector('.p3-export-oseg [aria-checked="true"]'); return b ? { key: b.closest('.p3-export-oseg').dataset.key, on: b.textContent } : null; });
+    if (seg) {
+      await page.locator(`.p3-export-oseg[data-key="${seg.key}"] [aria-checked="true"]`).focus();
+      await tally();
+      await page.keyboard.press('ArrowRight');
+    }
+    const segFocused = !!seg && await page.waitForFunction(({ key, on }) => { const a = document.activeElement; return !!a?.closest(`.p3-export-oseg[data-key="${key}"]`) && a.getAttribute('aria-checked') === 'true' && a.textContent !== on; }, seg, { timeout: 5000 }).then(() => true, () => false);
+    await settle(page);
+    const segs = await tally();
+    ok(segFocused && segs.all > 0 && segs.inFrame === 0,
+      `#4465: an arrow key on an Export option segment moves the choice and its focus (${JSON.stringify(seg)}, focus followed ${segFocused}, ${segs.all} scrolls or focuses) with none inside a frame callback (${segs.inFrame}${segs.said.length ? `: ${segs.said.join(' | ')}` : ''})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };

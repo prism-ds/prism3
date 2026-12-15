@@ -22,6 +22,7 @@
  * `icon/slash`, never a private drawing. Glyph layers are named `<shape>Glyph` (Q350).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbSeparator: ComponentDef = {
   id: '_breadcrumb-separator',
@@ -29,6 +30,7 @@ export const breadcrumbSeparator: ComponentDef = {
   aliases: ['breadcrumb-divider', 'crumb-separator'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['breadcrumb-separator'],
   summary: 'The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.',
   description:
     'The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused.',

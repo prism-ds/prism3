@@ -58,6 +58,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const fieldMessage: ComponentDef = {
   id: 'field-message',
@@ -67,6 +68,7 @@ export const fieldMessage: ComponentDef = {
   // part where Feedback meets Form.
   category: 'feedback',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['field-message'],
   summary: 'Helper or validation caption below a field; status sets its icon and ink.',
   description:
     'The small icon + caption below a form field. In its default status it is persistent helper guidance (the format shown before failure); its error / warning / success statuses carry a validation result. A shared field part — the same component under every field control, not re-authored per host. Icon + text together, never color alone.',

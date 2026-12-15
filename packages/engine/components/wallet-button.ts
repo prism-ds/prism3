@@ -60,6 +60,7 @@
 import { ComponentDef, type LiteralEntry } from '../component-schema';
 import { focusRingPart, heightExclusions, heightTokens, markPart, providerMap, radiusToken, ringTokens, type BrandedProviderRule } from '../branded-button';
 import { PROVIDER_LOGO_BUTTON_PAINT, PROVIDER_LOGO_NAMES, type ProviderLogoName } from '../provider-logo-glyphs';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 const PROVIDERS = ['apple-pay', 'google-pay', 'paypal', 'shop-pay'] as const;
 type Provider = (typeof PROVIDERS)[number];
@@ -114,6 +115,7 @@ export const walletButton: ComponentDef = {
   aliases: ['express-checkout-button', 'payment-button', 'pay-button'],
   category: 'form',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['wallet-button'],
   summary: 'Express checkout with Apple Pay, Google Pay, PayPal or Shop Pay, drawn by the provider.',
   description:
     'A payment button for a wallet: Apple Pay, Google Pay, PayPal or Shop Pay. The provider draws the button itself, so its logo, colors, wording and font are the provider\'s and never change with the theme. The component sets the height, the width, the corner radius where the provider allows one, and the focus ring. Each provider has a smallest and a largest height, so Google Pay and Shop Pay start at the medium size and PayPal stops at medium. The design file shows each provider\'s own button in each of its styles, and a stand-in with the provider\'s logo and no fill when the style is left open; the button the customer sees comes from the provider.',

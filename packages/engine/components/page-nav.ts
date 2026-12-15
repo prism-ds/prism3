@@ -35,6 +35,7 @@
  * the item's box, with Full as its default (Q3).
  */
 import { ComponentDef } from '../component-schema';
+import { TILE_GLYPHS } from '../tile-glyphs';
 
 const item = (selection: 'selected' | 'unselected', note: string) => ({
   kind: 'nest' as const,
@@ -49,6 +50,7 @@ export const pageNav: ComponentDef = {
   aliases: ['page-navigation', 'sibling-page-links', 'local-navigation'],
   category: 'navigation',
   status: 'draft',
+  tileGlyph: TILE_GLYPHS['page-nav'],
   summary: 'A row of navigation items between sibling pages, with the current page marked by a bar.',
   description:
     'A navigation between two to six related pages, such as Log in and Create account, or the pages of an account. Each item is a horizontal Nav item that links to its own address. The item for the page the user is on carries a 2px bar along its bottom edge and a bold label, and is marked as the current page for assistive technology. The other items are neutral and step their text color at hover. Tab moves from link to link, and the browser\'s back button and bookmarks work as they do for any link. Use Tabs instead when the content switches in place on one page.',
