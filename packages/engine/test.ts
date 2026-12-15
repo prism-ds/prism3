@@ -37965,9 +37965,10 @@ arm: {
       `#1611 field-label: the chunk ships the held authoring axes and reaches the byte-identical cohort key from the member name (got '${flPayload.decl}')`);
   }
   // #5388 (owner decision B, 2026-12-15): the footprint rule's one named exception. Under "Locked to edges" Button's cohort
-  // key ends `pinned=true` on filled and outline and `pinned=false` on text, typed here rather than read from the pin's
-  // `at` (docs/34); without it, no key carries the segment, so every other brand's key is byte-identical. The chunk ships
-  // `PIN_AT` and reaches the same key from the member name.
+  // key ends `pinned=true` only on a member that HOLDS a pinned icon: filled or outline with a leading or trailing icon
+  // (#5394 review). Every other member, a no-icon filled one included, ends `pinned=false` and is compared with text.
+  // Typed here rather than read from the pin's `at` (docs/34); without "Locked to edges", no key carries the segment, so
+  // every other brand's key is byte-identical. The chunk ships `PIN_AT` and reaches the same key from the member name.
   // MUTATION: `PIN_AT` shipped as null → `#5388 the chunk`; the segment dropped from `planSetLayout` → `#5388 the cohort key`.
   {
     // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
@@ -37980,14 +37981,16 @@ arm: {
     };
     const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
     const edgeLayout = planSetLayout(edgePlans, 'test');
-    const wrong = edgeLayout.cells.filter((c) => !c.group.endsWith(`, pinned=${!/appearance=text\b/.test(c.name)}`)).map((c) => `${c.name} → ${c.group}`);
-    ok(edgeLayout.cells.length > 0 && wrong.length === 0,
-      `#5388 the cohort key: under "Locked to edges" filled and outline members end pinned=true and text members pinned=false (${wrong.length} of ${edgeLayout.cells.length} wrong${wrong.length ? `; ${wrong[0]}` : ''})`);
+    const holds = (name: string) => /appearance=(filled|outline)\b/.test(name) && /(leading|trailing) icon=true/.test(name);
+    const wrong = edgeLayout.cells.filter((c) => !c.group.endsWith(`, pinned=${holds(c.name)}`)).map((c) => `${c.name} → ${c.group}`);
+    const noIcon = edgeLayout.cells.filter((c) => /leading icon=false, trailing icon=false/.test(c.name));
+    ok(edgeLayout.cells.length > 0 && wrong.length === 0 && noIcon.length > 0 && noIcon.every((c) => c.group.endsWith(', pinned=false')),
+      `#5388 the cohort key: under "Locked to edges" only a filled or outline member with an icon ends pinned=true; text, and every member with no icon, ends pinned=false (${wrong.length} of ${edgeLayout.cells.length} wrong${wrong.length ? `; ${wrong[0]}` : ''})`);
     const plain = planSetLayout(figmaAnatomySet(applyButtonLayout(button, DEFAULT_BUTTON_LAYOUT, refLegacyHeights), { swapTarget: 'placeholder' }), 'test');
     ok(plain.cells.every((c) => !c.group.includes('pinned=')) && plain.pinAt === undefined,
       `#5388 the cohort key: under "Attached to label" no key carries pinned= and the layout has no pinAt (${plain.cells.find((c) => c.group.includes('pinned='))?.group ?? 'none'})`);
     const edgePayload = payloadCellOfFor(planSetChunks(edgePlans)[0].js, edgeLayout);
-    ok(edgePayload.extracted && edgePayload.pinDecl === 'const PIN_AT={"axis":"appearance","values":["filled","outline"]};' && edgeLayout.cells.every((c) => edgePayload.fn!(c.name).group === c.group),
+    ok(edgePayload.extracted && edgePayload.pinDecl === 'const PIN_AT={"axis":"appearance","values":["filled","outline"],"slots":["leading icon","trailing icon"]};' && edgeLayout.cells.every((c) => edgePayload.fn!(c.name).group === c.group),
       `#5388 the chunk ships PIN_AT and reaches the byte-identical cohort key from the member name (got '${edgePayload.pinDecl}')`);
   }
 }

@@ -4170,8 +4170,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // MUTATION: `pinned=` dropped from `planSetLayout`'s cohort key → `#5388 the exception holds`.
 {
   const house = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/prism3.design.md', import.meta.url), 'utf8')).input as BrandInput;
-  const measure = async (input: BrandInput, strip = false) => {
-    const plans = figmaAnatomySet(materializeForBrand(button, input), { swapTarget: SWAP }).map((p) => (strip ? { ...p, pinAt: undefined } : p));
+  const measure = async (input: BrandInput, strip = false, edit: (p: AnatomyPlan) => AnatomyPlan = (p) => p) => {
+    const plans = figmaAnatomySet(materializeForBrand(button, input), { swapTarget: SWAP }).map((p) => (strip ? { ...p, pinAt: undefined } : p)).map(edit);
     const page: Page = { children: [] };
     const r = await run(plans, { ...fullFor(plans), page });
     const set = page.children[0] as Node | undefined;
@@ -4191,6 +4191,18 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `#5388 under "Locked to edges" a text button is narrower than a filled one at every size (${sizes.map((s) => `${s} ${row(edges.box, s)}`).join('; ')})`);
   ok(sizes.every((s) => !!attached.box.get(at('text', s)) && edges.box.get(at('text', s)) === attached.box.get(at('text', s))),
     `#5388 under "Locked to edges" a text button measures what it does under "Attached to label": the pin and the reserve both gone (${sizes.map((s) => `${s} ${edges.box.get(at('text', s))} vs ${attached.box.get(at('text', s))}`).join('; ')})`);
+  // THE EXCEPTION'S SCOPE (#5394 review): it covers a member that holds a pinned icon, nothing wider. With no icon, a text
+  // button pins nothing and reserves nothing on either side, so it measures what a filled one does and is compared with it.
+  const bare = (ap: string, size: string) => `appearance=${ap}, surface=default, inset=default, size=${size}, state=rest, leading icon=false, trailing icon=false`;
+  ok(sizes.every((s) => !!edges.box.get(bare('filled', s)) && edges.box.get(bare('text', s)) === edges.box.get(bare('filled', s))),
+    `#5388 under "Locked to edges" a text button with no icon measures what a filled one with no icon does, at every size (${sizes.map((s) => `${s} filled ${edges.box.get(bare('filled', s))} / text ${edges.box.get(bare('text', s))}`).join('; ')})`);
+  // ...and the comparison runs: the no-icon text members padded wider (the review's own mutation) are footprint misses
+  // with the exception in place.
+  const padded = await measure({ ...house, buttonIcons: 'edges' } as BrandInput, false, (p) =>
+    /appearance=text\b/.test(planComponentName(p)) && /leading icon=false, trailing icon=false/.test(planComponentName(p))
+      ? { ...p, root: { ...p.root, bound: { ...p.root.bound, paddingLeft: 'space/600', paddingRight: 'space/600' } } } : p);
+  ok(padded.foot.some((m) => /appearance=text\b[^]*leading icon=false, trailing icon=false[^]*measures/.test(m)),
+    `#5388 under "Locked to edges" a no-icon text button wider than its no-icon filled sibling is a footprint miss, by name, with the exception in place (${padded.foot.length} footprint misses${padded.foot.length ? `; ${padded.foot[0]}` : ''})`);
   // THE RULE STILL BITES: the same plans with the exception stripped report the text members as footprint misses, so the
   // arms above pass because of `pinned=`, not because the comparison stopped running.
   const stripped = await measure({ ...house, buttonIcons: 'edges' } as BrandInput, true);

@@ -770,11 +770,14 @@ export type AnatomyPlan = {
   /** The footprint rule's one named exception (#5388, owner decision B, 2026-12-15): a pin held only at some values
    *  of an axis (`PartDef.pin.at`, "Locked to edges" on a button). Where the pin holds, the slot reserves its edge
    *  room; where it does not, the icon sits beside the label and the reserve goes with it, so the box is narrower by
-   *  design. `planSetLayout` writes `pinned=true|false` into the cohort key, so members are compared with members
-   *  that pin the same way: filled with outline, text with text. Nothing else is exempted, and every other
-   *  comparison along the axis stands. The axis under its Figma name, because the cohort is parsed from member
-   *  names. OMITTED where no pin carries `at`, so every other def's plan, digest and cohort key are as they were. */
-  pinAt?: { axis: string; values: string[] };
+   *  design. `planSetLayout` writes `pinned=true|false` into the cohort key, keyed on whether the MEMBER HOLDS a pinned
+   *  icon (#5394 review), never on its appearance alone: a filled button with no icon pins nothing and reserves nothing,
+   *  so it stays `pinned=false` and is compared with a text button with no icon. Members are compared with members that
+   *  pin the same way: an edged member with an icon against the others with that icon, everything else together.
+   *  Nothing else is exempted, and every other comparison stands. `axis` and `slots` (the slot axes whose part carries
+   *  the pin) under their Figma names, because the payload's `cellOf` re-derives the key from member names. OMITTED
+   *  where no pin carries `at`, so every other def's plan, digest and cohort key are as they were. */
+  pinAt?: { axis: string; values: string[]; slots: string[] };
   /** WHEN each projected axis changes (#1611) — every `variantAxes` entry and the state axis, keyed by
    *  the name the member coordinate spells, read through `axisKindOf` so an unclassified axis arrives as
    *  `runtime`. On the plan for `gridAxis`'s reason (`planSetLayout` never receives the def), and on it
@@ -2698,7 +2701,8 @@ export const figmaAnatomyPlan = (
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {
       const at = Object.values(a.parts).find((p) => p.pin?.at)?.pin?.at;
-      return at ? { pinAt: { axis: variantAxisFigmaName(def.figmaProperties, at.axis), values: [...at.values] } } : {};
+      const slots = (def.figmaProperties?.slotAxes ?? []).filter((s) => a.parts[s.part]?.pin?.at).map((s) => slotAxisFigmaName(s));
+      return at ? { pinAt: { axis: variantAxisFigmaName(def.figmaProperties, at.axis), values: [...at.values], slots } } : {};
     })(),
     axisKinds: Object.fromEntries(
       [...(def.figmaProperties?.variantAxes ?? []), ...(def.figmaProperties?.stateAxis ? [def.figmaProperties.stateAxis.name] : [])]
@@ -4758,7 +4762,8 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
       // Under each axis's Figma name (#2571), since `vals` is parsed from the member name.
       ...heldAxes(p).map((k) => p.axisFigmaNames?.[k] ?? k).flatMap((k) => (valsAt(i)[k] === undefined ? [] : [`${k}=${valsAt(i)[k]}`])),
       // THE NAMED EXCEPTION (#5388, `AnatomyPlan.pinAt`), last, so the payload's `cellOf` can append it in the same place.
-      ...(p.pinAt && valsAt(i)[p.pinAt.axis] !== undefined ? [`pinned=${p.pinAt.values.includes(valsAt(i)[p.pinAt.axis]!)}`] : []),
+      // Read off the member's own nodes (does it hold a pin?); the payload reads it off the name, and #5388's arm compares.
+      ...(p.pinAt ? [`pinned=${holdsPin(p.root)}`] : []),
     ].join(', '),
   }));
 
@@ -4838,6 +4843,9 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
  * instance's before and after — field-label's `weight` (#1611). A runtime axis stays out of this list,
  * so its members are compared: a toggle that goes bold when selected must reserve the bold width.
  */
+/** Does this node, or any below it, carry a `pin` (#5388)? The footprint exception's key, read off the plan. */
+const holdsPin = (n: FigmaNodePlan): boolean => !!n.pin || (n.children ?? []).some(holdsPin);
+
 export const heldAxes = (p: AnatomyPlan): string[] => [
   ...p.footprintVaries,
   ...p.gridAxisOrder.filter((a) => p.axisKinds[a] === 'authoring' && !p.footprintVaries.includes(a)),

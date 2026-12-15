@@ -1596,7 +1596,7 @@ const cellOf=(name)=>{
   // hardcoded so a payload does not answer for Button only. \`SLOT_KEYS\` carries the slot axes' FIGMA
   // display names in leading-then-trailing order — the member name now spells \`leading icon\`, so
   // \`seg('leading')\` would find nothing and drop the cohort segment this side of the comparison.
-  return {row,col,group:seg('size').concat(...SLOT_KEYS.map(seg),...FOOTPRINT_VARIES.map(seg),PIN_AT&&v[PIN_AT.axis]?['pinned='+PIN_AT.values.includes(v[PIN_AT.axis])]:[]).join(', ')};
+  return {row,col,group:seg('size').concat(...SLOT_KEYS.map(seg),...FOOTPRINT_VARIES.map(seg),PIN_AT?['pinned='+(PIN_AT.values.includes(v[PIN_AT.axis])&&PIN_AT.slots.some(k=>v[k]=='true'))]:[]).join(', ')};
 };
 const cells=members.map(c=>cellOf(c.name));
 const colW=[],rowH=[];
