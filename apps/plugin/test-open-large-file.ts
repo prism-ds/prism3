@@ -64,6 +64,7 @@
  * `open/throw-ends`; the pass reading the file again (`lastRead` unused) → `open/one-read`. The reused read dropped:
  * `open/pass-reuses` (the premise), `open/pass-after-write` and `open/pass-after-moved`, each counted in pages searched;
  * `lastRead` kept by `guarded` → `open/pass-after-write`, by the `documentchange` handler → `open/pass-after-moved`.
+ * `open/throw-logged`: the throw past the steps' catches is logged, not dropped; the `catch` emptied → `open/throw-logged`.
  *
  * #4237, `update/levers-once`: the brand's theme built once per Update check and twice per apply, never once a set.
  *   Mutation failing by name: `materializerFor(brandInput)(d)` inside `updateTargets`' loop → `update/levers-once`.
@@ -549,13 +550,21 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
   const from = posted.length;
   const push = timings.push;
   timings.push = (...e: { stage: string; ms: number }[]) => { if (e.some((x) => x.stage === 'file-sets')) throw new Error('the stand-in refuses the log'); return push.apply(timings, e); };
+  // The throw is logged, not dropped (#5190 review): captured here, so the console stays quiet.
+  const logged: unknown[][] = [];
+  const err = console.error;
+  console.error = (...x: unknown[]) => { logged.push(x); };
   send({ type: 'ui-ready' });
   const finished = () => posted.slice(from).some((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read' && p.msg.phase === 'finish');
   const answered = () => posted.slice(from).some((p) => p.msg?.type === 'file-sets' && p.msg.atOpen && !p.msg.partial);
   for (let i = 0; i < 4000 && !finished(); i++) await new Promise((res) => realTimeout(res, 5));
   timings.push = push;
+  console.error = err;
   ok(answered() && finished(),
     `open/throw-ends: a scan that throws after the file read's answer still posts its finish reading (answered ${answered()}, finished ${finished()})`);
+  const scanLog = logged.find((x) => String(x[0]).startsWith('[prism3 #5190]'));
+  ok(!!scanLog && (scanLog[1] as Error)?.message === 'the stand-in refuses the log',
+    `open/throw-logged: that throw is logged to the console with its error, not dropped (${scanLog ? `${String(scanLog[0])} ${(scanLog[1] as Error)?.message}` : 'nothing logged'})`);
 }
 
 /* ── a write between two pages of the read after open ──────────────────────────────────────────────── */

@@ -3148,7 +3148,11 @@ onUiMessage((msg: UiToMain) => {
           await breathe();
           postProgress('read', { phase: 'work', item: null, done: 0, total: pagesAtOpen });
           await timed('hand-edit pass', handEditsPass);
-        } catch { /* each step answers its own failure (`readFileSets`, the pass); anything past them still ends the scan */ } finally {
+        } catch (e) {
+          // Each step answers its own failure (`readFileSets`, the pass). Anything past them still ends the scan, and is
+          // logged rather than dropped, so a scan that stopped early leaves a trace in the console.
+          console.error('[prism3 #5190] the scan after open stopped:', e);
+        } finally {
           postProgress('read', { phase: 'finish', item: null, done: pagesAtOpen, total: pagesAtOpen });
         }
       })();
