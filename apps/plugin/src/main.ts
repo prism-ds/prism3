@@ -30,13 +30,13 @@ import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
-import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups } from './messages';
+import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_DONE_MS } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -730,7 +730,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
  *
  * Never flips into `applyTheme`'s path and writes nothing but deletes: a prune only removes.
  */
-const prune = async (confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void> => {
+const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHold, sink: ActionSink): Promise<void> => {
   const counts = emptyPruneResult();
   let removing = false;
   // #5262: the brand the file holds, read first; none, or one this build can't read, judges nothing.
@@ -850,6 +850,10 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
         modes: plan.modes.map((g) => ({ collection: g.collection, names: g.modes.map((m) => m.name) })),
         collections: plan.collections,
         furniture: staleFurn.map((f) => f.tag.def),
+        // #5198 slice 4: a stranded collection's variables, for its read-only slide-over; and which collections hold a
+        // color, for the row's tile.
+        collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
+        colorCollections: cols.filter((c) => vars.some((v) => v.variableCollectionId === c.id && v.resolvedType === 'COLOR')).map((c) => c.name),
       };
       sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
       return;
@@ -868,8 +872,11 @@ const prune = async (confirm: boolean, previewHash: string | null, sink: ActionS
       getLocalPaintStylesAsync: () => figma.getLocalPaintStylesAsync(),
       getLocalGridStylesAsync: () => figma.getLocalGridStylesAsync(),
     };
-    const res = await applyPrunePlan(plan, pruneApi, counts);
-    const furnRemoved = pruneFurniture(tagged.map((t) => t.node as unknown as XNode), setParent, counts.failed);
+    // #5198 slice 4: the rows Clean up held stay. The hash above is the whole preview's, so a hold never reads as a moved
+    // file; what is held is taken out of the plan after it, and the held sets' furniture out of the nodes offered.
+    const res = await applyPrunePlan(holdPrunePlan(plan, hold), pruneApi, counts);
+    const heldFurn = new Set(hold.furniture ?? []);
+    const furnRemoved = pruneFurniture(tagged.filter((t) => !heldFurn.has(t.tag.def)).map((t) => t.node as unknown as XNode), setParent, counts.failed);
     const removed = res.variables + res.collections + res.modes + res.styles;
     sink.data({ pruneApplied: { ...res, furniture: furnRemoved } });
     // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
@@ -2724,21 +2731,22 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
  * never a panel edited by hand. It only removes, as Prune stale does, and like it saves no version. Not a verdict in
  * Activity: the Clean up tab shows its own line.
  */
-const panelsClean = async (confirm: boolean, sink: ActionSink): Promise<void> => {
+const panelsClean = async (confirm: boolean, hold: readonly string[], sink: ActionSink): Promise<void> => {
   try {
     // Pages loaded and searched one per turn (#3110, #3170), as the census reads them: never `loadAllPagesAsync` alone,
     // never one document-wide search. The removal reads the file afresh this way too; the count after it reads the same
-    // frames, a removed one left out (`livePanels`).
-    const api = { root: await panelRootYielding() };
+    // frames, a removed one left out (`livePanels`). #5198 slice 4: each set's name is looked up by id, once per set.
+    const api = { root: await panelRootYielding(), getNodeByIdAsync: (id: string) => figma.getNodeByIdAsync(id) };
     if (!confirm) {
       const c = await panelsCleanCount(api);
-      sink.post({ type: 'panels-clean-result', ok: true, applied: false, drawn: c.drawn, removable: c.removable, removed: 0, kept: 0 });
+      sink.post({ type: 'panels-clean-result', ok: true, applied: false, drawn: c.drawn, removable: c.removable, removed: 0, kept: 0, sets: c.sets });
       return;
     }
-    const r = await removeUneditedPanels(api);
+    // #5198 slice 4: the sets Clean up held keep their panels.
+    const r = await removeUneditedPanels(api, new Set(hold));
     sink.data({ panelsClean: r });
     const c = await panelsCleanCount(api);
-    sink.post({ type: 'panels-clean-result', ok: r.misses.length === 0, applied: true, drawn: c.drawn, removable: c.removable, removed: r.removed, kept: r.kept, ...(r.misses.length ? { error: r.misses.join('; ') } : {}) });
+    sink.post({ type: 'panels-clean-result', ok: r.misses.length === 0, applied: true, drawn: c.drawn, removable: c.removable, removed: r.removed, kept: r.kept, sets: c.sets, ...(r.misses.length ? { error: r.misses.join('; ') } : {}) });
   } catch (e) {
     sink.post({ type: 'panels-clean-result', ok: false, applied: confirm, drawn: 0, removable: 0, removed: 0, kept: 0, error: (e as Error)?.message ?? String(e) });
   }
@@ -3228,7 +3236,7 @@ onUiMessage((msg: UiToMain) => {
     case 'prune':
       // #1521 — `confirm` decides preview vs delete; both recompute from a fresh read inside `prune`. #5262: against the
       // brand the file holds; the message's `input`, the panel's brand, is not read.
-      void ACTIONS.prune(msg.confirm, msg.confirm ? msg.previewHash ?? null : null, uiSink);
+      void ACTIONS.prune(msg.confirm, msg.confirm ? msg.previewHash ?? null : null, msg.confirm ? msg.hold ?? {} : {}, uiSink);
       return;
     case 'open-docs':
       // #2637 Q384 — the bar's Docs. A read of nothing and a write to nothing in the file: never guarded.
@@ -3261,7 +3269,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, uiSink);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], uiSink);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style

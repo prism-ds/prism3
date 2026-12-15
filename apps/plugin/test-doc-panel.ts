@@ -3701,5 +3701,30 @@ section('clean/… — panels off: Clean up removes unedited panels, and an edit
   ok(sets.every((s) => !s.removed), 'clean/sets: no set is touched');
 }
 
+/* ── clean, per set: Clean up's Usage panels rows are one per set, named as the file names the set, and a held set keeps
+   its panel (#5198 slice 4). The names are the file's own, renamed here so they can't be read off the def. Mutations:
+   the census naming a set by its def (`name: … tag.def`) → `clean/per set names`; `removeUneditedPanels` ignoring
+   `hold` → `clean/held set stays`. ── */
+section('clean/per set — Clean up names each set\'s panels and keeps a held set\'s (#5198 slice 4)');
+{
+  const p = page('↳ Clean per set');
+  const api = host([p]);
+  const ids = ['badge', 'tag', 'divider'];
+  const sets = ids.map((id, i) => fakeSet(p, id, 0, i * 8000));
+  for (const [i, id] of ids.entries()) await drawDocPanel(api, sets[i], componentDefs.find((d) => d.id === id)!, { names });
+  sets[0].name = 'Status badge';
+  sets[1].name = 'Filter tag';
+  sets[2].name = 'Rule';
+  const look = { ...api, getNodeByIdAsync: async (id: string) => sets.find((s) => s.id === id) ?? null };
+  const count = await panelsCleanCount(look);
+  const named = count.sets.map((s) => [s.name, s.n]);
+  ok(JSON.stringify(named) === JSON.stringify([['Status badge', 1], ['Filter tag', 1], ['Rule', 1]]) && count.sets.every((s, i) => s.set === sets[i].id),
+    `#5198 clean/per set names: one entry per set, its id and the name the file holds, with its panel count (${JSON.stringify(named)})`);
+  const r = await removeUneditedPanels(look, new Set([sets[0].id!]));
+  const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
+  ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
+    `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
+}
+
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }
 console.log(`\n✓ doc panel: every check passed — ${executed} assertions executed`);
