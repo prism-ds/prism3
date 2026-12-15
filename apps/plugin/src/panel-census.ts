@@ -17,6 +17,7 @@
  * CLEAN UP (Q3137.7 A). With panels off, the live panels can be removed, but only the ones that still hold what was drawn
  * (`panelUnedited`): a panel a designer edited stays. The removal re-reads the file; it never trusts the preview's list.
  */
+import type { PanelSet } from './messages';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, leadsPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
 
 /** The root as the census reads it: the document search `allPanels` runs. */
@@ -48,7 +49,7 @@ export const panelLeadsOf = (present: readonly string[]): number => present.filt
 export type PanelsCleanCount = { drawn: number; removable: number; sets: PanelSet[] };
 /** #5198 slice 4: one set's removable usage panels: the set's id, its name, and how many panels a removal takes for it.
  *  `name` is the component set's own name in the file; a panel whose set is gone is named by the def its tag names. */
-export type PanelSet = { set: string; name: string; n: number };
+export type { PanelSet };
 
 /** #5198 slice 4: what the census reads a set's name with. The host's node lookup by id (`figma.getNodeByIdAsync`): the
  *  census's root answers with the panels alone (`panelRootYielding`), so the sets are looked up one by one, once each. */

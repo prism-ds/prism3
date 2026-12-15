@@ -139,7 +139,7 @@ If the file changed after the tab's check, it deletes nothing and says so: "Noth
 
 After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style-guide tables**, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage panels', tables: 'Style-guide tables'" -->
 
-While Docs has no usage panels added, the tab lists the usage panels it can remove, one row for each set, named as the file names the set. <!-- src: apps/plugin/src/panel-census.ts@"/** What Clean up's panels item reads".."return { drawn: live.length, removable, sets: [...by.values()] };\n};"#dabc0f08 -->
+While Docs has no usage panels added, the tab lists the usage panels it can remove, one row for each set, named as the file names the set. <!-- src: apps/plugin/src/panel-census.ts@"/** What Clean up's panels item reads".."return { drawn: live.length, removable, sets: [...by.values()] };\n};"#e766c345 -->
 Only a panel that still holds what Prism3 drew is removed, and the rows count those alone. A panel edited by hand stays, and so does a kept set's. <!-- src: apps/plugin/src/panel-census.ts@"export const removeUneditedPanels".."return { removed, kept, held, misses };\n};"#4e40bd6b -->
 The group says so: "Panels edited by hand stay. Adding usage panels in Docs draws them back." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanelsKeep: 'Panels" -->
 

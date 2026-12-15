@@ -31,7 +31,9 @@ import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
 import type { ActivityStep, ActivityRunning } from './activity-log';
 import type { KeptRun } from './history-record';
-import type { PanelSet } from './panel-census';
+/** #5198 slice 4: one set's removable usage panels, named as the file names its component set. Declared here, not in
+ *  `panel-census.ts`, so the Studio program that reads this file does not take in the plugin's write path. */
+export type PanelSet = { set: string; name: string; n: number };
 
 /** Messages the UI iframe sends TO the main thread. Wrapped in `{ pluginMessage }` on the wire. */
 export type UiToMain =

@@ -730,7 +730,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
  *
  * Never flips into `applyTheme`'s path and writes nothing but deletes: a prune only removes.
  */
-const prune = async (confirm: boolean, previewHash: string | null, sink: ActionSink, hold: PruneHold = {}): Promise<void> => {
+const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHold, sink: ActionSink): Promise<void> => {
   const counts = emptyPruneResult();
   let removing = false;
   // #5262: the brand the file holds, read first; none, or one this build can't read, judges nothing.
@@ -2731,7 +2731,7 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
  * never a panel edited by hand. It only removes, as Prune stale does, and like it saves no version. Not a verdict in
  * Activity: the Clean up tab shows its own line.
  */
-const panelsClean = async (confirm: boolean, sink: ActionSink, hold: readonly string[] = []): Promise<void> => {
+const panelsClean = async (confirm: boolean, hold: readonly string[], sink: ActionSink): Promise<void> => {
   try {
     // Pages loaded and searched one per turn (#3110, #3170), as the census reads them: never `loadAllPagesAsync` alone,
     // never one document-wide search. The removal reads the file afresh this way too; the count after it reads the same
@@ -3236,7 +3236,7 @@ onUiMessage((msg: UiToMain) => {
     case 'prune':
       // #1521 — `confirm` decides preview vs delete; both recompute from a fresh read inside `prune`. #5262: against the
       // brand the file holds; the message's `input`, the panel's brand, is not read.
-      void ACTIONS.prune(msg.confirm, msg.confirm ? msg.previewHash ?? null : null, uiSink, msg.confirm ? msg.hold ?? {} : {});
+      void ACTIONS.prune(msg.confirm, msg.confirm ? msg.previewHash ?? null : null, msg.confirm ? msg.hold ?? {} : {}, uiSink);
       return;
     case 'open-docs':
       // #2637 Q384 — the bar's Docs. A read of nothing and a write to nothing in the file: never guarded.
@@ -3269,7 +3269,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, uiSink, msg.hold ?? []);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], uiSink);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style
