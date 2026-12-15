@@ -817,7 +817,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select, set-properties. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, style-guide-select, set-properties, swap-instances, restyle-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -851,12 +851,14 @@
                   "updates-off",
                   "panels-add",
                   "style-guide-select",
-                  "set-properties"
+                  "set-properties",
+                  "swap-instances",
+                  "restyle-text"
                 ]
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1482,6 +1484,50 @@
           {
             "computed": "edits",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "swap-instances",
+        "args": "{ version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.swap-instances",
+        "writes": "The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version.",
+        "refuses": [
+          {
+            "message": "swap-instances takes args { version, swaps, protect?, budgetMs? }",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
+          },
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
+          },
+          {
+            "computed": "swaps",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "restyle-text",
+        "args": "{ version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one local text style that matches; `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, partial, notRun }. `already` lists the layers that had the style. It holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.restyle-text",
+        "writes": "The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style's, and with it the style's line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
+        "refuses": [
+          {
+            "message": "restyle-text takes args { version, ids, mode, protect?, budgetMs? }",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
+          },
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
+          },
+          {
+            "computed": "r",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
           }
         ],
         "devOnly": false

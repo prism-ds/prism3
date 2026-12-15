@@ -53,7 +53,7 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
@@ -156,6 +156,11 @@ export type AgentArgs = {
   // "It holds the file as one operation, Layer edits: …", is approved too (#5329, 2026-12-13).
   /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused. */
   'set-properties': { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  // The two descriptions below ship in commands.json.
+  /** #5316. Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does. */
+  'swap-instances': { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one local text style that matches; `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, partial, notRun }. `already` lists the layers that had the style. It holds the file as one operation, Layer edits, as set-properties does. */
+  'restyle-text': { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -185,6 +190,10 @@ export type ProtectArgs = NonNullable<AgentArgs['set-properties']['protect']>;
 /** #5316: one property's new value: a variant option or text (string), a boolean, or a component by key (instance swap). */
 export type PropValue = string | boolean | { key: string };
 export type SetPropertiesArgs = AgentArgs['set-properties'];
+export type SwapInstancesArgs = AgentArgs['swap-instances'];
+export type RestyleTextArgs = AgentArgs['restyle-text'];
+/** #5316: `restyle-text`'s modes. */
+export const RESTYLE_MODES = ['instance-counterpart', 'match-style'] as const;
 /** #5316: the bounds `parseCommand` holds a node write's args to. */
 export const NODE_WRITE_LIMITS = { edits: 200, versionChars: 200, budgetMs: { min: 100, max: 600_000 } } as const;
 
@@ -397,6 +406,30 @@ const parseEdits = (raw: unknown): SetPropertiesArgs['edits'] | string => {
   }
   return raw as SetPropertiesArgs['edits'];
 };
+// The refusal messages of the two parsers below.
+/** #5316: `swap-instances`' swaps, or the reason they are not well formed. */
+const parseSwaps = (raw: unknown): SwapInstancesArgs['swaps'] | string => {
+  const bad = `swap-instances needs args.swaps: 1 to ${NODE_WRITE_LIMITS.edits} swaps, each { id, to: { key } | { localId } }`;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > NODE_WRITE_LIMITS.edits) return bad;
+  const seen = new Set<string>();
+  for (const s of raw) {
+    if (!isObject(s) || Object.keys(s).some((k) => k !== 'id' && k !== 'to') || typeof s.id !== 'string' || !s.id || !isObject(s.to)) return bad;
+    const to = s.to;
+    const one = Object.keys(to).length === 1 && ((typeof to.key === 'string' && to.key.length > 0) || (typeof to.localId === 'string' && to.localId.length > 0));
+    if (!one) return bad;
+    if (seen.has(s.id)) return `swap-instances: layer ${s.id} is listed twice; an instance is swapped once`;
+    seen.add(s.id);
+  }
+  return raw as SwapInstancesArgs['swaps'];
+};
+/** #5316: `restyle-text`'s ids and mode, or the reason they are not well formed. */
+const parseRestyle = (args: Record<string, unknown>): Pick<RestyleTextArgs, 'ids' | 'mode'> | string => {
+  const ids = args.ids;
+  if (!nonEmptyStrings(ids) || ids.length > NODE_WRITE_LIMITS.edits) return `restyle-text needs args.ids: 1 to ${NODE_WRITE_LIMITS.edits} text layer ids`;
+  if (new Set(ids).size !== ids.length) return 'restyle-text: a layer is listed twice in args.ids';
+  if (!(RESTYLE_MODES as readonly unknown[]).includes(args.mode)) return `restyle-text needs args.mode: ${RESTYLE_MODES.join(' or ')}`;
+  return { ids, mode: args.mode as RestyleTextArgs['mode'] };
+};
 
 /** The id of a raw entry, if it has a usable one — what the mailbox claims by, before validation. */
 export const commandId = (raw: unknown): string | null =>
@@ -597,6 +630,23 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       const edits = parseEdits(args.edits);
       if (typeof edits === 'string') return fail('bad-args', edits);
       return { ok: true, command: { ...base, cmd: 'set-properties', args: { ...g, edits } } };
+    }
+    // #5316 part 2: the other two Phase 2b node writes, through the same guard.
+    case 'swap-instances': {
+      if (Object.keys(args).some((k) => !['version', 'swaps', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'swap-instances takes args { version, swaps, protect?, budgetMs? }');
+      const g = parseGuardArgs('swap-instances', args);
+      if (typeof g === 'string') return fail('bad-args', g);
+      const swaps = parseSwaps(args.swaps);
+      if (typeof swaps === 'string') return fail('bad-args', swaps);
+      return { ok: true, command: { ...base, cmd: 'swap-instances', args: { ...g, swaps } } };
+    }
+    case 'restyle-text': {
+      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, protect?, budgetMs? }');
+      const g = parseGuardArgs('restyle-text', args);
+      if (typeof g === 'string') return fail('bad-args', g);
+      const r = parseRestyle(args);
+      if (typeof r === 'string') return fail('bad-args', r);
+      return { ok: true, command: { ...base, cmd: 'restyle-text', args: { ...g, ...r } } };
     }
     case 'status':
     case 'context':

@@ -233,6 +233,10 @@ export class NodeShim {
     library?: Record<string, NodeSpec | 'hang' | 'refuse'>;
     /** #5316: `saveVersionHistoryAsync` throws, as a host that may not save versions does. */
     refuseVersion?: boolean;
+    /** #5316 part 2: the file's local text styles, which `getLocalTextStylesAsync` lists and `getStyleByIdAsync` reads. */
+    textStyles?: Array<{ id: string; name: string; fontName: { family: string; style: string }; fontSize: number; lineHeight?: unknown; letterSpacing?: unknown }>;
+    /** #5316 part 2: the font faces `loadFontAsync` can load, as `family|style`; absent, every face loads. */
+    fonts?: string[];
   } = {}) {
     this.pages = pages.map((p) => this.make({ ...p, type: 'PAGE' }, null));
   }
@@ -242,7 +246,9 @@ export class NodeShim {
     for (const [k, v] of Object.entries(spec)) if (!['children', 'main', 'publish', 'unreadable', 'png'].includes(k)) raw[k] = v;
     Object.defineProperty(raw, '__spec', { value: spec });
     raw.parent = parent;
-    raw.getMainComponentAsync = async () => (spec.main ? shim.byId.get(spec.main) ?? null : null);
+    // #5316 part 2: the main component is this node's own, not the spec's, so a swap moves it without touching the fixture.
+    let main = spec.main;
+    raw.getMainComponentAsync = async () => (main ? shim.byId.get(main) ?? null : null);
     raw.getPublishStatusAsync = async () => spec.publish ?? 'UNPUBLISHED';
     raw.exportAsync = async (settings: unknown) => { shim.exports.push({ id: spec.id, settings }); return spec.png ?? new Uint8Array(); };
     raw.loadAsync = async () => undefined;
@@ -256,13 +262,33 @@ export class NodeShim {
       return out;
     };
     // Methods a real node has that change the file: present, so a command that calls one is logged, not crashed.
-    for (const m of ['remove', 'appendChild', 'insertChild', 'setPluginData', 'setSharedPluginData', 'swapComponent', 'resize', 'setProperties', 'detachInstance', 'resetOverrides', 'setBoundVariable', 'setTextStyleIdAsync']) raw[m] = () => undefined;
+    for (const m of ['remove', 'appendChild', 'insertChild', 'setPluginData', 'setSharedPluginData', 'swapComponent', 'resize', 'setProperties', 'detachInstance', 'resetOverrides', 'setBoundVariable', 'setTextStyleIdAsync', 'createInstance', 'clone']) raw[m] = () => undefined;
+    // #5316 part 2: an instance's `swapComponent`, as the host does it: the same layer, its main component the one given,
+    // and its size the new component's. A text layer's `setTextStyleIdAsync`: the style id, which must be a text style.
+    raw.swapComponent = (c: any) => {
+      if (spec.type !== 'INSTANCE') throw new Error('in swapComponent: not an instance');
+      if (!c || c.type !== 'COMPONENT') throw new Error('in swapComponent: Expected a component');
+      main = c.id;
+      if (typeof c.width === 'number') raw.width = c.width;
+      if (typeof c.height === 'number') raw.height = c.height;
+    };
+    raw.setTextStyleIdAsync = async (id: string) => {
+      if (spec.type !== 'TEXT') throw new Error('in setTextStyleIdAsync: not a text layer');
+      const st = shim.extra.textStyles?.find((s) => s.id === id);
+      if (!st) throw new Error(`in setTextStyleIdAsync: no text style ${id}`);
+      // As the host requires (#5316 review): the face the style applies must be loaded first.
+      if (!shim.loaded.has(`${st.fontName.family}|${st.fontName.style}`)) throw new Error(`in setTextStyleIdAsync: unloaded font "${st.fontName.family} ${st.fontName.style}"`);
+      raw.textStyleId = id;
+      // As the host does: the style's spacing replaces the layer's.
+      if (st.lineHeight !== undefined) raw.lineHeight = st.lineHeight;
+      if (st.letterSpacing !== undefined) raw.letterSpacing = st.letterSpacing;
+    };
     // #5316: an instance's `setProperties`, as the host does it: each key must be one of its component properties, and a
     // variant value one of its set's options, or the whole call throws and nothing of it lands.
     raw.setProperties = (props: Record<string, unknown>) => {
       const cur = (raw.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
-      const main = spec.main ? shim.byId.get(spec.main) : null;
-      const defs = main?.parent?.type === 'COMPONENT_SET' ? main.parent.componentPropertyDefinitions ?? {} : {};
+      const m = main ? shim.byId.get(main) : null;
+      const defs = m?.parent?.type === 'COMPONENT_SET' ? m.parent.componentPropertyDefinitions ?? {} : {};
       for (const [k, v] of Object.entries(props)) {
         if (!(k in cur)) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
         if (cur[k].type === 'VARIANT' && defs[k]?.variantOptions && !defs[k].variantOptions.includes(v)) throw new Error(`in setProperties: Unable to find a variant with those property values`);
@@ -274,7 +300,9 @@ export class NodeShim {
         if (spec.unreadable && prop !== 'id' && prop !== '__spec' && typeof prop === 'string') throw new Error(`node ${spec.id} could not be read`);
         const v = Reflect.get(t, prop, recv);
         if (typeof v === 'function' && typeof prop === 'string' && !NODE_READS.has(prop)) {
-          return (...a: unknown[]) => { shim.writes.push(`call ${spec.id}.${prop}`); shim.calls.push({ id: spec.id, method: prop, args: JSON.parse(JSON.stringify(a)) }); return (v as (...x: unknown[]) => unknown).apply(t, a); };
+          // A node passed as an argument (#5316 part 2: `swapComponent`'s component) is logged as `{ node: <id> }`.
+          const plain = (x: unknown) => (x && typeof x === 'object' && (x as { __spec?: NodeSpec }).__spec ? { node: (x as { __spec: NodeSpec }).__spec.id } : x);
+          return (...a: unknown[]) => { shim.writes.push(`call ${spec.id}.${prop}`); shim.calls.push({ id: spec.id, method: prop, args: JSON.parse(JSON.stringify(a.map(plain))) }); return (v as (...x: unknown[]) => unknown).apply(t, a); };
         }
         return v;
       },
@@ -288,7 +316,21 @@ export class NodeShim {
   }
   /** The host slice the read commands use: `getNodeByIdAsync`, `getStyleByIdAsync` and `variables.getVariableByIdAsync`. */
   async getNodeByIdAsync(id: string): Promise<any> { return this.byId.get(id) ?? null; }
-  async getStyleByIdAsync(id: string): Promise<{ name: string } | null> { const n = this.extra.styles?.[id]; return n ? { name: n } : null; }
+  async getStyleByIdAsync(id: string): Promise<{ name: string } | null> {
+    const t = this.extra.textStyles?.find((s) => s.id === id);
+    if (t) return { ...t, type: 'TEXT' } as { name: string };
+    const n = this.extra.styles?.[id]; return n ? { name: n } : null;
+  }
+  /** #5316 part 2: the local text styles, each a copy, so a command cannot write the fixture through one. */
+  async getLocalTextStylesAsync(): Promise<any[]> { return (this.extra.textStyles ?? []).map((s) => ({ ...s, type: 'TEXT', fontName: { ...s.fontName } })); }
+  /** #5316 part 2: a font face loaded, logged in `writes` as `font <family>|<style>` (not a node write); `fonts` limits the faces. */
+  async loadFontAsync(f: { family: string; style: string }): Promise<void> {
+    const face = `${f.family}|${f.style}`;
+    if (this.extra.fonts && !this.extra.fonts.includes(face)) throw new Error(`The font "${f.family} ${f.style}" could not be loaded`);
+    this.loaded.add(face);
+  }
+  /** #5316 part 2: the faces `loadFontAsync` loaded. */
+  loaded = new Set<string>();
   async getVariableByIdAsync(id: string): Promise<{ name: string } | null> { const n = this.extra.variables?.[id]; return n ? { name: n } : null; }
   /** #5316: the host's named version, logged in `writes` in the order it happens, so a test can read it before a write. */
   async saveVersionHistoryAsync(title: string, description?: string): Promise<{ id: string }> {
