@@ -167,7 +167,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
     case 'disabled': {
       const k = seg[1];
       if (k === 'fill') return 'Disabled control fill — one muted neutral, any intent';
-      if (k === 'border') return 'Disabled control border — muted neutral';
+      // Its ratio and ground, as disabled text states them (#5430, owner A): the border is measured on the same floor.
+      if (k === 'border') return `Disabled control border — muted neutral, ${claim || fail()}`;
       if (k === 'on-fill') return `Label / icon on a disabled fill — muted, ${num(floor ?? fail())}:1`;
       if (k === 'text' || k === 'icon') return `Disabled ${k} — reduced contrast, ${claim}`;
       return fail();

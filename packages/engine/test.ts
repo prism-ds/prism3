@@ -13599,6 +13599,36 @@ arm: {
     ok((r?.min ?? 0) >= 4.5, `#290 disabled: high-contrast escalates '${s}' to >=4.5 (got ${r?.min})`);
   }
 
+  // #5430 (owner A) — THE DISABLED BORDER SAYS WHY IT IS THE STEP IT IS. It is measured on the same floor as disabled text,
+  // so its Figma description names the same ratio and ground; it said only "muted neutral", and nothing in the file told
+  // a designer why the border sat a step above the lowest one that clears on the page. Read off every committed Figma
+  // color file (the emission a designer gets), each mode, the page and the inverse band, against the text row's own
+  // claim — and one row typed out in full, so a claim dropped from both reads as a failure, not as agreement.
+  {
+    const figmaDir = resolve(HERE, './out/figma');
+    const files = readdirSync(figmaDir).flatMap((b) => (existsSync(resolve(figmaDir, b)) && statSync(resolve(figmaDir, b)).isDirectory()
+      ? readdirSync(resolve(figmaDir, b)).filter((f) => /^color\.[a-z-]+\.json$/.test(f)).map((f) => `${b}/${f}`) : []));
+    const bad: string[] = [];
+    let rows = 0, typed = '';
+    for (const f of files) {
+      const vars = (JSON.parse(readFileSync(resolve(figmaDir, f), 'utf8')).variables ?? []) as { name: string; description?: string }[];
+      for (const band of ['', 'inverse/']) {
+        const at = (k: string) => vars.find((v) => new RegExp(`/color/${band}disabled/${k}$`).test(v.name));
+        const text = at('text'), border = at('border');
+        if (!text || !border) continue;
+        rows++;
+        const claim = /, (\d+(?:\.\d+)?:1 on \S+)$/.exec(text.description ?? '')?.[1];
+        if (!claim || border.description !== `Disabled control border — muted neutral, ${claim}`)
+          bad.push(`${f} ${band || 'page'}: text "${text.description}", border "${border.description}"`);
+        if (f === 'prism3/color.light.json' && band === '') typed = border.description ?? '';
+      }
+    }
+    ok(rows >= 20 && bad.length === 0,
+      `#5430 disabled: every disabled/border Figma description names the ratio and ground disabled/text does, page and inverse band (${rows} row pair(s); ${bad.slice(0, 2).join('; ') || 'all agree'})`);
+    ok(typed === 'Disabled control border — muted neutral, 3:1 on background/secondary',
+      `#5430 disabled: prism3 light's disabled/border reads "Disabled control border — muted neutral, 3:1 on background/secondary" (got "${typed}")`);
+  }
+
   // THE DISABLED EDGE FOLLOWS THE LEVERS (#2750; owner decision lettered A, text = option B, 2026-11-18). `disabled.border` (and its inverse
   // twin) clears the same floor as the disabled inks, so both levers move it. On main it was the fixed `neutralLow()`
   // step rated `min: 0`: the same hex at every setting, 1.5–1.8:1 against the page. The expectations are the lever's
