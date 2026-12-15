@@ -36405,7 +36405,10 @@ arm: {
 // paste: raise the literal in the PR that grows it, and say what grew, so the next lane reads the cost.
 {
   const SLACK = 150; // smaller than the smallest part the trim removed (the not-found stop, 239 B)
-  const PIN = { first: 27_838, middle: 29_119, last: 32_492 } as const; // measured 2026-12-07, typed by hand
+  // LAST raised to 32,716 by #5388 (owner decision B, 2026-12-15): every chunk now ships `PIN_AT` and the cohort key's
+  // `pinned=` segment, 96 B (19 + 77). Main measured slider's last chunk at 32,620 B, inside the old slack; this PR's 96 B
+  // took it past.
+  const PIN = { first: 27_838, middle: 29_119, last: 32_716 } as const; // measured 2026-12-07, LAST 2026-12-15, typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
     for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
@@ -37967,7 +37970,14 @@ arm: {
   // `PIN_AT` and reaches the same key from the member name.
   // MUTATION: `PIN_AT` shipped as null → `#5388 the chunk`; the segment dropped from `planSetLayout` → `#5388 the cohort key`.
   {
-    const refLegacyHeights = (ref: string) => ({ 'size.sm.height': 36, 'size.md.height': 44, 'size.lg.height': 56 } as Record<string, number>)[ref];
+    // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
+    const refLegacyHeights = (ref: string): number | undefined => {
+      const [head, a, b] = ref.split('.');
+      if (head === 'space') return (Number(a) * 8) / 100;
+      if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
+      if (head === 'icon') return ({ xs: 16, sm: 20, md: 24 } as Record<string, number>)[b];
+      return undefined;
+    };
     const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
     const edgeLayout = planSetLayout(edgePlans, 'test');
     const wrong = edgeLayout.cells.filter((c) => !c.group.endsWith(`, pinned=${!/appearance=text\b/.test(c.name)}`)).map((c) => `${c.name} → ${c.group}`);

@@ -46,7 +46,7 @@
     },
     "button@button-edges": {
       "members": 576,
-      "sha256": "f75b1fef2c7a784bb8b3860cfee977f4da0dffaec4ab046a9e304eacaeb42fa4",
+      "sha256": "f3415cf6a5f839dfe96d9daff23350016c2c85527316e8f155f4587a5758712b",
       "properties": [
         "label:TEXT"
       ]
@@ -116,7 +116,7 @@
     },
     "button-destructive@button-edges": {
       "members": 576,
-      "sha256": "50b8a2bda117074fc9007b6e62d1beb7d4be9cef5f89deaba559661d158963b6",
+      "sha256": "6da7b85f77e8624f331f791c3c31357f868fb8e4d61e3bae13f2d56c398879d4",
       "properties": [
         "label:TEXT"
       ]
@@ -186,7 +186,7 @@
     },
     "button-neutral@button-edges": {
       "members": 576,
-      "sha256": "b4c809de5441e1b00556c67c9d433882b047e9566b09386c1f6816653ad0aff8",
+      "sha256": "462224ee895dd0981037f831dedef112f542225c2598078e76ae4131d0d65022",
       "properties": [
         "label:TEXT"
       ]
@@ -356,7 +356,7 @@
     },
     "toggle-button@button-edges": {
       "members": 120,
-      "sha256": "477c90de24c6aad373de6ef0201a71caa9d9e49404f2465a698e42ed96b6e231",
+      "sha256": "ba6c5f5dbbbafd5b41f016d616785e53e213551dcb9bbfe589ca50ee83d2a949",
       "properties": [
         "label:TEXT"
       ]
