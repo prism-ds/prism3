@@ -11,7 +11,7 @@
  *     scopes, through the real dispatcher; and again with a clock that ends every batch after one layer, so pages split
  *     mid-way, as a large file's do.
  *   · slice cap/…: each slice's text costs at most `sliceBytes`, measured here with Node's encoder over the slice as JSON
- *     and as ASCII-escaped JSON, never with the command's own counter (`tools/CLAUDE.md`, the byte-cap rule); and the
+ *     and as ASCII-escaped JSON, never with the command's own counter (`tools/file-seed-comparison/README.md`, the byte-cap rule); and the
  *     whole envelope, as the bridge sends it (pretty JSON text, `tools/figma-bridge/server.ts` `text()`), stays under the
  *     MCP client's limits: under 25,000 characters at the default slice, under 50,000 at the largest; and, for a
  *     client that also counts the `structuredContent` copy, text and copy together under 50,000 up to the default slice

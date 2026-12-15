@@ -50,7 +50,8 @@ Each line says what the tool measures and names its gate, if it has one. Details
 - `exporter-comparison/` — prism3's DTCG emitter against TokenPress's over one brand (#697). `compare.ts`
   is the tool and `axes.ts` a recorded decision. **Gate: `gate.ts`, wired into CI.**
 - `figma-bridge/` — a stdio MCP server plus a local WebSocket that lets an agent drive the plugin. Gate:
-  `apps/plugin/test-agent-bridge.ts`. Its port and the manifest's allowed domains change together.
+  `apps/plugin/test-agent-bridge.ts`. Its port, the manifest's allowed domains and `ALLOWED` in
+  `apps/plugin/lint-network-reach.ts` change together.
 - `figma-canary/` — whether a new Figma host release breaks the plugin (#3215). No gate; the CI
   counterpart is `test-loose-host.ts`.
 - `figma-mcp/` — the plan, report and runbook for pasting through the hosted Figma MCP. Gates:

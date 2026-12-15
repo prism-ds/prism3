@@ -8,7 +8,7 @@ builds a stale world out of a bare repo in `$TMPDIR` plus two clones taken befor
 runs the check in it. Local `file://` git only — no network, and it never touches this checkout.
 
 **It is the odd one out in this directory: it asserts and it exits non-zero.** That makes it gate-shaped
-by the split at the top of this file, and #1123 (owner-confirmed) **wired it into `ci.yml`** — the one
+by the split at the top of `tools/CLAUDE.md`, and #1123 (owner-confirmed) **wired it into `ci.yml`** — the one
 `tools/` battery that is a gate. #1110's original *"no gate, no CI step"* was a scope decision, not an
 environmental impossibility, and #1123 reversed it: the battery is every-arm local `file://` git in
 `$TMPDIR` with no network and no dependence on this checkout's history, so it runs cleanly under CI's

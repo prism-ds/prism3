@@ -128,6 +128,6 @@ buildless — unchanged.
 
 ## Notes moved from `tools/CLAUDE.md` (#5397)
 
-A harness not yet written up to this file's standard — see its own `README.md` for what it
-does and how to run it (records block-layout structure from a real browser for the `docs/37` corpus,
-#693). Filed as #946 to get proper treatment in this file rather than folded in as an afterthought.
+A harness not yet written up to `tools/CLAUDE.md`'s standard. This README says what it does and how to run it
+(records block-layout structure from a real browser for the `docs/37` corpus, #693). Filed as #946 to get proper
+treatment in `tools/CLAUDE.md` rather than folded in as an afterthought.
