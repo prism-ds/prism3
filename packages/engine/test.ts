@@ -43778,6 +43778,13 @@ arm: {
   const hookLive = R('.claude/settings.json').includes('pre-tool-use-restore-autostash.mjs');
   ok(hookLive && !/live only once the owner adds its\s+entry/.test(toolsClaude),
     '#4203 tools/CLAUDE.md: the restore auto-stash hook is described as live, as .claude/settings.json has it');
+  // #5408: since #5399 the hook's detail lives in its own README, which the index points to. The README must say the hook
+  // is live, in so many words, and hold no sentence saying it is not, so a stale "live only once the owner adds its entry"
+  // there fails here as it does in the index.
+  const autostashReadme = R('tools/restore-autostash/README.md');
+  const notLive = autostashReadme.match(/[^\n]*(?:\bnot live\b|live only once)[^\n]*/i)?.[0].trim();
+  ok(hookLive && /\bThe hook itself is live\b/.test(autostashReadme) && !notLive,
+    `#4203 tools/restore-autostash/README.md: the restore auto-stash hook is described as live, as .claude/settings.json has it (not-live sentence: ${notLive ?? 'none'})`);
   ok(hookLive && !/nothing stashes it/.test(claudeMd) && /untracked file it overwrites has no recovery/.test(claudeMd),
     '#4203 CLAUDE.md: the checkout warning says tracked work is auto-stashed and an untracked file is not');
   const localeLine = gatesRef.slice(gatesRef.indexOf('npx tsx packages/engine/lint-locale-order.ts'), gatesRef.indexOf('npx tsx packages/engine/lint-engine-facade.ts'));
