@@ -43780,10 +43780,12 @@ arm: {
     '#4203 tools/CLAUDE.md: the restore auto-stash hook is described as live, as .claude/settings.json has it');
   // #5408: since #5399 the hook's detail lives in its own README, which the index points to. The README must say the hook
   // is live, in so many words, and hold no sentence saying it is not, so a stale "live only once the owner adds its entry"
-  // there fails here as it does in the index.
+  // there fails here as it does in the index. The README is hard-wrapped, so both checks match whitespace (`\s+`), and a
+  // sentence broken across lines is still read (#5423 review). It keys on two phrasings only, "not live" and "live only
+  // once"; another wording ("not yet live") is not caught.
   const autostashReadme = R('tools/restore-autostash/README.md');
-  const notLive = autostashReadme.match(/[^\n]*(?:\bnot live\b|live only once)[^\n]*/i)?.[0].trim();
-  ok(hookLive && /\bThe hook itself is live\b/.test(autostashReadme) && !notLive,
+  const notLive = autostashReadme.match(/[^\n]*(?:\bnot\s+live\b|\blive\s+only\s+once\b)[^\n]*/i)?.[0].replace(/\s+/g, ' ').trim();
+  ok(hookLive && /\bThe\s+hook\s+itself\s+is\s+live\b/.test(autostashReadme) && !notLive,
     `#4203 tools/restore-autostash/README.md: the restore auto-stash hook is described as live, as .claude/settings.json has it (not-live sentence: ${notLive ?? 'none'})`);
   ok(hookLive && !/nothing stashes it/.test(claudeMd) && /untracked file it overwrites has no recovery/.test(claudeMd),
     '#4203 CLAUDE.md: the checkout warning says tracked work is auto-stashed and an untracked file is not');
