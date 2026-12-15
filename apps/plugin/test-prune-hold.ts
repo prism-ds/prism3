@@ -1,0 +1,193 @@
+/**
+ * #5198 slice 4 — CLEAN UP REMOVES ONLY WHAT IS CHECKED, THROUGH THE REAL `main.ts`. Clean up's checkbox list holds a row
+ * (a style, a collection, a mode of a collection, one set's canvas labels and backdrops), and its delete carries those
+ * holds (`prune`'s `hold`). The host removes everything the preview listed except what is held, and read back off the file
+ * model, the held items are still there and every other item is gone.
+ *
+ *   npx tsx apps/plugin/test-prune-hold.ts
+ *
+ * THE HOST is the shared file model (`file-shim.ts`) with what `main.ts` needs to boot, as `test-prune-main.ts` builds it.
+ * The file takes prism3 with five breakpoints and then with three, so `layout`'s xl and 2xl modes and their grid styles
+ * are stale (what a brand that drops breakpoints leaves). Planted on top: stale variables in two collections the plan
+ * writes, two stranded collections in the brand's namespace, and the canvas labels of two sets that are gone.
+ *
+ * INDEPENDENCE (docs/34): what is held and what must go are typed here, and every survivor and every removal is read off
+ * the file model after the run, never off the plugin's count. The premise asserts the preview lists two of every kind,
+ * so a hold that could only ever hold everything, or nothing, cannot pass.
+ *
+ * Mutations this fails by name:
+ *   · `holdPrunePlan` returning the plan untouched (the host ignores holds) → `#5198 s4 hold/held survive`;
+ *   · the held furniture not filtered from the nodes `pruneFurniture` is offered → `#5198 s4 hold/held survive`;
+ *   · `main.ts` dropping the message's `hold` (`ACTIONS.prune(…)` without it) → `#5198 s4 hold/held survive`;
+ *   · `holdPrunePlan` holding everything → `#5198 s4 hold/the rest goes`;
+ *   · an empty hold no longer removing everything → `#5198 s4 hold/no hold removes all`;
+ *   · `panelsClean` dropping its hold (`removeUneditedPanels(api, new Set())`), or `main.ts`'s `panels-clean` route not
+ *     passing `msg.hold` → `#5198 s4 hold/held panel survives` (the #5395 review's should-fix 1).
+ */
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { FileShim } from './file-shim';
+import { themePlans } from './src/apply-theme';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+console.log('Clean up removes only what is checked, through the real main.ts (#5198 slice 4)');
+
+const ex = EXAMPLE_BRANDS_JSON as Record<string, BrandInput>;
+const FIVE = structuredClone(ex.prism3) as BrandInput;
+const THREE = { ...FIVE, layout: { ...(FIVE.layout ?? {}), breakpoints: [0, 640, 1024] } } as BrandInput;
+
+const file = new FileShim();
+const faces = new Map<string, { family: string; style: string }>();
+for (const b of [FIVE, THREE]) for (const r of themePlans(b).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
+file.faces = [...faces.values()];
+
+/** The tagged canvas furniture `findAllWithCriteria` returns. */
+let furniture: unknown[] = [];
+const posted: any[] = [];
+const shared = file.root;
+const root = {
+  ...shared, name: 'hold file', type: 'DOCUMENT', children: [] as unknown[],
+  findAllWithCriteria: () => furniture, findAll: () => [], getPluginData: () => '', setPluginData: () => undefined,
+};
+Object.defineProperty(file, 'root', { value: root });
+Object.assign(file, {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  getNodeByIdAsync: async () => null,
+  loadAllPagesAsync: async () => undefined,
+  saveVersionHistoryAsync: async () => ({ id: 'v' }),
+});
+
+const g = globalThis as Record<string, unknown>;
+g.figma = file; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-14T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+
+await import('./src/main');
+
+const realTimeout = globalThis.setTimeout;
+const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promise<any> => {
+  posted.length = 0;
+  (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage(msg);
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
+    if (r) return r;
+    await new Promise((res) => realTimeout(res, 2));
+  }
+  return null;
+};
+
+for (const [b, label] of [[FIVE, 'five breakpoints'], [THREE, 'three breakpoints']] as const) {
+  const a = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+  if (a?.type !== 'apply-result' || !a.ok) throw new Error(`premise: Apply Theme with ${label} did not run clean (${JSON.stringify(a)?.slice(0, 300)})`);
+}
+
+/** Plants the file's stale items, so each arm starts from the same file: returns every item's live check, by key. */
+const plant = (tag: string): Record<string, () => boolean> => {
+  const anchor = file.vars.find((v: any) => v.resolvedType === 'COLOR' && String(v.name).includes('/'));
+  const rootName = String(anchor.name).split('/')[0];
+  const colorCol = file.collections.find((c: any) => c.id === anchor.variableCollectionId);
+  const otherCol = file.collections.find((c: any) => c !== colorCol && file.vars.some((v: any) => v.variableCollectionId === c.id && String(v.name).startsWith(`${rootName}/`)));
+  if (!colorCol || !otherCol) throw new Error('premise: Apply Theme wrote no two collections in the brand\'s namespace');
+  const v = (name: string, col: any, type = 'COLOR'): any => file.createVariable(name, col, type);
+  const inColor = [v(`${rootName}/color/zz-${tag}-1`, colorCol), v(`${rootName}/color/zz-${tag}-2`, colorCol)];
+  const inOther = [v(`${rootName}/zz-${tag}/1`, otherCol, 'FLOAT')];
+  const strA = file.createVariableCollection(`zz-${tag}-stranded-a`);
+  const strB = file.createVariableCollection(`zz-${tag}-stranded-b`);
+  v(`${rootName}/zz/${tag}/a`, strA, 'FLOAT'); v(`${rootName}/zz/${tag}/b`, strB, 'FLOAT');
+  const furn = (id: string, def: string) => {
+    const n = { id, type: 'INSTANCE', parent: { id: 'page' }, removed: false,
+      getSharedPluginData: () => JSON.stringify({ v: 1, def, set: `gone-${def}`, kind: 'label' }), remove: () => { n.removed = true; } };
+    return n;
+  };
+  const fa = furn(`${tag}-f1`, 'button');
+  const fb = furn(`${tag}-f2`, 'tag');
+  furniture = [fa, fb];
+  const alive = (x: any) => () => !x.removed && (x.variableCollectionId === undefined || file.collections.some((c: any) => c.id === x.variableCollectionId));
+  const layout = file.collections.find((c: any) => c.name === 'layout');
+  const mode = (name: string) => () => !!layout?.modes.some((m: any) => m.name === name);
+  const style = (name: string) => () => file.styles.grid.some((s: any) => s.name === name && !s.removed);
+  return {
+    colorVars: () => inColor.every((x) => alive(x)()), otherVars: alive(inOther[0]),
+    strandedA: () => file.collections.includes(strA), strandedB: () => file.collections.includes(strB),
+    furnButton: () => !fa.removed, furnTag: () => !fb.removed,
+    modeXl: mode('xl'), mode2xl: mode('2xl'), styleXl: style('xl'), style2xl: style('2xl'),
+    colorName: () => colorCol.name, otherName: () => otherCol.name, strandedAName: () => strA.name,
+  } as unknown as Record<string, () => boolean>;
+};
+
+// ── One row of each kind held: the held items survive, and every other item is gone. ──
+{
+  const at = plant('h');
+  const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  const grp = pv?.groups ?? {};
+  const gridNames = (grp.styles ?? []).filter((s: any) => s.kind === 'grid').flatMap((s: any) => s.names);
+  const layoutModes = (grp.modes ?? []).find((m: any) => m.collection === 'layout')?.names ?? [];
+  ok(pv?.applied === false && JSON.stringify(gridNames.slice().sort()) === '["2xl","xl"]' && JSON.stringify(layoutModes.slice().sort()) === '["2xl","xl"]'
+    && (grp.variables ?? []).length >= 2 && (grp.collections ?? []).length === 2 && JSON.stringify(grp.furniture) === '["button","tag"]',
+    `#5198 s4 hold/premise: the preview lists two of every kind: grid styles, layout modes, collections with stale variables, stranded collections, sets' labels (${JSON.stringify({ gridNames, layoutModes, variables: grp.variables?.map((x: any) => x.collection), collections: grp.collections, furniture: grp.furniture })})`);
+  const colorName = (at.colorName as unknown as () => string)();
+  const hold = { styles: [{ kind: 'grid', name: 'xl' }], collections: [colorName, (at.strandedAName as unknown as () => string)()], modes: [{ collection: 'layout', mode: 'xl' }], furniture: ['tag'] };
+  const r = await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash, hold }, ['prune-result']);
+  const kept = { styleXl: at.styleXl(), colorVars: at.colorVars(), strandedA: at.strandedA(), modeXl: at.modeXl(), furnTag: at.furnTag() };
+  const gone = { style2xl: !at.style2xl(), otherVars: !at.otherVars(), strandedB: !at.strandedB(), mode2xl: !at.mode2xl(), furnButton: !at.furnButton() };
+  ok(r?.applied === true && Object.values(kept).every(Boolean),
+    `#5198 s4 hold/held survive: the held grid style, collection's stale variables, stranded collection, mode and set's labels are all still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, kept })})`);
+  ok(r?.applied === true && Object.values(gone).every(Boolean),
+    `#5198 s4 hold/the rest goes: the grid style, the other collection's stale variables, the stranded collection, the mode and the set's labels not held are removed (${JSON.stringify({ gone, summary: String(r?.summary ?? '').slice(0, 200) })})`);
+}
+
+// ── Nothing held: a delete with no hold removes everything the preview listed, as it always has. ──
+{
+  const at = plant('n');
+  const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  const r = await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
+  const left = Object.entries({ styleXl: at.styleXl(), colorVars: at.colorVars(), otherVars: at.otherVars(), strandedA: at.strandedA(), strandedB: at.strandedB(),
+    modeXl: at.modeXl(), furnButton: at.furnButton(), furnTag: at.furnTag() }).filter(([, v]) => v).map(([k]) => k);
+  ok(r?.applied === true && left.length === 0, `#5198 s4 hold/no hold removes all: a delete without a hold leaves nothing the preview listed (left ${JSON.stringify(left)})`);
+}
+
+// ── A held Usage panels row: Clean up's `panels-clean` carries the held set, and that set's panel stays (#5198 slice 4). ──
+// Three panels, each still as drawn (its print recorded, so `panelUnedited` reads it as removable), on one page the
+// census searches. One set is held: read off the nodes after the run, its panel is still there and the other two are gone.
+{
+  const { panelPrint } = await import('./src/doc-panel');
+  type Panel = { id: string; type: string; name: string; parent: unknown; children: unknown[]; removed: boolean; data: Map<string, string>;
+    getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; remove(): void };
+  const page = { id: 'panels-page', type: 'PAGE', name: 'Panels', children: [] as Panel[], loadAsync: async () => undefined,
+    findAllWithCriteria: () => page.children.filter((n) => n.type === 'FRAME' && n.data.has('prism3:docPanel')) };
+  const panel = (set: string, def: string): Panel => {
+    const n: Panel = { id: `P:${set}`, type: 'FRAME', name: `${def} usage`, parent: page, children: [], removed: false, data: new Map(),
+      getSharedPluginData: (ns, k) => n.data.get(`${ns}:${k}`) ?? '', setSharedPluginData: (ns, k, v) => { n.data.set(`${ns}:${k}`, v); },
+      remove: () => { n.removed = true; } };
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set, state: 'live' }));
+    page.children.push(n);
+    return n;
+  };
+  const panels = { button: panel('SET:button', 'button'), tag: panel('SET:tag', 'tag'), badge: panel('SET:badge', 'badge') };
+  for (const p of Object.values(panels)) p.setSharedPluginData('prism3', 'docPanelPrint', await panelPrint(p as never));
+  root.children.push(page);
+  const pv = await send({ type: 'panels-clean', confirm: false }, ['panels-clean-result']);
+  ok(pv?.ok === true && pv.removable === 3 && JSON.stringify((pv.sets ?? []).map((s: any) => s.set).sort()) === '["SET:badge","SET:button","SET:tag"]',
+    `#5198 s4 hold/panels premise: the count finds all three panels as drawn, one row per set (${JSON.stringify({ removable: pv?.removable, sets: pv?.sets, error: pv?.error })})`);
+  const r = await send({ type: 'panels-clean', confirm: true, hold: ['SET:tag'] }, ['panels-clean-result']);
+  const state = Object.fromEntries(Object.entries(panels).map(([k, p]) => [k, p.removed ? 'removed' : 'kept']));
+  ok(r?.applied === true && panels.tag.removed === false,
+    `#5198 s4 hold/held panel survives: the held set's usage panel is still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, state })})`);
+  ok(r?.applied === true && panels.button.removed === true && panels.badge.removed === true,
+    `#5198 s4 hold/other panels go: the panels of the sets not held are removed (${JSON.stringify({ state, removed: r?.removed })})`);
+  root.children.splice(root.children.indexOf(page), 1);
+}
+
+console.log = log;
+if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }
+console.log(`\nClean up's holds through main.ts: all checks pass — ${executed} assertions executed`);

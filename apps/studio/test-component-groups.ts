@@ -106,7 +106,9 @@ const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
   ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['BreadcrumbItem', 'Breadcrumbs', 'BreadcrumbSeparator']],
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
-  ['Icon button', ['IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
+  // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
+  // by component name as every family's sets are (note 2).
+  ['Icon button', ['FlushIconButton', 'FlushIconButton.Destructive', 'FlushIconButton.Neutral', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
   // Pagination (#2665) joins after the wireframe: its own page, the row and its item, a family.
   // #4007: Menu, its own page, its group and item beside it.
   ['Menu', ['Menu', 'Menu.Group', 'Menu.Item']],
@@ -132,7 +134,8 @@ const WIRE_COMPONENTS: [string, string[]][] = [
 const WIRE_SUBS: [string, string[]][] = [
   // #2989 (Q656 A): Breadcrumb item and Code cell left for their consumers' pages. #3148: Provider logo joins Icon on the
   // Icons & assets page, so the two share its row, as every page's family does (DRAFT row label, Q3148.2 on #3148).
-  ['Field label', ['FieldLabel']], ['Field message', ['FieldMessage']], ['Flush icon button', ['FlushIconButton', 'FlushIconButton.Destructive', 'FlushIconButton.Neutral']],
+  // #5391: Flush icon button left for the Icon button page.
+  ['Field label', ['FieldLabel']], ['Field message', ['FieldMessage']],
   ['Focus ring', ['FocusRing']], ['Icons & assets', ['Icon', 'ProviderLogo']], ['Image', ['Image']],
   // #4109: Skeleton's page, provisional and held for the owner.
   ['Skeleton', ['Skeleton']], ['Spinner', ['Spinner']],
@@ -199,7 +202,7 @@ ok(new Set(allBlocks).size === allBlocks.length && groups.every((g) => !(SECTION
 ok(JSON.stringify(drawn('components').map((r) => r[0])) === JSON.stringify(WIRE_COMPONENTS.map((r) => r[0])),
   `notes 2, 3, #2905 Q6 A: Other components holds every other component row (Banner and Radio left for their own sections, #2924, #3086), Breadcrumbs (#2666), Pagination (#2665), Progress (#2670) and Slider (#2669) among them, alphabetical, families grouped by page (${drawn('components').map((r) => r[0]).join(', ')})`);
 ok(JSON.stringify(drawn('subcomponents').map((r) => r[0])) === JSON.stringify(WIRE_SUBS.map((r) => r[0])),
-  `note 4: the Subcomponents rows are the wireframe's 7 and Skeleton's (#4109), Icon's now shared with Provider logo on Icons & assets (#3148), alphabetical (Breadcrumb item and Code cell left for their consumers' pages, #2989) (${drawn('subcomponents').map((r) => r[0]).join(', ')})`);
+  `note 4: the Subcomponents rows are the wireframe's 7 and Skeleton's (#4109), Icon's now shared with Provider logo on Icons & assets (#3148), alphabetical (Breadcrumb item and Code cell left for their consumers' pages, #2989; Flush icon button for Icon button's, #5391) (${drawn('subcomponents').map((r) => r[0]).join(', ')})`);
 ok(JSON.stringify(drawn('components')) === JSON.stringify(WIRE_COMPONENTS) && JSON.stringify(drawn('subcomponents')) === JSON.stringify(WIRE_SUBS),
   `note 2: a family's sets are alphabetical by component name, and call 12: a part set stays in its family (${JSON.stringify(drawn('components').filter((r) => r[1].length > 1).map((r) => r[1].join('/')))})`);
 ok(groups.find((g) => g.kind === 'subcomponents')?.rows.some((r) => r.ids.includes('icon') && r.page === 'Icons & assets') === true,
@@ -279,18 +282,18 @@ console.log('\n2b. A box per set, needed sets (#3306, Q3306.1–6 A)');
 // rule: [label, its roots].
 const WIRE_SPLITS: [string, string[]][] = [
   ['Buttons', ['button-destructive', 'button-group', 'button-neutral']],
-  ['Icon button', ['icon-button', 'icon-button-destructive', 'icon-button-neutral']],
+  // #5391: the flush icon button's three roots share Icon button's row now, one family of six roots.
+  ['Icon button', ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
   // #4007: Menu.Group is a root of its own, placed in a Menu's slot rather than nested by default.
   ['Menu', ['menu', 'menu-group']],
   // #4112: the toggle pair, two roots on one page.
   ['Toggle button', ['toggle-button', 'toggle-icon-button']],
-  ['Flush icon button', ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral']],
   ['Icons & assets', ['icon', 'provider-logo']],
 ];
 const allRows = groups.flatMap((g) => g.rows);
 const splits = allRows.filter((r) => splitsOf(catalog, r)).map((r) => [r.label, rootsOf(catalog, r.ids)] as [string, string[]]);
 ok(JSON.stringify(splits) === JSON.stringify(WIRE_SPLITS),
-  `Q3306.1 A: the families that split are those with two or more roots, Buttons, Icon button, Menu, Toggle button, Flush icon button and Icons & assets, each with its roots (${JSON.stringify(splits)})`);
+  `Q3306.1 A: the families that split are those with two or more roots, Buttons, Icon button (Flush icon button's three with it, #5391), Menu, Toggle button and Icons & assets, each with its roots (${JSON.stringify(splits)})`);
 ok(['Checkbox', 'Radio', 'Switch', 'Tabs', 'Accordion', 'Breadcrumbs', 'Code input'].every((l) => { const r = allRows.find((x) => x.label === l); return r && r.family && !splitsOf(catalog, r); })
   && JSON.stringify(rootsOf(catalog, ['_accordion-indicator', 'accordion'])) === JSON.stringify(['accordion']),
   'Q3306.1 A: a family with one root keeps one box (Checkbox, Radio, Switch, Tabs, Accordion, Breadcrumbs, Code input)');
@@ -417,7 +420,7 @@ const checkbox = groups.flatMap((g) => g.rows).find((r) => r.label === 'Checkbox
 ok(rowMatches(catalog, checkbox, 'row') && rowMatches(catalog, checkbox, 'CHECKBOX') && !rowMatches(catalog, checkbox, 'slider'),
   'search: a family stays while any of its sets matches ("row" finds Checkbox by Checkbox.Row), case-insensitively, and goes when none does');
 ok(rowMatches(catalog, checkbox, '   '), 'an empty search keeps every row');
-ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Page navigation', 'components|Icon button', 'subcomponents|Flush Icon Button']) && familiesToOpen(catalog, ' ').length === 0,
+ok(JSON.stringify(familiesToOpen(catalog, 'neutral')) === JSON.stringify(['components|Buttons', 'components|Page navigation', 'components|Icon button']) && familiesToOpen(catalog, ' ').length === 0,
   `call 7 on #2812: a search opens the families one of whose sets matches, and an empty search opens none (${JSON.stringify(familiesToOpen(catalog, 'neutral'))})`);
 
 console.log('\n4. What a selection costs, and what it builds first (calls 17, idea 7)');

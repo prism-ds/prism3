@@ -5836,7 +5836,10 @@ for (const { w, h } of WIDTHS) {
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
       const where = `web light ${w} / brand, ${want.length} modes`;
-      ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(want), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
+      // #5368: the select groups its options by brand, so an added custom mode (the file's own brand's) lists before
+      // Brand B's; the radios keep the order the modes are in.
+      const order = c.select ? [...want.filter((m) => !m.startsWith('brand-b-')), ...want.filter((m) => m.startsWith('brand-b-'))] : want;
+      ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(order), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
       if (c.select) {
         await modeLook(page, `custom-${n}`);
         await page.locator('[data-p3="mode-select"]').selectOption(`custom-${n}`);
@@ -14339,8 +14342,8 @@ for (const { w, h } of WIDTHS) {
           // order, Clean up's Delete included, then wraps to its first control, never leaving for the page.
           await page.locator('[data-p3="update-collapse"]').focus();
           const fwd = [];
-          for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); fwd.push(await page.evaluate(() => (document.activeElement?.closest('[data-p3="update-drawer"]') ? document.activeElement.getAttribute('data-p3') : 'out'))); }
-          ok(JSON.stringify(fwd) === JSON.stringify(['update-tab-clean', 'clean-prune-confirm', 'update-collapse']), `${where}: drawer tab order: Tab from its collapse control visits the selected tab and Clean up's Delete, then wraps to the collapse control (${fwd.join(' → ')})`);
+          for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); fwd.push(await page.evaluate(() => (document.activeElement?.closest('[data-p3="update-drawer"]') ? document.activeElement.getAttribute('data-p3') : 'out'))); }
+          ok(JSON.stringify(fwd) === JSON.stringify(['update-tab-clean', 'clean-cancel', 'clean-prune-confirm', 'update-collapse']), `${where}: drawer tab order: Tab from its collapse control visits the selected tab, Clean up's Cancel and Delete, then wraps to the collapse control (${fwd.join(' → ')})`);
           await page.locator('[data-p3="update-tab-clean"]').focus();
           const pm = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return { tag: d?.tagName.toLowerCase() ?? null, modal: d?.getAttribute('aria-modal') ?? null, inside: !!document.activeElement?.closest('[data-p3="update-drawer"]') }; });
           ok(pm.tag === 'div' && pm.modal === 'true' && pm.inside, `${where}: drawer focus: Updates is a modal dialog over the dimmed page, with focus inside it (${JSON.stringify(pm)})`);
@@ -22571,7 +22574,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
           const row = b.parentElement;
           return [row.dataset.set, b.getAttribute('aria-checked'), b.getAttribute('aria-label'), b.title, [...row.querySelectorAll('[data-p3="cp-status-tag"]')].map((t) => [t.dataset.status, t.textContent])];
         }),
-        flush: fam('subcomponents|Flush Icon Button')?.getAttribute('aria-checked') ?? 'none',
+        // #5391: the flush icon button's sets joined Icon button's page, so its family row is Icon button's.
+        flush: fam('components|Icon button')?.getAttribute('aria-checked') ?? 'none',
         // Link is a section of one row, so the section's box is the row's (R5, Q8 A), held as the row's would be.
         linkSec: (() => { const b = sec('links'); return b ? [b.getAttribute('aria-checked'), b.getAttribute('aria-disabled'), b.getAttribute('aria-label'), b.title] : null; })(),
         linkTags: [...(document.querySelector('[data-set="link"]')?.querySelectorAll('[data-p3="cp-status-tag"]') ?? [])].map((t) => [t.dataset.status, t.textContent]),
@@ -22588,9 +22592,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(S_BOXED_SETS.every((id) => st.boxedSets.includes(id)) && !S_UNBOXED_PARTS.some((id) => st.boxedSets.includes(id)) && st.families.accordion !== 'none' && st.families.breadcrumbs !== 'none',
       `${where}: R5: one box per family: on each row the file could add a set of, a family's row or a set alone on its row, and none on a part (${JSON.stringify({ boxed: st.boxedSets, wrong: S_UNBOXED_PARTS.filter((id) => st.boxedSets.includes(id)), missing: S_BOXED_SETS.filter((id) => !st.boxedSets.includes(id)) })})`);
     ok(st.families.accordion === 'true' && st.families.breadcrumbs === 'false' && st.families.checkbox === 'true' && st.sec.radios === 'mixed' && st.flush === 'mixed',
-      `${where}: Q3306.2 A: a family's box is three-state, a needed set counted: Accordion (all queued) on, Breadcrumbs off, Checkbox (in the file) checked (#3439), Radio (one of three queued) mixed, Flush icon button (one of three needed) mixed (${JSON.stringify({ ...st.families, radio: st.sec.radios, flush: st.flush })})`);
-    ok(st.sec.buttons === 'true' && st.sec.tags === 'true' && st.sec.fields === 'mixed' && st.sec.dialogs === 'true' && st.sec.components === 'mixed' && st.sec.subcomponents === 'mixed',
-      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents mixed by its needed set (${JSON.stringify(st.sec)})`);
+      `${where}: Q3306.2 A: a family's box is three-state, a needed set counted: Accordion (all queued) on, Breadcrumbs off, Checkbox (in the file) checked (#3439), Radio (one of three queued) mixed, Icon button (Flush icon button's Neutral, one of its six, needed; #5391) mixed (${JSON.stringify({ ...st.families, radio: st.sec.radios, flush: st.flush })})`);
+    ok(st.sec.buttons === 'true' && st.sec.tags === 'true' && st.sec.fields === 'mixed' && st.sec.dialogs === 'true' && st.sec.components === 'mixed' && st.sec.subcomponents === 'false',
+      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents off, its needed set (FlushIconButton.Neutral) now in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
     ok(JSON.stringify([...st.setBoxes].sort()) === JSON.stringify([...S_SPLIT_SETS].sort()),
       `${where}: Q3306.1 A: a family with two or more roots has a box on each set the file could add, and no other family has one (${JSON.stringify(st.setBoxes)})`);
     ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button-neutral', 'true', S_NEEDED['flush-icon-button-neutral'], S_NEEDED['flush-icon-button-neutral'], [['needed', 'Needed']]]])
@@ -23004,87 +23008,131 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'panels-clean'), null, { timeout: 5000 }).catch(() => {});
     const count = await lastOf('panels-clean');
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
+    // #5198 slice 4: the host names each set its panels are drawn for; one Usage panels row per set.
+    const SETS = [{ set: 's1', name: 'Checkbox', n: 20 }, { set: 's2', name: 'Slider', n: 10 }];
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0, sets: SETS });
     await hooks.need(page, '[data-p3="clean-row-panels"]');
-    const cl = await page.evaluate(() => ({ row: document.querySelector('[data-p3="clean-row-panels"]')?.textContent ?? null,
-      notes: [...document.querySelectorAll('#p3-upd-clean-panels [data-p3="clean-row-note"]')].map((n) => n.textContent), rm: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
+    const cl = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-panels"]')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null,
+      n.querySelector('[data-p3="clean-row-line"]')?.textContent ?? null, n.querySelector('[data-p3="clean-row-word"]')?.textContent ?? null]),
+      note: document.querySelector('[data-p3="clean-group-panels"] [data-p3="clean-panels-keep"]')?.textContent ?? null, rm: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
+      line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
       group: !!document.querySelector('[data-p3="update-row-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
-    ok(canon(count) === canon({ type: 'panels-clean', confirm: false }) && cl.row === 'Usage panels · 30'
-      && JSON.stringify(cl.notes) === JSON.stringify(['32 usage panels already in this file.', 'Panels edited by hand stay. Adding usage panels in Docs draws them back.']) && cl.rm === 'Remove 30 items',
-      `${where}: Q3137.7 A, #4878: with panels not added, Clean up counts the drawn panels as it opens, as the row "Usage panels · 30", and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
+    ok(canon(count) === canon({ type: 'panels-clean', confirm: false })
+      && canon(cl.rows) === canon([['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off'], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off']])
+      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items',
+      `${where}: Q3137.7 A, #5198 slice 4: with panels not added, Clean up counts the drawn panels as it opens, one Usage panels row per set, named as the host names it, and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
     // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
     // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
     // true (`state/update-file.ts`) → `#4927 consequence line: none with only usage panels`, by name.
-    ok(cl.row === 'Usage panels · 30' && !cl.consequence, `${where}: #4927 consequence line: none with only usage panels (${JSON.stringify(cl)})`);
+    ok(cl.rows.length === 2 && !cl.consequence, `${where}: #4927 consequence line: none with only usage panels (${JSON.stringify(cl)})`);
     const mc = await measure(page, `${where} / Clean up, panels`, 'figma', w);
     check(mc, `${where} / Clean up, panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
     await page.waitForFunction(() => window.__q.filter((m) => m.type === 'panels-clean').length >= 2, null, { timeout: 5000 }).catch(() => {});
-    ok(canon(await lastOf('panels-clean')) === canon({ type: 'panels-clean', confirm: true }) && !(await lastOf('prune'))?.confirm, `${where}: Q3137.7 A: Remove posts the panels' removal, and no prune with nothing stale`);
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
+    ok(canon(await lastOf('panels-clean')) === canon({ type: 'panels-clean', confirm: true }) && !(await lastOf('prune'))?.confirm, `${where}: Q3137.7 A: Remove posts the panels' removal, holding nothing, and no prune with nothing stale`);
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2, sets: [] });
     await settle(page);
     const after = await page.evaluate(() => ({ row: !!document.querySelector('[data-p3="clean-row-panels"]'), rm: !!document.querySelector('[data-p3="clean-prune-confirm"]') }));
     ok(!after.row && !after.rm, `${where}: #4878: after the removal, only hand-edited panels are left: no row, nothing to remove (${JSON.stringify(after)})`);
-    // #4878 (owner decision A, 2026-12-03; #4882 Q9): Clean up with stale items, panels to remove and retired tables at
-    // once. One row per kind, collapsed, each a disclosure (`aria-expanded`) over its names; ONE consequence line under
-    // the rows; ONE Remove, in the foot beside Close, counting every row, none clipped (#3712's foot rule: one row). A row
-    // opens by keyboard to its names, variables grouped by collection. Remove runs the removals one after another, each on
-    // the one before's answer (the host holds the file for each). Read at 380 and at 1280. MUTATIONS: the paragraph back
-    // (`clean-prune-summary` for the rows, `shell/update-file.ts`) → `#4878 Clean up rows`, by name; a Remove per row
-    // (`li.append(btn(…))`) → `#4878 Clean up rows`, by name.
+    // #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up with
+    // stale items, panels to remove and retired tables at once. The Queue's checkbox list: the master "Remove (41 of 41)"
+    // over the groups in the board's order, a row per style, collection, set and table, each with its second line and
+    // status word; the consequence line once, at the end; the foot's "Removing 41 of 41 items", Cancel and "Remove 41
+    // items" on one row, none clipped. Unchecking a row holds it, dimmed, "Kept · stays for a later clean-up", and the
+    // master goes mixed. A collection's chevron slides over to its stale variables, read-only. Remove runs the removals
+    // one after another, each on the one before's answer, each told what is held. Read at 380 and at 1280. EXPECTED: the
+    // board's strings, typed here. MUTATIONS: the master's mixed state dropped (`masterBox`'s `aria-checked` never
+    // `mixed`) → `#5198 s4 Clean up holds`, by name; a held row's line not replaced → the same; Remove sending no hold →
+    // `#5198 s4 Clean up Remove`, by name.
     step = 'Clean up, rows';
-    const G4878 = { styles: [{ kind: 'paint', names: ['old/brand'], renamed: [] }], variables: [{ collection: 'color', names: ['surface.raised', 'surface.sunken', 'ink.muted'] }, { collection: 'size', names: ['gap.9', 'gap.10'] }],
-      modes: [], collections: [], furniture: ['button', 'button'] };
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
+    const G4878 = { styles: [{ kind: 'paint', names: ['old/brand'], renamed: [] }], variables: [{ collection: 'color', names: ['pds3/color/surface/raised', 'pds3/color/surface/sunken', 'pds3/color/ink/muted'] }, { collection: 'size', names: ['pds3/size/gap/9', 'pds3/size/gap/10'] }],
+      modes: [], collections: [], furniture: ['button', 'button'], colorCollections: ['color'] };
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0, sets: SETS });
     await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h4878', groups: G4878 });
     await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't1', name: 'Elevation' }, { id: 't2', name: 'Opacity' }, { id: 't3', name: 'Breakpoints' }] });
-    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-rows"] > li').length === 5, null, { timeout: 5000 }).catch(() => {});
-    const rows = await page.evaluate(() => {
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-pick"]').length === 9, null, { timeout: 5000 }).catch(() => {});
+    const list = () => page.evaluate(() => {
       const foot = document.querySelector('[data-p3="update-drawer"] .p3-bardlg-foot');
       const r = (n) => n.getBoundingClientRect();
       const fb = [...(foot?.querySelectorAll('button') ?? [])];
       const top = Math.min(...fb.map((b) => r(b).top));
       const all = [...document.querySelectorAll('[data-p3="update-drawer"] button')];
-      const shows = [...document.querySelectorAll('[data-p3="clean-rows"] > li > button')];
-      return { rows: shows.map((b) => b.textContent), expanded: shows.map((b) => b.getAttribute('aria-expanded')),
-        controls: shows.every((b) => document.getElementById(b.getAttribute('aria-controls') ?? '')?.hidden === true),
-        list: document.querySelector('[data-p3="clean-rows"]')?.tagName ?? null,
+      const m = document.querySelector('[data-p3="clean-master"]');
+      return {
+        groups: [...document.querySelectorAll('[data-p3^="clean-group-"]')].map((g) => g.querySelector('[data-p3="update-group-title"]')?.textContent ?? null),
+        rows: [...document.querySelectorAll('[data-p3="clean-pick"]')].map((b) => {
+          const row = b.closest('.p3-upd-qrow');
+          return [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('.p3-upd-setline')?.textContent ?? null,
+            row?.querySelector('.p3-upd-word')?.textContent ?? null, b.getAttribute('aria-checked'), row?.getAttribute('data-held') ?? null];
+        }),
+        master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterBold: m?.querySelector('b')?.textContent ?? null,
         consequence: [...document.querySelectorAll('[data-p3="clean-consequence"]')].map((n) => n.textContent),
-        removes: [...document.querySelectorAll('[data-p3="update-drawer"] button')].filter((b) => /^Remove/.test(b.textContent ?? '')).map((b) => b.getAttribute('data-p3')),
-        paragraph: !!document.querySelector('[data-p3="clean-prune-summary"]'),
+        last: [...(document.querySelector('[data-p3="update-body"]')?.children ?? [])].at(-1)?.getAttribute('data-p3') ?? null,
+        line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
         foot: fb.map((b) => b.getAttribute('data-p3')), label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null,
-        oneRow: fb.every((b) => Math.abs(r(b).top - top) <= 1), clipped: all.filter((b) => b.scrollWidth > b.clientWidth + 0.5).map((b) => b.getAttribute('data-p3')) };
+        chevrons: [...document.querySelectorAll('[data-p3="clean-open"]')].map((b) => b.getAttribute('aria-label')),
+        oneRow: fb.every((b) => Math.abs(r(b).top - top) <= 1), clipped: all.filter((b) => b.scrollWidth > b.clientWidth + 0.5).map((b) => b.getAttribute('data-p3')),
+        tab: document.querySelector('[data-p3="update-tab-clean"]')?.textContent ?? null };
     });
-    ok(JSON.stringify(rows.rows) === JSON.stringify(['Styles · 1', 'Variables · 5', 'Canvas labels and backdrops · 2', 'Usage panels · 30', 'Style-guide tables · 3'])
-      && rows.expanded.every((x) => x === 'false') && rows.controls && rows.list === 'UL' && !rows.paragraph
-      && JSON.stringify(rows.consequence) === JSON.stringify(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.'])
-      && JSON.stringify(rows.removes) === JSON.stringify(['clean-prune-confirm']) && JSON.stringify(rows.foot) === JSON.stringify(['clean-prune-confirm'])
-      && rows.label === 'Remove 41 items' && rows.oneRow && rows.clipped.length === 0,
-      `${where}: #4878 Clean up rows: one row per kind, collapsed, each a disclosure over hidden names, in a list; one consequence line; one Remove, "Remove 41 items", alone in the foot (#4992 S1: the drawer's collapse control replaced Close), none clipped (${JSON.stringify(rows)})`);
-    await page.locator('[data-p3="clean-row-variables"]').focus();
+    const rows = await list();
+    const STALE = 'Stale';
+    ok(canon(rows.groups) === canon(['Styles', 'Variables', 'Canvas labels and backdrops', 'Usage panels', 'Style-guide tables'])
+      && canon(rows.rows) === canon([['old/brand', 'Color style · Prism3 no longer writes it', STALE, 'true', null],
+        ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
+        ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
+        ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
+        ['Elevation', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null], ['Opacity', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null],
+        ['Breakpoints', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null]])
+      && rows.master === 'true' && rows.masterText === 'Remove (41 of 41)' && rows.masterBold === 'Remove'
+      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.']) && rows.last === 'clean-consequence'
+      && rows.line === 'Removing 41 of 41 items' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 41 items'
+      && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up · 41',
+      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked; "Remove (41 of 41)"; the consequence line once, at the end; the foot "Removing 41 of 41 items", Cancel and "Remove 41 items" on one row, none clipped (${JSON.stringify(rows)})`);
+    // Holds: Opacity, size and Slider unchecked.
+    for (const name of ['Opacity', 'size', 'Slider']) {
+      await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
+      await settle(page);
+    }
+    const held = await list();
+    const heldRow = (name) => held.rows.find((x) => x[0] === name);
+    const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
+    ok(held.master === 'mixed' && held.masterText === 'Remove (28 of 41)' && held.line === 'Removing 28 of 41 items' && held.label === 'Remove 28 items' && held.tab === 'Clean up · 41'
+      && ['Opacity', 'size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && heldRow('Opacity')?.[2] === 'Retired' && dim !== null && dim < 1,
+      `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, dimmed, "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
+    // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
+    await page.locator('[data-key="clean-open=color"]').focus();
     await page.keyboard.press('Enter');
     await settle(page);
-    const opened = await page.evaluate(() => {
-      const b = document.querySelector('[data-p3="clean-row-variables"]');
-      const box = document.getElementById(b?.getAttribute('aria-controls') ?? '');
-      return { expanded: b?.getAttribute('aria-expanded') ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? null, shown: !!box?.checkVisibility(),
-        heads: [...(box?.querySelectorAll('[data-p3="clean-row-head"]') ?? [])].map((n) => n.textContent),
-        names: [...(box?.querySelectorAll('ul') ?? [])].map((u) => [u.getAttribute('aria-label'), [...u.querySelectorAll('li')].map((li) => li.textContent)]),
-        region: box?.getAttribute('role') ?? null, others: [...document.querySelectorAll('[data-p3="clean-rows"] > li > button')].filter((x) => x !== b).every((x) => x.getAttribute('aria-expanded') === 'false') };
-    });
-    ok(opened.expanded === 'true' && opened.focus === 'clean-row-variables' && opened.shown && opened.region === 'region' && opened.others
-      && JSON.stringify(opened.heads) === JSON.stringify(['color', 'size'])
-      && JSON.stringify(opened.names) === JSON.stringify([['color', ['surface.raised', 'surface.sunken', 'ink.muted']], ['size', ['gap.9', 'gap.10']]]),
-      `${where}: #4878 Clean up rows: Enter on a row opens it, focus kept, its names grouped by collection, the other rows closed (${JSON.stringify(opened)})`);
-    const mr = await measure(page, `${where} / Clean up, a row open`, 'figma', w);
-    check(mr, `${where} / Clean up, a row open`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]', '[data-p3="clean-row-variables"]'] });
-    // One Remove runs every row's removal, one after another.
+    const slid = await page.evaluate(() => ({
+      title: document.querySelector('[data-p3="clean-slide"] [data-p3="update-slide-title"]')?.textContent ?? null,
+      sum: document.querySelector('[data-p3="clean-slide"] [data-p3="update-slide-summary"]')?.textContent ?? null,
+      values: [...document.querySelectorAll('[data-p3="clean-slide-value"]')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-slide-word"]')?.textContent ?? null]),
+      note: document.querySelector('[data-p3="clean-slide-note"]')?.textContent ?? null, boxes: document.querySelectorAll('[data-p3="clean-slide"] [role="checkbox"]').length,
+      focus: document.activeElement?.getAttribute('data-p3') ?? null, list: !!document.querySelector('[data-p3="clean-master"]'),
+      foot: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null }));
+    ok(slid.title === 'color' && slid.sum === '3 stale variables'
+      && canon(slid.values) === canon([['pds3/color/surface/raised', STALE], ['pds3/color/surface/sunken', STALE], ['pds3/color/ink/muted', STALE]])
+      && slid.note === 'A collection is removed as a whole. Keep it with its checkbox.' && slid.boxes === 0 && slid.focus === 'update-slide-back' && !slid.list
+      && slid.foot === 'Removing 28 of 41 items',
+      `${where}: #5198 s4 Clean up slide-over: a collection's chevron slides over to its stale variables, each its full path and Stale, no checkboxes, the board's note, the foot kept (${JSON.stringify(slid)})`);
+    const ms = await measure(page, `${where} / Clean up, a collection`, 'figma', w);
+    check(ms, `${where} / Clean up, a collection`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const back = await page.evaluate(() => ({ list: !!document.querySelector('[data-p3="clean-master"]'), open: !!document.querySelector('[data-p3="update-drawer"]'),
+      focus: document.activeElement?.getAttribute('data-key') ?? null }));
+    ok(back.list && back.open && back.focus === 'clean-open=color',
+      `${where}: #5198 s4 Clean up slide-over: Escape steps back to the list, the drawer still open, focus on the chevron that opened it (${JSON.stringify(back)})`);
+    const mr = await measure(page, `${where} / Clean up, rows held`, 'figma', w);
+    check(mr, `${where} / Clean up, rows held`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]', '[data-p3="clean-master"]'] });
+    // One Remove runs every removal, one after another, each told the rows held.
     const q0 = await page.evaluate(() => window.__q.length);
-    const sent = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}` : m.type === 'panels-clean' ? `panels:${m.confirm}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q0);
+    const sent = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}:${JSON.stringify(m.hold ?? null)}` : m.type === 'panels-clean' ? `panels:${m.confirm}:${JSON.stringify(m.hold ?? null)}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q0);
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
     await settle(page);
     const s1 = await sent();
-    await postMsg(page, { type: 'prune-result', ok: true, applied: true, count: 8, summary: 'Removed 8 stale items.' });
+    await postMsg(page, { type: 'prune-result', ok: true, applied: true, count: 6, summary: 'Removed 6 stale items.' });
     await settle(page);
     const s2 = await sent();
     // #4927 (review nit 3): closed and opened again onto Clean up while the panels' removal is out, the dialog asks for
@@ -23095,23 +23143,43 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const s2b = await sent();
-    ok(JSON.stringify(s2b) === JSON.stringify(['prune:true', 'panels:true']),
+    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[]}';
+    const PANELS = 'panels:true:["s2"]';
+    ok(canon(s2b) === canon([PRUNE, PANELS]),
       `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 12, removable: 10, removed: 20, kept: 2, sets: [SETS[1]] });
     await settle(page);
     const s3 = await sent();
-    ok(JSON.stringify(s1) === JSON.stringify(['prune:true']) && JSON.stringify(s2) === JSON.stringify(['prune:true', 'panels:true']) && JSON.stringify(s3) === JSON.stringify(['prune:true', 'panels:true', 'tables:t1,t2,t3']),
-      `${where}: #4878 Clean up rows: one Remove removes every row's items, one after another, each on the answer before (${JSON.stringify([s1, s2, s3])})`);
-    await postMsg(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['t1', 't2', 't3'], summary: '3 tables removed' });
+    ok(canon(s1) === canon([PRUNE]) && canon(s2) === canon([PRUNE, PANELS]) && canon(s3) === canon([PRUNE, PANELS, 'tables:t1,t3']),
+      `${where}: #5198 s4 Clean up Remove: one Remove removes every row not held, one removal after another, each on the answer before, each told what is held (${JSON.stringify([s1, s2, s3])})`);
+    await postMsg(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['t1', 't3'], summary: '2 tables removed' });
     await settle(page);
+    // #5198 slice 4: the master, pressed while every row is checked, holds every one, and Remove has nothing to take.
+    step = 'Clean up, the master';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h5198', groups: G4878 });
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't2', name: 'Opacity' }] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="clean-master"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="clean-master"]'));
+    await settle(page);
+    const none = await list();
+    ok(none.master === 'false' && none.rows.every((x) => x[3] === 'false' && x[4] === 'true') && none.label === 'Remove 0 items'
+      && await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled === true),
+      `${where}: #5198 s4 Clean up master: pressed with every row checked, it holds every row, and Remove is off (${JSON.stringify({ master: none.master, label: none.label })})`);
+    await hooks.click(page.locator('[data-p3="clean-master"]'));
+    await settle(page);
+    ok((await list()).master === 'true', `${where}: #5198 s4 Clean up master: pressed again, every row is back in`);
     // #4927 (review nit 2): a prune that fails stops the rest. Remove posts the prune; the host refuses it (`ok:false`, as
     // `main.ts` posts a refusal); no panels and no tables removal follows. MUTATION: `advance` without its stop on a
     // failed prune (`shell/update-file.ts`) → `#4927 Clean up rows: a failed prune stops …`, by name.
     step = 'Clean up, a failed prune';
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0 });
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 32, removable: 30, removed: 0, kept: 0, sets: SETS });
     await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 8, summary: 'the paragraph', previewHash: 'h4927', groups: G4878 });
     await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't4', name: 'Elevation' }] });
-    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-rows"] > li').length === 5, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="clean-pick"]').length === 7, null, { timeout: 5000 }).catch(() => {});
     const q1 = await page.evaluate(() => window.__q.length);
     const sentFail = () => page.evaluate((n) => window.__q.slice(n).map((m) => m.type === 'prune' ? `prune:${m.confirm}` : m.type === 'panels-clean' ? `panels:${m.confirm}` : m.type === 'style-guide-cleanup' ? `tables:${m.ids.join(',')}` : null).filter(Boolean), q1);
     await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
@@ -23124,7 +23192,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       `${where}: #4927 Clean up rows: a failed prune stops the panels and tables removals after it (${JSON.stringify([f1, f2])})`);
     await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [] });
     // The panels' count put back as the removal left it, which the Documentation step below reads.
-    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2 });
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: true, drawn: 2, removable: 0, removed: 30, kept: 2, sets: [] });
     await settle(page);
     await page.keyboard.press('Escape');
     step = 'panels not added: Docs';
@@ -30126,6 +30194,64 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+}
+
+// #5368 (owner decision 2026-12-14, the multi-brand stop-gap): the mode select groups its modes by brand. Each brand's
+// name heads its modes (`<optgroup>`): the file's own brand by its name, an added brand by its slug read as words, and
+// under it every mode keeps its full label ("Brand B Light", owner decision A: a closed select shows only the chosen
+// option's text, so it has to name the brand). A one-brand file shows no heading. Read off the select
+// itself, whether or not the fit shows it, at 1280 and 380; the expected groups are typed here, from the default
+// theme's brand file (`prism3.design.md`: Prism3, and Brand B with light and dark).
+//
+// MUTATION: the select drawn flat again (`modeGroups` ignored in `shell/preview.ts`) → `#5368 … groups its modes by
+// brand`, by name, at both widths.
+if (runs('5368')) {
+console.log(`\n#5368 — the mode select groups its modes by brand\n${'='.repeat(78)}`);
+const selectGroups = (page) => page.evaluate(() => {
+  const sel = document.querySelector('[data-p3="mode-select"]');
+  if (!sel) return null;
+  const opt = (o) => [o.value, (o.textContent ?? '').split(' · ')[0]];
+  return { shown: sel.getClientRects().length > 0, groups: [...sel.children].map((c) => (c.tagName === 'OPTGROUP' ? [c.label, [...c.children].map(opt)] : [null, [opt(c)]])) };
+});
+const TWO_BRANDS = [
+  ['Prism3', [['light', 'Light'], ['dark', 'Dark'], ['hc-light', 'HC light (derived)'], ['hc-dark', 'HC dark (derived)']]],
+  ['Brand B', [['brand-b-light', 'Brand B Light'], ['brand-b-dark', 'Brand B Dark']]],
+];
+for (const w of [1280, 380]) {
+  const where = `#5368 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900 });
+  let step = 'the default theme';
+  try {
+    await goPlace(page, 'color-fills');
+    await settleModes(page);
+    const two = await selectGroups(page);
+    ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
+      `${where}: the mode select groups its modes by brand, Prism3 then Brand B, each mode with its full label (${JSON.stringify(two)})`);
+    if (w === 380) {
+      // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
+      step = 'the Preview pane at 380';
+      await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      await settleModes(page);
+      const narrow = await selectGroups(page);
+      ok(narrow?.shown === true && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
+        `${where}: in the Preview pane the header shows the select, grouped by brand (${JSON.stringify(narrow)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+  const one = await open({ host: 'web', theme: 'light', w, h: 900, brand: 'aurora' });
+  try {
+    await goPlace(one.page, 'color-fills');
+    await settleModes(one.page);
+    const got = await selectGroups(one.page);
+    ok(!!got && got.groups.length > 1 && got.groups.every(([g]) => g === null),
+      `${where}: a one-brand theme's mode select shows no brand heading (${JSON.stringify(got)})`);
+    ok(one.errors.length === 0, `${where} aurora: 0 console errors${one.errors.length ? ` — ${one.errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
+  } finally { await one.ctx.close(); }
 }
 }
 

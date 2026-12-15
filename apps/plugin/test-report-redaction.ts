@@ -179,7 +179,7 @@ console.log('Report a problem over the plugin\'s own lines (#3697 H4)\n');
   const realShared = root.getSharedPluginData;
   root.getSharedPluginData = (ns, k) => (ns === 'prism3' && k === 'brandInput' ? serializeBrandInput(BRAND as BrandInput) : '');
   figmaShim.getLocalTextStylesAsync = async () => { throw new Error(HOST_SECRET); };
-  const posted = (await run((sink) => (main.ACTIONS.prune as (...a: unknown[]) => Promise<void>)(true, null, sink))).filter((m) => m.type === 'prune-result');
+  const posted = (await run((sink) => (main.ACTIONS.prune as (...a: unknown[]) => Promise<void>)(true, null, {}, sink))).filter((m) => m.type === 'prune-result');
   figmaShim.getLocalTextStylesAsync = real;
   root.getSharedPluginData = realShared;
   const raw = rawText(posted);

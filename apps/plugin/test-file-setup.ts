@@ -25,7 +25,7 @@
  */
 import { scaffoldSkeleton, resolveComponentPage, pagesOutOfOrder, reorderPages } from './src/file-setup';
 import type { PagesApi, PageLike } from './src/file-setup';
-import { TAXONOMY, NEST_PREFIX, assertCoverage, assertPartPages, consumersOf, EXCLUDED_DEFS } from './src/file-taxonomy';
+import { TAXONOMY, NEST_PREFIX, assertCoverage, assertPartPages, consumersOf, EXCLUDED_DEFS, allLeaves, leafForDef } from './src/file-taxonomy';
 import { applyComponentPlan } from './src/write-components';
 import type { CompPageTarget, CompNode } from './src/write-components';
 import { figmaAnatomySet, fieldLabel, componentDefs } from '@prism3/engine/components';
@@ -273,9 +273,10 @@ console.log('3c. subcomponent pages: alphabetical within their own section, no p
   {
     const { api, children, names } = makePagesShim();
     await scaffoldSkeleton(api, TAXONOMY);
-    // #2457 — the flush icon button joins the section (owner Q283.14 A), between Field Message and Focus Ring.
+    // #5391: the flush icon button left the section for Icon button's page (owner decision 2026-12-14), so building it
+    // here adds no Subcomponents page.
     for (const id of ['spinner', 'field-message', 'flush-icon-button', 'image', 'focus-ring', 'field-label']) await resolveComponentPage(api, id, TAXONOMY);
-    ok(JSON.stringify(spanOf(names(), 'Subcomponents')) === JSON.stringify(['↳ Field Label', '↳ Field Message', '↳ Flush Icon Button', '↳ Focus Ring', '↳ Image', '↳ Spinner']),
+    ok(JSON.stringify(spanOf(names(), 'Subcomponents')) === JSON.stringify(['↳ Field Label', '↳ Field Message', '↳ Focus Ring', '↳ Image', '↳ Spinner']),
       `order/sub new page: each new Subcomponents page lands at its alphabetical place (${JSON.stringify(spanOf(names(), 'Subcomponents'))})`);
     ok(pagesOutOfOrder(children).length === 0, 'order/sub new page: a file built only by the build reads in order');
   }
@@ -745,6 +746,87 @@ console.log('8. relocateSets: single components move as one, under their earlier
   ok(icons.children.includes(ours) && theirs.every((m) => marksPage.children.includes(m) && !icons.children.includes(m)),
     `logos/theirs: a designer's \`brand-mark/<value>\` and \`brand-mark/<kind>/<x>\` stay on Brand marks; Prism3's mark moves (${JSON.stringify(marksPage.children.map((m) => m.name))})`);
   ok(r.emptied.length === 0, `logos/theirs-page: Brand marks still holds the designer's components, so it is not reported as safe to delete (${JSON.stringify(r.emptied)})`);
+}
+
+// ── 9. The flush icon button sits on Icon button's page (#5391, owner decision 2026-12-14) ──────────────────────────
+// Typed from the decision, never read off the taxonomy (`docs/34` shape 1): each of the three flush sets on `Icon button`
+// under Components, after Icon button's own three, and no `Flush Icon Button` page. A file built before has the three
+// moved there, the old page kept with its own header, and named as safe to delete. Mutation: the old Subcomponents leaf
+// put back → `flush/page`, `flush/after icon button`, `flush/no page`, `flush/due`.
+console.log('9. flush icon button: on the Icon button page, and moved off its old one');
+{
+  const FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
+  const ICON = ['icon-button', 'icon-button-destructive', 'icon-button-neutral'];
+  const wrong = FLUSH.map((id) => [id, leafForDef(id)?.section.header, leafForDef(id)?.leaf.page] as const).filter(([, sec, page]) => sec !== 'Components' || page !== 'Icon button');
+  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'all three'})`);
+  const defs = leafForDef('icon-button')?.leaf.defs ?? [];
+  ok(JSON.stringify(defs) === JSON.stringify([...ICON, ...FLUSH]) && leafForDef('icon-button')?.leaf.lead === 'icon-button',
+    `flush/after icon button: the page builds Icon button's three, then the flush three, led by icon-button (${JSON.stringify(defs)})`);
+  ok(!allLeaves().some(({ leaf }) => leaf.page.toLowerCase() === 'flush icon button'), 'flush/no page: the taxonomy has no Flush Icon Button page');
+  {
+    const { api, names } = makePagesShim();
+    await scaffoldSkeleton(api, TAXONOMY);
+    const pages = [];
+    for (const id of FLUSH) pages.push((await resolveComponentPage(api, id, TAXONOMY))?.name);
+    ok(pages.every((n) => n === `${NEST_PREFIX}Icon button`) && !names().includes(`${NEST_PREFIX}Flush Icon Button`),
+      `flush/build: a build of each flush set lands on ↳ Icon button and makes no other page (${JSON.stringify(pages)})`);
+  }
+  // A file built before #5391: Icon button's three on its page, the flush three on ↳ Flush Icon Button with the page
+  // header a build placed there (untagged) and a label of their own.
+  const world = async (extra: (page: unknown, node: (id: string, name: string, type: string, x: number, data?: Record<string, string>) => unknown) => void = () => {}) => {
+    const { api, children, removed } = makePagesShim();
+    type N = { id: string; name: string; type: string; x: number; y: number; width: number; height: number; children?: N[]; data: Record<string, string>; getSharedPluginData(ns: string, k: string): string };
+    const node = (id: string, name: string, type: string, x: number, data: Record<string, string> = {}, kids?: N[]): N =>
+      ({ id, name, type, x, y: 0, width: 100, height: 50, ...(kids ? { children: kids } : {}), data, getSharedPluginData(ns, k) { return ns === 'prism3' ? this.data[k] ?? '' : ''; } });
+    const stamped = (id: string) => node(id, 'state=rest', 'COMPONENT', 0, { memberStamp: '9.9.9|0123456789abcdef|1' });
+    const pageOf = (name: string): ShimPage & { children: N[] } => {
+      const p = api.createPage() as ShimPage & { children: N[] };
+      p.name = name;
+      Object.defineProperty(p, 'children', { get() { return p._kids; } });
+      p.appendChild = (c: unknown) => { for (const q of children) { const k = q._kids.indexOf(c); if (k >= 0) q._kids.splice(k, 1); } p._kids.push(c); };
+      return p;
+    };
+    await scaffoldSkeleton(api, TAXONOMY);
+    const iconPage = pageOf(`${NEST_PREFIX}Icon button`);
+    const iconSets = ICON.map((id, i) => node(`i${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`im${i}`)]));
+    for (const n of iconSets) iconPage.appendChild(n);
+    const old = pageOf(`${NEST_PREFIX}Flush Icon Button`);
+    const header = node('h1', '_Section-header', 'INSTANCE', 0);
+    const flushSets = FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
+    const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label' }) });
+    for (const n of [header, ...flushSets, label]) old.appendChild(n);
+    extra(old, node);
+    return { api, children, removed, iconPage, iconSets, old, header, flushSets, label };
+  };
+  {
+    const w = await world();
+    const due = pageMovesDue(w.children);
+    ok(JSON.stringify(due.map((m) => [m.set, m.from, m.to])) === JSON.stringify(FLUSH.map((id) => [id, `${NEST_PREFIX}Flush Icon Button`, `${NEST_PREFIX}Icon button`])),
+      `flush/due: the three flush sets on Flush Icon Button move to Icon button, in their order (${JSON.stringify(due)})`);
+    const before = w.children.length;
+    const r = await relocateSets(w.api, TAXONOMY);
+    ok(w.flushSets.every((n) => w.iconPage.children.includes(n)) && w.iconPage.children.includes(w.label) && w.flushSets.map((n) => n.id).join() === 'f0,f1,f2',
+      'flush/moved: the same three set nodes, and their label, now sit on Icon button');
+    const iconRight = Math.max(...w.iconSets.map((n) => n.x + n.width));
+    ok(w.flushSets.every((n) => n.x >= iconRight + 160) && w.iconSets.every((n, i) => n.x === i * 200),
+      `flush/placed: they land after Icon button's three, a set gap past them, which do not move (${w.flushSets.map((n) => n.x).join(', ')})`);
+    ok(w.removed.length === 0 && w.children.length === before && w.children.includes(w.old) && JSON.stringify(w.old.children) === JSON.stringify([w.header]),
+      `flush/never-delete: the old page stays, holding only its header, kept${w.removed.length ? ` — REMOVED: ${w.removed.join(', ')}` : ''}`);
+    ok(JSON.stringify(r.emptied) === JSON.stringify([`${NEST_PREFIX}Flush Icon Button`]) && emptiedLine(r.emptied) === 'Flush Icon Button is now empty, safe to delete.',
+      `flush/emptied (#5391): a page left holding only its own header is named as safe to delete (${JSON.stringify(r.emptied)})`);
+    ok(pageMovesDue(w.children).length === 0, 'flush/idempotent: a second run has nothing to move');
+  }
+  {
+    // A designer's note beside the header, and a block header tagged for another def: either keeps the page off the list.
+    for (const [tag, add] of [
+      ['note', (page: unknown, node: (id: string, name: string, type: string, x: number, data?: Record<string, string>) => unknown) => (page as { appendChild(n: unknown): void }).appendChild(node('n1', 'My notes', 'FRAME', 900))],
+      ['tagged header', (page: unknown, node: (id: string, name: string, type: string, x: number, data?: Record<string, string>) => unknown) => (page as { appendChild(n: unknown): void }).appendChild(node('h2', '_Section-header', 'INSTANCE', 900, { headerFor: 'provider-logo' }))],
+    ] as const) {
+      const w = await world(add);
+      const r = await relocateSets(w.api, TAXONOMY);
+      ok(r.moved.length === 3 && r.emptied.length === 0, `flush/${tag}: the sets move, and a page still holding a ${tag} is not named as safe to delete (${JSON.stringify(r.emptied)})`);
+    }
+  }
 }
 
 console.log(`${failures === 0 ? '\nfile-setup: all assertions pass' : `\nfile-setup: ${failures} FAILED`} — ${executed} assertions executed`);
