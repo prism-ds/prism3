@@ -28,7 +28,7 @@
  * from the set being written (`done + 1`) → `run/fill`; the check given a count → `run/check`; `rowState` reading every
  * seen set Updated → `rows/updating`; `stripVerdict` reading a stop the person asked for as a failure → `verdict/stopped`.
  */
-import { agentHeard, elapsed, heard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
+import { agentHeard, elapsed, heard, readHeard, rowState, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, type StripRun } from './src/state/status-strip';
 import { startUpdate, stepDone } from './src/state/update-file';
 
 let failed = 0;
@@ -198,6 +198,20 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
     "agent/kept: another run's reading or another message leaves it as it was");
   const cleared = agentHeard(a, { kind: 'agent-finished' });
   ok(cleared === null && at(cleared).kind === 'idle', `agent/cleared: the agent's command ending clears it, and the strip is hidden (${J(cleared)})`);
+}
+
+// #5190: the read after open, as its readings set it: a page count while it goes, page 0 indeterminate (before the first
+// page, and through the hand-edit pass), and nothing after its finish, which the host posts however the scan ends.
+// Mutation: `readHeard` ignoring `finish` → `read/finish`.
+{
+  const r = readHeard({ phase: 'work', done: 24, total: 60 });
+  const v = stripView({ read: r, run: null, step: null, now: 0, nameOf: (id) => id });
+  ok(J(r) === J({ done: 24, total: 60 }) && v.kind === 'reading' && J(v.read) === J({ done: 24, total: 60 }) && v.n === 'page 24 of 60',
+    `read/pages: a page reading is the read, its pages carried for the rail (${J(r)}, ${J(v)})`);
+  const p = stripView({ read: readHeard({ phase: 'work', done: 0, total: 60 }), run: null, step: null, now: 0, nameOf: (id) => id });
+  ok(p.kind === 'reading' && p.what === 'Reading this file…' && p.n === null && p.fill === null, `read/pass: page 0, as the hand-edit pass starts, is the read with no count (${J(p)})`);
+  const f = readHeard({ phase: 'finish', done: 60, total: 60 });
+  ok(f === null && stripView({ read: f, run: null, step: null, now: 0, nameOf: (id) => id }).kind === 'idle', `read/finish: the scan's finish ends the read (${J(f)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
