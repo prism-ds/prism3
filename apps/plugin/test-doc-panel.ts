@@ -1889,8 +1889,9 @@ section('family/… — one panel per taxonomy page, beside its lead; the member
   // EACH ONCE ACROSS THE LISTS (#3552 Q-UG3 A), typed from the defs: Dialog is built from Button.Group and names Button,
   // Button.Neutral and Button.Destructive as partners, all of the Buttons family, so Buttons is under Built from alone;
   // Tag names Badge, Checkbox.Group and Radio.Group as alternatives and as partners, so they stay under Instead, consider. Then over every lead: no family or component in two lists.
-  ok(related('dialog').join('\n') === ['Built from: Flush Icon Button>flush-icon-button / Divider>divider / Buttons>button', 'Instead, consider: Accordion>accordion / Toast>toast / Banner>banner / Popover>popover',
-    'Often used with: TextField>text-field / Select>select / Checkbox>checkbox-row / Radio>radio-row'].join('\n'), 'related/dialog: Buttons once, under Built from', related('dialog').join(' | '));
+  // #5391: Dialog's close is a FlushIconButton, whose family is Icon button's page now, so it reads as Icon button.
+  ok(related('dialog').join('\n') === ['Built from: Icon button>icon-button / Divider>divider / Buttons>button', 'Instead, consider: Accordion>accordion / Toast>toast / Banner>banner / Popover>popover',
+    'Often used with: TextField>text-field / Select>select / Checkbox>checkbox-row / Radio>radio-row'].join('\n'), 'related/dialog: Buttons once, under Built from; the flush close as Icon button (#5391)', related('dialog').join(' | '));
   ok(related('tag').join('\n') === ['Built from: FocusRing>focus-ring', 'Instead, consider: Badge>badge / Buttons>button / Checkbox>checkbox-row / Radio>radio-row / Toggle button>toggle-button', 'Often used with: Icon>icon / Avatar>avatar / Popover>popover'].join('\n'),
     'related/tag: Badge, Checkbox and Radio once, under Instead, consider', related('tag').join(' | '));
   const twiceIn: string[] = [];
@@ -1945,9 +1946,11 @@ section('family/… — one panel per taxonomy page, beside its lead; the member
   const countLine = (id: string) => famBlocks(id).flatMap((b) => b.type === 'Paragraph' && b.text.startsWith('Showing') ? [b.text] : []);
   ok(countLine('button').join('|') === "Showing 4 of 10 Do items and 4 of 9 Don't items.",
     `family/once: Buttons counts each repeated item once (${JSON.stringify(countLine('button'))})`);
+  // #5391: the flush icon button's three defs joined the family, adding 2 Do and 3 Don't lines of their own, so the
+  // panel shows the first 4 of 5 and of 6, the Icon button lead's first.
   const ib = famBlocks('icon-button').find((b) => b.type === 'Do-Dont');
-  ok(!countLine('icon-button').length && !!ib && ib.type === 'Do-Dont' && ib.do.length === 3 && ib.dont.length === 3 && new Set([...ib.do, ...ib.dont]).size === 6,
-    `family/once: Icon button's family fits the panel once its repeats are merged (${JSON.stringify(countLine('icon-button'))})`);
+  ok(countLine('icon-button').join('|') === "Showing 4 of 5 Do items and 4 of 6 Don't items." && !!ib && ib.type === 'Do-Dont' && ib.do.length === 4 && ib.dont.length === 4 && new Set([...ib.do, ...ib.dont]).size === 8,
+    `family/once: Icon button's family, the flush three with it (#5391), counts each repeated item once (${JSON.stringify(countLine('icon-button'))})`);
 }
 
 /* ── print: what the panel shows of its set is not a hand edit ─────────────────────────────────────────── */

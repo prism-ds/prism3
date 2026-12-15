@@ -14,6 +14,10 @@ Clean up (prune) has no page arm. The plugin never deletes a page (#2989), so an
 
 The flush sets sit in Icon button's family row under Other components. They are alphabetical by component name, as every family's sets are (note 2), so in the list they read before IconButton. On the canvas they follow it.
 
+### The usage panel and Related lists
+
+Icon button's page has one usage panel, led by `icon-button` (#2927). It now merges the flush three's Do and Don't lines: 5 Do and 6 Don't, of which it shows 4 each with its count line. The cutoff hides two flush-only Don'ts, "Add a fill or a wash to the flush shape on hover or press…" and "Use it on its own in a toolbar…". It also hides a reworded copy of the destructive-confirm Do. Related lists name a member by its family (#2970 Q5 A), so Dialog's close now reads "Built from: Icon button". Both are the family rule applied as it stands, and both are held for the owner in the PR.
+
 ### Gates
 
-`test-file-setup.ts` section 9 types the placement from the decision. Reverting to the old leaf fails twelve arms by name, from `flush/page (#5391)` to `flush/due`. Dropping the header-only rule fails `flush/emptied (#5391)`. Dropping the dedupe fails `blocks/page kept` and `blocks/verdict` in `test-update-apply.ts`. `lint-figma-destination` checks token collections, not pages, so it is unchanged.
+`test-file-setup.ts` section 9 types the placement from the decision. Reverting to the old leaf fails twelve arms by name, from `flush/page (#5391)` to `flush/due`. Dropping the header-only rule fails `flush/emptied (#5391)`. Dropping the dedupe fails `blocks/page kept` and `blocks/verdict` in `test-update-apply.ts`. `lint-figma-destination` checks token collections, not pages, so it is unchanged. `test-canvas-furniture.ts` runs one page fewer in its clearance loop, so its floor in `apps/plugin/suites.json` drops from 742 to 741.
