@@ -24,10 +24,11 @@ mkdir -p "$FIX" "$T/bin"
 # ---- the stub gh: `gh api [-X M] [--paginate] [-f k=v] [-q jq] PATH`, answered from $FIX ---------------
 cat >"$T/bin/gh" <<'STUB'
 #!/bin/bash
-M=GET; Q=; F=(); P=
+M=GET; Q=; F=(); P=; PG=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    api|--paginate|-i|--include) ;;
+    --paginate) PG=1;;
+    api|-i|--include) ;;
     -X) M=$2; shift;;
     -q|--jq) Q=$2; shift;;
     -f|-F) F+=("$2"); shift;;
@@ -50,6 +51,16 @@ else
   esac
   if [ -r "$f" ]; then out=$(cat "$f"); else case "$p" in commits/*) out='{"check_runs":[]}';; *) out='[]';; esac; fi
 fi
+# Pages: like gh, --paginate with -q runs the filter once PER PAGE, not once over the whole list.
+if [ -n "${STUB_PAGE:-}" ] && printf '%s' "$out" | jq -e 'type == "array"' >/dev/null 2>&1; then
+  len=$(printf '%s' "$out" | jq length); i=0
+  while :; do
+    chunk=$(printf '%s' "$out" | jq -c ".[$i:$((i + STUB_PAGE))]")
+    if [ -n "$Q" ]; then printf '%s' "$chunk" | jq -r "$Q"; else printf '%s\n' "$chunk"; fi
+    i=$((i + STUB_PAGE)); [ "$PG" = 1 ] && [ "$i" -lt "$len" ] || break
+  done
+  exit 0
+fi
 if [ -n "$Q" ]; then printf '%s' "$out" | jq -r "$Q"; else printf '%s\n' "$out"; fi
 STUB
 chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
@@ -61,7 +72,9 @@ newpr() { PRN=$((PRN+1)); N=$PRN; }
 pr() { jq -n --arg h "$2" --arg s "$3" --argjson m "${4:-false}" --argjson a "${5:-false}" \
   '{head:{sha:$h},mergeable_state:$s,merged_at:(if $m then "2026-12-15T00:00:00Z" else null end),auto_merge:(if $a then {merge_method:"squash"} else null end)}' >"$FIX/pulls_$1.json"; }
 # comments N "heading line"...   (one comment per argument; the first line is the heading)
-comments() { local n=$1; shift; printf '%s\n' "$@" | jq -R '{body:.}' | jq -s . >"$FIX/comments_$n.json"; }
+comments() { local n=$1; shift; comments_as "$n" MEMBER "$@"; }
+comments_as() { local n=$1 a=$2; shift 2; printf '%s\n' "$@" | jq -R --arg a "$a" '{body:., author_association:$a}' | jq -s . >"$FIX/comments_$n.json"; }
+comments_mixed() { local n=$1; shift; printf '%s\n' "$@" | jq -R 'split("|") as $p | {author_association:$p[0], body:($p[1:]|join("|"))}' | jq -s . >"$FIX/comments_$n.json"; }
 # timeline N event...
 timeline() { local n=$1; shift; printf '%s\n' "$@" | jq -R '{event:.}' | jq -s . >"$FIX/timeline_$n.json"; }
 # gates SHA conclusion|none     ("in_progress" is a status, not a conclusion)
@@ -117,6 +130,17 @@ good_pr; comments $N "## Review @ $SHA_A — CHANGES"; expect enq-verdict-change
 good_pr; comments $N "## Review @ $SHA_B — MERGE"; expect enq-verdict-other-head "^$N SKIP no MERGE verdict at head aaaaaaaa" "$(enq $N)"
 good_pr; comments $N "## Review @ $SHA_A — MERGE" "## Review @ $SHA_A — CHANGES"; expect enq-latest-verdict-wins "^$N SKIP no MERGE verdict" "$(enq $N)"
 good_pr; comments $N "## Ready @ $SHA_A"; expect enq-no-verdict "^$N SKIP no MERGE verdict" "$(enq $N)"
+# a verdict counts only from the repo's owner, members and collaborators: this repo is public
+good_pr; comments_as $N CONTRIBUTOR "$V_OK"; expect enq-outsider-merge-ignored "^$N SKIP no MERGE verdict" "$(enq $N)"
+good_pr; comments_as $N NONE "$V_OK"; expect enq-stranger-merge-ignored "^$N SKIP no MERGE verdict" "$(enq $N)"
+good_pr; comments_mixed $N "MEMBER|## Review @ $SHA_A — CHANGES" "NONE|$V_OK"; expect enq-outsider-cannot-override-changes "^$N SKIP no MERGE verdict" "$(enq $N)"
+for role in OWNER MEMBER COLLABORATOR; do good_pr; comments_as $N $role "$V_OK"; expect "enq-verdict-from-$role-counts" "^$N ENQUEUE" "$(enq --dry-run $N)"; done
+# the verdict word is the one the heading gives, not any MERGE in it
+good_pr; comments $N "## Review @ $SHA_A — CHANGES (was MERGE)"; expect enq-heading-both-words "^$N SKIP no MERGE verdict" "$(enq $N)"
+good_pr; comments $N "## Review @ $SHA_A — MERGE (was CHANGES)"; expect enq-heading-merge-then-changes "^$N ENQUEUE" "$(enq --dry-run $N)"
+# more than one page of comments: the newest verdict on the LAST page decides, one line, no "null"
+good_pr; comments $N "$V_OK" "## Review @ $SHA_A — CHANGES"; expect enq-paginated-newest-wins "^$N SKIP no MERGE verdict" "$(STUB_PAGE=1 enq $N)"
+good_pr; comments $N "## Ready @ $SHA_A" "$V_OK" "just a comment"; expect enq-paginated-verdict-mid-list "^$N ENQUEUE \(dry run\) $SHA_A" "$(STUB_PAGE=1 enq --dry-run $N)"
 for st in clean blocked unstable has_hooks; do good_pr; pr $N $SHA_A $st; expect "enq-state-$st-ok" "^$N ENQUEUE" "$(enq --dry-run $N)"; done
 good_pr; reset_writes; out=$(enq --dry-run $N)
 expect enq-dry-run-says-so "^$N ENQUEUE \(dry run\) $SHA_A" "$out"; expect_no_writes enq-dry-run-no-write
@@ -150,6 +174,12 @@ put_lines src/a.ts \
   '// DRAFT (#5316)' \
   'tail'
 put docs/row.md '| row text <!-- DRAFT (#5316) --> <!-- src: x -->'
+put_lines docs/dd.md 'x // DRAFT (#5316)' '-- the reviewer must see this line go' 'end'
+put_lines docs/pp.md 'y // DRAFT (#5316)' 'end'
+put docs/hb.md 'md line  '
+put_lines src/str.ts 'const s = "DRAFT (#5316): hi";' 'const h = "<!-- DRAFT (#5316) -->";'
+put docs/span.md 'show `<!-- DRAFT (#5316) -->` here'
+put docs/apos.md "| don't skip <!-- DRAFT (#5316) -->"
 : >"$W/empty.txt"; printf '%s' 'tail // DRAFT (#5316)' >"$W/nonl.txt"; printf '%s\n' 'tail2 // DRAFT (#5316)' >"$W/withnl.txt"
 commit base; g branch -q base
 BASE=$(head_of)
@@ -201,6 +231,8 @@ gates "$H" in_progress; expect mech-gates-pending "^$N NOT gates=in_progress at 
 verdict_at $N "$V" "## Review @ $V — CHANGES"; gates "$H" success; expect mech-verdict-changes "^$N NOT last verdict is not MERGE" "$(mc $N)"
 comments $N "## Ready @ $V"; expect mech-no-verdict "^$N NOT last verdict is not MERGE" "$(mc $N)"
 verdict_at $N "$H"; expect mech-verdict-at-head "^$N NOT already verdict at head" "$(mc $N)"
+verdict_at $N "$V" "## Review @ $V — CHANGES (was MERGE)"; expect mech-heading-both-words "^$N NOT last verdict is not MERGE" "$(mc $N)"
+comments_as $N NONE "## Review @ $V — MERGE"; expect mech-outsider-verdict-ignored "^$N NOT last verdict is not MERGE" "$(mc $N)"
 # ---- verdict sha not an ancestor of head (history rewritten)
 g checkout -q -B m-rw "$BASE"; put notes.txt other; commit "unrelated"; UNREL=$(head_of)
 g checkout -q m-nm >/dev/null 2>&1; g checkout -q -B m-rw2 "$BASE"; put notes.txt more; commit "rewritten"; H=$(head_of); publish 900; pr 900 "$H" clean; gates "$H" success; verdict_at 900 "$UNREL"
@@ -254,11 +286,24 @@ spr s-mrg; g checkout -q -B ms-mrg "$BASE"; put notes.txt main; commit m; g chec
 expect strip-merge-commit "^$N NOT 1 merge commit\(s\) since verdict \(use mechcheck.sh\)" "$(sc $N)"
 # ---- NOT: nothing stripped
 spr s-none; g commit -q --allow-empty -m empty; setup_pr; expect strip-no-marker-removed "^$N NOT no marker removed since verdict" "$(sc $N)"
+# ---- NOT: a deleted line starting "-- " or an added line starting "++ " shows in the diff as "--- "/"+++ ";
+# only the file's own header lines (before its first @@) are headers
+spr s-dd; put_lines docs/dd.md 'x' 'end'; commit strip; setup_pr; expect strip-dashdash-line-deleted "^$N NOT changes more than markers: .*in docs/dd.md" "$(sc $N)"
+spr s-pp; put_lines docs/pp.md 'y' '++ added unseen' 'end'; commit strip; setup_pr; expect strip-plusplus-line-added "^$N NOT changes more than markers: .*in docs/pp.md" "$(sc $N)"
+# ---- NOT: trailing whitespace trimmed on a line that held no marker (a markdown hard break is content)
+spr s-hb; do_strip_a; put docs/hb.md 'md line'; commit strip; setup_pr; expect strip-trailing-space-unrelated "^$N NOT changes more than markers: .*in docs/hb.md" "$(sc $N)"
+# ---- NOT: a marker inside a string literal or a markdown code span is content, not a comment
+spr s-str; put_lines src/str.ts 'const s = "hi";' 'const h = "<!-- DRAFT (#5316) -->";'; commit strip; setup_pr; expect strip-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
+spr s-str2; put_lines src/str.ts 'const s = "DRAFT (#5316): hi";' 'const h = "";'; commit strip; setup_pr; expect strip-html-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
+spr s-span; put docs/span.md 'show `` here'; commit strip; setup_pr; expect strip-marker-in-md-code-span "^$N NOT changes more than markers: .*in docs/span.md" "$(sc $N)"
+spr s-apos; put docs/apos.md "| don't skip"; commit strip; setup_pr; expect strip-md-apostrophe-ok "^$N STRIP .*1 line\(s\) lost a marker" "$(sc $N)"
 # ---- NOT: gates, verdicts, ancestry
 spr s-gt; do_strip_a; commit strip; setup_pr; gates "$H" failure; expect strip-gates-failure "^$N NOT gates=failure at head" "$(sc $N)"
 gates "$H" none; expect strip-gates-none "^$N NOT gates=none at head" "$(sc $N)"
 gates "$H" success; verdict_at $N "$V" "## Review @ $V — CHANGES"; expect strip-verdict-changes "^$N NOT last verdict is not MERGE" "$(sc $N)"
 verdict_at $N "$H"; expect strip-verdict-at-head "^$N NOT already verdict at head" "$(sc $N)"
+verdict_at $N "$V" "## Review @ $V — CHANGES (was MERGE)"; expect strip-heading-both-words "^$N NOT last verdict is not MERGE" "$(sc $N)"
+comments_as $N NONE "## Review @ $V — MERGE"; expect strip-outsider-verdict-ignored "^$N NOT last verdict is not MERGE" "$(sc $N)"
 verdict_at $N "$UNREL"; expect strip-not-ancestor "^$N NOT verdict sha not an ancestor of head" "$(sc $N)"
 
 echo; if [ $FAILS -gt 0 ]; then echo "$FAILS case(s) FAILED"; else echo "all cases passed"; fi
